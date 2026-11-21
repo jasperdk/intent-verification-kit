@@ -1,0 +1,3 @@
+# Each task appends one line to progress.md; parallel tasks would otherwise conflict.
+# A union merge keeps the lines of both sides.
+openintend/changes/*/progress.md merge=union
