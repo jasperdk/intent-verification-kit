@@ -7,3 +7,4 @@ Tasks done (see tasks.md):
 - 3. approve without a step
 - 4. An accepting review opens the fidelity gate
 - 5. Review prompts
+- 6. Example and README

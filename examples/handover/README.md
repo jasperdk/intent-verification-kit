@@ -1,11 +1,13 @@
 # Handover walkthrough
 
 A small application run through OpenIntend from intent to archive. It takes about
-fifteen minutes and shows the one thing tests cannot: a result that passes its
-scenario and still misses what you wanted.
+ten minutes and shows the one thing tests cannot: a result that passes its scenario
+and still misses what you wanted.
 
-You play the person in charge. Steps marked **You** need a real terminal, because
-they record your decisions. Steps marked **Agent** can be done by a coding agent or by
+You play the person in charge, and you are asked for three kinds of decision: whether
+the plan is right, whether the result serves its purpose, and whether it should
+become the source of truth. Steps marked **You** need a real terminal, because they
+record those decisions. Steps marked **Agent** can be done by a coding agent or by
 you.
 
 ## Set up
@@ -41,16 +43,15 @@ written to OpenIntend's own ledger.
    `validate` passes. `gate` exits 1 with `closed (no approval)`: nothing may be built
    on an intent nobody has approved.
 
-3. **You** approve the intent, then the design and the tasks. Each asks for your name
-   and for the change ID to be typed back:
+3. **You** read the design and the tasks next to it, then approve the plan:
 
    ```bash
-   openintend approve shift-handover intent
-   openintend approve shift-handover design
-   openintend approve shift-handover tasks
+   openintend approve shift-handover
    ```
 
-   The three gates now report `open`.
+   It lists what the approval covers, offers your git name (press Enter to accept it)
+   and asks you to confirm with `y`. One confirmation approves intent, design and
+   tasks, and the three gates now report `open`.
 
 4. **Agent** runs the implementation that is already in this folder:
 
@@ -94,8 +95,10 @@ written to OpenIntend's own ledger.
    openintend fidelity shift-handover --review
    ```
 
-   Give your own scores and reasons. A low alignment score is the honest one here.
-   Choose the decision `reopen` and say why.
+   It first shows any rows that are not met, then asks for a consistency score, an
+   alignment score and a reason for each. An answer that is not a number from 0 to 100
+   is explained and asked again. A low alignment score is the honest one here. Choose
+   the decision `reopen` and say why.
 
 8. **Agent** checks the gates again:
 
@@ -114,7 +117,11 @@ written to OpenIntend's own ledger.
    cp round-two/intent.md openintend/changes/shift-handover/intents/shift-handover/intent.md
    ```
 
-10. **You** read it and approve intent, design and tasks again, as in step 3.
+10. **You** read it and approve the plan again:
+
+    ```bash
+    openintend approve shift-handover
+    ```
 
 11. **Agent** updates the test to the new scenario and runs it against the old code:
 
@@ -147,9 +154,18 @@ written to OpenIntend's own ledger.
 
     ```bash
     openintend fidelity shift-handover --review
-    openintend approve shift-handover fidelity
-    openintend approve shift-handover archive
     ```
+
+    Accepting also approves the fidelity report, so there is nothing more to do for
+    that step. Then give the last decision, that this should become the source of
+    truth:
+
+    ```bash
+    openintend approve shift-handover
+    ```
+
+    With the plan approved and the work accepted, the same command now asks for the
+    archive approval.
 
 14. **Agent** archives:
 
@@ -184,3 +200,6 @@ written to OpenIntend's own ledger.
   archives in the same project at once.
 - **Every step is fully reviewed.** This version treats all gates as Red. Lighter
   review for trusted work comes later.
+- **One step at a time is still possible.** `openintend approve shift-handover design`
+  approves only that step. Archiving a change whose risk is `high` asks you to type
+  the change ID instead of `y`.

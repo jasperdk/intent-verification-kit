@@ -84,3 +84,13 @@ test('the handover walkthrough: a passing implementation is sent back and the co
   // The example never touches OpenIntend's own ledger.
   expect(readFileSync(join(REPO, 'openintend/ledger.jsonl'), 'utf8')).toBe(repoLedger);
 });
+
+test('the README asks the person for three decisions per completed change, with no per-step approvals', () => {
+  const readme = readFileSync(join(REPO, 'examples/handover/README.md'), 'utf8');
+  const commands = readme.split('\n').map((line) => line.trim()).filter((line) => line.startsWith('openintend '));
+  const approvals = commands.filter((line) => line.startsWith('openintend approve'));
+  const reviews = commands.filter((line) => line.endsWith('--review'));
+  // Round one ends in a reopen: plan approval and review. Round two: plan, review, archive.
+  expect(approvals).toEqual(Array(3).fill(`openintend approve ${ID}`));
+  expect(reviews).toHaveLength(2);
+});
