@@ -21,6 +21,13 @@ node bin/openintend.js gate <change> <step>   # is a step approved? exit 0 = ope
 Before saying a task is done: `npm run build`, `npm test` and
 `node bin/openintend.js validate` all exit `0`.
 
+CI (`.github/workflows/ci.yml`) runs the same three on every pull request and on
+`main`. On pull requests it also runs `node scripts/ci-guard.mjs origin/main`, which
+fails when the pull request closes an open gate, changes `approvals:` or `reviews:`,
+or touches the ledger, a canonical intent or the archive other than through
+`openintend archive`. Run it locally before opening a pull request. The label
+`owner-step` turns its findings into notices; only the repository owner adds it.
+
 ## Rules that are never broken
 
 1. **Never record an approval or a review.** `openintend approve` and
@@ -76,6 +83,7 @@ Before saying a task is done: `npm run build`, `npm test` and
 | `src/archive/` | Preflight (reads only) and publish |
 | `tests/` | Mirrors `src/`; helpers in `tests/helpers/` |
 | `examples/handover/` | The walkthrough, replayed by `tests/walkthrough.test.ts` |
+| `scripts/ci-guard.mjs` | The CI guard for the rules below; tested by `tests/ci-guard.test.ts` |
 | `docs/superpowers/` | Design spec and implementation plans |
 
 ## Conventions

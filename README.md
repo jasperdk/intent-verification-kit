@@ -598,6 +598,13 @@ npm test        # build, then run the suite (vitest)
 node bin/openintend.js validate   # this repository's own intents must validate
 ```
 
+CI runs these on every pull request and on `main`. On pull requests it also runs
+`node scripts/ci-guard.mjs origin/main`, which fails a pull request that closes an
+open gate, changes a change's approvals or reviews, or edits the ledger, a canonical
+intent or the archive by hand. A pull request that carries the owner's own approval
+or review gets the label `owner-step` from the owner, which turns the findings into
+notices.
+
 Rules for people and agents working on OpenIntend itself are in
 [CLAUDE.md](CLAUDE.md).
 
