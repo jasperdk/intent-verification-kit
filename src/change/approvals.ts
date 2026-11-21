@@ -53,6 +53,21 @@ export function approvalBlocker(change: Change, digests: Record<Step, string>, s
   return null;
 }
 
+const PLAN: readonly Step[] = ['intent', 'design', 'tasks'];
+
+/**
+ * What `approve <change>` without a step would approve: every part of the plan
+ * that is not current, or else the archive once the work is accepted.
+ */
+export function approvalTargets(change: Change, digests: Record<Step, string>): Step[] {
+  const plan = PLAN.filter((step) => !gateStatus(change, digests, step).ok);
+  if (plan.length > 0) return plan;
+  if (gateStatus(change, digests, 'fidelity').ok && !gateStatus(change, digests, 'archive').ok) {
+    return ['archive'];
+  }
+  return [];
+}
+
 /**
  * Record an approval. Internal: the only command that reaches this is
  * `approve`, after its interactive-terminal check.

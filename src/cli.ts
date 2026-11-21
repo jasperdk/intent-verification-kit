@@ -7,7 +7,11 @@ import { runFidelity } from './commands/fidelity.js';
 import { runGate } from './commands/gate.js';
 import { runValidate } from './commands/validate.js';
 import type { CommandResult } from './project.js';
+import { findProjectRoot } from './project.js';
 import { createTerminal } from './prompt.js';
+import { gitUserName } from './git.js';
+
+const defaultName = (cwd: string) => gitUserName(findProjectRoot(cwd) ?? cwd);
 
 function finish(result: CommandResult): void {
   if (result.stdout) console.log(result.stdout);
@@ -58,12 +62,13 @@ export function buildProgram(): Command {
 
   program
     .command('approve')
-    .description('Record your approval of a step (interactive terminal only)')
+    .description('Record your approval: the plan, then the archive (interactive terminal only)')
     .argument('<change>', 'the change ID')
-    .argument('<step>', 'intent, design, tasks, fidelity or archive')
-    .action(async (change: string, step: string) => {
+    .argument('[step]', 'approve one step only: intent, design, tasks, fidelity or archive')
+    .action(async (change: string, step: string | undefined) => {
+      const cwd = process.cwd();
       const terminal = createTerminal(process.stdin, process.stdout);
-      finish(await runApprove({ cwd: process.cwd(), change, step, terminal }));
+      finish(await runApprove({ cwd, change, step, terminal, defaultName: () => defaultName(cwd) }));
     });
 
   program
@@ -75,7 +80,9 @@ export function buildProgram(): Command {
       const cwd = process.cwd();
       if (options.review) {
         const terminal = createTerminal(process.stdin, process.stdout);
-        finish(await runFidelity({ cwd, change, review: true, terminal }));
+        finish(
+          await runFidelity({ cwd, change, review: true, terminal, defaultName: () => defaultName(cwd) }),
+        );
       } else {
         finish(runFidelity({ cwd, change }));
       }

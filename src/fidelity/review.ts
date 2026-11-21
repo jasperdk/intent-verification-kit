@@ -1,6 +1,6 @@
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isAcceptance, latestReview, Refusal } from '../change/approvals.js';
+import { isAcceptance, latestReview, recordApproval, Refusal } from '../change/approvals.js';
 import {
   type Change,
   type Decision,
@@ -109,6 +109,17 @@ export function recordReview(change: Change, input: ReviewInput, now: Date): Rev
   for (const name of ['intents', 'design.md', 'tasks.md', 'fidelity.md']) {
     const source = join(change.dir, name);
     if (existsSync(source)) cpSync(source, join(revision, name), { recursive: true });
+  }
+
+  // An acceptance is the same person's judgement of the same report, so it
+  // also stands as the fidelity approval. If the plan is not approved the
+  // ordering rule refuses it; the review itself is kept either way.
+  if (isAcceptance(record.decision)) {
+    try {
+      recordApproval(change, 'fidelity', by, now);
+    } catch (cause) {
+      if (!(cause instanceof Refusal)) throw cause;
+    }
   }
   return record;
 }

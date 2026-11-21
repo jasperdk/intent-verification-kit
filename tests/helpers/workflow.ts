@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadChange, type Decision, type Step } from '../../src/change/load.js';
+import { loadChange, type Decision } from '../../src/change/load.js';
 import { runFidelity } from '../../src/commands/fidelity.js';
 import { recordReview } from '../../src/fidelity/review.js';
 import { approveAs } from './cli.js';
@@ -34,13 +34,13 @@ export function reviewAs(root: string, id: string, decision: Decision = 'accept'
   );
 }
 
-/** Test-only: take an open change all the way to "ready to archive". */
-export function makeReady(root: string, id: string, upTo: Step = 'archive'): void {
+/**
+ * Test-only: take an open change to "ready to archive". The accepting review
+ * opens the fidelity gate, so only the plan and the archive are approved.
+ */
+export function makeReady(root: string, id: string, upTo: 'fidelity' | 'archive' = 'archive'): void {
   approveAs(root, id, ['intent', 'design', 'tasks']);
   fillReport(root, id);
   reviewAs(root, id);
-  if (upTo === 'tasks') return;
-  approveAs(root, id, ['fidelity']);
-  if (upTo === 'fidelity') return;
-  approveAs(root, id, ['archive']);
+  if (upTo === 'archive') approveAs(root, id, ['archive']);
 }

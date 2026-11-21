@@ -1,7 +1,15 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Refusal } from '../change/approvals.js';
-import { capabilitiesUnder, type Change, type Decision, loadChange, readIfExists } from '../change/load.js';
+import { gateStatus, isAcceptance, Refusal } from '../change/approvals.js';
+import { changeDigests } from '../change/digest.js';
+import {
+  capabilitiesUnder,
+  type Change,
+  type Decision,
+  DECISIONS,
+  loadChange,
+  readIfExists,
+} from '../change/load.js';
 import {
   formatScore,
   mergeRows,
@@ -14,11 +22,17 @@ import {
 import { loadReport, recordReview } from '../fidelity/review.js';
 import { parseIntent } from '../intent/parse.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
-import { NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { askName, askValid, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 
 export interface FidelityOptions {
   cwd: string;
   change: string;
+}
+
+export interface ReviewOptions extends FidelityOptions {
+  terminal: Terminal;
+  /** Looks up the name offered as the default answer; the CLI passes the git user name. */
+  defaultName?: () => string | null;
 }
 
 function guard(body: () => CommandResult): CommandResult {
@@ -66,11 +80,25 @@ function prepare(opts: FidelityOptions): CommandResult {
   });
 }
 
+const SCORE_NEEDED = 'A whole number from 0 to 100 is needed.';
+const parseScore = (answer: string) => {
+  const text = answer.trim();
+  return /^\d+$/.test(text) && Number(text) <= 100 ? Number(text) : { invalid: SCORE_NEEDED };
+};
+const parseText = (answer: string) =>
+  answer.trim() === '' ? { invalid: 'A short reason is needed: it is kept with the decision.' } : answer.trim();
+const parseDecision = (answer: string) =>
+  (DECISIONS as readonly string[]).includes(answer.trim())
+    ? (answer.trim() as Decision)
+    : { invalid: `Type one of: ${DECISIONS.join(', ')}.` };
+
 /**
  * Ask a person for their scores and decision on the current implementation.
- * Refuses without an interactive terminal before doing anything else.
+ * Refuses without an interactive terminal before doing anything else. Each
+ * answer is checked as it is given.
  */
-async function review(opts: FidelityOptions, terminal: Terminal): Promise<CommandResult> {
+async function review(opts: ReviewOptions): Promise<CommandResult> {
+  const { terminal } = opts;
   try {
     if (!terminal.isTTY) {
       return { exitCode: 2, stdout: '', stderr: `fidelity --review ${NEEDS_TERMINAL}` };
@@ -79,31 +107,75 @@ async function review(opts: FidelityOptions, terminal: Terminal): Promise<Comman
       const change = loadChange(requireProjectRoot(opts.cwd), opts.change);
       const report = loadReport(change);
       const scores = scoreRows(report.rows);
-      const ask = async (question: string) => (await terminal.ask(question)) ?? '';
-      const score = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text.trim()) : Number.NaN);
 
       terminal.write(
         `Reviewing "${change.id}" (implementation: ${report.implementation || 'none recorded'})\n` +
           `Completeness: ${scores.completeness}\nCorrectness: ${formatScore(scores.correctness)}\n`,
       );
-      const consistency = score(await ask('Consistency, 0-100 (does it fit its constraints and surroundings?): '));
-      const consistencyNote = await ask('Why: ');
-      const alignment = score(await ask('Alignment, 0-100 (does the result serve the purpose?): '));
-      const alignmentNote = await ask('Why: ');
-      const decision = (await ask('Decision (accept, accept-deviation, correct, reopen): ')).trim() as Decision;
-      const reason = decision === 'accept' ? undefined : await ask('Reason: ');
-      const by = await ask('Your name: ');
+      const notMet = report.rows.filter((row) => row.status !== 'met');
+      if (notMet.length === 0) {
+        terminal.write('Every row is met.\n');
+      } else {
+        terminal.write(`${notMet.length} row(s) not met:\n`);
+        for (const row of notMet) {
+          terminal.write(
+            `  ${row.capability} / ${row.kind} / ${row.item}: ${row.status} — ${row.evidence || 'no evidence'}\n`,
+          );
+        }
+      }
+
+      const abandoned: CommandResult = {
+        exitCode: 1,
+        stdout: '',
+        stderr: 'No review recorded: the answers were incomplete',
+      };
+      const consistency = await askValid(
+        terminal,
+        'Consistency, 0-100 (does it fit its constraints and surroundings?): ',
+        parseScore,
+      );
+      if (consistency === null) return abandoned;
+      const consistencyNote = await askValid(terminal, 'Why: ', parseText);
+      if (consistencyNote === null) return abandoned;
+      const alignment = await askValid(terminal, 'Alignment, 0-100 (does the result serve the purpose?): ', parseScore);
+      if (alignment === null) return abandoned;
+      const alignmentNote = await askValid(terminal, 'Why: ', parseText);
+      if (alignmentNote === null) return abandoned;
+      const decision = await askValid(terminal, `Decision (${DECISIONS.join(', ')}): `, parseDecision);
+      if (decision === null) return abandoned;
+      let reason: string | undefined;
+      if (decision !== 'accept') {
+        const answer = await askValid(terminal, 'Reason: ', parseText);
+        if (answer === null) return abandoned;
+        reason = answer;
+      }
+      const by = await askName(terminal, opts.defaultName?.() ?? null);
+      if (by === null) return abandoned;
 
       const record = recordReview(
         change,
         { by, consistency, consistencyNote, alignment, alignmentNote, decision, reason },
         new Date(),
       );
-      return {
-        exitCode: 0,
-        stdout: `${change.id}: review ${record.n} recorded (${record.decision}, overall ${formatScore(record.overall)})`,
-        stderr: '',
-      };
+
+      const lines = [
+        `${change.id}: review ${record.n} recorded (${record.decision}, overall ${formatScore(record.overall)})`,
+      ];
+      if (isAcceptance(record.decision)) {
+        const digests = changeDigests(change);
+        if (gateStatus(change, digests, 'fidelity').ok) {
+          lines.push(`The fidelity gate is open. Next: "openintend approve ${change.id}" for the archive.`);
+        } else {
+          const stale = (['intent', 'design', 'tasks'] as const).find(
+            (step) => !gateStatus(change, digests, step).ok,
+          );
+          lines.push(
+            `The fidelity gate is still closed: the ${stale ?? 'plan'} step is not approved. ` +
+              `Run "openintend approve ${change.id}", then "openintend approve ${change.id} fidelity".`,
+          );
+        }
+      }
+      return { exitCode: 0, stdout: lines.join('\n'), stderr: '' };
     });
   } finally {
     terminal.close();
@@ -121,9 +193,11 @@ async function guardAsync(body: () => Promise<CommandResult>): Promise<CommandRe
 }
 
 export function runFidelity(opts: FidelityOptions & { review?: false }): CommandResult;
-export function runFidelity(opts: FidelityOptions & { review: true; terminal: Terminal }): Promise<CommandResult>;
+export function runFidelity(opts: ReviewOptions & { review: true }): Promise<CommandResult>;
 export function runFidelity(
-  opts: FidelityOptions & { review?: boolean; terminal?: Terminal },
+  opts: FidelityOptions & { review?: boolean; terminal?: Terminal; defaultName?: () => string | null },
 ): CommandResult | Promise<CommandResult> {
-  return opts.review && opts.terminal ? review(opts, opts.terminal) : prepare(opts);
+  return opts.review && opts.terminal
+    ? review({ ...opts, terminal: opts.terminal })
+    : prepare(opts);
 }

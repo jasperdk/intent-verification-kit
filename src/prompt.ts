@@ -55,3 +55,44 @@ export function createTerminal(
 
 export const NEEDS_TERMINAL =
   'needs an interactive terminal: this step records a person\'s decision and cannot be scripted';
+
+const MAX_ATTEMPTS = 3;
+
+/**
+ * Ask until the answer is valid. An invalid answer is explained and the
+ * question asked again at once. Resolves to null after three invalid answers
+ * or when input ends; callers then record nothing.
+ */
+export async function askValid<T>(
+  terminal: Terminal,
+  question: string,
+  parse: (answer: string) => T | { invalid: string },
+): Promise<T | null> {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+    const answer = await terminal.ask(question);
+    if (answer === null) return null;
+    const parsed = parse(answer);
+    if (parsed !== null && typeof parsed === 'object' && 'invalid' in parsed) {
+      terminal.write(`${parsed.invalid}\n`);
+      continue;
+    }
+    return parsed as T;
+  }
+  return null;
+}
+
+/**
+ * Ask for the reviewer's name. A default (the repository's git user name) is
+ * offered so Enter accepts it; without one a name must be typed.
+ */
+export async function askName(terminal: Terminal, defaultName: string | null): Promise<string | null> {
+  const offered = defaultName?.trim() ?? '';
+  if (offered !== '') {
+    const answer = await terminal.ask(`Your name [${offered}]: `);
+    if (answer === null) return null;
+    return answer.trim() === '' ? offered : answer.trim();
+  }
+  return askValid(terminal, 'Your name: ', (answer) =>
+    answer.trim() === '' ? { invalid: 'A name is needed: it is recorded with the decision.' } : answer.trim(),
+  );
+}

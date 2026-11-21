@@ -8,6 +8,8 @@ export const STANDARD_OK =
   '### Criterion: C\nIt SHALL work.\n#### Scenario: S\nWHEN a THEN b\n' +
   '## Validation\nv\n## Constraints\n### Constraint: A\nx\n';
 
+export const HIGH_OK = `${STANDARD_OK}## Ethical Considerations\nNobody is harmed.\n`;
+
 export function write(root: string, files: Record<string, string>): void {
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
