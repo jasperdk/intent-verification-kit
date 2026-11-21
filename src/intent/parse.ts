@@ -1,4 +1,4 @@
-import { ELEMENTS, type ElementName, type IntentDoc } from './types.js';
+import { ELEMENTS, type ElementName, type IntentDoc, type Range } from './types.js';
 
 const HEADING = /^(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$/;
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
@@ -41,6 +41,9 @@ export function parseIntent(markdown: string): IntentDoc {
   let elementSink: Sink | null = null;
   let criterion: (typeof doc.criteria)[number] | null = null;
   let itemSink: Sink | null = null;
+  // The ranges still open: each non-blank line extends them to that line.
+  let elementRange: Range | null = null;
+  let itemRange: Range | null = null;
   let fence: { char: string; length: number } | null = null;
 
   const openItem = (assign: (body: string) => void): Sink => {
@@ -52,7 +55,15 @@ export function parseIntent(markdown: string): IntentDoc {
   const lines = markdown.split(/\r?\n/);
   lines.forEach((raw, index) => {
     const line = index + 1;
+    place(raw, line);
+    if (raw.trim() !== '') {
+      if (elementRange) elementRange.endLine = line;
+      if (criterion) criterion.endLine = line;
+      if (itemRange) itemRange.endLine = line;
+    }
+  });
 
+  function place(raw: string, line: number): void {
     const fenceMatch = FENCE.exec(raw);
     if (fenceMatch) {
       const marker = fenceMatch[1];
@@ -76,8 +87,10 @@ export function parseIntent(markdown: string): IntentDoc {
     if (level <= 2) {
       element = null;
       elementSink = null;
+      elementRange = null;
       criterion = null;
       itemSink = null;
+      itemRange = null;
 
       if (level === 1) {
         if (doc.title === null) doc.title = headingText;
@@ -99,7 +112,9 @@ export function parseIntent(markdown: string): IntentDoc {
       } else {
         elementSink = { lines: [] };
         elementSinks.set(name, elementSink);
-        doc.elements[name] = { body: '', line };
+        const record = { body: '', line, endLine: line };
+        doc.elements[name] = record;
+        elementRange = record;
       }
       return;
     }
@@ -110,9 +125,10 @@ export function parseIntent(markdown: string): IntentDoc {
     if (level === 3) {
       criterion = null;
       itemSink = null;
+      itemRange = null;
       const criterionName = itemName(headingText, 'Criterion');
       if (criterionName !== null && element === 'Success Criteria') {
-        const item = { name: criterionName, body: '', scenarios: [], line };
+        const item = { name: criterionName, body: '', scenarios: [], line, endLine: line };
         doc.criteria.push(item);
         criterion = item;
         itemSink = openItem((body) => (item.body = body));
@@ -120,17 +136,19 @@ export function parseIntent(markdown: string): IntentDoc {
       }
       const constraintName = itemName(headingText, 'Constraint');
       if (constraintName !== null && element === 'Constraints') {
-        const item = { name: constraintName, body: '', line };
+        const item = { name: constraintName, body: '', line, endLine: line };
         doc.constraints.push(item);
         itemSink = openItem((body) => (item.body = body));
+        itemRange = item;
         return;
       }
     } else if (level === 4) {
       const scenarioName = itemName(headingText, 'Scenario');
       if (scenarioName !== null && criterion) {
-        const item = { name: scenarioName, body: '', line };
+        const item = { name: scenarioName, body: '', line, endLine: line };
         criterion.scenarios.push(item);
         itemSink = openItem((body) => (item.body = body));
+        itemRange = item;
         return;
       }
       itemSink?.lines.push(raw);
@@ -139,7 +157,7 @@ export function parseIntent(markdown: string): IntentDoc {
     }
 
     doc.otherHeadings.push({ level, text: headingText, line });
-  });
+  }
 
   for (const close of closers) close();
   for (const [name, sink] of elementSinks) {
