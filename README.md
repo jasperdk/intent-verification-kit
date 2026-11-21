@@ -1,26 +1,465 @@
 # OpenIntend
 
-Intent-driven development in your repository: intent files, risk dials and fidelity,
-enforced by a CLI.
+Intent-driven development in your repository: intent files, approvals that gate each
+step, and a fidelity ledger, enforced by a CLI.
 
-OpenIntend is a small CLI plus a folder of Markdown and YAML (`openintend/`) that makes
-the Intent-Driven Development loop concrete and checkable. Intent Specifications use
-six elements (Intent, Domain Context, Success Criteria, Validation, Constraints,
-Ethical Considerations). Risk Dials set to Red block a step until a human approval is
-recorded. Every archived change records its intent fidelity in an append-only ledger.
-The CLI provides `validate`, `gate`, `approve`, `fidelity` and `archive` commands.
-OpenIntend is built using itself. See the [design](docs/superpowers/specs/2026-11-21-openintend-design.md)
-and the [implementation plan](docs/superpowers/plans/2026-11-21-openintend-seed-and-validate.md).
+When a coding agent does most of the implementation, a specification is not enough.
+Someone still has to decide whether the plan is right, whether the result serves its
+purpose, and whether it should become the source of truth. OpenIntend makes those
+three decisions explicit. It is a small CLI plus a folder of Markdown and YAML
+(`openintend/`) in your repository:
+
+- **Intent files** describe what must be true, in six fixed elements.
+- **Gates** block a step until a person has approved exactly the files on disk.
+- **Fidelity reports** compare what was built with what was meant, row by row.
+- **The ledger** records one line per finished change, with its scores.
+
+OpenIntend is built with itself: every change to this repository goes through the
+workflow below. The concepts come from Intent-Driven Development
+([intentdrivendevelopment.org](https://intentdrivendevelopment.org)).
+
+## Contents
+
+- [Install](#install)
+- [The workflow in brief](#the-workflow-in-brief)
+- [Project layout](#project-layout)
+- [Intent files](#intent-files)
+- [Risk classes](#risk-classes)
+- [Changes](#changes)
+- [Commands](#commands)
+- [The fidelity report](#the-fidelity-report)
+- [The ledger](#the-ledger)
+- [Limits](#limits)
+- [Not built yet](#not-built-yet)
+- [Development](#development)
+
+## Install
+
+Requires Node.js 26 or later. OpenIntend is installed from source:
+
+```sh
+git clone https://github.com/Simplicitdk/OpenIntend.git
+cd OpenIntend
+npm ci
+npm run build
+npm link            # puts `openintend` on your PATH
+```
+
+A project is any folder that contains `openintend/config.yaml`. Commands look for it
+in the current folder and then upwards, so they work from any subfolder. There is no
+`init` command yet; create the files by hand:
+
+```sh
+mkdir -p openintend/intents openintend/changes
+printf 'version: 1\ndefault_risk: standard\n' > openintend/config.yaml
+touch openintend/ledger.jsonl
+```
+
+To try the whole loop on a small example in about ten minutes, follow the
+[handover walkthrough](examples/handover/README.md).
+
+## The workflow in brief
+
+A change moves through five steps. Each has a gate, and a gate is open only while a
+person's approval matches the files as they are now.
+
+| Step | What is written | Who decides |
+|---|---|---|
+| `intent` | What must be true, and why | You approve the plan: one confirmation covers intent, design and tasks |
+| `design` | How it will be built | |
+| `tasks` | The work, in order | |
+| (implement) | Code and tests. No gate of its own | |
+| `fidelity` | A report with evidence for every item of the intent | You review it: scores and a decision |
+| `archive` | The intent becomes the source of truth | You approve the archive |
+
+So a finished change asks you for three decisions:
+
+```sh
+openintend approve <change>             # 1. the plan is right
+# ... the agent or you implement, then prepare and fill the report:
+openintend fidelity <change>
+openintend fidelity <change> --review   # 2. the result serves its purpose
+openintend approve <change>             # 3. it should become the source of truth
+openintend archive <change>
+```
+
+An agent can run `validate`, `gate`, `fidelity <change>` and `archive`. It cannot run
+`approve` or `fidelity --review`: those record a person's decision and refuse to run
+without an interactive terminal.
+
+## Project layout
+
+```
+openintend/
+  config.yaml                       project settings
+  ledger.jsonl                      one line per archived change; append-only
+  intents/
+    <capability>/intent.md          the source of truth for a capability
+    <capability>/capability.yaml    the risk the capability is validated at
+  changes/
+    <change>/
+      change.yaml                   ID, risk, who performed each step, approvals, reviews
+      intents/<capability>/intent.md   the intent as this change wants it
+      design.md
+      tasks.md
+      progress.md                   which tasks are done (not covered by any approval)
+      fidelity.md                   the report, once prepared
+      reviews/01/, 02/, ...         a snapshot of what was reviewed, per review
+    archive/YYYY-MM-DD-<change>/    finished changes, moved here whole
+```
+
+A **capability** is one thing the system can do, named by its folder path under
+`intents/`. Nested folders such as `billing/invoices` are allowed. A **change** is a
+folder under `changes/` that is not in `archive/`.
+
+`config.yaml`:
+
+```yaml
+version: 1
+default_risk: standard    # low, standard or high; standard when omitted
+```
+
+`capability.yaml` holds one key, `risk`, and is written by `archive`. Do not edit
+`intents/`, `ledger.jsonl` or `changes/archive/` by hand.
+
+## Intent files
+
+An intent file is Markdown with a title and up to six second-level headings, spelled
+exactly as here (case does not matter):
+
+```markdown
+# Shift handover
+
+## Intent
+Why this exists, the problem, and the outcome that defines success.
+
+## Domain Context
+Terms and entities, in the project's own language.
+
+## Success Criteria
+
+### Criterion: The note lists outstanding tasks
+The handover SHALL list the title of every task that is not done.
+
+#### Scenario: One task done, one open
+- GIVEN two tasks, one of them done
+- WHEN the handover is printed
+- THEN only the open task's title appears
+
+## Validation
+What must be tested, edge cases, behaviour on failure.
+
+## Constraints
+
+### Constraint: Read only
+The handover never changes the task list.
+
+## Ethical Considerations
+Who is affected, what harm could arise, whether this should exist.
+```
+
+Rules:
+
+- Criteria are `### Criterion: <name>` under Success Criteria. Scenarios are
+  `#### Scenario: <name>` under a criterion. Constraints are `### Constraint: <name>`
+  under Constraints. The other four elements are prose.
+- A scenario must contain both `WHEN` and `THEN`.
+- A criterion should say `SHALL` or `MUST` (a warning if not).
+- Names must be unique within an intent, compared without regard to case.
+- Headings inside fenced code blocks are ignored.
+- An element that holds only an HTML comment counts as empty.
+
+## Risk classes
+
+Every change declares `risk: low | standard | high` in `change.yaml` (the project's
+`default_risk` when omitted). Risk decides how much the intent must contain:
+
+| Risk | Elements `validate` requires |
+|---|---|
+| `low` | Intent, Constraints (with at least one constraint) |
+| `standard` | plus Domain Context, Success Criteria (each criterion with a scenario), Validation |
+| `high` | all six; Ethical Considerations must not be empty |
+
+A capability keeps the risk it was archived with in `capability.yaml`. Archiving a
+later change never lowers it: the stored risk becomes the higher of the two.
+
+Risk also changes one prompt: approving the archive of a `high` change asks you to
+type the change ID instead of `y`.
+
+## Changes
+
+`change.yaml` is written by hand when a change is opened and by the CLI after that:
+
+```yaml
+id: monthly-report            # must equal the folder name
+risk: standard
+implementer: agent:claude     # "human" or "agent:<name>", never a person's name
+performers:                   # optional; who did each step
+  intent: human
+  design: agent:claude
+  tasks: agent:claude
+  implement: agent:claude
+approvals: []                 # written by `openintend approve`
+```
+
+A change ID starts with a letter or digit and may contain letters, digits, `.`, `_`
+and `-`. `archive` is not allowed as an ID.
+
+The change's `intents/<capability>/intent.md` is a **complete** intent file: for a new
+capability it is the whole intent, and for an existing one it is the whole intent as
+it should read afterwards. Archiving replaces the canonical file with it.
+
+### How approvals work
+
+An approval records the step, who approved, when, and a digest of what was approved.
+The digests are chained: the intent digest covers the change ID, its risk and every
+intent file; design covers `design.md` and the intent digest; tasks, fidelity and
+archive follow the same way. Editing anything upstream therefore makes every
+approval downstream stale.
+
+A gate is closed for one of three reasons:
+
+| Reason | Meaning |
+|---|---|
+| `no approval` | Nobody has approved the step |
+| `stale` | A file the approval covers has changed since |
+| `superseded by reopen` | A later review decided `reopen`, so the plan must be approved again |
+
+The archive approval also records the canonical intents it was made against. If they
+change before `archive` runs, the approval is stale and the merge must be reviewed
+again.
+
+## Commands
+
+Every command exits `0` on success, `1` when the workflow refuses or a check fails,
+and `2` for wrong usage, a broken project file, or when no project is found.
+
+### `openintend validate [path] [--risk <class>] [--json]`
+
+Checks intent files against the elements their risk requires.
+
+- Without `path`: every intent under `openintend/intents/` and every open change.
+- With `path`: that file, or every `intent.md` under that folder.
+- An intent in a change is checked at the change's risk; a canonical intent at its
+  stored risk, or the project default.
+- `--risk` checks everything at the given class instead. It is a diagnostic; it does
+  not change what `archive` requires.
+
+Output is one line per issue, `path:line level code message`, then a summary. Exit `1`
+if there is any error; warnings do not fail.
+
+| Code | Level | Meaning |
+|---|---|---|
+| `missing-title` | error | No `# <Capability>` title |
+| `missing-element` | error | A required element is absent |
+| `empty-element` | error | A required element has no content |
+| `duplicate-element` | error | An element heading appears twice |
+| `duplicate-item` | error | Two criteria, or two constraints, share a name |
+| `no-criterion-items` | error | Success Criteria has text but no `### Criterion:` |
+| `no-constraint-items` | error | Constraints has text but no `### Constraint:` |
+| `criterion-without-scenario` | error | A criterion has no scenario (standard and high) |
+| `scenario-not-testable` | error | A scenario lacks `WHEN` or `THEN` (standard and high) |
+| `mislevelled-heading` | error | A criterion, scenario or constraint heading at the wrong level or place |
+| `criterion-not-normative` | warning | A criterion says neither `SHALL` nor `MUST` |
+| `unknown-heading` | warning | A `##` heading that is not one of the six elements |
+
+`--json` prints `{ "files": [{ "path", "risk", "issues" }], "errors", "warnings" }`.
+
+### `openintend gate <change> <step> [--json]`
+
+Reports whether a step has a current approval. `step` is `intent`, `design`, `tasks`,
+`fidelity` or `archive`. Exit `0` when open, `1` when closed.
+
+```
+$ openintend gate monthly-report design
+monthly-report design: closed (stale)
+```
+
+`--json` prints `{ "change", "step", "open": true, "by", "at" }` or
+`{ "change", "step", "open": false, "reason" }`. Agents call this before starting a
+step and stop when it exits `1`.
+
+### `openintend approve <change> [step]`
+
+Records your approval. Needs an interactive terminal; there is no option to skip that.
+
+Without `step` it approves what is next:
+
+- every part of the plan (intent, design, tasks) that is not currently approved, with
+  one confirmation; or
+- the archive, once the plan is approved and the work has been accepted in a review.
+
+It lists the files the approval covers, offers your git user name (Enter accepts it,
+or type another), and asks you to confirm with `y`. Archiving a `high` change asks for
+the change ID instead.
+
+With `step` it approves only that step. A step cannot be approved before the one
+before it, and `fidelity` cannot be approved before a review has accepted the work.
+
+### `openintend fidelity <change>`
+
+Creates or refreshes `fidelity.md` with one row for every criterion, scenario and
+constraint in the change's intents, and one for Ethical Considerations when it has
+text. Statuses and evidence already entered are kept; rows for items that no longer
+exist are dropped. It never touches the review. See
+[The fidelity report](#the-fidelity-report).
+
+### `openintend fidelity <change> --review`
+
+Records your review of the report. Needs an interactive terminal. It shows the
+computed scores and every row that is not `met`, then asks for:
+
+1. **Consistency**, 0–100, and why: does the result fit its constraints and
+   surroundings?
+2. **Alignment**, 0–100, and why: does the result serve the purpose?
+3. A **decision**, and a reason for anything but `accept`.
+4. Your name.
+
+An invalid answer is explained and asked again; after three, nothing is recorded.
+
+| Decision | Meaning | What happens next |
+|---|---|---|
+| `accept` | The work is right. Only allowed when every row is `met` | The fidelity gate opens |
+| `accept-deviation` | Accepted with known gaps; needs a reason | The fidelity gate opens; the ledger records the deviation |
+| `correct` | The intent is right, the implementation is not | Fix it, change the `Implementation:` line, review again |
+| `reopen` | The intent itself was wrong | Every plan approval is superseded; revise the intent and approve the plan again |
+
+A review is refused when the report has no `Implementation:` reference, when a row is
+still `not addressed` and the decision is an acceptance, or when the last review asked
+for a correction and the implementation reference has not changed.
+
+Each review is written into the report's `## Review` section and into `change.yaml`,
+and the intents, design, tasks and report as reviewed are copied to
+`reviews/<nn>/`.
+
+### `openintend archive <change> [--json]`
+
+Publishes a reviewed change. It checks everything before writing anything:
+
+- all five gates are open;
+- the latest review is an acceptance;
+- `implementer` and `performers` are `human` or `agent:<name>`;
+- every intent validates at the risk it will be stored with;
+- the archive folder for today does not already exist.
+
+If any check fails it exits `1`, lists every reason, and writes nothing. Otherwise it:
+
+1. writes each intent to `openintend/intents/<capability>/intent.md` and its risk to
+   `capability.yaml`;
+2. moves the change folder to `openintend/changes/archive/YYYY-MM-DD-<change>/`;
+3. appends one event to `openintend/ledger.jsonl`.
+
+Running it again for an archived change does nothing and exits `0`.
+
+## The fidelity report
+
+`fidelity.md` after `openintend fidelity <change>`:
+
+```markdown
+# Fidelity: monthly-report
+
+Implementation:
+
+| Capability | Kind | Item | Status | Evidence |
+|---|---|---|---|---|
+| reports | criterion | Totals are shown | not addressed |  |
+| reports | scenario | Totals are shown › One month | not addressed |  |
+| reports | constraint | Read only | not addressed |  |
+
+## Scores
+
+- Completeness: 0
+- Correctness: 0
+
+## Review
+
+Not reviewed.
+
+## Deviations
+
+None recorded.
+```
+
+Whoever implemented the change fills it in:
+
+- **`Implementation:`** — a reference to what was built, such as a commit.
+- **Status** — `met`, `partial`, `unmet` or `not addressed`.
+- **Evidence** — where a reader can check it: a test name, a file, an output.
+- **Deviations** and any further sections are free text and are kept across re-runs.
+
+Four scores, each 0–100:
+
+| Score | How it is set |
+|---|---|
+| Completeness | Computed: the share of rows that are not `not addressed` |
+| Correctness | Computed: the share of scenario rows that are `met` and have evidence. `N/A (no scenarios)` when there are none |
+| Consistency | Entered by the reviewer, with a note |
+| Alignment | Entered by the reviewer, with a note |
+
+**Overall** is the lowest of the four. It is not scored when correctness is not.
+
+## The ledger
+
+`openintend/ledger.jsonl` gets one JSON line per archived change:
+
+```json
+{"v":2,"id":"streamlined-approval","date":"2026-11-21","risk":"high","implementer":"agent:claude","performers":{"intent":"agent:claude","design":"agent:claude","tasks":"agent:claude","implement":"agent:claude"},"completeness":100,"correctness":98,"consistency":100,"alignment":100,"overall":98,"decision":"accept","revisions":1}
+```
+
+`decision` is `accept` or `accept-deviation`. `revisions` is the number of reviews the
+change needed. Lines are only ever appended.
+
+The ledger records who did the work as `human` or `agent:<name>`, never a person's
+name, so it cannot serve as a per-person performance record. Approvals and reviews in
+`change.yaml` do record a name, because accountability is their purpose.
+
+## Limits
+
+- **An approval is a record, not proof.** `approve` and `fidelity --review` refuse to
+  run without a terminal, but anyone who can write to the repository, including an
+  agent with shell access, can edit `change.yaml` directly. The gates govern what the
+  CLI will do; they do not make the files tamper-proof.
+- **Archive is not safe against interruption or concurrent use.** If it is killed
+  part-way, check by hand that the canonical intent is the reviewed one, that the
+  change folder is under `changes/archive/`, and that the ledger has one line for the
+  change. Do not run two archives in one project at once.
+- **Every gate needs a person.** There is no lighter review for trusted work yet.
+- **Scores are judgements with evidence, not measurements.** Nothing runs your tests
+  or checks that the evidence exists.
+
+## Not built yet
+
+These are designed but not in the CLI. The first group is being built now as the
+change `deltas-and-authoring`:
+
+- **Delta files** (`delta.md`): describing a change to an existing capability as
+  added, modified and removed items instead of a complete intent file, with fidelity
+  reports limited to what changed.
+- **`new`, `status`, `instructions`, `show`**: starting a change from templates,
+  seeing where a change stands and what is next, printing the guidance for an
+  artefact, and showing an intent in outline.
+- **Risk dials**: letting a step proceed with a spot-check or a notification instead
+  of an approval, once the ledger shows an agent has earned it. `openintend/dials.yaml`
+  in this repository records the intended starting position (everything requires
+  approval); the CLI does not read it.
+- **`init`** and installed agent skills.
+- **`force_high`** path rules and inherited intents in `config.yaml`. The keys may
+  appear in a config file but are ignored.
+
+The full target design is in
+[docs/superpowers/specs/2026-11-21-openintend-design.md](docs/superpowers/specs/2026-11-21-openintend-design.md).
 
 ## Development
 
-Requires Node.js 26 or later.
-
 ```sh
 npm ci          # install dependencies
-npm run build   # compile TypeScript
-npm test        # run the test suite (vitest)
+npm run build   # compile TypeScript to dist/
+npm test        # build, then run the suite (vitest)
+node bin/openintend.js validate   # this repository's own intents must validate
 ```
+
+Rules for people and agents working on OpenIntend itself are in
+[CLAUDE.md](CLAUDE.md).
 
 ## License
 
