@@ -11,3 +11,4 @@ Tasks done (see tasks.md):
 - 8. `new`
 - 5. Reports limited to changed items
 - 9. `status`
+- 10. `instructions` and `show`

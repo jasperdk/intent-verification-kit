@@ -398,6 +398,87 @@ is `{ "implementation", "rows", "notAddressed", "completeness", "correctness" }`
 `{ "command", "who", "then"?, "note"? }`. Without `change`: `{ "changes": [{ "change",
 "risk", "next" }] }`; for an archived change: `{ "change", "archived": true, "date" }`.
 
+### `openintend instructions <artefact> [--json]`
+
+Prints what an artefact is for, what a good one contains, the rules `validate` and the
+gates apply to it, and its template. `artefact` is `intent`, `delta`, `design`, `tasks`
+or `fidelity`. The templates are the ones `openintend new` and `openintend fidelity`
+write, with `<capability>` or `<id>` in place of the name. It writes nothing.
+
+```
+$ openintend instructions delta
+A delta names only what a change alters in a capability that already has a canonical
+intent. ...
+
+A good one contains:
+- A title "# Delta: <capability>".
+...
+
+Rules:
+- Operations: ADDED Criteria, MODIFIED Criteria, REMOVED Criteria, ...
+...
+
+Template:
+
+# Delta: <capability>
+...
+```
+
+The `delta` rules name every operation and every `delta-*` issue code `validate`
+reports. An unknown artefact, or running outside a project, exits `2`.
+
+`--json` prints `{ "artefact", "purpose", "contains", "rules", "template" }` in that
+order; `contains` and `rules` are lists of strings.
+
+### `openintend show <name> [--json]`
+
+Prints an intent in outline: each criterion with the scenarios that sit under it,
+then each constraint. It writes nothing.
+
+`name` is an open change or a capability path. For a capability it shows the
+canonical intent. For a change it shows, for each capability the change touches, the
+intent as it will be once the change is archived (the complete file, or the canonical
+intent with the delta applied), with a marker in the first column:
+
+| Marker | Meaning |
+|---|---|
+| `+` | added: not in the canonical intent |
+| `~` | modified: a criterion whose statement or any scenario differs, or a constraint or scenario whose text differs |
+| `-` | removed: listed from the canonical intent, after the items of its kind that remain |
+| blank | unchanged |
+
+```
+$ openintend show fix-totals
+reports
+  Criterion: Totals are shown
+    Scenario: One month
++ Criterion: Totals are rounded
++   Scenario: Half up
+- Constraint: Old rule
+```
+
+Differences in trailing whitespace and blank lines do not count as changes. A
+capability with no canonical intent shows every item as `+`. A scenario is listed
+under the criterion it sits in, even when it was meant for another one, so a
+misplaced scenario is easy to spot; a scenario heading outside any criterion is not
+listed (`validate` reports it).
+
+When the change's file for a capability has errors, such as a delta that removes a
+criterion the capability does not have, the issues are listed under the capability
+name in the format `validate` uses, the canonical outline is shown unmarked, and the
+command still exits `0`.
+
+An open change wins over a capability of the same name; the first line then says
+`"<name>" is both a change and a capability; showing the change.` A name that is
+neither, or running outside a project, exits `2`.
+
+`--json` prints `{ "kind", "name", "capabilities" }`: `kind` is `"change"` or
+`"capability"`, and each entry of `capabilities` is `{ "capability", "source"?,
+"issues"?, "items" }` (`source` and `issues` for a change only; `source` is `intent`
+or `delta`). Each item is `{ "marker", "kind", "name", "scenarios" }` with `kind`
+`criterion` or `constraint`, and each scenario is `{ "marker", "name" }`; an unchanged
+item's marker is `""`.
+
 ### `openintend approve <change> [step]`
 
 Records your approval. Needs an interactive terminal; there is no option to skip that.
@@ -573,11 +654,8 @@ name, so it cannot serve as a per-person performance record. Approvals and revie
 
 ## Not built yet
 
-These are designed but not in the CLI. The first group is being built now as the
-change `deltas-and-authoring`:
+These are designed but not in the CLI:
 
-- **`instructions`, `show`**: printing the guidance for an artefact, and showing an
-  intent in outline.
 - **Risk dials**: letting a step proceed with a spot-check or a notification instead
   of an approval, once the ledger shows an agent has earned it. `openintend/dials.yaml`
   in this repository records the intended starting position (everything requires
