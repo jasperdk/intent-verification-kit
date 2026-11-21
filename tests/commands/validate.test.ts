@@ -195,3 +195,105 @@ test('stored risk that is not a risk class exits 2 and names the file', () => {
   expect(r.exitCode).toBe(2);
   expect(r.stderr).toContain('openintend/intents/a/capability.yaml');
 });
+
+// --- delta.md --------------------------------------------------------------
+
+const DELTA_DIR = 'openintend/changes/x/intents/cap';
+const ADD_B = '# Delta: cap\n\n## ADDED Constraints\n\n### Constraint: B\ny\n';
+
+/** Canonical `cap` at standard risk, and a change `x` holding the given files. */
+function deltaProject(files: Record<string, string>, changeRisk = 'standard', canonicalRisk = 'standard') {
+  return project({
+    'openintend/intents/cap/intent.md': STANDARD_OK,
+    'openintend/intents/cap/capability.yaml': `risk: ${canonicalRisk}\n`,
+    'openintend/changes/x/change.yaml': `id: x\nrisk: ${changeRisk}\n`,
+    ...files,
+  });
+}
+const json = (root: string) => JSON.parse(runValidate({ cwd: root, json: true }).stdout);
+const deltaReport = (root: string) =>
+  json(root).files.find((f: { path: string }) => f.path.endsWith('/delta.md'));
+
+test('a change holding only delta.md is found', () => {
+  const root = deltaProject({ [`${DELTA_DIR}/delta.md`]: ADD_B });
+  const deltas = json(root).files.filter((f: { path: string }) => f.path.endsWith('/delta.md'));
+  expect(deltas).toEqual([{ path: `${DELTA_DIR}/delta.md`, risk: 'standard', issues: [] }]);
+  expect(runValidate({ cwd: root }).exitCode).toBe(0);
+});
+
+test('delta issues are reported against the delta file with their line', () => {
+  const root = deltaProject({
+    [`${DELTA_DIR}/delta.md`]: '# Delta: cap\n## MODIFIED Criteria\n### Criterion: Nope\nIt SHALL x.\n',
+  });
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode).toBe(1);
+  const line = r.stdout.split('\n').find((l) => l.includes('delta-item-missing'));
+  expect(line).toMatch(/^openintend\/changes\/x\/intents\/cap\/delta\.md:3 error delta-item-missing /);
+  expect(line).toContain('"Nope"');
+});
+
+test('the merged intent is validated at the higher of change and stored risk', () => {
+  const root = deltaProject({ [`${DELTA_DIR}/delta.md`]: ADD_B }, 'low', 'high');
+  const report = deltaReport(root);
+  expect(report.risk).toBe('high');
+  const missing = report.issues.find((i: { code: string }) => i.code === 'missing-element');
+  expect(missing.message).toContain('Ethical Considerations');
+  expect(missing.message).toMatch(/ \(in the merged intent\)$/);
+  expect(missing.line).toBeUndefined();
+});
+
+test('--risk overrides the risk a delta is validated at', () => {
+  const root = deltaProject({ [`${DELTA_DIR}/delta.md`]: ADD_B }, 'low', 'high');
+  const r = runValidate({ cwd: root, json: true, risk: 'standard' });
+  const report = JSON.parse(r.stdout).files.find((f: { path: string }) => f.path.endsWith('/delta.md'));
+  expect(report).toMatchObject({ risk: 'standard', issues: [] });
+});
+
+test('a delta that removes the only constraint is reported for the merged intent', () => {
+  const root = deltaProject({
+    [`${DELTA_DIR}/delta.md`]: '# Delta: cap\n\n## REMOVED Constraints\n\n### Constraint: A\nNo longer needed.\n',
+  });
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode).toBe(1);
+  const errors = deltaReport(root).issues.filter((i: { level: string }) => i.level === 'error');
+  expect(errors.length).toBeGreaterThan(0);
+  for (const issue of errors) {
+    expect(issue.line).toBeUndefined();
+    expect(issue.message).toMatch(/ \(in the merged intent\)$/);
+  }
+  expect(r.stdout).toMatch(/^openintend\/changes\/x\/intents\/cap\/delta\.md error /m);
+});
+
+test('the merged intent is not validated while the delta has errors', () => {
+  const root = deltaProject({
+    [`${DELTA_DIR}/delta.md`]: '# Delta: cap\n## MODIFIED Criteria\n### Criterion: Nope\nIt SHALL x.\n',
+  });
+  for (const issue of deltaReport(root).issues) expect(issue.message).not.toContain('(in the merged intent)');
+});
+
+test('intent.md and delta.md together are reported', () => {
+  const root = deltaProject({ [`${DELTA_DIR}/intent.md`]: STANDARD_OK, [`${DELTA_DIR}/delta.md`]: ADD_B });
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout).toMatch(/^openintend\/changes\/x\/intents\/cap\/delta\.md error intent-and-delta /m);
+});
+
+test('a delta for a capability that does not exist is reported', () => {
+  const root = deltaProject({ 'openintend/changes/x/intents/ghost/delta.md': ADD_B.replace('cap', 'ghost') });
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout).toMatch(/^openintend\/changes\/x\/intents\/ghost\/delta\.md(:\d+)? error delta-for-new-capability /m);
+});
+
+test('a delta.md under the canonical intents is ignored', () => {
+  const root = deltaProject({ 'openintend/intents/cap/delta.md': '# Delta: cap\n## Nonsense\n' });
+  expect(json(root).files.map((f: { path: string }) => f.path)).toEqual(['openintend/intents/cap/intent.md']);
+});
+
+test('a delta.md or its folder can be validated by path', () => {
+  const root = deltaProject({ [`${DELTA_DIR}/delta.md`]: ADD_B });
+  for (const path of [`${DELTA_DIR}/delta.md`, DELTA_DIR]) {
+    const r = runValidate({ cwd: root, path, json: true });
+    expect(JSON.parse(r.stdout).files).toEqual([{ path: `${DELTA_DIR}/delta.md`, risk: 'standard', issues: [] }]);
+  }
+});

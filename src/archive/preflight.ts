@@ -3,11 +3,11 @@ import { join } from 'node:path';
 import { gateStatus, isAcceptance, latestReview } from '../change/approvals.js';
 import { baseDigest, computeDigests, readDigestInputs } from '../change/digest.js';
 import { canonicalDir, type Change, changesDir, STEPS } from '../change/load.js';
+import { storedRisk } from '../change/merged.js';
 import { parseIntent } from '../intent/parse.js';
 import type { Risk } from '../intent/types.js';
 import { validateIntent } from '../intent/validate.js';
 import type { LedgerEvent } from '../ledger.js';
-import { asRisk, defaultRisk, higherRisk, readYaml } from '../project.js';
 
 export interface ArchivePlan {
   capabilities: Array<{ capability: string; intent: string; risk: Risk }>;
@@ -20,15 +20,6 @@ export type Preflight = { refusals: string[]; plan?: undefined } | { refusals: [
 
 const isPerformer = (value: string) => value === 'human' || /^agent:\S+/.test(value);
 const PERFORMED_STEPS = ['intent', 'design', 'tasks', 'implement'];
-
-/** The risk a capability will be stored with: never lower than it has now. */
-function storedRisk(change: Change, capability: string, exists: boolean): Risk {
-  if (!exists) return change.risk;
-  const label = `openintend/intents/${capability}/capability.yaml`;
-  const file = join(canonicalDir(change.root, capability), 'capability.yaml');
-  const current = existsSync(file) ? readYaml(file, label).risk : undefined;
-  return higherRisk(current === undefined ? defaultRisk(change.root) : asRisk(current, label), change.risk);
-}
 
 /**
  * Everything that must hold before archive writes anything. Reads only.

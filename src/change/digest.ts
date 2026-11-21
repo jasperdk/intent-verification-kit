@@ -6,7 +6,10 @@ import { canonicalDir, capabilitiesUnder, type Change, readIfExists, type Step }
 export interface DigestInputs {
   id: string;
   risk: Risk;
-  /** Capability path and the content of its intent file in the change. */
+  /**
+   * The change's intent files: an `intent.md` as its capability path, a `delta.md`
+   * as `<capability>/delta.md`, each with its content.
+   */
   intents: Array<{ path: string; content: string }>;
   design: string | null;
   tasks: string | null;
@@ -46,10 +49,15 @@ export function readDigestInputs(change: Change): DigestInputs {
   return {
     id: change.id,
     risk: change.risk,
-    intents: capabilities.map((path) => ({
-      path,
-      content: readIfExists(join(change.dir, 'intents', ...path.split('/'), 'intent.md')) ?? '',
-    })),
+    intents: capabilities.flatMap((capability) => {
+      const folder = join(change.dir, 'intents', ...capability.split('/'));
+      const intent = readIfExists(join(folder, 'intent.md'));
+      const delta = readIfExists(join(folder, 'delta.md'));
+      return [
+        ...(intent === null ? [] : [{ path: capability, content: intent }]),
+        ...(delta === null ? [] : [{ path: `${capability}/delta.md`, content: delta }]),
+      ];
+    }),
     design: readIfExists(join(change.dir, 'design.md')),
     tasks: readIfExists(join(change.dir, 'tasks.md')),
     fidelity: readIfExists(join(change.dir, 'fidelity.md')),
