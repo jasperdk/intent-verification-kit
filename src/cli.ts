@@ -6,6 +6,7 @@ import { runArchive } from './commands/archive.js';
 import { runFidelity } from './commands/fidelity.js';
 import { runGate } from './commands/gate.js';
 import { runNew } from './commands/new.js';
+import { runStatus } from './commands/status.js';
 import { runValidate } from './commands/validate.js';
 import type { CommandResult } from './project.js';
 import { findProjectRoot } from './project.js';
@@ -83,6 +84,15 @@ export function buildProgram(): Command {
     .option('--json', 'print the result as JSON')
     .action((change: string, step: string, options: { json?: boolean }) => {
       finish(runGate({ cwd: process.cwd(), change, step, json: options.json }));
+    });
+
+  program
+    .command('status')
+    .description('Show where a change stands and its next step, or list every open change')
+    .argument('[change]', 'the change ID; omit to list every open change')
+    .option('--json', 'print the result as JSON')
+    .action((change: string | undefined, options: { json?: boolean }) => {
+      finish(runStatus({ cwd: process.cwd(), change, json: options.json }));
     });
 
   program

@@ -10,3 +10,4 @@ Tasks done (see tasks.md):
 - 6. Archive with deltas
 - 8. `new`
 - 5. Reports limited to changed items
+- 9. `status`
