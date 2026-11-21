@@ -1,7 +1,19 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { parse as parseYaml } from 'yaml';
+import type { Risk } from './intent/types.js';
 
 export const CONFIG_PATH = join('openintend', 'config.yaml');
+export const RISKS: readonly Risk[] = ['low', 'standard', 'high'];
+
+/** A problem with how a command was called or with the project's own files: exit 2. */
+export class UsageError extends Error {}
+
+export interface CommandResult {
+  exitCode: 0 | 1 | 2;
+  stdout: string;
+  stderr: string;
+}
 
 /** The nearest folder at or above `cwd` that contains `openintend/config.yaml`. */
 export function findProjectRoot(cwd: string): string | null {
@@ -11,5 +23,49 @@ export function findProjectRoot(cwd: string): string | null {
     const parent = dirname(dir);
     if (parent === dir) return null;
     dir = parent;
+  }
+}
+
+export function requireProjectRoot(cwd: string): string {
+  const root = findProjectRoot(cwd);
+  if (!root) throw new UsageError('No OpenIntend project found (looked for openintend/config.yaml)');
+  return root;
+}
+
+export function asRisk(value: unknown, source: string): Risk {
+  if (typeof value === 'string' && (RISKS as readonly string[]).includes(value)) {
+    return value as Risk;
+  }
+  throw new UsageError(`Invalid risk "${String(value)}" in ${source}: use low, standard or high`);
+}
+
+export function higherRisk(a: Risk, b: Risk): Risk {
+  return RISKS.indexOf(a) >= RISKS.indexOf(b) ? a : b;
+}
+
+export function readYaml(file: string, label: string): Record<string, unknown> {
+  try {
+    const data: unknown = parseYaml(readFileSync(file, 'utf8'));
+    return data !== null && typeof data === 'object' ? (data as Record<string, unknown>) : {};
+  } catch (cause) {
+    const reason = cause instanceof Error ? cause.message.split('\n')[0] : String(cause);
+    throw new UsageError(`Cannot read ${label}: ${reason}`);
+  }
+}
+
+export function defaultRisk(root: string): Risk {
+  const config = readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml');
+  return config.default_risk === undefined
+    ? 'standard'
+    : asRisk(config.default_risk, 'openintend/config.yaml');
+}
+
+/** Run a command body, turning a UsageError into exit code 2. */
+export function usageGuard(body: () => CommandResult): CommandResult {
+  try {
+    return body();
+  } catch (cause) {
+    if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
+    throw cause;
   }
 }

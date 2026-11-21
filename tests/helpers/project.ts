@@ -1,0 +1,57 @@
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+export const LOW_OK = '# T\n## Intent\nwhy\n## Constraints\n### Constraint: A\nx\n';
+export const STANDARD_OK =
+  '# T\n## Intent\nwhy\n## Domain Context\nd\n## Success Criteria\n' +
+  '### Criterion: C\nIt SHALL work.\n#### Scenario: S\nWHEN a THEN b\n' +
+  '## Validation\nv\n## Constraints\n### Constraint: A\nx\n';
+
+export function write(root: string, files: Record<string, string>): void {
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  }
+}
+
+/** A temporary OpenIntend project. */
+export function project(
+  files: Record<string, string> = {},
+  config = 'version: 1\ndefault_risk: standard\n',
+): string {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-')));
+  write(root, { 'openintend/config.yaml': config, 'openintend/ledger.jsonl': '', ...files });
+  return root;
+}
+
+/** Files for an open change with one capability. */
+export function changeFiles(
+  id: string,
+  options: { risk?: string; capability?: string; intent?: string; extra?: string } = {},
+): Record<string, string> {
+  const { risk = 'standard', capability = 'cap', intent = STANDARD_OK, extra = '' } = options;
+  const dir = `openintend/changes/${id}`;
+  return {
+    [`${dir}/change.yaml`]:
+      `id: ${id}\nrisk: ${risk}\nimplementer: agent:test\n` +
+      `performers:\n  intent: human\n  design: agent:test\n  tasks: agent:test\n  implement: agent:test\n${extra}`,
+    [`${dir}/intents/${capability}/intent.md`]: intent,
+    [`${dir}/design.md`]: '# Design\nd\n',
+    [`${dir}/tasks.md`]: '# Tasks\n1. do it\n',
+  };
+}
+
+/** Every file under a folder with its content, for before/after comparison. */
+export function snapshot(root: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const walk = (dir: string, prefix: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(join(dir, entry.name), rel);
+      else out[rel] = readFileSync(join(dir, entry.name), 'utf8');
+    }
+  };
+  walk(root, '');
+  return out;
+}

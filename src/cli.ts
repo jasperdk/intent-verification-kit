@@ -1,7 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { Command } from 'commander';
 import type { Risk } from './intent/types.js';
+import { runApprove } from './commands/approve.js';
+import { runGate } from './commands/gate.js';
 import { runValidate } from './commands/validate.js';
+import type { CommandResult } from './project.js';
+import { createTerminal } from './prompt.js';
+
+function finish(result: CommandResult): void {
+  if (result.stdout) console.log(result.stdout);
+  if (result.stderr) console.error(result.stderr);
+  process.exitCode = result.exitCode;
+}
 
 function packageVersion(): string {
   const pkg = JSON.parse(
@@ -24,15 +34,34 @@ export function buildProgram(): Command {
     .option('--risk <class>', 'validate at this risk class: low, standard or high')
     .option('--json', 'print results as JSON')
     .action((path: string | undefined, options: { risk?: string; json?: boolean }) => {
-      const result = runValidate({
-        cwd: process.cwd(),
-        path,
-        risk: options.risk as Risk | undefined,
-        json: options.json,
-      });
-      if (result.stdout) console.log(result.stdout);
-      if (result.stderr) console.error(result.stderr);
-      process.exitCode = result.exitCode;
+      finish(
+        runValidate({
+          cwd: process.cwd(),
+          path,
+          risk: options.risk as Risk | undefined,
+          json: options.json,
+        }),
+      );
+    });
+
+  program
+    .command('gate')
+    .description('Check whether a step of a change has a current approval')
+    .argument('<change>', 'the change ID')
+    .argument('<step>', 'intent, design, tasks, fidelity or archive')
+    .option('--json', 'print the result as JSON')
+    .action((change: string, step: string, options: { json?: boolean }) => {
+      finish(runGate({ cwd: process.cwd(), change, step, json: options.json }));
+    });
+
+  program
+    .command('approve')
+    .description('Record your approval of a step (interactive terminal only)')
+    .argument('<change>', 'the change ID')
+    .argument('<step>', 'intent, design, tasks, fidelity or archive')
+    .action(async (change: string, step: string) => {
+      const terminal = createTerminal(process.stdin, process.stdout);
+      finish(await runApprove({ cwd: process.cwd(), change, step, terminal }));
     });
 
   return program;

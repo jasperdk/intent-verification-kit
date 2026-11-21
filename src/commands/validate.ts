@@ -1,12 +1,18 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
-import { parse as parseYaml } from 'yaml';
 import { parseIntent } from '../intent/parse.js';
 import type { Issue, Risk } from '../intent/types.js';
 import { validateIntent } from '../intent/validate.js';
-import { CONFIG_PATH, findProjectRoot } from '../project.js';
+import {
+  asRisk,
+  type CommandResult,
+  defaultRisk as projectDefaultRisk,
+  readYaml,
+  requireProjectRoot,
+  usageGuard,
+  UsageError,
+} from '../project.js';
 
-const RISKS: readonly Risk[] = ['low', 'standard', 'high'];
 const INTENT_FILE = 'intent.md';
 
 export interface ValidateOptions {
@@ -16,36 +22,10 @@ export interface ValidateOptions {
   json?: boolean;
 }
 
-export interface CommandResult {
-  exitCode: 0 | 1 | 2;
-  stdout: string;
-  stderr: string;
-}
-
 interface FileReport {
   path: string;
   risk: Risk;
   issues: Issue[];
-}
-
-/** A problem with how the command was called or with the project's own files. */
-class UsageError extends Error {}
-
-function asRisk(value: unknown, source: string): Risk {
-  if (typeof value === 'string' && (RISKS as readonly string[]).includes(value)) {
-    return value as Risk;
-  }
-  throw new UsageError(`Invalid risk "${String(value)}" in ${source}: use low, standard or high`);
-}
-
-function readYaml(file: string, label: string): Record<string, unknown> {
-  try {
-    const data: unknown = parseYaml(readFileSync(file, 'utf8'));
-    return data !== null && typeof data === 'object' ? (data as Record<string, unknown>) : {};
-  } catch (cause) {
-    const reason = cause instanceof Error ? cause.message.split('\n')[0] : String(cause);
-    throw new UsageError(`Cannot read ${label}: ${reason}`);
-  }
 }
 
 function intentFilesUnder(dir: string): string[] {
@@ -98,19 +78,11 @@ function formatHuman(reports: FileReport[], errors: number, warnings: number): s
  * printing or exiting, so it can be called directly in tests.
  */
 export function runValidate(opts: ValidateOptions): CommandResult {
-  try {
+  return usageGuard(() => {
     if (opts.risk !== undefined) asRisk(opts.risk, '--risk');
 
-    const root = findProjectRoot(opts.cwd);
-    if (!root) {
-      throw new UsageError('No OpenIntend project found (looked for openintend/config.yaml)');
-    }
-
-    const config = readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml');
-    const defaultRisk =
-      config.default_risk === undefined
-        ? 'standard'
-        : asRisk(config.default_risk, 'openintend/config.yaml');
+    const root = requireProjectRoot(opts.cwd);
+    const defaultRisk = projectDefaultRisk(root);
 
     let files: string[];
     if (opts.path === undefined) {
@@ -155,8 +127,5 @@ export function runValidate(opts: ValidateOptions): CommandResult {
         : formatHuman(reports, errors, warnings),
       stderr: '',
     };
-  } catch (cause) {
-    if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
-    throw cause;
-  }
+  });
 }
