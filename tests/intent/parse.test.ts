@@ -73,3 +73,134 @@ test('unknown second-level heading is recorded', () => {
 test('empty input', () => {
   expect(parseIntent('')).toMatchObject({ title: null, criteria: [], constraints: [] });
 });
+
+const range = (x: { line: number; endLine: number } | undefined) => x && [x.line, x.endLine];
+
+const three = [
+  '# T', //                       1
+  '', //                          2
+  '## Success Criteria', //       3
+  '', //                          4
+  '### Criterion: A', //          5
+  'The system SHALL a.', //       6
+  '', //                          7
+  '### Criterion: B', //          8
+  'The system SHALL b.', //       9
+  '', //                          10
+  '#### Scenario: B1', //         11
+  '- WHEN b THEN b', //           12
+  '', //                          13
+  '', //                          14
+  '### Criterion: C', //          15
+  'The system SHALL c.', //       16
+  '', //                          17
+  '#### Scenario: C1', //         18
+  '- WHEN c THEN c', //           19
+  '', //                          20
+  '## Constraints', //            21
+  '### Constraint: X', //         22
+  'x', //                         23
+  '### Constraint: Y', //         24
+  'y', //                         25
+  '', //                          26
+  '### Constraint: Z', //         27
+  'z', //                         28
+  '', //                          29
+].join('\n');
+
+test('end lines for the first, middle and last item of an element', () => {
+  const d = parseIntent(three);
+  expect(d.criteria.map(range)).toEqual([
+    [5, 6],
+    [8, 12],
+    [15, 19],
+  ]);
+  expect(d.criteria[1].scenarios.map(range)).toEqual([[11, 12]]);
+  expect(d.criteria[2].scenarios.map(range)).toEqual([[18, 19]]);
+  expect(d.constraints.map(range)).toEqual([
+    [22, 23],
+    [24, 25],
+    [27, 28],
+  ]);
+  expect(range(d.elements['Success Criteria'])).toEqual([3, 19]);
+  expect(range(d.elements.Constraints)).toEqual([21, 28]);
+});
+
+test('end lines in the sample fixture', () => {
+  expect(range(doc.elements.Intent)).toEqual([3, 4]);
+  expect(range(doc.elements['Success Criteria'])).toEqual([9, 29]);
+  expect(doc.criteria.map(range)).toEqual([
+    [11, 22],
+    [24, 29],
+  ]);
+  expect(doc.criteria[0].scenarios.map(range)).toEqual([
+    [14, 17],
+    [19, 22],
+  ]);
+  expect(range(doc.elements.Validation)).toEqual([31, 42]);
+  expect(doc.constraints.map(range)).toEqual([
+    [46, 47],
+    [49, 50],
+  ]);
+  expect(range(doc.elements['Ethical Considerations'])).toEqual([52, 53]);
+});
+
+test('an item followed by a fenced block containing headings ends at the fence', () => {
+  const d = parseIntent(
+    [
+      '# T', //                     1
+      '## Success Criteria', //     2
+      '### Criterion: A', //        3
+      'The system SHALL a.', //     4
+      '', //                        5
+      '```markdown', //             6
+      '## Constraints', //          7
+      '### Criterion: fake', //     8
+      '#### Scenario: fake', //     9
+      '```', //                     10
+      '', //                        11
+      '## Constraints', //          12
+      '### Constraint: X', //       13
+      'x', //                       14
+      '~~~', //                     15
+      '### Constraint: fake', //    16
+      '~~~', //                     17
+    ].join('\n'),
+  );
+  expect(d.criteria.map(range)).toEqual([[3, 10]]);
+  expect(range(d.elements['Success Criteria'])).toEqual([2, 10]);
+  expect(d.constraints.map(range)).toEqual([[13, 17]]);
+  expect(range(d.elements.Constraints)).toEqual([12, 17]);
+});
+
+test('end lines in a file without a trailing newline', () => {
+  const d = parseIntent('# T\n## Constraints\n### Constraint: A\na\n### Constraint: B\nb');
+  expect(d.constraints.map(range)).toEqual([
+    [3, 4],
+    [5, 6],
+  ]);
+  expect(range(d.elements.Constraints)).toEqual([2, 6]);
+});
+
+test('an item with only a heading ends on its heading line', () => {
+  const d = parseIntent('# T\n## Constraints\n### Constraint: A\n\n### Constraint: B\n');
+  expect(d.constraints.map(range)).toEqual([
+    [3, 3],
+    [5, 5],
+  ]);
+});
+
+test('end lines with CRLF line endings', () => {
+  const d = parseIntent(three.replace(/\n/g, '\r\n'));
+  expect(d.criteria.map(range)).toEqual([
+    [5, 6],
+    [8, 12],
+    [15, 19],
+  ]);
+  expect(d.constraints.map(range)).toEqual([
+    [22, 23],
+    [24, 25],
+    [27, 28],
+  ]);
+  expect(range(d.elements.Constraints)).toEqual([21, 28]);
+});
