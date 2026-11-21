@@ -154,9 +154,13 @@ Gone.
   expect(last).not.toMatch(/\n\n\n/);
   expect(last).toContain('- GIVEN a WHEN b THEN c\n\n## Validation');
 
-  const atEnd = `# T\n\n## Constraints\n\n### Constraint: A\nKeep.\n\n### Constraint: B\nDrop.\n`;
-  const result = apply(atEnd, `## REMOVED Constraints\n\n### Constraint: B\nGone.\n`);
-  expect(result).toBe(`# T\n\n## Constraints\n\n### Constraint: A\nKeep.\n`);
+  // The separator before the final item is whitespace-only: it survives byte for byte.
+  for (const eol of ['\n', '\r\n']) {
+    const prefix = `# T${eol}${eol}## Constraints${eol}${eol}### Constraint: A${eol}Keep.${eol}  ${eol}`;
+    const atEnd = `${prefix}### Constraint: B${eol}Drop.${eol}`;
+    const result = apply(atEnd, `## REMOVED Constraints\n\n### Constraint: B\nGone.\n`);
+    expect(result).toBe(prefix);
+  }
 });
 
 test('adds, modifies and removes a constraint', () => {
@@ -407,11 +411,12 @@ The system SHALL b.
 `);
 });
 
-test('removing the last two items of the file deletes their shared blank lines once', () => {
-  const canonical = `# T\n\n## Constraints\n\n### Constraint: A\nKeep.\n\n### Constraint: B\nDrop.\n\n### Constraint: C\nDrop.\n`;
+test('removing the last two items of the file keeps everything before them', () => {
+  const prefix = `# T\n\n## Constraints\n\n### Constraint: A\nKeep.\n\n`;
+  const canonical = `${prefix}### Constraint: B\nDrop.\n\n### Constraint: C\nDrop.\n`;
   const result = apply(
     canonical,
     `## REMOVED Constraints\n\n### Constraint: B\nGone.\n\n### Constraint: C\nGone.\n`,
   );
-  expect(result).toBe(`# T\n\n## Constraints\n\n### Constraint: A\nKeep.\n`);
+  expect(result).toBe(prefix);
 });

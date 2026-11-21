@@ -420,17 +420,7 @@ export function applyDelta(canonicalText: string, delta: Delta): string {
     }
   }
 
-  // Merge adjacent removals so no line is deleted twice. A removal that reaches the
-  // end of the file also takes the blank lines before it.
-  removals.sort((a, b) => a.start - b.start);
-  const merged: Array<{ start: number; end: number }> = [];
   for (const r of removals) {
-    const last = merged[merged.length - 1];
-    if (last && r.start <= last.end + 1) last.end = Math.max(last.end, r.end);
-    else merged.push({ ...r });
-  }
-  for (const r of merged) {
-    if (r.end === lines.length) while (r.start > 1 && isBlank(r.start - 1)) r.start--;
     edits.push({ start: r.start - 1, deleteCount: r.end - r.start + 1, insert: [] });
   }
 
