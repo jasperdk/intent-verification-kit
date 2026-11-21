@@ -48,6 +48,14 @@ or touches the ledger, a canonical intent or the archive other than through
 5. **Where a task description and the approved `design.md` differ, the design wins.**
    Do it the design's way and list the difference in the pull request.
 
+Claude Code enforces rules 1, 2 and 4 locally: `.claude/settings.json` runs
+`scripts/claude-hook.mjs` before every shell command and file edit. It refuses
+`openintend approve`, `openintend fidelity --review`, and edits or writes to the
+ledger, canonical intents, the archive and the approved files of a change that has an
+approval. A refusal names the rule: stop and report, do not work around it. The hook
+does not see files written by a shell command or other harnesses; CI still runs
+`scripts/ci-guard.mjs` (see Commands).
+
 ## How work is organised
 
 - A change lives in `openintend/changes/<id>/` on `main`: `intents/` (what must be
@@ -85,6 +93,7 @@ or touches the ledger, a canonical intent or the archive other than through
 | `tests/` | Mirrors `src/`; helpers in `tests/helpers/` |
 | `examples/handover/` | The walkthrough, replayed by `tests/walkthrough.test.ts` |
 | `scripts/ci-guard.mjs` | The CI guard for the rules below; tested by `tests/ci-guard.test.ts` |
+| `scripts/claude-hook.mjs` | Claude Code hook for rules 1, 2 and 4, wired in `.claude/settings.json`; tested by `tests/claude-hook.test.ts` |
 | `docs/superpowers/` | Design spec and implementation plans |
 
 ## Conventions

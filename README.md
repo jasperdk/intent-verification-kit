@@ -688,6 +688,12 @@ intent or the archive by hand. A pull request that carries the owner's own appro
 or review gets the label `owner-step` from the owner, which turns the findings into
 notices.
 
+For Claude Code, the checked-in `.claude/settings.json` runs
+`scripts/claude-hook.mjs` before each shell command and file edit. It refuses
+`openintend approve` and `openintend fidelity --review`, and edits to the ledger,
+canonical intents, the archive and the approved files of a change that has an
+approval, so an agent learns about a broken rule before a pull request exists.
+
 Rules for people and agents working on OpenIntend itself are in
 [CLAUDE.md](CLAUDE.md).
 
