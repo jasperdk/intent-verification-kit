@@ -280,7 +280,10 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'Statuses: met, partial, unmet, not addressed.',
       'Evidence names a test, a file or a commit that a reviewer can check.',
       'Removed items have no row.',
-      '"accept" is refused while any row is not met; use "accept-deviation" and give a reason.',
+      'Address every row first: while any row is "not addressed", neither "accept" nor ' +
+        '"accept-deviation" can be recorded.',
+      'Once every row is addressed, "accept" needs every row "met"; with rows "partial" or ' +
+        '"unmet", the report can be accepted only with "accept-deviation" and a reason.',
       'The owner records the review with "openintend fidelity <id> --review"; an agent never does.',
     ],
   },

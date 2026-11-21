@@ -54,6 +54,12 @@ describe('instructions prints guidance and the template for an artefact', () => 
     }
   });
 
+  test('fidelity rules say every row must be addressed before either acceptance', () => {
+    const rules = instructionsFor('fidelity').rules.join('\n');
+    expect(rules).toMatch(/not addressed.*neither "accept" nor "accept-deviation"/);
+    expect(rules).toMatch(/partial.*unmet.*"accept-deviation".*reason/);
+  });
+
   test('an unknown artefact is a usage error that lists the artefacts', () => {
     const r = runInstructions({ cwd: project(), artefact: 'plan' });
     expect(r.exitCode).toBe(2);
