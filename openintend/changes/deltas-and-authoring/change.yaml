@@ -1,0 +1,25 @@
+id: deltas-and-authoring
+risk: high
+implementer: agent:claude
+created: 2026-11-21
+performers:
+  intent: agent:claude
+  design: agent:claude
+  tasks: agent:claude
+  implement: agent:claude
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-11-21T18:22:29.283Z
+    digest: 5b47e9497fa8fed9089a19dd7faa6a06b47964f0590ab5537fba6823ffe8b311
+  - seq: 2
+    step: design
+    by: Jasper Arildslund
+    at: 2026-11-21T18:22:29.283Z
+    digest: 08499edc948fa7a99d951d34bb17ffed9a531972cec936d405553c2f7fd27872
+  - seq: 3
+    step: tasks
+    by: Jasper Arildslund
+    at: 2026-11-21T18:22:29.283Z
+    digest: 5cec84d72f969b3f65eee81f69d9ce6a335007cb4646bf9fba47bbdf6c65d81e

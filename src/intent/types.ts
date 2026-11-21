@@ -11,23 +11,35 @@ export type ElementName = (typeof ELEMENTS)[number];
 
 export type Risk = 'low' | 'standard' | 'high';
 
-export interface Scenario {
-  name: string;
-  body: string;
+/**
+ * `line` is the 1-based line of an item's heading. `endLine` is the last line that
+ * belongs to it: its last non-blank line before the heading that closes it (for a
+ * criterion, including its scenarios). Trailing blank lines are not included.
+ */
+export interface Range {
   line: number;
+  endLine: number;
 }
 
-export interface Criterion {
+export interface Scenario extends Range {
+  name: string;
+  body: string;
+}
+
+export interface Criterion extends Range {
   name: string;
   body: string;
   scenarios: Scenario[];
-  line: number;
 }
 
-export interface Constraint {
+export interface Constraint extends Range {
   name: string;
   body: string;
-  line: number;
+}
+
+/** For a duplicated element, the range is that of its first occurrence. */
+export interface Element extends Range {
+  body: string;
 }
 
 export interface Heading {
@@ -38,7 +50,7 @@ export interface Heading {
 
 export interface IntentDoc {
   title: string | null;
-  elements: Partial<Record<ElementName, { body: string; line: number }>>;
+  elements: Partial<Record<ElementName, Element>>;
   criteria: Criterion[];
   constraints: Constraint[];
   duplicateElements: ElementName[];

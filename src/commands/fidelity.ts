@@ -19,7 +19,7 @@ import {
   rowsFromIntents,
   scoreRows,
 } from '../fidelity/report.js';
-import { loadReport, recordReview } from '../fidelity/review.js';
+import { ACCEPT_NEEDS_MET, loadReport, recordReview } from '../fidelity/review.js';
 import { parseIntent } from '../intent/parse.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askName, askValid, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
@@ -87,10 +87,16 @@ const parseScore = (answer: string) => {
 };
 const parseText = (answer: string) =>
   answer.trim() === '' ? { invalid: 'A short reason is needed: it is kept with the decision.' } : answer.trim();
-const parseDecision = (answer: string) =>
-  (DECISIONS as readonly string[]).includes(answer.trim())
-    ? (answer.trim() as Decision)
-    : { invalid: `Type one of: ${DECISIONS.join(', ')}.` };
+const decisionParser = (everyRowMet: boolean) => (answer: string) => {
+  const decision = answer.trim();
+  if (!(DECISIONS as readonly string[]).includes(decision)) {
+    return { invalid: `Type one of: ${DECISIONS.join(', ')}.` };
+  }
+  if (decision === 'accept' && !everyRowMet) {
+    return { invalid: `Not accepted: ${ACCEPT_NEEDS_MET}.` };
+  }
+  return decision as Decision;
+};
 
 /**
  * Ask a person for their scores and decision on the current implementation.
@@ -141,7 +147,11 @@ async function review(opts: ReviewOptions): Promise<CommandResult> {
       if (alignment === null) return abandoned;
       const alignmentNote = await askValid(terminal, 'Why: ', parseText);
       if (alignmentNote === null) return abandoned;
-      const decision = await askValid(terminal, `Decision (${DECISIONS.join(', ')}): `, parseDecision);
+      const decision = await askValid(
+        terminal,
+        `Decision (${DECISIONS.join(', ')}): `,
+        decisionParser(notMet.length === 0),
+      );
       if (decision === null) return abandoned;
       let reason: string | undefined;
       if (decision !== 'accept') {

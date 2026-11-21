@@ -22,6 +22,10 @@ export interface ReviewInput {
   reason?: string;
 }
 
+/** Why `accept` is not available while any row is not `met`; shown by `recordReview` and the review question. */
+export const ACCEPT_NEEDS_MET =
+  'every row must be "met" to accept: accept-deviation is needed, with a reason for the rows not met';
+
 const isScore = (value: number) => Number.isInteger(value) && value >= 0 && value <= 100;
 
 export function loadReport(change: Change): Report {
@@ -60,6 +64,9 @@ export function recordReview(change: Change, input: ReviewInput, now: Date): Rev
   }
   if (isAcceptance(input.decision) && report.rows.some((row) => row.status === 'not addressed')) {
     throw new Refusal('No review recorded: the work cannot be accepted while rows are "not addressed"');
+  }
+  if (input.decision === 'accept' && report.rows.some((row) => row.status !== 'met')) {
+    throw new Refusal(`No review recorded: ${ACCEPT_NEEDS_MET}`);
   }
   const previous = latestReview(change);
   if (previous?.decision === 'correct' && previous.implementation === report.implementation) {
