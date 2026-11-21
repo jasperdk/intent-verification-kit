@@ -38,10 +38,13 @@ written to OpenIntend's own ledger.
    ```bash
    openintend validate
    openintend gate shift-handover intent
+   openintend status shift-handover
    ```
 
    `validate` passes. `gate` exits 1 with `closed (no approval)`: nothing may be built
-   on an intent nobody has approved.
+   on an intent nobody has approved. `status` shows every gate and ends with
+   `Next (owner): openintend approve shift-handover`: the next step, and whose it is.
+   Run it at any point in this walkthrough when you are not sure what comes next.
 
 3. **You** read the design and the tasks next to it, then approve the plan:
 
@@ -184,6 +187,38 @@ written to OpenIntend's own ledger.
 - `change.yaml` in the archived folder lists who approved each step and when.
 - `openintend/ledger.jsonl` has exactly one event. It records `"revisions":2` and who
   performed each step as `human` or `agent:<name>`, never a name.
+
+## A later change
+
+The handover capability now has a canonical intent, so a later change to it does not
+copy the whole file. It starts with `new` and describes only what changes, as a delta:
+
+```bash
+openintend new handover-count --capability shift-handover --implementer agent:example
+```
+
+Because `shift-handover` already exists, this writes
+`openintend/changes/handover-count/intents/shift-handover/delta.md` instead of an
+`intent.md`, next to `change.yaml`, `design.md`, `tasks.md` and `progress.md`. The
+template fails `validate` until it holds an operation, for example:
+
+```markdown
+# Delta: shift-handover
+
+## ADDED Criteria
+
+### Criterion: The note says how many tasks are outstanding
+The handover note SHALL end with the number of outstanding tasks.
+
+#### Scenario: One task outstanding
+- GIVEN one outstanding task WHEN the handover note is printed THEN its last line is "1 outstanding"
+```
+
+From there the change takes the same path as before: approve the plan, build, report,
+review, approve the archive. `openintend status handover-count` says which step is
+next. The fidelity report lists only the added criterion, and archive writes the
+canonical intent with the delta applied: the same intent plus that one criterion. The
+ledger then has two events, one per change.
 
 ## Limits you should know about
 
