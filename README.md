@@ -463,10 +463,15 @@ under the criterion it sits in, even when it was meant for another one, so a
 misplaced scenario is easy to spot; a scenario heading outside any criterion is not
 listed (`validate` reports it).
 
-When the change's file for a capability has errors, such as a delta that removes a
-criterion the capability does not have, the issues are listed under the capability
-name in the format `validate` uses, the canonical outline is shown unmarked, and the
-command still exits `0`.
+`show` reports only the errors that stop it from working out the merged intent: a
+delta that does not fit the canonical intent (the `delta-*` codes, for example a
+delta that removes a criterion the capability does not have) and a capability folder
+holding both `intent.md` and `delta.md` (`intent-and-delta`). Those issues are listed
+under the capability name in the format `validate` uses, the canonical outline is
+shown unmarked, and the command still exits `0`. It does not validate the intent
+itself: a complete intent, or a delta that applies cleanly, whose result breaks the
+intent rules (for example `missing-element` for a missing Validation section) is
+shown as proposed, with no issues. Run `openintend validate` to see those errors.
 
 An open change wins over a capability of the same name; the first line then says
 `"<name>" is both a change and a capability; showing the change.` A name that is
