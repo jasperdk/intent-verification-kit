@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 // @ts-expect-error plain JavaScript, run by Claude Code without a build
-import { check } from '../scripts/claude-hook.mjs';
+import { approved, check } from '../scripts/claude-hook.mjs';
 import { approveAs, cli } from './helpers/cli.js';
 import { changeFiles, project } from './helpers/project.js';
 
@@ -104,6 +104,51 @@ test('approved files of a change with an approval are protected; others are not'
   expect(edit('src/x.ts')).toBeNull();
   // A relative path counts from the project folder.
   expect(check({ tool_name: 'Edit', tool_input: { file_path: `${DIR}/tasks.md` } }, root)).toMatch(/Rule 2/);
+});
+
+test('a quoted approvals key protects the change, as the change loader reads it', () => {
+  const root = project(changeFiles(ID));
+  approveAs(root, ID, ['intent']);
+  const file = join(root, DIR, 'change.yaml');
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/^approvals:/m, '"approvals":'));
+  const edit = (path: string) => check({ tool_name: 'Edit', tool_input: { file_path: join(root, path) } }, root);
+  expect(edit(`${DIR}/design.md`)).toMatch(/Rule 2/);
+});
+
+test.each([
+  ['approvals:\n  - seq: 1\n', true],
+  ['"approvals":\n  - seq: 1\n', true],
+  ["'approvals': [{seq: 1}]\n", true],
+  ['approvals: [{seq: 1}]\n', true],
+  ['{"approvals": [1]}\n', true],
+  ['approvals: []\n', false],
+  ['id: x\nrisk: low\n', false],
+])('approvals in %j: %s, with and without the yaml package', (text, expected) => {
+  expect(approved(text)).toBe(expected);
+  expect(approved(text, null)).toBe(expected);
+});
+
+test('without the yaml package an unclear approvals key still protects', () => {
+  expect(approved('approvals:\n', null)).toBe(true);
+  expect(approved('approvals: &a [x\n', null)).toBe(true);
+});
+
+test('an edit through a symlinked directory is checked at its real destination', () => {
+  const root = project(changeFiles(ID));
+  approveAs(root, ID, ['intent']);
+  mkdirSync(join(root, 'notes'));
+  symlinkSync(join(root, DIR), join(root, 'notes', 'change'));
+  symlinkSync(join(root, 'openintend'), join(root, 'oi'));
+  const tool = (tool_name: string, path: string) =>
+    check({ tool_name, tool_input: { file_path: join(root, path) } }, root);
+  expect(tool('Edit', 'notes/change/design.md')).toMatch(/Rule 2/);
+  expect(tool('Write', 'notes/change/intents/new/delta.md')).toMatch(/Rule 2/);
+  expect(tool('Write', 'oi/intents/new/intent.md')).toMatch(/Rule 4/);
+  expect(tool('Edit', 'oi/ledger.jsonl')).toMatch(/Rule 4/);
+  expect(tool('Edit', 'notes/change/progress.md')).toBeNull();
+  // A symlinked file, too.
+  symlinkSync(join(root, 'openintend', 'ledger.jsonl'), join(root, 'ledger-link'));
+  expect(tool('Write', 'ledger-link')).toMatch(/Rule 4/);
 });
 
 test('the hook blocks with exit code 2 and the rule on stderr, and lets other calls through', () => {

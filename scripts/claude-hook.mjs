@@ -11,11 +11,13 @@
 // `openintend new` and `openintend archive` write those paths themselves; they are
 // shell commands, not edits, and pass. The hook only sees Claude Code's own tool
 // calls: other harnesses, and files written by a shell command, are left to
-// scripts/ci-guard.mjs in CI. It needs no dependencies and lets a call through when
-// it cannot read its input.
+// scripts/ci-guard.mjs in CI. Paths are checked as given and at their real
+// destination (symlinks resolved). It reads change.yaml with the `yaml` package when
+// installed and fails closed without it. It lets a call through when it cannot read
+// its input.
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CHANGES = 'openintend/changes';
@@ -159,31 +161,79 @@ function checkCommand(command, depth = 0) {
   return null;
 }
 
-/** True when a change.yaml lists at least one approval. */
-function hasApproval(root, id) {
-  const path = join(root, CHANGES, id, 'change.yaml');
-  if (!existsSync(path)) return false;
-  const text = readFileSync(path, 'utf8');
-  return /^approvals:[ \t]*(?:#.*)?\r?\n(?:[ \t]*(?:#.*)?\r?\n)*[ \t]*- /m.test(text) || /^approvals:[ \t]*\[[ \t]*[^\]\s]/m.test(text);
+/** The `yaml` package the change loader uses, or null in a worktree without dependencies. */
+let YAML = null;
+try {
+  YAML = await import('yaml');
+} catch {}
+
+/**
+ * True when change.yaml text lists an approval. With the `yaml` package this reads
+ * `approvals` as src/change/load.ts does: any entry counts. Without it, or when the
+ * text does not parse, it fails closed: any `approvals` key, quoted or not, counts
+ * unless its value is `[]`.
+ * @param {string} text
+ * @param {{ parseDocument: Function } | null} [yaml]
+ */
+export function approved(text, yaml = YAML) {
+  if (yaml) {
+    try {
+      const doc = yaml.parseDocument(text);
+      if (doc.errors.length === 0) {
+        const data = yaml.isMap(doc.contents) ? doc.toJS() : {};
+        return Array.isArray(data.approvals) ? data.approvals.length > 0 : false;
+      }
+    } catch {}
+  }
+  const keys = [...text.matchAll(/(?:^|[{,\s])(["']?)approvals\1[ \t]*:([^\n]*)/g)];
+  return keys.some((m) => m[2].replace(/\s#.*$/, '').trim() !== '[]');
 }
 
-/** The path relative to the project folder, with forward slashes, or null when outside it. */
-function projectPath(root, file) {
+function hasApproval(root, id) {
+  const path = join(root, CHANGES, id, 'change.yaml');
+  return existsSync(path) && approved(readFileSync(path, 'utf8'));
+}
+
+/** The path relative to a project folder, with forward slashes, or null when outside it. */
+function projectPath(root, abs) {
+  const rel = relative(root, abs);
+  return rel && !rel.startsWith('..') && !isAbsolute(rel) ? rel.split(sep).join('/') : null;
+}
+
+/** Where an edit really lands: symlinks resolved, through the nearest existing ancestor for a new file. */
+function destination(abs) {
+  let dir = abs;
+  const rest = [];
+  for (;;) {
+    try {
+      return join(realpathSync(dir), ...rest);
+    } catch {}
+    const parent = dirname(dir);
+    if (parent === dir) return abs;
+    rest.unshift(basename(dir));
+    dir = parent;
+  }
+}
+
+function checkPath(root, file) {
   const abs = isAbsolute(file) ? file : resolve(root, file);
-  const roots = [root];
+  let realRoot = root;
   try {
-    roots.push(realpathSync(root));
+    realRoot = realpathSync(root);
   } catch {}
-  for (const r of roots) {
-    const rel = relative(r, abs);
-    if (rel && !rel.startsWith('..') && !isAbsolute(rel)) return rel.split(sep).join('/');
+  const paths = new Set(
+    [projectPath(root, abs), projectPath(realRoot, abs), projectPath(realRoot, destination(abs))].filter(
+      (p) => p !== null,
+    ),
+  );
+  for (const path of paths) {
+    const refusal = checkProjectPath(root, path);
+    if (refusal) return refusal;
   }
   return null;
 }
 
-function checkPath(root, file) {
-  const path = projectPath(root, file);
-  if (path === null) return null;
+function checkProjectPath(root, path) {
   const rule4 = (what, by) =>
     `Refused by Rule 4 in CLAUDE.md: ${path} is ${what} and is never edited by hand; ${by}. ${STOP}`;
   if (path === 'openintend/ledger.jsonl') return rule4('the ledger', 'only "openintend archive" appends to it');
