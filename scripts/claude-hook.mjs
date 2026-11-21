@@ -21,6 +21,8 @@ import { fileURLToPath } from 'node:url';
 const CHANGES = 'openintend/changes';
 const COMMANDS = ['validate', 'new', 'gate', 'status', 'instructions', 'show', 'approve', 'fidelity', 'archive'];
 const WRAPPERS = ['sudo', 'exec', 'time', 'env', 'command', 'nohup', 'xargs'];
+/** Shell keywords that can stand before a command: `then openintend approve` still runs it. */
+const KEYWORDS = ['if', 'then', 'else', 'elif', 'while', 'until', 'do', '!', '{', '}'];
 const SHELLS = ['sh', 'bash', 'zsh', 'dash'];
 const RUNNERS = ['npx', 'npm', 'pnpm', 'yarn', 'bunx'];
 const STOP = 'Stop and report: say which step needs the owner, or what looks wrong, instead of working around it.';
@@ -105,7 +107,7 @@ function openintendCall(words) {
   const skipOptions = () => {
     while (w.length > 0 && w[0].startsWith('-')) w.shift();
   };
-  while (w.length > 0 && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0]) || WRAPPERS.includes(w[0]))) {
+  while (w.length > 0 && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0]) || WRAPPERS.includes(w[0]) || KEYWORDS.includes(w[0]))) {
     w.shift();
     skipOptions();
   }

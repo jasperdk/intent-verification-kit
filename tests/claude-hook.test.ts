@@ -38,6 +38,12 @@ test.each([
   '(cd x; openintend approve demo)',
   "bash <<'EOF'\nnode bin/openintend.js approve demo\nEOF",
   "cat <<'EOF'\ntext\nEOF\nopenintend approve demo",
+  'if true; then node bin/openintend.js approve demo; fi',
+  'if [ -f x ]; then echo; else openintend approve demo; fi',
+  'if openintend approve demo; then echo ok; fi',
+  'while true; do openintend approve demo; done',
+  '! openintend approve demo',
+  '{ openintend approve demo; }',
 ])('a shell command that records an approval is refused: %s', (command) => {
   const refusal = bash(command);
   expect(refusal).toMatch(/Rule 1/);
@@ -64,6 +70,8 @@ test.each([
   'node bin/openintend.js status && echo approve',
   "gh pr create --body-file - <<'EOF'\nOwner runs:\nnode bin/openintend.js approve demo fidelity\nEOF\necho done",
   'cat > notes.md <<-END\n\topenintend fidelity demo --review\n\tEND',
+  'if [ -f dist/cli.js ]; then node bin/openintend.js gate demo tasks; else echo "build first"; fi',
+  'for f in a b; do echo "$f"; done',
 ])('an ordinary shell command passes: %s', (command) => {
   expect(bash(command)).toBeNull();
 });
