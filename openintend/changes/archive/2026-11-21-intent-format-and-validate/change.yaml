@@ -1,0 +1,12 @@
+name: intent-format-and-validate
+risk: standard
+implementer: agent:claude
+created: 2026-11-21
+approvals:
+# an approval, written by the owner only:
+# - { step: intent, by: <name>, at: <ISO date>, artefact_sha256: <hash of the approved file> }
+- { step: intent, by: "", at: 2026-11-21, artefact_sha256: 6d9d4421242193393bdaf939e50baf56ec57f29852360ffd02ac64a6b98c5cc2 }
+- { step: design, by: "", at: 2026-11-21, artefact_sha256: 7c385cd98ea7fe1b3f54a4a9f8aaa7910537c3f70716606dad141fdcba877260 }
+- { step: tasks, by: "", at: 2026-11-21, artefact_sha256: f6ae1bc1855f587f0c0a1a490d6ec30f1059bc48fd2dfd6e85dbefab9eda15da }
+- { step: fidelity, by: "Jasper Arildslund (recorded by agent:claude on the owner's instruction in chat)", at: 2026-11-21, artefact_sha256: 16427e8e5441b7f012d58be71e58dc0d9b40cc59d7e68a95ad16feb5fd97de46 }
+- { step: archive, by: "Jasper Arildslund (recorded by agent:claude on the owner's instruction in chat)", at: 2026-11-21, artefact_sha256: 16427e8e5441b7f012d58be71e58dc0d9b40cc59d7e68a95ad16feb5fd97de46 }
