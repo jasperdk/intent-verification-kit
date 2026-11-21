@@ -6,7 +6,7 @@ import { runArchive } from '../../src/commands/archive.js';
 import { runValidate } from '../../src/commands/validate.js';
 import { readLedger } from '../../src/ledger.js';
 import { approveAs, cli } from '../helpers/cli.js';
-import { changeFiles, LOW_OK, project, snapshot, STANDARD_OK, write } from '../helpers/project.js';
+import { changeFiles, HIGH_OK, LOW_OK, project, snapshot, STANDARD_OK, write } from '../helpers/project.js';
 import { fillReport, makeReady, reviewAs } from '../helpers/workflow.js';
 
 const NOW = new Date('2026-11-22T09:00:00Z');
@@ -219,4 +219,31 @@ test('json output and the built binary', () => {
   const ok = cli(root, ['archive', 'c1', '--json']);
   expect(ok.exitCode).toBe(0);
   expect(JSON.parse(ok.stdout)).toMatchObject({ change: 'c1', archived: true, capabilities: ['cap'] });
+});
+
+// Until archive merges deltas (deltas-and-authoring task 6), a change with a
+// delta.md is refused, even when the delta file holds a valid complete intent.
+test('a change with a delta.md is refused and leaves the project unchanged', () => {
+  const files = changeFiles('c1');
+  delete files['openintend/changes/c1/intents/cap/intent.md'];
+  const root = project({
+    ...files,
+    'openintend/intents/cap/intent.md': STANDARD_OK,
+    'openintend/intents/cap/capability.yaml': 'risk: standard\n',
+    'openintend/changes/c1/intents/cap/delta.md': HIGH_OK,
+  });
+  makeReady(root, 'c1');
+  const ledgerBefore = read(root, 'openintend/ledger.jsonl');
+  refused(root, /cap\/delta\.md.*not supported/);
+  expect(existsSync(join(root, 'openintend/intents/cap/delta.md'))).toBe(false);
+  expect(read(root, 'openintend/intents/cap/intent.md')).toBe(STANDARD_OK);
+  expect(read(root, 'openintend/ledger.jsonl')).toBe(ledgerBefore);
+});
+
+test('a nested capability named delta.md is archived like any complete file', () => {
+  const root = project({ ...changeFiles('c1'), 'openintend/changes/c1/intents/cap/delta.md/intent.md': STANDARD_OK });
+  makeReady(root, 'c1');
+  expect(archive(root).exitCode).toBe(0);
+  expect(read(root, 'openintend/intents/cap/intent.md')).toBe(STANDARD_OK);
+  expect(read(root, 'openintend/intents/cap/delta.md/intent.md')).toBe(STANDARD_OK);
 });

@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { approvalBlocker, approvalTargets, gateStatus, recordApproval, Refusal } from '../change/approvals.js';
 import { changeDigests } from '../change/digest.js';
-import { capabilitiesUnder, type Change, loadChange, type Step } from '../change/load.js';
+import { capabilitiesUnder, capabilityFilesIn, type Change, loadChange, type Step } from '../change/load.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askName, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 import { requireStep } from './gate.js';
@@ -24,7 +24,9 @@ function covered(change: Change, step: Step): string[] {
     case 'intent':
       return [
         `${base}/change.yaml (id "${change.id}", risk "${change.risk}")`,
-        ...capabilitiesUnder(join(change.dir, 'intents')).map((c) => `${base}/intents/${c}/intent.md`),
+        ...capabilitiesUnder(join(change.dir, 'intents')).flatMap((c) =>
+          capabilityFilesIn(join(change.dir, 'intents', ...c.split('/'))).map((name) => `${base}/intents/${c}/${name}`),
+        ),
       ];
     case 'design':
       return [`${base}/design.md`];

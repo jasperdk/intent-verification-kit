@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Document, isMap, parseDocument } from 'yaml';
 import type { Risk } from '../intent/types.js';
@@ -122,23 +122,46 @@ export function nextSeq(change: Change): number {
   return Math.max(0, ...seqs) + 1;
 }
 
-/** Capability paths (relative to `intents/`, with `/`) that have an intent file under `dir`. */
+/** The files a capability folder in a change may hold: a complete intent or a delta. */
+export const CAPABILITY_FILES = ['intent.md', 'delta.md'] as const;
+
+/**
+ * Capability paths (relative to `intents/`, with `/`) that have an `intent.md` or a
+ * `delta.md` under `dir`, each once.
+ */
 export function capabilitiesUnder(dir: string): string[] {
-  const found: string[] = [];
+  const found = new Set<string>();
   const walk = (current: string, prefix: string) => {
     if (!existsSync(current)) return;
     for (const entry of readdirSync(current, { withFileTypes: true })) {
       const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
       if (entry.isDirectory()) walk(join(current, entry.name), rel);
-      else if (entry.name === 'intent.md' && prefix) found.push(prefix);
+      else if ((CAPABILITY_FILES as readonly string[]).includes(entry.name) && prefix) found.add(prefix);
     }
   };
   walk(dir, '');
-  return found.sort();
+  return [...found].sort();
 }
 
+function isFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/** The file's text, or `null` when there is no regular file there (a folder counts as none). */
 export function readIfExists(file: string): string | null {
-  return existsSync(file) ? readFileSync(file, 'utf8') : null;
+  return isFile(file) ? readFileSync(file, 'utf8') : null;
+}
+
+/**
+ * Which of `intent.md` and `delta.md` a capability folder holds as files. A folder
+ * named `delta.md` is a nested capability, not a delta.
+ */
+export function capabilityFilesIn(folder: string): Array<(typeof CAPABILITY_FILES)[number]> {
+  return CAPABILITY_FILES.filter((name) => isFile(join(folder, name)));
 }
 
 export function canonicalDir(root: string, capability: string): string {

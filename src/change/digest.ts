@@ -6,8 +6,12 @@ import { canonicalDir, capabilitiesUnder, type Change, readIfExists, type Step }
 export interface DigestInputs {
   id: string;
   risk: Risk;
-  /** Capability path and the content of its intent file in the change. */
-  intents: Array<{ path: string; content: string }>;
+  /**
+   * The change's intent files: an `intent.md` as its capability path, a `delta.md`
+   * as `<capability>/delta.md` marked `delta: true`, each with its content. The
+   * marker keeps a delta apart from a nested capability folder named `delta.md`.
+   */
+  intents: Array<{ path: string; content: string; delta?: true }>;
   design: string | null;
   tasks: string | null;
   fidelity: string | null;
@@ -32,7 +36,10 @@ export function computeDigests(inputs: DigestInputs): Record<Step, string> {
     'intent',
     inputs.id,
     inputs.risk,
-    byKey(inputs.intents, (i) => i.path).map((i) => [i.path, i.content]),
+    // An intent.md entry hashes as it did before delta files existed.
+    byKey(inputs.intents, (i) => `${i.path}${i.delta ? '\u0000delta' : ''}`).map((i) =>
+      i.delta ? [i.path, i.content, 'delta'] : [i.path, i.content],
+    ),
   ]);
   const design = sha(['design', inputs.design, intent]);
   const tasks = sha(['tasks', inputs.tasks, design]);
@@ -46,10 +53,15 @@ export function readDigestInputs(change: Change): DigestInputs {
   return {
     id: change.id,
     risk: change.risk,
-    intents: capabilities.map((path) => ({
-      path,
-      content: readIfExists(join(change.dir, 'intents', ...path.split('/'), 'intent.md')) ?? '',
-    })),
+    intents: capabilities.flatMap((capability) => {
+      const folder = join(change.dir, 'intents', ...capability.split('/'));
+      const intent = readIfExists(join(folder, 'intent.md'));
+      const delta = readIfExists(join(folder, 'delta.md'));
+      return [
+        ...(intent === null ? [] : [{ path: capability, content: intent }]),
+        ...(delta === null ? [] : [{ path: `${capability}/delta.md`, content: delta, delta: true as const }]),
+      ];
+    }),
     design: readIfExists(join(change.dir, 'design.md')),
     tasks: readIfExists(join(change.dir, 'tasks.md')),
     fidelity: readIfExists(join(change.dir, 'fidelity.md')),

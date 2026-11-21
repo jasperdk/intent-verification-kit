@@ -1,4 +1,5 @@
 import { ELEMENTS, type ElementName, type Heading, type IntentDoc, type Issue } from './types.js';
+import { parseIntent } from './parse.js';
 
 const HEADING = /^(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$/;
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
@@ -274,6 +275,23 @@ export function checkDelta(delta: Delta, canonical: IntentDoc | null): Issue[] {
     }
   }
 
+  const named = new Set<string>();
+  for (const op of delta.operations) {
+    if (op.kind !== 'items') continue;
+    const kind = op.target === 'Criteria' ? 'Criterion' : 'Constraint';
+    for (const it of op.items) {
+      const key = `${op.target}:${it.name.toLowerCase()}`;
+      if (named.has(key)) {
+        error(
+          'duplicate-item',
+          `${kind} "${it.name}" appears more than once among the ${op.target} operations: name each ${kind.toLowerCase()} once.`,
+          it.line,
+        );
+      }
+      named.add(key);
+    }
+  }
+
   const seen = new Set<string>();
   for (const op of delta.operations) {
     const heading = `## ${op.action} ${op.target}`;
@@ -336,6 +354,153 @@ export function checkDelta(delta: Delta, canonical: IntentDoc | null): Issue[] {
   return issues.sort(
     (a, b) => (a.line ?? 0) - (b.line ?? 0) || a.code.localeCompare(b.code),
   );
+}
+
+/** Replace `deleteCount` lines from 0-based `start` with `insert` (lines without endings). */
+interface Edit {
+  start: number;
+  deleteCount: number;
+  insert: string[];
+}
+
+const splitText = (text: string) => text.split('\n');
+
+/**
+ * Apply a delta to the text of a canonical intent and return the merged text.
+ *
+ * Line-range surgery on the canonical file, every range taken from one parse of the
+ * original: removals and modifications, then additions after the last remaining
+ * item of their element, then replaced elements. The ranges are disjoint and in
+ * original line numbers, so one pass builds the result without renumbering; text
+ * appended at the end of the file comes last. Lines outside the touched ranges are
+ * kept byte for byte, inserted lines use the canonical file's line ending, and a
+ * file without a final newline gains one only when something is appended after its
+ * last line.
+ *
+ * Never throws. An operation that does not fit (an item missing or already present,
+ * a name used twice, a REPLACED that is not allowed or is empty) is skipped:
+ * `checkDelta` is what reports it.
+ */
+export function applyDelta(canonicalText: string, delta: Delta): string {
+  const doc = parseIntent(canonicalText);
+  const eol = canonicalText.includes('\r\n') ? '\r\n' : '\n';
+  // 0-based index i holds line i + 1, with its line ending kept.
+  const lines = canonicalText === '' ? [] : canonicalText.split(/(?<=\n)/);
+  const isBlank = (line: number) => lines[line - 1].trim() === '';
+
+  const edits: Edit[] = [];
+  const removals: Array<{ start: number; end: number }> = [];
+  const atEnd: string[][] = [];
+  const touched = new Set<string>();
+  const removed = new Set<string>();
+  const additions: Record<ItemTarget, DeltaItem[]> = { Criteria: [], Constraints: [] };
+
+  for (const op of delta.operations) {
+    if (op.kind !== 'items') continue;
+    const existing = op.target === 'Criteria' ? doc.criteria : doc.constraints;
+    for (const it of op.items) {
+      const key = `${op.target}:${it.name.toLowerCase()}`;
+      if (touched.has(key)) continue;
+      touched.add(key);
+      const found = existing.find((i) => i.name.toLowerCase() === it.name.toLowerCase());
+
+      if (op.action === 'ADDED') {
+        if (!found) additions[op.target].push(it);
+      } else if (found && op.action === 'MODIFIED') {
+        edits.push({
+          start: found.line - 1,
+          deleteCount: found.endLine - found.line + 1,
+          insert: splitText(it.text),
+        });
+      } else if (found) {
+        // The item and the blank lines after it.
+        let end = found.endLine;
+        while (end < lines.length && isBlank(end + 1)) end++;
+        removals.push({ start: found.line, end });
+        removed.add(key);
+      }
+    }
+  }
+
+  for (const r of removals) {
+    edits.push({ start: r.start - 1, deleteCount: r.end - r.start + 1, insert: [] });
+  }
+
+  for (const target of ['Criteria', 'Constraints'] as const) {
+    const added = additions[target];
+    if (added.length === 0) continue;
+    const texts = added.flatMap((it, i) => [...(i === 0 ? [] : ['']), ...splitText(it.text)]);
+    const name = ITEM_ELEMENTS[target];
+    const element = doc.elements[name];
+    if (!element) {
+      atEnd.push([`## ${name}`, '', ...texts]);
+      continue;
+    }
+    const items = target === 'Criteria' ? doc.criteria : doc.constraints;
+    const remaining = items.filter((i) => !removed.has(`${target}:${i.name.toLowerCase()}`));
+    let anchor: number;
+    if (remaining.length > 0) anchor = remaining[remaining.length - 1].endLine;
+    else if (items.length === 0) anchor = element.endLine;
+    else {
+      // Every item is removed: insert after the element's text before its first item.
+      anchor = items[0].line - 1;
+      while (anchor > element.line && isBlank(anchor)) anchor--;
+    }
+    edits.push({ start: anchor, deleteCount: 0, insert: ['', ...texts] });
+  }
+
+  const replaced = new Set<ElementName>();
+  for (const op of delta.operations) {
+    if (op.kind !== 'replace') continue;
+    if (op.target === 'Success Criteria' || op.target === 'Constraints') continue;
+    if (replaced.has(op.target) || isEmpty(op.body)) continue;
+    replaced.add(op.target);
+    const element = doc.elements[op.target];
+    if (!element) {
+      atEnd.push([`## ${op.target}`, '', ...splitText(op.body)]);
+      continue;
+    }
+    // Keep the heading and the blank lines under it; replace the rest.
+    let first = element.line + 1;
+    while (first <= element.endLine && isBlank(first)) first++;
+    const body = splitText(op.body);
+    edits.push(
+      first > element.endLine
+        ? { start: element.line, deleteCount: 0, insert: ['', ...body] }
+        : { start: first - 1, deleteCount: element.endLine - first + 1, insert: body },
+    );
+  }
+
+  // The ranges are disjoint, so one pass from the top builds the result. Lines are
+  // added one at a time: spreading a long body into a call could exceed the
+  // argument limit. At one position an insertion comes before a deletion.
+  edits.sort((a, b) => a.start - b.start || a.deleteCount - b.deleteCount);
+  const terminated = canonicalText === '' || canonicalText.endsWith('\n');
+  const out: string[] = [];
+  let at = 0;
+  for (const edit of edits) {
+    for (; at < edit.start; at++) out.push(lines[at]);
+    // Replacing the canonical file's unterminated last line leaves the result unterminated.
+    const replacesLast = edit.deleteCount > 0 && edit.start + edit.deleteCount === lines.length;
+    edit.insert.forEach((l, i) => {
+      const last = i === edit.insert.length - 1;
+      out.push(last && replacesLast && !terminated ? l : l + eol);
+    });
+    at = edit.start + edit.deleteCount;
+  }
+  for (; at < lines.length; at++) out.push(lines[at]);
+
+  for (const block of atEnd) {
+    const last = out[out.length - 1];
+    if (last !== undefined && last.trim() !== '') out.push(eol);
+    for (const l of block) out.push(l + eol);
+  }
+
+  // A line that was last in the canonical file may now have lines after it.
+  for (let i = 0; i < out.length - 1; i++) {
+    if (!out[i].endsWith('\n')) out[i] += eol;
+  }
+  return out.join('');
 }
 
 /** Report a capability folder in a change that holds both `intent.md` and `delta.md`. */
