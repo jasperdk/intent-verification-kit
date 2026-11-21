@@ -346,6 +346,58 @@ monthly-report design: closed (stale)
 `{ "change", "step", "open": false, "reason" }`. Agents call this before starting a
 step and stop when it exits `1`.
 
+### `openintend status [change] [--json]`
+
+Shows where a change stands and the single next step, with whose it is. It reads
+only: it writes nothing and records nothing.
+
+```
+$ openintend status monthly-report
+monthly-report (risk standard)
+  intent: open
+  design: open
+  tasks: open
+  fidelity: open
+  archive: closed (no approval)
+Review 1: accept by A. Reviewer at 2026-11-21T10:00:00.000Z (overall 92)
+Report: 7 row(s), 0 not addressed; completeness 100, correctness 100
+Tasks done: 3
+Next (owner): openintend approve monthly-report
+```
+
+The output is each step's gate, the latest review, the report's row count and scores,
+the number of `- ` lines in `progress.md`, then `Next (<who>): <command>`. Some steps
+add `Then (<who>): <command>` and a `Note:` line. `who` is `owner` or `implementer`.
+Approvals and reviews are always the owner's.
+
+The next step is the first of these that applies:
+
+| State | Next step | Whose |
+|---|---|---|
+| An intent or delta of the change has validation errors | `openintend validate` | implementer |
+| The latest review is `reopen` and the plan is not approved again | `revise the intent`, then `openintend approve <id>` | implementer, then owner |
+| Any of `intent`, `design`, `tasks` is not current | `openintend approve <id>` | owner |
+| No `fidelity.md`, or rows `not addressed` | `openintend fidelity <id>` (implement the tasks, then fill the report) | implementer |
+| The latest review is `correct` and the report's `Implementation:` is unchanged | correct the implementation and update the reference in `fidelity.md` | implementer |
+| No accepting review | `openintend fidelity <id> --review` | owner |
+| The fidelity gate is closed | `openintend approve <id> fidelity` | owner |
+| The archive gate is closed | `openintend approve <id>` | owner |
+| Everything current | `openintend archive <id>` | implementer |
+
+Without `change` it lists every open change, sorted by ID, as
+`<id>  <risk>  <who>: <command>`, or prints `No open changes.`
+
+A change that is not open but is in the ledger prints `<id>: archived on <date>` and
+exits `0`. An unknown change exits `2`.
+
+`--json` prints `{ "change", "risk", "gates", "review", "report", "progress", "next" }`
+in that order: `gates` is `{ "intent": { "open", "reason"? }, … }` in step order,
+`review` is `{ "n", "decision", "reason"?, "by", "at", "overall" }` or `null`, `report`
+is `{ "implementation", "rows", "notAddressed", "completeness", "correctness" }` or
+`null`, `progress` is the list of tasks done, and `next` is
+`{ "command", "who", "then"?, "note"? }`. Without `change`: `{ "changes": [{ "change",
+"risk", "next" }] }`; for an archived change: `{ "change", "archived": true, "date" }`.
+
 ### `openintend approve <change> [step]`
 
 Records your approval. Needs an interactive terminal; there is no option to skip that.
@@ -524,8 +576,8 @@ name, so it cannot serve as a per-person performance record. Approvals and revie
 These are designed but not in the CLI. The first group is being built now as the
 change `deltas-and-authoring`:
 
-- **`status`, `instructions`, `show`**: seeing where a change stands and what is
-  next, printing the guidance for an artefact, and showing an intent in outline.
+- **`instructions`, `show`**: printing the guidance for an artefact, and showing an
+  intent in outline.
 - **Risk dials**: letting a step proceed with a spot-check or a notification instead
   of an approval, once the ledger shows an agent has earned it. `openintend/dials.yaml`
   in this repository records the intended starting position (everything requires
