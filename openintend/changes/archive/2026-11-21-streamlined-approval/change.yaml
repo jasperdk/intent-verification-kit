@@ -1,0 +1,63 @@
+id: streamlined-approval
+risk: high
+implementer: agent:claude
+created: 2026-11-21
+performers:
+  intent: agent:claude
+  design: agent:claude
+  tasks: agent:claude
+  implement: agent:claude
+approvals:
+  - seq: 1
+    step: intent
+    by: jasper
+    at: 2026-11-21T18:09:21.787Z
+    digest: 197ba304d21c8a30d63638b12f4eee2e88870fca6ca80a30ff31f141647702c2
+  - seq: 2
+    step: design
+    by: Jasper
+    at: 2026-11-21T18:09:29.116Z
+    digest: b7f34fd86791c72e06c857376710801f0b5328fd545485c8622d57def22836fb
+  - seq: 3
+    step: tasks
+    by: Jasper
+    at: 2026-11-21T18:10:10.744Z
+    digest: 553bbe6f7dc52a9f1e3b41b2d81c51e78b3fe38b9dc59d8657a52e5621d16600
+  - seq: 4
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-11-21T18:15:05.579Z
+    digest: 881f5b8d83b128a3e34ea32ab241bf6ead87570ffa4659a2cfac494de9287db3
+  - seq: 5
+    step: design
+    by: Jasper Arildslund
+    at: 2026-11-21T18:15:05.579Z
+    digest: 3e630e22a94861fb72ccebd0edfdf3eeeda1d127a14821dc58feda212ee830d6
+  - seq: 6
+    step: tasks
+    by: Jasper Arildslund
+    at: 2026-11-21T18:15:05.579Z
+    digest: c456c72f9a3c3e30c0880e9fcae67e4bdb92e98fbf141dd7526da070d120e93b
+  - seq: 8
+    step: fidelity
+    by: Jasper Arildslund
+    at: 2026-11-21T18:15:26.990Z
+    digest: ea92e0c799cc147e3e6e4657d34ec3a9ab44b5fd12b237255e441e3baf4914ec
+  - seq: 9
+    step: archive
+    by: Jasper Arildslund
+    at: 2026-11-21T18:16:25.155Z
+    digest: dc230fe1e368c8946b632c3bef653d1c300dc796facf4f27277dd84a3278e8ef
+    base: e1444d4e3e12dae304ab705ada132316a5db4ff1eed289b1c3752cbc80c1f647
+reviews:
+  - seq: 7
+    n: 1
+    by: Jasper Arildslund
+    at: 2026-11-21T18:15:26.990Z
+    implementation: commit 5b74e80 on branch change/streamlined-approval
+    decision: accept
+    completeness: 100
+    correctness: 98
+    consistency: 100
+    alignment: 100
+    overall: 98

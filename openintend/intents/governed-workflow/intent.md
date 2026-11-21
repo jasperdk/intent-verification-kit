@@ -14,6 +14,11 @@ correct the intent, and afterwards see who approved what, what was reviewed at e
 attempt, and why the final result was accepted. A small shift-handover application
 demonstrates the whole loop.
 
+A person makes three decisions about a change: whether the plan is right, whether the
+result serves its purpose, and whether it should become the source of truth. The
+commands ask for those three decisions and no more. Review that is tiresome gets
+skipped or rubber-stamped, so each extra prompt is a cost to the thing it protects.
+
 ## Domain Context
 
 - **Step:** one of `intent`, `design`, `tasks`, `fidelity`, `archive`. Implementation
@@ -39,6 +44,9 @@ demonstrates the whole loop.
 - **Capability risk:** the risk class a canonical capability is validated at, stored
   beside its intent in `capability.yaml`.
 - **Performer:** who carried out a step, recorded as `human` or `agent:<name>`.
+- **Plan:** the intent, design and tasks of a change, taken together.
+- **Confirmation:** the reviewer's explicit yes. Typing `y` for most approvals; typing
+  the change ID for the archive of a high-risk change.
 
 ## Success Criteria
 
@@ -57,9 +65,9 @@ step, and otherwise SHALL exit `1` and name the step and the reason.
 - THEN it exits `1` and says the approval is stale
 
 ### Criterion: Approval is a person's act
-`approve <change> <step>` SHALL require an interactive terminal, a non-empty reviewer
-name and a typed confirmation, and the shipped CLI SHALL offer no flag, environment
-variable or input file that records an approval without them.
+`approve` SHALL require an interactive terminal, a non-empty reviewer name and a
+confirmation, and the shipped CLI SHALL offer no flag, environment variable or input
+file that records an approval without them.
 
 #### Scenario: No terminal
 - GIVEN a change awaiting intent approval
@@ -67,14 +75,93 @@ variable or input file that records an approval without them.
 - THEN it exits `2`, explains why, and `change.yaml` is unchanged
 
 #### Scenario: Blank reviewer
-- GIVEN an interactive `approve`
-- WHEN the reviewer name is empty or only spaces
+- GIVEN an interactive `approve` in a repository with no git user name
+- WHEN the reviewer name is left empty or only spaces at every attempt
 - THEN no approval is recorded
+
+#### Scenario: Confirmation declined
+- GIVEN an interactive `approve`
+- WHEN the reviewer answers the confirmation with anything other than yes
+- THEN no approval is recorded and the command says so
+
+#### Scenario: Archiving a high-risk change
+- GIVEN a high-risk change ready for its archive approval
+- WHEN the reviewer answers the confirmation with `y`
+- THEN no approval is recorded, because the change ID must be typed
 
 #### Scenario: Approving out of order
 - GIVEN a change whose intent is not approved
 - WHEN `approve` is run for `design`
 - THEN it refuses and names the step that must be approved first
+
+### Criterion: One approval covers the plan
+`approve <change>` with no step SHALL, when any of intent, design or tasks lacks a
+current approval, show all three and record an approval for each one that needs it
+from a single name and a single confirmation.
+
+#### Scenario: A new change
+- GIVEN a change with no approvals
+- WHEN the reviewer runs `approve <change>`, gives a name and confirms once
+- THEN the intent, design and tasks gates are all open
+
+#### Scenario: Only the design changed
+- GIVEN a fully approved plan whose `design.md` is then edited
+- WHEN the reviewer runs `approve <change>` and confirms
+- THEN approvals are recorded for design and tasks only, and the intent approval is
+  the one recorded before
+
+#### Scenario: The plan is approved and the work accepted
+- GIVEN a change whose plan and fidelity gates are open
+- WHEN the reviewer runs `approve <change>`
+- THEN it asks for the archive approval
+
+#### Scenario: Nothing to approve
+- GIVEN a change whose plan is approved and which has no accepting review
+- WHEN the reviewer runs `approve <change>`
+- THEN it records nothing and says the next step is the fidelity review
+
+### Criterion: A single step can still be approved
+`approve <change> <step>` SHALL approve exactly that step, under the same ordering
+rules as before.
+
+#### Scenario: One step by name
+- GIVEN a change with no approvals
+- WHEN the reviewer runs `approve <change> intent` and confirms
+- THEN only the intent gate is open
+
+### Criterion: The reviewer's name is offered, not retyped
+The name question SHALL offer the git user name of the repository as its default, so
+that pressing Enter accepts it, and SHALL require a typed name when there is none.
+
+#### Scenario: Git name present
+- GIVEN a repository whose git user name is "Ada Lovelace"
+- WHEN the reviewer presses Enter at the name question
+- THEN the approval is recorded as by "Ada Lovelace"
+
+#### Scenario: A different name typed
+- GIVEN the same repository
+- WHEN the reviewer types "Grace Hopper"
+- THEN the approval is recorded as by "Grace Hopper"
+
+### Criterion: Answers are checked as they are typed
+An interactive command SHALL check each answer when it is given, explain what is
+expected when the answer is not valid, and ask again, giving up without recording
+anything after three invalid answers to one question.
+
+#### Scenario: A word where a score belongs
+- GIVEN a review asking for the consistency score
+- WHEN the reviewer types "yes"
+- THEN the command says a whole number from 0 to 100 is needed and asks again at once
+
+#### Scenario: Corrected on the second try
+- GIVEN that reply
+- WHEN the reviewer then types "90" and completes the review
+- THEN the review is recorded with consistency 90
+
+#### Scenario: Three invalid answers
+- GIVEN a review asking for the decision
+- WHEN the reviewer gives three answers that are not one of the four decisions
+- THEN the command exits `1` and nothing is recorded
 
 ### Criterion: Upstream changes close downstream gates
 Each approval SHALL be bound to the steps before it, so that changing an earlier
@@ -127,17 +214,45 @@ implementation reference, SHALL collect consistency and alignment scores from 0 
 #### Scenario: Accept
 - GIVEN a report with all rows addressed
 - WHEN the reviewer enters scores, notes and `accept`
-- THEN the review is recorded and the fidelity step can be approved
+- THEN the review is recorded
 
 #### Scenario: Missing note
 - GIVEN an interactive review
-- WHEN a score is entered with an empty note
+- WHEN the note for a score is left empty at every attempt
 - THEN the review is not recorded
 
 #### Scenario: No terminal
 - GIVEN a prepared report
 - WHEN `fidelity --review` is run without a terminal
 - THEN it exits `2` and records nothing
+
+### Criterion: An accepting review approves the fidelity step
+A review that decides `accept` or `accept-deviation` SHALL also record the fidelity
+approval, by the same reviewer, of the report as it stands with that review in it.
+
+#### Scenario: Accepted
+- GIVEN an approved plan and a prepared report
+- WHEN the reviewer records an accepting review
+- THEN the fidelity gate is open without a separate `approve`
+
+#### Scenario: Not accepted
+- GIVEN the same change
+- WHEN the reviewer decides `correct` or `reopen`
+- THEN no fidelity approval is recorded
+
+#### Scenario: Report edited after the review
+- GIVEN an accepted change
+- WHEN `fidelity.md` is edited
+- THEN the fidelity gate is closed as stale
+
+### Criterion: The reviewer sees what is not met
+Before its first question, `fidelity --review` SHALL list every row whose status is
+not `met`, with its status and evidence, or say that every row is met.
+
+#### Scenario: Two rows unmet
+- GIVEN a report with two rows marked `unmet`
+- WHEN the review starts
+- THEN both rows are shown before the consistency question
 
 ### Criterion: Reopening intent sends the change back
 A `reopen` decision SHALL require a reason, SHALL make the intent approval and every
@@ -271,7 +386,11 @@ reopening intent, reviewing the correction and archiving it.
   output streams. The interactive commands in a real terminal are exercised by the
   person running the walkthrough.
 - Every archive refusal is checked by comparing the project folder before and after.
-- Edge cases: a change ID that does not exist; an intent file deleted after approval;
+- A walkthrough count: the README's person steps for one round are one plan approval,
+  one review and one archive approval.
+- Edge cases: input that ends in the middle of a question; a git user name that is
+  only spaces; `approve <change>` when the plan is stale because intent changed after
+  a review; a change ID that does not exist; an intent file deleted after approval;
   a `change.yaml` that cannot be parsed; scores outside 0 to 100; a review with no
   implementation reference; archiving a change that replaces one capability and adds
   another.
@@ -306,6 +425,14 @@ that would justify moving them belong to the dial-move change.
 The handover example runs in its own folder with its own configuration and ledger.
 Nothing from it is written to OpenIntend's own ledger.
 
+### Constraint: Existing records stay valid
+Approvals and reviews recorded by the earlier commands keep working. No file format
+changes, and `gate` and `archive` are unchanged.
+
+### Constraint: Git is optional
+The default name is read with `git config user.name`. Without git, or without a
+name, the command asks for one. Nothing else is read from git.
+
 ### Constraint: Runtime
 Node 26 or later.
 
@@ -319,6 +446,14 @@ The gates check the CLI's own transitions. Anyone who can write to the repositor
 including an agent with shell access, can edit `change.yaml` or call internal
 functions directly. The documentation says this plainly and does not describe an
 approval as proof that a person acted.
+
+Fewer prompts must not become fewer decisions. One confirmation may cover the three
+parts of a plan only because all three are shown together before it is asked. An
+accepting review may stand as the fidelity approval only because it is the same
+person's judgement of the same report. The archive of a high-risk change keeps the
+typed change ID, because that is the last point at which a mistake can be stopped.
+The offered name is a convenience and can be wrong on a shared machine; it is shown
+before the confirmation so the reviewer can replace it.
 
 Alignment and the review decision are entered by a person. An agent may prepare the
 report and its evidence; it does not score alignment or choose the decision. The
