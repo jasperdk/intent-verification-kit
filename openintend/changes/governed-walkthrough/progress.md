@@ -12,3 +12,4 @@ Tasks done (see tasks.md):
 - 8. Ledger
 - 9. Archive
 - 10. The handover example
+- 11. Close this change: build, suite, validate and smoke test done; report prepared. Owner steps pending.
