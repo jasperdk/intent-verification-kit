@@ -117,6 +117,50 @@ test('accepting with a row not addressed is refused, but reopening is allowed', 
   expect(review(root, { decision: 'reopen', reason: 'wrong goal' }).decision).toBe('reopen');
 });
 
+/** Set the C › S scenario row to a status other than met. */
+const markScenario = (root: string, status: 'unmet' | 'partial') =>
+  writeFileSync(
+    join(dir(root), 'fidelity.md'),
+    report(root).replace('| C › S | met | test |', `| C › S | ${status} | fails on empty input |`),
+  );
+
+test.each(['unmet', 'partial'] as const)('accept with a row %s is refused and names accept-deviation', (status) => {
+  const root = prepared();
+  markScenario(root, status);
+  const before = snapshot(root);
+  expect(() => review(root)).toThrow(Refusal);
+  expect(() => review(root)).toThrow(/accept-deviation/);
+  expect(snapshot(root)).toEqual(before);
+});
+
+test.each(['unmet', 'partial'] as const)('accept-deviation with a reason is recorded with a row %s', (status) => {
+  const root = prepared();
+  markScenario(root, status);
+  const record = review(root, { decision: 'accept-deviation', reason: 'empty input is out of scope' });
+  expect(record).toMatchObject({ decision: 'accept-deviation', reason: 'empty input is out of scope' });
+  expect(loadChange(root, 'c1').reviews).toHaveLength(1);
+  expect(report(root)).toContain('- Decision: accept-deviation');
+});
+
+test('interactively, accept with a row not met is asked again and the corrected answer recorded', async () => {
+  const root = prepared();
+  markScenario(root, 'partial');
+  const r = await interactive(root, ['90', 'fits', '60', 'gap', 'accept', 'accept-deviation', 'out of scope', '']);
+  expect(r.exitCode).toBe(0);
+  expect(r.shown).toMatch(/Decision[^\n]*: [^\n]*accept-deviation[^\n]*\nDecision/);
+  expect(loadChange(root, 'c1').reviews[0]).toMatchObject({ decision: 'accept-deviation', reason: 'out of scope' });
+});
+
+test('interactively, three accepts with a row not met record nothing', async () => {
+  const root = prepared();
+  markScenario(root, 'unmet');
+  const before = snapshot(root);
+  const r = await interactive(root, ['90', 'fits', '60', 'gap', 'accept', 'accept', 'accept', 'accept-deviation', 'x', '']);
+  expect(r.exitCode).toBe(1);
+  expect(r.shown.match(/accept-deviation is needed/g)).toHaveLength(3);
+  expect(snapshot(root)).toEqual(before);
+});
+
 test('reopen closes the intent gate with no file edited and keeps the first intent', () => {
   const root = prepared();
   expect(gate(root, 'intent').ok).toBe(true);
