@@ -97,7 +97,18 @@ export function runValidate(opts: ValidateOptions): CommandResult {
     const riskFor = (relativePath: string): Risk => {
       if (opts.risk) return opts.risk;
       const change = changeOf(relativePath);
-      if (!change) return defaultRisk;
+      if (!change) {
+        // A canonical capability keeps the risk it was archived with.
+        if (relativePath.startsWith('openintend/intents/')) {
+          const label = relativePath.replace(/intent\.md$/, 'capability.yaml');
+          const file = join(root, label);
+          if (existsSync(file)) {
+            const stored = readYaml(file, label).risk;
+            if (stored !== undefined) return asRisk(stored, label);
+          }
+        }
+        return defaultRisk;
+      }
       if (!changeRisks.has(change)) {
         const label = `openintend/changes/${change}/change.yaml`;
         const file = join(root, label);

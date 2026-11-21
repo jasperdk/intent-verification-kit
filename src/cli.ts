@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { Command } from 'commander';
 import type { Risk } from './intent/types.js';
 import { runApprove } from './commands/approve.js';
+import { runArchive } from './commands/archive.js';
 import { runFidelity } from './commands/fidelity.js';
 import { runGate } from './commands/gate.js';
 import { runValidate } from './commands/validate.js';
@@ -78,6 +79,15 @@ export function buildProgram(): Command {
       } else {
         finish(runFidelity({ cwd, change }));
       }
+    });
+
+  program
+    .command('archive')
+    .description('Publish a reviewed change: canonical intents, archived history, one ledger event')
+    .argument('<change>', 'the change ID')
+    .option('--json', 'print the result as JSON')
+    .action((change: string, options: { json?: boolean }) => {
+      finish(runArchive({ cwd: process.cwd(), change, json: options.json }));
     });
 
   return program;

@@ -8,3 +8,6 @@ Tasks done (see tasks.md):
 - 4. Prompts and approve
 - 5. Fidelity report
 - 6. Review and revisions
+- 7. Stored capability risk in validate
+- 8. Ledger
+- 9. Archive

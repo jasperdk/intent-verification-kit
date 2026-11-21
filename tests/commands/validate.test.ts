@@ -170,3 +170,28 @@ test('invalid risk in change.yaml exits 2 and names the file', () => {
   expect(r.exitCode).toBe(2);
   expect(r.stderr).toContain('change.yaml');
 });
+
+test('a canonical capability is validated at its stored risk', () => {
+  const root = project({
+    'openintend/intents/a/intent.md': LOW_OK,
+    'openintend/intents/a/capability.yaml': 'risk: low\n',
+  });
+  expect(runValidate({ cwd: root }).exitCode).toBe(0);
+  expect(JSON.parse(runValidate({ cwd: root, json: true }).stdout).files[0].risk).toBe('low');
+  expect(runValidate({ cwd: root, risk: 'standard' }).exitCode).toBe(1);
+});
+
+test('a canonical capability without stored risk uses the project default', () => {
+  const root = project({ 'openintend/intents/a/intent.md': LOW_OK });
+  expect(JSON.parse(runValidate({ cwd: root, json: true }).stdout).files[0].risk).toBe('standard');
+});
+
+test('stored risk that is not a risk class exits 2 and names the file', () => {
+  const root = project({
+    'openintend/intents/a/intent.md': LOW_OK,
+    'openintend/intents/a/capability.yaml': 'risk: severe\n',
+  });
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr).toContain('openintend/intents/a/capability.yaml');
+});
