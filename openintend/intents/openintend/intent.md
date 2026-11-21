@@ -28,13 +28,15 @@ when OpenIntend's own development is run that way.
 - **Delta:** the part of a change's intent that differs from the source of truth.
 - **Risk class:** `low`, `standard` or `high`; decides how much specification and
   review a change needs.
-- **Dial:** the control level of a workflow step for a risk class: Red (a person
+- **Dial:** the control level of a workflow step for a risk class and the performer
+  of that step: Red (a person
   approves), Amber (a person spot-checks), Green (a person is notified).
 - **Gate:** the check before a workflow step that enforces its dial.
 - **Approval:** a recorded human decision that lets a Red gate pass.
 - **Fidelity:** how closely an implementation matches its intent, scored on
   completeness, correctness, consistency and alignment.
-- **Ledger:** the append-only record of fidelity scores for archived changes.
+- **Ledger:** the append-only record of archived changes: one event per change with
+  its fidelity scores, the performer of each step and the final review decision.
 - **Archive:** closing a change by merging its delta into the source of truth and
   writing its ledger entry.
 
@@ -72,7 +74,7 @@ of the current version of its artefact.
 
 ### Criterion: Every archived change is measured
 OpenIntend SHALL record the four fidelity dimensions for every archived change in the
-ledger, using the same rules for human and agent implementers.
+ledger, with correctness and overall unscored when there are no scenarios, using the same rules for human and agent implementers.
 
 #### Scenario: Archive without a fidelity report
 - GIVEN a change with no completed fidelity report
@@ -80,8 +82,8 @@ ledger, using the same rules for human and agent implementers.
 - THEN it is refused and nothing is written
 
 ### Criterion: Autonomy expands only on evidence
-A dial SHALL move to Amber or Green only when the ledger holds the evidence the
-thresholds require, and SHALL always be movable back towards Red.
+A dial SHALL move to Amber or Green only when the ledger holds qualifying observations
+for that step, risk and agent at the required threshold, and SHALL always be movable back towards Red.
 
 #### Scenario: Not enough evidence
 - GIVEN a ledger with five entries for a risk class
@@ -129,7 +131,7 @@ OpenIntend does not depend on OpenSpec at runtime, at build time, or as a host f
 schemas or file formats. OpenSpec is prior art only.
 
 ### Constraint: Platform
-TypeScript on Node 20 or later, ESM, published to npm as `openintend` with the binary
+TypeScript on Node 26 or later, ESM, published to npm as `openintend` with the binary
 `openintend`.
 
 ### Constraint: Minimal dependencies

@@ -16,8 +16,9 @@ tool, before any implementation starts.
 - **Item:** a criterion (`### Criterion: <name>`), a scenario
   (`#### Scenario: <name>`) or a constraint (`### Constraint: <name>`).
 - **Risk class:** `low`, `standard` or `high`. Taken from the `--risk` option, else
-  from the enclosing change's `change.yaml`, else from `default_risk` in
-  `openintend/config.yaml`.
+  the risk in the enclosing change's `change.yaml` for a file in a change, else the
+  risk stored in the capability's `capability.yaml` for a canonical file, else
+  `default_risk` in `openintend/config.yaml`.
 - **Issue:** one finding, either an error or a warning, with a code, a message and a
   line number.
 - **Project root:** the nearest folder containing `openintend/config.yaml`.
@@ -63,6 +64,36 @@ Success Criteria and Validation at `standard`; and all six elements at `high`.
 - GIVEN a file with only Intent and Constraints
 - WHEN it is validated at `standard`
 - THEN the missing elements are reported as errors
+
+### Criterion: Canonical capabilities keep their validation risk
+`validate` SHALL check a canonical capability at the risk stored in its
+`capability.yaml`, SHALL use the project default when none is stored, and SHALL let
+`--risk` override both.
+
+#### Scenario: A low-risk capability in a standard-default project
+- GIVEN a canonical capability with only Intent and Constraints and a stored risk of `low`
+- WHEN `openintend validate` is run with no options
+- THEN that capability has no errors
+
+#### Scenario: A capability without stored risk
+- GIVEN a canonical capability with no `capability.yaml`
+- WHEN `openintend validate` is run in a project whose default is `standard`
+- THEN it is validated at `standard`
+
+#### Scenario: Stored risk that is not a risk class
+- GIVEN a `capability.yaml` whose risk is `severe`
+- WHEN `openintend validate` is run
+- THEN it exits `2` and names the file
+
+### Criterion: Stored risk never falls
+When a change replaces an existing capability, the risk stored for it SHALL be the
+higher of the risk it already had, or the project default if none was stored, and
+the change's risk.
+
+#### Scenario: A low-risk edit to a standard capability
+- GIVEN a canonical capability stored at `standard`
+- WHEN a change at risk `low` replaces its intent
+- THEN the capability is validated and stored at `standard`
 
 ### Criterion: Criteria are testable
 At `standard` and above, every criterion SHALL have at least one scenario containing
