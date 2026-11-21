@@ -101,6 +101,10 @@ test('the handover walkthrough: a passing implementation is sent back and the co
       '- GIVEN one outstanding task WHEN the handover note is printed THEN its last line is "1 outstanding"\n',
   });
   expect(cli(dir, ['validate']).exitCode).toBe(0);
+  // Once the delta is valid, the next step is the owner's: approving the plan.
+  const ready = cli(dir, ['status', NEXT, '--json']);
+  expect(ready.exitCode).toBe(0);
+  expect(JSON.parse(ready.stdout).next).toEqual({ who: 'owner', command: `openintend approve ${NEXT}` });
   makeReady(dir, NEXT);
   const report = read(`openintend/changes/${NEXT}/fidelity.md`);
   expect(report).toContain('The note says how many tasks are outstanding');
