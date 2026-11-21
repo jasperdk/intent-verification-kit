@@ -61,7 +61,8 @@ or touches the ledger, a canonical intent or the archive other than through
   outside those files to the minimum the task needs.
 - When a task is done, append `- <n>. <task title>` to
   `openintend/changes/<id>/progress.md` in the same pull request. `progress.md` is not
-  an approved file.
+  an approved file. `.gitattributes` merges it by union, so a local merge or rebase
+  keeps both sides' lines without a conflict; check that no line is doubled.
 - The pull request description lists anything done differently from the task or the
   design. Those lines go into the change's fidelity report.
 - Issue comments titled "Implementation notes for this task" carry decisions the
