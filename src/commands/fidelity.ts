@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gateStatus, isAcceptance, Refusal } from '../change/approvals.js';
 import { changeDigests } from '../change/digest.js';
