@@ -370,10 +370,12 @@ const splitText = (text: string) => text.split('\n');
  *
  * Line-range surgery on the canonical file, every range taken from one parse of the
  * original: removals and modifications, then additions after the last remaining
- * item of their element, then replaced elements. Edits are applied from the bottom
- * of the file upwards so no range needs renumbering; text appended at the end of
- * the file comes last. Lines outside the touched ranges are kept byte for byte,
- * and inserted lines use the canonical file's line ending.
+ * item of their element, then replaced elements. The ranges are disjoint and in
+ * original line numbers, so one pass builds the result without renumbering; text
+ * appended at the end of the file comes last. Lines outside the touched ranges are
+ * kept byte for byte, inserted lines use the canonical file's line ending, and a
+ * file without a final newline gains one only when something is appended after its
+ * last line.
  *
  * Never throws. An operation that does not fit (an item missing or already present,
  * a name used twice, a REPLACED that is not allowed or is empty) is skipped:
@@ -469,22 +471,36 @@ export function applyDelta(canonicalText: string, delta: Delta): string {
     );
   }
 
-  // Bottom upwards; at one position, delete before inserting.
-  edits.sort((a, b) => b.start - a.start || b.deleteCount - a.deleteCount);
+  // The ranges are disjoint, so one pass from the top builds the result. Lines are
+  // added one at a time: spreading a long body into a call could exceed the
+  // argument limit. At one position an insertion comes before a deletion.
+  edits.sort((a, b) => a.start - b.start || a.deleteCount - b.deleteCount);
+  const terminated = canonicalText === '' || canonicalText.endsWith('\n');
+  const out: string[] = [];
+  let at = 0;
   for (const edit of edits) {
-    lines.splice(edit.start, edit.deleteCount, ...edit.insert.map((l) => l + eol));
+    for (; at < edit.start; at++) out.push(lines[at]);
+    // Replacing the canonical file's unterminated last line leaves the result unterminated.
+    const replacesLast = edit.deleteCount > 0 && edit.start + edit.deleteCount === lines.length;
+    edit.insert.forEach((l, i) => {
+      const last = i === edit.insert.length - 1;
+      out.push(last && replacesLast && !terminated ? l : l + eol);
+    });
+    at = edit.start + edit.deleteCount;
   }
+  for (; at < lines.length; at++) out.push(lines[at]);
+
   for (const block of atEnd) {
-    const last = lines[lines.length - 1];
-    const separate = last !== undefined && last.trim() !== '';
-    lines.push(...(separate ? [''] : []).concat(block).map((l) => l + eol));
+    const last = out[out.length - 1];
+    if (last !== undefined && last.trim() !== '') out.push(eol);
+    for (const l of block) out.push(l + eol);
   }
 
   // A line that was last in the canonical file may now have lines after it.
-  for (let i = 0; i < lines.length - 1; i++) {
-    if (!lines[i].endsWith('\n')) lines[i] += eol;
+  for (let i = 0; i < out.length - 1; i++) {
+    if (!out[i].endsWith('\n')) out[i] += eol;
   }
-  return lines.join('');
+  return out.join('');
 }
 
 /** Report a capability folder in a change that holds both `intent.md` and `delta.md`. */

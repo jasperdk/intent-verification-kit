@@ -420,3 +420,23 @@ test('removing the last two items of the file keeps everything before them', () 
   );
   expect(result).toBe(prefix);
 });
+
+test('replacing the last line of a file without a final newline adds none', () => {
+  expect(apply(`# T\n\n## Validation\nold`, `## REPLACED Validation\n\nnew\n`)).toBe(
+    `# T\n\n## Validation\nnew`,
+  );
+  expect(
+    apply(
+      `# T\r\n\r\n## Constraints\r\n\r\n### Constraint: A\r\nOld.`,
+      `## MODIFIED Constraints\n\n### Constraint: A\nNew.\n`,
+    ),
+  ).toBe(`# T\r\n\r\n## Constraints\r\n\r\n### Constraint: A\r\nNew.`);
+});
+
+test('a very large replacement body does not throw', () => {
+  const body = Array.from({ length: 300_000 }, (_, i) => `line ${i}`).join('\n');
+  const existing = apply(CANONICAL, `## REPLACED Validation\n\n${body}\n`);
+  expect(parseIntent(existing).elements.Validation?.body).toBe(body);
+  const added = apply(`# T\n\n## Intent\n\nWhy.\n`, `## REPLACED Validation\n\n${body}\n`);
+  expect(added).toBe(`# T\n\n## Intent\n\nWhy.\n\n## Validation\n\n${body}\n`);
+});
