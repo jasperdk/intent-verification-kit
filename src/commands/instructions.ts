@@ -1,0 +1,40 @@
+import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
+import { ARTEFACTS, type Instructions, instructionsFor, isArtefact } from '../templates.js';
+
+export interface InstructionsOptions {
+  cwd: string;
+  artefact: string;
+  json?: boolean;
+}
+
+function toHuman(i: Instructions): string {
+  return [
+    i.purpose,
+    '',
+    'A good one contains:',
+    ...i.contains.map((line) => `- ${line}`),
+    '',
+    'Rules:',
+    ...i.rules.map((line) => `- ${line}`),
+    '',
+    'Template:',
+    '',
+    i.template,
+  ].join('\n');
+}
+
+/** What an artefact is for, what a good one contains, its rules and its template. Reads nothing but the project marker. */
+export function runInstructions(opts: InstructionsOptions): CommandResult {
+  return usageGuard(() => {
+    requireProjectRoot(opts.cwd);
+    if (!isArtefact(opts.artefact)) {
+      throw new UsageError(`Unknown artefact "${opts.artefact}": use ${ARTEFACTS.join(', ')}`);
+    }
+    const instructions = instructionsFor(opts.artefact);
+    return {
+      exitCode: 0,
+      stdout: opts.json ? JSON.stringify(instructions, null, 2) : toHuman(instructions),
+      stderr: '',
+    };
+  });
+}

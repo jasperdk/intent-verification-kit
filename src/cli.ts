@@ -5,7 +5,9 @@ import { runApprove } from './commands/approve.js';
 import { runArchive } from './commands/archive.js';
 import { runFidelity } from './commands/fidelity.js';
 import { runGate } from './commands/gate.js';
+import { runInstructions } from './commands/instructions.js';
 import { runNew } from './commands/new.js';
+import { runShow } from './commands/show.js';
 import { runStatus } from './commands/status.js';
 import { runValidate } from './commands/validate.js';
 import type { CommandResult } from './project.js';
@@ -93,6 +95,24 @@ export function buildProgram(): Command {
     .option('--json', 'print the result as JSON')
     .action((change: string | undefined, options: { json?: boolean }) => {
       finish(runStatus({ cwd: process.cwd(), change, json: options.json }));
+    });
+
+  program
+    .command('instructions')
+    .description('Explain an artefact and print its template: intent, delta, design, tasks or fidelity')
+    .argument('<artefact>', 'intent, delta, design, tasks or fidelity')
+    .option('--json', 'print the instructions as JSON')
+    .action((artefact: string, options: { json?: boolean }) => {
+      finish(runInstructions({ cwd: process.cwd(), artefact, json: options.json }));
+    });
+
+  program
+    .command('show')
+    .description('Outline a change (marking what it adds, modifies and removes) or a capability')
+    .argument('<name>', 'a change ID or a capability path; a change wins over a capability')
+    .option('--json', 'print the outline as JSON')
+    .action((name: string, options: { json?: boolean }) => {
+      finish(runShow({ cwd: process.cwd(), name, json: options.json }));
     });
 
   program
