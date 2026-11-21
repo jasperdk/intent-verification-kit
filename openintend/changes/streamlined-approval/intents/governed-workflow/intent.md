@@ -216,6 +216,16 @@ implementation reference, SHALL collect consistency and alignment scores from 0 
 - WHEN the reviewer enters scores, notes and `accept`
 - THEN the review is recorded
 
+#### Scenario: Missing note
+- GIVEN an interactive review
+- WHEN the note for a score is left empty at every attempt
+- THEN the review is not recorded
+
+#### Scenario: No terminal
+- GIVEN a prepared report
+- WHEN `fidelity --review` is run without a terminal
+- THEN it exits `2` and records nothing
+
 ### Criterion: An accepting review approves the fidelity step
 A review that decides `accept` or `accept-deviation` SHALL also record the fidelity
 approval, by the same reviewer, of the report as it stands with that review in it.
@@ -243,16 +253,6 @@ not `met`, with its status and evidence, or say that every row is met.
 - GIVEN a report with two rows marked `unmet`
 - WHEN the review starts
 - THEN both rows are shown before the consistency question
-
-#### Scenario: Missing note
-- GIVEN an interactive review
-- WHEN a score is entered with an empty note
-- THEN the review is not recorded
-
-#### Scenario: No terminal
-- GIVEN a prepared report
-- WHEN `fidelity --review` is run without a terminal
-- THEN it exits `2` and records nothing
 
 ### Criterion: Reopening intent sends the change back
 A `reopen` decision SHALL require a reason, SHALL make the intent approval and every
