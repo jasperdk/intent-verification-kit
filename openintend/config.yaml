@@ -1,0 +1,7 @@
+version: 1
+project: openintend
+default_risk: standard
+force_high:
+  - "src/gates/**"
+  - "src/ledger/**"
+  - "openintend/dials.yaml"
