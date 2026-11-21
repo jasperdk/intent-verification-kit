@@ -99,7 +99,8 @@ openintend/
   changes/
     <change>/
       change.yaml                   ID, risk, who performed each step, approvals, reviews
-      intents/<capability>/intent.md   the intent as this change wants it
+      intents/<capability>/intent.md   the intent as this change wants it, or
+      intents/<capability>/delta.md    what changes in an existing capability's intent
       design.md
       tasks.md
       progress.md                   which tasks are done (not covered by any approval)
@@ -209,11 +210,38 @@ The change's `intents/<capability>/intent.md` is a **complete** intent file: for
 capability it is the whole intent, and for an existing one it is the whole intent as
 it should read afterwards. Archiving replaces the canonical file with it.
 
+For an existing capability the folder may instead hold a `delta.md`, never both. A
+delta names only what changes:
+
+```markdown
+# Delta: <capability>
+
+## ADDED Criteria
+### Criterion: <new name>
+...
+## MODIFIED Criteria
+### Criterion: <existing name>
+<the whole criterion as it should now read, with all its scenarios>
+## REMOVED Criteria
+### Criterion: <existing name>
+<why it is removed>
+
+## ADDED Constraints / ## MODIFIED Constraints / ## REMOVED Constraints
+
+## REPLACED Validation
+<the whole element as it should now read>
+```
+
+`REPLACED` works for Intent, Domain Context, Validation and Ethical Considerations.
+The merged intent is the canonical intent with the delta applied. `validate`, the
+digests and `approve` read delta files. `fidelity` does not report on them yet, and
+`archive` refuses a change that holds one (see [Not built yet](#not-built-yet)).
+
 ### How approvals work
 
 An approval records the step, who approved, when, and a digest of what was approved.
 The digests are chained: the intent digest covers the change ID, its risk and every
-intent file; design covers `design.md` and the intent digest; tasks, fidelity and
+`intent.md` and `delta.md` in the change; design covers `design.md` and the intent digest; tasks, fidelity and
 archive follow the same way. Editing anything upstream therefore makes every
 approval downstream stale.
 
@@ -238,10 +266,17 @@ and `2` for wrong usage, a broken project file, or when no project is found.
 
 Checks intent files against the elements their risk requires.
 
-- Without `path`: every intent under `openintend/intents/` and every open change.
-- With `path`: that file, or every `intent.md` under that folder.
+- Without `path`: every intent under `openintend/intents/` and every open change,
+  including each `delta.md` in a change's `intents/` folder. A `delta.md` anywhere
+  else is ignored.
+- With `path`: that file, or every `intent.md` and change `delta.md` under that folder.
 - An intent in a change is checked at the change's risk; a canonical intent at its
   stored risk, or the project default.
+- A `delta.md` is checked against the canonical intent, and its issues are reported
+  against the delta file with their line. If it has no errors, the merged intent is
+  validated at the higher of the change's risk and the capability's stored risk; those
+  issues are reported against the delta file without a line, each message ending
+  `(in the merged intent)`.
 - `--risk` checks everything at the given class instead. It is a diagnostic; it does
   not change what `archive` requires.
 
@@ -262,6 +297,15 @@ if there is any error; warnings do not fail.
 | `mislevelled-heading` | error | A criterion, scenario or constraint heading at the wrong level or place |
 | `criterion-not-normative` | warning | A criterion says neither `SHALL` nor `MUST` |
 | `unknown-heading` | warning | A `##` heading that is not one of the six elements |
+| `delta-item-exists` | error | ADDED names an item the canonical intent already has |
+| `delta-item-missing` | error | MODIFIED or REMOVED names an item the canonical intent lacks |
+| `delta-removal-without-reason` | error | A REMOVED item has no reason |
+| `delta-unknown-operation` | error | A `##` heading in a delta that is not an operation |
+| `delta-replace-not-allowed` | error | REPLACED names an element other than the four prose elements |
+| `delta-empty` | error | A delta with no operations, or an operation with nothing in it |
+| `delta-duplicate-operation` | error | An operation heading appears twice |
+| `delta-for-new-capability` | error | A delta for a capability with no canonical intent: use `intent.md` |
+| `intent-and-delta` | error | A capability folder holds both `intent.md` and `delta.md` |
 
 `--json` prints `{ "files": [{ "path", "risk", "issues" }], "errors", "warnings" }`.
 
@@ -432,9 +476,9 @@ name, so it cannot serve as a per-person performance record. Approvals and revie
 These are designed but not in the CLI. The first group is being built now as the
 change `deltas-and-authoring`:
 
-- **Delta files** (`delta.md`): describing a change to an existing capability as
-  added, modified and removed items instead of a complete intent file, with fidelity
-  reports limited to what changed.
+- **Delta files in `fidelity` and `archive`**: `validate`, the digests and `approve`
+  already read `delta.md`; fidelity reports limited to what changed, and archiving a
+  merged intent, are still to come.
 - **`new`, `status`, `instructions`, `show`**: starting a change from templates,
   seeing where a change stands and what is next, printing the guidance for an
   artefact, and showing an intent in outline.

@@ -6,3 +6,4 @@ Tasks done (see tasks.md):
 - 2. Parse and check deltas
 - 7. `accept` needs every row met
 - 3. Apply deltas
+- 4. Merged intents in validate and digest

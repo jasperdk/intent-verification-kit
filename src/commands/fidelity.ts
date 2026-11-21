@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gateStatus, isAcceptance, Refusal } from '../change/approvals.js';
 import { changeDigests } from '../change/digest.js';
@@ -47,12 +47,11 @@ function guard(body: () => CommandResult): CommandResult {
 
 function intentRows(change: Change) {
   return rowsFromIntents(
-    capabilitiesUnder(join(change.dir, 'intents')).map((capability) => ({
-      capability,
-      doc: parseIntent(
-        readFileSync(join(change.dir, 'intents', ...capability.split('/'), 'intent.md'), 'utf8'),
-      ),
-    })),
+    capabilitiesUnder(join(change.dir, 'intents')).flatMap((capability) => {
+      // A capability with only a delta.md has no rows yet (deltas-and-authoring task 5).
+      const text = readIfExists(join(change.dir, 'intents', ...capability.split('/'), 'intent.md'));
+      return text === null ? [] : [{ capability, doc: parseIntent(text) }];
+    }),
   );
 }
 

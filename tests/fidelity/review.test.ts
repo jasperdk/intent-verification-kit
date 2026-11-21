@@ -8,7 +8,7 @@ import { runArchive } from '../../src/commands/archive.js';
 import { runFidelity } from '../../src/commands/fidelity.js';
 import { recordReview, type ReviewInput } from '../../src/fidelity/review.js';
 import { approveAs, cli, fakeTerminal } from '../helpers/cli.js';
-import { changeFiles, LOW_OK, project, snapshot, write } from '../helpers/project.js';
+import { changeFiles, LOW_OK, project, snapshot, STANDARD_OK, write } from '../helpers/project.js';
 
 const dir = (root: string) => join(root, 'openintend/changes/c1');
 const report = (root: string) => readFileSync(join(dir(root), 'fidelity.md'), 'utf8');
@@ -305,4 +305,18 @@ test('plan approval, an accepting review and the archive approval are enough to 
   review(root);
   approveAs(root, 'c1', ['archive']);
   expect(runArchive({ cwd: root, change: 'c1' }).exitCode).toBe(0);
+});
+
+// Task 5 gives delta files their own report rows; until then a delta-only
+// capability is left out of the report, as it was before delta files were found.
+test('fidelity does not fail on a capability that holds only delta.md', () => {
+  const files = changeFiles('c1');
+  delete files['openintend/changes/c1/intents/cap/intent.md'];
+  const root = project({
+    ...files,
+    'openintend/intents/cap/intent.md': STANDARD_OK,
+    'openintend/changes/c1/intents/cap/delta.md': '# Delta: cap\n\n## ADDED Constraints\n\n### Constraint: B\ny\n',
+  });
+  expect(runFidelity({ cwd: root, change: 'c1' }).exitCode).toBe(0);
+  expect(existsSync(join(root, 'openintend/changes/c1/fidelity.md'))).toBe(true);
 });

@@ -1,10 +1,11 @@
-import { rmSync, writeFileSync } from 'node:fs';
+import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { gateStatus, recordApproval, Refusal } from '../../src/change/approvals.js';
-import { changeDigests, computeDigests, type DigestInputs } from '../../src/change/digest.js';
+import { changeDigests, computeDigests, type DigestInputs, readDigestInputs } from '../../src/change/digest.js';
 import { loadChange, saveChange, STEPS } from '../../src/change/load.js';
-import { changeFiles, project, write } from '../helpers/project.js';
+import { REPO } from '../helpers/build.js';
+import { changeFiles, project, STANDARD_OK, write } from '../helpers/project.js';
 
 const base: DigestInputs = {
   id: 'c1',
@@ -152,4 +153,57 @@ test('fidelity cannot be approved without an accepting review', () => {
   const root = approved();
   write(root, { 'openintend/changes/c1/fidelity.md': '# Fidelity\n' });
   expect(() => recordApproval(loadChange(root, 'c1'), 'fidelity', 'test:r', new Date())).toThrow(/review/);
+});
+
+// Skips itself once the change is archived, so nobody has to delete it.
+const OWN = join(REPO, 'openintend/changes/deltas-and-authoring');
+test.skipIf(!existsSync(OWN))("this repository's approved plan is still current", () => {
+  const change = loadChange(REPO, 'deltas-and-authoring');
+  const digests = changeDigests(change);
+  for (const step of ['intent', 'design', 'tasks'] as const) {
+    expect(gateStatus(change, digests, step)).toMatchObject({ ok: true });
+  }
+});
+
+test('editing delta.md makes the intent approval stale', () => {
+  const files = changeFiles('c1');
+  delete files['openintend/changes/c1/intents/cap/intent.md'];
+  const root = project({
+    ...files,
+    'openintend/intents/cap/intent.md': STANDARD_OK,
+    'openintend/changes/c1/intents/cap/delta.md':
+      '# Delta: cap\n\n## ADDED Constraints\n\n### Constraint: B\ny\n',
+  });
+  recordApproval(loadChange(root, 'c1'), 'intent', 'test:reviewer', new Date('2026-11-21T10:00:00Z'));
+  expect(status(root, 'intent').ok).toBe(true);
+  write(root, {
+    'openintend/changes/c1/intents/cap/delta.md': '# Delta: cap\n\n## ADDED Constraints\n\n### Constraint: B\nz\n',
+  });
+  expect(status(root, 'intent')).toEqual({ ok: false, reason: 'stale' });
+});
+
+/** A complete-file change with capability `cap` and a nested capability `cap/delta.md`. */
+const NESTED = {
+  ...changeFiles('c1'),
+  'openintend/changes/c1/intents/cap/delta.md/intent.md': STANDARD_OK,
+};
+
+test('a nested capability named delta.md keeps its digest and does not fail', () => {
+  const root = project(NESTED);
+  const change = loadChange(root, 'c1');
+  const inputs = readDigestInputs(change);
+  expect(inputs.intents).toEqual([
+    { path: 'cap', content: STANDARD_OK },
+    { path: 'cap/delta.md', content: STANDARD_OK },
+  ]);
+  // The same digest as before delta files existed: intent.md entries are [path, content].
+  expect(changeDigests(change)).toEqual(computeDigests(inputs));
+  recordApproval(change, 'intent', 'test:reviewer', new Date('2026-11-21T10:00:00Z'));
+  expect(status(root, 'intent').ok).toBe(true);
+});
+
+test('a delta file and a nested capability with the same text have different digests', () => {
+  const nested = { ...base, intents: [{ path: 'cap/delta.md', content: 'x' }] };
+  const delta = { ...base, intents: [{ path: 'cap/delta.md', content: 'x', delta: true as const }] };
+  expect(computeDigests(nested).intent).not.toBe(computeDigests(delta).intent);
 });

@@ -8,7 +8,7 @@ import { runArchive } from '../../src/commands/archive.js';
 import { runGate } from '../../src/commands/gate.js';
 import { REPO } from '../helpers/build.js';
 import { approveAs, cli, fakeTerminal } from '../helpers/cli.js';
-import { changeFiles, HIGH_OK, project, write } from '../helpers/project.js';
+import { changeFiles, HIGH_OK, project, STANDARD_OK, write } from '../helpers/project.js';
 import { fillReport, reviewAs } from '../helpers/workflow.js';
 
 const yaml = (root: string) => readFileSync(join(root, 'openintend/changes/c1/change.yaml'), 'utf8');
@@ -243,4 +243,27 @@ test('the published package contains no test helpers', () => {
   const files: string[] = JSON.parse(out)[0].files.map((f: { path: string }) => f.path);
   expect(files.some((f) => f.startsWith('dist/'))).toBe(true);
   expect(files.filter((f) => f.startsWith('tests/') || f.includes('helpers'))).toEqual([]);
+});
+
+test('a plan approval lists the delta files it covers', async () => {
+  const files = changeFiles('c1');
+  delete files['openintend/changes/c1/intents/cap/intent.md'];
+  const root = project({
+    ...files,
+    'openintend/intents/cap/intent.md': STANDARD_OK,
+    'openintend/changes/c1/intents/cap/delta.md': '# Delta: cap\n\n## ADDED Constraints\n\n### Constraint: B\ny\n',
+  });
+  const r = await approve(root, undefined, ['', 'y']);
+  expect(r.exitCode).toBe(0);
+  expect(r.shown).toContain('openintend/changes/c1/intents/cap/delta.md');
+  expect(r.shown).not.toContain('intents/cap/intent.md');
+});
+
+test('a nested capability named delta.md is listed by its intent.md', async () => {
+  const root = project({ ...changeFiles('c1'), 'openintend/changes/c1/intents/cap/delta.md/intent.md': STANDARD_OK });
+  const r = await approve(root, undefined, ['', 'y']);
+  expect(r.exitCode).toBe(0);
+  expect(r.shown).toContain('openintend/changes/c1/intents/cap/intent.md\n');
+  expect(r.shown).toContain('openintend/changes/c1/intents/cap/delta.md/intent.md\n');
+  expect(r.shown).not.toContain('openintend/changes/c1/intents/cap/delta.md\n');
 });
