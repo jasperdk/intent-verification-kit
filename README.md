@@ -234,8 +234,8 @@ delta names only what changes:
 
 `REPLACED` works for Intent, Domain Context, Validation and Ethical Considerations.
 The merged intent is the canonical intent with the delta applied. `validate`, the
-digests and `approve` read delta files; `fidelity` and `archive` do not yet (see
-[Not built yet](#not-built-yet)).
+digests and `approve` read delta files. `fidelity` does not report on them yet, and
+`archive` refuses a change that holds one (see [Not built yet](#not-built-yet)).
 
 ### How approvals work
 

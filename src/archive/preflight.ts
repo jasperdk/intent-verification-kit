@@ -63,7 +63,14 @@ export function preflight(change: Change, now: Date): Preflight {
     else refusals.push(`the ${step} performer must be "human" or "agent:<name>", not a person's name`);
   }
 
-  const capabilities = inputs.intents.map(({ path, content }) => {
+  // Digest entries for delta.md are not complete intents and their paths are not
+  // capabilities. Until archive merges deltas (deltas-and-authoring task 6), refuse them.
+  const deltas = inputs.intents.filter(({ path }) => path.endsWith('/delta.md'));
+  for (const { path } of deltas) {
+    refusals.push(`${path}: archiving a delta file is not supported yet; use a complete intent.md`);
+  }
+
+  const capabilities = inputs.intents.filter((entry) => !deltas.includes(entry)).map(({ path, content }) => {
     const exists = existsSync(join(canonicalDir(change.root, path), 'intent.md'));
     const risk = storedRisk(change, path, exists);
     for (const issue of validateIntent(parseIntent(content), risk)) {
