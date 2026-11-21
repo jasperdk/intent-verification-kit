@@ -389,3 +389,14 @@ test('an item heading of the wrong kind is reported, not silently dropped', () =
     ['mislevelled-heading', 7],
   ]);
 });
+
+test('duplicate-item: one name twice among a target\'s operations, reported at the second', () => {
+  const issues = checkDelta(
+    parseDelta(
+      '# Delta: Handover\n\n## MODIFIED Criteria\n\n### Criterion: First\nThe system SHALL do one, better.\n\n## REMOVED Criteria\n\n### Criterion: first\nGone.\n',
+    ),
+    CANONICAL,
+  );
+  expect(issues.map((i) => [i.code, i.line])).toEqual([['duplicate-item', 10]]);
+  expect(issues[0].message).toContain('"first"');
+});
