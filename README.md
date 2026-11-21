@@ -234,8 +234,8 @@ delta names only what changes:
 
 `REPLACED` works for Intent, Domain Context, Validation and Ethical Considerations.
 The merged intent is the canonical intent with the delta applied. `validate`, the
-digests and `approve` read delta files. `fidelity` does not report on them yet, and
-`archive` refuses a change that holds one (see [Not built yet](#not-built-yet)).
+digests, `approve` and `archive` read delta files. `fidelity` does not report on them
+yet (see [Not built yet](#not-built-yet)).
 
 ### How approvals work
 
@@ -383,14 +383,19 @@ Publishes a reviewed change. It checks everything before writing anything:
 - all five gates are open;
 - the latest review is an acceptance;
 - `implementer` and `performers` are `human` or `agent:<name>`;
-- every intent validates at the risk it will be stored with;
+- every delta still fits the canonical intent (a delta issue is refused as
+  `<capability>: <code>: <message>`);
+- every merged intent validates at the risk it will be stored with: the higher of
+  the change's risk and the capability's stored risk, so stored risk never falls;
 - the archive folder for today does not already exist.
 
 If any check fails it exits `1`, lists every reason, and writes nothing. Otherwise it:
 
-1. writes each intent to `openintend/intents/<capability>/intent.md` and its risk to
-   `capability.yaml`;
-2. moves the change folder to `openintend/changes/archive/YYYY-MM-DD-<change>/`;
+1. writes each merged intent (the complete `intent.md`, or the canonical intent with
+   the `delta.md` applied) to `openintend/intents/<capability>/intent.md` and its risk
+   to `capability.yaml`;
+2. moves the change folder to `openintend/changes/archive/YYYY-MM-DD-<change>/`
+   (the archived folder keeps the `delta.md`, not the merged text);
 3. appends one event to `openintend/ledger.jsonl`.
 
 Running it again for an archived change does nothing and exits `0`.
@@ -476,9 +481,8 @@ name, so it cannot serve as a per-person performance record. Approvals and revie
 These are designed but not in the CLI. The first group is being built now as the
 change `deltas-and-authoring`:
 
-- **Delta files in `fidelity` and `archive`**: `validate`, the digests and `approve`
-  already read `delta.md`; fidelity reports limited to what changed, and archiving a
-  merged intent, are still to come.
+- **Delta files in `fidelity`**: `validate`, the digests, `approve` and `archive`
+  already read `delta.md`; fidelity reports limited to what changed are still to come.
 - **`new`, `status`, `instructions`, `show`**: starting a change from templates,
   seeing where a change stands and what is next, printing the guidance for an
   artefact, and showing an intent in outline.
