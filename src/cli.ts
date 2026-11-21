@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { Command } from 'commander';
 import type { Risk } from './intent/types.js';
 import { runApprove } from './commands/approve.js';
+import { runFidelity } from './commands/fidelity.js';
 import { runGate } from './commands/gate.js';
 import { runValidate } from './commands/validate.js';
 import type { CommandResult } from './project.js';
@@ -62,6 +63,21 @@ export function buildProgram(): Command {
     .action(async (change: string, step: string) => {
       const terminal = createTerminal(process.stdin, process.stdout);
       finish(await runApprove({ cwd: process.cwd(), change, step, terminal }));
+    });
+
+  program
+    .command('fidelity')
+    .description('Prepare the fidelity report, or record your review of it with --review')
+    .argument('<change>', 'the change ID')
+    .option('--review', 'record scores and a decision (interactive terminal only)')
+    .action(async (change: string, options: { review?: boolean }) => {
+      const cwd = process.cwd();
+      if (options.review) {
+        const terminal = createTerminal(process.stdin, process.stdout);
+        finish(await runFidelity({ cwd, change, review: true, terminal }));
+      } else {
+        finish(runFidelity({ cwd, change }));
+      }
     });
 
   return program;
