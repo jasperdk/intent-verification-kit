@@ -1,0 +1,113 @@
+# OpenIntend
+
+A small CLI plus a folder of Markdown and YAML (`openintend/`) that makes intent-driven
+development checkable: intent files, risk dials that block a step until a person
+approves it, and a fidelity ledger. OpenIntend is built with itself, so the rules below
+apply to work on this repository too.
+
+## Commands
+
+Requires Node.js 26 or later.
+
+```sh
+npm ci                                   # install
+npm run build                            # tsc -> dist/
+npm test                                 # vitest; builds first (tests run the built binary)
+npx vitest run tests/intent/parse.test.ts   # one file
+node bin/openintend.js validate          # must exit 0 in this repository
+node bin/openintend.js gate <change> <step>   # is a step approved? exit 0 = open
+```
+
+Before saying a task is done: `npm run build`, `npm test` and
+`node bin/openintend.js validate` all exit `0`.
+
+## Rules that are never broken
+
+1. **Never record an approval or a review.** `openintend approve` and
+   `openintend fidelity --review` belong to the repository owner and need an
+   interactive terminal. Do not run them, script them, pipe answers into them, call
+   `recordApproval` or `recordReview` outside `tests/`, or write `approvals:` or
+   `reviews:` entries into a `change.yaml` by hand. When a step needs the owner, stop
+   and say which command they need to run.
+2. **Never edit approved files of an open change.** In `openintend/changes/<id>/`
+   these are `change.yaml`, `design.md`, `tasks.md` and everything under `intents/`.
+   They are approved by hash; any edit closes the gates. If one looks wrong, stop and
+   say so (in the issue or to the user) instead of fixing it.
+3. **Check the gate before implementing.**
+   `node bin/openintend.js gate <change> tasks` must exit `0`. If it does not, stop.
+4. **Never edit by hand:** `openintend/ledger.jsonl`, `openintend/intents/**` (canonical
+   intents are written only by `openintend archive`) and
+   `openintend/changes/archive/**`.
+5. **Where a task description and the approved `design.md` differ, the design wins.**
+   Do it the design's way and list the difference in the pull request.
+
+## How work is organised
+
+- A change lives in `openintend/changes/<id>/` on the branch `change/<id>`:
+  `intents/` (what must be true), `design.md`, `tasks.md`, `progress.md`, later
+  `fidelity.md`. Read the intents and the design before writing code.
+- Each task in `tasks.md` is a GitHub issue. Work on a branch cut from `change/<id>`
+  and open the pull request **against `change/<id>`, not `main`**.
+- An issue lists the files its task owns. Other tasks run in parallel, so keep changes
+  outside those files to the minimum the task needs.
+- When a task is done, append `- <n>. <task title>` to
+  `openintend/changes/<id>/progress.md` in the same pull request. `progress.md` is not
+  an approved file.
+- The pull request description lists anything done differently from the task or the
+  design. Those lines go into the change's fidelity report.
+- Issue comments titled "Implementation notes for this task" carry decisions the
+  design leaves open. Follow them; lines marked *My call* are the planner's choices
+  and count as deviations to list.
+- Closing a change: the agent prepares `fidelity.md` (`openintend fidelity <id>`, fill
+  every row with evidence, set the `Implementation:` line), then stops. The owner
+  reviews and approves. Only then does the agent run `openintend archive <id>`.
+
+## Code layout
+
+| Path | What it holds |
+|---|---|
+| `src/cli.ts` | Command registration only (commander) |
+| `src/commands/` | One `run<Name>(opts): CommandResult` per command |
+| `src/intent/` | Parse and validate intent files and deltas; pure |
+| `src/change/` | Load a change, step digests, approvals and gates |
+| `src/fidelity/` | Report rows and scores, review records |
+| `src/archive/` | Preflight (reads only) and publish |
+| `tests/` | Mirrors `src/`; helpers in `tests/helpers/` |
+| `examples/handover/` | The walkthrough, replayed by `tests/walkthrough.test.ts` |
+| `docs/superpowers/` | Design spec and implementation plans |
+
+## Conventions
+
+- **Test-first.** Write the test, see it fail, then make it pass.
+- Commands return a `CommandResult` (`exitCode`, `stdout`, `stderr`). They never print
+  or call `process.exit`; `src/cli.ts` does that.
+- Exit codes: `0` success, `1` the workflow refuses (`Refusal`), `2` wrong usage or a
+  broken project file (`UsageError`).
+- Parsers never throw. They keep what they cannot place and let a `validate*` or
+  `check*` function report it as an `Issue` with a code and a line.
+- Names of criteria, scenarios and constraints match case-insensitively.
+- TypeScript is strict ESM (`NodeNext`): relative imports end in `.js`.
+- Runtime dependencies are `commander` and `yaml`. Do not add another.
+- Tests use temporary projects from `tests/helpers/project.ts`. Approvals and reviews
+  in tests go through `approveAs`, `reviewAs` and `makeReady`, as a labelled test
+  reviewer. Tests never touch this repository's own `openintend/ledger.jsonl`.
+- `dist/` is build output and is not committed.
+- People are never named in the ledger or in `performers`: use `human` or
+  `agent:<name>`.
+
+## Documentation
+
+OpenIntend must be documented in `README.md`. The README is the user-facing
+description of the tool: what it is, how to install and run it, every command, and
+the file formats under `openintend/`. A change that adds, removes or alters a command,
+an option, an exit code, a file format or the workflow updates `README.md` in the same
+pull request. A pull request that changes behaviour without the matching README change
+is not done.
+
+## Commits and pull requests
+
+- Commit subjects: `feat(<area>): …`, `fix(<area>): …`, `docs: …`, `test: …`. The
+  prefixes `change:` and `archive:` are for workflow steps (opening, approving,
+  reporting on and archiving a change).
+- Do not push to `main` or to a `change/<id>` branch directly; open a pull request.
+- Do not merge your own pull request.
