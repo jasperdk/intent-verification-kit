@@ -1,7 +1,7 @@
 # OpenIntend — design
 
 Date: 2026-11-21
-Status: awaiting approval
+Status: revised after review, awaiting approval
 
 ## Intent and why
 
@@ -51,7 +51,7 @@ These would make the project a failure even if everything works:
 
 ## Constraints
 
-- TypeScript on Node 20+, ESM, published to npm as `openintend`, binary `openintend`.
+- TypeScript on Node 26+, ESM, published to npm as `openintend`, binary `openintend`.
 - Runtime dependencies kept minimal: `commander` (CLI) and `yaml`. Tests with `vitest`.
 - All state lives in plain files under `openintend/` in the user's repository. No
   database, no network calls, no telemetry.
@@ -76,17 +76,19 @@ These would make the project a failure even if everything works:
 ```
 openintend/
   config.yaml                 project settings, risk classes, optional inherits
-  dials.yaml                  dial position per step and risk class, with history
+  dials.yaml                  Red defaults, per-agent dial positions and move history
   ledger.jsonl                append-only fidelity ledger
   intents/
     <capability>/intent.md    source of truth
+    <capability>/capability.yaml   validation risk for this capability
   changes/
     <change>/
-      change.yaml             risk class, implementer, approvals
+      change.yaml             change ID, risk, step performers and approvals
       intents/<capability>/intent.md   delta against the source of truth
       design.md
       tasks.md
-      fidelity.md             evidence and scores
+      fidelity.md             current evidence, scores and reviewer decision
+      reviews/                earlier reviewed versions and decisions
     archive/YYYY-MM-DD-<change>/
 ```
 
@@ -147,57 +149,100 @@ list path globs that force `high` (for example `src/gates/**`).
 | standard | plus Domain Context, Success Criteria (each with a scenario), Validation |
 | high | all six, Ethical Considerations non-empty |
 
+Change risk governs the work. A capability also has a validation risk so that moving
+an intent into the source of truth preserves its meaning. For a new capability, archive
+saves the effective change risk in `capability.yaml`. For an existing capability, use
+the higher of its stored risk and the effective change risk to validate the merged
+document, then persist that level. Existing capabilities without metadata use the
+project default until their next archive. Project-wide validation reads the stored
+level. An explicit `validate --risk` remains a diagnostic override. The archive
+command independently resolves risk and validates the prospective canonical state.
+
 ### Workflow and gates
 
-Steps: `intent` → `design` → `tasks` → `implement` → `fidelity` → `archive`.
-`implement` has no gate, as in IDD. Every other step has a dial per risk class in
-`dials.yaml`.
+Draft and review intent, design and tasks in order. Implementation follows the
+approved tasks. Fidelity review compares the result with the approved intent, then
+a reviewer decides whether the change is ready to archive.
 
-- **Red:** `openintend gate <change> <step>` exits non-zero until
-  `openintend approve <change> <step>` has recorded an approval (who, when, hash of
-  the artefact approved). Editing the artefact afterwards invalidates the approval.
-- **Amber:** the gate passes and the step is added to a spot-check list shown by
-  `status`.
-- **Green:** the gate passes and a notification line is recorded.
+- **Red.** The person running `approve <change> <step>` reviews the artefact,
+  supplies a non-empty identity and confirms in an interactive terminal. The approval
+  records the step, time and digest of the reviewed version. The gate rejects missing
+  or stale approvals. Keep task progress separate from the approved task text.
+- **Amber.** The step proceeds and appears in the spot-check list in `status`.
+- **Green.** The step proceeds and records a notification.
 
-`approve` requires an interactive terminal and a typed confirmation, and refuses to
-run otherwise. This raises the bar; it does not make impersonation impossible. A
-determined agent with shell access could still forge the file, and the documentation
-says so.
+Intent stays Red at every risk. Archive stays Red for high-risk changes.
+Implementation has no dial. Other gates resolve the dial for the performer of that
+step and its change risk. A new agent starts at Red. These checks govern CLI
+transitions. A person or agent with write access can edit repository files directly.
 
-Permanently Red, not movable by `dial move`: the `intent` step (strategic and ethical
-decisions) for all risk classes, and `archive` for `high` (final approval).
+### Fidelity and the review decision
 
-### Fidelity
+`fidelity <change>` prepares a report against the merged intent. For each criterion,
+scenario, constraint and ethical consideration record a status and an evidence
+reference tied to the reviewed implementation. Keep the four dimensions visible.
 
-`openintend fidelity <change>` builds `fidelity.md` from the merged intent: one row
-per criterion, scenario, constraint and ethical consideration. Each row gets a status
-and a pointer to evidence (a test name, a file, a note).
+| Dimension | Rule |
+|---|---|
+| Completeness | Percentage of rows addressed, with a status and supporting evidence. |
+| Correctness | Percentage of scenarios with passing evidence. With zero scenarios record `null` and display “N/A (no scenarios)”. |
+| Consistency | Reviewer enters 0–100 and explains how the implementation fits its constraints and surrounding system. |
+| Alignment | A human enters 0–100 and explains whether the observed result serves the intended outcome. |
 
-- **Completeness:** share of rows addressed. Computed.
-- **Correctness:** share of scenarios with passing evidence. Computed; a configured
-  test command may supply pass/fail.
-- **Consistency:** 0–100 with a required note. Entered by a reviewer.
-- **Alignment:** 0–100 with a required note. Entered by a human, always.
+Overall is the minimum when all four scores are numeric. With zero scenarios overall
+is also `null`. A low-risk change in that state can archive with evidence for its
+constraints, reviewer notes and the usual approvals. It supplies no promotion evidence.
 
-The overall score is the lowest of the four, so a weak dimension cannot be averaged
-away. This is a design call; IDD does not define an aggregate.
+After inspecting the report, the person runs `fidelity <change> --review` to record
+scores, notes and a decision on that revision. A person can accept the result, accept a documented deviation
+with a reason, request an implementation correction, or reopen intent. A correction
+returns to implementation and requires fresh evidence and fidelity review. Reopening
+intent preserves the reviewed intent, implementation reference, report and reason
+in the change history. The revised intent goes through its Red gate again, followed
+by fresh downstream approvals and evidence. The history retains the reviewed text,
+performer, scores, notes and evidence from each attempt. Either return path keeps archive closed.
+An accepted deviation remains visible and makes that change ineligible for promotion.
 
-`archive` refuses to run without a complete `fidelity.md`, then appends one ledger
-line: date, change, risk, implementer kind (`human` or `agent:<name>`), the four
-scores and the overall. Human and agent work use the same ledger and the same rules.
+### Archive and recovery
+
+The archive approval covers the proposed canonical changes, effective risk, reviewed
+implementation reference, report and review decisions. `archive <change>` recomputes
+these inputs and checks every applicable gate itself, including when called directly.
+It checks the expected canonical base, merged validation, evidence references,
+required notes and final human decision before publishing anything.
+
+Canonical files and their risk metadata, the archived change folder and one ledger
+event form one logical operation keyed by an immutable change ID. Serialize archives
+within a project. Stage the result and retain enough local recovery state to resume
+after interruption. Publish the ledger event last, once the archive and canonical
+state are in place. Readers and writers must finish recovery or report a pending
+archive before using affected state. A refusal leaves the active change intact and
+the ledger untouched. Retrying a completed archive returns the original result.
+A conflicting canonical change requires a new review of the merge.
 
 ### Moving a dial
 
-`openintend dial move <step> <risk> <red|amber|green>`:
+`dial move <step> <risk> <red|amber|green> --agent <name>` applies only to that
+agent's dial. Moving towards Red is always allowed. Permanent Red positions are
+fixed. To move to Amber, the last 20 qualifying observations for that step, risk and
+agent must each score at least 85. To move to Green, the last 50 must each exceed 95.
 
-- towards Red: always allowed.
-- to Amber: the last 20 ledger entries for that risk class all score 85 or more.
-- to Green: the last 50 all score above 95.
-- permanent Reds: refused.
+Each ledger event records date, change ID, risk, implementer, the four change scores
+and overall, plus the reviewed steps. Each step observation identifies the actual
+performer (`human` or `agent:<name>`), step, review outcome and evidence in the
+archived change. It contributes at most once per change and dial. For a fully scored
+change its observation score is the change overall capped by the lowest reviewed
+score for that step (a reviewer enters 0–100 with a reason when reviewing the step).
+Retain earlier attempts, including a step returned for rework. An unreviewed step
+has no qualifying observation. This lets a good final result coexist with evidence
+that the agent needed help on an earlier step.
 
-Every move is appended to the dial's history with the ledger lines that justified it.
-"All of the last N" is this project's reading of IDD's "sustained".
+Use archive order within the matching observations and include low scores in the
+window. Record the contributing change IDs and scores with each move. Human work
+provides a comparison baseline. Legacy change-level records, including the first
+bootstrap entry, remain readable as history and supply no qualifying observations.
+The published IDD thresholds apply per step and specialist agent. The aggregate and
+the last-N rule above are OpenIntend choices. [Intent Fidelity](https://intentdrivendevelopment.org/concepts/intent-fidelity/)
 
 ### Commands
 
@@ -233,23 +278,30 @@ accountability is their purpose.
 |---|---|---|
 | 0 | Seed, by hand: OpenIntend's own intent files, all dials Red, empty ledger | the repository describes itself in its own format |
 | 1 | Intent format and `validate` | intent files are machine-checked |
-| 2 | `new`, `status`, `instructions`, deltas, `archive` | changes are created and archived by the tool |
-| 3 | Dials, `approve`, `gate` | gates are enforced, not just followed |
-| 4 | `fidelity`, ledger, `dial move` | scores are generated and dial moves are evidence-checked |
+| 2 | Govern one change in a small handover-list application outside OpenIntend | a reviewer sees a passing implementation miss the user goal, reopens intent, reviews the correction and archives it once |
+| 3 | Generalize the walkthrough to multi-capability deltas, `new`, `status` and `instructions` | teams can run the same loop across an existing project |
+| 4 | Amber and Green gates, spot-checks and `dial move` | each agent earns autonomy from reviewed work on that step and risk |
 | 5 | `init` and agent skills | agents drive the workflow from installed skills |
 | 6 | Hierarchy and `promote` | optional |
 
-Rules for the bootstrap:
+Change 2's approved scope is `openintend/changes/governed-walkthrough/design.md`. The
+owner trimmed it on 2026-11-21: per-agent dials, the evidence reader, per-step review
+scores, `force_high`, locking and recovery from an interrupted archive described in
+the sections above are the target design and are deferred to later changes.
 
-- Every change, including 1, has a change folder with intent delta, design, tasks and
-  fidelity report, written by hand where the command does not exist yet.
-- Each change is planned in detail only when it starts, in its own `tasks.md`. The
-  implementation plan written now covers changes 0 and 1.
-- As soon as a command exists, the next change must use it. Any step done by hand
-  after that is recorded in the change's `fidelity.md` as a deviation.
-- All dials stay Red for the whole build. Seven changes cannot produce the 20 entries
-  needed to move one.
-- Changes to gates, approvals and the ledger are `high` risk.
+Change 2 implements the Red path through the real CLI for one new capability. The
+application runs in a separate local project with its own config, intents and ledger.
+Its standard-risk change concerns the handover list. OpenIntend's change delivering
+the walkthrough is high risk because it introduces approval and ledger code. Each
+project records its own decisions. The new CLI governs the application run. The tooling change uses the bootstrap
+procedure for any multi-capability merge that change 3 will introduce. Such a
+manual archive is historical and supplies no promotion evidence. The implementation
+plan defines the two reviews, the low-risk acceptance case and the archive failure cases.
+
+Every change after the seed has an intent, design, tasks and fidelity report. Use
+each delivered command from the following change onward and record any manual
+deviation. All bootstrap dials stay Red. Changes to gates, approvals and the ledger
+are high risk.
 
 ## Left to the builder
 
@@ -262,8 +314,8 @@ Rules for the bootstrap:
 
 ## Calls made without asking
 
-- Overall fidelity is the minimum of the four dimensions.
-- "Sustained" means every one of the last N entries meets the threshold.
+- Overall fidelity is the minimum of four numeric dimensions. Zero scenarios leave both correctness and overall unscored.
+- “Sustained” means every one of the last N qualifying observations on the same dial meets its threshold.
 - Three risk classes with the element requirements in the table above.
 - `approve` needs an interactive terminal.
 - The ledger records implementer kind, not names.

@@ -1,22 +1,26 @@
-# OpenIntend Seed and `validate` Implementation Plan
+# OpenIntend implementation plan — seed, validation and the first governed change
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Put OpenIntend's own intent into the repository in its own format (change 0), then build the intent parser and the `openintend validate` command as the first change run through the OpenIntend workflow (change 1).
+## Delivery sequence
 
-**Architecture:** A TypeScript CLI. A pure parser turns an intent Markdown file into an `IntentDoc`; a pure validator turns an `IntentDoc` plus a risk class into a list of `Issue`s; a thin command layer finds files, prints results and sets the exit code. Workflow steps that have no command yet (approve, gate, fidelity, archive) are done by hand in files whose shapes this plan fixes, so later changes can read them.
+Changes 0 and 1 delivered the seed, parser and `validate` command. Tasks 1–7
+document that bootstrap. The first archived fidelity report records the actual
+outcome and its deviations. Its ledger entry is historical.
 
-**Tech Stack:** Node 20+, TypeScript (ESM), `commander`, `yaml`, `vitest`.
+**Change 2 is the next milestone.** Use the existing parser and validator to take
+one change in a small application through approval, implementation, human review,
+revision and archive. Tasks 8–12 specify the work and its acceptance checks. Run
+them through OpenIntend's own high-risk change process. Later milestones generalize
+the workflow after the walkthrough works.
 
-**Spec:** `docs/superpowers/specs/2026-11-21-openintend-design.md`
-
-**Scope:** Changes 0 and 1 of the table in the spec's "Building it with itself". Changes 2–6 are each planned in their own `openintend/changes/<change>/tasks.md` when they start.
+[Product design](../specs/2026-11-21-openintend-design.md) · [Bootstrap report](../../../openintend/changes/archive/2026-11-21-intent-format-and-validate/fidelity.md)
 
 ## Global Constraints
 
 - No dependency on OpenSpec of any kind. Do not run `openspec`, copy its files, or add it to `package.json`.
 - Spelling is `OpenIntend` / `openintend` everywhere.
-- npm package name `openintend`, binary `openintend`, `"type": "module"`, `"engines": {"node": ">=20"}`.
+- npm package name `openintend`, binary `openintend`, `"type": "module"`, `"engines": {"node": ">=26"}`.
 - Runtime dependencies are exactly `commander` and `yaml`. Dev dependencies: `typescript`, `vitest`, `@types/node`.
 - No network calls, no telemetry, no state outside the `openintend/` folder.
 - Every read command supports `--json` with deterministic output.
@@ -382,7 +386,7 @@ test('invalid --risk exits 2', ...);
 - Move: the change folder to `openintend/changes/archive/2026-11-21-intent-format-and-validate/` (use the actual archive date); copy its `intents/intent-format/intent.md` to `openintend/intents/intent-format/intent.md`
 
 **Interfaces:**
-- Produces: the `fidelity.md` and ledger shapes that change 4 will generate and read.
+- Produces: the legacy report and change-level ledger row. Change 2 reads this format as bootstrap history.
 
 - [ ] **Step 1: Write `fidelity.md`**
 
@@ -408,20 +412,128 @@ test('invalid --risk exits 2', ...);
 Fill the table and the two computed scores from the real test run. Leave Consistency and Alignment blank.
 
 - [ ] **Step 2: HUMAN GATE — fidelity.** Stop. The owner enters Consistency and Alignment with notes and adds the `fidelity` approval to `change.yaml`. The agent does not propose numbers for Alignment.
-- [ ] **Step 3: Append the ledger line** (one JSON object per line, keys in this order):
+- [ ] **Step 3. Human archive decision.** The owner checks the merged intent, report and approvals before recording the archive decision. A pending or declined decision leaves the change open.
+- [ ] **Step 4. Archive and record.** After approval, copy the intent into the canonical folder, move the change into the archive, validate the canonical result, then append one change-level JSON record with the real scores. The stored bootstrap row lacks reviewed step observations. Preserve it byte-for-byte when introducing the new reader.
+- [ ] **Step 5. Commit** with the message `archive: intent-format-and-validate`.
 
-```json
-{"date":"2026-11-21","change":"intent-format-and-validate","risk":"standard","implementer":"agent:claude","completeness":0,"correctness":0,"consistency":0,"alignment":0,"overall":0}
-```
+## Change 2 — govern a handover-list change end to end
 
-with the real values.
+> **Superseded where they differ.** The approved scope and task list for this change
+> are `openintend/changes/governed-walkthrough/design.md` and `tasks.md`. The owner
+> trimmed the scope on 2026-11-21: the per-agent evidence reader and its thresholds,
+> per-step review scores, `force_high`, project locking, and recovery from an
+> interrupted or concurrent archive are deferred to later changes. Tasks 8–12 below
+> are kept as background; anything in them about those topics does not apply.
 
-- [ ] **Step 4: HUMAN GATE — archive.** Stop. The owner adds the `archive` approval.
-- [ ] **Step 5: Archive by hand** — move the folder and copy the intent file as listed under Files. Run `node bin/openintend.js validate` — expected: exit `0`, two files (`intents/openintend`, `intents/intent-format`).
-- [ ] **Step 6: Commit** — `git commit -m "archive: intent-format-and-validate"`
+The application owner wants the next shift to see what still needs doing. The first
+approved criterion says the handover must list task titles. A list containing both
+finished and open tasks passes that test. The owner's review of the actual list is
+the point at which the missing distinction becomes visible.
 
----
+Deliver a short runnable walkthrough and acceptance tests. Keep the tiny handover
+application under `examples/handover/` and run it in a fresh temporary directory
+using the built `openintend` binary, its own `openintend/config.yaml` and its own
+ledger. Provide the starter files and the actions for the person and agent in the
+example README. Each run begins with an empty application ledger. Automated tests
+use labelled test reviewers in temporary projects. The walkthrough's human review
+records come from the person running it.
 
-## What comes next
+### Task 8 — open the high-risk tooling change
 
-Change 2 (`new`, `status`, `instructions`, deltas, `archive`) starts by writing `openintend/changes/change-workflow/` with its intent, design and tasks, validated by the command built here. From that point the spec's rule applies: once a command exists the next change must use it, and any step done by hand is recorded as a deviation.
+- [ ] Open `openintend/changes/governed-walkthrough/` by hand. Record high risk,
+  include the external example as a deliverable, and use the existing `validate`
+  on complete intent files. Prepare the corresponding changes to canonical intents
+  for risk persistence, review decisions, archive, promotion evidence and runtime.
+  Stage these for review before updating the source of truth. The owner reviews
+  intent, design and tasks under the existing Red process.
+- [ ] Align the package engine, root lockfile metadata and platform intent with
+  Node 26+. (Locked Commander 15.1.0 needs 22.12.0 or later and locked Vitest does
+  not support 23 or 25; the owner chose 26.) From a clean install on Node 26 run the
+  build, tests and installed-binary smoke test before release.
+- [ ] Implement only the commands needed for a single new capability on Red:
+  `validate`, `approve`, `gate`, `fidelity` and `archive` as described in the
+  design. Start the sample change from plain files. General delta editing,
+  scaffolding, dial moves and agent integration belong to later milestones.
+
+### Task 9 — approve and implement the first intent
+
+- [ ] In the application project, open standard-risk change `shift-handover`.
+  Seed two tasks, “Restock gloves” (open) and “Count stock” (done). Write a
+  complete intent with a scenario requiring both task titles to appear. Include
+  the constraint that generating a handover leaves the task data untouched.
+- [ ] Show `openintend gate shift-handover intent` refusing the unapproved draft.
+  Have the person inspect and approve intent, design and tasks with
+  `openintend approve shift-handover <step>`. Show each corresponding gate
+  passing. Bind approvals to a non-empty reviewer, time and artefact digest.
+  For each observed step, record its performer, review outcome, score and
+  reason. Keep task completion bookkeeping outside the approved task text.
+- [ ] Implement the list and run the scenario and constraint checks. Keep the
+  test names, results, sample output and reviewed implementation revision as
+  evidence. The first output must contain both titles.
+
+### Task 10 — reopen intent on a passing implementation
+
+- [ ] Run `openintend fidelity shift-handover`. Show the actual handover and
+  passing tests side by side. In `openintend fidelity shift-handover --review`
+  the reviewer records their own alignment score,
+  reason and decision to reopen intent because completed tasks distract the next
+  shift. Keep the first intent, implementation reference, evidence and decision
+  as a review revision. A direct archive attempt must refuse with zero ledger rows.
+- [ ] Revise the scenario to require “Restock gloves” and exclude “Count stock”.
+  Confirm the old approval no longer opens the intent gate. Review the new intent,
+  design and tasks, observe the revised scenario fail on the original app, then
+  fix the implementation. Record passing evidence and review the actual one-line
+  handover. The reviewer enters consistency and alignment with reasons,
+  explicitly accepts when satisfied and approves the final fidelity artefact.
+- [ ] Exercise the two other dispositions in focused tests. An implementation
+  correction retains the approved intent and requires fresh implementation
+  evidence and fidelity approval. Accepting a deviation requires a reason and
+  leaves the change ineligible for dial promotion.
+
+### Task 11 — publish one recoverable archive
+
+- [ ] Preview the archive against the current canonical base. Before writing,
+  `archive` checks applicable Red approvals, the final decision, required notes,
+  evidence and prospective canonical validation. Bind the archive approval to
+  the reviewed inputs. Test direct invocation with a missing approval, a blank
+  approver, missing notes, changed implementation evidence and a stale merge base.
+  Each refusal preserves the active folder, canonical files and ledger.
+- [ ] Have the person approve archive and run `openintend archive shift-handover`.
+  Commit the canonical intent and capability risk, archived review history and
+  one versioned ledger event under the same immutable change ID. The archive
+  operation uses the project's recovery protocol and publishes the event last.
+  Run `openintend validate` in the example project. Inspect the archived first
+  and final reviews, the accepted output and the single ledger event.
+- [ ] Run archive again and race two archive invocations for the same change.
+  Inject interruption between publishing canonical data, the archive folder and
+  the ledger, and after ledger publication before completion is reported. Recover
+  through the normal CLI. Each run converges on the same canonical result, one
+  archived change and exactly one event. Readers surface pending recovery before
+  using partial state.
+
+### Task 12 — verify risk, evidence and the delivered walkthrough
+
+| Acceptance case | Observable result |
+|---|---|
+| Low-risk capability in a standard-default project | An intent with only Intent and an itemised Constraint validates while open. Archive persists `risk: low` in its capability metadata. Project validation after archive exits 0 without an override. Correctness and overall are `null`, the reviewer supplies notes, and the event contributes zero promotion observations. |
+| Existing canonical intent | An older capability without metadata validates at the project default. A low-risk edit cannot lower the stored validation level of an existing capability. |
+| Step and agent attribution | The event identifies the performer, review outcome, evidence and score for each reviewed step. Rework remains visible and caps the step's observation score. Multiple attempts on a step in one change contribute at most one observation. |
+| Evidence isolation | Exercise the evidence reader using synthetic histories. Twenty matching observations at 85 qualify for Amber and fifty above 95 qualify for Green. At 95 Green fails. A below-threshold observation inside the relevant window prevents promotion. Other steps, risks and agents, human baselines, deviations and unscored changes supply no qualifying observations for the target dial. Production dial moves come in change 4. |
+| Bootstrap compatibility | Read the existing change-1 ledger line unchanged. It appears in history and contributes zero observations, even though its overall score is 90. |
+| End-to-end delivery | Run the example from a fresh directory, run the repository test suite and build, then validate OpenIntend's own repository. Record the results and reviewer decisions in the high-risk tooling change. Keep the two projects' approvals, evidence and ledger entries separate. |
+
+The walkthrough is complete when a reader can inspect why the initial passing
+result was rejected, who approved the revised intent, what evidence changed the
+reviewer's decision and which observations the archive made available to a future
+dial move. Close the tooling change under its own Red gates. If its canonical
+updates need the multi-capability merge scheduled for change 3, use the bootstrap
+procedure after the owner approves the final merge, record the manual deviation
+and classify its ledger entry as history only. The sample application must
+complete through the implemented archive command.
+
+## After the walkthrough
+
+Change 3 adds general deltas, multi-capability archives, `new`, `status` and
+`instructions`. Change 4 uses the recorded observations to drive per-agent dial
+moves, Amber spot-checks and Green notifications. Change 5 packages the workflow
+in `init` and agent skills. Hierarchy and promotion remain last.
