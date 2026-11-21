@@ -2,8 +2,8 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { gateStatus, isAcceptance, latestReview } from '../change/approvals.js';
 import { baseDigest, computeDigests, readDigestInputs } from '../change/digest.js';
-import { canonicalDir, type Change, changesDir, STEPS } from '../change/load.js';
-import { storedRisk } from '../change/merged.js';
+import { type Change, changesDir, STEPS } from '../change/load.js';
+import { mergedIntents, storedRisk } from '../change/merged.js';
 import { parseIntent } from '../intent/parse.js';
 import type { Risk } from '../intent/types.js';
 import { validateIntent } from '../intent/validate.js';
@@ -18,7 +18,8 @@ export interface ArchivePlan {
 
 export type Preflight = { refusals: string[]; plan?: undefined } | { refusals: []; plan: ArchivePlan };
 
-const isPerformer = (value: string) => value === 'human' || /^agent:\S+/.test(value);
+/** `human` or `agent:<name>`: never a person's name. */
+export const isPerformer = (value: string) => value === 'human' || /^agent:\S+/.test(value);
 const PERFORMED_STEPS = ['intent', 'design', 'tasks', 'implement'];
 
 /**
@@ -29,8 +30,9 @@ export function preflight(change: Change, now: Date): Preflight {
   const refusals: string[] = [];
   const inputs = readDigestInputs(change);
   const digests = computeDigests(inputs);
+  const merged = mergedIntents(change);
 
-  if (inputs.intents.length === 0) refusals.push('the change has no intent files');
+  if (merged.length === 0) refusals.push('the change has no intent files');
 
   for (const step of STEPS) {
     const status = gateStatus(change, digests, step);
@@ -63,22 +65,21 @@ export function preflight(change: Change, now: Date): Preflight {
     else refusals.push(`the ${step} performer must be "human" or "agent:<name>", not a person's name`);
   }
 
-  // Digest entries for delta.md are not complete intents and their paths are not
-  // capabilities. Until archive merges deltas (deltas-and-authoring task 6), refuse them.
-  const deltas = inputs.intents.filter((entry) => entry.delta);
-  for (const { path } of deltas) {
-    refusals.push(`${path}: archiving a delta file is not supported yet; use a complete intent.md`);
-  }
-
-  const capabilities = inputs.intents.filter((entry) => !deltas.includes(entry)).map(({ path, content }) => {
-    const exists = existsSync(join(canonicalDir(change.root, path), 'intent.md'));
-    const risk = storedRisk(change, path, exists);
-    for (const issue of validateIntent(parseIntent(content), risk)) {
-      if (issue.level === 'error') {
-        refusals.push(`${path}: ${issue.code} at risk "${risk}": ${issue.message}`);
+  // Each capability is published as its merged intent: the complete file, or the
+  // canonical intent with the delta applied. A delta that does not fit is refused
+  // and the merged text is not validated further.
+  const capabilities = merged.map(({ capability, text, issues, exists }) => {
+    const risk = storedRisk(change, capability, exists);
+    const errors = issues.filter((issue) => issue.level === 'error');
+    for (const issue of errors) refusals.push(`${capability}: ${issue.code}: ${issue.message}`);
+    if (errors.length === 0) {
+      for (const issue of validateIntent(parseIntent(text), risk)) {
+        if (issue.level === 'error') {
+          refusals.push(`${capability}: ${issue.code} at risk "${risk}": ${issue.message}`);
+        }
       }
     }
-    return { capability: path, intent: content, risk };
+    return { capability, intent: text, risk };
   });
 
   const date = now.toISOString().slice(0, 10);

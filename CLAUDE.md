@@ -43,11 +43,13 @@ Before saying a task is done: `npm run build`, `npm test` and
 
 ## How work is organised
 
-- A change lives in `openintend/changes/<id>/` on the branch `change/<id>`:
-  `intents/` (what must be true), `design.md`, `tasks.md`, `progress.md`, later
-  `fidelity.md`. Read the intents and the design before writing code.
-- Each task in `tasks.md` is a GitHub issue. Work on a branch cut from `change/<id>`
-  and open the pull request **against `change/<id>`, not `main`**.
+- A change lives in `openintend/changes/<id>/` on `main`: `intents/` (what must be
+  true), `design.md`, `tasks.md`, `progress.md`, later `fidelity.md`. Read the intents
+  and the design before writing code.
+- Each task in `tasks.md` is a GitHub issue. Work on a branch cut from `main` and open
+  the pull request against `main`. There is no long-lived `change/<id>` branch: the
+  gates, not a branch, keep unapproved work out. A change that is only partly built
+  on `main` is normal; `README.md` lists what is not built yet.
 - An issue lists the files its task owns. Other tasks run in parallel, so keep changes
   outside those files to the minimum the task needs.
 - When a task is done, append `- <n>. <task title>` to
@@ -109,5 +111,5 @@ is not done.
 - Commit subjects: `feat(<area>): …`, `fix(<area>): …`, `docs: …`, `test: …`. The
   prefixes `change:` and `archive:` are for workflow steps (opening, approving,
   reporting on and archiving a change).
-- Do not push to `main` or to a `change/<id>` branch directly; open a pull request.
+- Do not push to `main` directly; open a pull request.
 - Do not merge your own pull request.

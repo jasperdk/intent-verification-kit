@@ -75,6 +75,7 @@ person's approval matches the files as they are now.
 So a finished change asks you for three decisions:
 
 ```sh
+openintend new <change> --capability <name>   # start it; fill in the templates
 openintend approve <change>             # 1. the plan is right
 # ... the agent or you implement, then prepare and fill the report:
 openintend fidelity <change>
@@ -83,7 +84,7 @@ openintend approve <change>             # 3. it should become the source of trut
 openintend archive <change>
 ```
 
-An agent can run `validate`, `gate`, `fidelity <change>` and `archive`. It cannot run
+An agent can run `new`, `validate`, `gate`, `fidelity <change>` and `archive`. It cannot run
 `approve` or `fidelity --review`: those record a person's decision and refuse to run
 without an interactive terminal.
 
@@ -189,7 +190,8 @@ type the change ID instead of `y`.
 
 ## Changes
 
-`change.yaml` is written by hand when a change is opened and by the CLI after that:
+`change.yaml` is written by `openintend new` (or by hand) when a change is opened, and
+by the CLI after that:
 
 ```yaml
 id: monthly-report            # must equal the folder name
@@ -234,8 +236,7 @@ delta names only what changes:
 
 `REPLACED` works for Intent, Domain Context, Validation and Ethical Considerations.
 The merged intent is the canonical intent with the delta applied. `validate`, the
-digests, `approve` and `fidelity` read delta files. `archive` refuses a change that
-holds one for now (see [Not built yet](#not-built-yet)).
+digests, `approve`, `fidelity` and `archive` read delta files.
 
 ### How approvals work
 
@@ -261,6 +262,28 @@ again.
 
 Every command exits `0` on success, `1` when the workflow refuses or a check fails,
 and `2` for wrong usage, a broken project file, or when no project is found.
+
+### `openintend new <id> [--risk <class>] [--implementer <who>] [--capability <path>]...`
+
+Starts a change in `openintend/changes/<id>/` and prints the files it created, one
+per line:
+
+- `change.yaml` with `id`, `risk` (default: the project's `default_risk`),
+  `implementer` (default `human`; otherwise `agent:<name>`, never a person's name),
+  `created` (today's date) and `approvals: []`.
+- `design.md`, `tasks.md` and `progress.md`.
+- For each `--capability`: `intents/<capability>/delta.md` when the capability has a
+  canonical intent, otherwise `intents/<capability>/intent.md`. A capability path may
+  be nested (`billing/invoices`); repeating one creates it once.
+
+The templates hold guidance in HTML comments, which `validate` treats as empty, so a
+fresh change fails `validate` (`empty-element` for an intent template, `delta-empty`
+for a delta template) until the templates are filled in.
+
+`new` only creates a folder that did not exist. It exits `1` and writes nothing when
+the ID is already an open change, has an event in the ledger, or has an archive folder
+`openintend/changes/archive/<date>-<id>`. An invalid ID, risk, implementer or
+capability path exits `2` and writes nothing. It records no approval.
 
 ### `openintend validate [path] [--risk <class>] [--json]`
 
@@ -403,14 +426,19 @@ Publishes a reviewed change. It checks everything before writing anything:
 - all five gates are open;
 - the latest review is an acceptance;
 - `implementer` and `performers` are `human` or `agent:<name>`;
-- every intent validates at the risk it will be stored with;
+- every delta still fits the canonical intent (a delta issue is refused as
+  `<capability>: <code>: <message>`);
+- every merged intent validates at the risk it will be stored with: the higher of
+  the change's risk and the capability's stored risk, so stored risk never falls;
 - the archive folder for today does not already exist.
 
 If any check fails it exits `1`, lists every reason, and writes nothing. Otherwise it:
 
-1. writes each intent to `openintend/intents/<capability>/intent.md` and its risk to
-   `capability.yaml`;
-2. moves the change folder to `openintend/changes/archive/YYYY-MM-DD-<change>/`;
+1. writes each merged intent (the complete `intent.md`, or the canonical intent with
+   the `delta.md` applied) to `openintend/intents/<capability>/intent.md` and its risk
+   to `capability.yaml`;
+2. moves the change folder to `openintend/changes/archive/YYYY-MM-DD-<change>/`
+   (the archived folder keeps the `delta.md`, not the merged text);
 3. appends one event to `openintend/ledger.jsonl`.
 
 Running it again for an archived change does nothing and exits `0`.
@@ -496,11 +524,8 @@ name, so it cannot serve as a per-person performance record. Approvals and revie
 These are designed but not in the CLI. The first group is being built now as the
 change `deltas-and-authoring`:
 
-- **Delta files in `archive`**: `validate`, the digests, `approve` and `fidelity`
-  already read `delta.md`; archiving a merged intent is still to come.
-- **`new`, `status`, `instructions`, `show`**: starting a change from templates,
-  seeing where a change stands and what is next, printing the guidance for an
-  artefact, and showing an intent in outline.
+- **`status`, `instructions`, `show`**: seeing where a change stands and what is
+  next, printing the guidance for an artefact, and showing an intent in outline.
 - **Risk dials**: letting a step proceed with a spot-check or a notification instead
   of an approval, once the ledger shows an agent has earned it. `openintend/dials.yaml`
   in this repository records the intended starting position (everything requires

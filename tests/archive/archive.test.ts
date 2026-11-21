@@ -4,6 +4,8 @@ import { expect, test } from 'vitest';
 import { loadChange, saveChange } from '../../src/change/load.js';
 import { runArchive } from '../../src/commands/archive.js';
 import { runValidate } from '../../src/commands/validate.js';
+import { applyDelta, parseDelta } from '../../src/intent/delta.js';
+import { parseIntent } from '../../src/intent/parse.js';
 import { readLedger } from '../../src/ledger.js';
 import { approveAs, cli } from '../helpers/cli.js';
 import { changeFiles, HIGH_OK, LOW_OK, project, snapshot, STANDARD_OK, write } from '../helpers/project.js';
@@ -221,23 +223,85 @@ test('json output and the built binary', () => {
   expect(JSON.parse(ok.stdout)).toMatchObject({ change: 'c1', archived: true, capabilities: ['cap'] });
 });
 
-// Until archive merges deltas (deltas-and-authoring task 6), a change with a
-// delta.md is refused, even when the delta file holds a valid complete intent.
-test('a change with a delta.md is refused and leaves the project unchanged', () => {
-  const files = changeFiles('c1');
+const ADD_NEW = '# Delta: cap\n## ADDED Criteria\n### Criterion: New\nIt SHALL be new.\n#### Scenario: N\nWHEN x THEN y\n';
+const MODIFY_C = '# Delta: cap\n## MODIFIED Criteria\n### Criterion: C\nIt SHALL work better.\n#### Scenario: S\nWHEN a THEN c\n';
+
+/** An open change whose only capability `cap` is a delta against a canonical intent. */
+function deltaProject(delta: string, canonical = STANDARD_OK, storedRisk = 'standard', changeRisk = 'standard') {
+  const files = changeFiles('c1', { risk: changeRisk });
   delete files['openintend/changes/c1/intents/cap/intent.md'];
+  return project({
+    ...files,
+    'openintend/intents/cap/intent.md': canonical,
+    'openintend/intents/cap/capability.yaml': `risk: ${storedRisk}\n`,
+    'openintend/changes/c1/intents/cap/delta.md': delta,
+  });
+}
+
+test('a delta adding a criterion archives the merged text with earlier criteria byte-identical', () => {
+  const root = deltaProject(ADD_NEW);
+  makeReady(root, 'c1');
+  const r = archive(root);
+  expect(r.exitCode).toBe(0);
+  const merged = read(root, 'openintend/intents/cap/intent.md');
+  expect(merged).toBe(applyDelta(STANDARD_OK, parseDelta(ADD_NEW)));
+  const upToInsertion = STANDARD_OK.slice(0, STANDARD_OK.indexOf('## Validation'));
+  expect(merged.startsWith(upToInsertion)).toBe(true);
+  expect(parseIntent(merged).criteria.map((c) => c.name)).toEqual(['C', 'New']);
+  expect(ledger(root)).toHaveLength(1);
+});
+
+test('a delta that no longer fits is refused and leaves the project unchanged', () => {
+  const root = deltaProject(MODIFY_C);
+  makeReady(root, 'c1');
+  write(root, { 'openintend/intents/cap/intent.md': STANDARD_OK.replace('Criterion: C', 'Criterion: Renamed') });
+  refused(root, /cap: delta-item-missing/);
+});
+
+test('a delta is refused when the canonical base changed after archive approval', () => {
+  const root = deltaProject(ADD_NEW);
+  makeReady(root, 'c1');
+  write(root, { 'openintend/intents/cap/intent.md': STANDARD_OK.replace('why', 'edited elsewhere') });
+  refused(root, /the canonical base changed/);
+});
+
+test('stored risk never falls when a delta is archived', () => {
+  const root = deltaProject(ADD_NEW, HIGH_OK, 'high', 'standard');
+  makeReady(root, 'c1');
+  expect(archive(root).exitCode).toBe(0);
+  expect(read(root, 'openintend/intents/cap/capability.yaml')).toBe('risk: high\n');
+});
+
+test('a merged intent that does not validate at its stored risk is refused', () => {
+  const root = deltaProject(ADD_NEW, STANDARD_OK, 'high', 'standard');
+  makeReady(root, 'c1');
+  refused(root, /cap: missing-element at risk "high"/);
+});
+
+test('one change with a delta for one capability and a complete file for another', () => {
+  const files = changeFiles('c1', { capability: 'b' });
   const root = project({
     ...files,
-    'openintend/intents/cap/intent.md': STANDARD_OK,
-    'openintend/intents/cap/capability.yaml': 'risk: standard\n',
-    'openintend/changes/c1/intents/cap/delta.md': '# Delta: cap\n\n## ADDED Constraints\n\n### Constraint: B\ny\n',
+    'openintend/intents/a/intent.md': STANDARD_OK,
+    'openintend/intents/a/capability.yaml': 'risk: standard\n',
+    'openintend/changes/c1/intents/a/delta.md': ADD_NEW.replace('Delta: cap', 'Delta: a'),
   });
   makeReady(root, 'c1');
-  const ledgerBefore = read(root, 'openintend/ledger.jsonl');
-  refused(root, /cap\/delta\.md.*not supported/);
-  expect(existsSync(join(root, 'openintend/intents/cap/delta.md'))).toBe(false);
-  expect(read(root, 'openintend/intents/cap/intent.md')).toBe(STANDARD_OK);
-  expect(read(root, 'openintend/ledger.jsonl')).toBe(ledgerBefore);
+  expect(archive(root).exitCode).toBe(0);
+  expect(parseIntent(read(root, 'openintend/intents/a/intent.md')).criteria.map((c) => c.name)).toEqual(['C', 'New']);
+  expect(read(root, 'openintend/intents/b/intent.md')).toBe(STANDARD_OK);
+  expect(read(root, 'openintend/intents/b/capability.yaml')).toBe('risk: standard\n');
+  expect(existsSync(join(root, 'openintend/intents/a/delta.md'))).toBe(false);
+  expect(ledger(root)).toHaveLength(1);
+});
+
+test('the archived change folder keeps the delta, not the merge', () => {
+  const root = deltaProject(ADD_NEW);
+  makeReady(root, 'c1');
+  expect(archive(root).exitCode).toBe(0);
+  const archived = 'openintend/changes/archive/2026-11-22-c1/intents/cap';
+  expect(read(root, `${archived}/delta.md`)).toBe(ADD_NEW);
+  expect(existsSync(join(root, archived, 'intent.md'))).toBe(false);
 });
 
 test('a nested capability named delta.md is archived like any complete file', () => {

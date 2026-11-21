@@ -360,7 +360,7 @@ test('a new capability reports every row', () => {
 
 const REMOVE_B = '# Delta: cap\n\n## REMOVED Constraints\n\n### Constraint: B\nNo longer needed.\n';
 
-test('a removal-only delta gives an empty report that can be reviewed with null correctness', () => {
+test('a removal-only delta gives an empty report that can be reviewed and archived', () => {
   const root = onExisting({ delta: REMOVE_B });
   approveAs(root, 'c1', ['intent', 'design', 'tasks']);
   const r = runFidelity({ cwd: root, change: 'c1' });
@@ -373,6 +373,11 @@ test('a removal-only delta gives an empty report that can be reviewed with null 
   const record = review(root);
   expect(record).toMatchObject({ decision: 'accept', completeness: 100, correctness: null, overall: null });
   expect(gate(root, 'fidelity').ok).toBe(true);
+  approveAs(root, 'c1', ['archive']);
+  expect(runArchive({ cwd: root, change: 'c1' }).exitCode).toBe(0);
+  expect(readFileSync(join(root, 'openintend/intents/cap/intent.md'), 'utf8')).toBe(
+    CANON.replace('### Constraint: B\ny\n', ''),
+  );
 });
 
 test('a removal-only complete file gives an empty report and can be reviewed and archived', () => {
