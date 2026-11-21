@@ -7,3 +7,4 @@ Tasks done (see tasks.md):
 - 7. `accept` needs every row met
 - 3. Apply deltas
 - 4. Merged intents in validate and digest
+- 5. Reports limited to changed items

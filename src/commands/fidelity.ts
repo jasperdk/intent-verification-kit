@@ -3,20 +3,20 @@ import { join } from 'node:path';
 import { gateStatus, isAcceptance, Refusal } from '../change/approvals.js';
 import { changeDigests } from '../change/digest.js';
 import {
-  capabilitiesUnder,
   type Change,
   type Decision,
   DECISIONS,
   loadChange,
   readIfExists,
 } from '../change/load.js';
+import { mergedIntents } from '../change/merged.js';
 import {
+  changedRows,
   formatScore,
   mergeRows,
   newReport,
   parseReport,
   renderReport,
-  rowsFromIntents,
   scoreRows,
 } from '../fidelity/report.js';
 import { ACCEPT_NEEDS_MET, loadReport, recordReview } from '../fidelity/review.js';
@@ -45,13 +45,14 @@ function guard(body: () => CommandResult): CommandResult {
   }
 }
 
+/** Rows for what the change alters in each capability's intent; refuses while a delta has errors. */
 function intentRows(change: Change) {
-  return rowsFromIntents(
-    capabilitiesUnder(join(change.dir, 'intents')).flatMap((capability) => {
-      // A capability with only a delta.md has no rows yet (deltas-and-authoring task 5).
-      const text = readIfExists(join(change.dir, 'intents', ...capability.split('/'), 'intent.md'));
-      return text === null ? [] : [{ capability, doc: parseIntent(text) }];
-    }),
+  const merged = mergedIntents(change);
+  if (merged.some(({ issues }) => issues.some((issue) => issue.level === 'error'))) {
+    throw new Refusal(`"${change.id}" has delta errors: run "openintend validate"`);
+  }
+  return merged.flatMap(({ capability, text, canonical }) =>
+    changedRows(capability, canonical === null ? null : parseIntent(canonical), parseIntent(text)),
   );
 }
 

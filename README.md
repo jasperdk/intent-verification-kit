@@ -234,8 +234,8 @@ delta names only what changes:
 
 `REPLACED` works for Intent, Domain Context, Validation and Ethical Considerations.
 The merged intent is the canonical intent with the delta applied. `validate`, the
-digests and `approve` read delta files. `fidelity` does not report on them yet, and
-`archive` refuses a change that holds one (see [Not built yet](#not-built-yet)).
+digests, `approve` and `fidelity` read delta files. `archive` refuses a change that
+holds one for now (see [Not built yet](#not-built-yet)).
 
 ### How approvals work
 
@@ -342,10 +342,30 @@ before it, and `fidelity` cannot be approved before a review has accepted the wo
 
 ### `openintend fidelity <change>`
 
-Creates or refreshes `fidelity.md` with one row for every criterion, scenario and
-constraint in the change's intents, and one for Ethical Considerations when it has
-text. Statuses and evidence already entered are kept; rows for items that no longer
-exist are dropped. It never touches the review. See
+Creates or refreshes `fidelity.md` with a row for each item the change alters. Rows
+come from the merged intent of each capability, whether the change holds a `delta.md`
+or a complete `intent.md`:
+
+- A new capability (no canonical intent yet): one row for every criterion, scenario
+  and constraint, and one for Ethical Considerations when it has text.
+- An existing capability, compared with its canonical intent by name
+  (case-insensitively):
+  - a criterion that is new or whose statement differs, with **all** its scenarios,
+    because a changed statement can change what they must show;
+  - a criterion whose set of scenarios differs, with its new or changed scenarios;
+  - any other scenario whose text differs;
+  - a constraint that is new or whose text differs;
+  - Ethical Considerations, when its text differs and is not empty.
+
+Trailing whitespace and blank lines do not count as differences, nor does a new order.
+Removed items have no row, and neither do changes to Intent, Domain Context or
+Validation. A change that only removes items gets a report with no rows: completeness
+`100`, correctness and overall not scored. The reviewer still scores consistency and
+alignment.
+
+Statuses and evidence already entered are kept; rows for items that no longer
+exist are dropped. It never touches the review. Exits `1` without writing anything when
+a delta has errors (`"<id>" has delta errors: run "openintend validate"`). See
 [The fidelity report](#the-fidelity-report).
 
 ### `openintend fidelity <change> --review`
@@ -476,9 +496,8 @@ name, so it cannot serve as a per-person performance record. Approvals and revie
 These are designed but not in the CLI. The first group is being built now as the
 change `deltas-and-authoring`:
 
-- **Delta files in `fidelity` and `archive`**: `validate`, the digests and `approve`
-  already read `delta.md`; fidelity reports limited to what changed, and archiving a
-  merged intent, are still to come.
+- **Delta files in `archive`**: `validate`, the digests, `approve` and `fidelity`
+  already read `delta.md`; archiving a merged intent is still to come.
 - **`new`, `status`, `instructions`, `show`**: starting a change from templates,
   seeing where a change stands and what is next, printing the guidance for an
   artefact, and showing an intent in outline.

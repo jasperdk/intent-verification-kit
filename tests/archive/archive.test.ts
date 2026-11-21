@@ -230,7 +230,7 @@ test('a change with a delta.md is refused and leaves the project unchanged', () 
     ...files,
     'openintend/intents/cap/intent.md': STANDARD_OK,
     'openintend/intents/cap/capability.yaml': 'risk: standard\n',
-    'openintend/changes/c1/intents/cap/delta.md': HIGH_OK,
+    'openintend/changes/c1/intents/cap/delta.md': '# Delta: cap\n\n## ADDED Constraints\n\n### Constraint: B\ny\n',
   });
   makeReady(root, 'c1');
   const ledgerBefore = read(root, 'openintend/ledger.jsonl');
