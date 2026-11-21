@@ -104,15 +104,21 @@ export function simpleCommands(command) {
 }
 
 /** The OpenIntend subcommand and its arguments that a simple command runs, if any. */
+/** A simple command without what can stand before the program: keywords, assignments, wrappers. */
+function commandWords(words) {
+  const w = [...words];
+  while (w.length > 0 && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0]) || WRAPPERS.includes(w[0]) || KEYWORDS.includes(w[0]))) {
+    w.shift();
+    while (w.length > 0 && w[0].startsWith('-')) w.shift();
+  }
+  return w;
+}
+
 function openintendCall(words) {
-  let w = [...words];
+  const w = commandWords(words);
   const skipOptions = () => {
     while (w.length > 0 && w[0].startsWith('-')) w.shift();
   };
-  while (w.length > 0 && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0]) || WRAPPERS.includes(w[0]) || KEYWORDS.includes(w[0]))) {
-    w.shift();
-    skipOptions();
-  }
   if (w.length === 0) return null;
   if (RUNNERS.includes(basename(w[0]))) {
     w.shift();
@@ -135,9 +141,10 @@ function openintendCall(words) {
 function checkCommand(command, depth = 0) {
   for (const words of simpleCommands(command)) {
     // `bash -c "<script>"` and `bash <<EOF`: look inside the script too.
-    if (SHELLS.includes(basename(words[0] ?? '')) && depth < 3) {
-      const flag = words.findIndex((a) => /^-[a-z]*c[a-z]*$/.test(a));
-      const scripts = flag !== -1 && words[flag + 1] ? [words[flag + 1]] : (words.heredocs ?? []);
+    const program = commandWords(words);
+    if (SHELLS.includes(basename(program[0] ?? '')) && depth < 3) {
+      const flag = program.findIndex((a) => /^-[a-z]*c[a-z]*$/.test(a));
+      const scripts = flag !== -1 && program[flag + 1] ? [program[flag + 1]] : (words.heredocs ?? []);
       for (const script of scripts) {
         const inner = checkCommand(script, depth + 1);
         if (inner) return inner;
