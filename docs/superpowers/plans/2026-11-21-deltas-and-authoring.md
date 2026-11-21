@@ -12,7 +12,7 @@
 
 ## State on 2026-11-21
 
-Each task is a GitHub issue in Simplicitdk/OpenIntend, worked by Agent Orchestrator with pull requests against `change/deltas-and-authoring`.
+Each task is a GitHub issue in Simplicitdk/OpenIntend, worked by Agent Orchestrator with pull requests against `main` (the `change/deltas-and-authoring` branch was merged into `main` and retired during the change).
 
 | Task | Issue | State |
 |---|---|---|
