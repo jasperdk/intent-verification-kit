@@ -1,0 +1,25 @@
+id: streamlined-approval
+risk: high
+implementer: agent:claude
+created: 2026-11-21
+performers:
+  intent: agent:claude
+  design: agent:claude
+  tasks: agent:claude
+  implement: agent:claude
+approvals:
+  - seq: 1
+    step: intent
+    by: jasper
+    at: 2026-11-21T18:09:21.787Z
+    digest: 197ba304d21c8a30d63638b12f4eee2e88870fca6ca80a30ff31f141647702c2
+  - seq: 2
+    step: design
+    by: Jasper
+    at: 2026-11-21T18:09:29.116Z
+    digest: b7f34fd86791c72e06c857376710801f0b5328fd545485c8622d57def22836fb
+  - seq: 3
+    step: tasks
+    by: Jasper
+    at: 2026-11-21T18:10:10.744Z
+    digest: 553bbe6f7dc52a9f1e3b41b2d81c51e78b3fe38b9dc59d8657a52e5621d16600
