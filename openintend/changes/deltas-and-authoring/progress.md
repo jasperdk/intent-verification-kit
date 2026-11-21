@@ -9,3 +9,4 @@ Tasks done (see tasks.md):
 - 4. Merged intents in validate and digest
 - 6. Archive with deltas
 - 8. `new`
+- 5. Reports limited to changed items

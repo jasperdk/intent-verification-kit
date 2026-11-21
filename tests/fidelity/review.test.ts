@@ -307,16 +307,106 @@ test('plan approval, an accepting review and the archive approval are enough to 
   expect(runArchive({ cwd: root, change: 'c1' }).exitCode).toBe(0);
 });
 
-// Task 5 gives delta files their own report rows; until then a delta-only
-// capability is left out of the report, as it was before delta files were found.
-test('fidelity does not fail on a capability that holds only delta.md', () => {
+// Reports limited to changed items (deltas-and-authoring task 5)
+
+const CANON =
+  '# T\n## Intent\nwhy\n## Domain Context\nd\n## Success Criteria\n' +
+  '### Criterion: C\nIt SHALL work.\n#### Scenario: S\nWHEN a THEN b\n' +
+  '### Criterion: D\nIt SHALL last.\n#### Scenario: S1\nWHEN c THEN d\n#### Scenario: S2\nWHEN e THEN f\n' +
+  '## Validation\nv\n## Constraints\n### Constraint: A\nx\n### Constraint: B\ny\n';
+
+/** A change `c1` on an existing capability `cap`, whose folder holds `delta.md` or `intent.md`. */
+function onExisting(file: { delta: string } | { intent: string }) {
   const files = changeFiles('c1');
   delete files['openintend/changes/c1/intents/cap/intent.md'];
-  const root = project({
+  const [name, text] = 'delta' in file ? ['delta.md', file.delta] : ['intent.md', file.intent];
+  return project({
     ...files,
-    'openintend/intents/cap/intent.md': STANDARD_OK,
-    'openintend/changes/c1/intents/cap/delta.md': '# Delta: cap\n\n## ADDED Constraints\n\n### Constraint: B\ny\n',
+    'openintend/intents/cap/intent.md': CANON,
+    'openintend/intents/cap/capability.yaml': 'risk: standard\n',
+    [`openintend/changes/c1/intents/cap/${name}`]: text,
+  });
+}
+const tableRows = (root: string) =>
+  report(root)
+    .split('\n')
+    .filter((line) => line.startsWith('| cap |'));
+
+test('a delta modifying one criterion reports that criterion and its scenarios only', () => {
+  const root = onExisting({
+    delta:
+      '# Delta: cap\n\n## MODIFIED Criteria\n\n### Criterion: D\nIt SHALL last longer.\n' +
+      '#### Scenario: S1\nWHEN c THEN d\n#### Scenario: S2\nWHEN e THEN f\n',
   });
   expect(runFidelity({ cwd: root, change: 'c1' }).exitCode).toBe(0);
-  expect(existsSync(join(root, 'openintend/changes/c1/fidelity.md'))).toBe(true);
+  expect(tableRows(root)).toEqual([
+    '| cap | criterion | D | not addressed |  |',
+    '| cap | scenario | D › S1 | not addressed |  |',
+    '| cap | scenario | D › S2 | not addressed |  |',
+  ]);
+});
+
+test('a complete file differing from the canonical intent in one constraint reports one row', () => {
+  const root = onExisting({ intent: CANON.replace('Constraint: B\ny\n', 'Constraint: B\nz\n') });
+  expect(runFidelity({ cwd: root, change: 'c1' }).exitCode).toBe(0);
+  expect(tableRows(root)).toEqual(['| cap | constraint | B | not addressed |  |']);
+});
+
+test('a new capability reports every row', () => {
+  const root = project(changeFiles('c1', { intent: CANON }));
+  expect(runFidelity({ cwd: root, change: 'c1' }).exitCode).toBe(0);
+  expect(tableRows(root)).toHaveLength(7);
+});
+
+const REMOVE_B = '# Delta: cap\n\n## REMOVED Constraints\n\n### Constraint: B\nNo longer needed.\n';
+
+test('a removal-only delta gives an empty report that can be reviewed and archived', () => {
+  const root = onExisting({ delta: REMOVE_B });
+  approveAs(root, 'c1', ['intent', 'design', 'tasks']);
+  const r = runFidelity({ cwd: root, change: 'c1' });
+  expect(r.exitCode).toBe(0);
+  expect(r.stdout).toContain('0 row(s)');
+  expect(tableRows(root)).toEqual([]);
+  expect(report(root)).toContain('- Completeness: 100');
+  expect(report(root)).toContain('- Correctness: N/A (no scenarios)');
+  writeFileSync(join(dir(root), 'fidelity.md'), report(root).replace('Implementation:', 'Implementation: commit 1'));
+  const record = review(root);
+  expect(record).toMatchObject({ decision: 'accept', completeness: 100, correctness: null, overall: null });
+  expect(gate(root, 'fidelity').ok).toBe(true);
+  approveAs(root, 'c1', ['archive']);
+  expect(runArchive({ cwd: root, change: 'c1' }).exitCode).toBe(0);
+  expect(readFileSync(join(root, 'openintend/intents/cap/intent.md'), 'utf8')).toBe(
+    CANON.replace('### Constraint: B\ny\n', ''),
+  );
+});
+
+test('a removal-only complete file gives an empty report and can be reviewed and archived', () => {
+  const root = onExisting({ intent: CANON.replace('### Constraint: B\ny\n', '') });
+  approveAs(root, 'c1', ['intent', 'design', 'tasks']);
+  expect(runFidelity({ cwd: root, change: 'c1' }).exitCode).toBe(0);
+  expect(tableRows(root)).toEqual([]);
+  writeFileSync(join(dir(root), 'fidelity.md'), report(root).replace('Implementation:', 'Implementation: commit 1'));
+  expect(review(root)).toMatchObject({ correctness: null, overall: null });
+  approveAs(root, 'c1', ['archive']);
+  expect(runArchive({ cwd: root, change: 'c1' }).exitCode).toBe(0);
+});
+
+test('evidence entered for a changed row survives a re-run', () => {
+  const root = onExisting({ delta: '# Delta: cap\n\n## ADDED Constraints\n\n### Constraint: E\nnew\n' });
+  expect(runFidelity({ cwd: root, change: 'c1' }).exitCode).toBe(0);
+  writeFileSync(
+    join(dir(root), 'fidelity.md'),
+    report(root).replace('| constraint | E | not addressed |  |', '| constraint | E | met | test E |'),
+  );
+  expect(runFidelity({ cwd: root, change: 'c1' }).exitCode).toBe(0);
+  expect(tableRows(root)).toEqual(['| cap | constraint | E | met | test E |']);
+  expect(report(root)).toContain('- Completeness: 100');
+});
+
+test('a delta with an error is refused, pointing to validate, and writes no report', () => {
+  const root = onExisting({ delta: '# Delta: cap\n\n## ADDED Constraints\n\n### Constraint: A\nagain\n' });
+  const r = runFidelity({ cwd: root, change: 'c1' });
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toBe('"c1" has delta errors: run "openintend validate"');
+  expect(existsSync(join(dir(root), 'fidelity.md'))).toBe(false);
 });

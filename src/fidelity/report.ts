@@ -51,6 +51,74 @@ export function rowsFromIntents(intents: Array<{ capability: string; doc: Intent
   return rows;
 }
 
+const meaningfulLines = (text: string) =>
+  text
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .filter((line) => line !== '');
+
+/** Equal after dropping trailing whitespace on each line and all blank lines. */
+export function sameText(a: string, b: string): boolean {
+  const left = meaningfulLines(a);
+  const right = meaningfulLines(b);
+  return left.length === right.length && left.every((line, i) => line === right[i]);
+}
+
+const byName = <T extends { name: string }>(items: T[]) =>
+  new Map(items.map((item) => [item.name.toLowerCase(), item]));
+
+/**
+ * Rows for what a change alters in a capability's intent. With no canonical intent,
+ * every row. Otherwise, in the merged intent's order: a criterion that is new or whose
+ * statement differs, with all its scenarios; a criterion whose set of scenarios differs,
+ * with its new or changed scenarios; any other scenario whose text differs; a constraint
+ * that is new or differs; the ethical row if that element's text differs. Removed items
+ * have no row.
+ */
+export function changedRows(capability: string, canonical: IntentDoc | null, merged: IntentDoc): Row[] {
+  if (canonical === null) return rowsFromIntents([{ capability, doc: merged }]);
+
+  const rows: Row[] = [];
+  const add = (kind: RowKind, item: string) =>
+    rows.push({ capability, kind, item, status: 'not addressed', evidence: '' });
+
+  const oldCriteria = byName(canonical.criteria);
+  for (const criterion of merged.criteria) {
+    const before = oldCriteria.get(criterion.name.toLowerCase());
+    const oldScenarios = byName(before?.scenarios ?? []);
+    const changedScenario = (scenario: { name: string; body: string }) => {
+      const old = oldScenarios.get(scenario.name.toLowerCase());
+      return old === undefined || !sameText(old.body, scenario.body);
+    };
+
+    let scenarios = criterion.scenarios;
+    if (before !== undefined && sameText(before.body, criterion.body)) {
+      const names = criterion.scenarios.map((s) => s.name.toLowerCase());
+      const sameSet = names.length === oldScenarios.size && names.every((name) => oldScenarios.has(name));
+      scenarios = criterion.scenarios.filter(changedScenario);
+      if (sameSet) {
+        for (const scenario of scenarios) add('scenario', `${criterion.name} › ${scenario.name}`);
+        continue;
+      }
+    }
+    add('criterion', criterion.name);
+    for (const scenario of scenarios) add('scenario', `${criterion.name} › ${scenario.name}`);
+  }
+
+  const oldConstraints = byName(canonical.constraints);
+  for (const constraint of merged.constraints) {
+    const old = oldConstraints.get(constraint.name.toLowerCase());
+    if (old === undefined || !sameText(old.body, constraint.body)) add('constraint', constraint.name);
+  }
+
+  const ethical = merged.elements['Ethical Considerations']?.body ?? '';
+  if (ethical.trim() && !sameText(canonical.elements['Ethical Considerations']?.body ?? '', ethical)) {
+    add('ethical', 'Ethical Considerations');
+  }
+  return rows;
+}
+
 const key = (row: Row) => JSON.stringify([row.capability, row.kind, row.item]);
 
 /** Rows for the intent as it is now, carrying over status and evidence already entered. */
