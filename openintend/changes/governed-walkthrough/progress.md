@@ -11,3 +11,4 @@ Tasks done (see tasks.md):
 - 7. Stored capability risk in validate
 - 8. Ledger
 - 9. Archive
+- 10. The handover example

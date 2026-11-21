@@ -1,0 +1,6 @@
+{
+  "name": "handover-example",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test handover.test.js", "start": "node handover.js" }
+}
