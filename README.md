@@ -75,6 +75,7 @@ person's approval matches the files as they are now.
 So a finished change asks you for three decisions:
 
 ```sh
+openintend new <change> --capability <name>   # start it; fill in the templates
 openintend approve <change>             # 1. the plan is right
 # ... the agent or you implement, then prepare and fill the report:
 openintend fidelity <change>
@@ -83,7 +84,7 @@ openintend approve <change>             # 3. it should become the source of trut
 openintend archive <change>
 ```
 
-An agent can run `validate`, `gate`, `fidelity <change>` and `archive`. It cannot run
+An agent can run `new`, `validate`, `gate`, `fidelity <change>` and `archive`. It cannot run
 `approve` or `fidelity --review`: those record a person's decision and refuse to run
 without an interactive terminal.
 
@@ -189,7 +190,8 @@ type the change ID instead of `y`.
 
 ## Changes
 
-`change.yaml` is written by hand when a change is opened and by the CLI after that:
+`change.yaml` is written by `openintend new` (or by hand) when a change is opened, and
+by the CLI after that:
 
 ```yaml
 id: monthly-report            # must equal the folder name
@@ -261,6 +263,28 @@ again.
 
 Every command exits `0` on success, `1` when the workflow refuses or a check fails,
 and `2` for wrong usage, a broken project file, or when no project is found.
+
+### `openintend new <id> [--risk <class>] [--implementer <who>] [--capability <path>]...`
+
+Starts a change in `openintend/changes/<id>/` and prints the files it created, one
+per line:
+
+- `change.yaml` with `id`, `risk` (default: the project's `default_risk`),
+  `implementer` (default `human`; otherwise `agent:<name>`, never a person's name),
+  `created` (today's date) and `approvals: []`.
+- `design.md`, `tasks.md` and `progress.md`.
+- For each `--capability`: `intents/<capability>/delta.md` when the capability has a
+  canonical intent, otherwise `intents/<capability>/intent.md`. A capability path may
+  be nested (`billing/invoices`); repeating one creates it once.
+
+The templates hold guidance in HTML comments, which `validate` treats as empty, so a
+fresh change fails `validate` (`empty-element` for an intent template, `delta-empty`
+for a delta template) until the templates are filled in.
+
+`new` only creates a folder that did not exist. It exits `1` and writes nothing when
+the ID is already an open change, has an event in the ledger, or has an archive folder
+`openintend/changes/archive/<date>-<id>`. An invalid ID, risk, implementer or
+capability path exits `2` and writes nothing. It records no approval.
 
 ### `openintend validate [path] [--risk <class>] [--json]`
 
@@ -483,9 +507,8 @@ change `deltas-and-authoring`:
 
 - **Delta files in `fidelity`**: `validate`, the digests, `approve` and `archive`
   already read `delta.md`; fidelity reports limited to what changed are still to come.
-- **`new`, `status`, `instructions`, `show`**: starting a change from templates,
-  seeing where a change stands and what is next, printing the guidance for an
-  artefact, and showing an intent in outline.
+- **`status`, `instructions`, `show`**: seeing where a change stands and what is
+  next, printing the guidance for an artefact, and showing an intent in outline.
 - **Risk dials**: letting a step proceed with a spot-check or a notification instead
   of an approval, once the ledger shows an agent has earned it. `openintend/dials.yaml`
   in this repository records the intended starting position (everything requires

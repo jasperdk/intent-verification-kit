@@ -5,6 +5,7 @@ import { runApprove } from './commands/approve.js';
 import { runArchive } from './commands/archive.js';
 import { runFidelity } from './commands/fidelity.js';
 import { runGate } from './commands/gate.js';
+import { runNew } from './commands/new.js';
 import { runValidate } from './commands/validate.js';
 import type { CommandResult } from './project.js';
 import { findProjectRoot } from './project.js';
@@ -46,6 +47,30 @@ export function buildProgram(): Command {
           path,
           risk: options.risk as Risk | undefined,
           json: options.json,
+        }),
+      );
+    });
+
+  program
+    .command('new')
+    .description('Start a change: change.yaml, design, tasks, progress and intent or delta templates')
+    .argument('<id>', 'the change ID')
+    .option('--risk <class>', 'low, standard or high; defaults to the project default')
+    .option('--implementer <who>', '"human" or "agent:<name>"', 'human')
+    .option(
+      '--capability <path>',
+      'a capability the change touches; repeat for more',
+      (value: string, previous: string[]) => [...previous, value],
+      [] as string[],
+    )
+    .action((id: string, options: { risk?: string; implementer: string; capability: string[] }) => {
+      finish(
+        runNew({
+          cwd: process.cwd(),
+          id,
+          risk: options.risk,
+          implementer: options.implementer,
+          capabilities: options.capability,
         }),
       );
     });

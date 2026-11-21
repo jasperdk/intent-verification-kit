@@ -18,7 +18,8 @@ export interface ArchivePlan {
 
 export type Preflight = { refusals: string[]; plan?: undefined } | { refusals: []; plan: ArchivePlan };
 
-const isPerformer = (value: string) => value === 'human' || /^agent:\S+/.test(value);
+/** `human` or `agent:<name>`: never a person's name. */
+export const isPerformer = (value: string) => value === 'human' || /^agent:\S+/.test(value);
 const PERFORMED_STEPS = ['intent', 'design', 'tasks', 'implement'];
 
 /**

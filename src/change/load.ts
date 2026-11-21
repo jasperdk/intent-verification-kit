@@ -53,6 +53,11 @@ export function isStep(value: string): value is Step {
   return (STEPS as readonly string[]).includes(value);
 }
 
+/** A change ID: starts with a letter or digit; letters, digits, `.`, `_`, `-`; not `archive`. */
+export function isChangeId(id: string): boolean {
+  return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id) && id !== 'archive';
+}
+
 export function changesDir(root: string): string {
   return join(root, 'openintend', 'changes');
 }
@@ -62,7 +67,7 @@ export function loadChange(root: string, id: string): Change {
   const label = `openintend/changes/${id}/change.yaml`;
   const dir = join(changesDir(root), id);
   const file = join(dir, 'change.yaml');
-  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id) || id === 'archive' || !existsSync(file)) {
+  if (!isChangeId(id) || !existsSync(file)) {
     throw new UsageError(`No open change "${id}" (looked for ${label})`);
   }
 
