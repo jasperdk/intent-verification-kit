@@ -297,3 +297,14 @@ test('a delta.md or its folder can be validated by path', () => {
     expect(JSON.parse(r.stdout).files).toEqual([{ path: `${DELTA_DIR}/delta.md`, risk: 'standard', issues: [] }]);
   }
 });
+
+test('a nested capability named delta.md is validated as a complete file', () => {
+  const root = deltaProject({ [`${DELTA_DIR}/intent.md`]: STANDARD_OK, [`${DELTA_DIR}/delta.md/intent.md`]: STANDARD_OK });
+  const r = runValidate({ cwd: root, json: true });
+  expect(r.exitCode).toBe(0);
+  expect(JSON.parse(r.stdout).files.map((f: { path: string }) => f.path)).toEqual([
+    `${DELTA_DIR}/delta.md/intent.md`,
+    `${DELTA_DIR}/intent.md`,
+    'openintend/intents/cap/intent.md',
+  ]);
+});

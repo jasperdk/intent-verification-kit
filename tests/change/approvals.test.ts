@@ -2,7 +2,7 @@ import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { gateStatus, recordApproval, Refusal } from '../../src/change/approvals.js';
-import { changeDigests, computeDigests, type DigestInputs } from '../../src/change/digest.js';
+import { changeDigests, computeDigests, type DigestInputs, readDigestInputs } from '../../src/change/digest.js';
 import { loadChange, saveChange, STEPS } from '../../src/change/load.js';
 import { REPO } from '../helpers/build.js';
 import { changeFiles, project, STANDARD_OK, write } from '../helpers/project.js';
@@ -180,4 +180,30 @@ test('editing delta.md makes the intent approval stale', () => {
     'openintend/changes/c1/intents/cap/delta.md': '# Delta: cap\n\n## ADDED Constraints\n\n### Constraint: B\nz\n',
   });
   expect(status(root, 'intent')).toEqual({ ok: false, reason: 'stale' });
+});
+
+/** A complete-file change with capability `cap` and a nested capability `cap/delta.md`. */
+const NESTED = {
+  ...changeFiles('c1'),
+  'openintend/changes/c1/intents/cap/delta.md/intent.md': STANDARD_OK,
+};
+
+test('a nested capability named delta.md keeps its digest and does not fail', () => {
+  const root = project(NESTED);
+  const change = loadChange(root, 'c1');
+  const inputs = readDigestInputs(change);
+  expect(inputs.intents).toEqual([
+    { path: 'cap', content: STANDARD_OK },
+    { path: 'cap/delta.md', content: STANDARD_OK },
+  ]);
+  // The same digest as before delta files existed: intent.md entries are [path, content].
+  expect(changeDigests(change)).toEqual(computeDigests(inputs));
+  recordApproval(change, 'intent', 'test:reviewer', new Date('2026-11-21T10:00:00Z'));
+  expect(status(root, 'intent').ok).toBe(true);
+});
+
+test('a delta file and a nested capability with the same text have different digests', () => {
+  const nested = { ...base, intents: [{ path: 'cap/delta.md', content: 'x' }] };
+  const delta = { ...base, intents: [{ path: 'cap/delta.md', content: 'x', delta: true as const }] };
+  expect(computeDigests(nested).intent).not.toBe(computeDigests(delta).intent);
 });

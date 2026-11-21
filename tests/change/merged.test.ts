@@ -91,3 +91,14 @@ test('storedRisk never falls below the canonical risk', () => {
   expect(storedRisk(change, 'cap', true)).toBe('high');
   expect(storedRisk(change, 'cap', false)).toBe('low');
 });
+
+test('a nested capability named delta.md is a complete file, not a delta', () => {
+  const change = loadChange(
+    project({ ...changeFiles('c1'), [`${CHANGE}/intents/cap/delta.md/intent.md`]: HIGH_OK }),
+    'c1',
+  );
+  expect(mergedIntents(change).map((m) => [m.capability, m.source, m.file, m.issues])).toEqual([
+    ['cap', 'intent', `${CHANGE}/intents/cap/intent.md`, []],
+    ['cap/delta.md', 'intent', `${CHANGE}/intents/cap/delta.md/intent.md`, []],
+  ]);
+});

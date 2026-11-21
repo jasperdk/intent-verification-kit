@@ -1,8 +1,7 @@
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { approvalBlocker, approvalTargets, gateStatus, recordApproval, Refusal } from '../change/approvals.js';
 import { changeDigests } from '../change/digest.js';
-import { CAPABILITY_FILES, capabilitiesUnder, type Change, loadChange, type Step } from '../change/load.js';
+import { capabilitiesUnder, capabilityFilesIn, type Change, loadChange, type Step } from '../change/load.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askName, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 import { requireStep } from './gate.js';
@@ -26,9 +25,7 @@ function covered(change: Change, step: Step): string[] {
       return [
         `${base}/change.yaml (id "${change.id}", risk "${change.risk}")`,
         ...capabilitiesUnder(join(change.dir, 'intents')).flatMap((c) =>
-          CAPABILITY_FILES.filter((name) => existsSync(join(change.dir, 'intents', ...c.split('/'), name))).map(
-            (name) => `${base}/intents/${c}/${name}`,
-          ),
+          capabilityFilesIn(join(change.dir, 'intents', ...c.split('/'))).map((name) => `${base}/intents/${c}/${name}`),
         ),
       ];
     case 'design':

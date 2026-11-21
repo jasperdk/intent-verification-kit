@@ -258,3 +258,12 @@ test('a plan approval lists the delta files it covers', async () => {
   expect(r.shown).toContain('openintend/changes/c1/intents/cap/delta.md');
   expect(r.shown).not.toContain('intents/cap/intent.md');
 });
+
+test('a nested capability named delta.md is listed by its intent.md', async () => {
+  const root = project({ ...changeFiles('c1'), 'openintend/changes/c1/intents/cap/delta.md/intent.md': STANDARD_OK });
+  const r = await approve(root, undefined, ['', 'y']);
+  expect(r.exitCode).toBe(0);
+  expect(r.shown).toContain('openintend/changes/c1/intents/cap/intent.md\n');
+  expect(r.shown).toContain('openintend/changes/c1/intents/cap/delta.md/intent.md\n');
+  expect(r.shown).not.toContain('openintend/changes/c1/intents/cap/delta.md\n');
+});

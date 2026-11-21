@@ -1,10 +1,10 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { applyDelta, capabilityFileIssues, checkDelta, parseDelta } from '../intent/delta.js';
 import { parseIntent } from '../intent/parse.js';
 import type { Issue, Risk } from '../intent/types.js';
 import { asRisk, defaultRisk, higherRisk, readYaml } from '../project.js';
-import { canonicalDir, capabilitiesUnder, type Change, readIfExists } from './load.js';
+import { canonicalDir, capabilitiesUnder, capabilityFilesIn, type Change, readIfExists } from './load.js';
 
 /** What a capability's intent will be once the change is archived. */
 export interface MergedIntent {
@@ -29,7 +29,7 @@ export interface MergedIntent {
 export function mergedIntent(root: string, changeDir: string, capability: string): MergedIntent {
   const folder = join(changeDir, 'intents', ...capability.split('/'));
   const projectPath = (name: string) => relative(root, join(folder, name)).split(sep).join('/');
-  const names = existsSync(folder) ? readdirSync(folder) : [];
+  const names = capabilityFilesIn(folder);
   const canonical = readIfExists(join(canonicalDir(root, capability), 'intent.md'));
   const exists = canonical !== null;
   const complete = readIfExists(join(folder, 'intent.md'));

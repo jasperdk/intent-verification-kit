@@ -65,7 +65,7 @@ export function preflight(change: Change, now: Date): Preflight {
 
   // Digest entries for delta.md are not complete intents and their paths are not
   // capabilities. Until archive merges deltas (deltas-and-authoring task 6), refuse them.
-  const deltas = inputs.intents.filter(({ path }) => path.endsWith('/delta.md'));
+  const deltas = inputs.intents.filter((entry) => entry.delta);
   for (const { path } of deltas) {
     refusals.push(`${path}: archiving a delta file is not supported yet; use a complete intent.md`);
   }

@@ -239,3 +239,11 @@ test('a change with a delta.md is refused and leaves the project unchanged', () 
   expect(read(root, 'openintend/intents/cap/intent.md')).toBe(STANDARD_OK);
   expect(read(root, 'openintend/ledger.jsonl')).toBe(ledgerBefore);
 });
+
+test('a nested capability named delta.md is archived like any complete file', () => {
+  const root = project({ ...changeFiles('c1'), 'openintend/changes/c1/intents/cap/delta.md/intent.md': STANDARD_OK });
+  makeReady(root, 'c1');
+  expect(archive(root).exitCode).toBe(0);
+  expect(read(root, 'openintend/intents/cap/intent.md')).toBe(STANDARD_OK);
+  expect(read(root, 'openintend/intents/cap/delta.md/intent.md')).toBe(STANDARD_OK);
+});
