@@ -708,7 +708,8 @@ repository and `--dry-run` prints what it would create or change and writes noth
   copied into issues.
 - An issue belongs to a task when its body has the marker
   `<!-- openintend-task: <change>/<n> -->` or, for older issues, its title starts with
-  `<change> <n>/`. Issue numbers are looked up this way, never computed.
+  `<change> <n>/`. Issue numbers are looked up this way, never computed. Every page of
+  the repository's issues, open and closed, is read before anything is created.
 - Open issues whose title or body differ are updated, closed issues are left alone and
   missing ones are created, so a second run changes nothing. It never assigns an issue.
 - Exit codes: `0` done, `1` a `gh` call failed, `2` wrong usage or a broken

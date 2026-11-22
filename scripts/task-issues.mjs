@@ -127,17 +127,42 @@ export function issueBody({ change, repo, task, total, meta = {}, numbers }) {
   return `${lines.join('\n')}\n`;
 }
 
-/** Which existing issue belongs to each task: the marker first, then the title shape. */
-export function match(change, tasks, issues) {
+/**
+ * Which existing issue belongs to each task: the marker first, then the title shape.
+ * `pages` yields arrays of issues; each page is matched and dropped, so only the
+ * matching issues are kept. Pull requests are skipped.
+ */
+export function match(change, tasks, pages) {
+  const escaped = change.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const byMarker = new Map();
+  const byTitle = new Map();
+  for (const page of pages) {
+    for (const issue of page) {
+      if (issue.pull_request) continue;
+      for (const task of tasks) {
+        const n = task.number;
+        if (!byMarker.has(n) && (issue.body ?? '').includes(marker(change, n))) byMarker.set(n, issue);
+        else if (!byTitle.has(n) && new RegExp(`^${escaped} ${n}/\\d+: `).test(issue.title)) byTitle.set(n, issue);
+      }
+    }
+  }
   const found = new Map();
   for (const task of tasks) {
-    const tag = marker(change, task.number);
-    const prefix = new RegExp(`^${change.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} ${task.number}/\\d+: `);
-    const issue =
-      issues.find((i) => (i.body ?? '').includes(tag)) ?? issues.find((i) => prefix.test(i.title));
-    if (issue) found.set(task.number, issue);
+    const issue = byMarker.get(task.number) ?? byTitle.get(task.number);
+    if (issue) found.set(task.number, { ...issue, state: String(issue.state).toUpperCase() });
   }
   return found;
+}
+
+const PER_PAGE = 100;
+
+/** Every issue of the repository, one page of the REST API at a time. */
+function* issuePages(repo) {
+  for (let page = 1; ; page++) {
+    const items = JSON.parse(gh(['api', `repos/${repo}/issues?state=all&per_page=${PER_PAGE}&page=${page}`]));
+    yield items;
+    if (items.length < PER_PAGE) return;
+  }
 }
 
 function args(argv) {
@@ -157,7 +182,13 @@ function args(argv) {
 }
 
 function gh(argv, input) {
-  return execFileSync('gh', argv, { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'inherit'] });
+  // A page of 100 issues with long bodies can exceed the 1 MiB default.
+  return execFileSync('gh', argv, {
+    encoding: 'utf8',
+    input,
+    stdio: ['pipe', 'pipe', 'inherit'],
+    maxBuffer: 256 * 1024 * 1024,
+  });
 }
 
 export function main(argv, root = process.cwd(), log = console.log) {
@@ -172,10 +203,8 @@ export function main(argv, root = process.cwd(), log = console.log) {
   const { labels, meta } = parseMeta(existsSync(metaPath) ? readFileSync(metaPath, 'utf8') : null, tasks);
 
   const repo = opts.repo ?? JSON.parse(gh(['repo', 'view', '--json', 'nameWithOwner'])).nameWithOwner;
-  const issues = JSON.parse(
-    gh(['issue', 'list', '--repo', repo, '--state', 'all', '--limit', '1000', '--json', 'number,title,body,state']),
-  );
-  const found = match(opts.change, tasks, issues);
+  // Read every page before creating anything: an issue past the first page still counts.
+  const found = match(opts.change, tasks, issuePages(repo));
   const total = tasks.length;
   const numbers = new Map([...found].map(([n, i]) => [n, i.number]));
   const body = (task) => issueBody({ change: opts.change, repo, task, total, meta: meta.get(task.number), numbers });

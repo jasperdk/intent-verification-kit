@@ -44,9 +44,15 @@ if (args.some((a) => /assignee/.test(a))) { save(); console.error('assignee refu
 const [group, verb] = args;
 if (group === 'repo' && verb === 'view') {
   save(); process.stdout.write(JSON.stringify({ nameWithOwner: 'acme/widgets' }));
-} else if (group === 'issue' && verb === 'list') {
-  save();
-  process.stdout.write(JSON.stringify(state.issues.map(({ number, title, body, state }) => ({ number, title, body, state }))));
+} else if (group === 'api' && (verb.startsWith('repos/acme/widgets/issues?') || verb.startsWith('repos/other/place/issues?'))) {
+  const q = new URLSearchParams(verb.split('?')[1]);
+  if (q.get('state') !== 'all') { save(); console.error('fake gh: state=all expected'); process.exit(7); }
+  const per = Number(q.get('per_page') ?? 30), page = Number(q.get('page') ?? 1);
+  // Newest first, with a pull request mixed in, as the REST API returns them.
+  const items = [...state.issues].sort((a, b) => b.number - a.number)
+    .map(({ number, title, body, state }) => ({ number, title, body, state: state.toLowerCase() }));
+  items.splice(1, 0, { number: 9999, title: 'demo 1/2: a pull request', body: '', state: 'open', pull_request: {} });
+  save(); process.stdout.write(JSON.stringify(items.slice((page - 1) * per, page * per)));
 } else if (group === 'issue' && verb === 'create') {
   const number = state.next++;
   state.issues.push({ number, title: opt('--title'), body: body(), state: 'OPEN', labels: all('--label') });
@@ -160,7 +166,7 @@ test('one run creates the issues of a change, a second run changes nothing', () 
   expect(second.stdout).toMatch(/unchanged/);
   const again = gh.state();
   expect(again.issues).toEqual(after.issues);
-  const writes = again.calls.slice(callsBefore).filter(([g, v]) => g === 'issue' && v !== 'list');
+  const writes = again.calls.slice(callsBefore).filter(([g]) => g === 'issue');
   expect(writes).toEqual([]);
 });
 
@@ -207,6 +213,43 @@ test('closed issues are left alone and not created again', () => {
   expect(issues[1].body).toContain('Depends on: #4');
 });
 
+test('every page of issues is read, so an old issue is never created again', () => {
+  const root = demo();
+  // The task issues are the two oldest of 250, past the first two pages of 100.
+  const filler = Array.from({ length: 248 }, (_, i) => ({
+    number: i + 3, title: `Other ${i}`, body: 'x'.repeat(5000), state: 'OPEN' as const, labels: [],
+  }));
+  const gh = fakeGh({
+    next: 251,
+    issues: [
+      { number: 1, title: 'demo 1/2: Parse things', body: 'old', state: 'CLOSED', labels: [] },
+      { number: 2, title: 'demo 2/2: Use the parser', body: 'old', state: 'OPEN', labels: [] },
+      ...filler,
+    ],
+  });
+  const r = run(root, gh.env, 'demo');
+  expect(r.stderr).toBe('');
+  expect(r.exitCode).toBe(0);
+  const state = gh.state();
+  expect(state.issues).toHaveLength(250);
+  expect(state.calls.filter(([g]) => g === 'issue').map((c) => c.slice(0, 3))).toEqual([
+    ['issue', 'edit', '2'],
+  ]);
+  expect(state.issues[1].body).toContain('Depends on: #1');
+  expect(state.calls.filter(([g]) => g === 'api').map((c) => c[1])).toEqual([
+    'repos/acme/widgets/issues?state=all&per_page=100&page=1',
+    'repos/acme/widgets/issues?state=all&per_page=100&page=2',
+    'repos/acme/widgets/issues?state=all&per_page=100&page=3',
+  ]);
+});
+
+test('a pull request is never taken for a task issue', () => {
+  const root = demo();
+  const gh = fakeGh({ next: 1 });
+  expect(run(root, gh.env, 'demo').exitCode).toBe(0);
+  expect(gh.state().calls.some(([g, v, n]) => g === 'issue' && v === 'edit' && n === '9999')).toBe(false);
+});
+
 test('the script never assigns an issue', () => {
   const root = demo();
   const gh = fakeGh();
@@ -228,7 +271,7 @@ test('--dry-run reads but writes nothing', () => {
   expect(r.stdout).toContain('Depends on: #8');
   const state = gh.state();
   expect(state.issues).toEqual([{ number: 8, title: 'demo 1/2: Parse things', body: 'old', state: 'OPEN', labels: [] }]);
-  expect(state.calls.filter(([g, v]) => g === 'issue' && v !== 'list')).toEqual([]);
+  expect(state.calls.filter(([g]) => g === 'issue')).toEqual([]);
 });
 
 test('--repo is passed to every gh call', () => {
@@ -237,7 +280,10 @@ test('--repo is passed to every gh call', () => {
   expect(run(root, gh.env, 'demo', '--repo', 'other/place').exitCode).toBe(0);
   const calls = gh.state().calls;
   expect(calls.some(([g]) => g === 'repo')).toBe(false);
-  for (const call of calls) expect(call.slice(call.indexOf('--repo'), call.indexOf('--repo') + 2)).toEqual(['--repo', 'other/place']);
+  for (const call of calls) {
+    if (call[0] === 'api') expect(call[1]).toMatch(/^repos\/other\/place\/issues\?/);
+    else expect(call.slice(call.indexOf('--repo'), call.indexOf('--repo') + 2)).toEqual(['--repo', 'other/place']);
+  }
   expect(gh.state().issues[0].body).toContain('https://github.com/other/place/blob/HEAD/CLAUDE.md');
 });
 
