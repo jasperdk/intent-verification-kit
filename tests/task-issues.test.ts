@@ -252,6 +252,79 @@ test('a pull request is never taken for a task issue', () => {
   expect(gh.state().calls.some(([g, v, n]) => g === 'issue' && v === 'edit' && n === '9999')).toBe(false);
 });
 
+const header = (n: number) => `<!-- openintend-task: demo/${n} -->`;
+const writesOf = (calls: string[][]) => calls.filter(([g]) => g === 'issue');
+
+test('a marker quoted in another issue does not claim the task', () => {
+  const root = demo();
+  const quoted = `Bug: the generated issue says\n\n> ${header(1)}\n> Task 1 of 2\n`;
+  const gh = fakeGh({
+    next: 60,
+    issues: [
+      { number: 1, title: 'demo 1/2: Parse things', body: `${header(1)}\nold`, state: 'OPEN', labels: [] },
+      { number: 50, title: 'Bug in a generated issue', body: quoted, state: 'OPEN', labels: [] },
+    ],
+  });
+  expect(run(root, gh.env, 'demo').exitCode).toBe(0);
+  const issues = gh.state().issues;
+  expect(issues.find((i) => i.number === 50)).toEqual({ number: 50, title: 'Bug in a generated issue', body: quoted, state: 'OPEN', labels: [] });
+  expect(issues.find((i) => i.number === 1)?.body).toMatch(/^<!-- openintend-task: demo\/1 -->\nTask 1 of 2/);
+});
+
+test('a quoted marker alone does not stand in for a missing issue', () => {
+  const root = demo();
+  const quoted = `See:\n${header(1)}\n`;
+  const gh = fakeGh({
+    next: 60,
+    issues: [{ number: 50, title: 'Bug in a generated issue', body: quoted, state: 'OPEN', labels: [] }],
+  });
+  expect(run(root, gh.env, 'demo').exitCode).toBe(0);
+  const issues = gh.state().issues;
+  expect(issues.find((i) => i.number === 50)?.body).toBe(quoted);
+  expect(issues.filter((i) => i.title.startsWith('demo ')).map((i) => i.number)).toEqual([60, 61]);
+});
+
+test('a marked issue is not taken for another task by its title', () => {
+  const root = demo();
+  const gh = fakeGh({
+    next: 60,
+    // Marked as task 2, titled like task 1: it is task 2's issue only.
+    issues: [{ number: 5, title: 'demo 1/2: Parse things', body: `${header(2)}\nold`, state: 'OPEN', labels: [] }],
+  });
+  expect(run(root, gh.env, 'demo').exitCode).toBe(0);
+  const issues = gh.state().issues;
+  expect(issues.find((i) => i.number === 5)?.title).toBe('demo 2/2: Use the parser');
+  expect(issues.find((i) => i.number === 60)?.title).toBe('demo 1/2: Parse things');
+});
+
+test.each([
+  [
+    'two issues with the same header',
+    [
+      { number: 1, title: 'demo 1/2: Parse things', body: `${header(1)}\na`, state: 'OPEN', labels: [] },
+      { number: 7, title: 'copy', body: `${header(1)}\nb`, state: 'CLOSED', labels: [] },
+    ],
+    /task 1.*#7, #1|task 1.*#1, #7/,
+  ],
+  [
+    'two unmarked issues with the task title',
+    [
+      { number: 3, title: 'demo 2/2: Use the parser', body: 'a', state: 'OPEN', labels: [] },
+      { number: 4, title: 'demo 2/3: Use the parser', body: 'b', state: 'OPEN', labels: [] },
+    ],
+    /task 2.*#4, #3|task 2.*#3, #4/,
+  ],
+])('%s is refused before anything is written', (_name, issues, message) => {
+  const root = demo();
+  const gh = fakeGh({ next: 60, issues: issues as FakeIssue[] });
+  const before = gh.state().issues;
+  const r = run(root, gh.env, 'demo');
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toMatch(message as RegExp);
+  expect(writesOf(gh.state().calls)).toEqual([]);
+  expect(gh.state().issues).toEqual(before);
+});
+
 test('the script never assigns an issue', () => {
   const root = demo();
   const gh = fakeGh();

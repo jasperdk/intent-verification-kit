@@ -706,13 +706,15 @@ repository and `--dry-run` prints what it would create or change and writes noth
 - The title is `<change> <n>/<total>: <title>`; the body holds the task text, a link
   to the change folder and a link to `CLAUDE.md` for the workflow rules, which are not
   copied into issues.
-- An issue belongs to a task when its body has the marker
-  `<!-- openintend-task: <change>/<n> -->` or, for older issues, its title starts with
-  `<change> <n>/`. Issue numbers are looked up this way, never computed. Every page of
+- An issue belongs to a task when the first line of its body is the header
+  `<!-- openintend-task: <change>/<n> -->`; the same text anywhere else, such as a
+  quote in a bug report, does not count. An issue without a header belongs to a task
+  when its title starts with `<change> <n>/`, which adopts issues written before the
+  script. When two issues claim one task the script stops before writing anything. Issue numbers are looked up this way, never computed. Every page of
   the repository's issues, open and closed, is read before anything is created.
 - Open issues whose title or body differ are updated, closed issues are left alone and
   missing ones are created, so a second run changes nothing. It never assigns an issue.
-- Exit codes: `0` done, `1` a `gh` call failed, `2` wrong usage or a broken
+- Exit codes: `0` done, `1` a `gh` call failed or two issues claim one task, `2` wrong usage or a broken
   `tasks.md` or `issues.yaml`: a change that is not a folder directly under
   `openintend/changes/` (archived changes are refused), two tasks with one number,
   invalid YAML, or a value of the wrong type. These are checked before any `gh` call.

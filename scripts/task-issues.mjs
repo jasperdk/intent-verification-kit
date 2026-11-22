@@ -15,15 +15,18 @@
 //       owns: [src/x.ts, README.md]
 //       note: Free text shown under the task.
 //
-// An issue belongs to a task when its body carries the marker
-// "<!-- openintend-task: <change>/<n> -->" or, for issues written by hand before
-// this script, its title starts with "<change> <n>/<total>: ". Open issues are
+// An issue belongs to a task when the first line of its body is the header
+// "<!-- openintend-task: <change>/<n> -->" or, for an issue without a header
+// (written by hand before this script), when its title starts with
+// "<change> <n>/<total>: ". Two issues claiming one task stop the run before any
+// write. Open issues are
 // updated when their title or body differs; closed issues are left alone; missing
 // issues are created. Running it twice changes nothing the second time. It never
 // assigns an issue: assignment starts a worker.
 //
 // Workflow rules are not copied into issues; each issue links to CLAUDE.md.
-// Exit codes: 0 done, 1 a gh call failed, 2 wrong usage or a broken file.
+// Exit codes: 0 done, 1 a gh call failed or two issues claim one task, 2 wrong
+// usage or a broken file.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -148,29 +151,60 @@ export function issueBody({ change, repo, task, total, meta = {}, numbers }) {
   return `${lines.join('\n')}\n`;
 }
 
+/** The task an issue's header names: its first line, `<!-- openintend-task: <change>/<n> -->`. */
+export function headerOf(body) {
+  const first = String(body ?? '').split(/\r?\n/, 1)[0].trim();
+  const m = /^<!-- openintend-task: (\S+)\/(\d+) -->$/.exec(first);
+  return m ? { change: m[1], number: Number(m[2]) } : null;
+}
+
+/** Two or more issues claim one task; nothing has been written. */
+export class Ambiguous extends Error {}
+
 /**
- * Which existing issue belongs to each task: the marker first, then the title shape.
+ * Which existing issue belongs to each task. The header on the first line of the
+ * body decides; a marker anywhere else (a quote, say) counts for nothing. Only an
+ * issue without a header can be matched by the older title shape
+ * "<change> <n>/<total>: ". Two issues claiming one task are refused.
  * `pages` yields arrays of issues; each page is matched and dropped, so only the
  * matching issues are kept. Pull requests are skipped.
  */
 export function match(change, tasks, pages) {
   const escaped = change.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const byMarker = new Map();
+  const numbers = new Set(tasks.map((t) => t.number));
+  const title = new RegExp(`^${escaped} (\\d+)/\\d+: `);
+  const byHeader = new Map();
   const byTitle = new Map();
+  const add = (map, n, issue) => map.set(n, [...(map.get(n) ?? []), issue]);
   for (const page of pages) {
     for (const issue of page) {
       if (issue.pull_request) continue;
-      for (const task of tasks) {
-        const n = task.number;
-        if (!byMarker.has(n) && (issue.body ?? '').includes(marker(change, n))) byMarker.set(n, issue);
-        else if (!byTitle.has(n) && new RegExp(`^${escaped} ${n}/\\d+: `).test(issue.title)) byTitle.set(n, issue);
+      const header = headerOf(issue.body);
+      if (header) {
+        if (header.change === change && numbers.has(header.number)) add(byHeader, header.number, issue);
+        continue;
       }
+      const t = title.exec(issue.title ?? '');
+      if (t && numbers.has(Number(t[1]))) add(byTitle, Number(t[1]), issue);
     }
   }
   const found = new Map();
+  const clashes = [];
   for (const task of tasks) {
-    const issue = byMarker.get(task.number) ?? byTitle.get(task.number);
-    if (issue) found.set(task.number, { ...issue, state: String(issue.state).toUpperCase() });
+    const n = task.number;
+    const claims = byHeader.get(n) ?? byTitle.get(n) ?? [];
+    if (claims.length > 1) {
+      const how = byHeader.has(n) ? 'the same header' : 'the task title and no header';
+      clashes.push(`task ${n} is claimed by ${claims.map((i) => `#${i.number}`).join(', ')} (${how})`);
+    } else if (claims.length === 1) {
+      found.set(n, { ...claims[0], state: String(claims[0].state).toUpperCase() });
+    }
+  }
+  if (clashes.length > 0) {
+    throw new Ambiguous(
+      `${clashes.join('\n')}\nNothing was written. Keep one issue per task: remove the header or ` +
+        'change the title of the others, then run again.',
+    );
   }
   return found;
 }
