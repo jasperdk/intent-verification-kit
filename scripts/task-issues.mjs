@@ -19,9 +19,8 @@
 // "<!-- openintend-task: <change>/<n> -->" or, for an issue without a header
 // (written by hand before this script), when its title starts with
 // "<change> <n>/<total>: ". Two issues claiming one task, by either route, stop the
-// run before any
-// write. Open issues are
-// updated when their title or body differs; closed issues are left alone; missing
+// run before any write. Open issues are updated when their title or body differs;
+// closed issues are left alone; missing
 // issues are created. Running it twice changes nothing the second time. It never
 // assigns an issue: assignment starts a worker.
 //
