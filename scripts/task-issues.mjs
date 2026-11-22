@@ -18,7 +18,8 @@
 // An issue belongs to a task when the first line of its body is the header
 // "<!-- openintend-task: <change>/<n> -->" or, for an issue without a header
 // (written by hand before this script), when its title starts with
-// "<change> <n>/<total>: ". Two issues claiming one task stop the run before any
+// "<change> <n>/<total>: ". Two issues claiming one task, by either route, stop the
+// run before any
 // write. Open issues are
 // updated when their title or body differs; closed issues are left alone; missing
 // issues are created. Running it twice changes nothing the second time. It never
@@ -191,22 +192,29 @@ export function match(change, tasks, pages) {
       if (t && numbers.has(Number(t[1]))) add(byTitle, Number(t[1]), issue);
     }
   }
+  // Header and title claims are counted together: one issue matching by either
+  // route next to another is a clash, whichever route each one took.
   const found = new Map();
   const clashes = [];
   for (const task of tasks) {
     const n = task.number;
-    const claims = byHeader.get(n) ?? byTitle.get(n) ?? [];
+    const claims = [
+      ...(byHeader.get(n) ?? []).map((issue) => ({ issue, how: 'header' })),
+      ...(byTitle.get(n) ?? []).map((issue) => ({ issue, how: 'title' })),
+    ].sort((a, b) => b.issue.number - a.issue.number);
     if (claims.length > 1) {
-      const how = byHeader.has(n) ? 'the same header' : 'the task title and no header';
-      clashes.push(`task ${n} is claimed by ${claims.map((i) => `#${i.number}`).join(', ')} (${how})`);
+      clashes.push(`task ${n} is claimed by ${claims.map((c) => `#${c.issue.number} (${c.how})`).join(', ')}`);
     } else if (claims.length === 1) {
-      found.set(n, { ...claims[0], state: String(claims[0].state).toUpperCase() });
+      const issue = claims[0].issue;
+      found.set(n, { ...issue, state: String(issue.state).toUpperCase() });
     }
   }
   if (clashes.length > 0) {
     throw new Ambiguous(
-      `${clashes.join('\n')}\nNothing was written. Keep one issue per task: remove the header or ` +
-        'change the title of the others, then run again.',
+      `${clashes.join('\n')}\n` +
+        'Nothing was written. Keep one issue per task. Every other issue must stop matching by both routes: ' +
+        `remove the header from the first line of its body, and change its title so it no longer starts with "${change} <n>/". ` +
+        'Then run again.',
     );
   }
   return found;

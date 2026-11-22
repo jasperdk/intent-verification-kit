@@ -304,7 +304,7 @@ test.each([
       { number: 1, title: 'demo 1/2: Parse things', body: `${header(1)}\na`, state: 'OPEN', labels: [] },
       { number: 7, title: 'copy', body: `${header(1)}\nb`, state: 'CLOSED', labels: [] },
     ],
-    /task 1.*#7, #1|task 1.*#1, #7/,
+    /task 1 is claimed by #7 \(header\), #1 \(header\)/,
   ],
   [
     'two unmarked issues with the task title',
@@ -312,7 +312,15 @@ test.each([
       { number: 3, title: 'demo 2/2: Use the parser', body: 'a', state: 'OPEN', labels: [] },
       { number: 4, title: 'demo 2/3: Use the parser', body: 'b', state: 'OPEN', labels: [] },
     ],
-    /task 2.*#4, #3|task 2.*#3, #4/,
+    /task 2 is claimed by #4 \(title\), #3 \(title\)/,
+  ],
+  [
+    'a closed issue with the header and an open unmarked issue with the title',
+    [
+      { number: 2, title: 'demo 1/2: Parse things', body: `${header(1)}\nold`, state: 'CLOSED', labels: [] },
+      { number: 9, title: 'demo 1/2: Parse things', body: 'hand-written', state: 'OPEN', labels: [] },
+    ],
+    /task 1 is claimed by #9 \(title\), #2 \(header\)/,
   ],
 ])('%s is refused before anything is written', (_name, issues, message) => {
   const root = demo();
@@ -321,6 +329,8 @@ test.each([
   const r = run(root, gh.env, 'demo');
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toMatch(message as RegExp);
+  expect(r.stderr).toMatch(/remove the header/);
+  expect(r.stderr).toMatch(/change its title/);
   expect(writesOf(gh.state().calls)).toEqual([]);
   expect(gh.state().issues).toEqual(before);
 });

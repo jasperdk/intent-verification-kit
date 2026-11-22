@@ -710,7 +710,8 @@ repository and `--dry-run` prints what it would create or change and writes noth
   `<!-- openintend-task: <change>/<n> -->`; the same text anywhere else, such as a
   quote in a bug report, does not count. An issue without a header belongs to a task
   when its title starts with `<change> <n>/`, which adopts issues written before the
-  script. When two issues claim one task the script stops before writing anything. Issue numbers are looked up this way, never computed. Every page of
+  script. When two issues claim one task (both by header, both by title, or one of
+  each, open or closed) the script names them and stops before writing anything. Issue numbers are looked up this way, never computed. Every page of
   the repository's issues, open and closed, is read before anything is created.
 - Open issues whose title or body differ are updated, closed issues are left alone and
   missing ones are created, so a second run changes nothing. It never assigns an issue.
