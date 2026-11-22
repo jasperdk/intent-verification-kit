@@ -3,10 +3,12 @@ import { cpSync, mkdtempSync, readdirSync, readFileSync, realpathSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
+import { parseIntent } from '../src/intent/parse.js';
 import { readLedger } from '../src/ledger.js';
 import { REPO } from './helpers/build.js';
 import { approveAs, cli } from './helpers/cli.js';
-import { fillReport, reviewAs } from './helpers/workflow.js';
+import { write } from './helpers/project.js';
+import { fillReport, makeReady, reviewAs } from './helpers/workflow.js';
 
 const ID = 'shift-handover';
 
@@ -81,6 +83,53 @@ test('the handover walkthrough: a passing implementation is sent back and the co
   expect(cli(dir, ['validate']).exitCode).toBe(0);
   expect(cli(dir, ['archive', ID]).exitCode).toBe(0);
 
+  // A later change to the same capability starts with `new` and is written as a delta.
+  const NEXT = 'handover-count';
+  const canonicalBefore = read(`openintend/intents/${ID}/intent.md`);
+  expect(cli(dir, ['new', NEXT, '--capability', ID, '--implementer', 'agent:example']).exitCode).toBe(0);
+  const delta = `openintend/changes/${NEXT}/intents/${ID}/delta.md`;
+  expect(read(delta)).toContain(`# Delta: ${ID}`);
+  // The untouched template is not a valid delta, and `status` says what to do next.
+  expect(cli(dir, ['validate']).exitCode).not.toBe(0);
+  expect(cli(dir, ['status', NEXT]).stdout).toContain('Next (implementer): openintend validate');
+  write(dir, {
+    [delta]:
+      `# Delta: ${ID}\n\n## ADDED Criteria\n\n` +
+      '### Criterion: The note says how many tasks are outstanding\n' +
+      'The handover note SHALL end with the number of outstanding tasks.\n\n' +
+      '#### Scenario: One task outstanding\n' +
+      '- GIVEN one outstanding task WHEN the handover note is printed THEN its last line is "1 outstanding"\n',
+  });
+  expect(cli(dir, ['validate']).exitCode).toBe(0);
+  // Once the delta is valid, the next step is the owner's: approving the plan.
+  const ready = cli(dir, ['status', NEXT, '--json']);
+  expect(ready.exitCode).toBe(0);
+  expect(JSON.parse(ready.stdout).next).toEqual({ who: 'owner', command: `openintend approve ${NEXT}` });
+  makeReady(dir, NEXT);
+  const report = read(`openintend/changes/${NEXT}/fidelity.md`);
+  expect(report).toContain('The note says how many tasks are outstanding');
+  expect(report).not.toContain('The note lists outstanding tasks only');
+  expect(cli(dir, ['archive', NEXT]).exitCode).toBe(0);
+
+  // The canonical intent gained exactly that criterion; the rest is unchanged.
+  // Items are compared by name and text; their line numbers move.
+  const criteria = (text: string) => parseIntent(text).criteria.map((c) => c.name);
+  const items = (text: string) => {
+    const doc = parseIntent(text);
+    return [...doc.criteria, ...doc.constraints].map(({ name, body }) => ({ name, body }));
+  };
+  const canonicalAfter = read(`openintend/intents/${ID}/intent.md`);
+  expect(criteria(canonicalAfter)).toEqual([
+    ...criteria(canonicalBefore),
+    'The note says how many tasks are outstanding',
+  ]);
+  expect(items(canonicalAfter)).toEqual(expect.arrayContaining(items(canonicalBefore)));
+  expect(items(canonicalAfter)).toHaveLength(items(canonicalBefore).length + 1);
+  const both = readLedger(read('openintend/ledger.jsonl'));
+  expect(both).toHaveLength(2);
+  expect(both.map((event) => event.data.id)).toEqual([ID, NEXT]);
+  expect(cli(dir, ['validate']).exitCode).toBe(0);
+
   // The example never touches OpenIntend's own ledger.
   expect(readFileSync(join(REPO, 'openintend/ledger.jsonl'), 'utf8')).toBe(repoLedger);
 });
@@ -93,4 +142,14 @@ test('the README asks the person for three decisions per completed change, with 
   // Round one ends in a reopen: plan approval and review. Round two: plan, review, archive.
   expect(approvals).toEqual(Array(3).fill(`openintend approve ${ID}`));
   expect(reviews).toHaveLength(2);
+});
+
+test('the README shows status as the way to see what is next, and new with a delta for a later change', () => {
+  const readme = readFileSync(join(REPO, 'examples/handover/README.md'), 'utf8');
+  const commands = readme.split('\n').map((line) => line.trim()).filter((line) => line.startsWith('openintend '));
+  expect(commands).toContain(`openintend status ${ID}`);
+  expect(commands.some((line) => line.startsWith(`openintend new `) && line.includes(`--capability ${ID}`))).toBe(
+    true,
+  );
+  expect(readme).toContain('delta.md');
 });
