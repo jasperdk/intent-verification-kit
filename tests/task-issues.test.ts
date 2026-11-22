@@ -136,6 +136,8 @@ test('the body links to CLAUDE.md and does not copy its rules', () => {
   expect(body).toContain(`https://github.com/${REPO}/blob/HEAD/CLAUDE.md`);
   expect(body).toContain('#7');
   expect(body).toContain('- `README.md`');
+  expect(body).toContain('edit `openintend/changes/demo/issues.yaml`');
+  expect(body).not.toMatch(/edit `tasks\.md`/);
   for (const rule of ['Test-first', 'Do not edit', 'gate demo tasks', 'progress.md', 'against `main`']) {
     expect(body).not.toContain(rule);
   }
@@ -305,6 +307,24 @@ test.each([
   ['a dependency on a task tasks.md lacks', { [`${DIR}/issues.yaml`]: 'tasks:\n  1:\n    depends_on: [7]\n' }, ['demo'], /task 7/],
   ['an unknown key in issues.yaml', { [`${DIR}/issues.yaml`]: 'tasks:\n  1:\n    assignee: me\n' }, ['demo'], /assignee/],
   ['tasks.md without tasks', { [`${DIR}/tasks.md`]: '# Tasks\n' }, ['demo'], /no tasks/],
+  ['two tasks with one number', { [`${DIR}/tasks.md`]: '## 1. A\nx\n## 2. B\ny\n## 1. C\nz\n' }, ['demo'], /task 1 appears twice/],
+  ['malformed YAML', { [`${DIR}/issues.yaml`]: 'tasks:\n  2: [unclosed\n' }, ['demo'], /issues\.yaml.*line \d+/s],
+  ['tasks that is not a mapping', { [`${DIR}/issues.yaml`]: 'tasks: false\n' }, ['demo'], /tasks must be a mapping/],
+  ['tasks given as a list', { [`${DIR}/issues.yaml`]: 'tasks: [1, 2]\n' }, ['demo'], /tasks must be a mapping/],
+  ['a task entry that is not a mapping', { [`${DIR}/issues.yaml`]: 'tasks:\n  2: yes\n' }, ['demo'], /task 2 must be a mapping/],
+  ['a top level that is not a mapping', { [`${DIR}/issues.yaml`]: '- a\n' }, ['demo'], /expected a mapping/],
+  ['a non-integer task key', { [`${DIR}/issues.yaml`]: 'tasks:\n  "1.0":\n    owns: [x]\n' }, ['demo'], /task 1\.0 is not in tasks\.md/],
+  ['owns with a non-path', { [`${DIR}/issues.yaml`]: 'tasks:\n  2:\n    owns: [1, null]\n' }, ['demo'], /owns must be a list of paths/],
+  ['an empty owned path', { [`${DIR}/issues.yaml`]: 'tasks:\n  2:\n    owns: [""]\n' }, ['demo'], /owns must be a list of paths/],
+  ['depends_on with a non-number', { [`${DIR}/issues.yaml`]: 'tasks:\n  2:\n    depends_on: [one]\n' }, ['demo'], /depends_on must be a list of task numbers/],
+  ['depends_on as a mapping', { [`${DIR}/issues.yaml`]: 'tasks:\n  2:\n    depends_on: {a: 1}\n' }, ['demo'], /depends_on must be a list of task numbers/],
+  ['a task depending on itself', { [`${DIR}/issues.yaml`]: 'tasks:\n  2:\n    depends_on: [2]\n' }, ['demo'], /depends on itself/],
+  ['a note that is not text', { [`${DIR}/issues.yaml`]: 'tasks:\n  2:\n    note: [a]\n' }, ['demo'], /note must be text/],
+  ['labels with an empty name', { [`${DIR}/issues.yaml`]: 'labels: [""]\n' }, ['demo'], /labels must be a list of names/],
+  ['an archived change', { 'openintend/changes/archive/2026-11-21-demo/tasks.md': TASKS }, ['archive/2026-11-21-demo'], /not an open change/],
+  ['the archive folder', { 'openintend/changes/archive/tasks.md': TASKS }, ['archive'], /not an open change/],
+  ['a path outside the changes folder', { 'openintend/tasks.md': TASKS }, ['../'], /not an open change/],
+  ['a nested path', { [`${DIR}/sub/tasks.md`]: TASKS }, ['demo/sub'], /not an open change/],
 ])('%s exits 2 without calling gh', (_name, files, args, message) => {
   const root = demo(files as Record<string, string>);
   const gh = fakeGh();

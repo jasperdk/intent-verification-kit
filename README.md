@@ -713,7 +713,9 @@ repository and `--dry-run` prints what it would create or change and writes noth
 - Open issues whose title or body differ are updated, closed issues are left alone and
   missing ones are created, so a second run changes nothing. It never assigns an issue.
 - Exit codes: `0` done, `1` a `gh` call failed, `2` wrong usage or a broken
-  `tasks.md` or `issues.yaml`.
+  `tasks.md` or `issues.yaml`: a change that is not a folder directly under
+  `openintend/changes/` (archived changes are refused), two tasks with one number,
+  invalid YAML, or a value of the wrong type. These are checked before any `gh` call.
 
 What `tasks.md` does not hold goes in `openintend/changes/<change>/issues.yaml`, which
 is optional and not covered by any approval:
