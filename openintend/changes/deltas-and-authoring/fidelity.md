@@ -147,9 +147,11 @@ Collected from the task pull requests. Each pull request lists its own in full.
   checks only `approvalTargets` and `approvalBlocker`, and neither looks at validation
   errors. An owner who runs `openintend approve <id>` straight after `new` can approve
   intent, design and tasks on the untouched scaffold. Only `status`, which names
-  `openintend validate` first, steers away from it. The criterion row is `partial`, so
-  this report needs `accept-deviation` with a reason, or `reopen`, not a plain
-  `accept`. A fix would refuse a plan approval while the change's merged intents have
+  `openintend validate` first, steers away from it. The criterion row is `partial`, so a
+  plain `accept` is refused. The owner can choose `correct` (the intent is right, the
+  implementation is not: fix `approve`, update `Implementation:` and review again,
+  keeping the plan approvals), `accept-deviation` with a reason, or `reopen` (which
+  supersedes the plan approvals and is meant for an intent that is wrong). A fix would refuse a plan approval while the change's merged intents have
   error-level issues.
 - **`status` sends the owner to approve a change with no intent files.** The intent's
   Validation lists "a change with no intent files" as an edge case but does not say what
