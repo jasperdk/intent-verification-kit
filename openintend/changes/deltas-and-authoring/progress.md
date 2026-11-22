@@ -13,4 +13,3 @@ Tasks done (see tasks.md):
 - 9. `status`
 - 10. `instructions` and `show`
 - 11. Documentation and example
-- 12. Close this change

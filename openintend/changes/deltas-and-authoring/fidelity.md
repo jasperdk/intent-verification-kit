@@ -232,7 +232,31 @@ intent-format
   openintend/changes/smoke-change/intents/intent-format/delta.md error delta-empty The delta has no operations, such as "## ADDED Criteria".
   Criterion: Six elements recognised
     Scenario: Windows line endings and lower-case heading
-  (... the rest of the canonical intent-format outline, unmarked ...)
+  Criterion: Itemised criteria and constraints
+    Scenario: A criterion with two scenarios
+  Criterion: Code blocks ignored
+    Scenario: An example inside a fence
+  Criterion: Requirements scale with risk
+    Scenario: Two elements at low risk
+    Scenario: The same file at standard risk
+  Criterion: Canonical capabilities keep their validation risk
+    Scenario: A low-risk capability in a standard-default project
+    Scenario: A capability without stored risk
+    Scenario: Stored risk that is not a risk class
+  Criterion: Stored risk never falls
+    Scenario: A low-risk edit to a standard capability
+  Criterion: Criteria are testable
+    Scenario: A criterion without a scenario
+  Criterion: Structural mistakes reported
+    Scenario: A scenario with three hashes
+    Scenario: An unfilled template
+  Criterion: Machine-readable results
+    Scenario: Run outside a project
+    Scenario: Warnings only
+  Criterion: Self-validation
+    Scenario: The repository checks itself
+  Constraint: Pure core
+  Constraint: No Markdown library
   Constraint: Full files only
 exit 0
 $ npx openintend validate
@@ -253,17 +277,50 @@ brand-new
 + Criterion: First
 +   Scenario: Happy path
 +   Scenario: Failure
++ Criterion: Second
++   Scenario: Only one
++ Constraint: Node 20
++ Constraint: No network
+intent-format
+  Criterion: Six elements recognised
+    Scenario: Windows line endings and lower-case heading
+  Criterion: Itemised criteria and constraints
+    Scenario: A criterion with two scenarios
+  Criterion: Code blocks ignored
+    Scenario: An example inside a fence
+  Criterion: Requirements scale with risk
+    Scenario: Two elements at low risk
+    Scenario: The same file at standard risk
+  Criterion: Canonical capabilities keep their validation risk
+    Scenario: A low-risk capability in a standard-default project
+    Scenario: A capability without stored risk
+    Scenario: Stored risk that is not a risk class
+  Criterion: Stored risk never falls
+    Scenario: A low-risk edit to a standard capability
+  Criterion: Criteria are testable
+    Scenario: A criterion without a scenario
+  Criterion: Structural mistakes reported
+    Scenario: A scenario with three hashes
+    Scenario: An unfilled template
+  Criterion: Machine-readable results
+    Scenario: Run outside a project
+    Scenario: Warnings only
+  Criterion: Self-validation
+    Scenario: The repository checks itself
 + Criterion: Third
 +   Scenario: Asked for the third thing
   Constraint: Pure core
+  Constraint: No Markdown library
+  Constraint: Full files only
 exit 0
 $ npx openintend status smoke-change | tail -1
 Next (owner): openintend approve smoke-change
 exit 0
 ```
 
-The `show` output after filling is cut to its first lines and the added criterion; the
-full delta template printed by `instructions delta` has a fenced example of each
-operation.
+Both `show` transcripts are complete. After filling, `Third` is marked `+` under
+`intent-format`, the capability the delta was written for; `brand-new` holds the
+`complete.md` fixture (First, Second and two constraints). The full delta template
+printed by `instructions delta` has a fenced example of each operation.
 
 Not verified: `approve` and `fidelity --review` in a real terminal (owner's steps).
