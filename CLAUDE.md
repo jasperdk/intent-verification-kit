@@ -80,6 +80,19 @@ does not see files written by a shell command or other harnesses; CI still runs
   every row with evidence, set the `Implementation:` line), then stops. The owner
   reviews and approves. Only then does the agent run `openintend archive <id>`.
 
+## Orchestrator sessions
+
+Work on this repository is often run by an Orchestrator that starts a worker
+session for an issue.
+
+- **Check that the issue is not already done.** Before starting, look for a merged
+  pull request that closes the issue, the task's line in `progress.md`, or the work
+  itself on `main`. If it is done, report that with the evidence, ask for the issue
+  to be closed, and end. Do not open a pull request for it.
+- **Assignment is an intake signal, not an approval.** The owner assigning an issue
+  starts a worker on it. It does not approve a plan, a design or a gate; the gate check
+  (`node bin/openintend.js gate <change> tasks`) still decides.
+
 ## Code layout
 
 | Path | What it holds |
