@@ -1,0 +1,269 @@
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test } from 'vitest';
+// @ts-expect-error plain JavaScript, run without a build
+import { issueBody, parseTasks } from '../scripts/task-issues.mjs';
+import { project, write } from './helpers/project.js';
+
+const SCRIPT = join(import.meta.dirname, '..', 'scripts', 'task-issues.mjs');
+const REPO = 'acme/widgets';
+const DIR = 'openintend/changes/demo';
+
+interface FakeIssue {
+  number: number;
+  title: string;
+  body: string;
+  state: 'OPEN' | 'CLOSED';
+  labels: string[];
+}
+
+interface FakeState {
+  next: number;
+  issues: FakeIssue[];
+  calls: string[][];
+}
+
+/**
+ * A stand-in for `gh` that keeps issues in a JSON file. It knows `repo view`,
+ * `issue list`, `issue create` and `issue edit`, and fails on anything else,
+ * including any assignee flag.
+ */
+const FAKE_GH = `#!/usr/bin/env node
+const { readFileSync, writeFileSync } = require('node:fs');
+const file = process.env.FAKE_GH_STATE;
+const state = JSON.parse(readFileSync(file, 'utf8'));
+const args = process.argv.slice(2);
+state.calls.push(args);
+const save = () => writeFileSync(file, JSON.stringify(state));
+const opt = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
+const all = (name) => args.flatMap((a, i) => (a === name ? [args[i + 1]] : []));
+const body = () => (opt('--body-file') === '-' ? readFileSync(0, 'utf8') : opt('--body'));
+if (args.some((a) => /assignee/.test(a))) { save(); console.error('assignee refused'); process.exit(9); }
+const [group, verb] = args;
+if (group === 'repo' && verb === 'view') {
+  save(); process.stdout.write(JSON.stringify({ nameWithOwner: 'acme/widgets' }));
+} else if (group === 'issue' && verb === 'list') {
+  save();
+  process.stdout.write(JSON.stringify(state.issues.map(({ number, title, body, state }) => ({ number, title, body, state }))));
+} else if (group === 'issue' && verb === 'create') {
+  const number = state.next++;
+  state.issues.push({ number, title: opt('--title'), body: body(), state: 'OPEN', labels: all('--label') });
+  save(); process.stdout.write('https://github.com/acme/widgets/issues/' + number + '\\n');
+} else if (group === 'issue' && verb === 'edit') {
+  const issue = state.issues.find((i) => i.number === Number(args[2]));
+  if (opt('--title') !== undefined) issue.title = opt('--title');
+  const b = body(); if (b !== undefined) issue.body = b;
+  save();
+} else { save(); console.error('fake gh: unsupported ' + args.join(' ')); process.exit(8); }
+`;
+
+function fakeGh(initial: Partial<FakeState> = {}) {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'fake-gh-')));
+  mkdirSync(join(dir, 'bin'));
+  writeFileSync(join(dir, 'bin', 'gh'), FAKE_GH);
+  chmodSync(join(dir, 'bin', 'gh'), 0o755);
+  const stateFile = join(dir, 'state.json');
+  writeFileSync(stateFile, JSON.stringify({ next: 1, issues: [], calls: [], ...initial }));
+  return {
+    env: { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, FAKE_GH_STATE: stateFile },
+    state: (): FakeState => JSON.parse(readFileSync(stateFile, 'utf8')),
+  };
+}
+
+function run(root: string, env: NodeJS.ProcessEnv, ...args: string[]) {
+  const r = spawnSync('node', [SCRIPT, ...args], { cwd: root, env, encoding: 'utf8' });
+  return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr };
+}
+
+const TASKS = `# Tasks: demo
+
+Intro text that is not a task.
+
+## 1. Parse things
+
+- \`parse\` in \`src/parse.ts\`.
+- Tests: one per case.
+
+\`\`\`md
+## 9. Not a task, inside a fence
+\`\`\`
+
+## 2. Use the parser
+
+- Wire it into \`validate\`.
+`;
+
+const ISSUES = `labels: [enhancement]
+tasks:
+  2:
+    depends_on: [1]
+    owns: [src/commands/validate.ts, README.md]
+    note: Needs the owner for the last step.
+`;
+
+function demo(files: Record<string, string> = {}) {
+  return project({ [`${DIR}/tasks.md`]: TASKS, [`${DIR}/issues.yaml`]: ISSUES, ...files });
+}
+
+test('parseTasks reads numbered sections and ignores fenced headings', () => {
+  const tasks = parseTasks(TASKS);
+  expect(tasks.map((t: { number: number; title: string }) => [t.number, t.title])).toEqual([
+    [1, 'Parse things'],
+    [2, 'Use the parser'],
+  ]);
+  expect(tasks[0].text).toContain('## 9. Not a task, inside a fence');
+  expect(tasks[1].text).toBe('- Wire it into `validate`.');
+});
+
+test('the body links to CLAUDE.md and does not copy its rules', () => {
+  const body = issueBody({
+    change: 'demo',
+    repo: REPO,
+    task: { number: 2, title: 'Use the parser', text: '- Wire it.' },
+    total: 2,
+    meta: { depends_on: [1], owns: ['README.md'] },
+    numbers: new Map([[1, 7]]),
+  });
+  expect(body).toContain('<!-- openintend-task: demo/2 -->');
+  expect(body).toContain(`https://github.com/${REPO}/blob/HEAD/CLAUDE.md`);
+  expect(body).toContain('#7');
+  expect(body).toContain('- `README.md`');
+  for (const rule of ['Test-first', 'Do not edit', 'gate demo tasks', 'progress.md', 'against `main`']) {
+    expect(body).not.toContain(rule);
+  }
+});
+
+test('one run creates the issues of a change, a second run changes nothing', () => {
+  const root = demo();
+  const gh = fakeGh();
+  const first = run(root, gh.env, 'demo');
+  expect(first.stderr).toBe('');
+  expect(first.exitCode).toBe(0);
+  const after = gh.state();
+  expect(after.issues.map((i) => [i.number, i.title])).toEqual([
+    [1, 'demo 1/2: Parse things'],
+    [2, 'demo 2/2: Use the parser'],
+  ]);
+  expect(after.issues[0].labels).toEqual(['enhancement']);
+  const two = after.issues[1].body;
+  expect(two).toContain('Depends on: #1');
+  expect(two).toContain('- `src/commands/validate.ts`');
+  expect(two).toContain('- `README.md`');
+  expect(two).toContain('Needs the owner for the last step.');
+  expect(two).toContain('- Wire it into `validate`.');
+
+  const callsBefore = after.calls.length;
+  const second = run(root, gh.env, 'demo');
+  expect(second.exitCode).toBe(0);
+  expect(second.stdout).toMatch(/unchanged/);
+  const again = gh.state();
+  expect(again.issues).toEqual(after.issues);
+  const writes = again.calls.slice(callsBefore).filter(([g, v]) => g === 'issue' && v !== 'list');
+  expect(writes).toEqual([]);
+});
+
+test('issue numbers are looked up, not computed', () => {
+  const root = demo();
+  // Unrelated issues come first, so task N is not issue N.
+  const gh = fakeGh({
+    next: 40,
+    issues: [
+      { number: 3, title: 'Something else', body: 'x', state: 'OPEN', labels: [] },
+      { number: 31, title: 'demo 1/2: Parse things', body: 'hand-written', state: 'OPEN', labels: [] },
+    ],
+  });
+  expect(run(root, gh.env, 'demo').exitCode).toBe(0);
+  const issues = gh.state().issues;
+  expect(issues.find((i) => i.number === 3)?.body).toBe('x');
+  expect(issues.find((i) => i.number === 31)?.body).toContain('<!-- openintend-task: demo/1 -->');
+  const two = issues.find((i) => i.title === 'demo 2/2: Use the parser');
+  expect(two?.number).toBe(40);
+  expect(two?.body).toContain('Depends on: #31');
+});
+
+test('a re-run carries a change to existing issues', () => {
+  const root = demo();
+  const gh = fakeGh();
+  run(root, gh.env, 'demo');
+  write(root, { [`${DIR}/issues.yaml`]: ISSUES.replace('README.md', 'docs/guide.md') });
+  const r = run(root, gh.env, 'demo');
+  expect(r.exitCode).toBe(0);
+  expect(r.stdout).toMatch(/updated #2/);
+  expect(gh.state().issues[1].body).toContain('- `docs/guide.md`');
+});
+
+test('closed issues are left alone and not created again', () => {
+  const root = demo();
+  const gh = fakeGh({
+    next: 5,
+    issues: [{ number: 4, title: 'demo 1/2: Parse things', body: 'old', state: 'CLOSED', labels: [] }],
+  });
+  expect(run(root, gh.env, 'demo').exitCode).toBe(0);
+  const issues = gh.state().issues;
+  expect(issues).toHaveLength(2);
+  expect(issues[0].body).toBe('old');
+  expect(issues[1].body).toContain('Depends on: #4');
+});
+
+test('the script never assigns an issue', () => {
+  const root = demo();
+  const gh = fakeGh();
+  expect(run(root, gh.env, 'demo').exitCode).toBe(0);
+  run(root, gh.env, 'demo');
+  for (const call of gh.state().calls) expect(call.join(' ')).not.toMatch(/assign/);
+});
+
+test('--dry-run reads but writes nothing', () => {
+  const root = demo();
+  const gh = fakeGh({
+    next: 9,
+    issues: [{ number: 8, title: 'demo 1/2: Parse things', body: 'old', state: 'OPEN', labels: [] }],
+  });
+  const r = run(root, gh.env, 'demo', '--dry-run');
+  expect(r.exitCode).toBe(0);
+  expect(r.stdout).toMatch(/would update #8/);
+  expect(r.stdout).toMatch(/would create "demo 2\/2: Use the parser"/);
+  expect(r.stdout).toContain('Depends on: #8');
+  const state = gh.state();
+  expect(state.issues).toEqual([{ number: 8, title: 'demo 1/2: Parse things', body: 'old', state: 'OPEN', labels: [] }]);
+  expect(state.calls.filter(([g, v]) => g === 'issue' && v !== 'list')).toEqual([]);
+});
+
+test('--repo is passed to every gh call', () => {
+  const root = demo();
+  const gh = fakeGh();
+  expect(run(root, gh.env, 'demo', '--repo', 'other/place').exitCode).toBe(0);
+  const calls = gh.state().calls;
+  expect(calls.some(([g]) => g === 'repo')).toBe(false);
+  for (const call of calls) expect(call.slice(call.indexOf('--repo'), call.indexOf('--repo') + 2)).toEqual(['--repo', 'other/place']);
+  expect(gh.state().issues[0].body).toContain('https://github.com/other/place/blob/HEAD/CLAUDE.md');
+});
+
+test('issues.yaml is optional', () => {
+  const root = project({ [`${DIR}/tasks.md`]: TASKS });
+  const gh = fakeGh();
+  expect(run(root, gh.env, 'demo').exitCode).toBe(0);
+  const issues = gh.state().issues;
+  expect(issues).toHaveLength(2);
+  expect(issues[0].labels).toEqual([]);
+  expect(issues[1].body).not.toContain('Depends on');
+});
+
+test.each([
+  ['an unknown change', {}, ['nope'], /no open change "nope"/],
+  ['no change argument', {}, [], /usage/i],
+  ['an unknown option', {}, ['demo', '--assignee', 'me'], /unknown option/i],
+  ['issues.yaml naming a task tasks.md lacks', { [`${DIR}/issues.yaml`]: 'tasks:\n  5:\n    owns: [x]\n' }, ['demo'], /task 5/],
+  ['a dependency on a task tasks.md lacks', { [`${DIR}/issues.yaml`]: 'tasks:\n  1:\n    depends_on: [7]\n' }, ['demo'], /task 7/],
+  ['an unknown key in issues.yaml', { [`${DIR}/issues.yaml`]: 'tasks:\n  1:\n    assignee: me\n' }, ['demo'], /assignee/],
+  ['tasks.md without tasks', { [`${DIR}/tasks.md`]: '# Tasks\n' }, ['demo'], /no tasks/],
+])('%s exits 2 without calling gh', (_name, files, args, message) => {
+  const root = demo(files as Record<string, string>);
+  const gh = fakeGh();
+  const r = run(root, gh.env, ...(args as string[]));
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr).toMatch(message as RegExp);
+  expect(gh.state().calls).toEqual([]);
+});

@@ -105,6 +105,7 @@ openintend/
       design.md
       tasks.md
       progress.md                   which tasks are done (not covered by any approval)
+      issues.yaml                   optional: per-task issue data (not covered by any approval)
       fidelity.md                   the report, once prepared
       reviews/01/, 02/, ...         a snapshot of what was reviewed, per review
     archive/YYYY-MM-DD-<change>/    finished changes, moved here whole
@@ -693,6 +694,37 @@ For Claude Code, the checked-in `.claude/settings.json` runs
 `openintend approve` and `openintend fidelity --review`, and edits to the ledger,
 canonical intents, the archive and the approved files of a change that has an
 approval, so an agent learns about a broken rule before a pull request exists.
+
+### Task issues
+
+Each task of a change can be tracked as a GitHub issue.
+`node scripts/task-issues.mjs <change> [--repo <owner/name>] [--dry-run]` creates or
+updates one issue per `## <n>. <title>` section of the change's `tasks.md`, using the
+GitHub CLI (`gh`). Run it from the project root; `--repo` defaults to the current
+repository and `--dry-run` prints what it would create or change and writes nothing.
+
+- The title is `<change> <n>/<total>: <title>`; the body holds the task text, a link
+  to the change folder and a link to `CLAUDE.md` for the workflow rules, which are not
+  copied into issues.
+- An issue belongs to a task when its body has the marker
+  `<!-- openintend-task: <change>/<n> -->` or, for older issues, its title starts with
+  `<change> <n>/`. Issue numbers are looked up this way, never computed.
+- Open issues whose title or body differ are updated, closed issues are left alone and
+  missing ones are created, so a second run changes nothing. It never assigns an issue.
+- Exit codes: `0` done, `1` a `gh` call failed, `2` wrong usage or a broken
+  `tasks.md` or `issues.yaml`.
+
+What `tasks.md` does not hold goes in `openintend/changes/<change>/issues.yaml`, which
+is optional and not covered by any approval:
+
+```yaml
+labels: [enhancement]              # added when an issue is created
+tasks:
+  2:
+    depends_on: [1]                # task numbers, shown as their issue numbers
+    owns: [src/commands/validate.ts, README.md]
+    note: Free text shown under the task.
+```
 
 Rules for people and agents working on OpenIntend itself are in
 [CLAUDE.md](CLAUDE.md).

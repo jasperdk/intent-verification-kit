@@ -61,7 +61,8 @@ does not see files written by a shell command or other harnesses; CI still runs
 - A change lives in `openintend/changes/<id>/` on `main`: `intents/` (what must be
   true), `design.md`, `tasks.md`, `progress.md`, later `fidelity.md`. Read the intents
   and the design before writing code.
-- Each task in `tasks.md` is a GitHub issue. Work on a branch cut from `main` and open
+- Each task in `tasks.md` is a GitHub issue, written by `scripts/task-issues.mjs`
+  from `tasks.md` and the change's optional `issues.yaml` (see `README.md`). Work on a branch cut from `main` and open
   the pull request against `main`. There is no long-lived `change/<id>` branch: the
   gates, not a branch, keep unapproved work out. A change that is only partly built
   on `main` is normal; `README.md` lists what is not built yet.
@@ -107,6 +108,7 @@ session for an issue.
 | `examples/handover/` | The walkthrough, replayed by `tests/walkthrough.test.ts` |
 | `scripts/ci-guard.mjs` | The CI guard for the rules below; tested by `tests/ci-guard.test.ts` |
 | `scripts/claude-hook.mjs` | Claude Code hook for rules 1, 2 and 4, wired in `.claude/settings.json`; tested by `tests/claude-hook.test.ts` |
+| `scripts/task-issues.mjs` | Creates or updates one GitHub issue per task of a change; tested by `tests/task-issues.test.ts` |
 | `docs/superpowers/` | Design spec and implementation plans |
 
 ## Conventions
