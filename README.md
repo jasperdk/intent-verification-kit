@@ -717,7 +717,9 @@ repository and `--dry-run` prints what it would create or change and writes noth
 - Exit codes: `0` done, `1` a `gh` call failed or two issues claim one task, `2` wrong usage or a broken
   `tasks.md` or `issues.yaml`: a change that is not a folder directly under
   `openintend/changes/` (archived changes are refused), two tasks with one number,
-  invalid YAML, or a value of the wrong type. These are checked before any `gh` call.
+  invalid YAML, an empty `issues.yaml`, or a value of the wrong type. A key that is
+  present must hold a valid value: `tasks:` or `owns: null` is refused, not read as
+  empty. These are checked before any `gh` call.
 
 What `tasks.md` does not hold goes in `openintend/changes/<change>/issues.yaml`, which
 is optional and not covered by any approval:

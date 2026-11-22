@@ -69,36 +69,40 @@ const isName = (v) => typeof v === 'string' && v.trim() !== '';
 
 /** issues.yaml checked against the tasks; throws UsageError naming the problem. */
 export function parseMeta(text, tasks, file = 'issues.yaml') {
-  let doc = {};
-  if (text !== null) {
-    try {
-      doc = parse(text) ?? {};
-    } catch (error) {
-      throw new UsageError(`${file}: not valid YAML: ${error.message}`);
-    }
-  }
   const fail = (message) => {
     throw new UsageError(`${file}: ${message}`);
   };
+  // Defaults apply only to keys that are absent; a key that is present, even as
+  // null or a bare "key:", must hold a valid value.
+  const given = (object, key, fallback) => (Object.hasOwn(object, key) ? object[key] : fallback);
+  let doc = {};
+  if (text !== null) {
+    try {
+      doc = parse(text);
+    } catch (error) {
+      fail(`not valid YAML: ${error.message}`);
+    }
+    if (doc === null || doc === undefined) fail('issues.yaml is empty; delete it or give "labels" or "tasks"');
+  }
   if (!isMapping(doc)) fail('expected a mapping with "labels" and "tasks"');
   for (const key of Object.keys(doc)) {
     if (!TOP_KEYS.has(key)) fail(`unknown key "${key}"`);
   }
-  const labels = doc.labels ?? [];
+  const labels = given(doc, 'labels', []);
   if (!Array.isArray(labels) || !labels.every(isName)) fail('labels must be a list of names');
-  const entries = doc.tasks ?? {};
+  const entries = given(doc, 'tasks', {});
   if (!isMapping(entries)) fail('tasks must be a mapping from task number to its entry');
   const numbers = new Set(tasks.map((t) => t.number));
   const meta = new Map();
   for (const [key, value] of Object.entries(entries)) {
     const n = /^\d+$/.test(key) ? Number(key) : NaN;
     if (!numbers.has(n)) fail(`task ${key} is not in tasks.md`);
-    const entry = value ?? {};
+    const entry = value;
     if (!isMapping(entry)) fail(`task ${key} must be a mapping with depends_on, owns or note`);
     for (const k of Object.keys(entry)) {
       if (!TASK_KEYS.has(k)) fail(`task ${key}: unknown key "${k}"`);
     }
-    const depends = entry.depends_on ?? [];
+    const depends = given(entry, 'depends_on', []);
     if (!Array.isArray(depends) || !depends.every((d) => Number.isInteger(d))) {
       fail(`task ${key}: depends_on must be a list of task numbers`);
     }
@@ -106,12 +110,11 @@ export function parseMeta(text, tasks, file = 'issues.yaml') {
       if (d === n) fail(`task ${key} depends on itself`);
       if (!numbers.has(d)) fail(`task ${key} depends on task ${d}, which is not in tasks.md`);
     }
-    const owns = entry.owns ?? [];
+    const owns = given(entry, 'owns', []);
     if (!Array.isArray(owns) || !owns.every(isName)) fail(`task ${key}: owns must be a list of paths`);
-    if (entry.note !== undefined && entry.note !== null && typeof entry.note !== 'string') {
-      fail(`task ${key}: note must be text`);
-    }
-    meta.set(n, { depends_on: depends, owns, note: entry.note ?? undefined });
+    const note = given(entry, 'note', undefined);
+    if (note !== undefined && typeof note !== 'string') fail(`task ${key}: note must be text`);
+    meta.set(n, { depends_on: depends, owns, note });
   }
   return { labels, meta };
 }
