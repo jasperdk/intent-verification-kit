@@ -10,7 +10,7 @@ Implementation: commit 658676f on main
 | change-authoring | scenario | A change can be started with one command › Risk and implementer | met | tests/commands/new.test.ts "risk and implementer are recorded with an empty approvals list" |
 | change-authoring | criterion | Starting never overwrites | met | tests/commands/new.test.ts "Starting never overwrites": open ID, ledger ID, archive folder (exit 1) and invalid ID, risk, implementer, capability (exit 2), each with the project snapshot unchanged |
 | change-authoring | scenario | Starting never overwrites › The ID was archived before | met | tests/commands/new.test.ts "an ID in the ledger" (exit 1, says the ID was used, snapshot unchanged) |
-| change-authoring | criterion | A fresh change is not yet valid | met | tests/commands/new.test.ts "A fresh change is not yet valid" (4 tests); smoke test below |
+| change-authoring | criterion | A fresh change is not yet valid | partial | The templates fail validate: tests/commands/new.test.ts "A fresh change is not yet valid" (4 tests); smoke test below. Not met: "cannot be approved by accident". runApprove (src/commands/approve.ts) goes through approvalTargets and approvalBlocker (src/change/approvals.ts), which check earlier gates and the review decision but not validation errors, so approve on an untouched scaffold records all three plan approvals (see Findings) |
 | change-authoring | scenario | A fresh change is not yet valid › Validating straight after `new` | met | tests/commands/new.test.ts "a new capability fails validate with empty required elements"; smoke test: 5 empty-element errors |
 | change-authoring | criterion | Status says where a change stands and what is next | met | tests/commands/status.test.ts "human output shows gates, review, scores and tasks done", "--json has gates, review, report, progress and next in a stable order"; tests/status.test.ts "nextStep, first rule that applies" |
 | change-authoring | scenario | Status says where a change stands and what is next › Plan not approved | met | tests/commands/status.test.ts "no approvals: the owner approves the plan" |
@@ -141,6 +141,16 @@ Collected from the task pull requests. Each pull request lists its own in full.
 
 ## Findings for later changes
 
+- **`approve` does not check validation (found in review of #45).** "A fresh change is
+  not yet valid" says the templates fail `validate` "so that an unfilled template
+  cannot be approved by accident". The templates do fail `validate`, but `runApprove`
+  checks only `approvalTargets` and `approvalBlocker`, and neither looks at validation
+  errors. An owner who runs `openintend approve <id>` straight after `new` can approve
+  intent, design and tasks on the untouched scaffold. Only `status`, which names
+  `openintend validate` first, steers away from it. The criterion row is `partial`, so
+  this report needs `accept-deviation` with a reason, or `reopen`, not a plain
+  `accept`. A fix would refuse a plan approval while the change's merged intents have
+  error-level issues.
 - **`status` sends the owner to approve a change with no intent files.** The intent's
   Validation lists "a change with no intent files" as an edge case but does not say what
   should happen, and no test covers it for `status`. `approve` does not refuse it, and
