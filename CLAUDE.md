@@ -131,3 +131,9 @@ is not done.
   reporting on and archiving a change).
 - Do not push to `main` directly; open a pull request.
 - Do not merge your own pull request.
+- A pull request is not ready to merge until the latest review verdict on it is
+  "approved" **at the head commit**. A push after an approval, including a rebase,
+  needs a new review; requested changes need a re-review of the fixes. Do not report
+  a pull request as ready, and do not merge it, without that verdict. Reviews are
+  posted from the owner's account, so GitHub shows them as comments, not approvals:
+  read the verdict and the commit it was given at, not GitHub's review state.
