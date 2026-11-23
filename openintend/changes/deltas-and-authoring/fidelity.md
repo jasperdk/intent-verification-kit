@@ -188,8 +188,8 @@ Collected from the task pull requests. Each pull request lists its own in full.
   review of #23).** `isChangeId` allows `123`, `1.0`, `true` and `null`, and `changeYaml`
   writes `id: 123` unquoted. YAML reads that as a number, so `loadChange` refuses the
   change it just created ("has id "123" but its folder is "123""). `new 123` exits `0`,
-  then `status 123` and `gate 123` exit `2`. A numeric ID such as an issue number is a
-  natural choice.
+  then `status 123` and `gate 123 intent` exit `2`. A numeric ID such as an issue number
+  is a natural choice.
 - **Colliding `--capability` paths crash `new` and leave a partial change (found in
   after-the-fact review of #23).** `new` removes exact duplicates only, then writes file
   by file. `--capability a --capability a/intent.md`, or `Foo` and `foo` on a
