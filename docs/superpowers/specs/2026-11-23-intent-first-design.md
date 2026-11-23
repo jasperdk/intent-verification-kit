@@ -230,6 +230,17 @@ modify or remove criteria, constraint checks and assumptions.
 - The approval covers `change.yaml` and everything under the change's `intents/`,
   by hash, as today. An edit to either closes the `intent` gate. The prompt shows the
   risk and says what else the person will be asked for at that risk.
+- For a delta, the approval also records the hash of the canonical intent it was
+  written against. If that canonical file has changed since, the `intent` gate is
+  closed and the person approves again, so nothing is published that differs from
+  what they read. This replaces the check the archive approval made.
+- Whether a review is asked follows the higher of the change's risk and the stored
+  risk of every capability it touches, the same rule `validate` uses today. The
+  approve prompt shows that effective risk.
+- A change may hold only `specs/` and no `intents/`: the agent derives the spec again
+  from an unchanged intent, for instance to correct an assumption. It still takes one
+  approval, which covers `change.yaml`; for such a change `change.yaml` must list the
+  capabilities it touches under `capabilities:`.
 - Edits to the spec, the design or the tasks close nothing.
 - `openintend gate <change> design` and `... tasks` keep working and answer as
   `intent` does, so existing instructions that call them still hold.
@@ -246,11 +257,26 @@ showing what serves it, the command, and `passed`, `failed`, `timed out` or
 has no errors, at least one check ran, and every check passed. Otherwise it exits `1`
 and lists what failed with the end of each command's output.
 
+For a change that uses deltas, the checks are those of the whole merged spec of every
+capability the change touches, so a regression in an untouched criterion is caught.
+`fidelity.md` shows every row of the merged capability and marks the ones the change
+added or modified. The counts in the ledger (`outcomes`, `criteria`, `checks`,
+`unchecked`, `assumptions`) cover only the added and modified items.
+
 Without a change: runs the checks of every canonical `spec.md`. This shows when the
-code has drifted from what was archived, and CI runs it on every pull request.
+code has drifted from what was archived, and CI runs it on every pull request. Two
+cases do not fail it:
+
+- A failing check in a capability that an open change with an open `intent` gate
+  touches is reported as `pending <change>`. The repository is trunk-based, so the
+  code for an approved change lands before its archive replaces the canonical spec.
+- When there is nothing to check (a new project, or only old-format capabilities) it
+  says so and exits `0`. The rule that at least one check must run applies to a
+  change, not to the project.
 
 `archive` runs the same checks itself immediately before it publishes, so a stale
-`verify.yaml` cannot open it. On success it replaces the canonical `intent.md` and
+`verify.yaml` cannot open it. Its run is appended to `verify.yaml` and rewrites
+`fidelity.md` like any other. On success it replaces the canonical `intent.md` and
 `spec.md`, moves the change folder to the archive and appends the ledger line, as
 today.
 
@@ -258,9 +284,13 @@ today.
 
 A person reads `fidelity.md` and records one of: accept, accept with a deviation and
 a reason, ask for a correction, or reopen the intent. This is today's
-`fidelity --review` without the four scores. It needs an interactive terminal. A
-review is tied to the hash of the intent and the spec and to the last verify run; a
-change to either after the review closes the `review` gate.
+`fidelity --review` without the four scores. It needs an interactive terminal.
+
+Every verify run records the hash of the merged intent and spec it ran against.
+`review` refuses unless the latest run passed. A review is tied to those two hashes
+and to nothing else: running the checks again does not make it stale, and editing
+the intent or the spec does. The reviewed `fidelity.md` is kept under `reviews/` as
+today.
 
 ### Measuring the result
 
@@ -272,18 +302,19 @@ change to either after the review closes the `review` gate.
   `change.yaml`. When the correcting change is archived, its ledger line names what it
   corrects, and readers show the earlier change as corrected.
 - **`openintend ledger [--json]`** prints one row per archived change (risk,
-  implementer, checks run, unchecked items, assumptions, verify runs before the first
-  pass, verdict, corrected by) and totals of `met`, `partly`, `missed`, no verdict
+  implementer, checks run, unchecked items, assumptions, failed verify runs, verdict,
+  corrected by) and totals of `met`, `partly`, `missed`, no verdict
   and corrected.
 
 Ledger lines:
 
 ```json
-{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"verify_runs":3,"review":null,"corrects":[]}
+{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"verify_runs":3,"failed_runs":2,"review":null,"corrects":[]}
 {"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-09","verdict":"partly","note":"Cancelled tasks should have been listed."}
 ```
 
-`review` holds the decision and the number of reviews for a `high` change. Lines with
+`verify_runs` counts every recorded run including the one `archive` makes, and
+`failed_runs` those that did not pass. `review` holds the decision and the number of reviews for a `high` change. Lines with
 `v` 1 or 2 stay readable and appear in `ledger` with their old scores and no verdict.
 
 ### Old-format files
@@ -295,6 +326,8 @@ old-format file is refused. Project-wide `verify` skips old-format capabilities 
 says so.
 
 ### What is retired
+
+These go in two stages; see "Building it".
 
 - The `design`, `tasks`, `fidelity` and `archive` approvals, and
   `openintend approve <change> <step>` for those steps.
@@ -321,13 +354,28 @@ says so.
 | # | Change | Workflow it runs under |
 |---|---|---|
 | 0 | Close `deltas-and-authoring` (3 tasks left) | today's |
-| 1 | `intent-first`: everything in this document | today's, `high` risk: the last three-decision change |
-| 2 | Convert this repository's own three intents to the new format, with checks pointing at the existing tests | the new one: the first run of the experiment |
+| 1 | `intent-first`: add everything in this document | today's, `high` risk: the last three-decision change |
+| 2 | Convert this repository's own three intents to the new format, with checks pointing at the existing tests, and remove the old flow | the new one, `high` risk: the first run of the experiment |
+
+Change 1 has to be closed by the workflow it replaces, so the old flow stays in the
+code until change 2:
+
+- `openintend new` writes `flow: 2` into `change.yaml`. A change with that key follows
+  this document. A change without it is an old-flow change and keeps today's rules:
+  old-format intent files, the five approvals, `fidelity` and `fidelity --review`,
+  and a `v` 2 ledger line. `new` cannot create an old-flow change.
+- Change 1 is itself an old-flow change, written as old-format deltas against the
+  old-format canonical intents. `validate` exits `0` on `main` throughout.
+- Change 2 removes the old-flow code, the old commands and the `flow` check once no
+  open change needs them. Old-format canonical files and old ledger lines stay
+  readable after that, as described above.
 
 ## Limits to state in the README
 
 - `verify` and `archive` run commands taken from files in the repository, with the
   permissions of whoever runs them. Treat a spec like a script.
+- A review is tied to the intent and the spec, not to the code. Code changed after a
+  review is caught only if a check fails when `archive` runs.
 - A passing check proves only what the command tests. The agent writes both the
   scenario and the check, so `verify` cannot show that the intent was met. The verdict
   is the measurement.
@@ -359,4 +407,13 @@ correction count. Everything below is the designer's choice:
   the ledger.
 - Dials are dropped entirely.
 - One building change, not two, so the owner approves under the old flow only once.
+- The old flow stays in the code, for changes already open, until change 2 removes it.
+- A spec-only change is allowed and still takes one approval, of `change.yaml`.
+- A delta's approval is tied to the canonical intent it was written against.
+- The effective risk (the higher of change and capability) decides whether a review
+  is asked.
+- Project-wide `verify` does not fail on capabilities an approved open change touches,
+  or when there is nothing to check.
+- A delta change runs the whole merged capability's checks; ledger counts cover only
+  what the change added or modified.
 - The repository's own intents are converted in a second change under the new flow.
