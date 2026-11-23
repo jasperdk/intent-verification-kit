@@ -203,8 +203,10 @@ Collected from the task pull requests. Each pull request lists its own in full.
   first `UsageError`. A change from the previous findings, or any bad `change.yaml`,
   makes `openintend status` print that one error and exit `2`, so no open change is
   listed. "Status lists open changes" asks for every open change with its next step. A
-  fix would list such a change with its error and `openintend validate` as the
-  implementer's step.
+  fix would list such a change with the path of its `change.yaml` and the load error, as
+  the implementer's step: correct the manifest, then run `status` again. `openintend
+  validate` is not that step. It reads intent and delta files only, so after `new 123`
+  it reports `0 file(s), 0 error(s)` and exits `0`.
 
 ## Verification
 
