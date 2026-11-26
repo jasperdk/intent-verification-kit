@@ -62,7 +62,7 @@ function toCheck(rest: string, line: number): Check {
   const command = COMMAND.exec(text);
   if (command && command[1].trim() !== '') return { line, command: command[1].trim() };
   const none = NONE.exec(text);
-  if (none) return { line, none: none[1].trim() };
+  if (none && none[1].trim() !== '') return { line, none: none[1].trim() };
   return { line, malformed: text };
 }
 
@@ -315,13 +315,14 @@ export function validateSpec(spec: SpecFile, intent: IntentFile, risk: Risk): Is
   return issues.sort((a, b) => (a.line ?? 0) - (b.line ?? 0) || a.code.localeCompare(b.code));
 }
 
-/** Every distinct command of the spec's checks, in first-seen order. */
+/** Every distinct command of the spec's checks, in the order they first appear in the file. */
 export function commands(spec: SpecFile): string[] {
-  const seen = new Set<string>();
-  for (const check of [
+  const checks = [
     ...spec.criteria.flatMap((c) => c.scenarios.flatMap((s) => s.checks)),
     ...spec.constraintChecks.flatMap((c) => c.checks),
-  ]) {
+  ].sort((a, b) => a.line - b.line);
+  const seen = new Set<string>();
+  for (const check of checks) {
     if ('command' in check) seen.add(check.command);
   }
   return [...seen];

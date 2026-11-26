@@ -356,6 +356,19 @@ It SHALL list.
     ]);
   });
 
+  test('a constraint check of none with an empty reason is check-malformed', () => {
+    const markdown = EXAMPLE.replace(
+      '- CHECK: `npx vitest run tests/handover.test.ts -t "does not write"`',
+      '- CHECK: none (   )',
+    );
+    expect(parseSpec(markdown).constraintChecks[0].checks).toEqual([
+      { line: 18, malformed: 'none (   )' },
+    ]);
+    expect(validate(markdown)).toEqual([
+      expect.objectContaining({ level: 'error', code: 'check-malformed', line: 18 }),
+    ]);
+  });
+
   test('a constraint check of none (reason) is accepted', () => {
     const issues = validate(
       EXAMPLE.replace(
@@ -464,6 +477,29 @@ describe('commands', () => {
 - CHECK: \`d\`
 `;
     expect(commands(parseSpec(markdown))).toEqual(['b', 'a', 'c', 'd']);
+  });
+
+  test('in source order when Constraint Checks comes before Criteria', () => {
+    const markdown = `# Spec: x
+
+## Constraint Checks
+
+### Constraint: Read only
+- CHECK: \`a\`
+
+## Criteria
+
+### Criterion: Lists
+Serves: The next shift knows what is left
+It SHALL list.
+
+#### Scenario: One
+- WHEN x
+- THEN y
+- CHECK: \`b\`
+- CHECK: \`a\`
+`;
+    expect(commands(parseSpec(markdown))).toEqual(['a', 'b']);
   });
 
   test("the design's example", () => {
