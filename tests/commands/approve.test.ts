@@ -1,14 +1,14 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { loadChange } from '../../src/change/load.js';
+import { loadChange, saveChange } from '../../src/change/load.js';
 import { runApprove } from '../../src/commands/approve.js';
 import { runArchive } from '../../src/commands/archive.js';
 import { runGate } from '../../src/commands/gate.js';
 import { REPO } from '../helpers/build.js';
-import { approveAs, cli, fakeTerminal } from '../helpers/cli.js';
-import { changeFiles, HIGH_OK, project, STANDARD_OK, write } from '../helpers/project.js';
+import { approveAs, approveIntentAs, cli, fakeTerminal } from '../helpers/cli.js';
+import { changeFiles, flow2Files, HIGH_OK, INTENT_OK, project, STANDARD_OK, write } from '../helpers/project.js';
 import { fillReport, reviewAs } from '../helpers/workflow.js';
 
 const yaml = (root: string) => readFileSync(join(root, 'openintend/changes/c1/change.yaml'), 'utf8');
@@ -266,4 +266,127 @@ test('a nested capability named delta.md is listed by its intent.md', async () =
   expect(r.shown).toContain('openintend/changes/c1/intents/cap/intent.md\n');
   expect(r.shown).toContain('openintend/changes/c1/intents/cap/delta.md/intent.md\n');
   expect(r.shown).not.toContain('openintend/changes/c1/intents/cap/delta.md\n');
+});
+
+// Intent-first changes (`flow: 2`)
+
+const BELOW_HIGH_SENTENCE = 'You will not be asked again: the change is archived when its checks pass.';
+const HIGH_SENTENCE = 'You will be asked once more, to review the result before it is archived.';
+
+test('flow 2: without a terminal it exits 2 and writes nothing', async () => {
+  const root = project(flow2Files('c1'));
+  const before = yaml(root);
+  for (const step of ['intent', undefined]) {
+    const r = await approve(root, step, ['', 'y'], { isTTY: false });
+    expect(r.exitCode).toBe(2);
+    expect(r.stderr).toContain('interactive terminal');
+  }
+  expect(cli(root, ['approve', 'c1'], 'Ada\ny\n').exitCode).toBe(2);
+  expect(yaml(root)).toBe(before);
+});
+
+test('flow 2: approve lists change.yaml and the intent files, then what is asked next', async () => {
+  const root = project(flow2Files('c1', { extra: 'corrects:\n  - old\ncapabilities:\n  - cap\n' }));
+  const r = await approve(root, undefined, ['', 'y']);
+  expect(r.exitCode).toBe(0);
+  expect(r.stdout).toMatch(/^c1 intent: approved by Ada Lovelace at /);
+  expect(r.shown).toContain('Approving the intent of "c1". This approval covers:\n');
+  expect(r.shown).toContain(
+    '  - openintend/changes/c1/change.yaml (id "c1", risk "standard", corrects old, capabilities cap)\n',
+  );
+  expect(r.shown).toContain('  - openintend/changes/c1/intents/cap/intent.md\n');
+  expect(r.shown).toContain(`${BELOW_HIGH_SENTENCE}\n`);
+  expect(r.shown).not.toContain(HIGH_SENTENCE);
+  expect(r.shown).toContain('Approve the intent of "c1" as Ada Lovelace? [y/N]: ');
+  expect(gate(root, 'intent')).toBe(true);
+  expect(approvals(root)).toMatchObject([{ seq: 1, step: 'intent', by: 'Ada Lovelace' }]);
+});
+
+test.each([
+  ['low', BELOW_HIGH_SENTENCE],
+  ['standard', BELOW_HIGH_SENTENCE],
+  ['high', HIGH_SENTENCE],
+])('flow 2: at risk %s the prompt says what is asked next', async (risk, sentence) => {
+  const root = project(flow2Files('c1', { risk }));
+  const r = await approve(root, 'intent', ['', 'y']);
+  expect(r.exitCode).toBe(0);
+  expect(r.shown).toContain(`${sentence}\n`);
+  expect(r.shown).toContain(`(id "c1", risk "${risk}")`);
+  expect(r.shown).toContain('[y/N]');
+});
+
+test('flow 2: a low change on a high capability shows the effective risk and the high sentence', async () => {
+  const root = project({
+    ...flow2Files('c1', { risk: 'low' }),
+    'openintend/intents/cap/intent.md': INTENT_OK,
+    'openintend/intents/cap/capability.yaml': 'risk: high\n',
+  });
+  const r = await approve(root, undefined, ['', 'y']);
+  expect(r.exitCode).toBe(0);
+  expect(r.shown).toContain('(id "c1", risk "low", effective risk "high")');
+  expect(r.shown).toContain(`${HIGH_SENTENCE}\n`);
+  expect(r.shown).not.toContain(BELOW_HIGH_SENTENCE);
+});
+
+test('flow 2: a delta is listed as the file it is', async () => {
+  const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': INTENT_OK });
+  write(root, { 'openintend/changes/c1/intents/cap/delta.md': '# Delta: cap\n' });
+  rmSync(join(root, 'openintend/changes/c1/intents/cap/intent.md'));
+  const r = await approve(root, undefined, ['', 'n']);
+  expect(r.shown).toContain('  - openintend/changes/c1/intents/cap/delta.md\n');
+});
+
+test.each(['n', '', 'sure'])('flow 2: answering "%s" records nothing', async (answer) => {
+  const root = project(flow2Files('c1'));
+  const before = yaml(root);
+  const r = await approve(root, undefined, ['', answer]);
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toBe('No approval recorded: not confirmed');
+  expect(yaml(root)).toBe(before);
+});
+
+test.each(['archive', 'review', 'design', 'tasks', 'fidelity', 'nope'])(
+  'flow 2: approve x %s exits 2 and writes nothing',
+  async (step) => {
+    const root = project(flow2Files('c1'));
+    const before = yaml(root);
+    const r = await approve(root, step, ['', 'y']);
+    expect(r.exitCode).toBe(2);
+    expect(r.stderr).toBe(`"${step}" cannot be approved in this change: only its intent is approved ("openintend approve c1")`);
+    expect(yaml(root)).toBe(before);
+  },
+);
+
+test('flow 2: nothing to approve when the intent gate is open', async () => {
+  const root = project(flow2Files('c1'));
+  approveIntentAs(root, 'c1');
+  const before = yaml(root);
+  for (const step of [undefined, 'intent']) {
+    const r = await approve(root, step, ['', 'y']);
+    expect(r).toMatchObject({ exitCode: 0, stdout: 'c1: nothing to approve', stderr: '' });
+  }
+  expect(yaml(root)).toBe(before);
+});
+
+test('flow 2: a stale approval is approved again', async () => {
+  const root = project(flow2Files('c1'));
+  approveIntentAs(root, 'c1');
+  write(root, { 'openintend/changes/c1/intents/cap/intent.md': `${INTENT_OK}more\n` });
+  expect(gate(root, 'intent')).toBe(false);
+  expect((await approve(root, undefined, ['', 'y'])).exitCode).toBe(0);
+  expect(gate(root, 'intent')).toBe(true);
+  expect(approvals(root).map((a) => a.seq)).toEqual([1, 2]);
+});
+
+test('flow 2: an approval after a reopen gets a higher seq and opens the intent gate', async () => {
+  const root = project(flow2Files('c1', { risk: 'high' }));
+  approveIntentAs(root, 'c1');
+  const change = loadChange(root, 'c1');
+  change.decisions.push({ seq: 2, n: 1, by: 'test:reviewer', at: '2026-11-26T10:00:00.000Z', decision: 'reopen',
+    reason: 'wrong', intent: 'x', spec: 'y' });
+  saveChange(change);
+  expect(gate(root, 'intent')).toBe(false);
+  expect((await approve(root, undefined, ['', 'y'])).exitCode).toBe(0);
+  expect(approvals(root).map((a) => a.seq)).toEqual([1, 3]);
+  expect(gate(root, 'intent')).toBe(true);
 });

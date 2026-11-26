@@ -501,6 +501,19 @@ monthly-report design: closed (stale)
 `{ "change", "step", "open": false, "reason" }`. Agents call this before starting a
 step and stop when it exits `1`.
 
+For a `flow: 2` change the steps are `intent`, `review` and `archive`; `design` and
+`tasks` answer as `intent`, and `fidelity` exits `2`. An open gate prints what opened
+it, and `--json` adds `"note"` when there is one.
+
+| Step | Open when | Closed reasons |
+|---|---|---|
+| `intent` | The latest intent approval matches `change.yaml` and `intents/` as they are now, the canonical intents it was made against have not changed, and no later review decided `reopen` | `no approval`, `stale`, `canonical changed`, `superseded by reopen` |
+| `review` | Below `high` effective risk: always (`not asked at this risk`). At `high`: the latest review decided `accept` or `accept-deviation` on the current merged intent and spec | `intent closed`, `no review`, `stale`, `decided <decision>` |
+| `archive` | `intent` and `review` are open and the latest run in `verify.yaml` passed on the current merged intent and spec | the first closed gate's reason, `no verify run`, `last verify run failed`, `verified against other files` |
+
+Editing a spec, `design.md` or `tasks.md` closes nothing. `gate <change> archive`
+reports the last recorded run; `archive` runs the checks again itself.
+
 ### `openintend status [change] [--json]`
 
 Shows where a change stands and the single next step, with whose it is. It reads
@@ -655,6 +668,19 @@ the change ID instead.
 
 With `step` it approves only that step. A step cannot be approved before the one
 before it, and `fidelity` cannot be approved before a review has accepted the work.
+
+A `flow: 2` change has one approval, of its intent; `step` may only be `intent`, and
+any other step exits `2`. The prompt lists `change.yaml` (ID, risk, the effective risk
+when a touched capability is stored higher, `corrects` and `capabilities`) and each
+file under `intents/`, then says what you will be asked next:
+
+- at `low` and `standard` effective risk: *You will not be asked again: the change is
+  archived when its checks pass.*
+- at `high`: *You will be asked once more, to review the result before it is
+  archived.*
+
+You confirm with `y` at every risk. When the `intent` gate is already open it prints
+`<change>: nothing to approve` and exits `0`.
 
 ### `openintend fidelity <change>`
 
