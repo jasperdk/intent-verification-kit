@@ -371,3 +371,16 @@ test('a blocked capability.yaml and a delta that no longer fits are both refused
   write(root, { 'openintend/intents/cap/capability.yaml/intent.md': STANDARD_OK });
   refused(root, /capability\.yaml is a folder[\s\S]*cap: delta-item-missing|cap: delta-item-missing[\s\S]*capability\.yaml is a folder/);
 });
+
+test('a looped link at a publish target is refused with its path and the scan goes on', () => {
+  const root = project({
+    ...changeFiles('c1', { capability: 'zed' }),
+    'openintend/changes/c1/intents/abc/intent.md': STANDARD_OK,
+    'openintend/intents/abc/capability.yaml/intent.md': STANDARD_OK,
+  });
+  mkdirSync(join(root, 'openintend/intents/zed'), { recursive: true });
+  const loop = join(root, 'openintend/intents/zed/intent.md');
+  symlinkSync(loop, loop);
+  makeReady(root, 'c1');
+  refused(root, /abc: openintend\/intents\/abc\/capability\.yaml is a folder[\s\S]*zed: openintend\/intents\/zed\/intent\.md cannot be inspected \(ELOOP\)/);
+});
