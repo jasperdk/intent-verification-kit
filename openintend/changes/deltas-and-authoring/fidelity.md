@@ -33,7 +33,7 @@ Implementation: commit 658676f on main
 | change-authoring | constraint | Plain files and existing dependencies | met | package.json dependencies are commander and yaml only |
 | change-authoring | constraint | Runtime | met | package.json engines node >=26; verified on Node v26.13.0 (Verification below) |
 | change-authoring | ethical | Ethical Considerations | met | tests/status.test.ts "an owner's step is never reported as the implementer's"; tests/commands/new.test.ts "--implementer Jasper" is a usage error and writes nothing; change.yaml from new has no performers key (new.test.ts "risk and implementer are recorded with an empty approvals list"). See Findings for status on a change with no intents |
-| governed-workflow | criterion | The fidelity report follows the intent | met | tests/fidelity/report.test.ts changedRows tests (12); tests/fidelity/review.test.ts "a delta modifying one criterion reports that criterion and its scenarios only"; this report's own row list, checked against the heading diff (Verification) |
+| governed-workflow | criterion | The fidelity report follows the intent | partial | tests/fidelity/report.test.ts changedRows tests (12); tests/fidelity/review.test.ts "a delta modifying one criterion reports that criterion and its scenarios only"; this report's own row list, checked against the heading diff (Verification). Not met: "keep the status and evidence already entered for rows that still exist". mergeRows (src/fidelity/report.ts) carries evidence over by the exact item text while names match case-insensitively, so renaming "Criterion: C" to "Criterion: c" and running fidelity again resets that criterion and its scenario rows to not addressed with no evidence (see Findings) |
 | governed-workflow | scenario | The fidelity report follows the intent › Report for a change with scenarios | met | tests/fidelity/review.test.ts "fidelity writes a report with rows and computed scores" |
 | governed-workflow | scenario | The fidelity report follows the intent › A delta that modifies one criterion | met | tests/fidelity/review.test.ts "a delta modifying one criterion reports that criterion and its scenarios only" |
 | governed-workflow | scenario | The fidelity report follows the intent › A complete file that changes one constraint | met | tests/fidelity/review.test.ts "a complete file differing from the canonical intent in one constraint reports one row" |
@@ -41,7 +41,7 @@ Implementation: commit 658676f on main
 | governed-workflow | scenario | The fidelity report follows the intent › Intent gains a criterion | met | tests/fidelity/review.test.ts "a criterion added to the intent appears as not addressed" |
 | governed-workflow | criterion | A person decides what happens to the work | met | tests/fidelity/review.test.ts accept, accept-deviation and reopen tests; src/fidelity/review.ts ACCEPT_NEEDS_MET |
 | governed-workflow | scenario | A person decides what happens to the work › Accept | met | tests/fidelity/review.test.ts "accept records scores, overall and a revision snapshot" |
-| governed-workflow | scenario | A person decides what happens to the work › Accept with a row that is not met | met | tests/fidelity/review.test.ts "accept with a row %s is refused and names accept-deviation" (unmet, partial), "interactively, accept with a row not met is asked again and the corrected answer recorded" |
+| governed-workflow | scenario | A person decides what happens to the work › Accept with a row that is not met | met | tests/fidelity/review.test.ts "accept with a row %s is refused and names accept-deviation" (unmet, partial), "interactively, accept with a row not met is asked again and the corrected answer recorded". With a row "not addressed", the same question also recommends accept-deviation, which recordReview then refuses after the reason and name are asked (see Findings) |
 | governed-workflow | criterion | Archive publishes the reviewed result once | met | tests/archive/archive.test.ts delta tests (7); src/archive/preflight.ts uses mergedIntents |
 | governed-workflow | scenario | Archive publishes the reviewed result once › A delta | met | tests/archive/archive.test.ts "a delta adding a criterion archives the merged text with earlier criteria byte-identical"; tests/walkthrough.test.ts (second change with a one-criterion delta) |
 | governed-workflow | constraint | The approved text is what is merged | met | tests/change/approvals.test.ts "editing delta.md makes the intent approval stale"; tests/archive/archive.test.ts "a delta is refused when the canonical base changed after archive approval", "a delta that no longer fits is refused and leaves the project unchanged" |
@@ -207,6 +207,51 @@ Collected from the task pull requests. Each pull request lists its own in full.
   the implementer's step: correct the manifest, then run `status` again. `openintend
   validate` is not that step. It reads intent and delta files only, so after `new 123`
   it reports `0 file(s), 0 error(s)` and exits `0`.
+- **The review recommends `accept-deviation` while rows are `not addressed`, then
+  refuses it (found in after-the-fact review of #15).** "Answers are checked as they
+  are typed" says an interactive command "SHALL check each answer when it is given".
+  When a report row is `not addressed` and the reviewer answers `accept`, the decision
+  question refuses it with "accept-deviation is needed, with a reason for the rows not
+  met". The decision parser (`src/commands/fidelity.ts`) counts `not addressed` as not
+  met. `recordReview` refuses both acceptances while any row is `not addressed`, but it
+  runs only after the reason and the name have been asked. A reviewer who follows the
+  advice gets exit `1` and "the work cannot be accepted while rows are "not addressed""
+  at the end, and loses the whole review. Nothing is written. The interactive tests
+  cover only `unmet` and `partial` rows. A fix would refuse both acceptances in the
+  decision question while any row is `not addressed`, and say the rows must be
+  addressed first.
+- **Report evidence is lost when only the case of a name changes (found in
+  after-the-fact review of #27).** "The fidelity report follows the intent" says
+  `fidelity` keeps "the status and evidence already entered for rows that still exist",
+  and names match case-insensitively. `changedRows` matches names case-insensitively,
+  but `mergeRows` carries evidence over by the exact item text. Renaming
+  `Criterion: C` to `Criterion: c` and running `fidelity` again resets that criterion
+  and its scenario rows to `not addressed` with no evidence. A `MODIFIED` delta that
+  writes an existing name in another case does the same. A fix would compare the item
+  name in lower case and keep the capability path and the kind as written: on a
+  case-sensitive file system `API` and `api` are different capability folders, and
+  lowercasing the whole key would let one inherit the other's status and evidence.
+- **Archive can lower a stored risk when the canonical folder has no `intent.md`
+  (found in after-the-fact review of #25).** "Stored risk never falls" says the stored
+  risk is the higher of the risk the capability "already had" and the change's.
+  `storedRisk` (`src/change/merged.ts`) ignores `capability.yaml` unless a canonical
+  `intent.md` exists. With `openintend/intents/cap/capability.yaml` at `high` and no
+  `intent.md`, archiving a `low` change holding `intents/cap/intent.md` rewrites it as
+  `risk: low`. The CLI does not produce that folder state; it needs the canonical
+  `intent.md` to be deleted by hand. A fix would read an existing `capability.yaml`
+  whether or not `intent.md` is there.
+- **The review asks every question before refusing an empty `Implementation:` line or
+  an unchanged reference after `correct` (found in after-the-fact review of #15; the
+  checks predate this change).** "Answers are checked as they are typed" says an
+  interactive command "SHALL check each answer when it is given". `fidelity --review`
+  asks for both scores, both notes, the decision, the reason and the name before
+  `recordReview` (`src/fidelity/review.ts`) checks the report. Two refusals that depend
+  only on the report therefore come at the end. With no implementation reference it
+  exits `1` with "fidelity.md has no implementation reference". After a `correct`
+  decision, if the reference has not changed, it exits `1` with "the last review asked
+  for a correction, and the implementation reference has not changed since". Either
+  way the reviewer's answers are lost; nothing is written. A fix would run both checks
+  before the first question, next to the list of rows that are not met.
 
 ## Verification
 
