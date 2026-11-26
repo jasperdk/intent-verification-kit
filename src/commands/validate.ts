@@ -403,7 +403,13 @@ function flow2Report(
   text: string,
   override: Risk | undefined,
 ): FileReport {
-  const capability = capabilities.get(place.capability)!;
+  const capability = capabilities.get(place.capability);
+  // A folder the change's capabilities do not include, such as a link to a folder.
+  if (!capability) {
+    throw new UsageError(
+      `Cannot validate ${path}: "${place.capability}" is not a capability folder of change "${change.id}" (a link to a folder is not followed)`,
+    );
+  }
   const fileRisk = override ?? storedRisk(change, place.capability, capability.exists);
   const issues: Issue[] = [];
 

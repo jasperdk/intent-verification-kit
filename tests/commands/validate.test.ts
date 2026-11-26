@@ -666,3 +666,12 @@ test('a discovered spec.md that is a link to nothing exits 2 naming the file', (
   expect(r.stderr.split('\n')).toHaveLength(1);
   expect(r.stderr).toContain(`${F2}/specs/cap/spec.md`);
 });
+
+test('flow 2: a file in a capability folder discovery does not list exits 2 naming the path', () => {
+  const root = helperProject(flow2Files('f'));
+  symlinkSync(join(root, `${F2}/intents/cap`), join(root, `${F2}/intents/alias`), 'dir');
+  const r = runValidate({ cwd: root, path: `${F2}/intents/alias/intent.md` });
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr.split('\n')).toHaveLength(1);
+  expect(r.stderr).toContain(`${F2}/intents/alias/intent.md`);
+});
