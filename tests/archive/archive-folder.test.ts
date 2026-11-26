@@ -65,3 +65,15 @@ test.skipIf(isRoot)('refused when the archive folder cannot be written', () => {
     chmodSync(dir, 0o755);
   }
 });
+
+test.skipIf(isRoot).each([false, true])('refused when openintend/changes cannot be written (archive folder exists: %s)', (exists) => {
+  const root = ready();
+  const changes = join(root, 'openintend/changes');
+  if (exists) mkdirSync(join(changes, 'archive'));
+  chmodSync(changes, 0o500);
+  try {
+    refused(root, /openintend\/changes cannot be written \(EACCES\); archive cannot move the change out of it/);
+  } finally {
+    chmodSync(changes, 0o755);
+  }
+});

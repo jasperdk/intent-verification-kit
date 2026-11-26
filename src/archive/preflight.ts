@@ -75,6 +75,11 @@ function blockedArchiveFolder(dir: string): string | null {
   } catch (error) {
     return `cannot be inspected (${(error as NodeJS.ErrnoException).code ?? 'error'})`;
   }
+  return notWritable(dir);
+}
+
+/** Why entries cannot be added to or removed from a folder, or `null` when they can. */
+function notWritable(dir: string): string | null {
   try {
     accessSync(dir, constants.W_OK | constants.X_OK);
     return null;
@@ -152,7 +157,12 @@ export function preflight(change: Change, now: Date): Preflight {
   const date = now.toISOString().slice(0, 10);
   const archiveDir = join(changesDir(change.root), 'archive');
   const target = join(archiveDir, `${date}-${change.id}`);
+  const changesBlocked = notWritable(changesDir(change.root));
   const archiveBlocked = blockedArchiveFolder(archiveDir);
+  if (changesBlocked) {
+    // Moving the change out of openintend/changes, and creating archive in it, writes there.
+    refusals.push(`openintend/changes ${changesBlocked}; archive cannot move the change out of it`);
+  }
   if (archiveBlocked) {
     refusals.push(`the archive folder openintend/changes/archive ${archiveBlocked}; archive cannot move the change there`);
   } else if (existsSync(target)) {
