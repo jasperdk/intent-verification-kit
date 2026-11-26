@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
-import { basename, join, relative, resolve, sep } from 'node:path';
-import { type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { effectiveRisk, type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
 import { type Change, loadChange, readIfExists } from '../change/load.js';
 import { mergedIntent, storedRisk } from '../change/merged.js';
 import { isOldFormat, parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
@@ -44,8 +44,8 @@ export interface FileReport {
 }
 
 /**
- * `intent.md`, `delta.md` and `spec.md` files under `dir`; deltas and specs are
- * filtered later by where they are.
+ * `intent.md`, `delta.md`, `spec.md` and `change.yaml` files under `dir`; each is
+ * filtered later by where it is.
  */
 function intentFilesUnder(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -53,7 +53,7 @@ function intentFilesUnder(dir: string): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) found.push(...intentFilesUnder(full));
-    else if ([INTENT_FILE, DELTA_FILE, SPEC_FILE].includes(entry.name)) found.push(full);
+    else if ([INTENT_FILE, DELTA_FILE, SPEC_FILE, CHANGE_FILE].includes(entry.name)) found.push(full);
   }
   return found;
 }
@@ -219,6 +219,8 @@ export function validateFiles(
 
   const reports: FileReport[] = [];
   const seen = new Set<string>();
+  /** Flow-2 changes whose change.yaml is among `files`. */
+  const manifests = new Set<string>();
   for (const file of files) {
     const path = relative(root, file).split(sep).join('/');
     if (seen.has(path)) continue;
@@ -230,7 +232,10 @@ export function validateFiles(
     // change.yaml is not validated itself; a `flow: 2` change's capabilities are.
     if (name === CHANGE_FILE) {
       const id = /^openintend\/changes\/([^/]+)\/change\.yaml$/.exec(path)?.[1];
-      if (id && id !== 'archive' && changeFlow(id) === 2) flow2Change(id);
+      if (id && id !== 'archive' && changeFlow(id) === 2) {
+        flow2Change(id);
+        manifests.add(id);
+      }
       continue;
     }
 
@@ -288,8 +293,13 @@ export function validateFiles(
         continue;
       }
       // A canonical intent with neither format's own elements fits both: it is
-      // validated as before.
-      if (!change && path.startsWith('openintend/intents/') && !isOldFormat(text) && isNewFormat(text)) {
+      // validated as before, unless a spec beside it makes it intent-first.
+      if (
+        !change &&
+        path.startsWith('openintend/intents/') &&
+        !isOldFormat(text) &&
+        (isNewFormat(text) || readIfExists(join(dirname(file), SPEC_FILE)) !== null)
+      ) {
         reports.push({ path, risk: fileRisk, issues: validateIntentFile(parseIntentFile(text), fileRisk) });
         continue;
       }
@@ -315,13 +325,19 @@ export function validateFiles(
   // A capability a flow-2 change lists under `capabilities:` with no file of its own:
   // its intent's issues (no intent anywhere, or an old-format one) go to change.yaml.
   const inChange = (file: MergedCapability['intent']) => file.source === 'file' || file.source === 'delta';
-  for (const [id, { capabilities }] of flow2) {
+  // The canonical intent and spec it keeps are checked at the risk the capability
+  // will be stored with. Only for a change.yaml among `files`.
+  for (const id of manifests) {
+    const { change, capabilities } = flow2.get(id)!;
     const issues = [...capabilities.values()]
       .filter((m) => !inChange(m.intent) && !inChange(m.spec))
-      .flatMap((m) => m.intent.issues);
+      .flatMap((m) => {
+        const capabilityRisk = risk ?? storedRisk(change, m.capability, m.exists);
+        return [...m.intent.issues, ...inheritedIssues(m, capabilityRisk, true)];
+      });
     if (issues.length > 0) {
       const path = `openintend/changes/${id}/change.yaml`;
-      reports.push({ path, risk: risk ?? changeRisk(id), issues });
+      reports.push({ path, risk: risk ?? effectiveRisk(change), issues });
     }
   }
   reports.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
@@ -329,6 +345,24 @@ export function validateFiles(
   const count = (level: Issue['level']) =>
     reports.reduce((n, r) => n + r.issues.filter((i) => i.level === level).length, 0);
   return { reports, errors: count('error'), warnings: count('warning') };
+}
+
+/**
+ * A canonical intent the change keeps, checked at `risk`, and with `withSpec` the
+ * canonical spec it keeps, against that intent. Nothing for an old-format intent,
+ * whose issues `mergedCapabilities` already gives.
+ */
+function inheritedIssues(capability: MergedCapability, risk: Risk, withSpec: boolean): Issue[] {
+  const { intent, spec } = capability;
+  if (intent.source !== 'canonical' || intent.text === null || capability.oldFormat || hasErrors(intent.issues)) {
+    return [];
+  }
+  const intentFile = parseIntentFile(intent.text);
+  const issues = merged(validateIntentFile(intentFile, risk), MERGED);
+  if (withSpec && !hasErrors(issues) && spec.source === 'canonical' && spec.text !== null) {
+    issues.push(...merged(validateSpec(parseSpec(spec.text), intentFile, risk), MERGED_SPEC));
+  }
+  return issues;
 }
 
 /** A canonical `spec.md`: validated against the new-format `intent.md` beside it. */
@@ -382,6 +416,10 @@ function flow2Report(
         );
       } else {
         issues.push(...validateIntentFile(parseIntentFile(text), fileRisk));
+        // An old-format capability needs a complete spec.md as well.
+        if (capability.oldFormat && mergedFile.file === path && capability.spec.source === 'none') {
+          issues.push(...capability.spec.issues);
+        }
       }
     } else {
       issues.push(...mergedFile.issues);
@@ -408,7 +446,7 @@ function flow2Report(
   // The spec. The intent's issues are reported here when the change has no intent file.
   const intent = capability.intent;
   const intentInChange = intent.source === 'file' || intent.source === 'delta';
-  if (!intentInChange) issues.push(...intent.issues);
+  if (!intentInChange) issues.push(...intent.issues, ...inheritedIssues(capability, fileRisk, false));
   const spec = capability.spec;
   const fileIssues = place.name === DELTA_FILE || spec.file === path ? spec.issues : [];
   issues.push(...fileIssues);

@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { expect, test } from 'vitest';
 import { runValidate } from '../../src/commands/validate.js';
 import { findProjectRoot } from '../../src/project.js';
-import { changeFiles, flow2Files, INTENT_OK, project as helperProject, SPEC_OK } from '../helpers/project.js';
+import { changeFiles, flow2Files, INTENT_OK, project as helperProject, SPEC_OK, write } from '../helpers/project.js';
 
 const LOW_OK = '# T\n## Intent\nwhy\n## Constraints\n### Constraint: A\nx\n';
 const NO_CONSTRAINTS = '# T\n## Intent\nwhy\n';
@@ -440,6 +440,80 @@ test('flow 2: an intent-only delta that keeps the canonical spec valid passes', 
   });
   const r = runValidate({ cwd: root });
   expect(r.stdout).not.toMatch(/ error /);
+  expect(r.exitCode).toBe(0);
+});
+
+test('flow 2: a spec-only change checks the inherited intent at the effective risk', () => {
+  const root = helperProject({
+    'openintend/intents/cap/intent.md': INTENT_OK,
+    'openintend/intents/cap/spec.md': SPEC_OK,
+    'openintend/intents/cap/capability.yaml': 'risk: standard\n',
+    [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: high\ncapabilities: [cap]\n',
+    [`${F2}/specs/cap/spec.md`]: SPEC_OK,
+  });
+  expect(runValidate({ cwd: root }).exitCode).toBe(1);
+  const report = json(root).files.find((f: { path: string }) => f.path === `${F2}/specs/cap/spec.md`);
+  expect(report.risk).toBe('high');
+  const missing = report.issues.find(
+    (i: { code: string; message: string }) => i.code === 'missing-element' && i.message.includes('Ethical Considerations'),
+  );
+  expect(missing.message).toMatch(/ \(in the merged intent\)$/);
+  expect(missing.line).toBeUndefined();
+});
+
+test('flow 2: a capability touched only through capabilities: is checked at the effective risk on change.yaml', () => {
+  const root = helperProject({
+    'openintend/intents/cap/intent.md': INTENT_OK,
+    'openintend/intents/cap/spec.md': SPEC_OK,
+    'openintend/intents/cap/capability.yaml': 'risk: standard\n',
+    [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: high\ncapabilities: [cap]\n',
+  });
+  expect(runValidate({ cwd: root }).exitCode).toBe(1);
+  const report = json(root).files.find((f: { path: string }) => f.path === `${F2}/change.yaml`);
+  expect(report.risk).toBe('high');
+  expect(report.issues.map((i: { code: string }) => i.code)).toContain('missing-element');
+  // the same change at standard risk is fine
+  write(root, { [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: standard\ncapabilities: [cap]\n' });
+  expect(runValidate({ cwd: root }).exitCode).toBe(0);
+});
+
+test('flow 2: a replacement intent for an old-format capability without a spec keeps the migration error', () => {
+  const root = helperProject({ 'openintend/intents/cap/intent.md': OLD_CANONICAL, ...flow2Files('f', { spec: null }) });
+  expect(runValidate({ cwd: root }).exitCode).toBe(1);
+  expect(codesOf(root, `${F2}/intents/cap/intent.md`)).toEqual(['old-format-needs-complete-files']);
+});
+
+test('flow 2: change.yaml issues are reported only when change.yaml is in scope', () => {
+  const root = helperProject(flow2Files('f', { extra: 'capabilities: [ghost]\n' }));
+  const r = runValidate({ cwd: root, path: `${F2}/intents/cap/intent.md`, json: true });
+  expect(r.exitCode).toBe(0);
+  expect(JSON.parse(r.stdout).files.map((f: { path: string }) => f.path)).toEqual([`${F2}/intents/cap/intent.md`]);
+});
+
+test('flow 2: validating a change folder includes its change.yaml', () => {
+  const root = helperProject({ [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: standard\ncapabilities: [ghost]\n' });
+  for (const path of [F2, 'openintend/changes', 'openintend']) {
+    const r = runValidate({ cwd: root, path, json: true });
+    expect(r.exitCode).toBe(1);
+    expect(JSON.parse(r.stdout).files.map((f: { path: string }) => f.path)).toEqual([`${F2}/change.yaml`]);
+  }
+});
+
+test('a canonical intent with a spec beside it is checked by the intent-first rules', () => {
+  const intent = '# T\n## Intent\nwhy\n- GIVEN a\n## Constraints\n### Constraint: A\nx\n';
+  const spec = '# Spec: cap\n## Constraint Checks\n### Constraint: A\n- CHECK: `check-a`\n';
+  const root = helperProject({
+    'openintend/intents/cap/intent.md': intent,
+    'openintend/intents/cap/spec.md': spec,
+    'openintend/intents/cap/capability.yaml': 'risk: low\n',
+  });
+  expect(runValidate({ cwd: root }).exitCode).toBe(1);
+  expect(issueLines(root)).toContainEqual(
+    expect.stringMatching(/^openintend\/intents\/cap\/intent\.md:4 error scenario-in-intent /),
+  );
+  write(root, { 'openintend/intents/cap/intent.md': intent.replace('- GIVEN a\n', '') });
+  const r = runValidate({ cwd: root });
+  expect(r.stdout).not.toMatch(/ (error|warning) /);
   expect(r.exitCode).toBe(0);
 });
 

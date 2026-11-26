@@ -274,14 +274,20 @@ How `validate` reads them:
   change's file; issues of the merged file have no line and end
   `(in the merged intent)` or `(in the merged spec)`. A change that alters the intent
   but keeps the canonical spec has that spec checked against the changed intent, and
-  its issues are reported against the change's intent file.
-- A change with an intent and no spec yet is valid.
+  its issues are reported against the change's intent file. A change that keeps the
+  canonical intent (a spec-only change, or a capability named only under
+  `capabilities:`) has that intent checked at the same risk; for a capability with no
+  file in the change, the issues go against `change.yaml`, and only when `change.yaml`
+  is validated: project-wide, or a folder or path that holds it.
+- A change with an intent and no spec yet is valid, except for an old-format
+  capability (below).
 - A canonical intent with `Success Criteria` or `Validation` is old-format: it is
   checked by the old rules and gets the warning `old-format`. One with `Outcomes` or
-  `Out of Scope` is checked by the new rules, and so is a `spec.md` beside it. One with
-  neither is checked by the old rules, without the warning.
+  `Out of Scope`, or with a `spec.md` beside it, is checked by the new rules, and so is
+  that `spec.md`. One with neither is checked by the old rules, without the warning.
 - A `flow: 2` change that touches an old-format capability must supply a complete
-  `intent.md` and `spec.md`; a delta against it is refused.
+  `intent.md` and `spec.md`; a delta against it is refused, and a complete `intent.md`
+  without a `spec.md` is reported against that `intent.md`.
 
 | Code | Level | Meaning |
 |---|---|---|
@@ -290,7 +296,7 @@ How `validate` reads them:
 | `scenario-in-intent` | error | A scenario heading or a `GIVEN`/`WHEN`/`THEN` line in an intent-first intent |
 | `no-outcome`, `no-outcome-or-constraint` | error | The intent has no outcome (standard, high), or neither an outcome nor a constraint (low) |
 | `delta-against-old-format` | error | A delta for a capability whose canonical intent is old-format |
-| `old-format-needs-complete-files` | error | A `flow: 2` change touches an old-format capability without a complete `intent.md` |
+| `old-format-needs-complete-files` | error | A `flow: 2` change touches an old-format capability without a complete `intent.md` and `spec.md` |
 | `spec-without-intent` | error | A spec, or a capability under `capabilities:`, with no intent in the change or under `openintend/intents`; a capability with no file in the change is reported against `change.yaml` |
 | `unknown-serves`, `unknown-constraint` | error | A `Serves:` name, or a Constraint Checks item, that the intent lacks |
 | `outcome-not-served`, `constraint-not-covered` | error | An outcome no criterion serves (standard, high); a constraint neither served nor listed |
@@ -438,7 +444,8 @@ Checks intent files against the elements their risk requires.
 - Without `path`: every intent under `openintend/intents/` and every open change,
   including each `delta.md` in a change's `intents/` folder. A `delta.md` anywhere
   else is ignored.
-- With `path`: that file, or every `intent.md` and change `delta.md` under that folder.
+- With `path`: that file, or every `intent.md`, `spec.md`, change `delta.md` and change
+  `change.yaml` under that folder.
 - It also reads `spec.md` files and the files of `flow: 2` changes; see
   [Intent-first files](#intent-first-files-flow-2).
 - An intent in a change is checked at the change's risk; a canonical intent at its
