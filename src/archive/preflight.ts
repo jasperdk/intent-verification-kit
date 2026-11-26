@@ -44,19 +44,82 @@ function inspectTarget(path: string): 'none' | 'file' | { blocked: string } {
 }
 
 /**
- * Refusals for the files publish writes for a capability that exist but are not
- * regular files, are links to nothing or cannot be inspected: a folder there is a
- * nested capability named `intent.md` or `capability.yaml`, and writing over it
- * would fail partway through publish.
+ * What stands at a folder publish writes into: nothing, a folder (through a link
+ * too), or a description of what blocks writing there.
  */
-function blockedTargets(root: string, capability: string): Array<{ name: string; refusal: string }> {
-  return PUBLISHED_FILES.flatMap((name) => {
-    const target = inspectTarget(join(canonicalDir(root, capability), name));
-    if (typeof target === 'string') return [];
-    const refusal =
-      `${capability}: openintend/intents/${capability}/${name} ${target.blocked}, not a file; ` +
-      `archive cannot write the capability's ${name === 'intent.md' ? 'intent' : 'risk'} there`;
-    return [{ name, refusal }];
+function inspectFolder(path: string): 'none' | 'folder' | { blocked: string } {
+  try {
+    const entry = lstatSync(path, { throwIfNoEntry: false });
+    if (entry === undefined) return 'none';
+    const stat = entry.isSymbolicLink() ? statSync(path, { throwIfNoEntry: false }) : entry;
+    if (stat === undefined) return { blocked: 'is a link to nothing' };
+    if (stat.isDirectory()) return 'folder';
+    return { blocked: stat.isFile() ? 'is a file' : 'is something other than a folder' };
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code ?? 'error';
+    return { blocked: `cannot be inspected (${code})` };
+  }
+}
+
+/** Why `path` cannot be written, or undefined when it can. */
+function notWritable(path: string): string | undefined {
+  try {
+    accessSync(path, constants.W_OK);
+    return undefined;
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code ?? 'error';
+    return code === 'EACCES' ? 'is not writable' : `is not writable (${code})`;
+  }
+}
+
+const WHAT: Record<string, string> = { 'intent.md': 'intent', 'capability.yaml': 'risk' };
+
+export interface BlockedTarget {
+  /** The publish target this is about, or undefined for the capability folder or an ancestor of it. */
+  name?: string;
+  refusal: string;
+  /** True when the path cannot be read either, so nothing may read through it. */
+  unreadable: boolean;
+}
+
+/**
+ * Refusals for writing the files `names` into a capability's canonical folder.
+ * The folder and each ancestor of it under `openintend/intents` that exists must
+ * be a folder (a link to a folder counts); a link to nothing or a file there is
+ * refused once and the targets are not looked at. A target must be missing or a
+ * regular file: a folder there is a nested capability named like the target.
+ * An existing target must be writable; for a missing one, the nearest existing
+ * folder must be. Reads only.
+ */
+export function blockedTargets(root: string, capability: string, names: readonly string[]): BlockedTarget[] {
+  const segments = ['intents', ...capability.split('/')];
+  let nearest = 'openintend';
+  let folderExists = true;
+  for (let i = 1; i <= segments.length; i++) {
+    const rel = ['openintend', ...segments.slice(0, i)].join('/');
+    const folder = inspectFolder(join(root, rel));
+    if (folder === 'none') {
+      folderExists = false;
+      break;
+    }
+    if (folder !== 'folder') {
+      const refusal = `${capability}: ${rel} ${folder.blocked}, not a folder; archive cannot write the capability there`;
+      return [{ refusal, unreadable: true }];
+    }
+    nearest = rel;
+  }
+
+  const dir = `openintend/intents/${capability}`;
+  const nearestBlocked = notWritable(join(root, nearest));
+  return names.flatMap((name): BlockedTarget[] => {
+    const what = `archive cannot write the capability's ${WHAT[name] ?? name} there`;
+    const path = `${dir}/${name}`;
+    const target = folderExists ? inspectTarget(join(root, path)) : 'none';
+    if (typeof target === 'object') {
+      return [{ name, refusal: `${capability}: ${path} ${target.blocked}, not a file; ${what}`, unreadable: true }];
+    }
+    const [at, blocked] = target === 'file' ? [path, notWritable(join(root, path))] : [nearest, nearestBlocked];
+    return blocked ? [{ name, refusal: `${capability}: ${at} ${blocked}; ${what}`, unreadable: false }] : [];
   });
 }
 
@@ -129,14 +192,15 @@ export function preflight(change: Change, now: Date): Preflight {
   // Each capability is published as its merged intent: the complete file, or the
   // canonical intent with the delta applied. A delta that does not fit is refused
   // and the merged text is not validated further. A publish target that is not a
-  // file is refused; the other checks still run unless they need to read it.
+  // file or cannot be written is refused; the other checks still run unless they
+  // need to read it.
   const capabilities = merged.map(({ capability, text, issues, exists }) => {
-    const blocked = blockedTargets(change.root, capability);
+    const blocked = blockedTargets(change.root, capability, PUBLISHED_FILES);
     for (const { refusal } of blocked) refusals.push(refusal);
     const errors = issues.filter((issue) => issue.level === 'error');
     for (const issue of errors) refusals.push(`${capability}: ${issue.code}: ${issue.message}`);
     // storedRisk reads capability.yaml only for an existing capability.
-    const riskUnreadable = exists && blocked.some(({ name }) => name === 'capability.yaml');
+    const riskUnreadable = exists && blocked.some(({ name, unreadable }) => unreadable && name !== 'intent.md');
     if (riskUnreadable) return { capability, intent: text, risk: change.risk };
     const risk = storedRisk(change, capability, exists);
     if (errors.length === 0) {

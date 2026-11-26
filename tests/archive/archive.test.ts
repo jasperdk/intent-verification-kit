@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { loadChange, saveChange } from '../../src/change/load.js';
@@ -383,4 +383,106 @@ test('a looped link at a publish target is refused with its path and the scan go
   symlinkSync(loop, loop);
   makeReady(root, 'c1');
   refused(root, /abc: openintend\/intents\/abc\/capability\.yaml is a folder[\s\S]*zed: openintend\/intents\/zed\/intent\.md cannot be inspected \(ELOOP\)/);
+});
+
+/** A change that writes "zed" and a new capability "abc", which sorts first. */
+const twoCapabilities = (extra: Record<string, string> = {}) =>
+  project({
+    ...changeFiles('c1', { capability: 'zed' }),
+    'openintend/changes/c1/intents/abc/intent.md': STANDARD_OK,
+    ...extra,
+  });
+
+/** Root ignores permission bits, so the write-access tests cannot fail there. */
+const asRoot = process.getuid?.() === 0;
+
+/** Run `body` with `path` set to `mode`, then put the old mode back so cleanup works. */
+function withMode(root: string, path: string, mode: number, body: () => void) {
+  const full = join(root, path);
+  const old = lstatSync(full).mode & 0o777;
+  chmodSync(full, mode);
+  try {
+    body();
+  } finally {
+    chmodSync(full, old);
+  }
+}
+
+test('a dangling link as the canonical capability folder refuses the whole archive', () => {
+  const root = twoCapabilities();
+  makeReady(root, 'c1');
+  mkdirSync(join(root, 'openintend/intents'), { recursive: true });
+  symlinkSync(join(root, 'nowhere'), join(root, 'openintend/intents/zed'));
+  refused(root, /zed: openintend\/intents\/zed is a link to nothing, not a folder; archive cannot write the capability there/);
+  expect(existsSync(join(root, 'openintend/intents/abc'))).toBe(false);
+});
+
+test('a dangling link as an ancestor of a nested capability folder is refused with its path', () => {
+  const root = project({
+    ...changeFiles('c1', { capability: 'zed/inner' }),
+    'openintend/changes/c1/intents/abc/intent.md': STANDARD_OK,
+  });
+  makeReady(root, 'c1');
+  mkdirSync(join(root, 'openintend/intents'), { recursive: true });
+  symlinkSync(join(root, 'nowhere'), join(root, 'openintend/intents/zed'));
+  refused(root, /zed\/inner: openintend\/intents\/zed is a link to nothing, not a folder/);
+  expect(existsSync(join(root, 'openintend/intents/abc'))).toBe(false);
+});
+
+test('a file as an ancestor of the capability folder is refused once, as not a folder', () => {
+  const root = twoCapabilities({ 'openintend/intents/zed': 'not a folder\n' });
+  makeReady(root, 'c1');
+  const before = snapshot(root);
+  const r = archive(root);
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toMatch(/zed: openintend\/intents\/zed is a file, not a folder; archive cannot write the capability there/);
+  expect(r.stderr).not.toMatch(/ENOTDIR/);
+  expect(snapshot(root)).toEqual(before);
+});
+
+test('a link to a folder counts as the folder', () => {
+  const root = twoCapabilities({ 'elsewhere/zed/intent.md': STANDARD_OK, 'elsewhere/zed/capability.yaml': 'risk: standard\n' });
+  mkdirSync(join(root, 'openintend/intents'), { recursive: true });
+  symlinkSync(join(root, 'elsewhere/zed'), join(root, 'openintend/intents/zed'));
+  makeReady(root, 'c1');
+  expect(archive(root).exitCode).toBe(0);
+  expect(read(root, 'elsewhere/zed/intent.md')).toBe(STANDARD_OK);
+});
+
+test.skipIf(asRoot)('a read-only canonical intent.md refuses the whole archive', () => {
+  const root = twoCapabilities({
+    'openintend/intents/zed/intent.md': STANDARD_OK,
+    'openintend/intents/zed/capability.yaml': 'risk: standard\n',
+  });
+  makeReady(root, 'c1');
+  withMode(root, 'openintend/intents/zed/intent.md', 0o444, () => {
+    refused(root, /zed: openintend\/intents\/zed\/intent\.md is not writable; archive cannot write the capability's intent there/);
+  });
+  expect(existsSync(join(root, 'openintend/intents/abc'))).toBe(false);
+});
+
+test.skipIf(asRoot)('a read-only capability folder with capability.yaml missing refuses the whole archive', () => {
+  const root = twoCapabilities({ 'openintend/intents/zed/intent.md': STANDARD_OK });
+  makeReady(root, 'c1');
+  withMode(root, 'openintend/intents/zed', 0o555, () => {
+    const before = snapshot(root);
+    const r = archive(root);
+    expect(r.exitCode).toBe(1);
+    expect(r.stderr).toMatch(/zed: openintend\/intents\/zed is not writable; archive cannot write the capability's risk there/);
+    // intent.md exists and is writable itself; only the missing capability.yaml is blocked.
+    expect(r.stderr).not.toMatch(/intent\.md is not writable/);
+    expect(snapshot(root)).toEqual(before);
+  });
+  expect(existsSync(join(root, 'openintend/intents/abc'))).toBe(false);
+});
+
+test.skipIf(asRoot)('an unwritable folder above a new capability is refused, and other refusals are still listed', () => {
+  const root = twoCapabilities({
+    'openintend/intents/abc/capability.yaml/intent.md': STANDARD_OK,
+    'openintend/intents/keep/intent.md': STANDARD_OK,
+  });
+  makeReady(root, 'c1');
+  withMode(root, 'openintend/intents', 0o555, () => {
+    refused(root, /abc: openintend\/intents\/abc\/capability\.yaml is a folder[\s\S]*zed: openintend\/intents is not writable; archive cannot write the capability's intent there/);
+  });
 });
