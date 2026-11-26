@@ -503,8 +503,12 @@ scratch projects with the built CLI, or with throwaway tests using the test help
   `#### Notes` and then prose before the first item (review of #79), both the heading
   and the prose are reported. Prose before the first operation is still not reported.
 - #49: a ` ```markdown ` line inside a ` ``` ` example no longer ends it, in a complete
-  intent and in a delta's `REPLACED` body. The same holds for `~~~text` in `~~~`, and for
-  a longer, shorter or other-character fence line.
+  intent and in a delta's `REPLACED` body, and `~~~text` inside `~~~` does not end that
+  block either. Fence lines without an info string were checked with `parseIntent`:
+  inside ` ```` `, a shorter bare ` ``` ` does not close the block; inside ` ``` `, a bare
+  `~~~` does not close it; and a longer bare ` ```` ` after a ` ``` ` opener does close
+  it, so a `## Constraints` heading inside the block is ignored and the one after the
+  closing fence is the element.
 - #50: a canonical `intent.md` folder, a `capability.yaml` folder and a dangling link at
   `intent.md` each make `archive` exit `1` and leave the project byte-identical,
   including when another capability sorts first. A normal change still archives.
