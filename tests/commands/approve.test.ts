@@ -442,3 +442,13 @@ test('flow 2: an approval keeps a change.yaml edit made during confirmation', as
   expect(approvals(root)).toMatchObject([{ seq: 1, step: 'intent', by: GIT_NAME }]);
   expect(gate(root, 'intent')).toBe(true);
 });
+
+test('flow 2: a malformed verify.yaml does not stop the intent approval', async () => {
+  const root = project(flow2Files('c1'));
+  write(root, { 'openintend/changes/c1/verify.yaml': 'runs: [\n' });
+  const r = await approve(root, undefined, ['', 'y']);
+  expect(r.exitCode).toBe(0);
+  expect(approvals(root)).toMatchObject([{ step: 'intent', by: GIT_NAME }]);
+  expect((await approve(root, undefined, ['', 'y'])).stdout).toBe('c1: nothing to approve');
+  expect(runGate({ cwd: root, change: 'c1', step: 'archive' }).exitCode).toBe(2);
+});

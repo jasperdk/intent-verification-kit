@@ -35,8 +35,11 @@ const latest = <T extends { seq: number }>(items: T[]): T | undefined =>
 function intentGate(change: Change, hashes: Hashes): Gate2 {
   const approval = latest(change.approvals.filter((a) => a.step === 'intent'));
   if (!approval) return { open: false, reason: 'no approval' };
-  const lastReopen = Math.max(0, ...change.decisions.filter((d) => d.decision === 'reopen').map((d) => d.seq));
-  if (approval.seq < lastReopen) return { open: false, reason: 'superseded by reopen' };
+  const reopens = change.decisions.filter((d) => d.decision === 'reopen').map((d) => d.seq);
+  // An approval must come strictly after every reopen; a tied seq does not.
+  if (reopens.length > 0 && approval.seq <= Math.max(...reopens)) {
+    return { open: false, reason: 'superseded by reopen' };
+  }
   if (approval.digest !== hashes.approval) return { open: false, reason: 'stale' };
   if (approval.base !== hashes.base) return { open: false, reason: 'canonical changed' };
   return { open: true, by: approval.by, at: approval.at };

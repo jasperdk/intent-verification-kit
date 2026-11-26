@@ -84,7 +84,10 @@ export function runGate(opts: GateOptions): CommandResult {
     }
 
     if (change.flow === 2) {
-      const gate = flowGates(change, changeHashes(change), recordedRuns(change))[requireStep2(opts.step)];
+      const step = requireStep2(opts.step);
+      // Only the archive gate reads verify runs, so only it depends on verify.yaml.
+      const runs = step === 'archive' ? recordedRuns(change) : [];
+      const gate = flowGates(change, changeHashes(change), runs)[step];
       return { exitCode: gate.open ? 0 : 1, stdout: render(change, opts.step, gate, opts.json), stderr: '' };
     }
 

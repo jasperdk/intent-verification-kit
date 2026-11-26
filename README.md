@@ -511,8 +511,10 @@ it, and `--json` adds `"note"` when there is one.
 | `review` | Below `high` effective risk: always (`not asked at this risk`). At `high`: the latest review decided `accept` or `accept-deviation` on the current merged intent and spec | `intent closed`, `no review`, `stale`, `decided <decision>` |
 | `archive` | `intent` and `review` are open and the latest run in `verify.yaml` passed on the current merged intent and spec | the first closed gate's reason, `no verify run`, `last verify run failed`, `verified against other files` |
 
-Editing a spec, `design.md` or `tasks.md` closes nothing. `gate <change> archive`
-reports the last recorded run; `archive` runs the checks again itself.
+Editing a spec, `design.md` or `tasks.md` does not close the `intent` gate. An edit that
+changes the merged spec makes an earlier `high` review `stale`, and `archive` needs a
+new passing verify run on it. `gate <change> archive` reports the last recorded run;
+`archive` runs the checks again itself.
 
 ### `openintend status [change] [--json]`
 

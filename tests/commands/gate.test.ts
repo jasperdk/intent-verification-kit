@@ -164,3 +164,14 @@ test('flow 2: the built binary answers the tasks gate', () => {
   expect(cli(root, ['gate', 'c1', 'tasks']).exitCode).toBe(0);
   expect(cli(root, ['gate', 'c1', 'fidelity']).exitCode).toBe(2);
 });
+
+test('flow 2: a malformed verify.yaml affects only the archive gate', () => {
+  const root = project(flow2Files('c1', { risk: 'high' }));
+  approveIntentAs(root, 'c1');
+  write(root, { 'openintend/changes/c1/verify.yaml': 'runs: [\n' });
+  for (const step of ['intent', 'design', 'tasks']) expect(gate2(root, step).exitCode).toBe(0);
+  expect(gate2(root, 'review')).toEqual({ exitCode: 1, stdout: 'c1 review: closed (no review)', stderr: '' });
+  const r = gate2(root, 'archive');
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr).toContain('openintend/changes/c1/verify.yaml');
+});

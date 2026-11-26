@@ -7,7 +7,7 @@ import { changeDigests } from '../change/digest.js';
 import { capabilitiesUnder, capabilityFilesIn, type Change, loadChange, type Step } from '../change/load.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askName, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
-import { recordedRuns, requireStep } from './gate.js';
+import { requireStep } from './gate.js';
 
 export interface ApproveOptions {
   cwd: string;
@@ -99,7 +99,8 @@ async function approveIntent(
       `"${opts.step}" cannot be approved in this change: only its intent is approved ("openintend approve ${change.id}")`,
     );
   }
-  if (flowGates(change, changeHashes(change), recordedRuns(change)).intent.open) {
+  // The intent gate does not read verify runs, so verify.yaml is not read here.
+  if (flowGates(change, changeHashes(change), []).intent.open) {
     return { exitCode: 0, stdout: `${change.id}: nothing to approve`, stderr: '' };
   }
 

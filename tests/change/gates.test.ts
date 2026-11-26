@@ -252,3 +252,14 @@ test('recordIntentApproval refuses when the hashes differ from the ones shown, a
   expect(readFileSync(join(root, C, 'change.yaml'), 'utf8')).toBe(before);
   expect(recordIntentApproval(loadChange(root, 'c1'), 'test:reviewer', NOW, shown).digest).toBe(shown.approval);
 });
+
+test('intent: an approval with the same seq as a reopen is superseded', () => {
+  const root = high();
+  approveIntentAs(root, 'c1');
+  const change = loadChange(root, 'c1');
+  const hashes = changeHashes(change);
+  change.decisions.push({ seq: change.approvals[0].seq, n: 1, by: 'test:reviewer', at: NOW.toISOString(),
+    decision: 'reopen', reason: 'because', intent: hashes.intent, spec: hashes.spec });
+  saveChange(change);
+  expect(gates(root).intent).toEqual({ open: false, reason: 'superseded by reopen' });
+});
