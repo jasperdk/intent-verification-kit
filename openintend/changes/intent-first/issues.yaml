@@ -38,8 +38,8 @@ tasks:
     note: Plan, Task 9. Adds recordDecision to src/change/gates.ts. Refusing accept while a row is unchecked is marked My call.
   10:
     depends_on: [6, 7, 9]
-    owns: [src/archive/verified.ts, src/commands/archive.ts, src/archive/preflight.ts, tests/archive/verified.test.ts]
-    note: Plan, Task 10. Adds the v 3 line types to src/ledger.ts; Task 12 adds summarise to the same file afterwards. Before anything runs, checks the publish targets (intent.md, spec.md, capability.yaml) with blockedTargets from src/archive/preflight.ts and the destination with destinationRefusals, moved out of preflight unchanged; the old flow's refusals stay byte-identical.
+    owns: [src/archive/verified.ts, src/commands/archive.ts, src/archive/preflight.ts, src/change/gates.ts, tests/archive/verified.test.ts]
+    note: Plan, Task 10. Adds the v 3 line types to src/ledger.ts; Task 12 adds summarise to the same file afterwards. Before anything runs, checks the publish targets (intent.md, spec.md, capability.yaml) with blockedTargets from src/archive/preflight.ts and the destination with destinationRefusals, moved out of preflight unchanged; the old flow's refusals stay byte-identical. When a capability.yaml cannot be read, it is never read - a known high risk still checks the review decision (flowGates gains an optional risk), an unknown one reports that the review was not checked.
   11:
     depends_on: [5, 10]
     owns: [src/templates.ts, src/commands/new.ts, src/commands/instructions.ts, src/commands/show.ts, src/outline.ts, tests/commands/new.test.ts, tests/commands/instructions.test.ts, tests/commands/show.test.ts, tests/outline.test.ts, tests/walkthrough.test.ts]
