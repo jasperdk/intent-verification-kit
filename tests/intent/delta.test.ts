@@ -8,6 +8,8 @@ import {
   type ReplaceOperation,
 } from '../../src/intent/delta.js';
 import { parseIntent } from '../../src/intent/parse.js';
+import { runValidate } from '../../src/commands/validate.js';
+import { project, STANDARD_OK } from '../helpers/project.js';
 
 const CANONICAL = parseIntent(`# Handover
 
@@ -412,6 +414,85 @@ test('an item heading of the wrong kind is reported, not silently dropped', () =
   expect(checkDelta(delta, CANONICAL).map((i) => [i.code, i.line])).toEqual([
     ['mislevelled-heading', 5],
     ['mislevelled-heading', 7],
+  ]);
+});
+
+// --- Headings that cannot be placed ------------------------------------------
+
+const placements = (markdown: string) =>
+  checkDelta(parseDelta(markdown), CANONICAL).map((i) => [i.code, i.line]);
+
+test('an item before the first operation is reported, with its scenario', () => {
+  const markdown =
+    '# Delta: Handover\n\n### Criterion: Third\nIt SHALL do three.\n\n#### Scenario: Three\n- WHEN c THEN d\n\n## MODIFIED Criteria\n\n### Criterion: First\nThe system SHALL do one, better.\n\n#### Scenario: One\n- WHEN a THEN b\n';
+  const delta = parseDelta(markdown);
+  expect(delta.otherHeadings).toEqual([
+    { level: 3, text: 'Criterion: Third', line: 3 },
+    { level: 4, text: 'Scenario: Three', line: 6 },
+  ]);
+  expect(placements(markdown)).toEqual([
+    ['mislevelled-heading', 3],
+    ['mislevelled-heading', 6],
+  ]);
+});
+
+test('an item before the first operation makes validate exit 1', () => {
+  const root = project({
+    'openintend/intents/cap/intent.md': STANDARD_OK,
+    'openintend/changes/x/change.yaml': 'id: x\nrisk: standard\n',
+    'openintend/changes/x/intents/cap/delta.md':
+      '# Delta: cap\n\n### Constraint: Early\nx\n\n## ADDED Constraints\n\n### Constraint: B\ny\n',
+  });
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout).toMatch(
+    /^openintend\/changes\/x\/intents\/cap\/delta\.md:3 error mislevelled-heading /m,
+  );
+});
+
+test('a misspelled item prefix under an item operation is reported with a message of its own', () => {
+  const markdown =
+    '# Delta: Handover\n\n## ADDED Constraints\n\n### Constraint: B\ny\n\n### Constarint: Never store passwords\nPasswords are never written to disk.\n';
+  const delta = parseDelta(markdown);
+  expect(items(delta.operations[0]).map((i) => i.name)).toEqual(['B']);
+  const issues = checkDelta(delta, CANONICAL);
+  expect(issues.map((i) => [i.code, i.line])).toEqual([['mislevelled-heading', 8]]);
+  expect(issues[0].message).toContain('"### Constarint: Never store passwords"');
+  expect(issues[0].message).toContain('would be lost');
+});
+
+test('a criterion heading without its colon is reported at low risk with no scenario', () => {
+  expect(
+    placements('# Delta: Handover\n\n## ADDED Criteria\n\n### Criterion Foo\nIt SHALL foo.\n'),
+  ).toEqual([
+    ['delta-empty', 3],
+    ['mislevelled-heading', 5],
+  ]);
+});
+
+test('a second title is reported, and so is the item under it', () => {
+  const markdown =
+    '# Delta: Handover\n\n## ADDED Constraints\n\n### Constraint: B\ny\n\n# Second part\n\n### Constraint: C\nz\n';
+  const issues = checkDelta(parseDelta(markdown), CANONICAL);
+  expect(issues.map((i) => [i.code, i.line])).toEqual([
+    ['mislevelled-heading', 8],
+    ['mislevelled-heading', 10],
+  ]);
+  expect(issues[0].message).toContain('"# Second part"');
+});
+
+test('a heading inside a REPLACED body is not reported and stays in the body', () => {
+  const delta = parseDelta(
+    '# Delta: Handover\n\n## REPLACED Validation\n\nRun the suite.\n\n### Heading\nMore.\n',
+  );
+  expect(delta.otherHeadings).toEqual([]);
+  expect((delta.operations[0] as ReplaceOperation).body).toBe('Run the suite.\n\n### Heading\nMore.');
+});
+
+test('headings under an unknown operation are not reported again', () => {
+  expect(placements('# Delta: Handover\n## RENAMED Criteria\n### Criterion: First\nx\n### Notes\ny\n')).toEqual([
+    ['delta-empty', undefined],
+    ['delta-unknown-operation', 2],
   ]);
 });
 

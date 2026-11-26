@@ -100,6 +100,8 @@ export function parseDelta(markdown: string): Delta {
   const closers: Array<() => void> = [];
 
   let operation: DeltaOperation | null = null;
+  /** Under a `##` heading that is not an operation, already reported; its content is ignored. */
+  let unknownOperation = false;
   let item: DeltaItem | null = null;
   let scenario: DeltaScenario | null = null;
   let sink: Sink | null = null;
@@ -138,6 +140,7 @@ export function parseDelta(markdown: string): Delta {
 
     if (level <= 2) {
       operation = null;
+      unknownOperation = false;
       closeItem();
 
       if (level === 1) {
@@ -182,11 +185,19 @@ export function parseDelta(markdown: string): Delta {
         return;
       }
       delta.otherHeadings.push({ level, text: headingText, line });
+      unknownOperation = true;
       return;
     }
 
     // Level 3 and deeper.
-    if (!operation) return; // Under an unknown operation or before any: already reported.
+    const unplaced = () => delta.otherHeadings.push({ level, text: headingText, line });
+    if (!operation) {
+      // Before any operation, or after an extra title: the text under it would be
+      // lost, so keep the heading for `checkDelta`. Under an unknown operation the
+      // operation itself is reported and its content ignored.
+      if (!unknownOperation) unplaced();
+      return;
+    }
     if (level === 3 && operation.kind === 'items') closeItem();
     extend(line);
 
@@ -205,7 +216,14 @@ export function parseDelta(markdown: string): Delta {
         sink = open((body) => (opened.body = body));
         return;
       }
-    } else if (level === 4 && kind === 'Criterion' && item) {
+      // Not an item of this operation's kind, whatever its prefix: its text would be lost.
+      unplaced();
+      return;
+    } else if (!item) {
+      // No item is open, so there is nothing to hold the text under it.
+      unplaced();
+      return;
+    } else if (level === 4 && kind === 'Criterion') {
       const name = itemName(headingText, 'Scenario');
       if (name !== null) {
         const opened: DeltaScenario = { name, body: '', line, endLine: line };
@@ -219,9 +237,7 @@ export function parseDelta(markdown: string): Delta {
       sink?.lines.push(raw);
     }
 
-    if (ITEM_PREFIX.test(headingText)) {
-      delta.otherHeadings.push({ level, text: headingText, line });
-    }
+    if (ITEM_PREFIX.test(headingText)) unplaced();
   });
 
   for (const close of closers) close();
@@ -259,10 +275,17 @@ export function checkDelta(delta: Delta, canonical: IntentDoc | null): Issue[] {
         `"## ${heading.text}" is not an operation: use ADDED, MODIFIED or REMOVED with Criteria or Constraints, or REPLACED with Intent, Domain Context, Validation or Ethical Considerations.`,
         heading.line,
       );
-    } else if (ITEM_PREFIX.test(heading.text)) {
+    } else if (heading.level >= 3 && ITEM_PREFIX.test(heading.text)) {
       error(
         'mislevelled-heading',
         `"${'#'.repeat(heading.level)} ${heading.text}" is misplaced: use "### Criterion: <name>" under a Criteria operation, "#### Scenario: <name>" under a criterion, and "### Constraint: <name>" under a Constraints operation.`,
+        heading.line,
+      );
+    } else {
+      // An extra title, or a heading that is not part of any operation or item.
+      error(
+        'mislevelled-heading',
+        `"${'#'.repeat(heading.level)} ${heading.text}" is not part of any operation or item, so its text would be lost: use "### Criterion: <name>" or "### Constraint: <name>" under an operation.`,
         heading.line,
       );
     }
