@@ -7,4 +7,19 @@ performers:
   design: agent:claude
   tasks: agent:claude
   implement: agent:claude
-approvals: []
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-11-26T19:51:40.787Z
+    digest: 90b2b98b0fc0834a88d5461602182cc479e96b8cbd667c4bf20ae4ead0ea3f7b
+  - seq: 2
+    step: design
+    by: Jasper Arildslund
+    at: 2026-11-26T19:51:40.787Z
+    digest: ec6d045e490c24c2c5f149b4ea5e0f6a3678e3b3506b4e4852cafaa3177ec2bb
+  - seq: 3
+    step: tasks
+    by: Jasper Arildslund
+    at: 2026-11-26T19:51:40.787Z
+    digest: c694a9e4474823aaff80f8af954b00ba178dba9bb8b763cfeb6e76c24e3ab062
