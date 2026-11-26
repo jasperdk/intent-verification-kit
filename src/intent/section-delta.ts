@@ -450,7 +450,11 @@ export function applySectionDelta(canonicalText: string, delta: SectionDelta, sc
       const found = existing.find((i) => i.name.toLowerCase() === it.name.toLowerCase());
 
       if (op.action === 'ADDED') {
-        if (!found) additions.set(op.section, [...(additions.get(op.section) ?? []), it]);
+        if (!found) {
+          let added = additions.get(op.section);
+          if (!added) additions.set(op.section, (added = []));
+          added.push(it);
+        }
       } else if (found && op.action === 'MODIFIED') {
         edits.push({ start: found.line - 1, deleteCount: found.endLine - found.line + 1, insert: splitText(it.text) });
       } else if (found) {
