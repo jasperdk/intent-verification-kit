@@ -9,6 +9,7 @@ import {
 } from '../../src/intent/delta.js';
 import { parseIntent } from '../../src/intent/parse.js';
 import { runValidate } from '../../src/commands/validate.js';
+import { deltaTemplate } from '../../src/templates.js';
 import { project, STANDARD_OK } from '../helpers/project.js';
 
 const CANONICAL = parseIntent(`# Handover
@@ -494,6 +495,88 @@ test('headings under an unknown operation are not reported again', () => {
     ['delta-empty', undefined],
     ['delta-unknown-operation', 2],
   ]);
+});
+
+// --- Text that no item holds -------------------------------------------------
+
+test('text before the first item of an item operation is reported with its line', () => {
+  const markdown =
+    '# Delta: Handover\n\n## ADDED Constraints\n\nNever store passwords on disk.\n\n### Constraint: B\ny\n';
+  const delta = parseDelta(markdown);
+  expect(delta.unplacedText).toEqual([{ line: 5, operation: 'ADDED Constraints' }]);
+  const issues = checkDelta(delta, CANONICAL);
+  expect(issues.map((i) => [i.code, i.line])).toEqual([['mislevelled-heading', 5]]);
+  expect(issues[0].message).toContain('"## ADDED Constraints"');
+  expect(issues[0].message).toContain('would be lost');
+});
+
+test.each([
+  ['ADDED Criteria', '### Criterion: Third\nIt SHALL do three.\n\n#### Scenario: Three\n- WHEN a THEN b\n'],
+  ['MODIFIED Criteria', '### Criterion: First\nThe system SHALL do one, better.\n\n#### Scenario: One\n- WHEN a THEN b\n'],
+  ['MODIFIED Constraints', '### Constraint: Old rule\nKeep it, better.\n'],
+  ['REMOVED Constraints', '### Constraint: Old rule\nNo longer needed.\n'],
+])('text before the first item of "## %s" is reported', (operation, item) => {
+  expect(
+    placements(`# Delta: Handover\n\n## ${operation}\n\nA stray sentence.\n\n${item}`),
+  ).toEqual([['mislevelled-heading', 5]]);
+});
+
+test('a reason above a REMOVED item is reported, and so is the empty body', () => {
+  expect(
+    placements('# Delta: Handover\n\n## REMOVED Constraints\n\nNo longer needed.\n\n### Constraint: Old rule\n'),
+  ).toEqual([
+    ['mislevelled-heading', 5],
+    ['delta-removal-without-reason', 7],
+  ]);
+});
+
+test('a fenced block before the first item is reported at its first line', () => {
+  expect(
+    placements(
+      '# Delta: Handover\n\n## ADDED Constraints\n\n```\n### Constraint: Fenced\nx\n```\n\n### Constraint: B\ny\n',
+    ),
+  ).toEqual([['mislevelled-heading', 5]]);
+});
+
+test('text after a comment is reported at the text, not the comment', () => {
+  expect(
+    placements('# Delta: Handover\n\n## ADDED Constraints\n<!-- note -->\n\nStray.\n### Constraint: B\ny\n'),
+  ).toEqual([['mislevelled-heading', 6]]);
+});
+
+test('a comment or blank lines before the first item are not reported', () => {
+  expect(
+    placements('# Delta: Handover\n\n## ADDED Constraints\n\n<!--\nA note.\n-->\n\n### Constraint: B\ny\n'),
+  ).toEqual([]);
+  expect(placements('# Delta: Handover\n\n## ADDED Constraints\n\n\n### Constraint: B\ny\n')).toEqual([]);
+});
+
+test('text inside an item, under REPLACED and under an unknown operation is not reported', () => {
+  expect(
+    placements('# Delta: Handover\n\n## ADDED Constraints\n\n### Constraint: B\ny\n\nMore of B.\n'),
+  ).toEqual([]);
+  expect(placements('# Delta: Handover\n\n## REPLACED Validation\n\nRun the suite.\n')).toEqual([]);
+  expect(
+    placements('# Delta: Handover\n## RENAMED Criteria\nStray.\n## ADDED Constraints\n### Constraint: B\ny\n'),
+  ).toEqual([['delta-unknown-operation', 2]]);
+});
+
+test('text before the first item makes validate exit 1', () => {
+  const root = project({
+    'openintend/intents/cap/intent.md': STANDARD_OK,
+    'openintend/changes/x/change.yaml': 'id: x\nrisk: standard\n',
+    'openintend/changes/x/intents/cap/delta.md':
+      '# Delta: cap\n\n## ADDED Constraints\n\nNever store passwords on disk.\n\n### Constraint: B\ny\n',
+  });
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout).toMatch(
+    /^openintend\/changes\/x\/intents\/cap\/delta\.md:5 error mislevelled-heading /m,
+  );
+});
+
+test('the delta template is not reported for unplaced text', () => {
+  expect(parseDelta(deltaTemplate('cap')).unplacedText).toEqual([]);
 });
 
 test('duplicate-item: one name twice among a target\'s operations, reported at the second', () => {
