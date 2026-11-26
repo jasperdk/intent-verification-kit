@@ -496,6 +496,7 @@ export function flowGates(change: Change, hashes: Hashes, runs: VerifyRun[], ris
 **Files:**
 - Modify: `src/templates.ts`, `src/commands/new.ts`, `src/commands/instructions.ts`, `src/commands/show.ts`, `src/outline.ts`, `src/cli.ts`
 - Modify: `tests/walkthrough.test.ts`, the later-change part only (from `new handover-count`); Task 15 rewrites the file
+- Modify: `README.md`, the entries for `new`, `instructions` and `show` only; Task 15 rewrites the README and `examples/handover/`
 - Test: `tests/commands/new.test.ts`, `tests/commands/instructions.test.ts`, `tests/commands/show.test.ts`, `tests/outline.test.ts`
 
 **Interfaces:**
