@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { loadChange, saveChange } from '../../src/change/load.js';
@@ -352,4 +352,22 @@ test('a dangling link at a publish target refuses the whole archive, even capabi
   makeReady(root, 'c1');
   refused(root, /zed: openintend\/intents\/zed\/intent\.md is a link to nothing, not a file/);
   expect(existsSync(join(root, 'openintend/intents/abc'))).toBe(false);
+});
+
+test('a blocked intent.md and an intent that does not validate are both refused in one run', () => {
+  const root = project({
+    ...changeFiles('c1', { intent: LOW_OK, risk: 'standard' }),
+    'openintend/intents/cap/intent.md/intent.md': STANDARD_OK,
+  });
+  makeReady(root, 'c1');
+  refused(root, /intent\.md is a folder[\s\S]*cap: missing-element|cap: missing-element[\s\S]*intent\.md is a folder/);
+});
+
+test('a blocked capability.yaml and a delta that no longer fits are both refused in one run', () => {
+  const root = deltaProject(MODIFY_C);
+  makeReady(root, 'c1');
+  write(root, { 'openintend/intents/cap/intent.md': STANDARD_OK.replace('Criterion: C', 'Criterion: Renamed') });
+  rmSync(join(root, 'openintend/intents/cap/capability.yaml'));
+  write(root, { 'openintend/intents/cap/capability.yaml/intent.md': STANDARD_OK });
+  refused(root, /capability\.yaml is a folder[\s\S]*cap: delta-item-missing|cap: delta-item-missing[\s\S]*capability\.yaml is a folder/);
 });

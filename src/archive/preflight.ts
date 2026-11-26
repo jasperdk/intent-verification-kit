@@ -31,7 +31,7 @@ const statOrNull = (path: string): Stats | null => statSync(path, { throwIfNoEnt
  * regular files, or are links to nothing: a folder there is a nested capability named `intent.md` or
  * `capability.yaml`, and writing over it would fail partway through publish.
  */
-function blockedTargets(root: string, capability: string): string[] {
+function blockedTargets(root: string, capability: string): Array<{ name: string; refusal: string }> {
   return PUBLISHED_FILES.flatMap((name) => {
     const path = join(canonicalDir(root, capability), name);
     const entry = lstatOrNull(path);
@@ -41,10 +41,10 @@ function blockedTargets(root: string, capability: string): string[] {
     if (stat?.isFile()) return [];
     const what =
       stat === null ? 'a link to nothing' : stat.isDirectory() ? 'a folder' : 'something other than a regular file';
-    return [
+    const refusal =
       `${capability}: openintend/intents/${capability}/${name} is ${what}, not a file; ` +
-        `archive cannot write the capability's ${name === 'intent.md' ? 'intent' : 'risk'} there`,
-    ];
+      `archive cannot write the capability's ${name === 'intent.md' ? 'intent' : 'risk'} there`;
+    return [{ name, refusal }];
   });
 }
 
@@ -93,15 +93,17 @@ export function preflight(change: Change, now: Date): Preflight {
 
   // Each capability is published as its merged intent: the complete file, or the
   // canonical intent with the delta applied. A delta that does not fit is refused
-  // and the merged text is not validated further.
+  // and the merged text is not validated further. A publish target that is not a
+  // file is refused; the other checks still run unless they need to read it.
   const capabilities = merged.map(({ capability, text, issues, exists }) => {
     const blocked = blockedTargets(change.root, capability);
-    refusals.push(...blocked);
-    // storedRisk reads capability.yaml, which cannot be read when it is blocked.
-    if (blocked.length > 0) return { capability, intent: text, risk: change.risk };
-    const risk = storedRisk(change, capability, exists);
+    for (const { refusal } of blocked) refusals.push(refusal);
     const errors = issues.filter((issue) => issue.level === 'error');
     for (const issue of errors) refusals.push(`${capability}: ${issue.code}: ${issue.message}`);
+    // storedRisk reads capability.yaml only for an existing capability.
+    const riskUnreadable = exists && blocked.some(({ name }) => name === 'capability.yaml');
+    if (riskUnreadable) return { capability, intent: text, risk: change.risk };
+    const risk = storedRisk(change, capability, exists);
     if (errors.length === 0) {
       for (const issue of validateIntent(parseIntent(text), risk)) {
         if (issue.level === 'error') {
