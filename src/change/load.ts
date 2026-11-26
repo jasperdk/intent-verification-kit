@@ -35,6 +35,19 @@ export interface ReviewRecord {
   overall: number | null;
 }
 
+/** A flow 2 review decision: an entry of `reviews:` in a `flow: 2` change. */
+export interface Decision2 {
+  seq: number;
+  n: number;
+  by: string;
+  at: string;
+  decision: Decision;
+  reason?: string;
+  /** The merged intent and spec hashes of the verify run the decision was made on. */
+  intent: string;
+  spec: string;
+}
+
 export interface Change {
   id: string;
   root: string;
@@ -46,6 +59,14 @@ export interface Change {
   reviews: ReviewRecord[];
   /** Approval entries in the hand-written bootstrap format: kept, never counted. */
   bootstrapApprovals: unknown[];
+  /** 2 only when `change.yaml` has `flow: 2`. */
+  flow: 1 | 2;
+  /** Archived changes this change corrects, from `corrects:`. */
+  corrects: string[];
+  /** Capabilities the change touches beyond its `intents/` and `specs/`, from `capabilities:`. */
+  capabilities: string[];
+  /** Flow 2: the entries of `reviews:`. Always empty for flow 1, whose `reviews` stay as before. */
+  decisions: Decision2[];
   doc: Document;
 }
 
@@ -92,6 +113,8 @@ export function loadChange(root: string, id: string): Change {
     }
   }
 
+  const flow = readFlow(data.flow, label);
+
   const performers: Record<string, string> = {};
   if (data.performers && typeof data.performers === 'object') {
     for (const [step, who] of Object.entries(data.performers)) performers[step] = String(who);
@@ -105,10 +128,67 @@ export function loadChange(root: string, id: string): Change {
     implementer: typeof data.implementer === 'string' ? data.implementer : '',
     performers,
     approvals,
-    reviews: (Array.isArray(data.reviews) ? data.reviews : []) as ReviewRecord[],
+    reviews: (flow === 2 || !Array.isArray(data.reviews) ? [] : data.reviews) as ReviewRecord[],
     bootstrapApprovals,
+    flow,
+    // A change without `flow: 2` never used these keys: whatever they hold is left alone.
+    corrects: flow === 2 ? readList(data.corrects, 'corrects', label, isChangeId) : [],
+    capabilities: flow === 2 ? readList(data.capabilities, 'capabilities', label, isCapabilityPath) : [],
+    decisions: flow === 2 ? readDecisions(data.reviews, label) : [],
     doc,
   };
+}
+
+function readFlow(value: unknown, label: string): 1 | 2 {
+  if (value === undefined || value === 1 || value === 2) return value ?? 1;
+  throw new UsageError(`Invalid flow "${String(value)}" in ${label}: use 2, or leave it out`);
+}
+
+/** A capability path: `/`-separated segments that each start with a letter or digit. */
+export function isCapabilityPath(value: string): boolean {
+  return value.split('/').every((segment) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(segment));
+}
+
+function readList(value: unknown, key: string, label: string, valid: (item: string) => boolean): string[] {
+  if (value === undefined || value === null) return [];
+  const bad = !Array.isArray(value) ? value : value.find((item) => typeof item !== 'string' || !valid(item));
+  if (Array.isArray(value) && bad === undefined) return [...(value as string[])];
+  throw new UsageError(
+    Array.isArray(value)
+      ? `Invalid entry "${String(bad)}" under ${key}: in ${label}`
+      : `${key}: in ${label} must be a list`,
+  );
+}
+
+const isText = (value: unknown) => typeof value === 'string';
+const isCount = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value > 0;
+
+function isDecision2(entry: unknown): entry is Decision2 {
+  if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return false;
+  const d = entry as Record<string, unknown>;
+  return (
+    isCount(d.seq) &&
+    isCount(d.n) &&
+    isText(d.by) &&
+    isText(d.at) &&
+    (DECISIONS as readonly unknown[]).includes(d.decision) &&
+    (d.reason === undefined || isText(d.reason)) &&
+    isText(d.intent) &&
+    isText(d.spec)
+  );
+}
+
+/** The `reviews:` entries of a `flow: 2` change; a malformed one is a broken project file. */
+function readDecisions(value: unknown, label: string): Decision2[] {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) throw new UsageError(`reviews: in ${label} must be a list`);
+  const bad = value.findIndex((entry) => !isDecision2(entry));
+  if (bad >= 0) {
+    throw new UsageError(
+      `Invalid reviews: entry ${bad + 1} in ${label}: a review needs seq, n, by, at, decision, intent and spec`,
+    );
+  }
+  return value as Decision2[];
 }
 
 /** Write risk, approvals and reviews back, leaving every other key and comment alone. */
@@ -116,14 +196,15 @@ export function saveChange(change: Change): void {
   change.doc.set('id', change.id);
   change.doc.set('risk', change.risk);
   change.doc.set('approvals', [...change.bootstrapApprovals, ...change.approvals]);
-  if (change.reviews.length > 0 || change.doc.has('reviews')) {
-    change.doc.set('reviews', change.reviews);
+  const reviews = change.flow === 2 ? change.decisions : change.reviews;
+  if (reviews.length > 0 || change.doc.has('reviews')) {
+    change.doc.set('reviews', reviews);
   }
   writeFileSync(join(change.dir, 'change.yaml'), change.doc.toString({ lineWidth: 0 }));
 }
 
 export function nextSeq(change: Change): number {
-  const seqs = [...change.approvals, ...change.reviews].map((entry) => entry.seq);
+  const seqs = [...change.approvals, ...change.reviews, ...change.decisions].map((entry) => entry.seq);
   return Math.max(0, ...seqs) + 1;
 }
 
@@ -132,16 +213,16 @@ export const CAPABILITY_FILES = ['intent.md', 'delta.md'] as const;
 
 /**
  * Capability paths (relative to `intents/`, with `/`) that have an `intent.md` or a
- * `delta.md` under `dir`, each once.
+ * `delta.md` under `dir`, each once. `names` replaces those two file names, for `specs/`.
  */
-export function capabilitiesUnder(dir: string): string[] {
+export function capabilitiesUnder(dir: string, names: readonly string[] = CAPABILITY_FILES): string[] {
   const found = new Set<string>();
   const walk = (current: string, prefix: string) => {
     if (!existsSync(current)) return;
     for (const entry of readdirSync(current, { withFileTypes: true })) {
       const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
       if (entry.isDirectory()) walk(join(current, entry.name), rel);
-      else if ((CAPABILITY_FILES as readonly string[]).includes(entry.name) && prefix) found.add(prefix);
+      else if (names.includes(entry.name) && prefix) found.add(prefix);
     }
   };
   walk(dir, '');

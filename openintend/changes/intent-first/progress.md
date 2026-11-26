@@ -5,3 +5,4 @@ Tasks done (see tasks.md):
 - 1. Sections parser and the intent file
 - 2. The spec file
 - 3. Deltas for sectioned files
+- 4. Flow, merged capabilities and hashes

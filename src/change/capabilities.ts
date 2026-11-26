@@ -1,0 +1,209 @@
+import { readdirSync, statSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import { capabilityFileIssues } from '../intent/delta.js';
+import { INTENT_SCHEMA, isOldFormat } from '../intent/intent-file.js';
+import { applySectionDelta, checkSectionDelta, parseSectionDelta } from '../intent/section-delta.js';
+import type { Schema } from '../intent/sections.js';
+import { SPEC_SCHEMA } from '../intent/spec-file.js';
+import type { Issue, Risk } from '../intent/types.js';
+import { higherRisk, UsageError } from '../project.js';
+import { canonicalDir, capabilitiesUnder, type Change, readIfExists } from './load.js';
+import { storedRisk } from './merged.js';
+
+/**
+ * What one file of a capability (its intent or its spec) will be once a `flow: 2`
+ * change is archived.
+ */
+export interface MergedFile {
+  /** `file`: a complete file in the change; `delta`: the canonical file with the change's delta applied. */
+  source: 'file' | 'delta' | 'canonical' | 'none';
+  /** Project-relative, `/`-separated path of the file it comes from: the delta when there is one. */
+  file: string | null;
+  /** The merged text; `null` when there is none or the delta cannot be applied. */
+  text: string | null;
+  /** The canonical file's text as it is now. */
+  canonical: string | null;
+  issues: Issue[];
+}
+
+export interface MergedCapability {
+  capability: string;
+  /** The capability has a canonical intent now. */
+  exists: boolean;
+  /** The canonical intent is in the old format (`Success Criteria`). */
+  oldFormat: boolean;
+  intent: MergedFile;
+  spec: MergedFile;
+}
+
+const sortedUnique = (items: string[]) => [...new Set(items)].sort();
+
+/** Every capability a change touches: `intents/` ∪ `specs/` ∪ `capabilities:`, sorted. */
+export function touchedCapabilities(change: Change): string[] {
+  return sortedUnique([
+    ...capabilitiesUnder(join(change.dir, 'intents')),
+    ...capabilitiesUnder(join(change.dir, 'specs'), ['spec.md', 'delta.md']),
+    ...change.capabilities,
+  ]);
+}
+
+/**
+ * Every folder under `openintend/intents` that holds an `intent.md` file, sorted. No
+ * `openintend/intents` folder means none; a folder that cannot be listed is a broken
+ * project: a UsageError naming it.
+ */
+export function canonicalCapabilities(root: string): string[] {
+  const top = join(root, 'openintend', 'intents');
+  try {
+    if (!statSync(top).isDirectory()) return [];
+  } catch (cause) {
+    if ((cause as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    throw unreadable(root, top, cause);
+  }
+  const found: string[] = [];
+  const walk = (dir: string, prefix: string) => {
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch (cause) {
+      throw unreadable(root, dir, cause);
+    }
+    for (const entry of entries) {
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(join(dir, entry.name), rel);
+      else if (entry.isFile() && entry.name === 'intent.md' && prefix) found.push(prefix);
+    }
+  };
+  walk(top, '');
+  return found.sort();
+}
+
+function unreadable(root: string, path: string, cause: unknown): UsageError {
+  const reason = cause instanceof Error ? cause.message.split('\n')[0] : String(cause);
+  return new UsageError(`Cannot read ${relative(root, path).split(sep).join('/')}: ${reason}`);
+}
+
+const error = (code: string, message: string): Issue => ({ level: 'error', code, message });
+
+interface Kind {
+  noun: 'intent' | 'spec';
+  folder: 'intents' | 'specs';
+  complete: 'intent.md' | 'spec.md';
+  schema: Schema;
+}
+
+const INTENT: Kind = { noun: 'intent', folder: 'intents', complete: 'intent.md', schema: INTENT_SCHEMA };
+const SPEC: Kind = { noun: 'spec', folder: 'specs', complete: 'spec.md', schema: SPEC_SCHEMA };
+
+function mergeFile(change: Change, capability: string, kind: Kind, oldFormat: boolean): MergedFile {
+  const { root } = change;
+  const folder = join(change.dir, kind.folder, ...capability.split('/'));
+  const canonicalFile = join(canonicalDir(root, capability), kind.complete);
+  const projectPath = (file: string) => relative(root, file).split(sep).join('/');
+  // An old-format capability has no canonical spec to build on.
+  const canonical = readIfExists(canonicalFile);
+  const base = oldFormat ? null : canonical;
+  const complete = readIfExists(join(folder, kind.complete));
+  const delta = readIfExists(join(folder, 'delta.md'));
+
+  const both =
+    complete !== null && delta !== null
+      ? kind === INTENT
+        ? capabilityFileIssues(['intent.md', 'delta.md'])
+        : [
+            error(
+              'intent-and-delta',
+              'The capability folder holds both spec.md and delta.md: keep a complete spec.md or a delta.md, not both.',
+            ),
+          ]
+      : [];
+
+  if (complete !== null) {
+    const file = projectPath(join(folder, delta !== null ? 'delta.md' : kind.complete));
+    return { source: 'file', file, text: complete, canonical, issues: both };
+  }
+
+  if (delta !== null) {
+    const file = projectPath(join(folder, 'delta.md'));
+    if (oldFormat) {
+      return {
+        source: 'delta',
+        file,
+        text: null,
+        canonical,
+        issues: [
+          error(
+            'delta-against-old-format',
+            `The canonical intent of "${capability}" is in the old format: a delta cannot apply to it. Write a complete ${kind.complete}.`,
+          ),
+        ],
+      };
+    }
+    const parsed = parseSectionDelta(delta, kind.schema);
+    return {
+      source: 'delta',
+      file,
+      text: base === null ? null : applySectionDelta(base, parsed, kind.schema),
+      canonical,
+      issues: checkSectionDelta(parsed, base, kind.schema),
+    };
+  }
+
+  if (oldFormat) {
+    return {
+      source: kind === INTENT ? 'canonical' : 'none',
+      file: kind === INTENT ? projectPath(canonicalFile) : null,
+      text: kind === INTENT ? canonical : null,
+      canonical,
+      issues: [
+        error(
+          'old-format-needs-complete-files',
+          `The canonical intent of "${capability}" is in the old format: the change must supply a complete intent.md and spec.md for it.`,
+        ),
+      ],
+    };
+  }
+
+  if (canonical !== null) {
+    return { source: 'canonical', file: projectPath(canonicalFile), text: canonical, canonical, issues: [] };
+  }
+
+  return {
+    source: 'none',
+    file: null,
+    text: null,
+    canonical: null,
+    issues:
+      kind === INTENT
+        ? [
+            error(
+              'spec-without-intent',
+              `"${capability}" has no intent: neither the change nor openintend/intents holds an intent.md for it.`,
+            ),
+          ]
+        : [],
+  };
+}
+
+/** Every capability a `flow: 2` change touches, with its merged intent and spec. */
+export function mergedCapabilities(change: Change): MergedCapability[] {
+  return touchedCapabilities(change).map((capability) => {
+    const canonical = readIfExists(join(canonicalDir(change.root, capability), 'intent.md'));
+    const oldFormat = canonical !== null && isOldFormat(canonical);
+    return {
+      capability,
+      exists: canonical !== null,
+      oldFormat,
+      intent: mergeFile(change, capability, INTENT, oldFormat),
+      spec: mergeFile(change, capability, SPEC, oldFormat),
+    };
+  });
+}
+
+/** The higher of the change's risk and the stored risk of every existing capability it touches. */
+export function effectiveRisk(change: Change): Risk {
+  return touchedCapabilities(change).reduce<Risk>((risk, capability) => {
+    const exists = readIfExists(join(canonicalDir(change.root, capability), 'intent.md')) !== null;
+    return higherRisk(risk, storedRisk(change, capability, exists));
+  }, change.risk);
+}

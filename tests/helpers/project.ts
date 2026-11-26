@@ -10,6 +10,18 @@ export const STANDARD_OK =
 
 export const HIGH_OK = `${STANDARD_OK}## Ethical Considerations\nNobody is harmed.\n`;
 
+/** A `standard`-valid intent-first intent: outcome `O`, constraint `A`. */
+export const INTENT_OK =
+  '# T\n## Intent\nwhy\n## Domain Context\nd\n' +
+  '## Outcomes\n### Outcome: O\nSomething is true.\n' +
+  '## Constraints\n### Constraint: A\nx\n';
+
+/** A spec for `INTENT_OK`: criterion `C` serving `O`, scenario `S`, constraint check `A`. */
+export const SPEC_OK =
+  '# Spec: cap\n## Criteria\n### Criterion: C\nServes: O\nIt SHALL work.\n' +
+  '#### Scenario: S\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: `check-s`\n' +
+  '## Constraint Checks\n### Constraint: A\n- CHECK: `check-a`\n';
+
 export function write(root: string, files: Record<string, string>): void {
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -39,6 +51,24 @@ export function changeFiles(
       `id: ${id}\nrisk: ${risk}\nimplementer: agent:test\n` +
       `performers:\n  intent: human\n  design: agent:test\n  tasks: agent:test\n  implement: agent:test\n${extra}`,
     [`${dir}/intents/${capability}/intent.md`]: intent,
+    [`${dir}/design.md`]: '# Design\nd\n',
+    [`${dir}/tasks.md`]: '# Tasks\n1. do it\n',
+  };
+}
+
+/** Files for an open `flow: 2` change with one capability; `spec: null` leaves the spec out. */
+export function flow2Files(
+  id: string,
+  options: { risk?: string; capability?: string; intent?: string; spec?: string | null; extra?: string } = {},
+): Record<string, string> {
+  const { risk = 'standard', capability = 'cap', intent = INTENT_OK, spec = SPEC_OK, extra = '' } = options;
+  const dir = `openintend/changes/${id}`;
+  return {
+    [`${dir}/change.yaml`]:
+      `id: ${id}\nflow: 2\nrisk: ${risk}\nimplementer: agent:test\n` +
+      `performers:\n  intent: human\n  spec: agent:test\n  implement: agent:test\n${extra}`,
+    [`${dir}/intents/${capability}/intent.md`]: intent,
+    ...(spec === null ? {} : { [`${dir}/specs/${capability}/spec.md`]: spec }),
     [`${dir}/design.md`]: '# Design\nd\n',
     [`${dir}/tasks.md`]: '# Tasks\n1. do it\n',
   };
