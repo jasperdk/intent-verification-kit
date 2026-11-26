@@ -246,6 +246,8 @@ The digests are chained: the intent digest covers the change ID, its risk and ev
 `intent.md` and `delta.md` in the change; design covers `design.md` and the intent digest; tasks, fidelity and
 archive follow the same way. Editing anything upstream therefore makes every
 approval downstream stale.
+A digest covers a file's exact bytes: a file that is not valid UTF-8 is hashed as
+its bytes, so changing even an invalid byte makes the approval stale.
 
 A gate is closed for one of three reasons:
 
