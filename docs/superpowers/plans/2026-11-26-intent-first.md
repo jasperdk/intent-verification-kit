@@ -438,7 +438,7 @@ export function runReview(opts: { cwd: string; change: string; terminal: Termina
 ### Task 10: Ledger lines and `archive`
 
 **Files:**
-- Modify: `src/ledger.ts`, `src/commands/archive.ts`
+- Modify: `src/ledger.ts`, `src/commands/archive.ts`, `src/archive/preflight.ts` (move the destination checks into `destinationRefusals`, add `spec.md` to `WHAT`; the old flow's behaviour and messages are unchanged), `src/change/gates.ts` (an optional `risk` parameter for `flowGates` only)
 - Create: `src/archive/verified.ts`
 - Test: `tests/ledger.test.ts`, `tests/archive/verified.test.ts`
 
@@ -462,17 +462,30 @@ export function appendLine(file: string, event: LedgerEvent | ArchiveEvent3 | Ve
 
 // src/archive/verified.ts
 export function archiveVerified(change: Change, now: Date, runner: Runner): { refusals: string[]; event?: ArchiveEvent3; capabilities: string[] };
+
+// src/archive/preflight.ts: exported since #81, used as is
+export function blockedTargets(root: string, capability: string, names: readonly string[]): BlockedTarget[];
+// src/archive/preflight.ts: new, the destination checks of #80 and #83 moved out of preflight() with their messages unchanged
+export function destinationRefusals(root: string, id: string, now: Date): string[];
+// src/change/gates.ts: Task 6's flowGates gains an optional last parameter; omitted, it is effectiveRisk(change) and nothing else changes
+export function flowGates(change: Change, hashes: Hashes, runs: VerifyRun[], risk?: Risk): Record<Step2, Gate2>;
 ```
 
 **Decisions:**
 - `risk` in the event is `effectiveRisk(change)`.
-- Before running anything: `intent` and `review` gates open; `implementer` and the performers of `intent`, `spec`, `implement` are `human` or `agent:<name>`; every id in `corrects` is an archived change; the archive folder does not exist. Any refusal → nothing is run or written.
+- Before running anything, collect every refusal below and report them all; any refusal → nothing is run or written:
+  1. Publish targets, for every touched capability: `blockedTargets(root, capability, names)`, where `names` is the files publish writes for it: `intent.md` when the change touches its intent, then `spec.md` and `capability.yaml`. Add `'spec.md': 'spec'` to `WHAT` so the refusal names the spec. When an entry is `unreadable` and its `name` is `capability.yaml` or undefined (the capability folder or an ancestor), that capability's stored risk is unreadable: never read it (no `storedRisk` for it, no `effectiveRisk(change)`, no `flowGates` without `risk`), and report the refusal, as `preflight` does with `riskUnreadable`.
+  1a. The effective risk, without reading a blocked path. With no capability's stored risk unreadable it is `effectiveRisk(change)`. Otherwise take the known risk: the higher of `change.risk` and `storedRisk` of every touched capability whose stored risk is readable. Risk only rises, so when the known risk is `high` the effective risk is `high` whatever the blocked file holds: pass `'high'` to `flowGates`, and a missing, stale or rejecting decision is reported alongside the target refusal. When the known risk is below `high`, the effective risk is unknown, because the blocked file may hold `high`: do not evaluate the `review` gate (call `flowGates` with the known risk and ignore its `review` entry) and report `review not checked: the risk stored for <capability> cannot be read` in its place, never `review` open.
+  2. The destination: `destinationRefusals(root, change.id, now)`, the checks `preflight` makes today for `openintend/changes`, `openintend/changes/archive` and the dated folder, moved into that function and called from both flows.
+  3. The `intent` and `review` gates are open, evaluated with the risk from 1a.
+  4. `implementer` and the performers of `intent`, `spec`, `implement` are `human` or `agent:<name>`.
+  5. Every ID in `corrects` is an archived change.
 - Then `verifyChange(change, 'archive', now, runner)`. Not `ok` → refused; the run stays in `verify.yaml` and `fidelity.md` is rewritten (the one case in which a refused archive writes).
 - Publish: for each touched capability write the merged `intent.md` and `spec.md` (a capability whose intent the change did not touch keeps its `intent.md`), `capability.yaml` with `storedRisk`; move the folder; append the event last.
 - `review` is `null` unless the effective risk is `high`; `revisions` is the number of decisions.
 - `runArchive` dispatches on `change.flow`; an already archived ID stays a no-op for both flows.
 
-- [ ] **Step 1: Failing tests** — `formatLine` gives exactly the design's two example lines; `readLedger` marks a verdict line `verdict`, a `{"v":3,"type":"x"}` line `unknown`, and `findEntry` returns the archive line when a verdict for the same ID follows (Review Focus 5); a `standard` change after `makeVerified` archives: canonical `intent.md` and `spec.md` equal the merged texts, the folder moved, one line with `checks: 2`, `verify_runs: 2`, `failed_runs: 0`, `review: null`; a failed earlier run gives `failed_runs: 1`; a check failing at archive time → exit `1`, canonical files and ledger untouched; `high` without a decision → refused, runner never called; `corrects: [nope]` → refused; a spec-only change leaves the canonical `intent.md` byte-identical; a second `archive` → `already archived`; an old-flow change archives exactly as before.
+- [ ] **Step 1: Failing tests** — `formatLine` gives exactly the design's two example lines; `readLedger` marks a verdict line `verdict`, a `{"v":3,"type":"x"}` line `unknown`, and `findEntry` returns the archive line when a verdict for the same ID follows (Review Focus 5); a `standard` change after `makeVerified` archives: canonical `intent.md` and `spec.md` equal the merged texts, the folder moved, one line with `checks: 2`, `verify_runs: 2`, `failed_runs: 0`, `review: null`; a failed earlier run gives `failed_runs: 1`; a check failing at archive time → exit `1`, canonical files and ledger untouched; `high` without a decision → refused, runner never called; `corrects: [nope]` → refused; a spec-only change leaves the canonical `intent.md` byte-identical; a second `archive` → `already archived`; an old-flow change archives exactly as before. Publish targets and destination: for each of `intent.md`, `spec.md` and `capability.yaml`, a folder at the canonical target → exit `1` with a refusal naming the path, the runner never called, and `snapshot(root)` identical before and after; a link to nothing at `spec.md` → refused the same way; a folder at `capability.yaml` together with a missing decision on a change with `risk: high` → both reported, no exception; the same on a `standard` change that also touches a readable capability stored `high` → both reported; a folder at `capability.yaml` on a `standard` change whose other capabilities are not `high` → the target refusal and `review not checked: …`, no `no review` refusal and no exception; a spec-only change does not check `intent.md`; an unwritable `openintend/changes` and an occupied dated archive folder → refused with the old flow's messages. The existing archive tests pass untouched.
 - [ ] **Step 2:** Run — expected: fail. **Step 3:** Implement. **Step 4:** `npm test`.
 - [ ] **Step 5:** README: `archive` and the ledger section. Commit `feat(archive): archive on passing checks, v3 ledger lines`.
 
@@ -482,6 +495,8 @@ export function archiveVerified(change: Change, now: Date, runner: Runner): { re
 
 **Files:**
 - Modify: `src/templates.ts`, `src/commands/new.ts`, `src/commands/instructions.ts`, `src/commands/show.ts`, `src/outline.ts`, `src/cli.ts`
+- Modify: `tests/walkthrough.test.ts`, the later-change part only (from `new handover-count`); Task 15 rewrites the file
+- Modify: `README.md`, the entries for `new`, `instructions` and `show` only; Task 15 rewrites the README and `examples/handover/`
 - Test: `tests/commands/new.test.ts`, `tests/commands/instructions.test.ts`, `tests/commands/show.test.ts`, `tests/outline.test.ts`
 
 **Interfaces:**
