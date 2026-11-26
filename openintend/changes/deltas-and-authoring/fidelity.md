@@ -1,6 +1,6 @@
 # Fidelity: deltas-and-authoring
 
-Implementation: commit 658676f on main
+Implementation: commit 5385336 on main
 
 | Capability | Kind | Item | Status | Evidence |
 |---|---|---|---|---|
@@ -42,13 +42,13 @@ Implementation: commit 658676f on main
 | governed-workflow | criterion | A person decides what happens to the work | met | tests/fidelity/review.test.ts accept, accept-deviation and reopen tests; src/fidelity/review.ts ACCEPT_NEEDS_MET |
 | governed-workflow | scenario | A person decides what happens to the work › Accept | met | tests/fidelity/review.test.ts "accept records scores, overall and a revision snapshot" |
 | governed-workflow | scenario | A person decides what happens to the work › Accept with a row that is not met | met | tests/fidelity/review.test.ts "accept with a row %s is refused and names accept-deviation" (unmet, partial), "interactively, accept with a row not met is asked again and the corrected answer recorded". With a row "not addressed", the same question also recommends accept-deviation, which recordReview then refuses after the reason and name are asked (see Findings) |
-| governed-workflow | criterion | Archive publishes the reviewed result once | met | tests/archive/archive.test.ts delta tests (7); src/archive/preflight.ts uses mergedIntents |
+| governed-workflow | criterion | Archive publishes the reviewed result once | met | tests/archive/archive.test.ts delta tests (7); src/archive/preflight.ts uses mergedIntents. A publish target that is a folder or a dangling link refuses the whole archive before anything is written: tests/archive/archive.test.ts "refused when the canonical intent.md of a capability is a folder", "a folder in the way of one capability refuses the whole archive, even capabilities sorted before it", "a dangling link at a publish target refuses the whole archive, even capabilities sorted before it" (#53, #50); "a dangling link as the canonical capability folder refuses the whole archive", "a read-only canonical intent.md refuses the whole archive", "an unwritable folder above a new capability is refused, and other refusals are still listed" (#81, #75); tests/archive/archive-folder.test.ts "refused before publishing when openintend/changes cannot be written and archive is missing", "refused when the dated destination is a link to nothing" (#83). Not met at 658676f (see Deviations) |
 | governed-workflow | scenario | Archive publishes the reviewed result once › A delta | met | tests/archive/archive.test.ts "a delta adding a criterion archives the merged text with earlier criteria byte-identical"; tests/walkthrough.test.ts (second change with a one-criterion delta) |
-| governed-workflow | constraint | The approved text is what is merged | met | tests/change/approvals.test.ts "editing delta.md makes the intent approval stale"; tests/archive/archive.test.ts "a delta is refused when the canonical base changed after archive approval", "a delta that no longer fits is refused and leaves the project unchanged" |
-| intent-format | criterion | Deltas describe item-level changes | met | tests/intent/delta.test.ts "every operation is parsed with its items"; src/intent/delta.ts parseDelta |
+| governed-workflow | constraint | The approved text is what is merged | met | tests/change/approvals.test.ts "editing delta.md makes the intent approval stale"; tests/archive/archive.test.ts "a delta is refused when the canonical base changed after archive approval", "a delta that no longer fits is refused and leaves the project unchanged". Text in an approved delta that would not be merged is an error, so `validate` fails and archive refuses: tests/intent/delta.test.ts "an item before the first operation makes validate exit 1" (47e9d5f, #47), "text before the first item makes validate exit 1" (a17eb32, #77). Not met at 658676f (see Deviations) |
+| intent-format | criterion | Deltas describe item-level changes | met | tests/intent/delta.test.ts "every operation is parsed with its items"; src/intent/delta.ts parseDelta. Nothing in a delta is left out of its operations without a report: tests/intent/delta.test.ts "an item before the first operation is reported, with its scenario", "a misspelled item prefix under an item operation is reported with a message of its own", "a second title is reported, and so is the item under it" (47e9d5f, #47), "text before the first item of an item operation is reported with its line", "a fenced block before the first item is reported at its first line" (a17eb32, #77), "a fence line with an info string does not close an open fence" (429a04a, #49). Not met at 658676f (see Deviations) |
 | intent-format | scenario | Deltas describe item-level changes › One criterion added, one modified | met | tests/intent/delta.test.ts "one criterion added and one modified come back under their operations with scenarios" |
 | intent-format | scenario | Deltas describe item-level changes › A removal | met | tests/intent/delta.test.ts "a removal keeps its name and reason" |
-| intent-format | criterion | A delta is applied to the canonical intent | met | tests/intent/delta-apply.test.ts (18 tests, each checking every untouched line byte for byte) |
+| intent-format | criterion | A delta is applied to the canonical intent | met | tests/intent/delta-apply.test.ts (18 tests, each checking every untouched line byte for byte). A fenced example in a delta is not applied as an operation: tests/intent/delta.test.ts "a fence line with an info string does not close an open fence"; tests/intent/fence.test.ts (3 tests); tests/intent/parse.test.ts "a fence line with an info string does not close an open backtick fence", "a fence line with an info string does not close an open tilde fence" (429a04a, #49). Not met at 658676f (see Deviations) |
 | intent-format | scenario | A delta is applied to the canonical intent › Modify one criterion | met | tests/intent/delta-apply.test.ts "modifies the second criterion and leaves the others byte-identical" |
 | intent-format | scenario | A delta is applied to the canonical intent › Replace a prose element | met | tests/intent/delta-apply.test.ts replaces each of Intent, Domain Context, Validation and Ethical Considerations (test.each) |
 | intent-format | criterion | Deltas that do not fit are reported | met | tests/intent/delta.test.ts one test per code (delta-item-exists, delta-item-missing, delta-removal-without-reason, delta-unknown-operation, delta-replace-not-allowed, delta-for-new-capability, intent-and-delta); tests/commands/validate.test.ts delta tests |
@@ -56,7 +56,7 @@ Implementation: commit 658676f on main
 | intent-format | scenario | Deltas that do not fit are reported › Delta for a new capability | met | tests/commands/validate.test.ts "a delta for a capability that does not exist is reported"; message "a new capability needs a complete intent.md" (src/intent/delta.ts) |
 | intent-format | criterion | The merged intent is what is validated | met | tests/commands/validate.test.ts "the merged intent is validated at the higher of change and stored risk", "the merged intent is not validated while the delta has errors" |
 | intent-format | scenario | The merged intent is what is validated › A delta that removes the only constraint | met | tests/commands/validate.test.ts "a delta that removes the only constraint is reported for the merged intent" |
-| intent-format | constraint | Complete files remain valid | met | Every pre-existing test passes unchanged; tests/change/approvals.test.ts pins this repository's plan approval digests; tests/change/merged.test.ts "a complete file is merged as it is"; tests/archive/archive.test.ts "one change with a delta for one capability and a complete file for another" |
+| intent-format | constraint | Complete files remain valid | met | Every pre-existing test passes unchanged; tests/change/approvals.test.ts pins this repository's plan approval digests; tests/change/merged.test.ts "a complete file is merged as it is"; tests/archive/archive.test.ts "one change with a delta for one capability and a complete file for another"; tests/change/approvals.test.ts "a valid UTF-8 file with a BOM and CRLF line endings keeps the digest it had before" (1e88239, #54) |
 | intent-format | constraint | Applying is text surgery, not regeneration | met | src/intent/delta.ts applyDelta splices line ranges of the canonical text; tests/intent/delta-apply.test.ts helper `untouched` checks every line outside the touched ranges, line endings included; "CRLF canonical with an LF delta keeps CRLF throughout" |
 
 ## Scores
@@ -128,6 +128,68 @@ Collected from the task pull requests. Each pull request lists its own in full.
 - `README.md` was updated by tasks 4, 5, 6, 8, 9 and 10 although only task 11 owns
   documentation, because `CLAUDE.md` requires the README to change with behaviour.
 
+**Fixed after the first report (after-the-fact review of #16, #17 and #21)**
+
+The report was first prepared at 658676f. An after-the-fact review of the parsing and
+merging pull requests that had merged without review (#16, #17, and the two fix commits
+of #21) found three defects in this change and one older one. Each was reproduced,
+filed and fixed on `main`, and `Implementation:` now names 5385336, which includes the
+fixes. The rows they affect cite the fix tests and say "Not met at 658676f".
+
+- **A delta silently dropped item headings it could not place (#47, fixed by #51,
+  47e9d5f).** An item before the first operation, a misspelled item prefix such as
+  `### Constarint:`, and everything after a second `#` title were left out of the merged
+  intent while `validate` exited `0`. `checkDelta` now reports each such heading as
+  `mislevelled-heading`. Rows: *Deltas describe item-level changes*, *The approved text
+  is what is merged*.
+- **A delta silently dropped plain text before an operation's first item (#77, fixed by
+  #79, a17eb32).** Found while verifying #51. Text, fenced or not, between an item
+  operation's heading and its first item is now reported as `mislevelled-heading`;
+  comments and blank lines are not. Same rows as above.
+- **A fence line with an info string closed an open fence (#49, fixed by #52,
+  429a04a).** A ` ```markdown ` line inside a ` ``` ` block ended the block, so headings
+  in a fenced example were read as structure, and in a delta became real operations.
+  The logic dates from the first parser (0f4a259) and was copied into `delta.ts` by
+  #17. Both parsers now share `src/intent/fence.ts`. Row: *A delta is applied to the
+  canonical intent*.
+- **`archive` crashed with EISDIR when a canonical `intent.md` path was a folder (#50,
+  fixed by #53).** Since cc9d011, `readIfExists` reads such a path as "no canonical", so
+  preflight passed. Publish then threw, after writing every capability sorted before
+  it. Preflight now refuses a publish target that is a folder, a dangling link or
+  cannot be inspected. Row: *Archive publishes the reviewed result once*, together with
+  the fixes for #75 and #80's review below.
+- **Not this change: files that differed only in invalid UTF-8 bytes shared a digest
+  (#54, fixed by #56, 1e88239).** It predates `deltas-and-authoring` (feb955f, in the
+  governed-walkthrough change) and affects no row of this report. Valid UTF-8 files
+  hash as before, so every recorded approval still verifies, including this change's
+  plan approvals.
+
+Fixes from other after-the-fact reviews, also in the reference:
+
+- **`archive` half-published when a capability's canonical folder was a dangling link or
+  a publish target was not writable (#75, fixed by #81, a36d3af).** Found after #53.
+  Preflight now refuses a dangling or non-folder capability folder (or ancestor) and a
+  target that is not writable. Row: *Archive publishes the reviewed result once*.
+- **Text after a misplaced heading before an operation's first item was not reported
+  (review of #79, fixed by #82, 4300eba).** Under `## ADDED Constraints`, `#### Notes`
+  followed by prose reported only the heading. The heading alone already failed
+  `validate`, so nothing was lost silently; the prose is now reported too.
+- **`archive` published every capability and then crashed when
+  `openintend/changes/archive` was a file (#76, fixed by #80, a650e74).** Checked at
+  5385336: archive now refuses (exit `1`, project unchanged), and an unreadable canonical
+  `intent.md` makes `gate`, `validate` and `status` exit `2`.
+- **`archive` published every capability and then crashed when the change folder could
+  not be moved into the archive (review of #80, fixed by #83, 93c6b8d).** With a dangling
+  link at `openintend/changes/archive/<date>-<id>`, or a read-only `openintend/changes`,
+  archive wrote every canonical file and then threw from the rename or `mkdir`
+  (reproduced at 0ced93c). Preflight now checks the destination and
+  `openintend/changes`. The same review found that `validate` read a dangling
+  `intent.md` link as an empty file (exit `1`); it now exits `2` naming the file.
+
+`Implementation:` at 5385336 also includes #78 and #84 (`src/intent/sections.ts`,
+`src/intent/intent-file.ts` and `src/intent/spec-file.ts` for `intent-first`, not used by
+this change).
+
 **Process**
 
 - The `change/deltas-and-authoring` branch was merged into `main` (#22) and retired by
@@ -136,8 +198,13 @@ Collected from the task pull requests. Each pull request lists its own in full.
 - Independent review before merge: the native reviewer ran on #20, #21 (first pass
   only; its two fix commits merged unreviewed), #40 and #41. #15, #16, #17, #23, #25,
   #26 and #27 merged with no review.
+- Each fix above had a review verdict at its head commit before it merged: #51, #52,
+  #53, #56, #81, #82 and #83 were approved. #79 and #80 merged with changes requested;
+  #82 and #83 fixed what those reviews found.
 - Statuses and evidence in this report were filled in by `agent:claude` from the test
-  names and a reading of the tests; no person has checked them yet.
+  names and a reading of the tests; no person has checked them yet. At 5385336 every
+  file and test name cited in a row was checked to exist, and the rows for the fixes
+  were checked against the original reproductions.
 
 ## Findings for later changes
 
@@ -252,24 +319,31 @@ Collected from the task pull requests. Each pull request lists its own in full.
   for a correction, and the implementation reference has not changed since". Either
   way the reviewer's answers are lost; nothing is written. A fix would run both checks
   before the first question, next to the list of rows that are not met.
+- **Prose between `# Delta:` and the first operation is never applied and not reported
+  (left open by #77, #79 and #82).** The delta template puts an HTML comment there, which must
+  stay allowed. The owner decides whether plain prose there is reported, or allowed and
+  documented as never applied.
 
 ## Verification
 
-Run on Node v26.13.0 at commit 658676f (`main`, 2026-11-22).
+Run on Node v26.13.0 at commit 5385336 (`main`, 2026-11-26). The first run, at
+658676f on 2026-11-22, gave 27 files and 455 tests, `validate` on 6 files, and the same
+54 rows and smoke-test output.
 
 Step 1:
 
 - `npm ci && npm run build`: no errors.
-- `npm test`: 27 files, 455 tests, all passing.
-- `node bin/openintend.js validate`: `6 file(s), 0 error(s), 0 warning(s)`, exit 0.
+- `npm test`: 34 files, 654 tests, all passing.
+- `node bin/openintend.js validate`: `9 file(s), 0 error(s), 0 warning(s)`, exit 0.
 - `node bin/openintend.js gate deltas-and-authoring tasks`: open.
-- `node bin/openintend.js fidelity deltas-and-authoring`: 54 rows. `change-authoring`
-  in full (29 rows); `intent-format` 13 rows and `governed-workflow` 12 rows, which
-  match the heading and text diff of each against its canonical intent: the new
-  criteria and constraints, the criterion whose statement changed with all five of its
-  scenarios, the criteria that gained or changed a scenario with only those scenarios,
-  and no rows for the removed constraints ("Full files only", "Complete files only")
-  or the Domain Context additions.
+- `node bin/openintend.js fidelity deltas-and-authoring`: 54 rows, 0 not addressed,
+  completeness 100, correctness 100. `change-authoring` in full (29 rows);
+  `intent-format` 13 rows and `governed-workflow` 12 rows, which match the heading and
+  text diff of each against its canonical intent: the new criteria and constraints, the
+  criterion whose statement changed with all five of its scenarios, the criteria that
+  gained or changed a scenario with only those scenarios, and no rows for the removed
+  constraints ("Full files only", "Complete files only") or the Domain Context
+  additions. Every file and test name cited in a row exists at 5385336.
 
 Step 2, installed-binary smoke test: `npm pack` (the package holds `README.md`, `bin`,
 `dist` and `package.json`), installed into a fresh folder with `npm install
@@ -280,8 +354,10 @@ intent.
 ```text
 $ node --version
 v26.13.0
+exit 0
 $ npx openintend --version
 0.1.0
+exit 0
 $ npx openintend new smoke-change --capability intent-format --capability brand-new
 openintend/changes/smoke-change/change.yaml
 openintend/changes/smoke-change/intents/intent-format/delta.md
@@ -411,6 +487,39 @@ exit 0
 Both `show` transcripts are complete. After filling, `Third` is marked `+` under
 `intent-format`, the capability the delta was written for; `brand-new` holds the
 `complete.md` fixture (First, Second and two constraints). The full delta template
-printed by `instructions delta` has a fenced example of each operation.
+printed by `instructions delta` has a fenced example of each operation, and the
+unfilled delta template is reported only as `delta-empty`.
+
+Step 3, the reproductions behind the fixes (see Deviations), re-run at 5385336 in
+scratch projects with the built CLI, or with throwaway tests using the test helpers:
+
+- #47: an item before the first operation, `### Constarint:`, `### Criterion Three`
+  without a colon, and an item after a second `#` title each make `validate` exit `1`
+  with `mislevelled-heading`. A fenced `### Criterion:`, `#### Notes` and `##### Detail`
+  inside an item, and a `###` heading under `REPLACED`, are not reported.
+- #77: a sentence before the first item of `ADDED Criteria`, `ADDED Constraints`,
+  `MODIFIED Constraints` and `REMOVED Constraints`, and a fenced block there, each make
+  `validate` exit `1`. An HTML comment there and text under `REPLACED` do not. With
+  `#### Notes` and then prose before the first item (review of #79), both the heading
+  and the prose are reported. Prose before the first operation is still not reported.
+- #49: a ` ```markdown ` line inside a ` ``` ` example no longer ends it, in a complete
+  intent and in a delta's `REPLACED` body. The same holds for `~~~text` in `~~~`, and for
+  a longer, shorter or other-character fence line.
+- #50: a canonical `intent.md` folder, a `capability.yaml` folder and a dangling link at
+  `intent.md` each make `archive` exit `1` and leave the project byte-identical,
+  including when another capability sorts first. A normal change still archives.
+- #54: intent and design files ending in `FF`, `FE` or `C0` get distinct digests. A
+  valid UTF-8 file with a BOM, CRLF and non-ASCII text has the same five step digests as
+  at 13bb881, before the fix.
+- #75: a dangling link as a capability's canonical folder, and a read-only canonical
+  `intent.md`, each make `archive` exit `1` with nothing written, including for `abc`,
+  which sorts first.
+- #76: with `openintend/changes/archive` a file, `archive` exits `1` and the project is
+  unchanged. An unreadable canonical `intent.md` makes `gate`, `validate` and `status`
+  exit `2`.
+- Review of #80: a dangling link at the dated archive destination, and a read-only
+  `openintend/changes` with no `archive` folder, each make `archive` exit `1` with
+  nothing written (at 0ced93c both wrote all four canonical files and then threw). A
+  dangling canonical `intent.md` link makes `validate` exit `2` naming the file.
 
 Not verified: `approve` and `fidelity --review` in a real terminal (owner's steps).
