@@ -1,0 +1,66 @@
+# Read by scripts/task-issues.mjs. No approval covers this file.
+labels: [enhancement]
+tasks:
+  1:
+    owns: [src/intent/sections.ts, src/intent/intent-file.ts, tests/intent/sections.test.ts, tests/intent/intent-file.test.ts]
+    note: Interfaces, issue codes and the test list are in docs/superpowers/plans/2026-11-26-intent-first.md, Task 1. Do not change src/intent/parse.ts.
+  2:
+    depends_on: [1]
+    owns: [src/intent/spec-file.ts, tests/intent/spec-file.test.ts]
+    note: Interfaces, issue codes and the test list are in docs/superpowers/plans/2026-11-26-intent-first.md, Task 2.
+  3:
+    depends_on: [1, 2]
+    owns: [src/intent/section-delta.ts, tests/intent/section-delta.test.ts]
+    note: Plan, Task 3. This is src/intent/delta.ts with its two targets taken from a schema. Do not change delta.ts.
+  4:
+    depends_on: [1, 2, 3]
+    owns: [src/change/load.ts, src/change/capabilities.ts, src/change/hashes.ts, tests/change/load.test.ts, tests/change/capabilities.test.ts, tests/change/hashes.test.ts, tests/helpers/project.ts, tests/self.test.ts]
+    note: Plan, Task 4. The pinned test for the digests of a change without flow 2 is part of this task. The wider base check is marked My call in the plan.
+  5:
+    depends_on: [4]
+    owns: [src/commands/validate.ts, tests/commands/validate.test.ts]
+    note: Plan, Task 5. Add the two formats' rules to README.md under Intent files.
+  6:
+    depends_on: [4]
+    owns: [src/change/gates.ts, src/commands/gate.ts, src/commands/approve.ts, tests/change/gates.test.ts, tests/commands/gate.test.ts, tests/commands/approve.test.ts, tests/helpers/cli.ts]
+    note: Plan, Task 6. Declare the VerifyRun type here if Task 7 has not merged; Task 7 moves it.
+  7:
+    depends_on: [4, 6]
+    owns: [src/verify/run.ts, src/verify/report.ts, src/verify/record.ts, src/verify/verify.ts, src/commands/verify.ts, tests/verify/, tests/commands/verify.test.ts]
+    note: Plan, Task 7. Also adds verifyTimeoutMs to src/project.ts and registers the command in src/cli.ts. Only one test uses the real shell runner.
+  8:
+    depends_on: [6, 7]
+    owns: [.github/workflows/ci.yml]
+    note: Plan, Task 8. Extends src/verify/verify.ts and src/commands/verify.ts from Task 7.
+  9:
+    depends_on: [6, 7]
+    owns: [src/commands/review.ts, tests/commands/review.test.ts, tests/helpers/workflow.ts]
+    note: Plan, Task 9. Adds recordDecision to src/change/gates.ts. Refusing accept while a row is unchecked is marked My call.
+  10:
+    depends_on: [6, 7, 9]
+    owns: [src/archive/verified.ts, src/commands/archive.ts, tests/archive/verified.test.ts]
+    note: Plan, Task 10. Adds the v 3 line types to src/ledger.ts; Task 12 adds summarise to the same file afterwards.
+  11:
+    depends_on: [5, 10]
+    owns: [src/templates.ts, src/commands/new.ts, src/commands/instructions.ts, src/commands/show.ts, src/outline.ts]
+    note: Plan, Task 11. After this merges, openintend new creates flow 2 changes only, so it waits for Task 10.
+  12:
+    depends_on: [10]
+    owns: [src/commands/verdict.ts, src/commands/ledger.ts, tests/commands/verdict.test.ts, tests/commands/ledger.test.ts]
+    note: Plan, Task 12.
+  13:
+    depends_on: [5, 6, 7, 9]
+    owns: [src/status.ts, src/commands/status.ts, tests/status.test.ts, tests/commands/status.test.ts]
+    note: Plan, Task 13.
+  14:
+    depends_on: [6, 10, 12]
+    owns: [scripts/ci-guard.mjs, scripts/claude-hook.mjs, CLAUDE.md, openintend/dials.yaml, tests/ci-guard.test.ts, tests/claude-hook.test.ts]
+    note: Plan, Task 14. Keep the wording for changes without flow 2 beside the new wording.
+  15:
+    depends_on: [8, 11, 12, 13, 14]
+    owns: [README.md, examples/handover/, tests/walkthrough.test.ts]
+    note: Plan, Task 15.
+  16:
+    depends_on: [15]
+    owns: [openintend/changes/intent-first/fidelity.md]
+    note: Plan, Task 16. This change has no flow 2, so it closes with fidelity, the owner's review and approval, then archive. The fidelity pull request holds fidelity.md only and uses no closing keyword; the progress line goes in the archive pull request.
