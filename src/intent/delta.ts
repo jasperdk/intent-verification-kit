@@ -1,8 +1,8 @@
 import { ELEMENTS, type ElementName, type Heading, type IntentDoc, type Issue } from './types.js';
+import { fenceTracker } from './fence.js';
 import { parseIntent } from './parse.js';
 
 const HEADING = /^(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$/;
-const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 const ITEM_OPERATION = /^(added|modified|removed)\s+(criteria|constraints)$/i;
 const REPLACE_OPERATION = /^replaced\s+(.+)$/i;
 const ITEM_PREFIX = /^(criterion|scenario|constraint):/i;
@@ -103,7 +103,7 @@ export function parseDelta(markdown: string): Delta {
   let item: DeltaItem | null = null;
   let scenario: DeltaScenario | null = null;
   let sink: Sink | null = null;
-  let fence: { char: string; length: number } | null = null;
+  const fenced = fenceTracker();
 
   const open = (assign: (body: string) => void): Sink => {
     const opened: Sink = { lines: [] };
@@ -126,14 +126,7 @@ export function parseDelta(markdown: string): Delta {
   lines.forEach((raw, index) => {
     const line = index + 1;
 
-    const fenceMatch = FENCE.exec(raw);
-    if (fenceMatch) {
-      const marker = fenceMatch[1];
-      if (!fence) fence = { char: marker[0], length: marker.length };
-      else if (marker[0] === fence.char && marker.length >= fence.length) fence = null;
-    }
-
-    const heading = !fence && !fenceMatch ? HEADING.exec(raw) : null;
+    const heading = fenced(raw) ? null : HEADING.exec(raw);
     if (!heading) {
       sink?.lines.push(raw);
       if (raw.trim() !== '') extend(line);

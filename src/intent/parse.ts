@@ -1,7 +1,7 @@
+import { fenceTracker } from './fence.js';
 import { ELEMENTS, type ElementName, type IntentDoc, type Range } from './types.js';
 
 const HEADING = /^(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$/;
-const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 
 function elementFor(text: string): ElementName | undefined {
   const wanted = text.replace(/\s+/g, ' ').trim().toLowerCase();
@@ -44,7 +44,7 @@ export function parseIntent(markdown: string): IntentDoc {
   // The ranges still open: each non-blank line extends them to that line.
   let elementRange: Range | null = null;
   let itemRange: Range | null = null;
-  let fence: { char: string; length: number } | null = null;
+  const fenced = fenceTracker();
 
   const openItem = (assign: (body: string) => void): Sink => {
     const sink: Sink = { lines: [] };
@@ -64,17 +64,7 @@ export function parseIntent(markdown: string): IntentDoc {
   });
 
   function place(raw: string, line: number): void {
-    const fenceMatch = FENCE.exec(raw);
-    if (fenceMatch) {
-      const marker = fenceMatch[1];
-      if (!fence) {
-        fence = { char: marker[0], length: marker.length };
-      } else if (marker[0] === fence.char && marker.length >= fence.length) {
-        fence = null;
-      }
-    }
-
-    const heading = !fence && !fenceMatch ? HEADING.exec(raw) : null;
+    const heading = fenced(raw) ? null : HEADING.exec(raw);
     if (!heading) {
       elementSink?.lines.push(raw);
       itemSink?.lines.push(raw);

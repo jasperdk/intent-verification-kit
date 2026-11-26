@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import {
+  applyDelta,
   capabilityFileIssues,
   checkDelta,
   parseDelta,
@@ -245,6 +246,30 @@ The system SHALL show an example.
   expect(third.body).toContain('## REMOVED Criteria');
   expect(third.scenarios[0].body).toContain('## MODIFIED Constraints');
   expect(third.endLine).toBe(17);
+});
+
+test('a fence line with an info string does not close an open fence', () => {
+  const example = [
+    'A delta for this capability looks like this:',
+    '',
+    '```',
+    '# Delta: cap',
+    '```markdown',
+    '## ADDED Constraints',
+    '',
+    '### Constraint: Example only',
+    'An illustration, not a rule.',
+    '```',
+  ].join('\n');
+  const delta = parseDelta(`# Delta: Handover\n\n## REPLACED Validation\n\n${example}\n`);
+  expect(delta.otherHeadings).toEqual([]);
+  expect(delta.operations).toHaveLength(1);
+  expect((delta.operations[0] as ReplaceOperation).body).toBe(example);
+
+  const canonical = '# Handover\n\n## Validation\nOld.\n\n## Constraints\n\n### Constraint: A\nx\n';
+  const merged = applyDelta(canonical, delta);
+  expect(parseIntent(merged).constraints.map((c) => c.name)).toEqual(['A']);
+  expect(merged).toBe(`# Handover\n\n## Validation\n${example}\n\n## Constraints\n\n### Constraint: A\nx\n`);
 });
 
 // --- Issue codes ---------------------------------------------------------------

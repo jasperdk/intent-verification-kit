@@ -204,3 +204,45 @@ test('end lines with CRLF line endings', () => {
   ]);
   expect(range(d.elements.Constraints)).toEqual([21, 28]);
 });
+
+// A closing fence has nothing after the fence characters but spaces or tabs.
+const nestedFence = (outer: string, inner: string) =>
+  parseIntent(
+    [
+      '# Cap', //                                  1
+      '## Validation', //                          2
+      'A delta looks like this:', //               3
+      outer, //                                    4
+      '# Delta: cap', //                           5
+      inner, //                                    6
+      '## Constraints', //                         7
+      outer, //                                    8
+      '', //                                       9
+      '## Constraints', //                         10
+      '### Constraint: A', //                      11
+      'x', //                                      12
+    ].join('\n'),
+  );
+
+test('a fence line with an info string does not close an open backtick fence', () => {
+  const doc = nestedFence('```', '```markdown');
+  expect(doc.duplicateElements).toEqual([]);
+  expect(doc.elements.Constraints?.line).toBe(10);
+  expect(doc.constraints.map((c) => c.name)).toEqual(['A']);
+  expect(doc.elements.Validation?.body).toContain('```markdown\n## Constraints\n```');
+});
+
+test('a fence line with an info string does not close an open tilde fence', () => {
+  const doc = nestedFence('~~~', '~~~text');
+  expect(doc.duplicateElements).toEqual([]);
+  expect(doc.elements.Constraints?.line).toBe(10);
+  expect(doc.constraints.map((c) => c.name)).toEqual(['A']);
+});
+
+test('a closing fence may carry trailing spaces and tabs', () => {
+  const doc = parseIntent(
+    '# Cap\n## Validation\n```\n## Intent\n``` \t\n## Constraints\n### Constraint: A\nx\n',
+  );
+  expect(doc.elements.Intent).toBeUndefined();
+  expect(doc.constraints.map((c) => c.name)).toEqual(['A']);
+});
