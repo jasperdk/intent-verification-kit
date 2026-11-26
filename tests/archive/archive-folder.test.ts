@@ -65,3 +65,33 @@ test.skipIf(isRoot)('refused when the archive folder cannot be written', () => {
     chmodSync(dir, 0o755);
   }
 });
+
+test.skipIf(isRoot)('refused before publishing when openintend/changes cannot be written and archive is missing', () => {
+  const root = ready();
+  const dir = join(root, 'openintend/changes');
+  chmodSync(dir, 0o500);
+  try {
+    refused(root, /openintend\/changes cannot be written \(EACCES\); archive cannot move the change out of it/);
+  } finally {
+    chmodSync(dir, 0o755);
+  }
+});
+
+test.skipIf(isRoot)('refused when openintend/changes cannot be written and archive exists', () => {
+  const root = ready();
+  const dir = join(root, 'openintend/changes');
+  mkdirSync(join(dir, 'archive'));
+  chmodSync(dir, 0o500);
+  try {
+    refused(root, /openintend\/changes cannot be written \(EACCES\); archive cannot move the change out of it/);
+  } finally {
+    chmodSync(dir, 0o755);
+  }
+});
+
+test('refused when the dated destination is a link to nothing', () => {
+  const root = ready();
+  mkdirSync(join(root, 'openintend/changes/archive'));
+  symlinkSync(join(root, 'missing'), join(root, 'openintend/changes/archive/2026-11-26-c1'));
+  refused(root, /the archive folder for 2026-11-26-c1 already exists/);
+});

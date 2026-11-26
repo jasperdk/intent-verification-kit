@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, readdirSync } from 'node:fs';
+import { chmodSync, existsSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { runArchive } from '../../src/commands/archive.js';
@@ -6,7 +6,7 @@ import { runGate } from '../../src/commands/gate.js';
 import { runStatus } from '../../src/commands/status.js';
 import { runValidate } from '../../src/commands/validate.js';
 import { cli } from '../helpers/cli.js';
-import { changeFiles, project, STANDARD_OK } from '../helpers/project.js';
+import { changeFiles, project, snapshot, STANDARD_OK } from '../helpers/project.js';
 import { makeReady } from '../helpers/workflow.js';
 
 const NOW = new Date('2026-11-26T10:00:00Z');
@@ -68,4 +68,16 @@ test.skipIf(isRoot)('the built binary prints no stack trace', () => {
   } finally {
     restore();
   }
+});
+
+test('validate: a discovered intent.md that is a link to nothing exits 2 naming the file', () => {
+  const root = project({ 'openintend/intents/zed/intent.md': STANDARD_OK });
+  const file = join(root, 'openintend/intents/zed/intent.md');
+  rmSync(file);
+  symlinkSync(join(root, 'missing.md'), file);
+  const before = snapshot(root);
+  const r = runValidate({ cwd: root });
+  expect(r).toMatchObject({ exitCode: 2, stdout: '' });
+  expect(r.stderr).toMatch(/^Cannot read openintend\/intents\/zed\/intent\.md: ENOENT[^\n]*$/);
+  expect(snapshot(root)).toEqual(before);
 });

@@ -582,8 +582,9 @@ Publishes a reviewed change. It checks everything before writing anything:
   is refused;
 - it can write each `intent.md` and `capability.yaml`: an existing one must be
   writable, and for a missing one the nearest existing folder must be;
-- `openintend/changes/archive` is missing or is a folder (a link to one counts) that
-  can be written, and the archive folder for today does not already exist.
+- `openintend/changes` can be written, `openintend/changes/archive` is missing or is a
+  folder (a link to one counts) that can be written, and nothing, not even a link to
+  nothing, stands at the archive folder for today.
 
 If any check fails it exits `1`, lists every reason, and writes nothing. Otherwise it:
 
