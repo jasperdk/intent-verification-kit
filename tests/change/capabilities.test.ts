@@ -1,3 +1,5 @@
+import { chmodSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import {
   canonicalCapabilities,
@@ -6,6 +8,7 @@ import {
   touchedCapabilities,
 } from '../../src/change/capabilities.js';
 import { loadChange } from '../../src/change/load.js';
+import { UsageError } from '../../src/project.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK, STANDARD_OK } from '../helpers/project.js';
 
 const C = 'openintend/changes/c1';
@@ -184,4 +187,20 @@ test('canonical capabilities are the folders under openintend/intents with an in
   });
   expect(canonicalCapabilities(root)).toEqual(['a/nested', 'b']);
   expect(canonicalCapabilities(project())).toEqual([]);
+});
+
+test.skipIf(process.getuid?.() === 0)('a canonical folder that cannot be listed is a usage error naming it', () => {
+  const root = project({ ...canonical('a/nested', { 'intent.md': INTENT_OK }), ...canonical('b', { 'intent.md': INTENT_OK }) });
+  const folder = join(root, 'openintend/intents/a');
+  chmodSync(folder, 0o000);
+  try {
+    expect(() => canonicalCapabilities(root)).toThrow(UsageError);
+    expect(() => canonicalCapabilities(root)).toThrow(/^Cannot read openintend\/intents\/a: EACCES/);
+  } finally {
+    chmodSync(folder, 0o755);
+  }
+});
+
+test('openintend/intents that is a file counts as no canonical capabilities', () => {
+  expect(canonicalCapabilities(project({ 'openintend/intents': 'x' }))).toEqual([]);
 });

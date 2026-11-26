@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { changeDigests } from '../../src/change/digest.js';
 import { type Decision2, loadChange, nextSeq, saveChange } from '../../src/change/load.js';
+import { runStatus } from '../../src/commands/status.js';
 import { UsageError } from '../../src/project.js';
 import { changeFiles, flow2Files, project, write } from '../helpers/project.js';
 
@@ -164,4 +165,28 @@ test('the step digests of a change without flow: 2 are byte-identical to before'
     fidelity: '6f8c5fd10e031bb8b0b48c14e70a57654ca3f2c6c7c019fdaced62893c1173e4',
     archive: 'ffd8282f6da54144d34caa61db9c54f6275473f86254170fff69ec2daad6932f',
   });
+});
+
+test('a change without flow: 2 keeps loading whatever corrects: and capabilities: hold', () => {
+  const root = project(changeFiles('c1', { extra: 'corrects: old-change\ncapabilities:\n  - ../anything\n  - 3\n' }));
+  const change = loadChange(root, 'c1');
+  expect(change).toMatchObject({ flow: 1, corrects: [], capabilities: [] });
+  expect(runStatus({ cwd: root }).exitCode).toBe(0);
+});
+
+test.each([
+  ['null', 'reviews:\n  - null\n', /reviews: entry 1/],
+  ['an empty record', 'reviews:\n  - {}\n', /reviews: entry 1/],
+  ['a record without seq', `reviews:\n  - ${JSON.stringify({ ...DECISION, seq: undefined })}\n`, /reviews: entry 1/],
+  ['an unknown decision', `reviews:\n  - ${JSON.stringify(DECISION)}\n  - ${JSON.stringify({ ...DECISION, seq: 3, decision: 'maybe' })}\n`, /reviews: entry 2/],
+  ['a reason that is not text', `reviews:\n  - ${JSON.stringify({ ...DECISION, reason: 5 })}\n`, /reviews: entry 1/],
+])('a flow 2 review record that is %s is a usage error', (_name, extra, message) => {
+  const root = project(flow2Files('c1', { extra }));
+  expect(() => loadChange(root, 'c1')).toThrow(UsageError);
+  expect(() => loadChange(root, 'c1')).toThrow(message);
+});
+
+test('reviews: that is not a list is a usage error for flow 2', () => {
+  const root = project(flow2Files('c1', { extra: 'reviews: yes\n' }));
+  expect(() => loadChange(root, 'c1')).toThrow(/reviews: in .* must be a list/);
 });

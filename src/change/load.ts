@@ -114,7 +114,6 @@ export function loadChange(root: string, id: string): Change {
   }
 
   const flow = readFlow(data.flow, label);
-  const reviews = Array.isArray(data.reviews) ? data.reviews : [];
 
   const performers: Record<string, string> = {};
   if (data.performers && typeof data.performers === 'object') {
@@ -129,12 +128,13 @@ export function loadChange(root: string, id: string): Change {
     implementer: typeof data.implementer === 'string' ? data.implementer : '',
     performers,
     approvals,
-    reviews: (flow === 2 ? [] : reviews) as ReviewRecord[],
+    reviews: (flow === 2 || !Array.isArray(data.reviews) ? [] : data.reviews) as ReviewRecord[],
     bootstrapApprovals,
     flow,
-    corrects: readList(data.corrects, 'corrects', label, isChangeId),
-    capabilities: readList(data.capabilities, 'capabilities', label, isCapabilityPath),
-    decisions: (flow === 2 ? reviews : []) as Decision2[],
+    // A change without `flow: 2` never used these keys: whatever they hold is left alone.
+    corrects: flow === 2 ? readList(data.corrects, 'corrects', label, isChangeId) : [],
+    capabilities: flow === 2 ? readList(data.capabilities, 'capabilities', label, isCapabilityPath) : [],
+    decisions: flow === 2 ? readDecisions(data.reviews, label) : [],
     doc,
   };
 }
@@ -158,6 +158,37 @@ function readList(value: unknown, key: string, label: string, valid: (item: stri
       ? `Invalid entry "${String(bad)}" under ${key}: in ${label}`
       : `${key}: in ${label} must be a list`,
   );
+}
+
+const isText = (value: unknown) => typeof value === 'string';
+const isCount = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value > 0;
+
+function isDecision2(entry: unknown): entry is Decision2 {
+  if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return false;
+  const d = entry as Record<string, unknown>;
+  return (
+    isCount(d.seq) &&
+    isCount(d.n) &&
+    isText(d.by) &&
+    isText(d.at) &&
+    (DECISIONS as readonly unknown[]).includes(d.decision) &&
+    (d.reason === undefined || isText(d.reason)) &&
+    isText(d.intent) &&
+    isText(d.spec)
+  );
+}
+
+/** The `reviews:` entries of a `flow: 2` change; a malformed one is a broken project file. */
+function readDecisions(value: unknown, label: string): Decision2[] {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) throw new UsageError(`reviews: in ${label} must be a list`);
+  const bad = value.findIndex((entry) => !isDecision2(entry));
+  if (bad >= 0) {
+    throw new UsageError(
+      `Invalid reviews: entry ${bad + 1} in ${label}: a review needs seq, n, by, at, decision, intent and spec`,
+    );
+  }
+  return value as Decision2[];
 }
 
 /** Write risk, approvals and reviews back, leaving every other key and comment alone. */

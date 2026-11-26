@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { capabilityFileIssues } from '../intent/delta.js';
 import { INTENT_SCHEMA, isOldFormat } from '../intent/intent-file.js';
@@ -6,7 +6,7 @@ import { applySectionDelta, checkSectionDelta, parseSectionDelta } from '../inte
 import type { Schema } from '../intent/sections.js';
 import { SPEC_SCHEMA } from '../intent/spec-file.js';
 import type { Issue, Risk } from '../intent/types.js';
-import { higherRisk } from '../project.js';
+import { higherRisk, UsageError } from '../project.js';
 import { canonicalDir, capabilitiesUnder, type Change, readIfExists } from './load.js';
 import { storedRisk } from './merged.js';
 
@@ -47,15 +47,26 @@ export function touchedCapabilities(change: Change): string[] {
   ]);
 }
 
-/** Every folder under `openintend/intents` that holds an `intent.md` file, sorted. */
+/**
+ * Every folder under `openintend/intents` that holds an `intent.md` file, sorted. No
+ * `openintend/intents` folder means none; a folder that cannot be listed is a broken
+ * project: a UsageError naming it.
+ */
 export function canonicalCapabilities(root: string): string[] {
+  const top = join(root, 'openintend', 'intents');
+  try {
+    if (!statSync(top).isDirectory()) return [];
+  } catch (cause) {
+    if ((cause as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    throw unreadable(root, top, cause);
+  }
   const found: string[] = [];
   const walk = (dir: string, prefix: string) => {
     let entries;
     try {
       entries = readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return;
+    } catch (cause) {
+      throw unreadable(root, dir, cause);
     }
     for (const entry of entries) {
       const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
@@ -63,8 +74,13 @@ export function canonicalCapabilities(root: string): string[] {
       else if (entry.isFile() && entry.name === 'intent.md' && prefix) found.push(prefix);
     }
   };
-  walk(join(root, 'openintend', 'intents'), '');
+  walk(top, '');
   return found.sort();
+}
+
+function unreadable(root: string, path: string, cause: unknown): UsageError {
+  const reason = cause instanceof Error ? cause.message.split('\n')[0] : String(cause);
+  return new UsageError(`Cannot read ${relative(root, path).split(sep).join('/')}: ${reason}`);
 }
 
 const error = (code: string, message: string): Issue => ({ level: 'error', code, message });
