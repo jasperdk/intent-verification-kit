@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import {
   INTENT_SCHEMA,
+  type IntentFile,
   isOldFormat,
   parseIntentFile,
   validateIntentFile,
@@ -85,6 +86,12 @@ describe('the design example', () => {
 
   test('is not old format', () => {
     expect(isOldFormat(EXAMPLE)).toBe(false);
+  });
+
+  test('a hand-built file with only doc, outcomes and constraints validates', () => {
+    const { doc, outcomes, constraints } = parseIntentFile(EXAMPLE);
+    const built: IntentFile = { doc, outcomes, constraints };
+    expect(validateIntentFile(built, 'high')).toEqual([]);
   });
 });
 

@@ -30,8 +30,11 @@ export interface IntentFile {
   doc: SectionDoc;
   outcomes: SItem[];
   constraints: SItem[];
-  /** Line numbers of GIVEN/WHEN/THEN list lines outside a fence. */
-  scenarioLines: number[];
+  /**
+   * Line numbers of GIVEN/WHEN/THEN list lines outside a fence. Set by
+   * `parseIntentFile`; a file built without it is treated as having none.
+   */
+  scenarioLines?: number[];
 }
 
 export function parseIntentFile(markdown: string): IntentFile {
@@ -115,7 +118,7 @@ export function validateIntentFile(file: IntentFile, risk: Risk): Issue[] {
 
   const scenario = (line: number, what: string) =>
     error('scenario-in-intent', `${what} Scenarios belong in the spec.`, line);
-  for (const line of file.scenarioLines) {
+  for (const line of file.scenarioLines ?? []) {
     scenario(line, 'A GIVEN, WHEN or THEN line is a scenario step.');
   }
 
