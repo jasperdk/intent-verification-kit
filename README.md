@@ -272,7 +272,9 @@ How `validate` reads them:
   canonical files, at the higher of the change's risk and the capability's stored
   risk. The spec is checked against the merged intent. Issues are reported against the
   change's file; issues of the merged file have no line and end
-  `(in the merged intent)` or `(in the merged spec)`.
+  `(in the merged intent)` or `(in the merged spec)`. A change that alters the intent
+  but keeps the canonical spec has that spec checked against the changed intent, and
+  its issues are reported against the change's intent file.
 - A change with an intent and no spec yet is valid.
 - A canonical intent with `Success Criteria` or `Validation` is old-format: it is
   checked by the old rules and gets the warning `old-format`. One with `Outcomes` or

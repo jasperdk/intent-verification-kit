@@ -389,6 +389,19 @@ function flow2Report(
         issues.push(...merged(validateIntentFile(parseIntentFile(mergedFile.text), fileRisk), MERGED));
       }
     }
+    // The change keeps the canonical spec: it must still hold for the changed intent.
+    const spec = capability.spec;
+    if (
+      spec.source === 'canonical' &&
+      spec.text !== null &&
+      mergedFile.text !== null &&
+      mergedFile.file === path &&
+      !hasErrors(issues)
+    ) {
+      issues.push(
+        ...merged(validateSpec(parseSpec(spec.text), parseIntentFile(mergedFile.text), fileRisk), MERGED_SPEC),
+      );
+    }
     return { path, risk: fileRisk, issues };
   }
 

@@ -403,6 +403,46 @@ test('flow 2: a spec delta that leaves an outcome unserved is reported for the m
   expect(unserved.line).toBeUndefined();
 });
 
+test('flow 2: an intent-only delta is checked against the inherited canonical spec', () => {
+  const root = helperProject({
+    'openintend/intents/cap/intent.md': INTENT_OK,
+    'openintend/intents/cap/spec.md': SPEC_OK,
+    [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: standard\n',
+    [`${F2}/intents/cap/delta.md`]: '# Delta: cap\n\n## ADDED Outcomes\n\n### Outcome: P\nAnother thing is true.\n',
+  });
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode).toBe(1);
+  const report = json(root).files.find((f: { path: string }) => f.path === `${F2}/intents/cap/delta.md`);
+  const unserved = report.issues.find((i: { code: string }) => i.code === 'outcome-not-served');
+  expect(unserved.message).toContain('"P"');
+  expect(unserved.message).toMatch(/ \(in the merged spec\)$/);
+  expect(unserved.line).toBeUndefined();
+});
+
+test('flow 2: a complete intent is checked against the inherited canonical spec', () => {
+  const root = helperProject({
+    'openintend/intents/cap/intent.md': INTENT_OK,
+    'openintend/intents/cap/spec.md': SPEC_OK,
+    ...flow2Files('f', { intent: INTENT_OK.replace('### Outcome: O', '### Outcome: Q'), spec: null }),
+  });
+  expect(runValidate({ cwd: root }).exitCode).toBe(1);
+  expect(codesOf(root, `${F2}/intents/cap/intent.md`)).toEqual(
+    expect.arrayContaining(['unknown-serves', 'outcome-not-served']),
+  );
+});
+
+test('flow 2: an intent-only delta that keeps the canonical spec valid passes', () => {
+  const root = helperProject({
+    'openintend/intents/cap/intent.md': INTENT_OK,
+    'openintend/intents/cap/spec.md': SPEC_OK,
+    [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: standard\n',
+    [`${F2}/intents/cap/delta.md`]: '# Delta: cap\n\n## REPLACED Domain Context\n\nnew words\n',
+  });
+  const r = runValidate({ cwd: root });
+  expect(r.stdout).not.toMatch(/ error /);
+  expect(r.exitCode).toBe(0);
+});
+
 test('flow 2: a delta against an old-format canonical intent is refused', () => {
   const root = helperProject({
     'openintend/intents/cap/intent.md': OLD_CANONICAL,
