@@ -66,6 +66,11 @@ export interface Delta {
   operations: DeltaOperation[];
   /** Headings that could not be placed: unknown operations, misplaced items, extra titles. */
   otherHeadings: Heading[];
+  /**
+   * Text under an item operation before its first item, which no item holds:
+   * the line of its first non-blank line outside comments, and the operation.
+   */
+  unplacedText: Array<{ line: number; operation: string }>;
 }
 
 function elementFor(text: string): ElementName | undefined {
@@ -86,16 +91,29 @@ function isEmpty(body: string): boolean {
   return body.replace(/<!--[\s\S]*?-->/g, '').trim() === '';
 }
 
+/** 0-based index of the first line that is not blank once comments are removed, or -1. */
+function firstTextLine(lines: string[]): number {
+  const text = lines.join('\n').replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ''));
+  return text.split('\n').findIndex((l) => l.trim() !== '');
+}
+
 interface Sink {
   lines: string[];
 }
 
 /**
  * Parse a delta Markdown file into its operations. Never throws: headings that
- * cannot be placed are kept in `otherHeadings` for `checkDelta` to judge.
+ * cannot be placed are kept in `otherHeadings`, and text before an item
+ * operation's first item in `unplacedText`, for `checkDelta` to judge.
  */
 export function parseDelta(markdown: string): Delta {
-  const delta: Delta = { title: null, capability: null, operations: [], otherHeadings: [] };
+  const delta: Delta = {
+    title: null,
+    capability: null,
+    operations: [],
+    otherHeadings: [],
+    unplacedText: [],
+  };
   const lines = markdown.split(/\r?\n/);
   const closers: Array<() => void> = [];
 
@@ -105,7 +123,17 @@ export function parseDelta(markdown: string): Delta {
   let item: DeltaItem | null = null;
   let scenario: DeltaScenario | null = null;
   let sink: Sink | null = null;
+  /** Lines under an item operation's heading, until the next heading. */
+  let loose: { operation: string; start: number; lines: string[] } | null = null;
   const fenced = fenceTracker();
+
+  const closeLoose = () => {
+    const first = loose ? firstTextLine(loose.lines) : -1;
+    if (loose && first !== -1) {
+      delta.unplacedText.push({ line: loose.start + first, operation: loose.operation });
+    }
+    loose = null;
+  };
 
   const open = (assign: (body: string) => void): Sink => {
     const opened: Sink = { lines: [] };
@@ -131,12 +159,14 @@ export function parseDelta(markdown: string): Delta {
     const heading = fenced(raw) ? null : HEADING.exec(raw);
     if (!heading) {
       sink?.lines.push(raw);
+      loose?.lines.push(raw);
       if (raw.trim() !== '') extend(line);
       return;
     }
 
     const level = heading[1].length;
     const headingText = heading[2].trim();
+    closeLoose();
 
     if (level <= 2) {
       operation = null;
@@ -166,6 +196,7 @@ export function parseDelta(markdown: string): Delta {
           endLine: line,
         };
         delta.operations.push(operation);
+        loose = { operation: `${operation.action} ${operation.target}`, start: line + 1, lines: [] };
         return;
       }
       const replaceOp = REPLACE_OPERATION.exec(normalised);
@@ -240,6 +271,7 @@ export function parseDelta(markdown: string): Delta {
     if (ITEM_PREFIX.test(headingText)) unplaced();
   });
 
+  closeLoose();
   for (const close of closers) close();
   for (const op of delta.operations) {
     if (op.kind !== 'items') continue;
@@ -289,6 +321,14 @@ export function checkDelta(delta: Delta, canonical: IntentDoc | null): Issue[] {
         heading.line,
       );
     }
+  }
+
+  for (const text of delta.unplacedText) {
+    error(
+      'mislevelled-heading',
+      `Text under "## ${text.operation}" before its first item is not part of any item, so it would be lost: put it inside an item, or remove it.`,
+      text.line,
+    );
   }
 
   const named = new Set<string>();

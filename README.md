@@ -320,7 +320,7 @@ if there is any error; warnings do not fail.
 | `no-constraint-items` | error | Constraints has text but no `### Constraint:` |
 | `criterion-without-scenario` | error | A criterion has no scenario (standard and high) |
 | `scenario-not-testable` | error | A scenario lacks `WHEN` or `THEN` (standard and high) |
-| `mislevelled-heading` | error | A criterion, scenario or constraint heading at the wrong level or place; in a delta, also any heading whose text would not be applied: an extra `#` title, or a heading outside every operation and item |
+| `mislevelled-heading` | error | A criterion, scenario or constraint heading at the wrong level or place; in a delta, also any heading whose text would not be applied: an extra `#` title, or a heading outside every operation and item; and any text under an ADDED, MODIFIED or REMOVED operation before its first item |
 | `criterion-not-normative` | warning | A criterion says neither `SHALL` nor `MUST` |
 | `unknown-heading` | warning | A `##` heading that is not one of the six elements |
 | `delta-item-exists` | error | ADDED names an item the canonical intent already has |
