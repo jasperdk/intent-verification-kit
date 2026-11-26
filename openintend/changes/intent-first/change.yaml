@@ -1,0 +1,10 @@
+id: intent-first
+risk: high
+implementer: agent:claude
+created: 2026-11-26
+performers:
+  intent: agent:claude
+  design: agent:claude
+  tasks: agent:claude
+  implement: agent:claude
+approvals: []
