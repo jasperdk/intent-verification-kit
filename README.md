@@ -264,7 +264,10 @@ again.
 ## Commands
 
 Every command exits `0` on success, `1` when the workflow refuses or a check fails,
-and `2` for wrong usage, a broken project file, or when no project is found.
+and `2` for wrong usage, a broken project file, or when no project is found. A project
+file that is there but cannot be read, such as a canonical `intent.md` without read
+permission, is a broken project file: the command prints one line,
+`Cannot read <path>: <reason>`, and writes nothing.
 
 ### `openintend new <id> [--risk <class>] [--implementer <who>] [--capability <path>]...`
 
@@ -574,7 +577,8 @@ Publishes a reviewed change. It checks everything before writing anything:
 - nothing that is not a regular file, such as the folder of a nested capability
   named `intent.md` or `capability.yaml` or a link to nothing, stands where it will write a capability's
   `intent.md` or `capability.yaml`;
-- the archive folder for today does not already exist.
+- `openintend/changes/archive` is missing or is a folder (a link to one counts) that
+  can be written, and the archive folder for today does not already exist.
 
 If any check fails it exits `1`, lists every reason, and writes nothing. Otherwise it:
 
