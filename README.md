@@ -209,6 +209,20 @@ approvals: []                 # written by `openintend approve`
 A change ID starts with a letter or digit and may contain letters, digits, `.`, `_`
 and `-`. `archive` is not allowed as an ID.
 
+Three keys belong to the intent-first workflow, which is not built yet (see the
+`intent-first` change). Each is optional; a change without them works as described
+here.
+
+```yaml
+flow: 2                       # leave it out for the workflow described in this README
+corrects: [shift-handover]    # archived changes this change corrects
+capabilities: [shift-handover] # capabilities touched beyond intents/ and specs/
+```
+
+`flow` may only be `1` or `2`; `corrects` must be a list of change IDs and
+`capabilities` a list of capability paths. Anything else is a broken project file:
+every command that reads the change exits `2`.
+
 The change's `intents/<capability>/intent.md` is a **complete** intent file: for a new
 capability it is the whole intent, and for an existing one it is the whole intent as
 it should read afterwards. Archiving replaces the canonical file with it.
