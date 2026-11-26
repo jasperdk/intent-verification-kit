@@ -356,7 +356,9 @@ test('delta-replace-not-allowed: REPLACED for Success Criteria or Constraints', 
 });
 
 test('delta-empty: no operations, or an operation with nothing in it', () => {
-  expect(codes('# Delta: Handover\n\nNothing here.\n')).toEqual(['delta-empty']);
+  expect(codes('# Delta: Handover\n\n<!-- Nothing here. -->\n')).toEqual(['delta-empty']);
+  // Prose under the title is also lost, so it is reported too.
+  expect(codes('# Delta: Handover\n\nNothing here.\n')).toEqual(['delta-empty', 'mislevelled-heading']);
   expect(
     checkDelta(
       parseDelta(
@@ -572,6 +574,38 @@ test('text before the first item makes validate exit 1', () => {
   expect(r.exitCode).toBe(1);
   expect(r.stdout).toMatch(
     /^openintend\/changes\/x\/intents\/cap\/delta\.md:5 error mislevelled-heading /m,
+  );
+});
+
+test('prose between the title and the first operation is reported with its line', () => {
+  const delta = parseDelta(
+    '# Delta: Handover\n\nThis delta tightens the rules.\n\n## ADDED Constraints\n\n### Constraint: B\ny\n',
+  );
+  expect(delta.unplacedText).toEqual([{ line: 3, operation: null }]);
+  const issues = checkDelta(delta, CANONICAL);
+  expect(issues.map((i) => [i.code, i.line])).toEqual([['mislevelled-heading', 3]]);
+  expect(issues[0].message).toContain('before the first operation');
+  expect(issues[0].message).toContain('would be lost');
+});
+
+test('a comment or blank lines between the title and the first operation are not reported', () => {
+  expect(
+    placements('# Delta: Handover\n\n<!-- What this delta is for. -->\n\n## ADDED Constraints\n\n### Constraint: B\ny\n'),
+  ).toEqual([]);
+  expect(placements('# Delta: Handover\n\n\n## ADDED Constraints\n### Constraint: B\ny\n')).toEqual([]);
+});
+
+test('prose between the title and the first operation makes validate exit 1', () => {
+  const root = project({
+    'openintend/intents/cap/intent.md': STANDARD_OK,
+    'openintend/changes/x/change.yaml': 'id: x\nrisk: standard\n',
+    'openintend/changes/x/intents/cap/delta.md':
+      '# Delta: cap\n\nThis delta adds a rule.\n\n## ADDED Constraints\n\n### Constraint: B\ny\n',
+  });
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout).toMatch(
+    /^openintend\/changes\/x\/intents\/cap\/delta\.md:3 error mislevelled-heading /m,
   );
 });
 
