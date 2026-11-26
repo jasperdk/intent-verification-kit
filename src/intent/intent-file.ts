@@ -121,7 +121,7 @@ export function validateIntentFile(file: IntentFile, risk: Risk): Issue[] {
 
   for (const heading of doc.otherHeadings) {
     const shown = `"${'#'.repeat(heading.level)} ${heading.text}"`;
-    if (SCENARIO_HEADING.test(heading.text)) {
+    if (heading.level === 4 && SCENARIO_HEADING.test(heading.text)) {
       scenario(heading.line, `${shown} is a scenario.`);
     } else if (ITEM_PREFIX.test(heading.text)) {
       error(

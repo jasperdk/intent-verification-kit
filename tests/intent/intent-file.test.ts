@@ -149,6 +149,12 @@ describe('one test per issue code', () => {
     expect(issues[0].message.endsWith('Scenarios belong in the spec.')).toBe(true);
   });
 
+  test('a ## Scenario: heading is an unknown-heading warning, not scenario-in-intent', () => {
+    const issues = validate(`${STANDARD_OK}## Scenario: Background\nprose\n`, 'standard');
+    expect(pairs(issues)).toEqual([['unknown-heading', 9]]);
+    expect(issues[0].level).toBe('warning');
+  });
+
   test('scenario-in-intent for GIVEN, WHEN and THEN list lines', () => {
     const markdown = `${STANDARD_OK}- GIVEN a thing\n* WHEN it is used\n1. THEN it works\n`;
     const issues = validate(markdown, 'standard');
