@@ -76,16 +76,30 @@ export function flowGates(change: Change, hashes: Hashes, runs: VerifyRun[]): Re
   return { intent, review, archive: archiveGate(hashes, runs, [intent, review]) };
 }
 
+/** Why an approval is refused when what was shown changed before it was confirmed. */
+export function changedWhileAsked(id: string): string {
+  return `No approval recorded: the change was edited while you were asked; run "openintend approve ${id}" again`;
+}
+
 /**
  * Record the approval of a `flow: 2` change's intent. Internal: the only command
  * that reaches this is `approve`, after its interactive-terminal check.
  */
-export function recordIntentApproval(change: Change, by: string, now: Date): Approval {
+export function recordIntentApproval(
+  change: Change,
+  by: string,
+  now: Date,
+  /** The hashes of what the person was shown; the approval is refused if they no longer hold. */
+  expected?: Pick<Hashes, 'approval' | 'base'>,
+): Approval {
   const reviewer = by.trim();
   if (reviewer === '') throw new Refusal('No approval recorded: the reviewer name is empty');
   if (change.flow !== 2) throw new Refusal(`"${change.id}" is not an intent-first change`);
 
   const hashes = changeHashes(change);
+  if (expected && (expected.approval !== hashes.approval || expected.base !== hashes.base)) {
+    throw new Refusal(changedWhileAsked(change.id));
+  }
   const approval: Approval = {
     seq: nextSeq(change),
     step: 'intent',

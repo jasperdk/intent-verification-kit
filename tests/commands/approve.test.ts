@@ -390,3 +390,55 @@ test('flow 2: an approval after a reopen gets a higher seq and opens the intent 
   expect(approvals(root).map((a) => a.seq)).toEqual([1, 3]);
   expect(gate(root, 'intent')).toBe(true);
 });
+
+/** Approve with a terminal that runs `edit` when the confirmation is asked, before answering `y`. */
+async function approveWhileEditing(root: string, edit: () => void) {
+  const terminal = fakeTerminal(['', 'y']);
+  const ask = terminal.ask.bind(terminal);
+  terminal.ask = async (question) => {
+    if (question.includes('[y/N]')) edit();
+    return ask(question);
+  };
+  const r = await runApprove({ cwd: root, change: 'c1', terminal, defaultName: () => GIT_NAME });
+  return { ...r, shown: terminal.output() };
+}
+
+const CHANGED_WHILE_ASKED =
+  'No approval recorded: the change was edited while you were asked; run "openintend approve c1" again';
+
+test('flow 2: an intent edited during confirmation is not approved', async () => {
+  const root = project(flow2Files('c1'));
+  const r = await approveWhileEditing(root, () =>
+    write(root, { 'openintend/changes/c1/intents/cap/intent.md': `${INTENT_OK}more\n` }),
+  );
+  expect(r).toMatchObject({ exitCode: 1, stdout: '', stderr: CHANGED_WHILE_ASKED });
+  expect(approvals(root)).toEqual([]);
+  expect(gate(root, 'intent')).toBe(false);
+});
+
+test('flow 2: a canonical intent edited during confirmation is not approved', async () => {
+  const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': INTENT_OK });
+  const r = await approveWhileEditing(root, () => write(root, { 'openintend/intents/cap/intent.md': `${INTENT_OK}x\n` }));
+  expect(r).toMatchObject({ exitCode: 1, stderr: CHANGED_WHILE_ASKED });
+  expect(approvals(root)).toEqual([]);
+});
+
+test('flow 2: an effective risk raised during confirmation is not approved', async () => {
+  const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': INTENT_OK });
+  const r = await approveWhileEditing(root, () =>
+    write(root, { 'openintend/intents/cap/capability.yaml': 'risk: high\n' }),
+  );
+  expect(r).toMatchObject({ exitCode: 1, stderr: CHANGED_WHILE_ASKED });
+  expect(approvals(root)).toEqual([]);
+});
+
+test('flow 2: an approval keeps a change.yaml edit made during confirmation', async () => {
+  const root = project(flow2Files('c1'));
+  const r = await approveWhileEditing(root, () =>
+    write(root, { 'openintend/changes/c1/change.yaml': yaml(root).replace('implementer: agent:test', 'implementer: agent:other') }),
+  );
+  expect(r.exitCode).toBe(0);
+  expect(yaml(root)).toContain('implementer: agent:other');
+  expect(approvals(root)).toMatchObject([{ seq: 1, step: 'intent', by: GIT_NAME }]);
+  expect(gate(root, 'intent')).toBe(true);
+});

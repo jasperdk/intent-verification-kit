@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { effectiveRisk } from '../change/capabilities.js';
-import { flowGates, recordIntentApproval } from '../change/gates.js';
+import { changedWhileAsked, flowGates, recordIntentApproval } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
 import { approvalBlocker, approvalTargets, gateStatus, recordApproval, Refusal } from '../change/approvals.js';
 import { changeDigests } from '../change/digest.js';
@@ -78,6 +78,15 @@ export function askedNext(change: Change): string {
     : 'You will not be asked again: the change is archived when its checks pass.';
 }
 
+/** What the approval of a `flow: 2` change shows before the name and the confirmation. */
+function intentPrompt(change: Change): string {
+  return [
+    `Approving the intent of "${change.id}". This approval covers:\n`,
+    ...coveredIntent(change).map((item) => `  - ${item}\n`),
+    `${askedNext(change)}\n`,
+  ].join('');
+}
+
 /** `approve` for a `flow: 2` change: its one approval, of the intent. */
 async function approveIntent(
   change: Change,
@@ -94,9 +103,10 @@ async function approveIntent(
     return { exitCode: 0, stdout: `${change.id}: nothing to approve`, stderr: '' };
   }
 
-  terminal.write(`Approving the intent of "${change.id}". This approval covers:\n`);
-  for (const item of coveredIntent(change)) terminal.write(`  - ${item}\n`);
-  terminal.write(`${askedNext(change)}\n`);
+  // The approval is bound to what is shown here: the hashes and the listed facts.
+  const shown = changeHashes(change);
+  const prompt = intentPrompt(change);
+  terminal.write(prompt);
 
   const name = await askName(terminal, opts.defaultName?.() ?? null);
   if (name === null) return refuse('No approval recorded: the reviewer name is empty');
@@ -105,7 +115,11 @@ async function approveIntent(
     return refuse('No approval recorded: not confirmed');
   }
 
-  const approval = recordIntentApproval(change, name, opts.now ?? new Date());
+  // Reload, so neither an edit made while the person was asked is approved unseen
+  // nor a concurrent edit of change.yaml overwritten by the copy loaded earlier.
+  const current = loadChange(change.root, change.id);
+  if (current.flow !== 2 || intentPrompt(current) !== prompt) return refuse(changedWhileAsked(change.id));
+  const approval = recordIntentApproval(current, name, opts.now ?? new Date(), shown);
   return { exitCode: 0, stdout: `${change.id} intent: approved by ${approval.by} at ${approval.at}`, stderr: '' };
 }
 

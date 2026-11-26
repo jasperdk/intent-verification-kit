@@ -241,3 +241,14 @@ test('recordIntentApproval refuses an empty name and a change without flow 2', (
   expect(() => recordIntentApproval(loadChange(old, 'c1'), 'test:reviewer', NOW)).toThrow(Refusal);
   expect(loadChange(root, 'c1').approvals).toEqual([]);
 });
+
+test('recordIntentApproval refuses when the hashes differ from the ones shown, and writes nothing', () => {
+  const root = standard();
+  const shown = changeHashes(loadChange(root, 'c1'));
+  const before = readFileSync(join(root, C, 'change.yaml'), 'utf8');
+  for (const expected of [{ ...shown, approval: 'other' }, { ...shown, base: 'other' }]) {
+    expect(() => recordIntentApproval(loadChange(root, 'c1'), 'test:reviewer', NOW, expected)).toThrow(Refusal);
+  }
+  expect(readFileSync(join(root, C, 'change.yaml'), 'utf8')).toBe(before);
+  expect(recordIntentApproval(loadChange(root, 'c1'), 'test:reviewer', NOW, shown).digest).toBe(shown.approval);
+});
