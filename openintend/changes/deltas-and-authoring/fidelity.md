@@ -227,8 +227,10 @@ Collected from the task pull requests. Each pull request lists its own in full.
   but `mergeRows` carries evidence over by the exact item text. Renaming
   `Criterion: C` to `Criterion: c` and running `fidelity` again resets that criterion
   and its scenario rows to `not addressed` with no evidence. A `MODIFIED` delta that
-  writes an existing name in another case does the same. A fix would compare row keys
-  in lower case.
+  writes an existing name in another case does the same. A fix would compare the item
+  name in lower case and keep the capability path and the kind as written: on a
+  case-sensitive file system `API` and `api` are different capability folders, and
+  lowercasing the whole key would let one inherit the other's status and evidence.
 - **Archive can lower a stored risk when the canonical folder has no `intent.md`
   (found in after-the-fact review of #25).** "Stored risk never falls" says the stored
   risk is the higher of the risk the capability "already had" and the change's.
