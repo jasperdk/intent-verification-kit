@@ -237,9 +237,9 @@ Collected from the task pull requests. Each pull request lists its own in full.
   `storedRisk` (`src/change/merged.ts`) ignores `capability.yaml` unless a canonical
   `intent.md` exists. With `openintend/intents/cap/capability.yaml` at `high` and no
   `intent.md`, archiving a `low` change holding `intents/cap/intent.md` rewrites it as
-  `risk: low`. The CLI does not produce that folder state; it needs a hand deletion or
-  an interrupted archive, which this change does not recover from. A fix would read an
-  existing `capability.yaml` whether or not `intent.md` is there.
+  `risk: low`. The CLI does not produce that folder state; it needs the canonical
+  `intent.md` to be deleted by hand. A fix would read an existing `capability.yaml`
+  whether or not `intent.md` is there.
 - **The review asks every question before refusing an empty `Implementation:` line or
   an unchanged reference after `correct` (found in after-the-fact review of #15; the
   checks predate this change).** "Answers are checked as they are typed" says an
