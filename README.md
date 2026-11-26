@@ -577,6 +577,11 @@ Publishes a reviewed change. It checks everything before writing anything:
 - nothing that is not a regular file, such as the folder of a nested capability
   named `intent.md` or `capability.yaml` or a link to nothing, stands where it will write a capability's
   `intent.md` or `capability.yaml`;
+- the capability's folder under `openintend/intents/`, and each folder above it, is
+  missing or a folder (a link to a folder counts); a file or a link to nothing there
+  is refused;
+- it can write each `intent.md` and `capability.yaml`: an existing one must be
+  writable, and for a missing one the nearest existing folder must be;
 - `openintend/changes/archive` is missing or is a folder (a link to one counts) that
   can be written, and the archive folder for today does not already exist.
 
