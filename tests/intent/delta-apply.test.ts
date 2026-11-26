@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { applyDelta, parseDelta } from '../../src/intent/delta.js';
 import { parseIntent } from '../../src/intent/parse.js';
 import { validateIntent } from '../../src/intent/validate.js';
@@ -419,6 +419,49 @@ test('removing the last two items of the file keeps everything before them', () 
     `## REMOVED Constraints\n\n### Constraint: B\nGone.\n\n### Constraint: C\nGone.\n`,
   );
   expect(result).toBe(prefix);
+});
+
+describe('removing every item of an element and adding one', () => {
+  const delta = `# Delta: H
+
+## REMOVED Constraints
+
+### Constraint: Old
+Wrong.
+
+## ADDED Constraints
+
+### Constraint: New
+Right.
+`;
+
+  test('the element last in the file ends in one newline (LF)', () => {
+    expect(apply('# H\n\n## Intent\nWhy.\n\n## Constraints\n\n### Constraint: Old\nX.\n', delta)).toBe(
+      '# H\n\n## Intent\nWhy.\n\n## Constraints\n\n### Constraint: New\nRight.\n',
+    );
+  });
+
+  test('the element last in the file ends in one newline (CRLF)', () => {
+    const crlf = (t: string) => t.replace(/\n/g, '\r\n');
+    expect(apply(crlf('# H\n\n## Intent\nWhy.\n\n## Constraints\n\n### Constraint: Old\nX.\n'), delta)).toBe(
+      crlf('# H\n\n## Intent\nWhy.\n\n## Constraints\n\n### Constraint: New\nRight.\n'),
+    );
+  });
+
+  test('with several items and trailing blank lines at the end of the file', () => {
+    expect(
+      apply(
+        '# H\n\n## Constraints\n\nText.\n\n### Constraint: Old\nX.\n\n### Constraint: Other\nY.\n\n\n',
+        delta.replace('## ADDED', '### Constraint: Other\nGone.\n\n## ADDED'),
+      ),
+    ).toBe('# H\n\n## Constraints\n\nText.\n\n### Constraint: New\nRight.\n');
+  });
+
+  test('an element after it keeps its blank line before it', () => {
+    expect(
+      apply('# H\n\n## Constraints\n\n### Constraint: Old\nX.\n\n## Ethical Considerations\n\nNone.\n', delta),
+    ).toBe('# H\n\n## Constraints\n\n### Constraint: New\nRight.\n\n## Ethical Considerations\n\nNone.\n');
+  });
 });
 
 test('replacing the last line of a file without a final newline adds none', () => {

@@ -680,10 +680,26 @@ Right.
 `,
       SPEC_SCHEMA,
     );
-    // As in applyDelta, the blank line under the section heading is kept after the
-    // insertion, so the file ends in a blank line.
-    expect(merged.endsWith('## Assumptions\n\n### Assumption: New guess\nRight.\n\n')).toBe(true);
+    expect(merged).toBe(SPEC.replace('### Assumption: Old guess\nIt holds.\n', '### Assumption: New guess\nRight.\n'));
     expect(names(merged, SPEC_SCHEMA, 'Assumptions')).toEqual(['New guess']);
+  });
+
+  test('removing every item of the last section and adding one ends in one newline, LF and CRLF', () => {
+    const delta = '# Spec delta: H\n\n## REMOVED Assumptions\n\n### Assumption: Old guess\nWrong.\n\n## ADDED Assumptions\n\n### Assumption: New guess\nRight.\n';
+    const canonical = '# Spec: H\n\n## Assumptions\n\n### Assumption: Old guess\nIt holds.\n';
+    const expected = '# Spec: H\n\n## Assumptions\n\n### Assumption: New guess\nRight.\n';
+    const crlf = (t: string) => t.replace(/\n/g, '\r\n');
+    expect(apply(canonical, delta, SPEC_SCHEMA)).toBe(expected);
+    expect(apply(crlf(canonical), delta, SPEC_SCHEMA)).toBe(crlf(expected));
+  });
+
+  test('removing every item of a section and adding one keeps the blank line before the next section', () => {
+    const merged = apply(
+      SPEC,
+      '# Spec delta: H\n\n## REMOVED Constraint Checks\n\n### Constraint: Old rule\nWrong.\n\n## ADDED Constraint Checks\n\n### Constraint: New rule\n- CHECK: `npm run lint`\n',
+      SPEC_SCHEMA,
+    );
+    expect(merged).toBe(SPEC.replace('### Constraint: Old rule\n', '### Constraint: New rule\n'));
   });
 
   test('an addition to, or replacement of, a section the canonical lacks appends it', () => {
