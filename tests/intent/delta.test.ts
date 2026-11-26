@@ -407,7 +407,7 @@ test('intent-and-delta: a capability folder holding both files', () => {
   expect(capabilityFileIssues(['delta.md', 'notes.txt'])).toEqual([]);
 });
 
-test('an item heading of the wrong kind is reported, not silently dropped', () => {
+test('an item heading of the wrong kind is reported, not silently dropped, and so is its text', () => {
   const delta = parseDelta(
     '# Delta: Handover\n## ADDED Constraints\n### Constraint: New\nx\n#### Scenario: Stray\n- WHEN a THEN b\n### Criterion: Wrong place\ny\n',
   );
@@ -415,6 +415,7 @@ test('an item heading of the wrong kind is reported, not silently dropped', () =
   expect(checkDelta(delta, CANONICAL).map((i) => [i.code, i.line])).toEqual([
     ['mislevelled-heading', 5],
     ['mislevelled-heading', 7],
+    ['mislevelled-heading', 8],
   ]);
 });
 
@@ -457,7 +458,10 @@ test('a misspelled item prefix under an item operation is reported with a messag
   const delta = parseDelta(markdown);
   expect(items(delta.operations[0]).map((i) => i.name)).toEqual(['B']);
   const issues = checkDelta(delta, CANONICAL);
-  expect(issues.map((i) => [i.code, i.line])).toEqual([['mislevelled-heading', 8]]);
+  expect(issues.map((i) => [i.code, i.line])).toEqual([
+    ['mislevelled-heading', 8],
+    ['mislevelled-heading', 9],
+  ]);
   expect(issues[0].message).toContain('"### Constarint: Never store passwords"');
   expect(issues[0].message).toContain('would be lost');
 });
@@ -468,6 +472,7 @@ test('a criterion heading without its colon is reported at low risk with no scen
   ).toEqual([
     ['delta-empty', 3],
     ['mislevelled-heading', 5],
+    ['mislevelled-heading', 6],
   ]);
 });
 
@@ -542,6 +547,22 @@ test('text after a comment is reported at the text, not the comment', () => {
   expect(
     placements('# Delta: Handover\n\n## ADDED Constraints\n<!-- note -->\n\nStray.\n### Constraint: B\ny\n'),
   ).toEqual([['mislevelled-heading', 6]]);
+});
+
+test('text after a misplaced heading before the first item is reported, as is the heading', () => {
+  const delta = parseDelta(
+    '# Delta: Handover\n\n## ADDED Constraints\n\n#### Notes\n\nNever store passwords on disk.\n\n### Constraint: B\ny\n',
+  );
+  expect(delta.unplacedText).toEqual([{ line: 7, operation: 'ADDED Constraints' }]);
+  expect(checkDelta(delta, CANONICAL).map((i) => [i.code, i.line])).toEqual([
+    ['mislevelled-heading', 5],
+    ['mislevelled-heading', 7],
+  ]);
+});
+
+test('text before the first operation is still not reported as unplaced', () => {
+  expect(parseDelta('# Delta: Handover\n\nNothing here.\n').unplacedText).toEqual([]);
+  expect(codes('# Delta: Handover\n\nNothing here.\n')).toEqual(['delta-empty']);
 });
 
 test('a comment or blank lines before the first item are not reported', () => {
