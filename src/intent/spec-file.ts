@@ -1,0 +1,329 @@
+import { fenceTracker } from './fence.js';
+import type { IntentFile } from './intent-file.js';
+import { parseSections, section, type Schema, type SectionDoc, type SItem } from './sections.js';
+import type { Issue, Range, Risk } from './types.js';
+
+/** The spec an agent derives from an approved intent-first intent. */
+export const SPEC_SCHEMA: Schema = {
+  titlePrefix: 'Spec:',
+  sections: [
+    { name: 'Criteria', item: { kind: 'Criterion', child: 'Scenario' } },
+    { name: 'Constraint Checks', item: { kind: 'Constraint' } },
+    { name: 'Assumptions', item: { kind: 'Assumption' } },
+  ],
+};
+
+/** One `CHECK:` line: a command in backticks, `none (reason)`, or anything else. */
+export type Check = { line: number } & (
+  { command: string } | { none: string } | { malformed: string }
+);
+
+export interface SpecScenario extends Range {
+  name: string;
+  body: string;
+  checks: Check[];
+}
+
+export interface SpecCriterion extends Range {
+  name: string;
+  body: string;
+  /** The names on the criterion's `Serves:` line; empty without one. */
+  serves: string[];
+  servesLine: number | null;
+  scenarios: SpecScenario[];
+}
+
+export interface ConstraintCheck extends Range {
+  name: string;
+  checks: Check[];
+}
+
+export interface SpecFile {
+  doc: SectionDoc;
+  criteria: SpecCriterion[];
+  constraintChecks: ConstraintCheck[];
+  assumptions: SItem[];
+  /**
+   * Line of the `#` title outside a fence. Set by `parseSpec`; a file built without
+   * it reports a wrong title without a line.
+   */
+  titleLine?: number;
+}
+
+const SERVES = /^serves:\s*(.*)$/i;
+const CHECK = /^\s*[-*]\s*check:\s*(.*)$/i;
+const COMMAND = /^`([^`]+)`$/;
+const NONE = /^none\s*\((.+)\)$/i;
+/** A level-1 heading, by the heading rule of `sections.ts`. */
+const TITLE = /^#[ \t]+/;
+
+function toCheck(rest: string, line: number): Check {
+  const text = rest.trim();
+  const command = COMMAND.exec(text);
+  if (command && command[1].trim() !== '') return { line, command: command[1].trim() };
+  const none = NONE.exec(text);
+  if (none && none[1].trim() !== '') return { line, none: none[1].trim() };
+  return { line, malformed: text };
+}
+
+export function parseSpec(markdown: string): SpecFile {
+  const doc = parseSections(markdown, SPEC_SCHEMA);
+  const raw = markdown.split(/\r?\n/);
+  // Lines outside a fence, by 1-based number; fenced lines are null.
+  const fenced = fenceTracker();
+  const open: Array<string | null> = [null, ...raw.map((l) => (fenced(l) ? null : l))];
+
+  /** The unfenced lines after `from` up to and including `to`, with their numbers. */
+  const linesOf = (from: number, to: number) => {
+    const out: Array<{ text: string; line: number }> = [];
+    for (let n = from + 1; n <= to && n < open.length; n++) {
+      const text = open[n];
+      if (text !== null && text !== undefined) out.push({ text, line: n });
+    }
+    return out;
+  };
+  const checksOf = (from: number, to: number) =>
+    linesOf(from, to).flatMap(({ text, line }) => {
+      const m = CHECK.exec(text);
+      return m ? [toCheck(m[1], line)] : [];
+    });
+
+  const criteria = (section(doc, 'Criteria')?.items ?? []).map((item): SpecCriterion => {
+    const ownEnd = item.children.length > 0 ? item.children[0].line - 1 : item.endLine;
+    let serves: string[] = [];
+    let servesLine: number | null = null;
+    for (const { text, line } of linesOf(item.line, ownEnd)) {
+      const m = SERVES.exec(text.trim());
+      if (!m) continue;
+      serves = m[1]
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => s !== '');
+      servesLine = line;
+      break;
+    }
+    return {
+      name: item.name,
+      body: item.body,
+      serves,
+      servesLine,
+      line: item.line,
+      endLine: item.endLine,
+      scenarios: item.children.map((child) => ({
+        name: child.name,
+        body: child.body,
+        line: child.line,
+        endLine: child.endLine,
+        checks: checksOf(child.line, child.endLine),
+      })),
+    };
+  });
+
+  const constraintChecks = (section(doc, 'Constraint Checks')?.items ?? []).map(
+    (item): ConstraintCheck => ({
+      name: item.name,
+      line: item.line,
+      endLine: item.endLine,
+      checks: checksOf(item.line, item.endLine),
+    }),
+  );
+
+  const titleAt = doc.title === null ? -1 : open.findIndex((l) => l !== null && TITLE.test(l));
+  return {
+    doc,
+    ...(titleAt > 0 ? { titleLine: titleAt } : {}),
+    criteria,
+    constraintChecks,
+    assumptions: section(doc, 'Assumptions')?.items ?? [],
+  };
+}
+
+const key = (name: string) => name.replace(/\s+/g, ' ').trim().toLowerCase();
+
+function duplicates<T extends { name: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const k = key(item.name);
+    if (seen.has(k)) return true;
+    seen.add(k);
+    return false;
+  });
+}
+
+/** Report what is missing or malformed in a spec, judged against its intent and risk class. */
+export function validateSpec(spec: SpecFile, intent: IntentFile, risk: Risk): Issue[] {
+  const issues: Issue[] = [];
+  const add = (level: Issue['level'], code: string, message: string, line?: number) =>
+    issues.push({ level, code, message, ...(line === undefined ? {} : { line }) });
+  const error = (code: string, message: string, line?: number) => add('error', code, message, line);
+
+  const prefix = SPEC_SCHEMA.titlePrefix!;
+  const { title } = spec.doc;
+  if (title === null) {
+    error('missing-title', `The file has no "# ${prefix} <capability>" title.`);
+  } else if (!title.toLowerCase().startsWith(prefix.toLowerCase())) {
+    error(
+      'missing-title',
+      `The title "# ${title}" does not start with "${prefix}".`,
+      spec.titleLine,
+    );
+  }
+
+  const outcomes = new Map(intent.outcomes.map((o) => [key(o.name), o.name]));
+  const constraints = new Map(intent.constraints.map((c) => [key(c.name), c.name]));
+  const served = new Set<string>();
+
+  for (const criterion of spec.criteria) {
+    if (criterion.serves.length === 0) {
+      error(
+        'criterion-without-serves',
+        `Criterion "${criterion.name}" needs a "Serves: <outcome or constraint>" line.`,
+        criterion.servesLine ?? criterion.line,
+      );
+    }
+    for (const name of criterion.serves) {
+      const k = key(name);
+      if (outcomes.has(k) || constraints.has(k)) {
+        served.add(k);
+      } else {
+        error(
+          'unknown-serves',
+          `Criterion "${criterion.name}" serves "${name}", which is neither an outcome nor a constraint of the intent.`,
+          criterion.servesLine ?? criterion.line,
+        );
+      }
+    }
+    if (!/\b(SHALL|MUST)\b/.test(criterion.body)) {
+      add(
+        'warning',
+        'criterion-not-normative',
+        `Criterion "${criterion.name}" does not say SHALL or MUST.`,
+        criterion.line,
+      );
+    }
+    if (criterion.scenarios.length === 0) {
+      error(
+        'criterion-without-scenario',
+        `Criterion "${criterion.name}" has no "#### Scenario: <name>".`,
+        criterion.line,
+      );
+    }
+    for (const scenario of criterion.scenarios) {
+      if (!/\bwhen\b/i.test(scenario.body) || !/\bthen\b/i.test(scenario.body)) {
+        error(
+          'scenario-not-testable',
+          `Scenario "${scenario.name}" needs both WHEN and THEN.`,
+          scenario.line,
+        );
+      }
+      if (scenario.checks.length === 0) {
+        error(
+          'scenario-without-check',
+          `Scenario "${scenario.name}" has no "- CHECK: \`<command>\`" line.`,
+          scenario.line,
+        );
+      }
+      for (const check of scenario.checks) {
+        if ('none' in check) {
+          error(
+            'scenario-check-none',
+            `Scenario "${scenario.name}" may not use "CHECK: none"; give a command in backticks.`,
+            check.line,
+          );
+        }
+      }
+    }
+    for (const scenario of duplicates(criterion.scenarios)) {
+      error(
+        'duplicate-item',
+        `Scenario "${scenario.name}" of criterion "${criterion.name}" is defined more than once.`,
+        scenario.line,
+      );
+    }
+  }
+
+  if (risk !== 'low') {
+    for (const outcome of intent.outcomes) {
+      if (!served.has(key(outcome.name))) {
+        error(
+          'outcome-not-served',
+          `Outcome "${outcome.name}" of the intent is served by no criterion.`,
+          1,
+        );
+      }
+    }
+  }
+
+  const listed = new Set<string>();
+  for (const entry of spec.constraintChecks) {
+    const k = key(entry.name);
+    if (constraints.has(k)) {
+      listed.add(k);
+    } else {
+      error(
+        'unknown-constraint',
+        `Constraint "${entry.name}" under Constraint Checks is not a constraint of the intent.`,
+        entry.line,
+      );
+    }
+    if (entry.checks.length === 0) {
+      error(
+        'constraint-without-check',
+        `Constraint "${entry.name}" has no "- CHECK:" line.`,
+        entry.line,
+      );
+    }
+  }
+  for (const constraint of intent.constraints) {
+    const k = key(constraint.name);
+    if (!served.has(k) && !listed.has(k)) {
+      error(
+        'constraint-not-covered',
+        `Constraint "${constraint.name}" of the intent is served by no criterion and not listed under Constraint Checks.`,
+        1,
+      );
+    }
+  }
+
+  for (const check of [
+    ...spec.criteria.flatMap((c) => c.scenarios.flatMap((s) => s.checks)),
+    ...spec.constraintChecks.flatMap((c) => c.checks),
+  ]) {
+    if ('malformed' in check) {
+      error(
+        'check-malformed',
+        `"CHECK: ${check.malformed}" is neither one command in backticks nor "none (<reason>)".`,
+        check.line,
+      );
+    }
+  }
+
+  for (const item of duplicates(spec.criteria)) {
+    error('duplicate-item', `Criterion "${item.name}" is defined more than once.`, item.line);
+  }
+  for (const item of duplicates(spec.constraintChecks)) {
+    error(
+      'duplicate-item',
+      `Constraint check "${item.name}" is defined more than once.`,
+      item.line,
+    );
+  }
+  for (const item of duplicates(spec.assumptions)) {
+    error('duplicate-item', `Assumption "${item.name}" is defined more than once.`, item.line);
+  }
+
+  return issues.sort((a, b) => (a.line ?? 0) - (b.line ?? 0) || a.code.localeCompare(b.code));
+}
+
+/** Every distinct command of the spec's checks, in the order they first appear in the file. */
+export function commands(spec: SpecFile): string[] {
+  const checks = [
+    ...spec.criteria.flatMap((c) => c.scenarios.flatMap((s) => s.checks)),
+    ...spec.constraintChecks.flatMap((c) => c.checks),
+  ].sort((a, b) => a.line - b.line);
+  const seen = new Set<string>();
+  for (const check of checks) {
+    if ('command' in check) seen.add(check.command);
+  }
+  return [...seen];
+}
