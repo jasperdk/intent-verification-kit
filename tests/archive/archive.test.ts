@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { loadChange, saveChange } from '../../src/change/load.js';
@@ -340,4 +340,16 @@ test.each([
   });
   makeReady(root, 'c1');
   refused(root, /cap: openintend\/intents\/cap\/capability\.yaml is a folder, not a file/);
+});
+
+test('a dangling link at a publish target refuses the whole archive, even capabilities sorted before it', () => {
+  const root = project({
+    ...changeFiles('c1', { capability: 'zed' }),
+    'openintend/changes/c1/intents/abc/intent.md': STANDARD_OK,
+  });
+  mkdirSync(join(root, 'openintend/intents/zed'), { recursive: true });
+  symlinkSync(join(root, 'missing/parent/intent.md'), join(root, 'openintend/intents/zed/intent.md'));
+  makeReady(root, 'c1');
+  refused(root, /zed: openintend\/intents\/zed\/intent\.md is a link to nothing, not a file/);
+  expect(existsSync(join(root, 'openintend/intents/abc'))).toBe(false);
 });

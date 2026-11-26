@@ -1,4 +1,4 @@
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, type Stats, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gateStatus, isAcceptance, latestReview } from '../change/approvals.js';
 import { baseDigest, computeDigests, readDigestInputs } from '../change/digest.js';
@@ -23,18 +23,24 @@ export const isPerformer = (value: string) => value === 'human' || /^agent:\S+/.
 const PERFORMED_STEPS = ['intent', 'design', 'tasks', 'implement'];
 const PUBLISHED_FILES = ['intent.md', 'capability.yaml'] as const;
 
+const lstatOrNull = (path: string): Stats | null => lstatSync(path, { throwIfNoEntry: false }) ?? null;
+const statOrNull = (path: string): Stats | null => statSync(path, { throwIfNoEntry: false }) ?? null;
+
 /**
  * Refusals for the files publish writes for a capability that exist but are not
- * regular files: a folder there is a nested capability named `intent.md` or
+ * regular files, or are links to nothing: a folder there is a nested capability named `intent.md` or
  * `capability.yaml`, and writing over it would fail partway through publish.
  */
 function blockedTargets(root: string, capability: string): string[] {
   return PUBLISHED_FILES.flatMap((name) => {
     const path = join(canonicalDir(root, capability), name);
-    if (!existsSync(path)) return [];
-    const stat = statSync(path);
-    if (stat.isFile()) return [];
-    const what = stat.isDirectory() ? 'a folder' : 'something other than a regular file';
+    const entry = lstatOrNull(path);
+    if (entry === null) return [];
+    // A link counts as what it points to; a link to nothing cannot be written through.
+    const stat = entry.isSymbolicLink() ? statOrNull(path) : entry;
+    if (stat?.isFile()) return [];
+    const what =
+      stat === null ? 'a link to nothing' : stat.isDirectory() ? 'a folder' : 'something other than a regular file';
     return [
       `${capability}: openintend/intents/${capability}/${name} is ${what}, not a file; ` +
         `archive cannot write the capability's ${name === 'intent.md' ? 'intent' : 'risk'} there`,
