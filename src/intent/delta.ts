@@ -67,8 +67,9 @@ export interface Delta {
   /** Headings that could not be placed: unknown operations, misplaced items, extra titles. */
   otherHeadings: Heading[];
   /**
-   * Text under an item operation before its first item, which no item holds:
-   * the line of its first non-blank line outside comments, and the operation.
+   * Text under an item operation that no item holds, before its first item or
+   * under a misplaced heading: the line of its first non-blank line outside
+   * comments, and the operation.
    */
   unplacedText: Array<{ line: number; operation: string }>;
 }
@@ -103,8 +104,8 @@ interface Sink {
 
 /**
  * Parse a delta Markdown file into its operations. Never throws: headings that
- * cannot be placed are kept in `otherHeadings`, and text before an item
- * operation's first item in `unplacedText`, for `checkDelta` to judge.
+ * cannot be placed are kept in `otherHeadings`, and text under an item
+ * operation that no item holds in `unplacedText`, for `checkDelta` to judge.
  */
 export function parseDelta(markdown: string): Delta {
   const delta: Delta = {
@@ -158,6 +159,11 @@ export function parseDelta(markdown: string): Delta {
 
     const heading = fenced(raw) ? null : HEADING.exec(raw);
     if (!heading) {
+      // After a misplaced heading under an item operation no item is open either:
+      // collect the text from here, as after the operation's own heading.
+      if (!loose && operation?.kind === 'items' && !item) {
+        loose = { operation: `${operation.action} ${operation.target}`, start: line, lines: [] };
+      }
       sink?.lines.push(raw);
       loose?.lines.push(raw);
       if (raw.trim() !== '') extend(line);
@@ -326,7 +332,7 @@ export function checkDelta(delta: Delta, canonical: IntentDoc | null): Issue[] {
   for (const text of delta.unplacedText) {
     error(
       'mislevelled-heading',
-      `Text under "## ${text.operation}" before its first item is not part of any item, so it would be lost: put it inside an item, or remove it.`,
+      `Text under "## ${text.operation}" is not part of any item, so it would be lost: put it inside an item, or remove it.`,
       text.line,
     );
   }
