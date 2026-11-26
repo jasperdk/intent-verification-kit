@@ -714,6 +714,75 @@ Right.
     expect(merged).toContain('- GIVEN x WHEN y THEN z\r\n');
   });
 
+  /** Replace exactly one occurrence of `from` in `text`. */
+  const once = (text: string, from: string, to: string) => {
+    expect(text.split(from)).toHaveLength(2);
+    return text.replace(from, to);
+  };
+
+  test('removes an outcome', () => {
+    const merged = apply(INTENT, '# Delta: Handover\n\n## REMOVED Outcomes\n\n### Outcome: First\nNo longer wanted.\n', INTENT_SCHEMA);
+    expect(merged).toBe(once(INTENT, '### Outcome: First\nOne.\n\n', ''));
+    const outcomes = parseSections(merged, INTENT_SCHEMA).sections.find((s) => s.name === 'Outcomes')!.items;
+    expect(outcomes.map((i) => [i.name, i.body])).toEqual([['Second', 'Two.']]);
+  });
+
+  test('modifies an intent constraint', () => {
+    const merged = apply(
+      INTENT,
+      '# Delta: Handover\n\n## MODIFIED Constraints\n\n### Constraint: Old rule\nKeep it, and log it.\n',
+      INTENT_SCHEMA,
+    );
+    expect(merged).toBe(once(INTENT, '### Constraint: Old rule\nKeep it.\n', '### Constraint: Old rule\nKeep it, and log it.\n'));
+    const constraints = parseSections(merged, INTENT_SCHEMA).sections.find((s) => s.name === 'Constraints')!.items;
+    expect(constraints.map((i) => [i.name, i.body])).toEqual([['Old rule', 'Keep it, and log it.']]);
+  });
+
+  test('adds a criterion with its scenarios after the last criterion', () => {
+    const added = `### Criterion: Third
+Serves: First
+
+#### Scenario: Three
+- GIVEN d WHEN e THEN f
+- CHECK: \`npm test\`
+
+#### Scenario: Four
+- GIVEN g WHEN h THEN i
+- CHECK: \`npm run e2e\``;
+    const merged = apply(SPEC, `# Spec delta: Handover\n\n## ADDED Criteria\n\n${added}\n`, SPEC_SCHEMA);
+    expect(merged).toBe(once(SPEC, '- CHECK: `npm test`\n\n## Constraint Checks', `- CHECK: \`npm test\`\n\n${added}\n\n## Constraint Checks`));
+    const criteria = parseSections(merged, SPEC_SCHEMA).sections.find((s) => s.name === 'Criteria')!.items;
+    expect(criteria.map((i) => i.name)).toEqual(['First', 'Second', 'Third']);
+    expect(criteria[2].body).toBe('Serves: First');
+    expect(criteria[2].children.map((c) => [c.name, c.body])).toEqual([
+      ['Three', '- GIVEN d WHEN e THEN f\n- CHECK: `npm test`'],
+      ['Four', '- GIVEN g WHEN h THEN i\n- CHECK: `npm run e2e`'],
+    ]);
+  });
+
+  test('modifies a spec constraint check', () => {
+    const merged = apply(
+      SPEC,
+      '# Spec delta: Handover\n\n## MODIFIED Constraint Checks\n\n### Constraint: Old rule\n- CHECK: `npm run lint -- --max-warnings 0`\n',
+      SPEC_SCHEMA,
+    );
+    expect(merged).toBe(once(SPEC, '- CHECK: `npm run lint`\n', '- CHECK: `npm run lint -- --max-warnings 0`\n'));
+    const checks = parseSections(merged, SPEC_SCHEMA).sections.find((s) => s.name === 'Constraint Checks')!.items;
+    expect(checks.map((i) => [i.name, i.body])).toEqual([['Old rule', '- CHECK: `npm run lint -- --max-warnings 0`']]);
+  });
+
+  test('removes a spec constraint check', () => {
+    const merged = apply(
+      SPEC,
+      '# Spec delta: Handover\n\n## REMOVED Constraint Checks\n\n### Constraint: Old rule\nThe constraint is gone.\n',
+      SPEC_SCHEMA,
+    );
+    expect(merged).toBe(once(SPEC, '### Constraint: Old rule\n- CHECK: `npm run lint`\n\n', ''));
+    const doc = parseSections(merged, SPEC_SCHEMA);
+    expect(doc.sections.find((s) => s.name === 'Constraint Checks')!.items).toEqual([]);
+    expect(names(merged, SPEC_SCHEMA, 'Assumptions')).toEqual(['Old guess']);
+  });
+
   test('a delta that does not fit leaves the canonical text unchanged', () => {
     for (const delta of [
       '# Delta: H\n\n## ADDED Outcomes\n\n### Outcome: First\nAgain.\n',
