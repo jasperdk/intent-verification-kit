@@ -164,6 +164,49 @@ Collected from the task pull requests. Each pull request lists its own in full.
   `tests/commands/instructions.test.ts` only checks that each operation is named.
 - **Statuses and evidence are still typed into a Markdown table by hand** (carried from
   the earlier report).
+- **`status` names the fidelity approval for a report no review has accepted (found in
+  after-the-fact review of #26).** The design's row "No accepting review of the current
+  report" sends the owner to `openintend fidelity <id> --review`, but `nextStep`
+  (`src/status.ts:75`) checks only that the latest review is an acceptance, not that it
+  accepted the report on disk. An accepting review also records the fidelity approval,
+  so when `fidelity.md` changes afterwards (a new `Implementation:` line, edited rows) the
+  gate goes `stale` and `status` names `openintend approve <id> fidelity`. Going by
+  the code, `approve` would accept it: `approvalBlocker` also looks only at the latest
+  decision. The owner is sent to approve a report that no review has seen. Rule 5
+  already compares `review.implementation` with `report.implementation`; rule 6 does not,
+  and no test changes the report after an acceptance.
+- **`new` writes `--implementer` into `change.yaml` unquoted (found in after-the-fact
+  review of #23).** `isPerformer` is `/^agent:\S+/` with no end anchor, so anything after
+  `agent:x` passes, and `changeYaml` writes the value as plain YAML. A newline in the
+  value lets `new` write a `reviews:` entry that `status` then shows as `Review 1`, which
+  "Read or scaffold only" rules out ("None of them records an approval, a review or a
+  ledger event"). `agent:x: y` exits `0` and leaves a `change.yaml` that no command can
+  read, and `agent:x Jane Doe` stores a person's name. The Claude hook does not refuse
+  `new`; only CI's guard would see the `reviews:` lines. A fix would anchor the pattern
+  and quote the values `changeYaml` writes.
+- **`new` accepts IDs that YAML reads as numbers or keywords (found in after-the-fact
+  review of #23).** `isChangeId` allows `123`, `1.0`, `true` and `null`, and `changeYaml`
+  writes `id: 123` unquoted. YAML reads that as a number, so `loadChange` refuses the
+  change it just created ("has id "123" but its folder is "123""). `new 123` exits `0`,
+  then `status 123` and `gate 123 intent` exit `2`. A numeric ID such as an issue number
+  is a natural choice.
+- **Colliding `--capability` paths crash `new` and leave a partial change (found in
+  after-the-fact review of #23).** `new` removes exact duplicates only, then writes file
+  by file. `--capability a --capability a/intent.md`, or `Foo` and `foo` on a
+  case-insensitive file system, throws an uncaught `EEXIST`. The result is a Node stack
+  trace and exit `1`, with only `change.yaml` and one intent written. A second `new` is
+  refused because the folder now exists. That breaks the exit-code convention and
+  "SHALL write nothing when it refuses". The task's test of duplicate and nested
+  capabilities covers only exact duplicates and paths that do not overlap.
+- **One unreadable `change.yaml` stops the whole `status` list (found in after-the-fact
+  review of #26).** `status` with no change loads every open change and stops at the
+  first `UsageError`. A change from the previous findings, or any bad `change.yaml`,
+  makes `openintend status` print that one error and exit `2`, so no open change is
+  listed. "Status lists open changes" asks for every open change with its next step. A
+  fix would list such a change with the path of its `change.yaml` and the load error, as
+  the implementer's step: correct the manifest, then run `status` again. `openintend
+  validate` is not that step. It reads intent and delta files only, so after `new 123`
+  it reports `0 file(s), 0 error(s)` and exits `0`.
 
 ## Verification
 
