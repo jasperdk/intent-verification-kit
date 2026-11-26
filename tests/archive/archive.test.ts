@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { loadChange, saveChange } from '../../src/change/load.js';
@@ -310,4 +310,77 @@ test('a nested capability named delta.md is archived like any complete file', ()
   expect(archive(root).exitCode).toBe(0);
   expect(read(root, 'openintend/intents/cap/intent.md')).toBe(STANDARD_OK);
   expect(read(root, 'openintend/intents/cap/delta.md/intent.md')).toBe(STANDARD_OK);
+});
+
+test('refused when the canonical intent.md of a capability is a folder', () => {
+  const root = project({ ...changeFiles('c1'), 'openintend/intents/cap/intent.md/intent.md': STANDARD_OK });
+  makeReady(root, 'c1');
+  refused(root, /cap: openintend\/intents\/cap\/intent\.md is a folder, not a file/);
+});
+
+test('a folder in the way of one capability refuses the whole archive, even capabilities sorted before it', () => {
+  const root = project({
+    'openintend/intents/zed/intent.md/intent.md': STANDARD_OK,
+    ...changeFiles('c1', { capability: 'zed' }),
+    'openintend/changes/c1/intents/abc/intent.md': STANDARD_OK,
+  });
+  makeReady(root, 'c1');
+  refused(root, /zed: openintend\/intents\/zed\/intent\.md is a folder/);
+  expect(existsSync(join(root, 'openintend/intents/abc'))).toBe(false);
+});
+
+test.each([
+  ['a replaced capability', { 'openintend/intents/cap/intent.md': STANDARD_OK }],
+  ['a new capability', {}],
+])('refused when capability.yaml of %s is a folder', (_, canonical) => {
+  const root = project({
+    ...canonical,
+    'openintend/intents/cap/capability.yaml/intent.md': STANDARD_OK,
+    ...changeFiles('c1'),
+  });
+  makeReady(root, 'c1');
+  refused(root, /cap: openintend\/intents\/cap\/capability\.yaml is a folder, not a file/);
+});
+
+test('a dangling link at a publish target refuses the whole archive, even capabilities sorted before it', () => {
+  const root = project({
+    ...changeFiles('c1', { capability: 'zed' }),
+    'openintend/changes/c1/intents/abc/intent.md': STANDARD_OK,
+  });
+  mkdirSync(join(root, 'openintend/intents/zed'), { recursive: true });
+  symlinkSync(join(root, 'missing/parent/intent.md'), join(root, 'openintend/intents/zed/intent.md'));
+  makeReady(root, 'c1');
+  refused(root, /zed: openintend\/intents\/zed\/intent\.md is a link to nothing, not a file/);
+  expect(existsSync(join(root, 'openintend/intents/abc'))).toBe(false);
+});
+
+test('a blocked intent.md and an intent that does not validate are both refused in one run', () => {
+  const root = project({
+    ...changeFiles('c1', { intent: LOW_OK, risk: 'standard' }),
+    'openintend/intents/cap/intent.md/intent.md': STANDARD_OK,
+  });
+  makeReady(root, 'c1');
+  refused(root, /intent\.md is a folder[\s\S]*cap: missing-element|cap: missing-element[\s\S]*intent\.md is a folder/);
+});
+
+test('a blocked capability.yaml and a delta that no longer fits are both refused in one run', () => {
+  const root = deltaProject(MODIFY_C);
+  makeReady(root, 'c1');
+  write(root, { 'openintend/intents/cap/intent.md': STANDARD_OK.replace('Criterion: C', 'Criterion: Renamed') });
+  rmSync(join(root, 'openintend/intents/cap/capability.yaml'));
+  write(root, { 'openintend/intents/cap/capability.yaml/intent.md': STANDARD_OK });
+  refused(root, /capability\.yaml is a folder[\s\S]*cap: delta-item-missing|cap: delta-item-missing[\s\S]*capability\.yaml is a folder/);
+});
+
+test('a looped link at a publish target is refused with its path and the scan goes on', () => {
+  const root = project({
+    ...changeFiles('c1', { capability: 'zed' }),
+    'openintend/changes/c1/intents/abc/intent.md': STANDARD_OK,
+    'openintend/intents/abc/capability.yaml/intent.md': STANDARD_OK,
+  });
+  mkdirSync(join(root, 'openintend/intents/zed'), { recursive: true });
+  const loop = join(root, 'openintend/intents/zed/intent.md');
+  symlinkSync(loop, loop);
+  makeReady(root, 'c1');
+  refused(root, /abc: openintend\/intents\/abc\/capability\.yaml is a folder[\s\S]*zed: openintend\/intents\/zed\/intent\.md cannot be inspected \(ELOOP\)/);
 });

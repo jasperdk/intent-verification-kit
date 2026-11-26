@@ -569,6 +569,9 @@ Publishes a reviewed change. It checks everything before writing anything:
   `<capability>: <code>: <message>`);
 - every merged intent validates at the risk it will be stored with: the higher of
   the change's risk and the capability's stored risk, so stored risk never falls;
+- nothing that is not a regular file, such as the folder of a nested capability
+  named `intent.md` or `capability.yaml` or a link to nothing, stands where it will write a capability's
+  `intent.md` or `capability.yaml`;
 - the archive folder for today does not already exist.
 
 If any check fails it exits `1`, lists every reason, and writes nothing. Otherwise it:
