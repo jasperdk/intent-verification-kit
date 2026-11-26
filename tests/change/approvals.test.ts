@@ -1,4 +1,4 @@
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { gateStatus, recordApproval, Refusal } from '../../src/change/approvals.js';
@@ -206,4 +206,73 @@ test('a delta file and a nested capability with the same text have different dig
   const nested = { ...base, intents: [{ path: 'cap/delta.md', content: 'x' }] };
   const delta = { ...base, intents: [{ path: 'cap/delta.md', content: 'x', delta: true as const }] };
   expect(computeDigests(nested).intent).not.toBe(computeDigests(delta).intent);
+});
+
+/** "# Cap\n", one byte, "\n": with FF, FE or C0 the file is not valid UTF-8. */
+const withByte = (byte: number) => Buffer.from([0x23, 0x20, 0x43, 0x61, 0x70, 0x0a, byte, 0x0a]);
+const digestsWith = (path: string, content: Buffer) => {
+  const root = project(changeFiles('c1'));
+  writeFileSync(join(root, 'openintend/changes/c1', path), content);
+  return changeDigests(loadChange(root, 'c1'));
+};
+
+test('intent files that differ only in invalid UTF-8 bytes have different digests', () => {
+  const ff = digestsWith('intents/cap/intent.md', withByte(0xff));
+  const fe = digestsWith('intents/cap/intent.md', withByte(0xfe));
+  expect(ff.intent).not.toBe(fe.intent);
+  expect(digestsWith('intents/cap/intent.md', withByte(0xc0)).intent).not.toBe(ff.intent);
+});
+
+test('design files that differ only in invalid UTF-8 bytes have different digests', () => {
+  const ff = digestsWith('design.md', withByte(0xff));
+  const fe = digestsWith('design.md', withByte(0xfe));
+  expect(ff.intent).toBe(fe.intent);
+  expect(ff.design).not.toBe(fe.design);
+});
+
+test('a file that is not valid UTF-8 never hashes like a text file', () => {
+  // U+FFFD is what a UTF-8 read makes of the byte FF.
+  const text = digestsWith('design.md', Buffer.from('# Cap\n�\n', 'utf8'));
+  expect(digestsWith('design.md', withByte(0xff)).design).not.toBe(text.design);
+});
+
+test('a valid UTF-8 file with a BOM and CRLF line endings keeps the digest it had before', () => {
+  const inputs: DigestInputs = {
+    id: 'c1',
+    risk: 'standard',
+    intents: [{ path: 'cap', content: '﻿# Cap\r\nÆble – ✓\r\n' }],
+    design: '﻿# Design\r\nd\r\n',
+    tasks: '# Tasks\r\n1. x\r\n',
+    fidelity: null,
+    base: [{ capability: 'cap', intent: null, capabilityYaml: null }],
+  };
+  const root = project({
+    'openintend/changes/c1/change.yaml': 'id: c1\nrisk: standard\nimplementer: agent:test\n',
+    'openintend/changes/c1/intents/cap/intent.md': inputs.intents[0].content as string,
+    'openintend/changes/c1/design.md': inputs.design as string,
+    'openintend/changes/c1/tasks.md': inputs.tasks as string,
+  });
+  const digests = changeDigests(loadChange(root, 'c1'));
+  expect(digests).toEqual(computeDigests(inputs));
+  // Recorded before invalid UTF-8 was hashed as bytes.
+  expect(digests).toEqual({
+    intent: 'b35dea1e44db114b8e40efaaf4f27d7ca0e55bd43a871d461ec2ac4605b0e439',
+    design: '00bd81364e67302f023c6b222dec1060724ade1a59682706a145325350b5766d',
+    tasks: '285c10bda80db5336aea2752e74d8c049d30b8a3f576dc3e710fb4a6b06bdce6',
+    fidelity: 'a9745aa53300a80fd5e2abbeb6ed268c5ca38013630eee8f35d7358e8d1680fb',
+    archive: '3d20feb1d7f13464ba00367b3f45fe65b92f81a8a00bc7d43f1f3ef7038e54b7',
+  });
+});
+
+test('canonical files that differ only in invalid UTF-8 bytes have different archive digests', () => {
+  const archiveWith = (content: Buffer) => {
+    const root = project(changeFiles('c1'));
+    mkdirSync(join(root, 'openintend/intents/cap'), { recursive: true });
+    writeFileSync(join(root, 'openintend/intents/cap/capability.yaml'), content);
+    return changeDigests(loadChange(root, 'c1'));
+  };
+  const ff = archiveWith(withByte(0xff));
+  const fe = archiveWith(withByte(0xfe));
+  expect(ff.fidelity).toBe(fe.fidelity);
+  expect(ff.archive).not.toBe(fe.archive);
 });

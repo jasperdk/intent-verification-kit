@@ -158,7 +158,12 @@ function isFile(path: string): boolean {
 
 /** The file's text, or `null` when there is no regular file there (a folder counts as none). */
 export function readIfExists(file: string): string | null {
-  return isFile(file) ? readFileSync(file, 'utf8') : null;
+  return readBytesIfExists(file)?.toString('utf8') ?? null;
+}
+
+/** The file's bytes, or `null` when there is no regular file there (a folder counts as none). */
+export function readBytesIfExists(file: string): Buffer | null {
+  return isFile(file) ? readFileSync(file) : null;
 }
 
 /**

@@ -1,7 +1,15 @@
+import { isUtf8 } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import type { Risk } from '../intent/types.js';
-import { canonicalDir, capabilitiesUnder, type Change, readIfExists, type Step } from './load.js';
+import { canonicalDir, capabilitiesUnder, type Change, readBytesIfExists, type Step } from './load.js';
+
+/**
+ * What a file contributes to a digest. Valid UTF-8 is its text, hashed as it always
+ * was. Anything else is its bytes, which a UTF-8 read would turn into U+FFFD and
+ * so lose; the array form cannot equal any text.
+ */
+export type DigestContent = string | ['bytes', string];
 
 export interface DigestInputs {
   id: string;
@@ -11,12 +19,12 @@ export interface DigestInputs {
    * as `<capability>/delta.md` marked `delta: true`, each with its content. The
    * marker keeps a delta apart from a nested capability folder named `delta.md`.
    */
-  intents: Array<{ path: string; content: string; delta?: true }>;
-  design: string | null;
-  tasks: string | null;
-  fidelity: string | null;
+  intents: Array<{ path: string; content: DigestContent; delta?: true }>;
+  design: DigestContent | null;
+  tasks: DigestContent | null;
+  fidelity: DigestContent | null;
   /** The canonical files the change would create or replace, as they are now. */
-  base: Array<{ capability: string; intent: string | null; capabilityYaml: string | null }>;
+  base: Array<{ capability: string; intent: DigestContent | null; capabilityYaml: DigestContent | null }>;
 }
 
 const sha = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -48,6 +56,13 @@ export function computeDigests(inputs: DigestInputs): Record<Step, string> {
   return { intent, design, tasks, fidelity, archive };
 }
 
+/** A file as the digest sees it, or `null` when there is no regular file there. */
+export function readDigestContent(file: string): DigestContent | null {
+  const bytes = readBytesIfExists(file);
+  if (bytes === null) return null;
+  return isUtf8(bytes) ? bytes.toString('utf8') : ['bytes', bytes.toString('base64')];
+}
+
 export function readDigestInputs(change: Change): DigestInputs {
   const capabilities = capabilitiesUnder(join(change.dir, 'intents'));
   return {
@@ -55,20 +70,20 @@ export function readDigestInputs(change: Change): DigestInputs {
     risk: change.risk,
     intents: capabilities.flatMap((capability) => {
       const folder = join(change.dir, 'intents', ...capability.split('/'));
-      const intent = readIfExists(join(folder, 'intent.md'));
-      const delta = readIfExists(join(folder, 'delta.md'));
+      const intent = readDigestContent(join(folder, 'intent.md'));
+      const delta = readDigestContent(join(folder, 'delta.md'));
       return [
         ...(intent === null ? [] : [{ path: capability, content: intent }]),
         ...(delta === null ? [] : [{ path: `${capability}/delta.md`, content: delta, delta: true as const }]),
       ];
     }),
-    design: readIfExists(join(change.dir, 'design.md')),
-    tasks: readIfExists(join(change.dir, 'tasks.md')),
-    fidelity: readIfExists(join(change.dir, 'fidelity.md')),
+    design: readDigestContent(join(change.dir, 'design.md')),
+    tasks: readDigestContent(join(change.dir, 'tasks.md')),
+    fidelity: readDigestContent(join(change.dir, 'fidelity.md')),
     base: capabilities.map((capability) => ({
       capability,
-      intent: readIfExists(join(canonicalDir(change.root, capability), 'intent.md')),
-      capabilityYaml: readIfExists(join(canonicalDir(change.root, capability), 'capability.yaml')),
+      intent: readDigestContent(join(canonicalDir(change.root, capability), 'intent.md')),
+      capabilityYaml: readDigestContent(join(canonicalDir(change.root, capability), 'capability.yaml')),
     })),
   };
 }
