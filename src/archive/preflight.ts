@@ -1,8 +1,8 @@
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gateStatus, isAcceptance, latestReview } from '../change/approvals.js';
 import { baseDigest, computeDigests, readDigestInputs } from '../change/digest.js';
-import { type Change, changesDir, STEPS } from '../change/load.js';
+import { type Change, canonicalDir, changesDir, STEPS } from '../change/load.js';
 import { mergedIntents, storedRisk } from '../change/merged.js';
 import { parseIntent } from '../intent/parse.js';
 import type { Risk } from '../intent/types.js';
@@ -21,6 +21,26 @@ export type Preflight = { refusals: string[]; plan?: undefined } | { refusals: [
 /** `human` or `agent:<name>`: never a person's name. */
 export const isPerformer = (value: string) => value === 'human' || /^agent:\S+/.test(value);
 const PERFORMED_STEPS = ['intent', 'design', 'tasks', 'implement'];
+const PUBLISHED_FILES = ['intent.md', 'capability.yaml'] as const;
+
+/**
+ * Refusals for the files publish writes for a capability that exist but are not
+ * regular files: a folder there is a nested capability named `intent.md` or
+ * `capability.yaml`, and writing over it would fail partway through publish.
+ */
+function blockedTargets(root: string, capability: string): string[] {
+  return PUBLISHED_FILES.flatMap((name) => {
+    const path = join(canonicalDir(root, capability), name);
+    if (!existsSync(path)) return [];
+    const stat = statSync(path);
+    if (stat.isFile()) return [];
+    const what = stat.isDirectory() ? 'a folder' : 'something other than a regular file';
+    return [
+      `${capability}: openintend/intents/${capability}/${name} is ${what}, not a file; ` +
+        `archive cannot write the capability's ${name === 'intent.md' ? 'intent' : 'risk'} there`,
+    ];
+  });
+}
 
 /**
  * Everything that must hold before archive writes anything. Reads only.
@@ -69,6 +89,10 @@ export function preflight(change: Change, now: Date): Preflight {
   // canonical intent with the delta applied. A delta that does not fit is refused
   // and the merged text is not validated further.
   const capabilities = merged.map(({ capability, text, issues, exists }) => {
+    const blocked = blockedTargets(change.root, capability);
+    refusals.push(...blocked);
+    // storedRisk reads capability.yaml, which cannot be read when it is blocked.
+    if (blocked.length > 0) return { capability, intent: text, risk: change.risk };
     const risk = storedRisk(change, capability, exists);
     const errors = issues.filter((issue) => issue.level === 'error');
     for (const issue of errors) refusals.push(`${capability}: ${issue.code}: ${issue.message}`);

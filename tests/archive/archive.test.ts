@@ -311,3 +311,33 @@ test('a nested capability named delta.md is archived like any complete file', ()
   expect(read(root, 'openintend/intents/cap/intent.md')).toBe(STANDARD_OK);
   expect(read(root, 'openintend/intents/cap/delta.md/intent.md')).toBe(STANDARD_OK);
 });
+
+test('refused when the canonical intent.md of a capability is a folder', () => {
+  const root = project({ ...changeFiles('c1'), 'openintend/intents/cap/intent.md/intent.md': STANDARD_OK });
+  makeReady(root, 'c1');
+  refused(root, /cap: openintend\/intents\/cap\/intent\.md is a folder, not a file/);
+});
+
+test('a folder in the way of one capability refuses the whole archive, even capabilities sorted before it', () => {
+  const root = project({
+    'openintend/intents/zed/intent.md/intent.md': STANDARD_OK,
+    ...changeFiles('c1', { capability: 'zed' }),
+    'openintend/changes/c1/intents/abc/intent.md': STANDARD_OK,
+  });
+  makeReady(root, 'c1');
+  refused(root, /zed: openintend\/intents\/zed\/intent\.md is a folder/);
+  expect(existsSync(join(root, 'openintend/intents/abc'))).toBe(false);
+});
+
+test.each([
+  ['a replaced capability', { 'openintend/intents/cap/intent.md': STANDARD_OK }],
+  ['a new capability', {}],
+])('refused when capability.yaml of %s is a folder', (_, canonical) => {
+  const root = project({
+    ...canonical,
+    'openintend/intents/cap/capability.yaml/intent.md': STANDARD_OK,
+    ...changeFiles('c1'),
+  });
+  makeReady(root, 'c1');
+  refused(root, /cap: openintend\/intents\/cap\/capability\.yaml is a folder, not a file/);
+});
