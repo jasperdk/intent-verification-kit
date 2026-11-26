@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { type Document, isMap, parseDocument } from 'yaml';
 import type { Risk } from '../intent/types.js';
-import { asRisk, defaultRisk, UsageError } from '../project.js';
+import { asRisk, defaultRisk, findProjectRoot, UsageError } from '../project.js';
 
 export const STEPS = ['intent', 'design', 'tasks', 'fidelity', 'archive'] as const;
 export type Step = (typeof STEPS)[number];
@@ -161,9 +161,20 @@ export function readIfExists(file: string): string | null {
   return readBytesIfExists(file)?.toString('utf8') ?? null;
 }
 
-/** The file's bytes, or `null` when there is no regular file there (a folder counts as none). */
+/**
+ * The file's bytes, or `null` when there is no regular file there (a folder counts as none).
+ * A file that is there but cannot be read is a broken project file: a UsageError.
+ */
 export function readBytesIfExists(file: string): Buffer | null {
-  return isFile(file) ? readFileSync(file) : null;
+  if (!isFile(file)) return null;
+  try {
+    return readFileSync(file);
+  } catch (cause) {
+    const root = findProjectRoot(dirname(file));
+    const label = root ? relative(root, file).split(sep).join('/') : file;
+    const reason = cause instanceof Error ? cause.message.split('\n')[0] : String(cause);
+    throw new UsageError(`Cannot read ${label}: ${reason}`);
+  }
 }
 
 /**

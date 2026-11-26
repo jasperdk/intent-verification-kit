@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, statSync } from 'node:fs';
+import { accessSync, constants, existsSync, lstatSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gateStatus, isAcceptance, latestReview } from '../change/approvals.js';
 import { baseDigest, computeDigests, readDigestInputs } from '../change/digest.js';
@@ -58,6 +58,29 @@ function blockedTargets(root: string, capability: string): Array<{ name: string;
       `archive cannot write the capability's ${name === 'intent.md' ? 'intent' : 'risk'} there`;
     return [{ name, refusal }];
   });
+}
+
+/**
+ * Why the folder the change moves into cannot take it, or `null` when it can:
+ * it is missing (publish creates it) or is a writable folder, through a link too.
+ * `existsSync` on the final path is not enough: under a file it is simply false.
+ */
+function blockedArchiveFolder(dir: string): string | null {
+  try {
+    const entry = lstatSync(dir, { throwIfNoEntry: false });
+    if (entry === undefined) return null;
+    const stat = entry.isSymbolicLink() ? statSync(dir, { throwIfNoEntry: false }) : entry;
+    if (stat === undefined) return 'is a link to nothing, not a folder';
+    if (!stat.isDirectory()) return stat.isFile() ? 'is a file, not a folder' : 'is not a folder';
+  } catch (error) {
+    return `cannot be inspected (${(error as NodeJS.ErrnoException).code ?? 'error'})`;
+  }
+  try {
+    accessSync(dir, constants.W_OK | constants.X_OK);
+    return null;
+  } catch (error) {
+    return `cannot be written (${(error as NodeJS.ErrnoException).code ?? 'error'})`;
+  }
 }
 
 /**
@@ -127,8 +150,14 @@ export function preflight(change: Change, now: Date): Preflight {
   });
 
   const date = now.toISOString().slice(0, 10);
-  const target = join(changesDir(change.root), 'archive', `${date}-${change.id}`);
-  if (existsSync(target)) refusals.push(`the archive folder for ${date}-${change.id} already exists`);
+  const archiveDir = join(changesDir(change.root), 'archive');
+  const target = join(archiveDir, `${date}-${change.id}`);
+  const archiveBlocked = blockedArchiveFolder(archiveDir);
+  if (archiveBlocked) {
+    refusals.push(`the archive folder openintend/changes/archive ${archiveBlocked}; archive cannot move the change there`);
+  } else if (existsSync(target)) {
+    refusals.push(`the archive folder for ${date}-${change.id} already exists`);
+  }
 
   if (refusals.length > 0 || !review || !isAcceptance(review.decision)) return { refusals };
 

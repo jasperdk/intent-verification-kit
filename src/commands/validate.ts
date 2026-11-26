@@ -1,5 +1,6 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
+import { readIfExists } from '../change/load.js';
 import { mergedIntent, storedRisk } from '../change/merged.js';
 import { parseIntent } from '../intent/parse.js';
 import type { Issue, Risk } from '../intent/types.js';
@@ -127,7 +128,7 @@ export function validateFiles(
     const path = relative(root, file).split(sep).join('/');
     if (basename(file) !== DELTA_FILE) {
       const fileRisk = riskFor(path);
-      reports.push({ path, risk: fileRisk, issues: validateIntent(parseIntent(readFileSync(file, 'utf8')), fileRisk) });
+      reports.push({ path, risk: fileRisk, issues: validateIntent(parseIntent(readIfExists(file) ?? ''), fileRisk) });
       continue;
     }
     const where = deltaOf(path);
