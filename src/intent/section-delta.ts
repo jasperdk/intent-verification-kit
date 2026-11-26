@@ -481,14 +481,20 @@ export function applySectionDelta(canonicalText: string, delta: SectionDelta, sc
     const items = element.items;
     const remaining = items.filter((i) => !removed.has(`${spec.name}:${i.name.toLowerCase()}`));
     let anchor: number;
+    let deleteCount = 0;
     if (remaining.length > 0) anchor = remaining[remaining.length - 1].endLine;
     else if (items.length === 0) anchor = element.endLine;
     else {
       // Every item is removed: insert after the section's text before its first item.
       anchor = items[0].line - 1;
       while (anchor > element.line && isBlank(anchor)) anchor--;
+      // When the removals reach the end of the file, the blank lines under that text
+      // would end up after the insertion, at the end of the file: replace them.
+      let end = items[items.length - 1].endLine;
+      while (end < lines.length && isBlank(end + 1)) end++;
+      if (end === lines.length) deleteCount = items[0].line - 1 - anchor;
     }
-    edits.push({ start: anchor, deleteCount: 0, insert: ['', ...texts] });
+    edits.push({ start: anchor, deleteCount, insert: ['', ...texts] });
   }
 
   const replaced = new Set<string>();
