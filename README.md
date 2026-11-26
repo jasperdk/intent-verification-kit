@@ -172,6 +172,128 @@ Rules:
 - Headings inside fenced code blocks are ignored.
 - An element that holds only an HTML comment counts as empty.
 
+### Intent-first files (`flow: 2`)
+
+A change whose `change.yaml` has `flow: 2` uses two other formats: a short intent a
+person approves, and a spec the agent derives from it. The format above is then the
+*old format*. The rest of the `flow: 2` workflow is not built yet (see
+[Not built yet](#not-built-yet)).
+
+The intent (`intents/<capability>/intent.md`) has six elements: Intent, Domain
+Context, Outcomes, Constraints, Out of Scope and Ethical Considerations.
+
+```markdown
+# Shift handover
+
+## Intent
+Why this exists, the problem, and what success looks like for the people it serves.
+
+## Domain Context
+Terms and entities, in the project's own language.
+
+## Outcomes
+
+### Outcome: The next shift knows what is left
+Someone coming on shift can see what still has to be done without asking anyone.
+
+## Constraints
+
+### Constraint: Read only
+The handover never changes the task list.
+
+## Out of Scope
+What this deliberately does not do.
+
+## Ethical Considerations
+Who is affected, what harm could arise, whether this should exist.
+```
+
+- Outcomes are `### Outcome: <name>` under Outcomes: one or two sentences about what
+  is true once the work is done. Constraints are as above. The other four elements are
+  prose.
+- An intent holds no scenarios: a `#### Scenario:` heading or a `GIVEN`, `WHEN` or
+  `THEN` list line is the error `scenario-in-intent`.
+
+| Risk | Elements `validate` requires in an intent |
+|---|---|
+| `low` | Intent, and at least one outcome or one constraint |
+| `standard` | plus Domain Context, at least one outcome |
+| `high` | all six; Ethical Considerations and Out of Scope must not be empty |
+
+The spec (`specs/<capability>/spec.md` in the change, `spec.md` beside a canonical
+`intent.md`):
+
+```markdown
+# Spec: shift-handover
+
+## Criteria
+
+### Criterion: The note lists outstanding tasks
+Serves: The next shift knows what is left
+The handover SHALL list the title of every task that is not done.
+
+#### Scenario: One task done, one open
+- GIVEN two tasks, one of them done
+- WHEN the handover is printed
+- THEN only the open task's title appears
+- CHECK: `npx vitest run tests/handover.test.ts -t "one done, one open"`
+
+## Constraint Checks
+
+### Constraint: Read only
+- CHECK: `npx vitest run tests/handover.test.ts -t "does not write"`
+
+## Assumptions
+
+### Assumption: Cancelled tasks count as done
+The intent does not mention them; nobody has to act on them.
+```
+
+- The title starts `Spec:`.
+- A criterion has a `Serves:` line naming one or more outcomes or constraints of the
+  intent, separated by commas. Every name must exist in the intent.
+- At `standard` and `high`, every outcome is served by at least one criterion.
+- Every criterion has a scenario, and every scenario has at least one `CHECK:` line
+  holding one shell command in backticks.
+- Every constraint is served by a criterion or listed under Constraint Checks. A
+  constraint no command can check says `- CHECK: none (reason)`; a scenario may not.
+- An assumption records a decision the agent made where the intent was silent.
+- Names are unique, compared without regard to case.
+
+Both files may be a `delta.md` instead. An intent delta (`# Delta: <capability>`) may
+add, modify or remove outcomes and constraints and replace a prose element; a spec
+delta (`# Spec delta: <capability>`) may add, modify or remove criteria, constraint
+checks and assumptions. The operations are written as for the old format (see
+[Deltas](#changes)).
+
+How `validate` reads them:
+
+- In a `flow: 2` change, the intent and the spec are checked merged with the
+  canonical files, at the higher of the change's risk and the capability's stored
+  risk. The spec is checked against the merged intent. Issues are reported against the
+  change's file; issues of the merged file have no line and end
+  `(in the merged intent)` or `(in the merged spec)`.
+- A change with an intent and no spec yet is valid.
+- A canonical intent with `Success Criteria` or `Validation` is old-format: it is
+  checked by the old rules and gets the warning `old-format`. One with `Outcomes` or
+  `Out of Scope` is checked by the new rules, and so is a `spec.md` beside it. One with
+  neither is checked by the old rules, without the warning.
+- A `flow: 2` change that touches an old-format capability must supply a complete
+  `intent.md` and `spec.md`; a delta against it is refused.
+
+| Code | Level | Meaning |
+|---|---|---|
+| `old-format` | warning | A canonical intent in the old format; the next change to it must supply a complete `intent.md` and `spec.md` |
+| `wrong-format-for-flow` | error | An old-format intent in a `flow: 2` change; an intent-first intent, a spec or a spec delta in a change without `flow: 2`; a canonical spec beside an old-format intent |
+| `scenario-in-intent` | error | A scenario heading or a `GIVEN`/`WHEN`/`THEN` line in an intent-first intent |
+| `no-outcome`, `no-outcome-or-constraint` | error | The intent has no outcome (standard, high), or neither an outcome nor a constraint (low) |
+| `delta-against-old-format` | error | A delta for a capability whose canonical intent is old-format |
+| `old-format-needs-complete-files` | error | A `flow: 2` change touches an old-format capability without a complete `intent.md` |
+| `spec-without-intent` | error | A spec, or a capability under `capabilities:`, with no intent in the change or under `openintend/intents`; a capability with no file in the change is reported against `change.yaml` |
+| `unknown-serves`, `unknown-constraint` | error | A `Serves:` name, or a Constraint Checks item, that the intent lacks |
+| `outcome-not-served`, `constraint-not-covered` | error | An outcome no criterion serves (standard, high); a constraint neither served nor listed |
+| `criterion-without-serves`, `scenario-without-check`, `constraint-without-check`, `check-malformed`, `scenario-check-none` | error | A criterion without `Serves:`; a scenario or constraint check without a `CHECK:` line; a `CHECK:` line that is neither one command in backticks nor `none (reason)`; `none` in a scenario |
+
 ## Risk classes
 
 Every change declares `risk: low | standard | high` in `change.yaml` (the project's
@@ -315,6 +437,8 @@ Checks intent files against the elements their risk requires.
   including each `delta.md` in a change's `intents/` folder. A `delta.md` anywhere
   else is ignored.
 - With `path`: that file, or every `intent.md` and change `delta.md` under that folder.
+- It also reads `spec.md` files and the files of `flow: 2` changes; see
+  [Intent-first files](#intent-first-files-flow-2).
 - An intent in a change is checked at the change's risk; a canonical intent at its
   stored risk, or the project default.
 - A `delta.md` is checked against the canonical intent, and its issues are reported

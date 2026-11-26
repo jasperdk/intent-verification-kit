@@ -1,8 +1,12 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
-import { readIfExists } from '../change/load.js';
+import { type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
+import { type Change, loadChange, readIfExists } from '../change/load.js';
 import { mergedIntent, storedRisk } from '../change/merged.js';
+import { isOldFormat, parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
 import { parseIntent } from '../intent/parse.js';
+import { parseSections } from '../intent/sections.js';
+import { parseSpec, validateSpec } from '../intent/spec-file.js';
 import type { Issue, Risk } from '../intent/types.js';
 import { validateIntent } from '../intent/validate.js';
 import {
@@ -17,7 +21,14 @@ import {
 
 const INTENT_FILE = 'intent.md';
 const DELTA_FILE = 'delta.md';
+const SPEC_FILE = 'spec.md';
+const CHANGE_FILE = 'change.yaml';
 const MERGED = ' (in the merged intent)';
+const MERGED_SPEC = ' (in the merged spec)';
+const OLD_FORMAT_MESSAGE =
+  'This intent is in the old format; the next change to it must supply a complete intent.md and spec.md.';
+/** Element names only the intent-first intent has. */
+const NEW_SECTIONS = ['outcomes', 'out of scope'];
 
 export interface ValidateOptions {
   cwd: string;
@@ -32,14 +43,17 @@ export interface FileReport {
   issues: Issue[];
 }
 
-/** `intent.md` and `delta.md` files under `dir`; deltas are filtered later by where they are. */
+/**
+ * `intent.md`, `delta.md` and `spec.md` files under `dir`; deltas and specs are
+ * filtered later by where they are.
+ */
 function intentFilesUnder(dir: string): string[] {
   if (!existsSync(dir)) return [];
   const found: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) found.push(...intentFilesUnder(full));
-    else if (entry.name === INTENT_FILE || entry.name === DELTA_FILE) found.push(full);
+    else if ([INTENT_FILE, DELTA_FILE, SPEC_FILE].includes(entry.name)) found.push(full);
   }
   return found;
 }
@@ -60,6 +74,10 @@ function projectIntentFiles(root: string): string[] {
     for (const entry of readdirSync(changes, { withFileTypes: true })) {
       if (entry.isDirectory() && entry.name !== 'archive') {
         files.push(...intentFilesUnder(join(changes, entry.name, 'intents')));
+        files.push(...intentFilesUnder(join(changes, entry.name, 'specs')));
+        // For a `flow: 2` change whose `capabilities:` names a capability with no file.
+        const changeYaml = join(changes, entry.name, CHANGE_FILE);
+        if (existsSync(changeYaml)) files.push(changeYaml);
       }
     }
   }
@@ -80,6 +98,42 @@ function deltaOf(relativePath: string): { change: string; capability: string } |
   const match = /^openintend\/changes\/([^/]+)\/intents\/(.+)\/delta\.md$/.exec(relativePath);
   if (!match || match[1] === 'archive') return null;
   return { change: match[1], capability: match[2] };
+}
+
+/**
+ * Where a project-relative path sits: a canonical capability file, or a file of an
+ * open change's `intents/` or `specs/` folder. `null` for anything else.
+ */
+function placeOf(
+  relativePath: string,
+): { change: string | null; folder: 'intents' | 'specs'; capability: string; name: string } | null {
+  const canonical = /^openintend\/intents\/(.+)\/([^/]+)$/.exec(relativePath);
+  if (canonical) return { change: null, folder: 'intents', capability: canonical[1], name: canonical[2] };
+  const inChange = /^openintend\/changes\/([^/]+)\/(intents|specs)\/(.+)\/([^/]+)$/.exec(relativePath);
+  if (inChange && inChange[1] !== 'archive') {
+    return {
+      change: inChange[1],
+      folder: inChange[2] as 'intents' | 'specs',
+      capability: inChange[3],
+      name: inChange[4],
+    };
+  }
+  return null;
+}
+
+/** True for an intent with an element only the intent-first format has. */
+function isNewFormat(markdown: string): boolean {
+  return parseSections(markdown, { sections: [] }).otherHeadings.some(
+    (h) => h.level === 2 && NEW_SECTIONS.includes(h.text.replace(/\s+/g, ' ').trim().toLowerCase()),
+  );
+}
+
+const wrongFormat = (message: string): Issue => ({ level: 'error', code: 'wrong-format-for-flow', message, line: 1 });
+
+const hasErrors = (issues: Issue[]) => issues.some((issue) => issue.level === 'error');
+
+function merged(issues: Issue[], suffix: string): Issue[] {
+  return issues.map(({ line: _line, ...issue }) => ({ ...issue, message: issue.message + suffix }));
 }
 
 function formatHuman(reports: FileReport[], errors: number, warnings: number): string {
@@ -122,7 +176,7 @@ export function validateFiles(
     if (change) return changeRisk(change);
     // A canonical capability keeps the risk it was archived with.
     if (relativePath.startsWith('openintend/intents/')) {
-      const label = relativePath.replace(/intent\.md$/, 'capability.yaml');
+      const label = relativePath.replace(/(intent|spec)\.md$/, 'capability.yaml');
       const file = join(root, label);
       if (existsSync(file)) {
         const stored = readYaml(file, label).risk;
@@ -132,16 +186,118 @@ export function validateFiles(
     return defaultRisk;
   };
 
+  const changeFlows = new Map<string, 1 | 2>();
+  const changeFlow = (change: string): 1 | 2 => {
+    if (!changeFlows.has(change)) {
+      const label = `openintend/changes/${change}/change.yaml`;
+      const file = join(root, label);
+      const declared = existsSync(file) ? readYaml(file, label).flow : undefined;
+      // Anything but a missing `flow` or `flow: 1` goes to loadChange, which accepts 2
+      // and names the file for anything else.
+      changeFlows.set(change, declared === undefined || declared === 1 ? 1 : loadChange(root, change).flow);
+    }
+    return changeFlows.get(change)!;
+  };
+
+  const flow2 = new Map<string, { change: Change; capabilities: Map<string, MergedCapability> }>();
+  const flow2Change = (id: string) => {
+    if (!flow2.has(id)) {
+      const change = loadChange(root, id);
+      const capabilities = new Map(mergedCapabilities(change).map((m) => [m.capability, m]));
+      flow2.set(id, { change, capabilities });
+    }
+    return flow2.get(id)!;
+  };
+
+  const read = (file: string, path: string): string => {
+    const text = readIfExists(file);
+    // A discovered file that is not a readable regular file (a link to nothing,
+    // a link to a folder) is a broken project file, not an empty intent.
+    if (text === null) throw new UsageError(`Cannot read ${path}: ${whyNotAFile(file)}`);
+    return text;
+  };
+
   const reports: FileReport[] = [];
+  const seen = new Set<string>();
   for (const file of files) {
     const path = relative(root, file).split(sep).join('/');
+    if (seen.has(path)) continue;
+    seen.add(path);
+    const place = placeOf(path);
+    const name = basename(file);
+    const change = changeOf(path);
+
+    // change.yaml is not validated itself; a `flow: 2` change's capabilities are.
+    if (name === CHANGE_FILE) {
+      const id = /^openintend\/changes\/([^/]+)\/change\.yaml$/.exec(path)?.[1];
+      if (id && id !== 'archive' && changeFlow(id) === 2) flow2Change(id);
+      continue;
+    }
+
+    // A file of a `flow: 2` change.
+    if (place?.change && changeFlow(place.change) === 2) {
+      if (name !== INTENT_FILE && name !== DELTA_FILE && name !== SPEC_FILE) continue;
+      if (place.folder === 'intents' && name === SPEC_FILE) continue;
+      if (place.folder === 'specs' && name === INTENT_FILE) continue;
+      reports.push(flow2Report(flow2Change(place.change), place, path, read(file, path), risk));
+      continue;
+    }
+
+    // A spec outside a flow-2 change.
+    if (name === SPEC_FILE) {
+      if (!place || (place.change === null && place.folder !== 'intents')) continue;
+      const text = read(file, path);
+      if (place.change !== null) {
+        if (place.folder !== 'specs') continue;
+        reports.push({
+          path,
+          risk: riskFor(path),
+          issues: [wrongFormat('A spec belongs to a change with "flow: 2"; this change has no "flow: 2" in change.yaml.')],
+        });
+        continue;
+      }
+      reports.push(canonicalSpecReport(root, place.capability, path, text, risk ?? riskFor(path)));
+      continue;
+    }
+
+    // An old-flow change's specs/ folder holds only specs.
+    if (place?.change && place.folder === 'specs') {
+      if (name !== DELTA_FILE) continue;
+      read(file, path);
+      reports.push({
+        path,
+        risk: riskFor(path),
+        issues: [wrongFormat('A spec delta belongs to a change with "flow: 2"; this change has no "flow: 2" in change.yaml.')],
+      });
+      continue;
+    }
+
     if (basename(file) !== DELTA_FILE) {
       const fileRisk = riskFor(path);
-      const text = readIfExists(file);
-      // A discovered file that is not a readable regular file (a link to nothing,
-      // a link to a folder) is a broken project file, not an empty intent.
-      if (text === null) throw new UsageError(`Cannot read ${path}: ${whyNotAFile(file)}`);
-      reports.push({ path, risk: fileRisk, issues: validateIntent(parseIntent(text), fileRisk) });
+      const text = read(file, path);
+      if (change && isNewFormat(text)) {
+        reports.push({
+          path,
+          risk: fileRisk,
+          issues: [
+            wrongFormat(
+              'This intent is in the intent-first format, which belongs to a change with "flow: 2"; this change has no "flow: 2" in change.yaml.',
+            ),
+          ],
+        });
+        continue;
+      }
+      // A canonical intent with neither format's own elements fits both: it is
+      // validated as before.
+      if (!change && path.startsWith('openintend/intents/') && !isOldFormat(text) && isNewFormat(text)) {
+        reports.push({ path, risk: fileRisk, issues: validateIntentFile(parseIntentFile(text), fileRisk) });
+        continue;
+      }
+      const issues = validateIntent(parseIntent(text), fileRisk);
+      if (!change && path.startsWith('openintend/intents/') && isOldFormat(text)) {
+        issues.unshift({ level: 'warning', code: 'old-format', message: OLD_FORMAT_MESSAGE, line: 1 });
+      }
+      reports.push({ path, risk: fileRisk, issues });
       continue;
     }
     const where = deltaOf(path);
@@ -156,11 +312,103 @@ export function validateFiles(
     }
     reports.push({ path, risk: deltaRisk, issues });
   }
+  // A capability a flow-2 change lists under `capabilities:` with no file of its own:
+  // its intent's issues (no intent anywhere, or an old-format one) go to change.yaml.
+  const inChange = (file: MergedCapability['intent']) => file.source === 'file' || file.source === 'delta';
+  for (const [id, { capabilities }] of flow2) {
+    const issues = [...capabilities.values()]
+      .filter((m) => !inChange(m.intent) && !inChange(m.spec))
+      .flatMap((m) => m.intent.issues);
+    if (issues.length > 0) {
+      const path = `openintend/changes/${id}/change.yaml`;
+      reports.push({ path, risk: risk ?? changeRisk(id), issues });
+    }
+  }
   reports.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 
   const count = (level: Issue['level']) =>
     reports.reduce((n, r) => n + r.issues.filter((i) => i.level === level).length, 0);
   return { reports, errors: count('error'), warnings: count('warning') };
+}
+
+/** A canonical `spec.md`: validated against the new-format `intent.md` beside it. */
+function canonicalSpecReport(root: string, capability: string, path: string, text: string, risk: Risk): FileReport {
+  const intent = readIfExists(join(root, 'openintend', 'intents', ...capability.split('/'), INTENT_FILE));
+  if (intent === null) {
+    return {
+      path,
+      risk,
+      issues: [
+        {
+          level: 'error',
+          code: 'spec-without-intent',
+          message: `"${capability}" has no intent: openintend/intents holds no intent.md for it.`,
+        },
+      ],
+    };
+  }
+  if (isOldFormat(intent)) {
+    return {
+      path,
+      risk,
+      issues: [wrongFormat(`The intent of "${capability}" is in the old format: a spec needs an intent-first intent.`)],
+    };
+  }
+  return { path, risk, issues: validateSpec(parseSpec(text), parseIntentFile(intent), risk) };
+}
+
+/**
+ * One file of a `flow: 2` change: its intent or spec, complete or a delta, judged
+ * merged at the risk the capability will be stored with. Issues of the merged
+ * capability are reported against this file.
+ */
+function flow2Report(
+  { change, capabilities }: { change: Change; capabilities: Map<string, MergedCapability> },
+  place: { folder: 'intents' | 'specs'; capability: string; name: string },
+  path: string,
+  text: string,
+  override: Risk | undefined,
+): FileReport {
+  const capability = capabilities.get(place.capability)!;
+  const fileRisk = override ?? storedRisk(change, place.capability, capability.exists);
+  const issues: Issue[] = [];
+
+  if (place.folder === 'intents') {
+    const mergedFile = capability.intent;
+    if (place.name === INTENT_FILE) {
+      if (isOldFormat(text)) {
+        issues.push(
+          wrongFormat('This intent is in the old format; a change with "flow: 2" needs an intent-first intent.'),
+        );
+      } else {
+        issues.push(...validateIntentFile(parseIntentFile(text), fileRisk));
+      }
+    } else {
+      issues.push(...mergedFile.issues);
+      if (mergedFile.text !== null && !hasErrors(mergedFile.issues)) {
+        issues.push(...merged(validateIntentFile(parseIntentFile(mergedFile.text), fileRisk), MERGED));
+      }
+    }
+    return { path, risk: fileRisk, issues };
+  }
+
+  // The spec. The intent's issues are reported here when the change has no intent file.
+  const intent = capability.intent;
+  const intentInChange = intent.source === 'file' || intent.source === 'delta';
+  if (!intentInChange) issues.push(...intent.issues);
+  const spec = capability.spec;
+  const fileIssues = place.name === DELTA_FILE || spec.file === path ? spec.issues : [];
+  issues.push(...fileIssues);
+  const intentText = intent.text !== null && !hasErrors(intent.issues) && !isOldFormat(intent.text) ? intent.text : null;
+  if (intentText !== null) {
+    const intentFile = parseIntentFile(intentText);
+    if (place.name === SPEC_FILE) {
+      issues.push(...validateSpec(parseSpec(text), intentFile, fileRisk));
+    } else if (spec.text !== null && !hasErrors(fileIssues)) {
+      issues.push(...merged(validateSpec(parseSpec(spec.text), intentFile, fileRisk), MERGED_SPEC));
+    }
+  }
+  return { path, risk: fileRisk, issues };
 }
 
 /**
