@@ -1,4 +1,4 @@
-import { accessSync, constants, existsSync, lstatSync, statSync } from 'node:fs';
+import { accessSync, constants, lstatSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gateStatus, isAcceptance, latestReview } from '../change/approvals.js';
 import { baseDigest, computeDigests, readDigestInputs } from '../change/digest.js';
@@ -138,11 +138,28 @@ function blockedArchiveFolder(dir: string): string | null {
   } catch (error) {
     return `cannot be inspected (${(error as NodeJS.ErrnoException).code ?? 'error'})`;
   }
+  return notWritableFolder(dir);
+}
+
+/** Why entries cannot be created in or removed from `dir`, or `null` when they can. */
+function notWritableFolder(dir: string): string | null {
   try {
     accessSync(dir, constants.W_OK | constants.X_OK);
     return null;
   } catch (error) {
     return `cannot be written (${(error as NodeJS.ErrnoException).code ?? 'error'})`;
+  }
+}
+
+/**
+ * Whether anything stands at `path`, a link to nothing included: the rename
+ * fails against any entry. An entry that cannot be inspected counts as occupied.
+ */
+function isOccupied(path: string): boolean {
+  try {
+    return lstatSync(path, { throwIfNoEntry: false }) !== undefined;
+  } catch {
+    return true;
   }
 }
 
@@ -214,12 +231,19 @@ export function preflight(change: Change, now: Date): Preflight {
   });
 
   const date = now.toISOString().slice(0, 10);
-  const archiveDir = join(changesDir(change.root), 'archive');
+  const changes = changesDir(change.root);
+  const archiveDir = join(changes, 'archive');
   const target = join(archiveDir, `${date}-${change.id}`);
+  // Moving the change folder out of openintend/changes, and creating archive in
+  // it when it is missing, both need write and search permission there.
+  const changesBlocked = notWritableFolder(changes);
+  if (changesBlocked) {
+    refusals.push(`openintend/changes ${changesBlocked}; archive cannot move the change out of it`);
+  }
   const archiveBlocked = blockedArchiveFolder(archiveDir);
   if (archiveBlocked) {
     refusals.push(`the archive folder openintend/changes/archive ${archiveBlocked}; archive cannot move the change there`);
-  } else if (existsSync(target)) {
+  } else if (isOccupied(target)) {
     refusals.push(`the archive folder for ${date}-${change.id} already exists`);
   }
 

@@ -44,6 +44,15 @@ function intentFilesUnder(dir: string): string[] {
   return found;
 }
 
+/** Why `file` is not a regular file that can be read. */
+function whyNotAFile(file: string): string {
+  try {
+    return statSync(file).isDirectory() ? 'it is a folder, not a file' : 'it is not a regular file';
+  } catch (cause) {
+    return cause instanceof Error ? cause.message.split('\n')[0] : String(cause);
+  }
+}
+
 function projectIntentFiles(root: string): string[] {
   const files = intentFilesUnder(join(root, 'openintend', 'intents'));
   const changes = join(root, 'openintend', 'changes');
@@ -128,7 +137,11 @@ export function validateFiles(
     const path = relative(root, file).split(sep).join('/');
     if (basename(file) !== DELTA_FILE) {
       const fileRisk = riskFor(path);
-      reports.push({ path, risk: fileRisk, issues: validateIntent(parseIntent(readIfExists(file) ?? ''), fileRisk) });
+      const text = readIfExists(file);
+      // A discovered file that is not a readable regular file (a link to nothing,
+      // a link to a folder) is a broken project file, not an empty intent.
+      if (text === null) throw new UsageError(`Cannot read ${path}: ${whyNotAFile(file)}`);
+      reports.push({ path, risk: fileRisk, issues: validateIntent(parseIntent(text), fileRisk) });
       continue;
     }
     const where = deltaOf(path);
