@@ -1,4 +1,7 @@
 import { join } from 'node:path';
+import { effectiveRisk } from '../change/capabilities.js';
+import { changedWhileAsked, flowGates, recordIntentApproval } from '../change/gates.js';
+import { changeHashes } from '../change/hashes.js';
 import { approvalBlocker, approvalTargets, gateStatus, recordApproval, Refusal } from '../change/approvals.js';
 import { changeDigests } from '../change/digest.js';
 import { capabilitiesUnder, capabilityFilesIn, type Change, loadChange, type Step } from '../change/load.js';
@@ -49,6 +52,78 @@ function describe(steps: Step[]): string {
   return steps.length === 1 ? `the ${steps[0]} step` : `the ${steps.join(' and ')} steps`;
 }
 
+/** What the approval of a `flow: 2` change covers: `change.yaml` and every file under `intents/`. */
+function coveredIntent(change: Change): string[] {
+  const base = `openintend/changes/${change.id}`;
+  const effective = effectiveRisk(change);
+  const facts = [
+    `id "${change.id}"`,
+    `risk "${change.risk}"`,
+    ...(effective !== change.risk ? [`effective risk "${effective}"`] : []),
+    ...(change.corrects.length > 0 ? [`corrects ${change.corrects.join(', ')}`] : []),
+    ...(change.capabilities.length > 0 ? [`capabilities ${change.capabilities.join(', ')}`] : []),
+  ];
+  return [
+    `${base}/change.yaml (${facts.join(', ')})`,
+    ...capabilitiesUnder(join(change.dir, 'intents')).flatMap((c) =>
+      capabilityFilesIn(join(change.dir, 'intents', ...c.split('/'))).map((name) => `${base}/intents/${c}/${name}`),
+    ),
+  ];
+}
+
+/** The sentence that tells the person what else they will be asked, at the change's effective risk. */
+export function askedNext(change: Change): string {
+  return effectiveRisk(change) === 'high'
+    ? 'You will be asked once more, to review the result before it is archived.'
+    : 'You will not be asked again: the change is archived when its checks pass.';
+}
+
+/** What the approval of a `flow: 2` change shows before the name and the confirmation. */
+function intentPrompt(change: Change): string {
+  return [
+    `Approving the intent of "${change.id}". This approval covers:\n`,
+    ...coveredIntent(change).map((item) => `  - ${item}\n`),
+    `${askedNext(change)}\n`,
+  ].join('');
+}
+
+/** `approve` for a `flow: 2` change: its one approval, of the intent. */
+async function approveIntent(
+  change: Change,
+  opts: ApproveOptions,
+  refuse: (message: string) => CommandResult,
+): Promise<CommandResult> {
+  const { terminal } = opts;
+  if (opts.step !== undefined && opts.step !== 'intent') {
+    throw new UsageError(
+      `"${opts.step}" cannot be approved in this change: only its intent is approved ("openintend approve ${change.id}")`,
+    );
+  }
+  // The intent gate does not read verify runs, so verify.yaml is not read here.
+  if (flowGates(change, changeHashes(change), []).intent.open) {
+    return { exitCode: 0, stdout: `${change.id}: nothing to approve`, stderr: '' };
+  }
+
+  // The approval is bound to what is shown here: the hashes and the listed facts.
+  const shown = changeHashes(change);
+  const prompt = intentPrompt(change);
+  terminal.write(prompt);
+
+  const name = await askName(terminal, opts.defaultName?.() ?? null);
+  if (name === null) return refuse('No approval recorded: the reviewer name is empty');
+  const answer = await terminal.ask(`Approve the intent of "${change.id}" as ${name}? [y/N]: `);
+  if (!['y', 'yes'].includes(answer?.trim().toLowerCase() ?? '')) {
+    return refuse('No approval recorded: not confirmed');
+  }
+
+  // Reload, so neither an edit made while the person was asked is approved unseen
+  // nor a concurrent edit of change.yaml overwritten by the copy loaded earlier.
+  const current = loadChange(change.root, change.id);
+  if (current.flow !== 2 || intentPrompt(current) !== prompt) return refuse(changedWhileAsked(change.id));
+  const approval = recordIntentApproval(current, name, opts.now ?? new Date(), shown);
+  return { exitCode: 0, stdout: `${change.id} intent: approved by ${approval.by} at ${approval.at}`, stderr: '' };
+}
+
 /**
  * Record a person's approval. Refuses without an interactive terminal before
  * doing anything else; there is no way around that check.
@@ -59,9 +134,17 @@ export async function runApprove(opts: ApproveOptions): Promise<CommandResult> {
   try {
     if (!terminal.isTTY) throw new UsageError(`approve ${NEEDS_TERMINAL}`);
 
+    let change: Change;
+    try {
+      change = loadChange(requireProjectRoot(opts.cwd), opts.change);
+    } catch (cause) {
+      // An unknown step is reported before a missing project or change, as before.
+      if (opts.step !== undefined) requireStep(opts.step);
+      throw cause;
+    }
+    if (change.flow === 2) return await approveIntent(change, opts, refuse);
+
     const named = opts.step === undefined ? undefined : requireStep(opts.step);
-    const root = requireProjectRoot(opts.cwd);
-    const change = loadChange(root, opts.change);
     const digests = changeDigests(change);
 
     let steps: Step[];

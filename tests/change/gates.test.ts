@@ -1,0 +1,265 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test } from 'vitest';
+import { flowGates, FLOW2_STEPS, recordIntentApproval, type VerifyRun } from '../../src/change/gates.js';
+import { changeHashes } from '../../src/change/hashes.js';
+import { type Decision, loadChange, nextSeq, saveChange } from '../../src/change/load.js';
+import { Refusal } from '../../src/change/approvals.js';
+import { approveIntentAs } from '../helpers/cli.js';
+import { changeFiles, flow2Files, INTENT_OK, project, SPEC_OK, write } from '../helpers/project.js';
+
+const C = 'openintend/changes/c1';
+const NOW = new Date('2026-11-26T10:00:00.000Z');
+
+const gates = (root: string, runs: VerifyRun[] = []) => {
+  const change = loadChange(root, 'c1');
+  return flowGates(change, changeHashes(change), runs);
+};
+
+/** Test-only: append a hand-made decision, made against the current hashes unless given. */
+function decide(root: string, decision: Decision, against: { intent?: string; spec?: string } = {}) {
+  const change = loadChange(root, 'c1');
+  const hashes = changeHashes(change);
+  change.decisions.push({
+    seq: nextSeq(change),
+    n: change.decisions.length + 1,
+    by: 'test:reviewer',
+    at: NOW.toISOString(),
+    decision,
+    ...(decision === 'accept' ? {} : { reason: 'because' }),
+    intent: against.intent ?? hashes.intent,
+    spec: against.spec ?? hashes.spec,
+  });
+  saveChange(change);
+}
+
+/** A hand-made verify run against the current hashes unless given. */
+function run(root: string, ok: boolean, n = 1, against: { intent?: string; spec?: string } = {}): VerifyRun {
+  const hashes = changeHashes(loadChange(root, 'c1'));
+  return {
+    n,
+    at: NOW.toISOString(),
+    by: 'verify',
+    intent: against.intent ?? hashes.intent,
+    spec: against.spec ?? hashes.spec,
+    checks: 2,
+    passed: ok ? 2 : 1,
+    failed: ok ? 0 : 1,
+    unchecked: 0,
+    ok,
+  };
+}
+
+const standard = () => project(flow2Files('c1'));
+const high = () => project(flow2Files('c1', { risk: 'high' }));
+
+test('the steps of an intent-first change', () => {
+  expect(FLOW2_STEPS).toEqual(['intent', 'review', 'archive']);
+});
+
+// intent
+
+test('intent: no approval', () => {
+  expect(gates(standard()).intent).toEqual({ open: false, reason: 'no approval' });
+});
+
+test('intent: open after an approval, with who and when', () => {
+  const root = standard();
+  approveIntentAs(root, 'c1');
+  expect(gates(root).intent).toMatchObject({ open: true, by: 'test:reviewer' });
+});
+
+test('intent: stale after editing an intent file', () => {
+  const root = standard();
+  approveIntentAs(root, 'c1');
+  write(root, { [`${C}/intents/cap/intent.md`]: `${INTENT_OK}more\n` });
+  expect(gates(root).intent).toEqual({ open: false, reason: 'stale' });
+});
+
+test('intent: stale after editing the risk', () => {
+  const root = standard();
+  approveIntentAs(root, 'c1');
+  const file = join(root, C, 'change.yaml');
+  write(root, { [`${C}/change.yaml`]: readFileSync(file, 'utf8').replace('risk: standard', 'risk: high') });
+  expect(gates(root).intent).toEqual({ open: false, reason: 'stale' });
+});
+
+test('intent: canonical changed after editing the canonical intent', () => {
+  const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': INTENT_OK });
+  approveIntentAs(root, 'c1');
+  write(root, { 'openintend/intents/cap/intent.md': `${INTENT_OK}more\n` });
+  expect(gates(root).intent).toEqual({ open: false, reason: 'canonical changed' });
+});
+
+test('intent: stays open after editing a spec, design.md and tasks.md', () => {
+  const root = standard();
+  approveIntentAs(root, 'c1');
+  write(root, {
+    [`${C}/specs/cap/spec.md`]: `${SPEC_OK}more\n`,
+    [`${C}/design.md`]: '# Design\nedited\n',
+    [`${C}/tasks.md`]: '# Tasks\n1. edited\n',
+  });
+  expect(gates(root).intent.open).toBe(true);
+});
+
+test('intent: superseded by reopen, and open again after a new approval', () => {
+  const root = high();
+  approveIntentAs(root, 'c1');
+  decide(root, 'reopen');
+  expect(gates(root).intent).toEqual({ open: false, reason: 'superseded by reopen' });
+  approveIntentAs(root, 'c1');
+  expect(gates(root).intent.open).toBe(true);
+});
+
+// review
+
+test('review: not asked below high risk, whatever else holds', () => {
+  for (const risk of ['low', 'standard']) {
+    const root = project(flow2Files('c1', { risk }));
+    expect(gates(root).review).toEqual({ open: true, note: 'not asked at this risk' });
+  }
+});
+
+test('review: a low change on a capability stored high asks for it', () => {
+  const root = project({
+    ...flow2Files('c1', { risk: 'low' }),
+    'openintend/intents/cap/intent.md': INTENT_OK,
+    'openintend/intents/cap/capability.yaml': 'risk: high\n',
+  });
+  approveIntentAs(root, 'c1');
+  expect(gates(root).review).toEqual({ open: false, reason: 'no review' });
+});
+
+test('review: intent closed', () => {
+  expect(gates(high()).review).toEqual({ open: false, reason: 'intent closed' });
+});
+
+test('review: no review', () => {
+  const root = high();
+  approveIntentAs(root, 'c1');
+  expect(gates(root).review).toEqual({ open: false, reason: 'no review' });
+});
+
+test('review: open after accept and after accept-deviation', () => {
+  for (const decision of ['accept', 'accept-deviation'] as const) {
+    const root = high();
+    approveIntentAs(root, 'c1');
+    decide(root, decision);
+    expect(gates(root).review).toMatchObject({ open: true, by: 'test:reviewer', at: NOW.toISOString() });
+  }
+});
+
+test('review: decided correct', () => {
+  const root = high();
+  approveIntentAs(root, 'c1');
+  decide(root, 'accept');
+  decide(root, 'correct');
+  expect(gates(root).review).toEqual({ open: false, reason: 'decided correct' });
+});
+
+test('review: stale after editing the spec', () => {
+  const root = high();
+  approveIntentAs(root, 'c1');
+  decide(root, 'accept');
+  write(root, { [`${C}/specs/cap/spec.md`]: `${SPEC_OK}more\n` });
+  expect(gates(root).review).toEqual({ open: false, reason: 'stale' });
+});
+
+test('review: a reopen closes the intent, so the review answers intent closed', () => {
+  const root = high();
+  approveIntentAs(root, 'c1');
+  decide(root, 'reopen');
+  expect(gates(root).review).toEqual({ open: false, reason: 'intent closed' });
+});
+
+// archive
+
+test('archive: the reason of the first closed gate', () => {
+  expect(gates(standard()).archive).toEqual({ open: false, reason: 'no approval' });
+  const root = high();
+  approveIntentAs(root, 'c1');
+  expect(gates(root, [run(root, true)]).archive).toEqual({ open: false, reason: 'no review' });
+});
+
+test('archive: no verify run', () => {
+  const root = standard();
+  approveIntentAs(root, 'c1');
+  expect(gates(root).archive).toEqual({ open: false, reason: 'no verify run' });
+});
+
+test('archive: last verify run failed, judged by the latest run', () => {
+  const root = standard();
+  approveIntentAs(root, 'c1');
+  expect(gates(root, [run(root, true, 1), run(root, false, 2)]).archive).toEqual({
+    open: false,
+    reason: 'last verify run failed',
+  });
+  expect(gates(root, [run(root, false, 2), run(root, true, 1)]).archive.open).toBe(false);
+});
+
+test('archive: verified against other files', () => {
+  const root = standard();
+  approveIntentAs(root, 'c1');
+  expect(gates(root, [run(root, true, 1, { spec: 'other' })]).archive).toEqual({
+    open: false,
+    reason: 'verified against other files',
+  });
+});
+
+test('archive: open after a passing run on the current files, at standard and high', () => {
+  const root = standard();
+  approveIntentAs(root, 'c1');
+  expect(gates(root, [run(root, false, 1), run(root, true, 2)]).archive).toMatchObject({ open: true });
+  const h = high();
+  approveIntentAs(h, 'c1');
+  decide(h, 'accept');
+  expect(gates(h, [run(h, true)]).archive.open).toBe(true);
+});
+
+// recordIntentApproval
+
+test('recordIntentApproval stores the approval and base hashes as an intent approval', () => {
+  const root = standard();
+  const change = loadChange(root, 'c1');
+  const hashes = changeHashes(change);
+  const approval = recordIntentApproval(change, '  test:reviewer ', NOW);
+  expect(approval).toEqual({
+    seq: 1,
+    step: 'intent',
+    by: 'test:reviewer',
+    at: NOW.toISOString(),
+    digest: hashes.approval,
+    base: hashes.base,
+  });
+  expect(loadChange(root, 'c1').approvals).toEqual([approval]);
+});
+
+test('recordIntentApproval refuses an empty name and a change without flow 2', () => {
+  const root = standard();
+  expect(() => recordIntentApproval(loadChange(root, 'c1'), ' ', NOW)).toThrow(Refusal);
+  const old = project(changeFiles('c1'));
+  expect(() => recordIntentApproval(loadChange(old, 'c1'), 'test:reviewer', NOW)).toThrow(Refusal);
+  expect(loadChange(root, 'c1').approvals).toEqual([]);
+});
+
+test('recordIntentApproval refuses when the hashes differ from the ones shown, and writes nothing', () => {
+  const root = standard();
+  const shown = changeHashes(loadChange(root, 'c1'));
+  const before = readFileSync(join(root, C, 'change.yaml'), 'utf8');
+  for (const expected of [{ ...shown, approval: 'other' }, { ...shown, base: 'other' }]) {
+    expect(() => recordIntentApproval(loadChange(root, 'c1'), 'test:reviewer', NOW, expected)).toThrow(Refusal);
+  }
+  expect(readFileSync(join(root, C, 'change.yaml'), 'utf8')).toBe(before);
+  expect(recordIntentApproval(loadChange(root, 'c1'), 'test:reviewer', NOW, shown).digest).toBe(shown.approval);
+});
+
+test('intent: an approval with the same seq as a reopen is superseded', () => {
+  const root = high();
+  approveIntentAs(root, 'c1');
+  const change = loadChange(root, 'c1');
+  const hashes = changeHashes(change);
+  change.decisions.push({ seq: change.approvals[0].seq, n: 1, by: 'test:reviewer', at: NOW.toISOString(),
+    decision: 'reopen', reason: 'because', intent: hashes.intent, spec: hashes.spec });
+  saveChange(change);
+  expect(gates(root).intent).toEqual({ open: false, reason: 'superseded by reopen' });
+});

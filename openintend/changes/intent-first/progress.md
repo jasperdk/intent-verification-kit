@@ -7,3 +7,4 @@ Tasks done (see tasks.md):
 - 3. Deltas for sectioned files
 - 4. Flow, merged capabilities and hashes
 - 5. `validate` reads the new files
+- 6. The intent gate and `approve`
