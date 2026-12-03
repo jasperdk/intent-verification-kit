@@ -23,7 +23,7 @@ export interface Verification {
 const NAMES = ['intent.md', 'delta.md', 'spec.md'];
 
 /** The files `validate` reads for one change: its change.yaml and every file under intents/ and specs/. */
-function changeFiles(change: Change): string[] {
+export function changeFiles(change: Change): string[] {
   const found = [join(change.dir, 'change.yaml')];
   const walk = (dir: string) => {
     if (!existsSync(dir)) return;
