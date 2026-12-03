@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { isPerformer } from '../archive/preflight.js';
-import { canonicalDir, capabilityFilesIn, changesDir, isChangeId, reservedNameMessage } from '../change/load.js';
-import { findEntry, readLedgerFile } from '../ledger.js';
+import { canonicalDir, changesDir, isChangeId, readIfExists, reservedNameMessage } from '../change/load.js';
+import { isOldFormat } from '../intent/intent-file.js';
+import { findEntry, type LedgerEntry, readLedgerFile } from '../ledger.js';
 import type { Risk } from '../intent/types.js';
 import {
   type CommandResult,
@@ -27,8 +27,16 @@ export interface NewOptions {
   risk?: string;
   implementer?: string;
   capabilities?: string[];
+  /** Archived changes this change corrects. */
+  corrects?: string[];
   now?: Date;
 }
+
+/**
+ * `human` or `agent:<name>`, where the name runs to the end of the value: no space and
+ * no line break can follow it.
+ */
+const isImplementer = (value: string) => value === 'human' || /^agent:\S+$/.test(value);
 
 const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
@@ -45,10 +53,10 @@ function requireCapability(path: string): string {
 }
 
 /** Why `id` cannot be used again, or `null` when it is free. */
-function usedBy(root: string, id: string): string | null {
+function usedBy(root: string, ledger: LedgerEntry[], id: string): string | null {
   if (existsSync(join(changesDir(root), id))) return `"${id}" is already an open change`;
   const archived = `"${id}" was used by an archived change`;
-  if (findEntry(readLedgerFile(join(root, 'openintend', 'ledger.jsonl')), id)) return archived;
+  if (findEntry(ledger, id)) return archived;
   // An archive folder is `YYYY-MM-DD-<id>`.
   const archive = join(changesDir(root), 'archive');
   const isArchiveOf = (name: string) => /^\d{4}-\d{2}-\d{2}-/.test(name) && name.slice(11) === id;
@@ -57,8 +65,20 @@ function usedBy(root: string, id: string): string | null {
 }
 
 /**
- * Start a change: `change.yaml`, `design.md`, `tasks.md`, `progress.md`, and an intent
- * or delta template per capability. Writes nothing when it refuses.
+ * The template for a capability: a delta against a canonical intent in the intent-first
+ * format; a complete intent for a new capability or one whose canonical intent is in
+ * the old format, which a delta cannot apply to.
+ */
+function capabilityFile(root: string, capability: string): [string, string] {
+  const canonical = readIfExists(join(canonicalDir(root, capability), 'intent.md'));
+  return canonical !== null && !isOldFormat(canonical)
+    ? [`intents/${capability}/delta.md`, deltaTemplate(capability)]
+    : [`intents/${capability}/intent.md`, intentTemplate(capability)];
+}
+
+/**
+ * Start a `flow: 2` change: `change.yaml`, `design.md`, `tasks.md`, `progress.md`, and
+ * an intent or delta template per capability. Writes nothing when it refuses.
  */
 export function runNew(opts: NewOptions): CommandResult {
   return usageGuard(() => {
@@ -74,15 +94,22 @@ export function runNew(opts: NewOptions): CommandResult {
     }
     const risk = opts.risk === undefined ? defaultRisk(root) : (opts.risk as Risk);
     const implementer = opts.implementer ?? 'human';
-    if (!isPerformer(implementer)) {
+    if (!isImplementer(implementer)) {
       throw new UsageError(
         `Invalid implementer "${implementer}": use "human" or "agent:<name>", never a person's name`,
       );
     }
     const capabilities = [...new Set((opts.capabilities ?? []).map(requireCapability))];
+    const corrects = [...new Set(opts.corrects ?? [])];
+    for (const id of corrects) {
+      if (!isChangeId(id)) throw new UsageError(`Invalid change ID "${id}" for --corrects`);
+    }
 
-    const refusal = usedBy(root, opts.id);
+    const ledger = readLedgerFile(join(root, 'openintend', 'ledger.jsonl'));
+    const refusal = usedBy(root, ledger, opts.id);
     if (refusal) return { exitCode: 1, stdout: '', stderr: refusal };
+    const unknown = corrects.find((id) => !findEntry(ledger, id));
+    if (unknown !== undefined) return { exitCode: 1, stdout: '', stderr: `"${unknown}" is not an archived change` };
 
     const rel = `openintend/changes/${opts.id}`;
     const files: Array<[string, string]> = [
@@ -93,13 +120,10 @@ export function runNew(opts: NewOptions): CommandResult {
           risk,
           implementer,
           created: (opts.now ?? new Date()).toISOString().slice(0, 10),
+          corrects,
         }),
       ],
-      ...capabilities.map((capability): [string, string] =>
-        capabilityFilesIn(canonicalDir(root, capability)).includes('intent.md')
-          ? [`intents/${capability}/delta.md`, deltaTemplate(capability)]
-          : [`intents/${capability}/intent.md`, intentTemplate(capability)],
-      ),
+      ...capabilities.map((capability) => capabilityFile(root, capability)),
       ['design.md', designTemplate(opts.id)],
       ['tasks.md', tasksTemplate(opts.id)],
       ['progress.md', progressTemplate(opts.id)],

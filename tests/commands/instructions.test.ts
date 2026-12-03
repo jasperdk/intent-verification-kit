@@ -3,14 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { runInstructions } from '../../src/commands/instructions.js';
-import { ARTEFACTS, instructionsFor, intentTemplate } from '../../src/templates.js';
+import { ARTEFACTS, deltaTemplate, instructionsFor, intentTemplate, specTemplate } from '../../src/templates.js';
 import { cli } from '../helpers/cli.js';
 import { project, snapshot } from '../helpers/project.js';
 
 const OPERATIONS = [
-  'ADDED Criteria',
-  'MODIFIED Criteria',
-  'REMOVED Criteria',
+  'ADDED Outcomes',
+  'MODIFIED Outcomes',
+  'REMOVED Outcomes',
   'ADDED Constraints',
   'MODIFIED Constraints',
   'REMOVED Constraints',
@@ -29,8 +29,40 @@ describe('instructions prints guidance and the template for an artefact', () => 
     expect(r.stdout).toContain('Template:');
   });
 
-  test('the intent template is the one `new` writes', () => {
+  test('the intent and delta templates are the ones `new` writes', () => {
     expect(instructionsFor('intent').template).toBe(intentTemplate('<capability>'));
+    expect(instructionsFor('delta').template).toBe(deltaTemplate('<capability>'));
+  });
+
+  test('the artefacts include spec', () => {
+    expect([...ARTEFACTS]).toEqual(['intent', 'delta', 'spec', 'design', 'tasks', 'fidelity']);
+  });
+
+  test('intent describes outcomes and Out of Scope and says scenarios belong in the spec', () => {
+    const i = instructionsFor('intent');
+    const text = [i.purpose, ...i.contains, ...i.rules].join('\n');
+    for (const word of ['Outcomes', 'Out of Scope', 'Constraints', 'scenario-in-intent']) expect(text).toContain(word);
+    expect(text).not.toContain('Success Criteria');
+    expect(i.template).toContain('### Outcome:');
+  });
+
+  test('spec --json has a template with CHECK: and rules for Serves, none and Assumptions', () => {
+    const r = runInstructions({ cwd: project(), artefact: 'spec', json: true });
+    expect(r.exitCode).toBe(0);
+    const value = JSON.parse(r.stdout);
+    expect(value.template).toContain('CHECK:');
+    expect(value.template).toBe(specTemplate('<capability>'));
+    const rules = [...value.contains, ...value.rules].join('\n');
+    for (const word of ['Serves:', 'CHECK:', 'none (', 'Assumption', 'scenario-check-none']) {
+      expect(rules).toContain(word);
+    }
+    expect(rules).toMatch(/scenario may not use "none/i);
+  });
+
+  test('fidelity says verify writes the report', () => {
+    const i = instructionsFor('fidelity');
+    expect(i.purpose).toContain('openintend verify');
+    expect(i.template).toContain('| Capability | Kind | Item | Served by | Status | Changed |');
   });
 
   test('delta names every operation and every delta issue code', () => {
@@ -40,6 +72,7 @@ describe('instructions prints guidance and the template for an artefact', () => 
     const rules = instructionsFor('delta').rules.join('\n');
     for (const op of OPERATIONS) expect(rules).toContain(op);
     for (const code of [
+      'delta-against-old-format',
       'delta-item-exists',
       'delta-item-missing',
       'delta-removal-without-reason',
@@ -54,16 +87,10 @@ describe('instructions prints guidance and the template for an artefact', () => 
     }
   });
 
-  test('fidelity rules say every row must be addressed before either acceptance', () => {
-    const rules = instructionsFor('fidelity').rules.join('\n');
-    expect(rules).toMatch(/not addressed.*neither "accept" nor "accept-deviation"/);
-    expect(rules).toMatch(/partial.*unmet.*"accept-deviation".*reason/);
-  });
-
   test('an unknown artefact is a usage error that lists the artefacts', () => {
     const r = runInstructions({ cwd: project(), artefact: 'plan' });
     expect(r.exitCode).toBe(2);
-    expect(r.stderr).toContain('intent, delta, design, tasks, fidelity');
+    expect(r.stderr).toContain('intent, delta, spec, design, tasks, fidelity');
   });
 
   test('outside a project is a usage error', () => {
@@ -89,6 +116,6 @@ describe('instructions prints guidance and the template for an artefact', () => 
   test('the built binary prints the delta instructions', () => {
     const r = cli(project(), ['instructions', 'delta']);
     expect(r.exitCode).toBe(0);
-    expect(r.stdout).toContain('REMOVED Constraints');
+    expect(r.stdout).toContain('REMOVED Outcomes');
   });
 });

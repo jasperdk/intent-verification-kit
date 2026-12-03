@@ -11,3 +11,4 @@ Tasks done (see tasks.md):
 - 7. `verify <change>`
 - 9. `review`
 - 10. Ledger lines and `archive`
+- 11. `new`, templates, `instructions` and `show`

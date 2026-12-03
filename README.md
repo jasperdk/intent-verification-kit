@@ -423,28 +423,40 @@ file that is there but cannot be read, such as a canonical `intent.md` without r
 permission, is a broken project file: the command prints one line,
 `Cannot read <path>: <reason>`, and writes nothing.
 
-### `openintend new <id> [--risk <class>] [--implementer <who>] [--capability <path>]...`
+### `openintend new <id> [--risk <class>] [--implementer <who>] [--capability <path>]... [--corrects <change>]...`
 
-Starts a change in `openintend/changes/<id>/` and prints the files it created, one
-per line:
+Starts an intent-first (`flow: 2`) change in `openintend/changes/<id>/` and prints the
+files it created, one per line. `new` cannot create a change without `flow: 2`.
 
-- `change.yaml` with `id`, `risk` (default: the project's `default_risk`),
-  `implementer` (default `human`; otherwise `agent:<name>`, never a person's name),
-  `created` (today's date) and `approvals: []`.
+- `change.yaml` with `id`, `risk` (default: the project's `default_risk`), `flow: 2`,
+  `implementer` (default `human`; otherwise `agent:<name>` with no space in the name,
+  never a person's name), `created` (today's date), `corrects` when given, and
+  `approvals: []`. Every value is written quoted, so an ID such as `123` or `true`
+  stays a string.
 - `design.md`, `tasks.md` and `progress.md`.
 - For each `--capability`: `intents/<capability>/delta.md` when the capability has a
-  canonical intent, otherwise `intents/<capability>/intent.md`. A capability path may
-  be nested (`billing/invoices`); repeating one creates it once. No segment may be
-  `intent.md`, `delta.md`, `spec.md` or `capability.yaml`.
+  canonical intent in the intent-first format, otherwise a complete
+  `intents/<capability>/intent.md`: for a new capability, and for one whose canonical
+  intent is in the old format (`Success Criteria`), which a delta cannot apply to. A
+  capability path may be nested (`billing/invoices`); repeating one creates it once. No
+  segment may be `intent.md`, `delta.md`, `spec.md` or `capability.yaml`.
+- No `specs/` folder: the agent writes the spec once the intent is approved
+  (`openintend instructions spec`).
+- `--corrects <change>` (repeatable) names an archived change this one corrects. Each
+  must have an archive line in the ledger; otherwise `new` exits `1` with
+  `"<change>" is not an archived change` and writes nothing.
 
 The templates hold guidance in HTML comments, which `validate` treats as empty, so a
 fresh change fails `validate` (`empty-element` for an intent template, `delta-empty`
-for a delta template) until the templates are filled in.
+for a delta template) until the templates are filled in. The intent template carries
+one `### Outcome: <name>` heading to rename. For a capability whose canonical intent
+is in the old format, `validate` also reports `old-format-needs-complete-files` until
+the change holds a complete `specs/<capability>/spec.md`.
 
 `new` only creates a folder that did not exist. It exits `1` and writes nothing when
 the ID is already an open change, has an event in the ledger, or has an archive folder
-`openintend/changes/archive/<date>-<id>`. An invalid ID, risk, implementer or
-capability path exits `2` and writes nothing. It records no approval.
+`openintend/changes/archive/<date>-<id>`. An invalid ID, risk, implementer, capability
+path or `--corrects` ID exits `2` and writes nothing. It records no approval.
 
 ### `openintend validate [path] [--risk <class>] [--json]`
 
@@ -581,49 +593,70 @@ is `{ "implementation", "rows", "notAddressed", "completeness", "correctness" }`
 ### `openintend instructions <artefact> [--json]`
 
 Prints what an artefact is for, what a good one contains, the rules `validate` and the
-gates apply to it, and its template. `artefact` is `intent`, `delta`, `design`, `tasks`
-or `fidelity`. The templates are the ones `openintend new` and `openintend fidelity`
-write, with `<capability>` or `<id>` in place of the name. It writes nothing.
+gates apply to it, and its template. `artefact` is `intent`, `delta`, `spec`,
+`design`, `tasks` or `fidelity`, and each describes the intent-first (`flow: 2`)
+format. The `intent`, `delta`, `design` and `tasks` templates are the ones
+`openintend new` writes and `spec` is the one the agent fills in after the intent is
+approved, with `<capability>` or `<id>` in place of the name. `fidelity` shows the
+report `openintend verify` writes. It writes nothing.
 
 ```
-$ openintend instructions delta
-A delta names only what a change alters in a capability that already has a canonical
-intent. ...
+$ openintend instructions spec
+A spec says how the agent will show that an approved intent is met: ...
 
 A good one contains:
-- A title "# Delta: <capability>".
+- A title "# Spec: <capability>".
 ...
 
 Rules:
-- Operations: ADDED Criteria, MODIFIED Criteria, REMOVED Criteria, ...
+- Every Serves: name exists in the intent (unknown-serves); ...
 ...
 
 Template:
 
-# Delta: <capability>
+# Spec: <capability>
 ...
 ```
 
-The `delta` rules name every operation and every `delta-*` issue code `validate`
-reports. An unknown artefact, or running outside a project, exits `2`.
+The `spec` rules explain `Serves:`, `CHECK:` lines, `CHECK: none (<reason>)` under
+Constraint Checks (a scenario may not use `none`) and Assumptions. The `delta` rules name every operation, for intent and spec deltas, and every
+`delta-*` issue code `validate` reports. An unknown artefact, or running outside a project, exits `2`.
 
 `--json` prints `{ "artefact", "purpose", "contains", "rules", "template" }` in that
 order; `contains` and `rules` are lists of strings.
 
 ### `openintend show <name> [--json]`
 
-Prints an intent in outline: each criterion with the scenarios that sit under it,
-then each constraint. It writes nothing.
+Prints an intent in outline. It writes nothing.
 
 `name` is an open change or a capability path. For a capability it shows the
 canonical intent. For a change it shows, for each capability the change touches, the
 intent as it will be once the change is archived (the complete file, or the canonical
-intent with the delta applied), with a marker in the first column:
+intent with the delta applied), with a marker in the first column.
+
+For an old-format intent and a change without `flow: 2`, the outline is each criterion
+with the scenarios that sit under it, then each constraint. For an intent-first
+capability (one with `## Outcomes` or `## Out of Scope`, or a `spec.md` beside it)
+and a `flow: 2` change, it is each outcome, each constraint, then each criterion of
+the spec with what it serves and its scenarios:
+
+```
+$ openintend show shift-handover
+shift-handover
+  Outcome: The next shift knows what is left
+  Constraint: Read only
+  Criterion: The note lists outstanding tasks → The next shift knows what is left
+    Scenario: One task done, one open
+```
+
+A `flow: 2` change is marked against the canonical intent and spec. A change without
+a spec yet shows its intent only. A change to an old-format capability shows its
+complete files as all added.
 
 | Marker | Meaning |
 |---|---|
 | `+` | added: not in the canonical intent |
-| `~` | modified: a criterion whose statement or any scenario differs, or a constraint or scenario whose text differs |
+| `~` | modified: a criterion whose statement (with its `Serves:` line) or any scenario differs, or an outcome, constraint or scenario whose text differs |
 | `-` | removed: listed from the canonical intent, after the items of its kind that remain |
 | blank | unchanged |
 
@@ -663,6 +696,14 @@ neither, or running outside a project, exits `2`.
 or `delta`). Each item is `{ "marker", "kind", "name", "scenarios" }` with `kind`
 `criterion` or `constraint`, and each scenario is `{ "marker", "name" }`; an unchanged
 item's marker is `""`.
+
+For a `flow: 2` change each entry is `{ "capability", "intent", "spec", "items" }`,
+where `intent` and `spec` are `{ "source", "file", "issues" }` (`source` is `file`,
+`delta`, `canonical` or `none`). For an intent-first capability and a `flow: 2`
+change, each item is `{ "marker", "kind", "name", "serves", "scenarios" }` with `kind`
+`outcome`, `constraint` or `criterion`; `serves` and `scenarios` are empty except for
+a criterion. For a `flow: 2` change, `show` lists the issues of both files, and shows
+the canonical outline unmarked when either has errors.
 
 ### `openintend approve <change> [step]`
 

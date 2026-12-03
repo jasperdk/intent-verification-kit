@@ -1,10 +1,21 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { type MergedCapability, type MergedFile, mergedCapabilities } from '../change/capabilities.js';
 import { canonicalDir, changesDir, isChangeId, loadChange, readIfExists } from '../change/load.js';
 import { type MergedIntent, mergedIntents } from '../change/merged.js';
+import { INTENT_SCHEMA, isOldFormat, parseIntentFile } from '../intent/intent-file.js';
 import { parseIntent } from '../intent/parse.js';
+import { parseSections } from '../intent/sections.js';
+import { parseSpec } from '../intent/spec-file.js';
 import type { Issue } from '../intent/types.js';
-import { changeOutline, outline, type OutlineItem } from '../outline.js';
+import {
+  changeOutline,
+  intentChangeOutline,
+  type IntentOutlineItem,
+  intentOutline,
+  outline,
+  type OutlineItem,
+} from '../outline.js';
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
 
 export interface ShowOptions {
@@ -57,6 +68,75 @@ function itemLines(items: OutlineItem[]): string[] {
   ]);
 }
 
+/**
+ * True for a canonical intent to show in the intent-first format: not old-format, and
+ * with an element only that format has or a spec beside it.
+ */
+function isIntentFirst(root: string, name: string, text: string): boolean {
+  if (isOldFormat(text)) return false;
+  if (readIfExists(join(canonicalDir(root, name), 'spec.md')) !== null) return true;
+  const names = parseSections(text, INTENT_SCHEMA).sections.map((s) => s.name);
+  return names.includes('Outcomes') || names.includes('Out of Scope');
+}
+
+interface FileView {
+  source: MergedFile['source'];
+  file: string | null;
+  issues: Issue[];
+}
+
+/** A capability of a `flow: 2` change, or an intent-first canonical capability. */
+interface Block2 {
+  capability: string;
+  intent?: FileView;
+  spec?: FileView;
+  items: IntentOutlineItem[];
+}
+
+const hasErrors = (file: MergedFile) => file.issues.some((issue) => issue.level === 'error');
+const view = ({ source, file, issues }: MergedFile): FileView => ({ source, file, issues });
+
+/**
+ * A capability of a `flow: 2` change: its merged intent and spec marked against the
+ * canonical ones. An old-format canonical intent is not compared: the change's complete
+ * files are all added. When either file has errors there is nothing merged to trust, so
+ * the canonical outline is shown unmarked, with the issues.
+ */
+function flow2Block(merged: MergedCapability): Block2 {
+  const canonicalIntent =
+    merged.oldFormat || merged.intent.canonical === null ? null : parseIntentFile(merged.intent.canonical);
+  const canonicalSpec = merged.oldFormat || merged.spec.canonical === null ? null : parseSpec(merged.spec.canonical);
+  const broken = merged.intent.text === null || hasErrors(merged.intent) || hasErrors(merged.spec);
+  const items = broken
+    ? intentOutline(canonicalIntent, canonicalSpec)
+    : intentChangeOutline(
+        { intent: canonicalIntent, spec: canonicalSpec },
+        {
+          intent: parseIntentFile(merged.intent.text!),
+          spec: merged.spec.text === null ? null : parseSpec(merged.spec.text),
+        },
+      );
+  return { capability: merged.capability, intent: view(merged.intent), spec: view(merged.spec), items };
+}
+
+const KIND_LABEL = { outcome: 'Outcome', constraint: 'Constraint', criterion: 'Criterion' } as const;
+
+function block2Lines(block: Block2): string[] {
+  const column = (marker: string) => (marker === '' ? ' ' : marker);
+  const issues = [block.intent, block.spec].flatMap((file) =>
+    (file?.issues ?? []).map((issue) => {
+      const path = file?.file ?? block.capability;
+      const where = issue.line === undefined ? path : `${path}:${issue.line}`;
+      return `  ${where} ${issue.level} ${issue.code} ${issue.message}`;
+    }),
+  );
+  const items = block.items.flatMap((item) => [
+    `${column(item.marker)} ${KIND_LABEL[item.kind]}: ${item.name}${item.serves.length > 0 ? ` → ${item.serves.join(', ')}` : ''}`,
+    ...item.scenarios.map((s) => `${column(s.marker)}   Scenario: ${s.name}`),
+  ]);
+  return [block.capability, ...issues, ...items];
+}
+
 function blockLines(block: Block): string[] {
   const issues = (block.issues ?? []).map((issue) => {
     const where = issue.line === undefined ? block.file : `${block.file}:${issue.line}`;
@@ -77,7 +157,12 @@ export function runShow(opts: ShowOptions): CommandResult {
     const lines: string[] = [];
     let value;
 
-    if (isOpenChange(root, name)) {
+    if (isOpenChange(root, name) && loadChange(root, name).flow === 2) {
+      if (canonical !== null) lines.push(`"${name}" is both a change and a capability; showing the change.`);
+      const blocks = mergedCapabilities(loadChange(root, name)).map(flow2Block);
+      lines.push(...(blocks.length === 0 ? [`${name}: no intents`] : blocks.flatMap(block2Lines)));
+      value = { kind: 'change', name, capabilities: blocks };
+    } else if (isOpenChange(root, name)) {
       if (canonical !== null) lines.push(`"${name}" is both a change and a capability; showing the change.`);
       const blocks = mergedIntents(loadChange(root, name)).map(changeBlock);
       lines.push(...(blocks.length === 0 ? [`${name}: no intents`] : blocks.flatMap(blockLines)));
@@ -86,6 +171,14 @@ export function runShow(opts: ShowOptions): CommandResult {
         name,
         capabilities: blocks.map((b) => ({ capability: b.capability, source: b.source, issues: b.issues, items: b.items })),
       };
+    } else if (canonical !== null && isIntentFirst(root, name, canonical)) {
+      const spec = readIfExists(join(canonicalDir(root, name), 'spec.md'));
+      const block: Block2 = {
+        capability: name,
+        items: intentOutline(parseIntentFile(canonical), spec === null ? null : parseSpec(spec)),
+      };
+      lines.push(...block2Lines(block));
+      value = { kind: 'capability', name, capabilities: [{ capability: name, items: block.items }] };
     } else if (canonical !== null) {
       const block: Block = { capability: name, items: outline(parseIntent(canonical)) };
       lines.push(...blockLines(block));

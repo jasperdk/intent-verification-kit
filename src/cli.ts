@@ -58,7 +58,7 @@ export function buildProgram(): Command {
 
   program
     .command('new')
-    .description('Start a change: change.yaml, design, tasks, progress and intent or delta templates')
+    .description('Start an intent-first change: change.yaml, design, tasks, progress and intent or delta templates')
     .argument('<id>', 'the change ID')
     .option('--risk <class>', 'low, standard or high; defaults to the project default')
     .option('--implementer <who>', '"human" or "agent:<name>"', 'human')
@@ -68,7 +68,13 @@ export function buildProgram(): Command {
       (value: string, previous: string[]) => [...previous, value],
       [] as string[],
     )
-    .action((id: string, options: { risk?: string; implementer: string; capability: string[] }) => {
+    .option(
+      '--corrects <change>',
+      'an archived change this change corrects; repeat for more',
+      (value: string, previous: string[]) => [...previous, value],
+      [] as string[],
+    )
+    .action((id: string, options: { risk?: string; implementer: string; capability: string[]; corrects: string[] }) => {
       finish(
         runNew({
           cwd: process.cwd(),
@@ -76,6 +82,7 @@ export function buildProgram(): Command {
           risk: options.risk,
           implementer: options.implementer,
           capabilities: options.capability,
+          corrects: options.corrects,
         }),
       );
     });
@@ -101,8 +108,8 @@ export function buildProgram(): Command {
 
   program
     .command('instructions')
-    .description('Explain an artefact and print its template: intent, delta, design, tasks or fidelity')
-    .argument('<artefact>', 'intent, delta, design, tasks or fidelity')
+    .description('Explain an artefact and print its template: intent, delta, spec, design, tasks or fidelity')
+    .argument('<artefact>', 'intent, delta, spec, design, tasks or fidelity')
     .option('--json', 'print the instructions as JSON')
     .action((artefact: string, options: { json?: boolean }) => {
       finish(runInstructions({ cwd: process.cwd(), artefact, json: options.json }));

@@ -1,4 +1,6 @@
 import { sameText } from './fidelity/report.js';
+import type { IntentFile } from './intent/intent-file.js';
+import type { SpecFile } from './intent/spec-file.js';
 import type { IntentDoc } from './intent/types.js';
 
 /** `+` added, `~` modified, `-` removed, `''` unchanged. */
@@ -103,4 +105,117 @@ export function changeOutline(canonical: IntentDoc | null, merged: IntentDoc): O
     })),
   ];
   return [...criteria, ...constraints];
+}
+
+/** An item of an intent-first capability: from its intent, or a criterion of its spec. */
+export interface IntentOutlineItem {
+  marker: Marker;
+  kind: 'outcome' | 'constraint' | 'criterion';
+  name: string;
+  /** What a criterion serves; empty for outcomes and constraints. */
+  serves: string[];
+  /** A criterion's scenarios; empty for outcomes and constraints. */
+  scenarios: Array<{ marker: Marker; name: string }>;
+}
+
+/** An intent-first capability's intent and spec, either of which may be missing. */
+export interface IntentAndSpec {
+  intent: IntentFile | null;
+  spec: SpecFile | null;
+}
+
+interface Entry {
+  kind: IntentOutlineItem['kind'];
+  name: string;
+  body: string;
+  serves: string[];
+  scenarios: Named[];
+}
+
+const intentEntries = (intent: IntentFile | null): Entry[] =>
+  intent === null
+    ? []
+    : [
+        ...intent.outcomes.map((o) => ({ kind: 'outcome' as const, name: o.name, body: o.body, serves: [], scenarios: [] })),
+        ...intent.constraints.map((c) => ({
+          kind: 'constraint' as const,
+          name: c.name,
+          body: c.body,
+          serves: [],
+          scenarios: [],
+        })),
+      ];
+
+const specEntries = (spec: SpecFile | null): Entry[] =>
+  (spec?.criteria ?? []).map((c) => ({
+    kind: 'criterion' as const,
+    name: c.name,
+    body: c.body,
+    serves: c.serves,
+    scenarios: c.scenarios,
+  }));
+
+function entries({ intent, spec }: IntentAndSpec): Entry[] {
+  return [...intentEntries(intent), ...specEntries(spec)];
+}
+
+const KINDS: Array<IntentOutlineItem['kind']> = ['outcome', 'constraint', 'criterion'];
+
+/**
+ * Outcomes and constraints of the intent, then the criteria of the spec with what they
+ * serve and their scenarios, in file order, all unmarked.
+ */
+export function intentOutline(intent: IntentFile | null, spec: SpecFile | null): IntentOutlineItem[] {
+  return entries({ intent, spec }).map((e) => ({
+    marker: '',
+    kind: e.kind,
+    name: e.name,
+    serves: e.serves,
+    scenarios: e.scenarios.map((s) => ({ marker: '' as Marker, name: s.name })),
+  }));
+}
+
+/**
+ * The merged intent and spec marked against the canonical ones: `+` added, `~` its text
+ * (a criterion's includes its `Serves:` line) or a scenario changed, `-` removed. Removed
+ * items follow the merged items of their kind; removed scenarios follow a criterion's
+ * merged scenarios.
+ */
+export function intentChangeOutline(before: IntentAndSpec, after: IntentAndSpec): IntentOutlineItem[] {
+  const old = entries(before);
+  const merged = entries(after);
+  return KINDS.flatMap((kind) => {
+    const was = old.filter((e) => e.kind === kind);
+    const now = merged.filter((e) => e.kind === kind);
+    const previous = byName(was);
+    const items = now.map((entry): IntentOutlineItem => {
+      const prior = previous.get(entry.name.toLowerCase());
+      if (prior === undefined) {
+        return {
+          marker: '+',
+          kind,
+          name: entry.name,
+          serves: entry.serves,
+          scenarios: entry.scenarios.map((s) => ({ marker: '+' as Marker, name: s.name })),
+        };
+      }
+      const oldScenarios = byName(prior.scenarios);
+      const scenarios = [
+        ...entry.scenarios.map((s) => ({ marker: markerOf(oldScenarios.get(s.name.toLowerCase()), s), name: s.name })),
+        ...missingFrom(prior.scenarios, entry.scenarios).map((s) => ({ marker: '-' as Marker, name: s.name })),
+      ];
+      const changed = !sameText(prior.body, entry.body) || scenarios.some((s) => s.marker !== '');
+      return { marker: changed ? '~' : '', kind, name: entry.name, serves: entry.serves, scenarios };
+    });
+    const removed = missingFrom(was, now).map(
+      (entry): IntentOutlineItem => ({
+        marker: '-',
+        kind,
+        name: entry.name,
+        serves: entry.serves,
+        scenarios: entry.scenarios.map((s) => ({ marker: '-' as Marker, name: s.name })),
+      }),
+    );
+    return [...items, ...removed];
+  });
 }

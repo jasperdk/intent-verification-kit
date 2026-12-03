@@ -5,45 +5,68 @@ import { describe, expect, test } from 'vitest';
 import { loadChange } from '../../src/change/load.js';
 import { type NewOptions, runNew } from '../../src/commands/new.js';
 import { runValidate } from '../../src/commands/validate.js';
-import { parseIntent } from '../../src/intent/parse.js';
-import { ELEMENTS } from '../../src/intent/types.js';
+import { INTENT_SCHEMA, isOldFormat, parseIntentFile } from '../../src/intent/intent-file.js';
+import { deltaTemplate, intentTemplate } from '../../src/templates.js';
 import { cli } from '../helpers/cli.js';
-import { changeFiles, project, snapshot } from '../helpers/project.js';
+import { changeFiles, INTENT_OK, project, snapshot } from '../helpers/project.js';
 
 const NOW = new Date('2026-11-21T12:00:00Z');
 const COMPLETE = readFileSync(new URL('../fixtures/complete.md', import.meta.url), 'utf8');
-const DELTA = readFileSync(new URL('../fixtures/delta-one-criterion.md', import.meta.url), 'utf8');
-const CANONICAL = { 'openintend/intents/reports/intent.md': COMPLETE };
+/** A new-format canonical intent: a change to it is written as a delta. */
+const CANONICAL = { 'openintend/intents/reports/intent.md': INTENT_OK };
+/** An old-format canonical intent: a change to it needs a complete intent. */
+const OLD_CANONICAL = { 'openintend/intents/reports/intent.md': COMPLETE };
+const ARCHIVED = (id: string) => ({
+  'openintend/ledger.jsonl': `{"v":2,"id":"${id}","date":"2026-11-01"}\n`,
+});
+
+/** Replace every HTML comment with one line of text. */
+const fill = (template: string) => template.replace(/<!--[\s\S]*?-->/g, 'Filled in.');
 
 const changePath = (root: string, id: string, rel = '') =>
   join(root, 'openintend', 'changes', id, rel);
 
 describe('A change can be started with one command', () => {
-  test('a new capability gets an intent template with the six element headings', () => {
+  test('a new capability gets an intent-first intent template with the six element headings', () => {
     const root = project();
     const r = runNew({ cwd: root, id: 'monthly-report', capabilities: ['reports'], now: NOW });
     expect(r.exitCode).toBe(0);
     const file = changePath(root, 'monthly-report', 'intents/reports/intent.md');
-    expect(existsSync(file)).toBe(true);
-    const doc = parseIntent(readFileSync(file, 'utf8'));
-    expect(Object.keys(doc.elements).sort()).toEqual([...ELEMENTS].sort());
+    const text = readFileSync(file, 'utf8');
+    expect(text).toBe(intentTemplate('reports'));
+    const doc = parseIntentFile(text).doc;
+    expect(doc.sections.map((s) => s.name)).toEqual(INTENT_SCHEMA.sections.map((s) => s.name));
+    expect(text).toContain('## Outcomes');
+    expect(text).toContain('## Out of Scope');
+    expect(isOldFormat(text)).toBe(false);
     expect(doc.title).toBe('reports');
     for (const name of ['change.yaml', 'design.md', 'tasks.md', 'progress.md']) {
       expect(existsSync(changePath(root, 'monthly-report', name))).toBe(true);
     }
-    expect(loadChange(root, 'monthly-report').approvals).toEqual([]);
+    expect(existsSync(changePath(root, 'monthly-report', 'specs'))).toBe(false);
+    const change = loadChange(root, 'monthly-report');
+    expect(change.flow).toBe(2);
+    expect(change.approvals).toEqual([]);
+    expect(change.corrects).toEqual([]);
   });
 
-  test('an existing capability gets a delta template with every operation commented', () => {
+  test('change.yaml has flow 2 right after risk', () => {
+    const root = project();
+    expect(runNew({ cwd: root, id: 'x', risk: 'low', now: NOW }).exitCode).toBe(0);
+    const yaml = readFileSync(changePath(root, 'x', 'change.yaml'), 'utf8');
+    expect(yaml.split('\n').slice(0, 3)).toEqual(['id: "x"', 'risk: "low"', 'flow: 2']);
+  });
+
+  test('a new-format capability gets a delta template naming the intent-first operations', () => {
     const root = project(CANONICAL);
     const r = runNew({ cwd: root, id: 'fix-totals', capabilities: ['reports'], now: NOW });
     expect(r.exitCode).toBe(0);
-    const file = changePath(root, 'fix-totals', 'intents/reports/delta.md');
-    const text = readFileSync(file, 'utf8');
+    const text = readFileSync(changePath(root, 'fix-totals', 'intents/reports/delta.md'), 'utf8');
+    expect(text).toBe(deltaTemplate('reports'));
     for (const op of [
-      'ADDED Criteria',
-      'MODIFIED Criteria',
-      'REMOVED Criteria',
+      'ADDED Outcomes',
+      'MODIFIED Outcomes',
+      'REMOVED Outcomes',
       'ADDED Constraints',
       'MODIFIED Constraints',
       'REMOVED Constraints',
@@ -51,7 +74,16 @@ describe('A change can be started with one command', () => {
     ]) {
       expect(text).toContain(op);
     }
+    expect(text).not.toContain('Criteria');
     expect(existsSync(changePath(root, 'fix-totals', 'intents/reports/intent.md'))).toBe(false);
+  });
+
+  test('an old-format capability gets a complete intent-first intent, not a delta', () => {
+    const root = project(OLD_CANONICAL);
+    const r = runNew({ cwd: root, id: 'x', capabilities: ['reports'], now: NOW });
+    expect(r.exitCode).toBe(0);
+    expect(readFileSync(changePath(root, 'x', 'intents/reports/intent.md'), 'utf8')).toBe(intentTemplate('reports'));
+    expect(existsSync(changePath(root, 'x', 'intents/reports/delta.md'))).toBe(false);
   });
 
   test('risk and implementer are recorded with an empty approvals list', () => {
@@ -64,8 +96,17 @@ describe('A change can be started with one command', () => {
     expect(change.approvals).toEqual([]);
     const yaml = readFileSync(changePath(root, 'x', 'change.yaml'), 'utf8');
     expect(yaml).toContain('approvals: []');
-    expect(yaml).toContain('created: 2026-11-21');
+    expect(yaml).toContain('created: "2026-11-21"');
     expect(yaml).not.toContain('performers');
+    expect(yaml).not.toContain('corrects');
+  });
+
+  test('IDs that YAML would read as a number or a boolean still load', () => {
+    for (const id of ['123', 'true', 'null', '1e3', '0x1F']) {
+      const root = project();
+      expect(runNew({ cwd: root, id, now: NOW }).exitCode).toBe(0);
+      expect(loadChange(root, id).id).toBe(id);
+    }
   });
 
   test('defaults are the project default risk and a human implementer', () => {
@@ -89,6 +130,65 @@ describe('A change can be started with one command', () => {
     expect(readFileSync(changePath(root, 'x', 'progress.md'), 'utf8')).toBe(
       '# Progress: x\n\nTasks done (see tasks.md):\n\n',
     );
+  });
+});
+
+describe('--corrects names archived changes', () => {
+  test('an archived change is written as corrects', () => {
+    const root = project(ARCHIVED('done'));
+    const r = runNew({ cwd: root, id: 'x', corrects: ['done', 'done'], now: NOW });
+    expect(r.exitCode).toBe(0);
+    expect(loadChange(root, 'x').corrects).toEqual(['done']);
+    const yaml = readFileSync(changePath(root, 'x', 'change.yaml'), 'utf8');
+    expect(yaml).toContain('corrects: ["done"]');
+  });
+
+  test('a v3 archive line counts as archived', () => {
+    const root = project({
+      'openintend/ledger.jsonl': '{"v":3,"type":"archive","id":"done","date":"2026-12-01"}\n',
+    });
+    expect(runNew({ cwd: root, id: 'x', corrects: ['done'], now: NOW }).exitCode).toBe(0);
+  });
+
+  test.each([
+    ['an ID nobody used', {}, 'nope'],
+    ['an open change', changeFiles('open'), 'open'],
+    [
+      'a verdict without an archive line',
+      {
+        'openintend/ledger.jsonl':
+          '{"v":2,"id":"done","date":"2026-11-01"}\n' +
+          '{"v":3,"type":"verdict","id":"v","date":"2026-12-01","verdict":"met"}\n',
+      },
+      'v',
+    ],
+  ])('%s is refused with exit 1 and nothing written', (_label, files, id) => {
+    const root = project({ ...ARCHIVED('done'), ...files });
+    const before = snapshot(root);
+    const r = runNew({ cwd: root, id: 'x', corrects: ['done', id], now: NOW });
+    expect(r.exitCode).toBe(1);
+    expect(r.stderr).toBe(`"${id}" is not an archived change`);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  test('an invalid ID is a usage error', () => {
+    const root = project();
+    const before = snapshot(root);
+    expect(runNew({ cwd: root, id: 'x', corrects: ['a b'], now: NOW }).exitCode).toBe(2);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  test('the built binary takes --corrects more than once', () => {
+    const root = project({
+      'openintend/ledger.jsonl':
+        '{"v":2,"id":"a","date":"2026-11-01"}\n{"v":2,"id":"b","date":"2026-11-02"}\n',
+    });
+    const r = cli(root, ['new', 'x', '--corrects', 'a', '--corrects', 'b']);
+    expect(r.exitCode).toBe(0);
+    expect(loadChange(root, 'x').corrects).toEqual(['a', 'b']);
+    const refused = cli(root, ['new', 'y', '--corrects', 'c']);
+    expect(refused.exitCode).toBe(1);
+    expect(refused.stderr.trim()).toBe('"c" is not an archived change');
   });
 });
 
@@ -135,6 +235,9 @@ describe('Starting never overwrites', () => {
     ['the ID archive', { id: 'archive' }],
     ['an unknown risk', { risk: 'extreme' }],
     ['a person as implementer', { implementer: 'Jasper' }],
+    ['an implementer with more after the agent name', { implementer: 'agent:x\nreviews: []' }],
+    ['an implementer with a space', { implementer: 'agent:x y' }],
+    ['an implementer agent: with no name', { implementer: 'agent:' }],
     ['a capability going up', { capabilities: ['../x'] }],
     ['an absolute capability', { capabilities: ['/abs'] }],
     ['a capability with an empty segment', { capabilities: ['a//b'] }],
@@ -174,7 +277,7 @@ describe('A fresh change is not yet valid', () => {
     expect(r.stdout).toContain('empty-element');
   });
 
-  test('a delta for an existing capability fails validate as delta-empty', () => {
+  test('a delta for a new-format capability fails validate as delta-empty', () => {
     const root = project(CANONICAL);
     runNew({ cwd: root, id: 'x', capabilities: ['reports'], now: NOW });
     const r = runValidate({ cwd: root });
@@ -188,11 +291,35 @@ describe('A fresh change is not yet valid', () => {
     expect(runValidate({ cwd: root }).exitCode).toBe(1);
   });
 
-  test('filling the templates from fixtures makes validate pass', () => {
+  test('the intent template passes validate at low once each comment is one line of text', () => {
+    const root = project();
+    runNew({ cwd: root, id: 'x', risk: 'low', capabilities: ['reports'], now: NOW });
+    const file = changePath(root, 'x', 'intents/reports/intent.md');
+    writeFileSync(file, fill(readFileSync(file, 'utf8')));
+    const r = runValidate({ cwd: root });
+    expect(r.stdout).not.toMatch(/ error /);
+    expect(r.exitCode).toBe(0);
+  });
+
+  test('for an old-format capability the filled intent leaves only the missing spec to report', () => {
+    const root = project(OLD_CANONICAL);
+    runNew({ cwd: root, id: 'x', risk: 'low', capabilities: ['reports'], now: NOW });
+    const file = changePath(root, 'x', 'intents/reports/intent.md');
+    writeFileSync(file, fill(readFileSync(file, 'utf8')));
+    const errors = runValidate({ cwd: root }).stdout.split('\n').filter((l) => / error /.test(l));
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('old-format-needs-complete-files');
+  });
+
+  test('the delta template passes validate at low once its one-outcome example is filled in', () => {
     const root = project(CANONICAL);
-    runNew({ cwd: root, id: 'x', capabilities: ['reports', 'audit'], now: NOW });
-    writeFileSync(changePath(root, 'x', 'intents/reports/delta.md'), DELTA);
-    writeFileSync(changePath(root, 'x', 'intents/audit/intent.md'), COMPLETE);
+    runNew({ cwd: root, id: 'x', risk: 'low', capabilities: ['reports'], now: NOW });
+    const file = changePath(root, 'x', 'intents/reports/delta.md');
+    const filled = readFileSync(file, 'utf8').replace(
+      /<!--[\s\S]*?-->/,
+      '## ADDED Outcomes\n\n### Outcome: Totals add up\nThe report totals match its lines.',
+    );
+    writeFileSync(file, filled);
     const r = runValidate({ cwd: root });
     expect(r.stdout).not.toMatch(/ error /);
     expect(r.exitCode).toBe(0);
