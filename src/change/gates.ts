@@ -1,6 +1,7 @@
 import { cpSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { commands, parseSpec } from '../intent/spec-file.js';
+import type { Risk } from '../intent/types.js';
 import { readRuns, type VerifyRun } from '../verify/record.js';
 import { buildRows, type VRow } from '../verify/report.js';
 import type { CheckResult } from '../verify/run.js';
@@ -45,8 +46,8 @@ function intentGate(change: Change, hashes: Hashes): Gate2 {
   return { open: true, by: approval.by, at: approval.at };
 }
 
-function reviewGate(change: Change, hashes: Hashes, intent: Gate2): Gate2 {
-  if (effectiveRisk(change) !== 'high') return { open: true, note: 'not asked at this risk' };
+function reviewGate(change: Change, hashes: Hashes, intent: Gate2, risk: Risk): Gate2 {
+  if (risk !== 'high') return { open: true, note: 'not asked at this risk' };
   if (!intent.open) return { open: false, reason: 'intent closed' };
   const decision = latest(change.decisions);
   if (!decision) return { open: false, reason: 'no review' };
@@ -71,11 +72,13 @@ function archiveGate(hashes: Hashes, runs: VerifyRun[], before: Gate2[]): Gate2 
 
 /**
  * The gates of a `flow: 2` change. `archive` reports the last recorded run;
- * the archive command runs the checks again itself.
+ * the archive command runs the checks again itself. `risk` is the effective risk;
+ * omitted, it is `effectiveRisk(change)`. `archive` passes it when a stored risk
+ * cannot be read, so nothing reads it.
  */
-export function flowGates(change: Change, hashes: Hashes, runs: VerifyRun[]): Record<Step2, Gate2> {
+export function flowGates(change: Change, hashes: Hashes, runs: VerifyRun[], risk?: Risk): Record<Step2, Gate2> {
   const intent = intentGate(change, hashes);
-  const review = reviewGate(change, hashes, intent);
+  const review = reviewGate(change, hashes, intent, risk ?? effectiveRisk(change));
   return { intent, review, archive: archiveGate(hashes, runs, [intent, review]) };
 }
 

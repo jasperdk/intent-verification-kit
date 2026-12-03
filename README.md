@@ -875,6 +875,52 @@ If any check fails it exits `1`, lists every reason, and writes nothing. Otherwi
 
 Running it again for an archived change does nothing and exits `0`.
 
+#### Archiving a `flow: 2` change
+
+A `flow: 2` change is archived on passing checks; there is no archive approval. Before
+running anything, `archive` collects every reason it cannot go ahead:
+
+- no capability the change touches has a reserved segment name (as above), every
+  delta fits its canonical file, and every capability with an intent has a spec;
+- nothing that is not a regular file stands where it will write a capability's
+  `intent.md` (only when the change supplies that capability's intent), `spec.md` or
+  `capability.yaml`, the capability's folders are folders, and it can write there,
+  as above;
+- the archive destination can take the change, as above, with the same messages;
+- the `intent` gate is open, and so is the `review` gate at `high` effective risk
+  (`intent: <reason>`, `review: <reason>`, as `gate` reports them). When a
+  capability's `capability.yaml` cannot be read, it is not read: the effective risk
+  is the higher of the change's risk and every stored risk that can be read. If that
+  is `high`, the review is checked; otherwise it is reported as
+  `review not checked: the risk stored for <capability> cannot be read`;
+- `implementer` and the `intent`, `spec` and `implement` performers are `human` or
+  `agent:<name>`;
+- every ID under `corrects:` is an archived change in the ledger.
+
+If any of these fails it exits `1`, lists every reason, runs nothing and writes
+nothing. Otherwise it runs every check of the merged spec, as `verify` does, and
+records the run in `verify.yaml` and `fidelity.md` with `by: archive`. A stale
+`verify.yaml` therefore never opens the archive. If a check fails, or validation finds
+an error, it exits `1` and lists the failures; the run it recorded is the only thing it
+writes.
+
+When every check passes, it makes the checks above again. Archive publishes only what
+was approved, verified and reviewed: if `change.yaml`, the change's intent or spec,
+the canonical files or a stored risk changed while the checks ran, it exits `1`
+(`the change or its canonical files changed while the checks ran`) and publishes
+nothing. Otherwise it:
+
+1. writes each capability's merged `intent.md` (only when the change supplies its
+   intent; a spec-only change leaves the canonical `intent.md` as it is), its merged
+   `spec.md`, and `capability.yaml` with the risk it is stored with;
+2. moves the change folder, with its `verify.yaml`, to
+   `openintend/changes/archive/YYYY-MM-DD-<change>/`;
+3. appends one `v` 3 archive line to `openintend/ledger.jsonl`.
+
+`--json` prints `{ "change", "archived", "capabilities", "event" }`, or on a refusal
+`{ "change", "archived": false, "refusals", "run" }`, where `run` is the run archive
+recorded or `null`.
+
 ## The fidelity report
 
 `fidelity.md` after `openintend fidelity <change>`:
@@ -932,6 +978,29 @@ Four scores, each 0–100:
 
 `decision` is `accept` or `accept-deviation`. `revisions` is the number of reviews the
 change needed. Lines are only ever appended.
+
+A `flow: 2` change is archived with a `v` 3 line, and a person's verdict on an archived
+change is a `v` 3 verdict line:
+
+```json
+{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"verify_runs":3,"failed_runs":2,"review":null,"corrects":[]}
+{"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-09","verdict":"partly","note":"Cancelled tasks should have been listed."}
+```
+
+- `risk` is the effective risk: the higher of the change's and the stored risk of every
+  capability it touches.
+- `outcomes`, `criteria`, `checks`, `unchecked` and `assumptions` count only what the
+  change added or modified.
+- `verify_runs` counts every recorded verify run, the one `archive` made included;
+  `failed_runs` those that did not pass.
+- `review` is `null` below `high`; at `high` it holds the latest decision and the
+  number of decisions: `{"decision":"accept","revisions":1}`.
+- `corrects` lists the archived changes this change corrects.
+
+A verdict or an unknown line never makes an ID archived: `new` and `archive` look only
+at archive lines (`v` 1 and 2 lines, `v` 3 lines with `type: archive`, and the
+unversioned lines written before `archive` existed). A `v` 3 line of any other type is
+kept and read as unknown.
 
 The ledger records who did the work as `human` or `agent:<name>`, never a person's
 name, so it cannot serve as a per-person performance record. Approvals and reviews in

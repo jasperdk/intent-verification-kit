@@ -73,7 +73,7 @@ function notWritable(path: string): string | undefined {
   }
 }
 
-const WHAT: Record<string, string> = { 'intent.md': 'intent', 'capability.yaml': 'risk' };
+const WHAT: Record<string, string> = { 'intent.md': 'intent', 'spec.md': 'spec', 'capability.yaml': 'risk' };
 
 export interface BlockedTarget {
   /** The publish target this is about, or undefined for the capability folder or an ancestor of it. */
@@ -164,6 +164,36 @@ function isOccupied(path: string): boolean {
   }
 }
 
+/** Where a change archived at `now` moves to: `openintend/changes/archive/YYYY-MM-DD-<id>`. */
+export function archiveTarget(root: string, id: string, now: Date): string {
+  return join(changesDir(root), 'archive', `${now.toISOString().slice(0, 10)}-${id}`);
+}
+
+/**
+ * Why the change folder cannot be moved to its dated archive folder. Shared by
+ * both flows; reads only.
+ */
+export function destinationRefusals(root: string, id: string, now: Date): string[] {
+  const refusals: string[] = [];
+  const date = now.toISOString().slice(0, 10);
+  const changes = changesDir(root);
+  const archiveDir = join(changes, 'archive');
+  const target = archiveTarget(root, id, now);
+  // Moving the change folder out of openintend/changes, and creating archive in
+  // it when it is missing, both need write and search permission there.
+  const changesBlocked = notWritableFolder(changes);
+  if (changesBlocked) {
+    refusals.push(`openintend/changes ${changesBlocked}; archive cannot move the change out of it`);
+  }
+  const archiveBlocked = blockedArchiveFolder(archiveDir);
+  if (archiveBlocked) {
+    refusals.push(`the archive folder openintend/changes/archive ${archiveBlocked}; archive cannot move the change there`);
+  } else if (isOccupied(target)) {
+    refusals.push(`the archive folder for ${date}-${id} already exists`);
+  }
+  return refusals;
+}
+
 /**
  * Everything that must hold before archive writes anything. Reads only.
  * Returns every refusal, not just the first.
@@ -239,21 +269,8 @@ export function preflight(change: Change, now: Date): Preflight {
   });
 
   const date = now.toISOString().slice(0, 10);
-  const changes = changesDir(change.root);
-  const archiveDir = join(changes, 'archive');
-  const target = join(archiveDir, `${date}-${change.id}`);
-  // Moving the change folder out of openintend/changes, and creating archive in
-  // it when it is missing, both need write and search permission there.
-  const changesBlocked = notWritableFolder(changes);
-  if (changesBlocked) {
-    refusals.push(`openintend/changes ${changesBlocked}; archive cannot move the change out of it`);
-  }
-  const archiveBlocked = blockedArchiveFolder(archiveDir);
-  if (archiveBlocked) {
-    refusals.push(`the archive folder openintend/changes/archive ${archiveBlocked}; archive cannot move the change there`);
-  } else if (isOccupied(target)) {
-    refusals.push(`the archive folder for ${date}-${change.id} already exists`);
-  }
+  const target = archiveTarget(change.root, change.id, now);
+  refusals.push(...destinationRefusals(change.root, change.id, now));
 
   if (refusals.length > 0 || !review || !isAcceptance(review.decision)) return { refusals };
 

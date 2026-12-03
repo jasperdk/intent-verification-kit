@@ -1,0 +1,215 @@
+import { createHash } from 'node:crypto';
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { effectiveRisk, type MergedCapability, mergedCapabilities, touchedCapabilities } from '../change/capabilities.js';
+import { flowGates } from '../change/gates.js';
+import { changeHashes, type Hashes } from '../change/hashes.js';
+import { canonicalDir, capabilitiesUnder, type Change, readBytesIfExists, reservedNameMessage } from '../change/load.js';
+import { storedRisk } from '../change/merged.js';
+import type { Risk } from '../intent/types.js';
+import { type ArchiveEvent3, appendLine, findEntry, readLedgerFile } from '../ledger.js';
+import { higherRisk } from '../project.js';
+import { readRuns, type VerifyRun } from '../verify/record.js';
+import { countChanged, failureLine } from '../verify/report.js';
+import type { Runner } from '../verify/run.js';
+import { verifyChange } from '../verify/verify.js';
+import { archiveTarget, blockedTargets, destinationRefusals, isPerformer } from './preflight.js';
+import { ledgerFile } from './publish.js';
+
+export interface VerifiedArchive {
+  refusals: string[];
+  event?: ArchiveEvent3;
+  capabilities: string[];
+  /** The run `archive` recorded in `verify.yaml`, when it got as far as running the checks. */
+  run?: VerifyRun;
+}
+
+const PERFORMED_STEPS = ['intent', 'spec', 'implement'];
+
+interface Checked {
+  refusals: string[];
+  merged: MergedCapability[];
+  /** Capabilities whose intent the change supplies: only those get a new `intent.md`. */
+  intents: Set<string>;
+  /** The risk each capability is stored with, for those whose stored risk can be read. */
+  stored: Map<string, Risk>;
+  /** The effective risk; `null` when a stored risk cannot be read and the known risk is below `high`. */
+  risk: Risk | null;
+  performers: Record<string, string>;
+  hashes: Hashes;
+  /** Everything archive publishes from, in one value: compared before and after the checks run. */
+  fingerprint: string;
+}
+
+/**
+ * Every refusal that can be found without running a check. Reads only. A capability
+ * whose `capability.yaml` (or folder) cannot be read is never read through.
+ */
+function check(change: Change, now: Date): Checked {
+  const { root, id } = change;
+  const refusals: string[] = [];
+  const capabilities = touchedCapabilities(change);
+  if (capabilities.length === 0) refusals.push('the change touches no capability');
+
+  for (const capability of capabilities) {
+    const reserved = reservedNameMessage(capability);
+    if (reserved) refusals.push(`${capability}: ${reserved}`);
+  }
+
+  const merged = mergedCapabilities(change);
+  for (const m of merged) {
+    for (const issue of [...m.intent.issues, ...m.spec.issues]) {
+      if (issue.level === 'error') refusals.push(`${m.capability}: ${issue.code}: ${issue.message}`);
+    }
+    if (m.intent.source !== 'none' && m.spec.source === 'none') {
+      refusals.push(`${m.capability} has an intent but no spec: write openintend/changes/${id}/specs/${m.capability}/spec.md`);
+    }
+  }
+
+  // 1. Publish targets. 1a. The effective risk, without reading a blocked path.
+  const intents = new Set(capabilitiesUnder(join(change.dir, 'intents')));
+  const stored = new Map<string, Risk>();
+  const riskUnreadable: string[] = [];
+  let known: Risk = change.risk;
+  for (const m of merged) {
+    const names = [...(intents.has(m.capability) ? ['intent.md'] : []), 'spec.md', 'capability.yaml'];
+    const blocked = blockedTargets(root, m.capability, names);
+    for (const { refusal } of blocked) refusals.push(refusal);
+    if (blocked.some(({ name, unreadable }) => unreadable && (name === undefined || name === 'capability.yaml'))) {
+      riskUnreadable.push(m.capability);
+      continue;
+    }
+    const risk = storedRisk(change, m.capability, m.exists);
+    stored.set(m.capability, risk);
+    known = higherRisk(known, risk);
+  }
+  // Risk only rises: a known `high` holds whatever a blocked file says.
+  const risk = riskUnreadable.length === 0 ? effectiveRisk(change) : known === 'high' ? 'high' : null;
+
+  // 2. The destination.
+  refusals.push(...destinationRefusals(root, id, now));
+
+  // 3. The gates, at the risk from 1a.
+  const hashes = changeHashes(change);
+  const gates = flowGates(change, hashes, readRuns(change.dir), risk ?? known);
+  if (!gates.intent.open) refusals.push(`intent: ${gates.intent.reason}`);
+  if (risk === null) {
+    for (const capability of riskUnreadable) {
+      refusals.push(`review not checked: the risk stored for ${capability} cannot be read`);
+    }
+  } else if (!gates.review.open) {
+    refusals.push(`review: ${gates.review.reason}`);
+  }
+
+  // 4. Performers.
+  if (!isPerformer(change.implementer)) {
+    refusals.push('implementer in change.yaml must be "human" or "agent:<name>"');
+  }
+  const performers: Record<string, string> = {};
+  for (const step of PERFORMED_STEPS) {
+    const who = change.performers[step];
+    if (who === undefined) continue;
+    if (isPerformer(who)) performers[step] = who;
+    else refusals.push(`the ${step} performer must be "human" or "agent:<name>", not a person's name`);
+  }
+
+  // 5. What the change corrects.
+  const ledger = readLedgerFile(ledgerFile(root));
+  for (const corrected of change.corrects) {
+    if (!findEntry(ledger, corrected)) refusals.push(`corrects: "${corrected}" is not an archived change`);
+  }
+
+  const changeYaml = readBytesIfExists(join(change.dir, 'change.yaml'))?.toString('base64') ?? null;
+  const fingerprint = createHash('sha256')
+    .update(JSON.stringify([changeYaml, hashes, risk, [...stored], merged.map((m) => [m.intent.text, m.spec.text])]))
+    .digest('hex');
+  return { refusals, merged, intents, stored, risk, performers, hashes, fingerprint };
+}
+
+/**
+ * Archive a `flow: 2` change. Every refusal that needs no check is collected first;
+ * any refusal and nothing is run or written. Then the checks run once more
+ * (`verifyChange`, recorded in `verify.yaml`); a failing run refuses, leaving only
+ * that run and the rewritten `fidelity.md`. Before publishing, the read-only checks
+ * are made again and must find exactly what they found before the checks ran, so
+ * what is published is what was approved, verified and reviewed. Then the merged
+ * `intent.md` and `spec.md` and `capability.yaml` of each capability, the change
+ * folder into the archive, and the ledger line last.
+ */
+export function archiveVerified(change: Change, now: Date, runner: Runner): VerifiedArchive {
+  const before = check(change, now);
+  const capabilities = before.merged.map((m) => m.capability);
+  if (before.refusals.length > 0) return { refusals: before.refusals, capabilities };
+
+  const v = verifyChange(change, 'archive', now, runner);
+  if (v.refusal !== undefined) return { refusals: [v.refusal], capabilities };
+  if (v.run === null) {
+    const problems = v.issues
+      .filter(({ issue }) => issue.level === 'error')
+      .map(({ file, issue }) => `${issue.line === undefined ? file : `${file}:${issue.line}`} ${issue.code} ${issue.message}`);
+    return { refusals: [...problems, 'validation failed; no check was run'], capabilities };
+  }
+  const run = v.run;
+  if (!v.ok) {
+    return {
+      refusals: [
+        ...v.failures.map(failureLine),
+        ...(run.checks === 0 ? ['no check ran; at least one check must run'] : []),
+      ],
+      capabilities,
+      run,
+    };
+  }
+
+  const after = check(change, now);
+  if (after.refusals.length > 0) return { refusals: after.refusals, capabilities, run };
+  if (
+    after.fingerprint !== before.fingerprint ||
+    run.intent !== before.hashes.intent ||
+    run.spec !== before.hashes.spec ||
+    after.risk === null
+  ) {
+    return {
+      refusals: [`the change or its canonical files changed while the checks ran; run "openintend archive ${change.id}" again`],
+      capabilities,
+      run,
+    };
+  }
+
+  const runs = readRuns(change.dir);
+  const counts = countChanged(after.merged);
+  const decision = change.decisions.reduce<Change['decisions'][number] | undefined>(
+    (best, d) => (!best || d.seq > best.seq ? d : best),
+    undefined,
+  );
+  const event: ArchiveEvent3 = {
+    v: 3,
+    type: 'archive',
+    id: change.id,
+    date: now.toISOString().slice(0, 10),
+    risk: after.risk,
+    implementer: change.implementer,
+    performers: after.performers,
+    ...counts,
+    verify_runs: runs.length,
+    failed_runs: runs.filter((r) => !r.ok).length,
+    review:
+      after.risk === 'high' && decision
+        ? { decision: decision.decision as 'accept' | 'accept-deviation', revisions: change.decisions.length }
+        : null,
+    corrects: change.corrects,
+  };
+
+  for (const m of after.merged) {
+    const dir = canonicalDir(change.root, m.capability);
+    mkdirSync(dir, { recursive: true });
+    if (after.intents.has(m.capability)) writeFileSync(join(dir, 'intent.md'), m.intent.text ?? '');
+    writeFileSync(join(dir, 'spec.md'), m.spec.text ?? '');
+    writeFileSync(join(dir, 'capability.yaml'), `risk: ${after.stored.get(m.capability)}\n`);
+  }
+  const target = archiveTarget(change.root, change.id, now);
+  mkdirSync(dirname(target), { recursive: true });
+  renameSync(change.dir, target);
+  appendLine(ledgerFile(change.root), event);
+  return { refusals: [], event, capabilities, run };
+}

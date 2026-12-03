@@ -10,3 +10,4 @@ Tasks done (see tasks.md):
 - 6. The intent gate and `approve`
 - 7. `verify <change>`
 - 9. `review`
+- 10. Ledger lines and `archive`
