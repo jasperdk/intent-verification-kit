@@ -342,6 +342,15 @@ test.each(['intent.md', 'delta.md', 'spec.md', 'capability.yaml'])(
   },
 );
 
+test('a reserved name in another case is refused', () => {
+  const root = project({
+    ...changeFiles('c1', { capability: 'zed' }),
+    'openintend/changes/c1/intents/zed/CAPABILITY.yaml/intent.md': STANDARD_OK,
+  });
+  makeReady(root, 'c1');
+  refused(root, reservedRefusal('zed/CAPABILITY.yaml', 'CAPABILITY.yaml'));
+});
+
 test('a reserved segment only in specs/ or capabilities: of a flow-2 change is refused too', () => {
   const root = project({
     ...flow2Files('c1', { extra: 'capabilities: [cap/delta.md]\n' }),

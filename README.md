@@ -114,8 +114,8 @@ openintend/
 
 A **capability** is one thing the system can do, named by its folder path under
 `intents/`. Nested folders such as `billing/invoices` are allowed. No segment of a
-capability path may be `intent.md`, `delta.md`, `spec.md` or `capability.yaml`, the
-files OpenIntend reads or writes in a capability folder: `new` refuses such a path,
+capability path may be `intent.md`, `delta.md`, `spec.md` or `capability.yaml`, in
+any case (`Intent.md` too), the files OpenIntend reads or writes in a capability folder: `new` refuses such a path,
 `validate` reports it as `reserved-capability-name` and `archive` refuses a change that
 touches one. A project that already has such a capability must rename it. A
 **change** is a folder under `changes/` that is not in `archive/`.

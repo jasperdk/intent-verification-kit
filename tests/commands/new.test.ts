@@ -215,10 +215,23 @@ describe('reserved capability names', () => {
     }
   });
 
+  test('a reserved name in another case is refused, named as written', () => {
+    const root = project();
+    const before = snapshot(root);
+    const r = runNew({ cwd: root, id: 'x', capabilities: ['zed', 'zed/Intent.md'], now: NOW });
+    expect(r.exitCode).toBe(2);
+    expect(r.stderr).toBe(
+      'Invalid capability "zed/Intent.md": "Intent.md" is a file name OpenIntend uses in a capability folder and cannot be a capability name',
+    );
+    expect(snapshot(root)).toEqual(before);
+  });
+
   test.each([
     [['zed', 'zed/intent.md']],
     [['zed/intent.md', 'zed']],
     [['zed', 'zed/capability.yaml']],
+    [['zed', 'zed/Intent.md']],
+    [['zed', 'zed/CAPABILITY.yaml']],
   ])('%j exits 2 with one line and creates no change folder', (capabilities) => {
     const root = project();
     const r = cli(root, ['new', 'c3', ...capabilities.flatMap((c) => ['--capability', c])]);

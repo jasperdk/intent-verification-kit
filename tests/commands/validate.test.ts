@@ -334,6 +334,19 @@ test('capability zed and a nested zed/capability.yaml in one change: an error be
   ]);
 });
 
+test('a reserved name in another case is an error', () => {
+  const root = project({
+    'openintend/changes/c1/change.yaml': 'id: c1\nrisk: standard\n',
+    'openintend/changes/c1/intents/zed/intent.md': STANDARD_OK,
+    'openintend/changes/c1/intents/zed/Spec.MD/intent.md': STANDARD_OK,
+  });
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout).toContain(
+    `openintend/changes/c1/intents/zed/Spec.MD/intent.md error ${RESERVED_CODE} ${reservedMessage('zed/Spec.MD', 'Spec.MD')}`,
+  );
+});
+
 test.each(['intent.md', 'delta.md', 'spec.md', 'capability.yaml'])(
   'a canonical capability with a segment named %s is an error',
   (name) => {

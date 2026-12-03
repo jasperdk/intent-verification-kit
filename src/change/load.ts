@@ -218,9 +218,15 @@ export const CAPABILITY_FILES = ['intent.md', 'delta.md'] as const;
  */
 export const RESERVED_CAPABILITY_NAMES = ['intent.md', 'delta.md', 'spec.md', 'capability.yaml'] as const;
 
-/** The first segment of `capability` that is a reserved file name, or undefined. */
+/**
+ * The first segment of `capability` that is a reserved file name in any case, as
+ * written, or undefined. Case-insensitive: on a case-insensitive file system
+ * `Intent.md` is the same entry as `intent.md`.
+ */
 export function reservedSegment(capability: string): string | undefined {
-  return capability.split('/').find((segment) => (RESERVED_CAPABILITY_NAMES as readonly string[]).includes(segment));
+  return capability
+    .split('/')
+    .find((segment) => (RESERVED_CAPABILITY_NAMES as readonly string[]).includes(segment.toLowerCase()));
 }
 
 /** Why `capability` is refused, as `new` says it, or undefined when its name is free. */
