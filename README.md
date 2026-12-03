@@ -576,8 +576,41 @@ The next step is the first of these that applies:
 | The archive gate is closed | `openintend approve <id>` | owner |
 | Everything current | `openintend archive <id>` | implementer |
 
-Without `change` it lists every open change, sorted by ID, as
-`<id>  <risk>  <who>: <command>`, or prints `No open changes.`
+For an intent-first change (`flow: 2`) the output shows the three gates, the last
+verify run and the tasks done:
+
+```
+$ openintend status shift-handover
+shift-handover (risk high, flow 2)
+  intent: open (approved by A. Reviewer at 2026-12-01T09:00:00.000Z)
+  review: closed (no review)
+  archive: closed (no review)
+Run 2: passed at 2026-12-01T11:00:00.000Z (3 check(s): 3 passed, 0 failed, 0 unchecked)
+Tasks done: 2
+Next (owner): openintend review shift-handover
+```
+
+The first line adds `effective <risk>` when a capability the change touches is stored
+at a higher risk than the change's. The run line ends with `; made against other files`
+when the merged intent or spec has changed since the run, and reads `Run: none` before
+the first run. The next step is the first of these that applies:
+
+| State | Next step | Whose |
+|---|---|---|
+| A file of the change has validation errors | `openintend validate` | implementer |
+| The latest review is `reopen` and the `intent` gate is closed | `revise the intent`, then `openintend approve <id>`; the note is the review's reason | implementer, then owner |
+| The `intent` gate is closed | `openintend approve <id>` | owner |
+| A capability with an intent has no spec | `openintend verify <id>` (derive the spec and implement it first) | implementer |
+| The latest review is `correct` and no verify run is newer | `correct the implementation, then openintend verify <id>`; the note is the review's reason | implementer |
+| No verify run, or the last one failed or was made against other files | `openintend verify <id>` | implementer |
+| A review is asked (effective risk `high`) and the `review` gate is closed | `openintend review <id>` | owner |
+| Everything current | `openintend archive <id>` | implementer |
+
+Without `change` it lists every open change of either flow, sorted by ID, as
+`<id>  <risk>  <who>: <command>`, or prints `No open changes.` A change whose
+`change.yaml` cannot be read is listed as
+`<id>  unreadable  implementer: fix openintend/changes/<id>/change.yaml, then openintend status (<error>)`
+instead of stopping the list; any other broken project file still exits `2`.
 
 A change that is not open but is in the ledger prints `<id>: archived on <date>` and
 exits `0`. An unknown change exits `2`.
@@ -587,8 +620,15 @@ in that order: `gates` is `{ "intent": { "open", "reason"? }, … }` in step ord
 `review` is `{ "n", "decision", "reason"?, "by", "at", "overall" }` or `null`, `report`
 is `{ "implementation", "rows", "notAddressed", "completeness", "correctness" }` or
 `null`, `progress` is the list of tasks done, and `next` is
-`{ "command", "who", "then"?, "note"? }`. Without `change`: `{ "changes": [{ "change",
-"risk", "next" }] }`; for an archived change: `{ "change", "archived": true, "date" }`.
+`{ "command", "who", "then"?, "note"? }`. For a `flow: 2` change it prints
+`{ "change", "risk", "flow", "gates", "run", "decision", "progress", "next" }`: `gates`
+is `{ "intent", "review", "archive" }`, each `{ "open": true, "by"?, "at"?, "note"? }`
+or `{ "open": false, "reason" }`; `run` is the last verify run as recorded in
+`verify.yaml` plus `"current"`, or `null`; `decision` is
+`{ "n", "decision", "reason"?, "by", "at", "run"? }` or `null`. Without `change`:
+`{ "changes": [{ "change", "risk", "next" }] }`, where `risk` is `null` for an
+unreadable `change.yaml` and `next.note` holds the error; for an archived change:
+`{ "change", "archived": true, "date" }`.
 
 ### `openintend instructions <artefact> [--json]`
 
