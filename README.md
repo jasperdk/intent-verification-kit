@@ -106,7 +106,8 @@ openintend/
       tasks.md
       progress.md                   which tasks are done (not covered by any approval)
       issues.yaml                   optional: per-task issue data (not covered by any approval)
-      fidelity.md                   the report, once prepared
+      fidelity.md                   the report, once prepared (for flow: 2, written by verify)
+      verify.yaml                   flow: 2 only: every verify run, written by verify
       reviews/01/, 02/, ...         a snapshot of what was reviewed, per review
     archive/YYYY-MM-DD-<change>/    finished changes, moved here whole
 ```
@@ -120,6 +121,8 @@ folder under `changes/` that is not in `archive/`.
 ```yaml
 version: 1
 default_risk: standard    # low, standard or high; standard when omitted
+verify:
+  timeout_seconds: 600    # time limit per check command for `verify`; 600 when omitted
 ```
 
 `capability.yaml` holds one key, `risk`, and is written by `archive`. Do not edit
@@ -684,6 +687,52 @@ file under `intents/`, then says what you will be asked next:
 You confirm with `y` at every risk. When the `intent` gate is already open it prints
 `<change>: nothing to approve` and exits `0`.
 
+### `openintend verify <change> [--json]`
+
+Runs the checks of a `flow: 2` change. In order:
+
+1. A change without `flow: 2` is refused (`"<id>" is not an intent-first change: use
+   "openintend fidelity <id>"`), exit `1`.
+2. A capability with an intent but no spec is refused (`<capability> has an intent but
+   no spec: write openintend/changes/<id>/specs/<capability>/spec.md`), exit `1`.
+3. The change's intents and specs are validated as `validate` does. An error exits `1`
+   with the issues listed; **no command is run** and nothing is written.
+4. Every distinct `CHECK` command of the merged spec of every capability the change
+   touches runs once, one at a time, from the project root, through the shell. For a
+   change that uses deltas that is the whole merged spec, so a regression in a
+   criterion the change did not touch is caught. Each command has a time limit,
+   `verify.timeout_seconds` in `config.yaml` (default 600); a value that is not a
+   positive number is exit `2`, before anything runs.
+
+A check **passes** when its command exits `0`. It is `failed` on any other exit and
+`timed out` when it is stopped at the time limit or prints more than 16 MiB.
+
+It then writes `fidelity.md` and appends the run to `verify.yaml` (`runs:`, a list of
+`{ n, at, by, intent, spec, checks, passed, failed, unchecked, ok }`, where `intent`
+and `spec` are the hashes of the merged files it ran against). `gate <change> archive`
+reads the latest run. `fidelity.md` holds:
+
+- `Verified: run <n> at <time>, <passed> of <checks> checks passed`;
+- a table `| Capability | Kind | Item | Served by | Status | Changed |` with one row per
+  outcome, criterion, scenario, constraint and assumption of every merged capability.
+  A scenario takes the worst status of its checks (`timed out`, then `failed`, then
+  `passed`); a criterion the worst of its scenarios; an outcome the worst of the
+  criteria serving it, `unchecked` when none does; a constraint the worst of the
+  criteria serving it and its own checks, `unchecked` when all it has is
+  `CHECK: none (<reason>)`. An assumption has no status. `Changed` is `yes` for an item
+  that is new or whose text differs from the canonical file (blank lines and trailing
+  whitespace do not count);
+- `## Failures`: each command that did not pass with the last 20 lines of its output
+  (stdout, then stderr), or `None.`
+
+It exits `0` only when validation has no error, at least one check ran and every check
+passed. Otherwise it exits `1` and prints each failure with the end of its output, or
+`no check ran`. `--json` prints `{ "change", "ok", "run", "rows", "failures", "issues" }`.
+Without a change it exits `2`: verifying the whole project is not built yet.
+
+`verify` runs commands taken from the spec with your permissions: treat a spec like a
+script. A passing check proves only what its command tests.
+
 ### `openintend fidelity <change>`
 
 Creates or refreshes `fidelity.md` with a row for each item the change alters. Rows
@@ -849,6 +898,11 @@ name, so it cannot serve as a per-person performance record. Approvals and revie
 - **Every gate needs a person.** There is no lighter review for trusted work yet.
 - **Scores are judgements with evidence, not measurements.** Nothing runs your tests
   or checks that the evidence exists.
+- **`verify` runs commands from files in the repository** with the permissions of
+  whoever runs it. Treat a spec like a script.
+- **A passing check proves only what its command tests.** The agent writes both the
+  scenario and the check, so `verify` cannot show that the intent was met. A command
+  that matches no test, such as a mistyped test name, can still exit `0` and pass.
 
 ## Not built yet
 
@@ -859,6 +913,7 @@ These are designed but not in the CLI:
   in this repository records the intended starting position (everything requires
   approval); the CLI does not read it.
 - **`init`** and installed agent skills.
+- **`verify` without a change**: running the checks of every canonical `spec.md`.
 - **`force_high`** path rules and inherited intents in `config.yaml`. The keys may
   appear in a config file but are ignored.
 

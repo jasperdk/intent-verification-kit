@@ -1,11 +1,10 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { gateStatus } from '../change/approvals.js';
 import { changeDigests } from '../change/digest.js';
 import { flowGates, FLOW2_STEPS, type Gate2, isStep2, type Step2, type VerifyRun } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
 import { type Change, isStep, loadChange, STEPS } from '../change/load.js';
-import { type CommandResult, readYaml, requireProjectRoot, usageGuard, UsageError } from '../project.js';
+import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
+import { readRuns } from '../verify/record.js';
 
 export interface GateOptions {
   cwd: string;
@@ -34,32 +33,9 @@ export function requireStep2(step: string): Step2 {
   throw new UsageError(`Unknown step "${step}": use ${FLOW2_LIST}`);
 }
 
-/**
- * The verify runs recorded in a change's `verify.yaml`, a list under `runs:`.
- * Task 7 replaces this with `readRuns` from `src/verify/record.ts`.
- */
+/** The verify runs recorded in a change's `verify.yaml`. */
 export function recordedRuns(change: Change): VerifyRun[] {
-  const file = join(change.dir, 'verify.yaml');
-  if (!existsSync(file)) return [];
-  const label = `openintend/changes/${change.id}/verify.yaml`;
-  const runs = readYaml(file, label).runs;
-  if (runs === undefined || runs === null) return [];
-  const isRun = (r: unknown) => {
-    const run = r as Record<string, unknown> | null;
-    return (
-      run !== null &&
-      typeof run === 'object' &&
-      typeof run.n === 'number' &&
-      typeof run.at === 'string' &&
-      typeof run.ok === 'boolean' &&
-      typeof run.intent === 'string' &&
-      typeof run.spec === 'string'
-    );
-  };
-  if (!Array.isArray(runs) || !runs.every(isRun)) {
-    throw new UsageError(`Cannot read ${label}: runs: must be a list of verify runs`);
-  }
-  return runs as VerifyRun[];
+  return readRuns(change.dir);
 }
 
 function render(change: Change, step: string, gate: Gate2, json: boolean | undefined): string {

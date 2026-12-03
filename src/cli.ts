@@ -10,6 +10,7 @@ import { runNew } from './commands/new.js';
 import { runShow } from './commands/show.js';
 import { runStatus } from './commands/status.js';
 import { runValidate } from './commands/validate.js';
+import { runVerify } from './commands/verify.js';
 import type { CommandResult } from './project.js';
 import { findProjectRoot } from './project.js';
 import { createTerminal } from './prompt.js';
@@ -124,6 +125,15 @@ export function buildProgram(): Command {
       const cwd = process.cwd();
       const terminal = createTerminal(process.stdin, process.stdout);
       finish(await runApprove({ cwd, change, step, terminal, defaultName: () => defaultName(cwd) }));
+    });
+
+  program
+    .command('verify')
+    .description("Run a change's checks, write fidelity.md and record the run in verify.yaml")
+    .argument('[change]', 'the change ID')
+    .option('--json', 'print the result as JSON')
+    .action((change: string | undefined, options: { json?: boolean }) => {
+      finish(runVerify({ cwd: process.cwd(), change, json: options.json }));
     });
 
   program
