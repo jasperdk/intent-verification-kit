@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { runStatus } from '../../src/commands/status.js';
+import { runArchive } from '../../src/commands/archive.js';
 import { runVerify } from '../../src/commands/verify.js';
 import type { Runner } from '../../src/verify/run.js';
 import { approveAs, approveIntentAs, cli } from '../helpers/cli.js';
@@ -172,6 +173,13 @@ const verifyX = (root: string, runner: Runner = passingRunner) => runVerify({ cw
 const SPEC_FILE = 'openintend/changes/x/specs/cap/spec.md';
 const OWNER = /^openintend (approve|review)\b/;
 
+/** Archive with every check passing, then `status` reports the change as archived. */
+function archiveAndCheck(root: string) {
+  expect(runArchive({ cwd: root, change: 'x', runner: passingRunner, now: new Date('2026-12-03T10:00:00Z') }).exitCode).toBe(0);
+  expect(status(root, 'x')).toEqual({ exitCode: 0, stdout: 'x: archived on 2026-12-03', stderr: '' });
+  expect(status(root).stdout).toBe('No open changes.');
+}
+
 /** The next step, checked: an owner's command is the owner's and nothing else is. */
 function next2(root: string) {
   const next = nextOf(root);
@@ -211,6 +219,11 @@ test('flow 2, standard: walked from approval to archive', () => {
   // An edit to the intent closes its gate: the owner approves again.
   write(root, { 'openintend/changes/x/intents/cap/intent.md': INTENT_OK.replace('why', 'why not') });
   expect(next2(root)).toEqual({ command: 'openintend approve x', who: 'owner' });
+  approveIntentAs(root, 'x');
+  expect(next2(root)).toEqual({ command: 'openintend verify x', who: 'implementer' });
+  expect(verifyX(root).exitCode).toBe(0);
+  expect(next2(root)).toEqual({ command: 'openintend archive x', who: 'implementer' });
+  archiveAndCheck(root);
 });
 
 test('flow 2, high: walked through the review, a correction and a reopen to archive', () => {
@@ -252,6 +265,9 @@ test('flow 2, high: walked through the review, a correction and a reopen to arch
   expect(next2(root)).toEqual({ command: 'openintend verify x', who: 'implementer' });
   expect(verifyX(root).exitCode).toBe(0);
   expect(next2(root)).toEqual({ command: 'openintend review x', who: 'owner' });
+  decideAs(root, 'x', 'accept');
+  expect(next2(root)).toEqual({ command: 'openintend archive x', who: 'implementer' });
+  archiveAndCheck(root);
 });
 
 test('flow 2: a standard change touching a high capability asks for the review', () => {
