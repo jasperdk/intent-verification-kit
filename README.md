@@ -113,8 +113,12 @@ openintend/
 ```
 
 A **capability** is one thing the system can do, named by its folder path under
-`intents/`. Nested folders such as `billing/invoices` are allowed. A **change** is a
-folder under `changes/` that is not in `archive/`.
+`intents/`. Nested folders such as `billing/invoices` are allowed. No segment of a
+capability path may be `intent.md`, `delta.md`, `spec.md` or `capability.yaml`, in
+any case (`Intent.md` too), the files OpenIntend reads or writes in a capability folder: `new` refuses such a path,
+`validate` reports it as `reserved-capability-name` and `archive` refuses a change that
+touches one. A project that already has such a capability must rename it. A
+**change** is a folder under `changes/` that is not in `archive/`.
 
 `config.yaml`:
 
@@ -430,7 +434,8 @@ per line:
 - `design.md`, `tasks.md` and `progress.md`.
 - For each `--capability`: `intents/<capability>/delta.md` when the capability has a
   canonical intent, otherwise `intents/<capability>/intent.md`. A capability path may
-  be nested (`billing/invoices`); repeating one creates it once.
+  be nested (`billing/invoices`); repeating one creates it once. No segment may be
+  `intent.md`, `delta.md`, `spec.md` or `capability.yaml`.
 
 The templates hold guidance in HTML comments, which `validate` treats as empty, so a
 fresh change fails `validate` (`empty-element` for an intent template, `delta-empty`
@@ -488,6 +493,7 @@ if there is any error; warnings do not fail.
 | `delta-duplicate-operation` | error | An operation heading appears twice |
 | `delta-for-new-capability` | error | A delta for a capability with no canonical intent: use `intent.md` |
 | `intent-and-delta` | error | A capability folder holds both `intent.md` and `delta.md` |
+| `reserved-capability-name` | error | A capability path, in a change (`intents/`, `specs/` or `capabilities:`, reported against `change.yaml`) or under `openintend/intents`, has a segment named `intent.md`, `delta.md`, `spec.md` or `capability.yaml` |
 
 `--json` prints `{ "files": [{ "path", "risk", "issues" }], "errors", "warnings" }`.
 
@@ -839,6 +845,9 @@ Publishes a reviewed change. It checks everything before writing anything:
 - all five gates are open;
 - the latest review is an acceptance;
 - `implementer` and `performers` are `human` or `agent:<name>`;
+- no capability the change touches has a segment named `intent.md`, `delta.md`,
+  `spec.md` or `capability.yaml` (refused as `<capability>: "<name>" is a file name
+  OpenIntend uses in a capability folder and cannot be a capability name`);
 - every delta still fits the canonical intent (a delta issue is refused as
   `<capability>: <code>: <message>`);
 - every merged intent validates at the risk it will be stored with: the higher of

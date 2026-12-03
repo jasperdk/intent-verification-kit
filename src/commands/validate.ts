@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { effectiveRisk, type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
-import { type Change, loadChange, readIfExists } from '../change/load.js';
+import { type Change, loadChange, readIfExists, reservedSegment } from '../change/load.js';
 import { mergedIntent, storedRisk } from '../change/merged.js';
 import { isOldFormat, parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
 import { parseIntent } from '../intent/parse.js';
@@ -129,6 +129,17 @@ function isNewFormat(markdown: string): boolean {
 }
 
 const wrongFormat = (message: string): Issue => ({ level: 'error', code: 'wrong-format-for-flow', message, line: 1 });
+
+/** An error for a capability path with a segment that is a reserved file name. */
+function reservedIssue(capability: string): Issue | undefined {
+  const name = reservedSegment(capability);
+  if (name === undefined) return undefined;
+  return {
+    level: 'error',
+    code: 'reserved-capability-name',
+    message: `"${capability}" has a segment "${name}", a file name OpenIntend uses in a capability folder; rename the capability`,
+  };
+}
 
 const hasErrors = (issues: Issue[]) => issues.some((issue) => issue.level === 'error');
 
@@ -329,16 +340,25 @@ export function validateFiles(
   // will be stored with. Only for a change.yaml among `files`.
   for (const id of manifests) {
     const { change, capabilities } = flow2.get(id)!;
-    const issues = [...capabilities.values()]
-      .filter((m) => !inChange(m.intent) && !inChange(m.spec))
-      .flatMap((m) => {
-        const capabilityRisk = risk ?? storedRisk(change, m.capability, m.exists);
-        return [...m.intent.issues, ...inheritedIssues(m, capabilityRisk, true)];
-      });
+    const issues = [
+      ...change.capabilities.flatMap((capability) => reservedIssue(capability) ?? []),
+      ...[...capabilities.values()]
+        .filter((m) => !inChange(m.intent) && !inChange(m.spec))
+        .flatMap((m) => {
+          const capabilityRisk = risk ?? storedRisk(change, m.capability, m.exists);
+          return [...m.intent.issues, ...inheritedIssues(m, capabilityRisk, true)];
+        }),
+    ];
     if (issues.length > 0) {
       const path = `openintend/changes/${id}/change.yaml`;
       reports.push({ path, risk: risk ?? effectiveRisk(change), issues });
     }
+  }
+  // A capability named like a file of a capability folder: an error on each of its files.
+  for (const report of reports) {
+    const place = placeOf(report.path);
+    const reserved = place && reservedIssue(place.capability);
+    if (reserved) report.issues.unshift(reserved);
   }
   reports.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 

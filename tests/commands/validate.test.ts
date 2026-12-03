@@ -300,16 +300,63 @@ test('a delta.md or its folder can be validated by path', () => {
   }
 });
 
-test('a nested capability named delta.md is validated as a complete file', () => {
+const RESERVED_CODE = 'reserved-capability-name';
+const reservedMessage = (capability: string, name: string) =>
+  `"${capability}" has a segment "${name}", a file name OpenIntend uses in a capability folder; rename the capability`;
+
+test('a nested capability named delta.md is validated as a complete file and reported as reserved', () => {
   const root = deltaProject({ [`${DELTA_DIR}/intent.md`]: STANDARD_OK, [`${DELTA_DIR}/delta.md/intent.md`]: STANDARD_OK });
   const r = runValidate({ cwd: root, json: true });
-  expect(r.exitCode).toBe(0);
-  expect(JSON.parse(r.stdout).files.map((f: { path: string }) => f.path)).toEqual([
+  expect(r.exitCode).toBe(1);
+  const files = JSON.parse(r.stdout).files;
+  expect(files.map((f: { path: string }) => f.path)).toEqual([
     `${DELTA_DIR}/delta.md/intent.md`,
     `${DELTA_DIR}/intent.md`,
     'openintend/intents/cap/intent.md',
   ]);
+  expect(files[0].issues).toEqual([
+    { level: 'error', code: RESERVED_CODE, message: reservedMessage('cap/delta.md', 'delta.md') },
+  ]);
+  expect(files[1].issues).toEqual([]);
 });
+
+test('capability zed and a nested zed/capability.yaml in one change: an error before archive', () => {
+  const root = project({
+    'openintend/changes/c1/change.yaml': 'id: c1\nrisk: standard\n',
+    'openintend/changes/c1/intents/zed/intent.md': STANDARD_OK,
+    'openintend/changes/c1/intents/zed/capability.yaml/intent.md': STANDARD_OK,
+  });
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout.split('\n')).toEqual([
+    `openintend/changes/c1/intents/zed/capability.yaml/intent.md error ${RESERVED_CODE} ${reservedMessage('zed/capability.yaml', 'capability.yaml')}`,
+    '2 file(s), 1 error(s), 0 warning(s)',
+  ]);
+});
+
+test('a reserved name in another case is an error', () => {
+  const root = project({
+    'openintend/changes/c1/change.yaml': 'id: c1\nrisk: standard\n',
+    'openintend/changes/c1/intents/zed/intent.md': STANDARD_OK,
+    'openintend/changes/c1/intents/zed/Spec.MD/intent.md': STANDARD_OK,
+  });
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout).toContain(
+    `openintend/changes/c1/intents/zed/Spec.MD/intent.md error ${RESERVED_CODE} ${reservedMessage('zed/Spec.MD', 'Spec.MD')}`,
+  );
+});
+
+test.each(['intent.md', 'delta.md', 'spec.md', 'capability.yaml'])(
+  'a canonical capability with a segment named %s is an error',
+  (name) => {
+    const root = project({ [`openintend/intents/${name}/x/intent.md`]: STANDARD_OK });
+    const r = runValidate({ cwd: root, json: true });
+    expect(r.exitCode).toBe(1);
+    const errors = JSON.parse(r.stdout).files[0].issues.filter((i: { level: string }) => i.level === 'error');
+    expect(errors).toEqual([{ level: 'error', code: RESERVED_CODE, message: reservedMessage(`${name}/x`, name) }]);
+  },
+);
 
 // --- flow 2: intent-first intents and specs ---------------------------------
 
@@ -674,4 +721,22 @@ test('flow 2: a file in a capability folder discovery does not list exits 2 nami
   expect(r.exitCode).toBe(2);
   expect(r.stderr.split('\n')).toHaveLength(1);
   expect(r.stderr).toContain(`${F2}/intents/alias/intent.md`);
+});
+
+test('flow 2: a capability under capabilities: with a reserved segment is an error on change.yaml', () => {
+  const root = helperProject(flow2Files('f', { extra: 'capabilities: [cap/spec.md]\n' }));
+  const report = json(root).files.find((f: { path: string }) => f.path === 'openintend/changes/f/change.yaml');
+  expect(report.issues).toContainEqual({
+    level: 'error',
+    code: 'reserved-capability-name',
+    message: '"cap/spec.md" has a segment "spec.md", a file name OpenIntend uses in a capability folder; rename the capability',
+  });
+});
+
+test('flow 2: a spec of a capability with a reserved segment is an error', () => {
+  const root = helperProject({
+    ...flow2Files('f'),
+    'openintend/changes/f/specs/cap/intent.md/spec.md': SPEC_OK,
+  });
+  expect(codesOf(root, 'openintend/changes/f/specs/cap/intent.md/spec.md')).toContain('reserved-capability-name');
 });

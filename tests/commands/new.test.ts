@@ -199,6 +199,49 @@ describe('A fresh change is not yet valid', () => {
   });
 });
 
+describe('reserved capability names', () => {
+  const RESERVED = ['intent.md', 'delta.md', 'spec.md', 'capability.yaml'];
+
+  test.each(RESERVED)('a capability segment named %s is a usage error and writes nothing', (name) => {
+    for (const capabilities of [[name], [`zed/${name}`], [`${name}/zed`]]) {
+      const root = project();
+      const before = snapshot(root);
+      const r = runNew({ cwd: root, id: 'x', capabilities, now: NOW });
+      expect(r.exitCode).toBe(2);
+      expect(r.stderr).toBe(
+        `Invalid capability "${capabilities[0]}": "${name}" is a file name OpenIntend uses in a capability folder and cannot be a capability name`,
+      );
+      expect(snapshot(root)).toEqual(before);
+    }
+  });
+
+  test('a reserved name in another case is refused, named as written', () => {
+    const root = project();
+    const before = snapshot(root);
+    const r = runNew({ cwd: root, id: 'x', capabilities: ['zed', 'zed/Intent.md'], now: NOW });
+    expect(r.exitCode).toBe(2);
+    expect(r.stderr).toBe(
+      'Invalid capability "zed/Intent.md": "Intent.md" is a file name OpenIntend uses in a capability folder and cannot be a capability name',
+    );
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  test.each([
+    [['zed', 'zed/intent.md']],
+    [['zed/intent.md', 'zed']],
+    [['zed', 'zed/capability.yaml']],
+    [['zed', 'zed/Intent.md']],
+    [['zed', 'zed/CAPABILITY.yaml']],
+  ])('%j exits 2 with one line and creates no change folder', (capabilities) => {
+    const root = project();
+    const r = cli(root, ['new', 'c3', ...capabilities.flatMap((c) => ['--capability', c])]);
+    expect(r.exitCode).toBe(2);
+    expect(r.stderr.trim().split('\n')).toHaveLength(1);
+    expect(r.stderr).not.toMatch(/\bat \S+:\d+/);
+    expect(existsSync(changePath(root, 'c3'))).toBe(false);
+  });
+});
+
 describe('the built binary', () => {
   test('new creates a change', () => {
     const root = project();

@@ -2,7 +2,8 @@ import { accessSync, constants, lstatSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gateStatus, isAcceptance, latestReview } from '../change/approvals.js';
 import { baseDigest, computeDigests, readDigestInputs } from '../change/digest.js';
-import { type Change, canonicalDir, changesDir, STEPS } from '../change/load.js';
+import { type Change, canonicalDir, changesDir, reservedNameMessage, STEPS } from '../change/load.js';
+import { touchedCapabilities } from '../change/capabilities.js';
 import { mergedIntents, storedRisk } from '../change/merged.js';
 import { parseIntent } from '../intent/parse.js';
 import type { Risk } from '../intent/types.js';
@@ -204,6 +205,13 @@ export function preflight(change: Change, now: Date): Preflight {
     if (who === undefined) continue;
     if (isPerformer(who)) performers[step] = who;
     else refusals.push(`the ${step} performer must be "human" or "agent:<name>", not a person's name`);
+  }
+
+  // A capability named like a file of a capability folder could clash with the
+  // files publish writes for another capability; checked for the plan as a whole.
+  for (const capability of touchedCapabilities(change)) {
+    const reserved = reservedNameMessage(capability);
+    if (reserved) refusals.push(`${capability}: ${reserved}`);
   }
 
   // Each capability is published as its merged intent: the complete file, or the
