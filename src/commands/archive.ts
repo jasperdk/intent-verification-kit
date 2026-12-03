@@ -1,18 +1,22 @@
 import { preflight } from '../archive/preflight.js';
+import { archiveVerified } from '../archive/verified.js';
 import { ledgerFile, publish } from '../archive/publish.js';
 import { loadChange } from '../change/load.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
 import { type CommandResult, requireProjectRoot, usageGuard } from '../project.js';
+import { type Runner, shellRunner } from '../verify/run.js';
 
 export interface ArchiveOptions {
   cwd: string;
   change: string;
   json?: boolean;
   now?: Date;
+  /** Runs the checks of a `flow: 2` change; tests pass a fake. */
+  runner?: Runner;
 }
 
 /**
- * Publish a reviewed change. Checks everything first and, on any refusal,
+ * Publish a change: a `flow: 2` change on passing checks, any other once reviewed. Checks everything first and, on any refusal,
  * exits 1 having written nothing. Archiving an archived change is a no-op.
  */
 export function runArchive(opts: ArchiveOptions): CommandResult {
@@ -34,6 +38,26 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
     }
 
     const change = loadChange(root, opts.change);
+    if (change.flow === 2) {
+      const result = archiveVerified(change, opts.now ?? new Date(), opts.runner ?? shellRunner);
+      const { capabilities, event, run } = result;
+      if (!event) {
+        const written = run
+          ? `verify run ${run.n} is recorded in verify.yaml and fidelity.md, nothing else written`
+          : 'nothing written';
+        return out(
+          1,
+          { change: change.id, archived: false, refusals: result.refusals, run: run ?? null },
+          [`${change.id}: archive refused; ${written}`, ...result.refusals.map((r) => `  - ${r}`)].join('\n'),
+        );
+      }
+      return out(
+        0,
+        { change: change.id, archived: true, capabilities, event },
+        `${change.id}: archived ${capabilities.length} capability(ies) (${capabilities.join(', ')}); verify run ${run?.n} passed; one ledger line written`,
+      );
+    }
+
     const result = preflight(change, opts.now ?? new Date());
     if (!result.plan) {
       return out(
