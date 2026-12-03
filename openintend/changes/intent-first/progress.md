@@ -6,3 +6,4 @@ Tasks done (see tasks.md):
 - 2. The spec file
 - 3. Deltas for sectioned files
 - 4. Flow, merged capabilities and hashes
+- 5. `validate` reads the new files
