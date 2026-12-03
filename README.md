@@ -742,8 +742,9 @@ where `intent` and `spec` are `{ "source", "file", "issues" }` (`source` is `fil
 `delta`, `canonical` or `none`). For an intent-first capability and a `flow: 2`
 change, each item is `{ "marker", "kind", "name", "serves", "scenarios" }` with `kind`
 `outcome`, `constraint` or `criterion`; `serves` and `scenarios` are empty except for
-a criterion. For a `flow: 2` change, `show` lists the issues of both files, and shows
-the canonical outline unmarked when either has errors.
+a criterion. For a `flow: 2` change, `show` lists the issues of both files. When the
+intent has errors it shows the canonical outline unmarked; when only the spec has
+errors, or there is no spec yet, it shows the marked intent without criteria.
 
 ### `openintend approve <change> [step]`
 

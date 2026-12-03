@@ -271,6 +271,25 @@ describe('show for the intent-first format', () => {
     ]);
   });
 
+  test('a flow 2 change for an old-format capability without a spec yet: the intent added, the spec error named', () => {
+    const files = { ...CANONICAL, ...flow2Files('x', { capability: 'reports', spec: null }) };
+    const r = runShow({ cwd: project(files), name: 'x' });
+    expect(r.exitCode).toBe(0);
+    const out = lines(r.stdout);
+    expect(out[0]).toBe('reports');
+    expect(r.stdout).toContain('old-format-needs-complete-files');
+    expect(out.slice(-2)).toEqual(['+ Outcome: O', '+ Constraint: A']);
+  });
+
+  test('a flow 2 spec delta that does not fit: the intent still marked, no criteria', () => {
+    const badSpec = '# Spec delta: cap\n\n## REMOVED Criteria\n\n### Criterion: Missing\nGone.\n';
+    const r = runShow({ cwd: project({ ...NEW_CANONICAL, ...flow2Delta('x', ADD_OUTCOME, badSpec) }), name: 'x' });
+    expect(r.stdout).toContain('delta-item-missing');
+    const out = lines(r.stdout);
+    expect(out).toContain('+ Outcome: Q');
+    expect(out.some((l) => /^[ +~-] Criterion: /.test(l))).toBe(false);
+  });
+
   test('a flow 2 change as JSON names both files', () => {
     const r = runShow({ cwd: project(flow2Files('x')), name: 'x', json: true });
     const value = JSON.parse(r.stdout);

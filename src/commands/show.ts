@@ -99,21 +99,23 @@ const view = ({ source, file, issues }: MergedFile): FileView => ({ source, file
 /**
  * A capability of a `flow: 2` change: its merged intent and spec marked against the
  * canonical ones. An old-format canonical intent is not compared: the change's complete
- * files are all added. When either file has errors there is nothing merged to trust, so
- * the canonical outline is shown unmarked, with the issues.
+ * files are all added. Each file is judged on its own. A merged intent with errors
+ * cannot be trusted, so the canonical outline is shown unmarked, with the issues; a
+ * spec with errors, or none yet, leaves its criteria out and the intent is still shown.
  */
 function flow2Block(merged: MergedCapability): Block2 {
   const canonicalIntent =
     merged.oldFormat || merged.intent.canonical === null ? null : parseIntentFile(merged.intent.canonical);
   const canonicalSpec = merged.oldFormat || merged.spec.canonical === null ? null : parseSpec(merged.spec.canonical);
-  const broken = merged.intent.text === null || hasErrors(merged.intent) || hasErrors(merged.spec);
-  const items = broken
-    ? intentOutline(canonicalIntent, canonicalSpec)
+  const intentUsable = merged.intent.text !== null && !hasErrors(merged.intent);
+  const specUsable = merged.spec.text !== null && !hasErrors(merged.spec);
+  const items = !intentUsable
+    ? intentOutline(canonicalIntent, specUsable ? canonicalSpec : null)
     : intentChangeOutline(
-        { intent: canonicalIntent, spec: canonicalSpec },
+        { intent: canonicalIntent, spec: specUsable ? canonicalSpec : null },
         {
           intent: parseIntentFile(merged.intent.text!),
-          spec: merged.spec.text === null ? null : parseSpec(merged.spec.text),
+          spec: specUsable ? parseSpec(merged.spec.text!) : null,
         },
       );
   return { capability: merged.capability, intent: view(merged.intent), spec: view(merged.spec), items };
