@@ -1,9 +1,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { effectiveRisk } from '../../src/change/capabilities.js';
+import { recordDecision } from '../../src/change/gates.js';
 import { loadChange, type Decision } from '../../src/change/load.js';
 import { runFidelity } from '../../src/commands/fidelity.js';
+import { runVerify } from '../../src/commands/verify.js';
 import { recordReview } from '../../src/fidelity/review.js';
-import { approveAs } from './cli.js';
+import type { Runner } from '../../src/verify/run.js';
+import { approveAs, approveIntentAs } from './cli.js';
 
 /** Test-only: fill every report row as met and set an implementation reference. */
 export function fillReport(root: string, id: string, implementation = 'commit 1'): void {
@@ -43,4 +47,27 @@ export function makeReady(root: string, id: string, upTo: 'fidelity' | 'archive'
   fillReport(root, id);
   reviewAs(root, id);
   if (upTo === 'archive') approveAs(root, id, ['archive']);
+}
+
+/** Test-only: a runner under which every check passes, without running anything. */
+export const passingRunner: Runner = (command) => ({ command, status: 'passed', exitCode: 0, durationMs: 1, tail: '' });
+
+/** Test-only: record a `flow: 2` review decision as a labelled test reviewer. */
+export function decideAs(root: string, id: string, decision: Decision = 'accept', reason?: string) {
+  return recordDecision(
+    loadChange(root, id),
+    { by: 'test:reviewer', decision, reason: reason ?? (decision === 'accept' ? undefined : 'because') },
+    new Date(),
+  );
+}
+
+/**
+ * Test-only: take an open `flow: 2` change to "ready to archive": approve the intent,
+ * verify with a runner under which every check passes, and accept at high effective risk.
+ */
+export function makeVerified(root: string, id: string): void {
+  approveIntentAs(root, id);
+  const verified = runVerify({ cwd: root, change: id, runner: passingRunner });
+  if (verified.exitCode !== 0) throw new Error(`makeVerified: verify failed: ${verified.stderr}`);
+  if (effectiveRisk(loadChange(root, id)) === 'high') decideAs(root, id);
 }
