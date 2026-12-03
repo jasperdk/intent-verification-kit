@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import type { GateStatus } from '../src/change/approvals.js';
-import type { Decision, ReviewRecord, Step } from '../src/change/load.js';
-import { type Next, nextStep, type StatusInput } from '../src/status.js';
+import type { Gate2, Step2, VerifyRun } from '../src/change/gates.js';
+import type { Decision, Decision2, ReviewRecord, Step } from '../src/change/load.js';
+import { type Next, nextStep, nextStepVerified, type StatusInput, type VerifiedInput } from '../src/status.js';
 
 const open: GateStatus = {
   ok: true,
@@ -138,6 +139,149 @@ describe('nextStep, first rule that applies', () => {
       for (const step of [next, ...(next.then ? [next.then] : [])]) {
         if (owners.test(step.command)) expect(step.who, step.command).toBe('owner');
         else expect(step.who, step.command).toBe('implementer');
+      }
+    }
+  });
+});
+
+// Flow 2: `nextStepVerified`
+
+const open2: Gate2 = { open: true, by: 'test:reviewer', at: '2026-01-01T00:00:00.000Z' };
+const shut = (reason = 'no approval'): Gate2 => ({ open: false, reason });
+const gates2 = (over: Partial<Record<Step2, Gate2>> = {}): Record<Step2, Gate2> => ({
+  intent: open2,
+  review: { open: true, note: 'not asked at this risk' },
+  archive: open2,
+  ...over,
+});
+const run = (n = 1, ok = true, at = '2026-01-02T00:00:00.000Z'): VerifyRun => ({
+  n,
+  at,
+  by: 'verify',
+  intent: 'i',
+  spec: 's',
+  checks: 2,
+  passed: ok ? 2 : 1,
+  failed: ok ? 0 : 1,
+  unchecked: 0,
+  ok,
+});
+const decision = (d: Decision, runN = 1, reason?: string): Decision2 => ({
+  seq: 5,
+  n: 1,
+  by: 'test:reviewer',
+  at: '2026-01-03T00:00:00.000Z',
+  decision: d,
+  ...(reason === undefined ? {} : { reason }),
+  intent: 'i',
+  spec: 's',
+  run: runN,
+});
+/** A standard change that is ready to archive; each row changes what its rule needs. */
+const verified = (over: Partial<VerifiedInput> = {}): VerifiedInput => ({
+  id: 'x',
+  validationErrors: 0,
+  gates: gates2(),
+  reviewAsked: false,
+  hasSpec: true,
+  lastRun: run(),
+  runCurrent: true,
+  decision: undefined,
+  ...over,
+});
+/** A high change: the review is asked. */
+const high = (over: Partial<VerifiedInput> = {}) => verified({ reviewAsked: true, ...over });
+
+const rows2: Array<[string, VerifiedInput, Next]> = [
+  ['1. validation errors', verified({ validationErrors: 2, gates: gates2({ intent: shut() }) }), { command: 'openintend validate', who: 'implementer' }],
+  [
+    '2. reopened and the intent closed',
+    high({ decision: decision('reopen', 1, 'wrong goal'), gates: gates2({ intent: shut('superseded by reopen') }) }),
+    {
+      command: 'revise the intent',
+      who: 'implementer',
+      then: { command: 'openintend approve x', who: 'owner' },
+      note: 'wrong goal',
+    },
+  ],
+  ['3. intent closed', verified({ gates: gates2({ intent: shut() }), lastRun: null }), { command: 'openintend approve x', who: 'owner' }],
+  [
+    '4. no spec',
+    verified({ hasSpec: false, lastRun: null, runCurrent: false }),
+    { command: 'openintend verify x', who: 'implementer', note: 'derive the spec and implement it first' },
+  ],
+  [
+    '5. correction asked and no newer run',
+    high({ decision: decision('correct', 1, 'missing test'), gates: gates2({ review: shut('decided correct') }) }),
+    { command: 'correct the implementation, then openintend verify x', who: 'implementer', note: 'missing test' },
+  ],
+  ['6. no run', verified({ lastRun: null, runCurrent: false }), { command: 'openintend verify x', who: 'implementer' }],
+  ['6. the last run failed', verified({ lastRun: run(1, false) }), { command: 'openintend verify x', who: 'implementer' }],
+  ['6. the last run is not current', verified({ runCurrent: false }), { command: 'openintend verify x', who: 'implementer' }],
+  ['7. review asked and not given', high({ gates: gates2({ review: shut('no review') }) }), { command: 'openintend review x', who: 'owner' }],
+  ['8. everything current', verified(), { command: 'openintend archive x', who: 'implementer' }],
+];
+
+describe('nextStepVerified, first rule that applies', () => {
+  test.each(rows2)('%s', (_name, input, expected) => {
+    expect(nextStepVerified(input)).toEqual(expected);
+  });
+
+  test('2. a reopen whose intent was approved again goes on to the review', () => {
+    const next = nextStepVerified(high({ decision: decision('reopen'), gates: gates2({ review: shut('decided reopen') }) }));
+    expect(next).toEqual({ command: 'openintend review x', who: 'owner' });
+  });
+
+  test('2. a reopen without a reason has no note', () => {
+    const next = nextStepVerified(high({ decision: decision('reopen'), gates: gates2({ intent: shut('stale') }) }));
+    expect(next.note).toBeUndefined();
+    expect(next.command).toBe('revise the intent');
+  });
+
+  test('5. a correction followed by a newer passing run goes back to the owner for review', () => {
+    const next = nextStepVerified(
+      high({ decision: decision('correct', 1), lastRun: run(2), gates: gates2({ review: shut('decided correct') }) }),
+    );
+    expect(next).toEqual({ command: 'openintend review x', who: 'owner' });
+  });
+
+  test('5. a correction followed by a newer failing run: verify again, without the correction note', () => {
+    const next = nextStepVerified(high({ decision: decision('correct', 1, 'r'), lastRun: run(2, false) }));
+    expect(next).toEqual({ command: 'openintend verify x', who: 'implementer' });
+  });
+
+  test('5. a correction recorded without a run number compares the run time', () => {
+    const { run: _run, ...noRun } = decision('correct', 1, 'r');
+    const older = nextStepVerified(high({ decision: noRun, lastRun: run(1, true, '2026-01-02T00:00:00.000Z') }));
+    expect(older.command).toBe('correct the implementation, then openintend verify x');
+    const newer = nextStepVerified(
+      high({ decision: noRun, lastRun: run(2, true, '2026-01-04T00:00:00.000Z'), gates: gates2({ review: shut('decided correct') }) }),
+    );
+    expect(newer.command).toBe('openintend review x');
+  });
+
+  test('7. an accepted review gone stale after the spec changed: verify, then the owner reviews again', () => {
+    const stale = gates2({ review: shut('stale') });
+    expect(nextStepVerified(high({ decision: decision('accept'), gates: stale, runCurrent: false })).command).toBe(
+      'openintend verify x',
+    );
+    expect(nextStepVerified(high({ decision: decision('accept'), gates: stale }))).toEqual({
+      command: 'openintend review x',
+      who: 'owner',
+    });
+  });
+
+  test('7. a review gate that is open at standard risk is not asked', () => {
+    expect(nextStepVerified(verified({ gates: gates2({ review: shut('no review') }) })).command).toBe('openintend archive x');
+  });
+
+  test("an owner's step is never reported as the implementer's, nor the reverse", () => {
+    const owners = /^openintend (approve|review)\b/;
+    for (const [, input] of rows2) {
+      const next = nextStepVerified(input);
+      for (const step of [next, ...(next.then ? [next.then] : [])]) {
+        expect(step.who, step.command).toBe(owners.test(step.command) ? 'owner' : 'implementer');
+        if (step.who === 'implementer') expect(step.command).not.toMatch(/\b(approve|review)\b/);
       }
     }
   });
