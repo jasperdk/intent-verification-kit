@@ -1,0 +1,41 @@
+import { ledgerFile } from '../archive/publish.js';
+import { type LedgerRow, readLedgerFile, summarise } from '../ledger.js';
+import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
+
+export interface LedgerOptions {
+  cwd: string;
+  json?: boolean;
+}
+
+const count = (value: number | null) => (value === null ? '-' : String(value));
+
+function formatRow(row: LedgerRow): string {
+  const counts =
+    row.v === 3
+      ? [
+          `checks ${count(row.checks)}`,
+          `unchecked ${count(row.unchecked)}`,
+          `assumptions ${count(row.assumptions)}`,
+          `failed runs ${count(row.failedRuns)}`,
+        ]
+      : [`overall ${count(row.overall)}`];
+  const fields = [row.id, row.date, row.risk, row.implementer, ...counts, row.verdict ?? '-'];
+  if (row.correctedBy.length > 0) fields.push(`corrected by ${row.correctedBy.join(', ')}`);
+  return fields.join('  ');
+}
+
+/** One row per archived change and the totals of verdicts and corrections. Reads only. */
+export function runLedger(opts: LedgerOptions): CommandResult {
+  try {
+    const { rows, totals } = summarise(readLedgerFile(ledgerFile(requireProjectRoot(opts.cwd))));
+    if (opts.json) return { exitCode: 0, stdout: JSON.stringify({ rows, totals }, null, 2), stderr: '' };
+    if (rows.length === 0) return { exitCode: 0, stdout: 'No archived changes.', stderr: '' };
+    const total =
+      `met ${totals.met}, partly ${totals.partly}, missed ${totals.missed}, ` +
+      `no verdict ${totals.none}, corrected ${totals.corrected}`;
+    return { exitCode: 0, stdout: [...rows.map(formatRow), total].join('\n'), stderr: '' };
+  } catch (cause) {
+    if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
+    throw cause;
+  }
+}
