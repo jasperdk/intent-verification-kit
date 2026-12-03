@@ -1,0 +1,196 @@
+import type { MergedCapability } from '../change/capabilities.js';
+import { sameText } from '../fidelity/report.js';
+import { parseIntentFile } from '../intent/intent-file.js';
+import { section, type SItem } from '../intent/sections.js';
+import { type Check, parseSpec } from '../intent/spec-file.js';
+import type { VerifyRun } from './record.js';
+import type { CheckResult, CheckStatus } from './run.js';
+
+export type RowKind = 'outcome' | 'criterion' | 'scenario' | 'constraint' | 'assumption';
+export type RowStatus = CheckStatus | 'unchecked' | '';
+
+export interface VRow {
+  capability: string;
+  kind: RowKind;
+  item: string;
+  /** What serves the row: criteria or scenario names, or the command. */
+  via: string;
+  status: RowStatus;
+  /** Added or modified by the change. */
+  changed: boolean;
+}
+
+export interface Counts {
+  outcomes: number;
+  criteria: number;
+  checks: number;
+  unchecked: number;
+  assumptions: number;
+}
+
+/** Worse first: a row takes the worst status of what serves it. */
+const RANK: Record<RowStatus, number> = { 'timed out': 3, failed: 2, passed: 1, unchecked: 0, '': 0 };
+
+function worst(statuses: RowStatus[]): RowStatus {
+  return statuses.reduce<RowStatus>((w, s) => (RANK[s] > RANK[w] ? s : w), 'unchecked');
+}
+
+const key = (name: string) => name.replace(/\s+/g, ' ').trim().toLowerCase();
+const index = <T extends { name: string }>(items: T[]) => new Map(items.map((item) => [key(item.name), item]));
+const differs = (before: { body: string } | undefined, body: string) => before === undefined || !sameText(before.body, body);
+const commandsOf = (checks: Check[]) => checks.flatMap((c) => ('command' in c ? [c.command] : []));
+const nonesOf = (checks: Check[]) => checks.flatMap((c) => ('none' in c ? [`none (${c.none})`] : []));
+const code = (command: string) => `\`${command}\``;
+
+interface Analysed {
+  row: VRow;
+  /** Commands of a scenario, or of a constraint's own constraint check. */
+  commands: string[];
+  /** For a constraint: its constraint check is new or differs. */
+  checkChanged?: boolean;
+}
+
+/** Every row of one merged capability; `statusOf` gives a command's status. */
+function analyse(m: MergedCapability, statusOf: (command: string) => RowStatus): Analysed[] {
+  const capability = m.capability;
+  const intent = parseIntentFile(m.intent.text ?? '');
+  const spec = parseSpec(m.spec.text ?? '');
+  const oldIntent = m.intent.canonical === null ? null : parseIntentFile(m.intent.canonical);
+  const oldSpec = m.spec.canonical === null ? null : parseSpec(m.spec.canonical);
+  const oldOutcomes = index(oldIntent?.outcomes ?? []);
+  const oldConstraints = index(oldIntent?.constraints ?? []);
+  const oldCriteria = index(oldSpec ? (section(oldSpec.doc, 'Criteria')?.items ?? []) : []);
+  const oldChecks = index(oldSpec ? (section(oldSpec.doc, 'Constraint Checks')?.items ?? []) : []);
+  const oldAssumptions = index(oldSpec?.assumptions ?? []);
+  const row = (kind: RowKind, item: string, via: string, status: RowStatus, changed: boolean): VRow => ({
+    capability,
+    kind,
+    item,
+    via,
+    status,
+    changed,
+  });
+
+  // Criteria with their scenarios, in file order.
+  const criteria = spec.criteria.map((criterion) => {
+    const before = oldCriteria.get(key(criterion.name)) as SItem | undefined;
+    const oldScenarios = index(before?.children ?? []);
+    const scenarios = criterion.scenarios.map((scenario): Analysed => {
+      const commands = commandsOf(scenario.checks);
+      const status = worst(commands.map(statusOf));
+      const changed = differs(oldScenarios.get(key(scenario.name)), scenario.body);
+      return { row: row('scenario', scenario.name, commands.map(code).join(', '), status, changed), commands };
+    });
+    const status = worst(scenarios.map((s) => s.row.status));
+    const via = criterion.scenarios.map((s) => s.name).join(', ');
+    return {
+      criterion,
+      analysed: { row: row('criterion', criterion.name, via, status, differs(before, criterion.body)), commands: [] },
+      scenarios,
+    };
+  });
+  const servedBy = (name: string) => criteria.filter((c) => c.criterion.serves.some((s) => key(s) === key(name)));
+  const checkItems = index(section(spec.doc, 'Constraint Checks')?.items ?? []);
+  const constraintChecks = index(spec.constraintChecks);
+
+  const out: Analysed[] = [];
+  for (const outcome of intent.outcomes) {
+    const serving = servedBy(outcome.name);
+    out.push({
+      row: row(
+        'outcome',
+        outcome.name,
+        serving.map((c) => c.criterion.name).join(', '),
+        worst(serving.map((c) => c.analysed.row.status)),
+        differs(oldOutcomes.get(key(outcome.name)), outcome.body),
+      ),
+      commands: [],
+    });
+  }
+  for (const c of criteria) out.push(c.analysed, ...c.scenarios);
+  for (const constraint of intent.constraints) {
+    const serving = servedBy(constraint.name);
+    const checks = constraintChecks.get(key(constraint.name))?.checks ?? [];
+    const item = checkItems.get(key(constraint.name));
+    const commands = commandsOf(checks);
+    const checkChanged = item !== undefined && differs(oldChecks.get(key(constraint.name)), item.body);
+    const via = [...serving.map((c) => c.criterion.name), ...commands.map(code), ...nonesOf(checks)].join(', ');
+    const status = worst([...serving.map((c) => c.analysed.row.status), ...commands.map(statusOf)]);
+    const changed = differs(oldConstraints.get(key(constraint.name)), constraint.body) || checkChanged;
+    out.push({ row: row('constraint', constraint.name, via, status, changed), commands, checkChanged });
+  }
+  for (const assumption of spec.assumptions) {
+    out.push({
+      row: row('assumption', assumption.name, '', '', differs(oldAssumptions.get(key(assumption.name)), assumption.body)),
+      commands: [],
+    });
+  }
+  return out;
+}
+
+/** One row per outcome, criterion, scenario, constraint and assumption of every merged capability. */
+export function buildRows(merged: MergedCapability[], results: Map<string, CheckResult>): VRow[] {
+  const statusOf = (command: string): RowStatus => results.get(command)?.status ?? 'unchecked';
+  return merged.flatMap((m) => analyse(m, statusOf).map((a) => a.row));
+}
+
+/**
+ * What the change adds or modifies: outcomes, criteria and assumptions; the distinct
+ * commands of changed scenarios and constraint checks; changed constraints that are unchecked.
+ */
+export function countChanged(merged: MergedCapability[]): Counts {
+  const counts: Counts = { outcomes: 0, criteria: 0, checks: 0, unchecked: 0, assumptions: 0 };
+  const commands = new Set<string>();
+  for (const m of merged) {
+    for (const { row, commands: own, checkChanged } of analyse(m, () => 'passed')) {
+      if (!row.changed) continue;
+      if (row.kind === 'outcome') counts.outcomes++;
+      if (row.kind === 'criterion') counts.criteria++;
+      if (row.kind === 'assumption') counts.assumptions++;
+      if (row.kind === 'scenario') own.forEach((c) => commands.add(c));
+      if (row.kind === 'constraint') {
+        if (checkChanged) own.forEach((c) => commands.add(c));
+        if (row.status === 'unchecked') counts.unchecked++;
+      }
+    }
+  }
+  counts.checks = commands.size;
+  return counts;
+}
+
+const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+
+/** A fence longer than any run of backticks in `text`. */
+function fenced(text: string): string {
+  const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = '`'.repeat(Math.max(3, longest + 1));
+  return `${fence}\n${text}\n${fence}`;
+}
+
+export function renderFidelity(id: string, rows: VRow[], run: VerifyRun, failures: CheckResult[]): string {
+  const lines = [
+    `# Fidelity: ${id}`,
+    '',
+    `Verified: run ${run.n} at ${run.at}, ${run.passed} of ${run.checks} checks passed`,
+    '',
+    '| Capability | Kind | Item | Served by | Status | Changed |',
+    '|---|---|---|---|---|---|',
+    ...rows.map(
+      (r) => `| ${cell(r.capability)} | ${r.kind} | ${cell(r.item)} | ${cell(r.via)} | ${r.status} | ${r.changed ? 'yes' : ''} |`,
+    ),
+    '',
+    '## Failures',
+    '',
+  ];
+  if (failures.length === 0) lines.push('None.');
+  for (const failure of failures) {
+    lines.push(`### ${failureLine(failure)}`, '', fenced(failure.tail), '');
+  }
+  return `${lines.join('\n').trimEnd()}\n`;
+}
+
+/** `` `cmd`: failed (exit 3) `` or `` `cmd`: timed out ``. */
+export function failureLine(failure: CheckResult): string {
+  const exit = failure.status === 'failed' && failure.exitCode !== null ? ` (exit ${failure.exitCode})` : '';
+  return `${code(failure.command)}: ${failure.status}${exit}`;
+}

@@ -1,6 +1,7 @@
 import { Refusal } from './approvals.js';
 import { effectiveRisk } from './capabilities.js';
 import { changeHashes, type Hashes } from './hashes.js';
+import type { VerifyRun } from '../verify/record.js';
 import { type Approval, type Change, nextSeq, saveChange } from './load.js';
 
 /** The gated steps of a `flow: 2` change. */
@@ -12,22 +13,7 @@ export function isStep2(value: string): value is Step2 {
   return (FLOW2_STEPS as readonly string[]).includes(value);
 }
 
-/**
- * One recorded run of `verify` (or of `archive`, which runs the checks itself).
- * Declared here until `src/verify/record.ts` (Task 7) owns it.
- */
-export interface VerifyRun {
-  n: number;
-  at: string;
-  by: 'verify' | 'archive';
-  intent: string;
-  spec: string;
-  checks: number;
-  passed: number;
-  failed: number;
-  unchecked: number;
-  ok: boolean;
-}
+export type { VerifyRun };
 
 const latest = <T extends { seq: number }>(items: T[]): T | undefined =>
   items.reduce<T | undefined>((best, item) => (!best || item.seq > best.seq ? item : best), undefined);

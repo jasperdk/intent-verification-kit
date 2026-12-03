@@ -60,6 +60,22 @@ export function defaultRisk(root: string): Risk {
     : asRisk(config.default_risk, 'openintend/config.yaml');
 }
 
+/** The time limit per check command: `verify.timeout_seconds` in config.yaml, default 600. */
+export function verifyTimeoutMs(root: string): number {
+  const config = readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml');
+  const verify = config.verify;
+  if (verify === undefined || verify === null) return 600_000;
+  const seconds = typeof verify === 'object' ? (verify as Record<string, unknown>).timeout_seconds : verify;
+  if (seconds === undefined && typeof verify === 'object') return 600_000;
+  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) {
+    throw new UsageError(
+      `Invalid verify.timeout_seconds "${String(seconds)}" in openintend/config.yaml: use a positive number of seconds`,
+    );
+  }
+  // spawnSync treats 0 as no limit.
+  return Math.max(1, Math.round(seconds * 1000));
+}
+
 /** Run a command body, turning a UsageError into exit code 2. */
 export function usageGuard(body: () => CommandResult): CommandResult {
   try {
