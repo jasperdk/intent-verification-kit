@@ -139,7 +139,7 @@ export function buildProgram(): Command {
 
   program
     .command('verify')
-    .description("Run a change's checks, write fidelity.md and record the run in verify.yaml")
+    .description("Run a change's checks, write fidelity.md and record the run in verify.yaml; without a change, run every canonical spec's checks")
     .argument('[change]', 'the change ID')
     .option('--json', 'print the result as JSON')
     .action((change: string | undefined, options: { json?: boolean }) => {
