@@ -227,3 +227,16 @@ test('without a change it is a usage error, through the built binary', () => {
   expect(r.exitCode).toBe(2);
   expect(r.stderr).toContain('openintend verify <change>');
 });
+
+test('the run records the hashes of the files its commands came from, not of files edited during it', () => {
+  const root = project(flow2Files('c1'));
+  const before = changeHashes(loadChange(root, 'c1'));
+  const { runner } = fake();
+  const editing: Runner = (command, cwd, timeoutMs) => {
+    write(root, { [`${C}/specs/cap/spec.md`]: `${SPEC_OK}\nedited during the run\n` });
+    return runner(command, cwd, timeoutMs);
+  };
+  expect(verify(root, editing).exitCode).toBe(0);
+  expect(runs(root)[0]).toMatchObject({ intent: before.intent, spec: before.spec, ok: true });
+  expect(changeHashes(loadChange(root, 'c1')).spec).not.toBe(before.spec);
+});

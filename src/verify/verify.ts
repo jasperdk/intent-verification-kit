@@ -61,6 +61,9 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   const { reports, errors } = validateFiles(change.root, changeFiles(change));
   const issues = reports.flatMap((report) => report.issues.map((issue) => ({ file: report.path, issue })));
   if (errors > 0) return { ok: false, issues, rows: [], run: null, failures: [] };
+  // Before any command runs: the run records the files its commands came from, even
+  // if a check or someone else edits them while it runs.
+  const hashes = changeHashes(change);
 
   const toRun = [...new Set(merged.flatMap((m) => commands(parseSpec(m.spec.text ?? ''))))];
   const results = runChecks(toRun, change.root, timeoutMs, runner);
@@ -68,7 +71,6 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   const failures = [...results.values()].filter((r) => r.status !== 'passed');
   const passed = results.size - failures.length;
   const ok = results.size > 0 && failures.length === 0;
-  const hashes = changeHashes(change);
   const run = appendRun(change.dir, {
     at: now.toISOString(),
     by,
