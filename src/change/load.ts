@@ -46,6 +46,8 @@ export interface Decision2 {
   /** The merged intent and spec hashes of the verify run the decision was made on. */
   intent: string;
   spec: string;
+  /** The verify run the decision was made on; written by `review`. */
+  run?: number;
 }
 
 export interface Change {
@@ -174,7 +176,8 @@ function isDecision2(entry: unknown): entry is Decision2 {
     (DECISIONS as readonly unknown[]).includes(d.decision) &&
     (d.reason === undefined || isText(d.reason)) &&
     isText(d.intent) &&
-    isText(d.spec)
+    isText(d.spec) &&
+    (d.run === undefined || isCount(d.run))
   );
 }
 

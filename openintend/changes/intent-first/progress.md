@@ -9,3 +9,4 @@ Tasks done (see tasks.md):
 - 5. `validate` reads the new files
 - 6. The intent gate and `approve`
 - 7. `verify <change>`
+- 9. `review`

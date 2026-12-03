@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { flowGates, FLOW2_STEPS, recordIntentApproval, type VerifyRun } from '../../src/change/gates.js';
+import { flowGates, FLOW2_STEPS, recordDecision, recordIntentApproval, type VerifyRun } from '../../src/change/gates.js';
 import { changeHashes } from '../../src/change/hashes.js';
 import { type Decision, loadChange, nextSeq, saveChange } from '../../src/change/load.js';
 import { Refusal } from '../../src/change/approvals.js';
+import { runVerify } from '../../src/commands/verify.js';
+import { passingRunner } from '../helpers/workflow.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { changeFiles, flow2Files, INTENT_OK, project, SPEC_OK, write } from '../helpers/project.js';
 
@@ -262,4 +264,69 @@ test('intent: an approval with the same seq as a reopen is superseded', () => {
     decision: 'reopen', reason: 'because', intent: hashes.intent, spec: hashes.spec });
   saveChange(change);
   expect(gates(root).intent).toEqual({ open: false, reason: 'superseded by reopen' });
+});
+
+// recordDecision
+
+const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
+
+/** A high change with an approved intent and one passing verify run. */
+function verifiedHigh(spec = SPEC_OK) {
+  const root = project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec }));
+  approveIntentAs(root, 'c1');
+  expect(runVerify({ cwd: root, change: 'c1', runner: passingRunner, now: NOW }).exitCode).toBe(0);
+  return root;
+}
+
+test('recordDecision stores the hashes and the run, and snapshots fidelity.md and verify.yaml', () => {
+  const root = verifiedHigh();
+  const decision = recordDecision(loadChange(root, 'c1'), { by: ' test:reviewer ', decision: 'accept' }, NOW);
+  const hashes = changeHashes(loadChange(root, 'c1'));
+  expect(decision).toEqual({
+    seq: 2,
+    n: 1,
+    by: 'test:reviewer',
+    at: NOW.toISOString(),
+    decision: 'accept',
+    intent: hashes.intent,
+    spec: hashes.spec,
+    run: 1,
+  });
+  expect(loadChange(root, 'c1').decisions).toEqual([decision]);
+  for (const name of ['fidelity.md', 'verify.yaml']) {
+    expect(readFileSync(join(root, C, 'reviews/01', name), 'utf8')).toBe(readFileSync(join(root, C, name), 'utf8'));
+  }
+});
+
+test('recordDecision refuses what review refuses', () => {
+  const by = 'test:reviewer';
+  const refuses = (root: string, decision: Decision, reason?: string) =>
+    expect(() => recordDecision(loadChange(root, 'c1'), { by, decision, reason }, NOW)).toThrow(Refusal);
+
+  refuses(verifiedHigh(), 'accept-deviation');
+  refuses(verifiedHigh(), 'correct', '  ');
+  refuses(verifiedHigh(), 'reopen');
+  refuses(verifiedHigh(SPEC_OK.replace('- CHECK: `check-a`', '- CHECK: none (by hand)')), 'accept');
+  expect(() => recordDecision(loadChange(verifiedHigh(), 'c1'), { by: ' ', decision: 'accept' }, NOW)).toThrow(Refusal);
+  expect(() =>
+    recordDecision(loadChange(verifiedHigh(), 'c1'), { by, decision: 'maybe' as Decision }, NOW),
+  ).toThrow(Refusal);
+  refuses(standard(), 'accept');
+  refuses(high(), 'accept');
+
+  const corrected = verifiedHigh();
+  recordDecision(loadChange(corrected, 'c1'), { by, decision: 'correct', reason: 'fix S' }, NOW);
+  refuses(corrected, 'accept');
+});
+
+test('recordDecision refuses when what was shown no longer holds', () => {
+  const root = verifiedHigh();
+  const hashes = changeHashes(loadChange(root, 'c1'));
+  const shown = { intent: hashes.intent, spec: hashes.spec, run: 1 };
+  for (const changed of [{ ...shown, run: 2 }, { ...shown, spec: 'other' }, { ...shown, intent: 'other' }]) {
+    expect(() =>
+      recordDecision(loadChange(root, 'c1'), { by: 'test:reviewer', decision: 'accept' }, NOW, changed),
+    ).toThrow(Refusal);
+  }
+  expect(recordDecision(loadChange(root, 'c1'), { by: 'test:reviewer', decision: 'accept' }, NOW, shown).run).toBe(1);
 });

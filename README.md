@@ -354,7 +354,8 @@ capabilities: [shift-handover] # capabilities touched beyond intents/ and specs/
 
 `flow` may only be `1` or `2`. In a `flow: 2` change, `corrects` must be a list of
 change IDs, `capabilities` a list of capability paths, and every `reviews:` entry a
-complete review record. Anything else is a broken project file: every command that
+complete review record (`seq`, `n`, `by`, `at`, `decision`, `intent`, `spec`, and
+optionally `reason` and `run`, a positive whole number). Anything else is a broken project file: every command that
 reads the change exits `2`. A change without `flow: 2` ignores `corrects` and
 `capabilities`.
 
@@ -732,6 +733,48 @@ Without a change it exits `2`: verifying the whole project is not built yet.
 
 `verify` runs commands taken from the spec with your permissions: treat a spec like a
 script. A passing check proves only what its command tests.
+
+### `openintend review <change>`
+
+Records your review of a verified `flow: 2` change at `high` effective risk. Needs an
+interactive terminal. In order, it refuses:
+
+1. without an interactive terminal (`review needs an interactive terminal: ...`),
+   exit `2`, before anything is read;
+2. a change without `flow: 2` (`"<id>" is not an intent-first change: use "openintend
+   fidelity <id> --review"`);
+3. a change whose effective risk is not `high` (`<id>: no review is asked at risk
+   "<risk>"`);
+4. a closed `intent` gate (`<id>: the intent gate is closed (<reason>): run
+   "openintend approve <id>" first`);
+5. no verify run, a latest run that failed, or a latest run made against other merged
+   files than the current ones (`<id>: <why>: run "openintend verify <id>" first`);
+6. a latest review that decided `correct` with no verify run since.
+
+Each of these exits `1`, and a broken `verify.yaml` exits `2`. It then shows the latest
+run, the counts of what the change added or modified, every row that did not pass and
+the `## Failures` section of `fidelity.md`, and asks for your name, a decision, and a
+reason for anything but `accept`. An invalid answer is explained and asked again; after
+three, nothing is recorded.
+
+| Decision | Meaning | What happens next |
+|---|---|---|
+| `accept` | The result is right. Refused while any row is `unchecked` | The `review` gate opens; next is `archive` |
+| `accept-deviation` | Accepted with known gaps; needs a reason | The `review` gate opens |
+| `correct` | The intent is right, the result is not; needs a reason | Correct it, run `verify`, review again |
+| `reopen` | The intent itself was wrong; needs a reason | The `intent` gate closes (`superseded by reopen`); revise the intent and approve it again |
+
+The decision is written to `reviews:` in `change.yaml` with the hashes of the merged
+intent and spec and the number of the verify run it was made on, and `fidelity.md`
+and `verify.yaml` as reviewed are copied to `reviews/<nn>/`. A decision is tied to the
+merged intent and spec: another verify run leaves it current, and an edit to either
+makes it `stale`. If the change, its verify runs or `fidelity.md` change while you are
+being asked, nothing is recorded.
+
+The rows, their statuses and the counts are worked out again from the merged files the
+latest run was made on. Whether that run passed, its number and its time are read from
+`verify.yaml`, and the failures section from `fidelity.md`: both are written by
+`verify`, and anyone who can write to the repository can edit them.
 
 ### `openintend fidelity <change>`
 

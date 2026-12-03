@@ -10,6 +10,7 @@ import { runNew } from './commands/new.js';
 import { runShow } from './commands/show.js';
 import { runStatus } from './commands/status.js';
 import { runValidate } from './commands/validate.js';
+import { runReview } from './commands/review.js';
 import { runVerify } from './commands/verify.js';
 import type { CommandResult } from './project.js';
 import { findProjectRoot } from './project.js';
@@ -134,6 +135,16 @@ export function buildProgram(): Command {
     .option('--json', 'print the result as JSON')
     .action((change: string | undefined, options: { json?: boolean }) => {
       finish(runVerify({ cwd: process.cwd(), change, json: options.json }));
+    });
+
+  program
+    .command('review')
+    .description('Record your review of a verified high-risk change (interactive terminal only)')
+    .argument('<change>', 'the change ID')
+    .action(async (change: string) => {
+      const cwd = process.cwd();
+      const terminal = createTerminal(process.stdin, process.stdout);
+      finish(await runReview({ cwd, change, terminal, defaultName: () => defaultName(cwd) }));
     });
 
   program
