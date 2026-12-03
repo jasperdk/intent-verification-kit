@@ -212,6 +212,26 @@ export function nextSeq(change: Change): number {
 export const CAPABILITY_FILES = ['intent.md', 'delta.md'] as const;
 
 /**
+ * File names OpenIntend reads or writes in a capability folder, in a change or under
+ * `openintend/intents`. No segment of a capability path may be one of them: a
+ * capability `a/intent.md` would need a folder where `a` has its file.
+ */
+export const RESERVED_CAPABILITY_NAMES = ['intent.md', 'delta.md', 'spec.md', 'capability.yaml'] as const;
+
+/** The first segment of `capability` that is a reserved file name, or undefined. */
+export function reservedSegment(capability: string): string | undefined {
+  return capability.split('/').find((segment) => (RESERVED_CAPABILITY_NAMES as readonly string[]).includes(segment));
+}
+
+/** Why `capability` is refused, as `new` says it, or undefined when its name is free. */
+export function reservedNameMessage(capability: string): string | undefined {
+  const name = reservedSegment(capability);
+  return name === undefined
+    ? undefined
+    : `"${name}" is a file name OpenIntend uses in a capability folder and cannot be a capability name`;
+}
+
+/**
  * Capability paths (relative to `intents/`, with `/`) that have an `intent.md` or a
  * `delta.md` under `dir`, each once. `names` replaces those two file names, for `specs/`.
  */

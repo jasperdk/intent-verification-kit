@@ -8,7 +8,7 @@ import { applyDelta, parseDelta } from '../../src/intent/delta.js';
 import { parseIntent } from '../../src/intent/parse.js';
 import { readLedger } from '../../src/ledger.js';
 import { approveAs, cli } from '../helpers/cli.js';
-import { changeFiles, HIGH_OK, LOW_OK, project, snapshot, STANDARD_OK, write } from '../helpers/project.js';
+import { changeFiles, flow2Files, HIGH_OK, LOW_OK, project, snapshot, STANDARD_OK, write } from '../helpers/project.js';
 import { fillReport, makeReady, reviewAs } from '../helpers/workflow.js';
 
 const NOW = new Date('2026-11-22T09:00:00Z');
@@ -304,12 +304,55 @@ test('the archived change folder keeps the delta, not the merge', () => {
   expect(existsSync(join(root, archived, 'intent.md'))).toBe(false);
 });
 
-test('a nested capability named delta.md is archived like any complete file', () => {
+const reservedRefusal = (capability: string, name: string) =>
+  new RegExp(
+    `${capability.replace(/\./g, '\\.')}: "${name.replace(/\./g, '\\.')}" is a file name OpenIntend uses in a capability folder and cannot be a capability name`,
+  );
+
+test('a nested capability named delta.md is refused', () => {
   const root = project({ ...changeFiles('c1'), 'openintend/changes/c1/intents/cap/delta.md/intent.md': STANDARD_OK });
   makeReady(root, 'c1');
-  expect(archive(root).exitCode).toBe(0);
-  expect(read(root, 'openintend/intents/cap/intent.md')).toBe(STANDARD_OK);
-  expect(read(root, 'openintend/intents/cap/delta.md/intent.md')).toBe(STANDARD_OK);
+  refused(root, reservedRefusal('cap/delta.md', 'delta.md'));
+  expect(existsSync(join(root, 'openintend/intents/cap'))).toBe(false);
+});
+
+test('capability zed and a nested zed/capability.yaml with no canonical file: refused, nothing written', () => {
+  const root = project({
+    ...changeFiles('c1', { capability: 'zed' }),
+    'openintend/changes/c1/intents/zed/capability.yaml/intent.md': STANDARD_OK,
+  });
+  makeReady(root, 'c1');
+  refused(root, reservedRefusal('zed/capability.yaml', 'capability.yaml'));
+  expect(existsSync(join(root, 'openintend/intents/zed'))).toBe(false);
+});
+
+test.each(['intent.md', 'delta.md', 'spec.md', 'capability.yaml'])(
+  'a capability with a segment named %s is refused with the other refusals',
+  (name) => {
+    const root = project({
+      ...changeFiles('c1', { capability: 'abc' }),
+      [`openintend/changes/c1/intents/${name}/x/intent.md`]: STANDARD_OK,
+    });
+    makeReady(root, 'c1');
+    const before = snapshot(root);
+    const r = archive(root);
+    expect(r.exitCode).toBe(1);
+    expect(r.stderr).toMatch(reservedRefusal(`${name}/x`, name));
+    expect(snapshot(root)).toEqual(before);
+  },
+);
+
+test('a reserved segment only in specs/ or capabilities: of a flow-2 change is refused too', () => {
+  const root = project({
+    ...flow2Files('c1', { extra: 'capabilities: [cap/delta.md]\n' }),
+    'openintend/changes/c1/specs/cap/capability.yaml/spec.md': 'x\n',
+  });
+  const before = snapshot(root);
+  const r = archive(root);
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toMatch(reservedRefusal('cap/capability.yaml', 'capability.yaml'));
+  expect(r.stderr).toMatch(reservedRefusal('cap/delta.md', 'delta.md'));
+  expect(snapshot(root)).toEqual(before);
 });
 
 test('refused when the canonical intent.md of a capability is a folder', () => {

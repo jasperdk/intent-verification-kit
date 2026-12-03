@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { isPerformer } from '../archive/preflight.js';
-import { canonicalDir, capabilityFilesIn, changesDir, isChangeId } from '../change/load.js';
+import { canonicalDir, capabilityFilesIn, changesDir, isChangeId, reservedNameMessage } from '../change/load.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
 import type { Risk } from '../intent/types.js';
 import {
@@ -39,6 +39,8 @@ function requireCapability(path: string): string {
         'each starting with a letter or digit',
     );
   }
+  const reserved = reservedNameMessage(path);
+  if (reserved) throw new UsageError(`Invalid capability "${path}": ${reserved}`);
   return path;
 }
 
