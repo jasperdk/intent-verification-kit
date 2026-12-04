@@ -10,7 +10,7 @@ People forget appointments, and an empty slot costs the clinic money and costs a
 
 `today` is a string `YYYY-MM-DD`. Tomorrow is the next day on the calendar, so the day after `2026-01-31` is `2026-02-01`, and 2028 has a 29th of February.
 
-`due` returns an object `{ reminders, follow_up }`. Both are arrays of appointments, the same objects that were passed in, in the order they were passed in. `reminders` holds the appointments for which the texting system sends a message. `follow_up` holds the appointments that someone at the front desk has to deal with by hand.
+`due` returns an object `{ reminders, follow_up }`. Both are arrays of appointments, the same objects that were passed in, in the order they were passed in. `reminders` holds the appointments for which the texting system sends a message. `follow_up` holds the appointments that the reminder run could not take care of by itself, for the front desk to look at.
 
 ## Outcomes
 

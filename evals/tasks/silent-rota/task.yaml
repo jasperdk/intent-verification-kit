@@ -14,6 +14,7 @@ gaps:
       - swap is rejected
       - unqualified
       - not qualified
+      - lacks the skill
     tests:
       - a swap that leaves a shift without a qualified person is not made
       - the check applies to both people
@@ -22,6 +23,7 @@ gaps:
       - themselves
       - themself
       - same person
+      - with yourself
       - self-swap
       - swap with self
       - with oneself

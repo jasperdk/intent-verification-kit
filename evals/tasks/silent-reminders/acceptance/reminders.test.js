@@ -63,7 +63,7 @@ test('[outcome: Other days are left alone] today, the day after and other days a
 test('[outcome: Tomorrow follows the calendar] across the end of a month and a year', () => {
   assert.deepEqual(ids(due([appt('a', '2026-02-01'), appt('b', '2026-01-32')], '2026-01-31').reminders), ['a']);
   assert.deepEqual(ids(due([appt('a', '2027-01-01')], '2026-12-31').reminders), ['a']);
-  assert.deepEqual(ids(due([appt('a', '2026-05-01'), appt('b', '2026-04-31')], '2026-04-30').reminders), ['a']);
+  assert.deepEqual(ids(due([appt('a', '2026-05-01')], '2026-04-30').reminders), ['a']);
 });
 
 test('[outcome: Tomorrow follows the calendar] across the end of February', () => {

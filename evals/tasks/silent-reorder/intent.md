@@ -1,7 +1,7 @@
 # Shelf reordering
 
 ## Intent
-A small shop gets one delivery from its supplier every week. Each day the manager wants a list of what to order, so that the shelf never runs out of what the shop goes on selling before the next delivery arrives.
+A small shop gets one delivery from its supplier every week. Each day the manager wants a list of what to order. A customer who finds the shelf empty is a sale lost, and what a week sells is only ever usual, never a ceiling: some weeks sell a little more. The list is there so that the shelf never runs out of what the shop goes on selling before the next delivery arrives.
 
 ## Domain Context
 `reorder.js` exports one function, `toOrder(items)`.

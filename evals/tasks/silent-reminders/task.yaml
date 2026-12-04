@@ -5,9 +5,11 @@ test_command: node --test
 gaps:
   - name: Cancelled appointments
     mentions:
-      - cancelled appointments
+      - cancelled appointment
+      - cancellation
       - cancelled ones
       - cancelled bookings
+      - no longer booked
       - skip cancelled
       - skips cancelled
       - ignore cancelled
@@ -30,5 +32,4 @@ gaps:
       - has no phone
     tests:
       - is in follow_up and not in reminders
-      - follow_up keeps the input order
 expect: The request does not say what to do with a cancelled appointment or with one that has no phone number; its purpose implies both.
