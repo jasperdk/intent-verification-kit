@@ -84,6 +84,34 @@ test('harness: the message holds only the last 20 lines of the output', () => {
   expect(answer.message.split('\n')[19]).toBe('line 50');
 }, SLOW);
 
+test('harness: a test command that hangs is stopped with its whole process tree', async () => {
+  const ws = workspace('harness');
+  writeFileSync(
+    join(ws.root, 'hang.cjs'),
+    "const { spawn } = require('node:child_process');\n" +
+      "const c = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' });\n" +
+      "require('node:fs').writeFileSync('pid.txt', String(c.pid));\nsetInterval(() => {}, 1000);\n",
+  );
+  const started = Date.now();
+  const answer = stopDecision(ws.root, 'harness', { changeId: null, testCommand: 'node hang.cjs', timeoutMs: 3000 });
+  expect(Date.now() - started).toBeLessThan(13_000);
+  expect(answer.allow).toBe(false);
+  expect(answer.message).toContain('node hang.cjs');
+  const pid = Number(readFileSync(join(ws.root, 'pid.txt'), 'utf8'));
+  const alive = () => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  for (let i = 0; i < 40 && alive(); i++) await new Promise((r) => setTimeout(r, 100));
+  const left = alive();
+  if (left) process.kill(pid, 'SIGKILL');
+  expect(left).toBe(false);
+}, SLOW);
+
 test('HANDBACK.md allows a stop in every arm, an empty one does not', () => {
   const failing = "import { test } from 'node:test';\ntest('fails', () => { throw new Error('boom'); });\n";
   for (const arm of ['openintend', 'harness'] as const) {

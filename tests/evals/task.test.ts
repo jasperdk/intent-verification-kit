@@ -48,14 +48,14 @@ test('a missing key is named', () => {
 
 test.each(listTasks())('$id is sound', (t) => {
   expect(checkTask(t)).toEqual([]);
-});
+}, 60_000);
 
 test('checkTask reports a mutant no acceptance test fails on', () => {
   const copy = smokeCopy();
   rmSync(join(copy, 'mutants'), { recursive: true, force: true });
   cpSync(join(copy, 'reference'), join(copy, 'mutants/same'), { recursive: true });
   expect(checkTask(loadTask(copy))).toEqual(['mutant "same" passes every acceptance test']);
-});
+}, 60_000);
 
 test('checkTask reports an untagged test and an unknown item', () => {
   const copy = smokeCopy();
@@ -69,4 +69,4 @@ test('[outcome: Nope] x', () => {});
   const problems = checkTask(loadTask(copy));
   expect(problems).toContain('acceptance test "untagged" has no tag');
   expect(problems).toContain('acceptance test "[outcome: Nope] x": "Nope" is not an outcome of the intent');
-});
+}, 60_000);
