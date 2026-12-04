@@ -1,31 +1,21 @@
 import { rmSync } from 'node:fs';
 import fc from 'fast-check';
 import { test } from 'vitest';
-import { flowGates } from '../../src/change/gates.js';
-import { changeHashes } from '../../src/change/hashes.js';
-import { loadChange } from '../../src/change/load.js';
-import { readRuns } from '../../src/verify/record.js';
 import * as model from './support/model.js';
 import { checkInvariant } from './support/run.js';
 import {
   type Done,
   gateSteps,
-  ID,
+  gatesOf,
   newProject,
+  sameGates,
   type Project,
   showSteps,
-  STARTS,
+  starts,
   startSteps,
   type StepKind,
   type World,
 } from './support/steps.js';
-
-/** The gates of the change in the project, as open or closed. */
-function gatesOf(p: Project) {
-  const change = loadChange(p.root, ID);
-  const g = flowGates(change, changeHashes(change), readRuns(change.dir));
-  return { intent: g.intent.open, review: g.review.open, archive: g.archive.open };
-}
 
 const NOT_COVERED: StepKind[] = ['edit spec', 'edit design', 'edit tasks', 'edit progress', 'set implementer'];
 
@@ -38,7 +28,7 @@ const NOT_COVERED: StepKind[] = ['edit spec', 'edit design', 'edit tasks', 'edit
 //   and the last verify run passed on the intent and spec as they are.
 // gate-order: no gate is open after a closed one, after every step.
 test('the gates are open or closed as the rules say after every step of a generated sequence', () => {
-  const steps: Record<StepKind, number> = {
+  const steps: Record<Exclude<StepKind, 'archive'>, number> = {
     'edit intent': 0,
     'edit spec': 0,
     'edit design': 0,
@@ -49,6 +39,9 @@ test('the gates are open or closed as the rules say after every step of a genera
     approve: 0,
     verify: 0,
     decide: 0,
+  };
+  const count = (kind: StepKind) => {
+    if (kind !== 'archive') steps[kind] += 1;
   };
   const reach = {
     'intent closed by an edit the approval covers': 0,
@@ -66,22 +59,14 @@ test('the gates are open or closed as the rules say after every step of a genera
   let wasOpen = false;
 
   const observe = (done: Done, world: World, p: Project) => {
-    const expected = model.gates(world.model);
+    sameGates(done, world, p);
     const actual = gatesOf(p);
-    for (const gate of ['intent', 'review', 'archive'] as const) {
-      if (actual[gate] !== expected[gate]) {
-        throw new Error(
-          `after "${done.text}" the ${gate} gate is ${actual[gate] ? 'open' : 'closed'}; ` +
-            `the rules say ${expected[gate] ? 'open' : 'closed'}`,
-        );
-      }
-    }
     if (actual.archive && !(actual.review && actual.intent)) throw new Error(`after "${done.text}" archive is open after a closed gate`);
     if (model.effectiveRisk(world.model) === 'high' && actual.review && !actual.intent) {
       throw new Error(`after "${done.text}" review is open at high risk while intent is closed`);
     }
 
-    steps[done.kind] += 1;
+    count(done.kind);
     const m = world.model;
     if (wasOpen && !actual.intent && (done.kind === 'edit intent' || done.kind === 'set risk')) {
       reach['intent closed by an edit the approval covers'] += 1;
@@ -98,14 +83,13 @@ test('the gates are open or closed as the rules say after every step of a genera
     wasOpen = actual.intent;
   };
 
-  const risk = fc.constantFrom<model.Risk>('high', 'high', 'standard', 'low');
-  const start = fc.constantFrom(...STARTS);
-  const property = fc.property(risk, start, fc.commands(gateSteps(observe), { maxCommands: 25 }), (startRisk, from, commands) => {
+  const commands = fc.commands(gateSteps(observe), { maxCommands: 25 });
+  const property = fc.property(starts(), commands, ([startRisk, from], commands) => {
     const p = newProject(startRisk);
     const world: World = { model: model.start(startRisk) };
     wasOpen = false;
     try {
-      for (const step of startSteps(from, observe)) step.run(world, p);
+      for (const step of startSteps(startRisk, from, observe)) step.run(world, p);
       fc.modelRun(() => ({ model: world, real: p }), commands);
     } finally {
       rmSync(p.root, { recursive: true, force: true });
@@ -116,6 +100,6 @@ test('the gates are open or closed as the rules say after every step of a genera
     runs: 60,
     steps,
     reach,
-    show: ([startRisk, from, commands]) => showSteps(startRisk, startSteps(from, observe), commands),
+    show: ([[startRisk, from], commands]) => showSteps(startRisk, startSteps(startRisk, from, observe), commands),
   });
 }, 120_000);
