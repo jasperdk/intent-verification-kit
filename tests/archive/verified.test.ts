@@ -201,6 +201,15 @@ test('a performer named as a person is refused', () => {
   refusedBeforeRunning(root, /the spec performer must be "human" or "agent:<name>"/);
 });
 
+test('an implementer with a name after the agent name is refused', () => {
+  const root = project(flow2Files('c1'));
+  write(root, {
+    [`${C}/change.yaml`]: read(root, `${C}/change.yaml`).replace('implementer: agent:test', 'implementer: "agent:x Jane Doe"'),
+  });
+  makeVerified(root, 'c1');
+  refusedBeforeRunning(root, /implementer in change.yaml must be "human" or "agent:<name>"/);
+});
+
 test.skipIf(isRoot)('a spec-only change leaves the canonical intent.md byte-identical and does not check it', () => {
   const root = project({
     'openintend/intents/cap/intent.md': INTENT_OK,

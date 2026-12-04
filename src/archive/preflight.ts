@@ -19,8 +19,12 @@ export interface ArchivePlan {
 
 export type Preflight = { refusals: string[]; plan?: undefined } | { refusals: []; plan: ArchivePlan };
 
-/** `human` or `agent:<name>`: never a person's name. */
-export const isPerformer = (value: string) => value === 'human' || /^agent:\S+/.test(value);
+/**
+ * `human` or `agent:<name>`, where the name runs to the end of the value: no space and
+ * no line break can follow it, so a person's name cannot ride along. The one rule for
+ * implementers and performers, used by `new` and both archive flows.
+ */
+export const isPerformer = (value: string) => value === 'human' || /^agent:\S+$/.test(value);
 const PERFORMED_STEPS = ['intent', 'design', 'tasks', 'implement'];
 const PUBLISHED_FILES = ['intent.md', 'capability.yaml'] as const;
 

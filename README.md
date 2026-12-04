@@ -946,7 +946,8 @@ Publishes a reviewed change. It checks everything before writing anything:
 
 - all five gates are open;
 - the latest review is an acceptance;
-- `implementer` and `performers` are `human` or `agent:<name>`;
+- `implementer` and `performers` are `human` or `agent:<name>`, with nothing after the
+  name (no space, no line break), the same rule `new` applies;
 - no capability the change touches has a segment named `intent.md`, `delta.md`,
   `spec.md` or `capability.yaml` (refused as `<capability>: "<name>" is a file name
   OpenIntend uses in a capability folder and cannot be a capability name`);
@@ -996,7 +997,7 @@ running anything, `archive` collects every reason it cannot go ahead:
   is `high`, the review is checked; otherwise it is reported as
   `review not checked: the risk stored for <capability> cannot be read`;
 - `implementer` and the `intent`, `spec` and `implement` performers are `human` or
-  `agent:<name>`;
+  `agent:<name>`, with nothing after the name;
 - every ID under `corrects:` is an archived change in the ledger.
 
 If any of these fails it exits `1`, lists every reason, runs nothing and writes

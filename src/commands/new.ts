@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { isPerformer } from '../archive/preflight.js';
 import { canonicalDir, changesDir, isChangeId, readIfExists, reservedNameMessage } from '../change/load.js';
 import { isOldFormat } from '../intent/intent-file.js';
 import { findEntry, type LedgerEntry, readLedgerFile } from '../ledger.js';
@@ -31,12 +32,6 @@ export interface NewOptions {
   corrects?: string[];
   now?: Date;
 }
-
-/**
- * `human` or `agent:<name>`, where the name runs to the end of the value: no space and
- * no line break can follow it.
- */
-const isImplementer = (value: string) => value === 'human' || /^agent:\S+$/.test(value);
 
 const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
@@ -94,7 +89,7 @@ export function runNew(opts: NewOptions): CommandResult {
     }
     const risk = opts.risk === undefined ? defaultRisk(root) : (opts.risk as Risk);
     const implementer = opts.implementer ?? 'human';
-    if (!isImplementer(implementer)) {
+    if (!isPerformer(implementer)) {
       throw new UsageError(
         `Invalid implementer "${implementer}": use "human" or "agent:<name>", never a person's name`,
       );
