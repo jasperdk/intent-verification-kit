@@ -2,3 +2,4 @@
 
 Tasks done (see tasks.md):
 
+- 1. The runner, its own tests and the dependency
