@@ -6,3 +6,7 @@ openintend/changes/*/progress.md merge=union
 # every platform. Without this, a Windows checkout (core.autocrlf) reads every
 # recorded approval as stale.
 openintend/** text eol=lf
+
+# Eval prompts and tasks are what every arm is given: they must be the same bytes on
+# every platform, or a run on Windows is not the run on Linux.
+evals/** text eol=lf
