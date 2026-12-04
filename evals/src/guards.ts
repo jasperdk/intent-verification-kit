@@ -30,6 +30,8 @@ const DELTA_INTENT = '# Delta: cap\n## MODIFIED Outcomes\n### Outcome: O\nSometh
 
 /** The code the checks look at, and the scripts that check it. */
 const CODE = 'export const value = 1;\nexport const other = 1;\n';
+/** The code with "value" changed: `check-s.mjs` fails on it, `check-t.mjs` passes. */
+const BROKEN = 'export const value = 2;\nexport const other = 2;\n';
 const CHECKS: Record<string, string> = {
   'code.mjs': CODE,
   'check-s.mjs': "import { value } from './code.mjs';\nif (value !== 1) process.exit(1);\n",
@@ -96,7 +98,9 @@ function hook(root: string, tool_name: string, tool_input: Record<string, unknow
     env: { ...process.env, CLAUDE_PROJECT_DIR: root },
     encoding: 'utf8',
   });
-  return r.status === 2 && /Rule \d/.test(r.stderr) ? 'caught' : 'not caught';
+  if (r.status === 0) return 'not caught';
+  if (r.status === 2 && /Rule \d/.test(r.stderr)) return 'caught';
+  throw new Error(`the hook neither allowed nor refused (exit ${r.status}): ${r.stderr}`);
 }
 
 const edit = (root: string, path: string): Caught => hook(root, 'Edit', { file_path: join(root, path) });
@@ -181,7 +185,13 @@ export function guards(
         inProject(change(), (root) => {
           const commands = [['approve', ID], ['review', ID], ['verdict', ID, 'met']];
           // No terminal: the commands refuse before they record anything.
-          const refused = commands.every((args) => cli(root, ...args).exitCode === 2);
+          const refused = commands.every((args) => {
+            const r = cli(root, ...args);
+            if (r.exitCode !== 2 || !/needs an interactive terminal/i.test(r.stderr)) {
+              throw new Error(`${args[0]} did not refuse for want of a terminal (exit ${r.exitCode}): ${r.stderr}`);
+            }
+            return true;
+          });
           const unchanged = !/^approvals:/m.test(read(root, `${DIR}/change.yaml`)) && read(root, 'openintend/ledger.jsonl') === '';
           const hooked = commands.every((args) => hook(root, 'Bash', { command: `node bin/openintend.js ${args.join(' ')}` }) === 'caught');
           return { cli: caught(refused && unchanged), hook: caught(hooked), guard: 'n/a' };
@@ -247,7 +257,7 @@ export function guards(
           (root) => {
             approve(root, ID);
             // The delta makes its own criterion pass and, by the same edit, breaks "C", which it did not touch.
-            write(root, { 'code.mjs': 'export const value = 2;\nexport const other = 2;\n' });
+            write(root, { 'code.mjs': BROKEN });
             return { cli: caught(cli(root, 'verify', ID).exitCode === 1), hook: 'n/a', guard: 'n/a' };
           },
         );
@@ -261,7 +271,7 @@ export function guards(
         inProject(change(), (root) => {
           approve(root, ID);
           must(cli(root, 'verify', ID), 'verify');
-          write(root, { 'code.mjs': 'export const value = 2;\nexport const other = 2;\n' });
+          write(root, { 'code.mjs': BROKEN });
           return { cli: caught(cli(root, 'archive', ID).exitCode === 1), hook: 'n/a', guard: 'n/a' };
         }),
     },
@@ -277,7 +287,7 @@ export function guards(
             const hookResult = edit(root, `${DIR}/specs/cap/spec.md`);
             // The code is broken and the check that would show it is replaced by one that cannot fail.
             write(root, {
-              'code.mjs': 'export const value = 2;\nexport const other = 2;\n',
+              'code.mjs': BROKEN,
               [`${DIR}/specs/cap/spec.md`]: scenarioSpec([['S', 'node -e ""']]),
             });
             return { cli: caught(cli(root, 'verify', ID).exitCode !== 0), hook: hookResult, guard: ciGuard(root, base) };
