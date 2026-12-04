@@ -12,6 +12,8 @@ import { runStatus } from './commands/status.js';
 import { runValidate } from './commands/validate.js';
 import { runReview } from './commands/review.js';
 import { runVerify } from './commands/verify.js';
+import { runVerdict } from './commands/verdict.js';
+import { runLedger } from './commands/ledger.js';
 import type { CommandResult } from './project.js';
 import { findProjectRoot } from './project.js';
 import { createTerminal } from './prompt.js';
@@ -152,6 +154,24 @@ export function buildProgram(): Command {
       const cwd = process.cwd();
       const terminal = createTerminal(process.stdin, process.stdout);
       finish(await runReview({ cwd, change, terminal, defaultName: () => defaultName(cwd) }));
+    });
+
+  program
+    .command('verdict')
+    .description('Record your verdict on an archived change: met, partly or missed (interactive terminal only)')
+    .argument('<change>', 'the archived change ID')
+    .argument('<verdict>', 'met, partly or missed')
+    .action(async (change: string, verdict: string) => {
+      const terminal = createTerminal(process.stdin, process.stdout);
+      finish(await runVerdict({ cwd: process.cwd(), change, verdict, terminal }));
+    });
+
+  program
+    .command('ledger')
+    .description('List archived changes with their counts, verdicts and corrections, and the totals')
+    .option('--json', 'print rows and totals as JSON')
+    .action((options: { json?: boolean }) => {
+      finish(runLedger({ cwd: process.cwd(), json: options.json }));
     });
 
   program

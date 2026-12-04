@@ -171,3 +171,89 @@ export function appendLine(file: string, event: LedgerLine): void {
 export function appendEvent(file: string, event: LedgerEvent): void {
   appendLine(file, event);
 }
+
+/** One archived change as `ledger` shows it. Counts are `null` on lines before `v` 3. */
+export interface LedgerRow {
+  id: string;
+  date: string;
+  /** The line's version; `null` for an unversioned line written by hand. */
+  v: number | null;
+  risk: string;
+  implementer: string;
+  checks: number | null;
+  unchecked: number | null;
+  assumptions: number | null;
+  failedRuns: number | null;
+  /** The old overall score of a `v` 1 or 2 line; `null` on `v` 3. */
+  overall: number | null;
+  verdict: 'met' | 'partly' | 'missed' | null;
+  verdictNote: string | null;
+  /** The archived changes whose `corrects` names this one, in ledger order. */
+  correctedBy: string[];
+}
+
+export interface LedgerTotals {
+  met: number;
+  partly: number;
+  missed: number;
+  none: number;
+  corrected: number;
+}
+
+const VERDICTS = ['met', 'partly', 'missed'] as const;
+const num = (value: unknown): number | null => (typeof value === 'number' ? value : null);
+const str = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+/**
+ * One row per archived change, in ledger order, with its latest verdict and the
+ * changes that correct it, and the totals. A verdict for an ID without an archive
+ * line and lines of an unknown type are ignored. Nothing is rewritten.
+ */
+export function summarise(entries: LedgerEntry[]): { rows: LedgerRow[]; totals: LedgerTotals } {
+  const rows: LedgerRow[] = [];
+  const byId = new Map<string, LedgerRow>();
+  for (const entry of entries) {
+    if (entry.kind !== 'legacy' && entry.kind !== 'event') continue;
+    // The first archive line of an ID is the one `findEntry` reads; a repeat is not a second change.
+    if (byId.has(entry.id)) continue;
+    const { data } = entry;
+    const v3 = data.v === 3;
+    const row: LedgerRow = {
+      id: entry.id,
+      date: str(data.date),
+      v: num(data.v),
+      risk: str(data.risk),
+      implementer: str(data.implementer),
+      checks: v3 ? num(data.checks) : null,
+      unchecked: v3 ? num(data.unchecked) : null,
+      assumptions: v3 ? num(data.assumptions) : null,
+      failedRuns: v3 ? num(data.failed_runs) : null,
+      overall: v3 ? null : num(data.overall),
+      verdict: null,
+      verdictNote: null,
+      correctedBy: [],
+    };
+    rows.push(row);
+    byId.set(row.id, row);
+  }
+  for (const entry of entries) {
+    if (entry.kind === 'verdict') {
+      const row = byId.get(entry.id);
+      const verdict = entry.data.verdict;
+      if (!row || !(VERDICTS as readonly unknown[]).includes(verdict)) continue;
+      row.verdict = verdict as LedgerRow['verdict'];
+      row.verdictNote = str(entry.data.note);
+    } else if (entry.kind === 'event' && entry.data.v === 3 && Array.isArray(entry.data.corrects)) {
+      for (const corrected of entry.data.corrects) {
+        const row = byId.get(String(corrected));
+        if (row && !row.correctedBy.includes(entry.id)) row.correctedBy.push(entry.id);
+      }
+    }
+  }
+  const totals: LedgerTotals = { met: 0, partly: 0, missed: 0, none: 0, corrected: 0 };
+  for (const row of rows) {
+    totals[row.verdict ?? 'none'] += 1;
+    if (row.correctedBy.length > 0) totals.corrected += 1;
+  }
+  return { rows, totals };
+}

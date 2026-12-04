@@ -1003,6 +1003,44 @@ nothing. Otherwise it:
 `{ "change", "archived": false, "refusals", "run" }`, where `run` is the run archive
 recorded or `null`.
 
+### `openintend verdict <change> <met|partly|missed>`
+
+Records your judgement of an archived change: whether the result met the intent. Needs
+an interactive terminal. It refuses:
+
+1. without an interactive terminal (`verdict needs an interactive terminal: ...`),
+   exit `2`, before anything is read;
+2. a value other than `met`, `partly` or `missed`, exit `2`;
+3. a change that is not archived, open changes included (`"<id>" is not an archived
+   change`), exit `1`.
+
+It shows the change's row from the ledger and its current verdict, asks for a one-line
+note (needed for `partly` and `missed`, optional for `met`) and then for confirmation
+(`[y/N]`). It appends one `v` 3 verdict line to `openintend/ledger.jsonl` and records no
+name. If the change's ledger entry changes while you are being asked, such as another
+verdict on it, nothing is recorded. Nothing waits for a verdict and it changes nothing
+else. A later verdict on the same change is appended too; `ledger` uses the latest.
+
+### `openintend ledger [--json]`
+
+Prints one row per archived change, in ledger order, then the totals:
+
+```text
+streamlined-approval  2026-11-21  high  agent:claude  overall 98  -
+shift-handover  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  failed runs 2  partly  corrected by shift-handover-fix
+shift-handover-fix  2026-12-12  standard  agent:claude  checks 3  unchecked 0  assumptions 1  failed runs 0  -
+met 0, partly 1, missed 0, no verdict 2, corrected 1
+```
+
+A `v` 3 row shows its checks, unchecked items, assumptions and failed verify runs; a
+`v` 1 or 2 row its old `overall` score; an unversioned row neither. Then the latest
+verdict or `-`, and the archived changes whose `corrects` names it. A verdict for an ID
+with no archive line and lines of an unknown type are not shown. An empty ledger prints
+`No archived changes.` `--json` prints `{ "rows": [...], "totals": {...} }`, each row
+with `id`, `date`, `v`, `risk`, `implementer`, `checks`, `unchecked`, `assumptions`,
+`failedRuns`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
+`partly`, `missed`, `none` and `corrected`. A line that is not JSON exits `2`.
+
 ## The fidelity report
 
 `fidelity.md` after `openintend fidelity <change>`:
@@ -1084,6 +1122,10 @@ at archive lines (`v` 1 and 2 lines, `v` 3 lines with `type: archive`, and the
 unversioned lines written before `archive` existed). A `v` 3 line of any other type is
 kept and read as unknown.
 
+A verdict line is written by `openintend verdict`; the latest verdict for an ID is the
+one `openintend ledger` uses, and earlier ones stay in the file. A verdict records no
+name.
+
 The ledger records who did the work as `human` or `agent:<name>`, never a person's
 name, so it cannot serve as a per-person performance record. Approvals and reviews in
 `change.yaml` do record a name, because accountability is their purpose.
@@ -1098,6 +1140,8 @@ name, so it cannot serve as a per-person performance record. Approvals and revie
   part-way, check by hand that the canonical intent is the reviewed one, that the
   change folder is under `changes/archive/`, and that the ledger has one line for the
   change. Do not run two archives in one project at once.
+- **A verdict is a record too.** `verdict` refuses to run without a terminal, but
+  anyone who can write to the repository can append a line to the ledger.
 - **Every gate needs a person.** There is no lighter review for trusted work yet.
 - **Scores are judgements with evidence, not measurements.** Nothing runs your tests
   or checks that the evidence exists.

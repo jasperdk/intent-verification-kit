@@ -13,3 +13,4 @@ Tasks done (see tasks.md):
 - 10. Ledger lines and `archive`
 - 11. `new`, templates, `instructions` and `show`
 - 13. `status`
+- 12. `verdict` and `ledger`
