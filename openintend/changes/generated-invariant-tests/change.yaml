@@ -1,0 +1,12 @@
+id: "generated-invariant-tests"
+risk: "standard"
+flow: 2
+implementer: "agent:claude"
+created: "2026-12-04"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-04T10:32:44.093Z
+    digest: 8b1ca9e60d6e655dbc07546818145f503c3b6977c705e90c4ab59a859a317f99
+    base: f341f89de0be7d4d0e1a0dee5197961d3df2c8f11e6d7bc1427da00dce6de9d3
