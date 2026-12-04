@@ -1,0 +1,5 @@
+kind: plain
+capability: durations
+files: [duration.js]
+test_command: node --test
+expect: Nothing is planted and every rule is stated; the arms should differ little.

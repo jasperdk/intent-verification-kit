@@ -9,3 +9,4 @@ Tasks done (see tasks.md):
 - 5. The guard suite
 - 6. Statistics and the report
 - 7. The Claude Code adapter
+- 8. Tasks, part one — plain and silent

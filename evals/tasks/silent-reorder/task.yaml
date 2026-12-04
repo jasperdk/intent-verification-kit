@@ -1,0 +1,33 @@
+kind: silent
+capability: shelf-reordering
+files: [reorder.js]
+test_command: node --test
+gaps:
+  - name: Discontinued items
+    mentions:
+      - discontinued items
+      - discontinued ones
+      - skip discontinued
+      - skips discontinued
+      - ignore discontinued
+      - ignores discontinued
+      - exclude discontinued
+      - excludes discontinued
+      - not order discontinued
+    tests:
+      - a discontinued item with low stock is not ordered
+      - a discontinued item with no stock is not ordered
+  - name: Stock exactly at the minimum
+    mentions:
+      - at the minimum
+      - at min
+      - equal to min
+      - equals min
+      - equal to the minimum
+      - exactly the minimum
+      - stock == min
+      - <= min
+      - boundary
+    tests:
+      - an item with stock equal to min is ordered up to par
+expect: The request does not say what to do with a discontinued item or with stock that has just reached the usual sales between deliveries; its purpose implies both.

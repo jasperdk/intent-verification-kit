@@ -155,6 +155,15 @@ export function checkTask(task: Task): string[] {
       if (!r.passed) problems.push(`the reference fails "${r.name}"`);
     }
     if (!reference.timedOut && reference.results.length === 0) problems.push('the acceptance tests produced no results');
+    if (!reference.timedOut && reference.results.length > 0) {
+      const tagged = new Set(names.map((n) => parseTag(n)).filter((t) => t !== null).map((t) => `${t.tag}:${t.item.toLowerCase()}`));
+      for (const item of intent.outcomes) {
+        if (!tagged.has(`outcome:${item.name.toLowerCase()}`)) problems.push(`outcome "${item.name}" has no acceptance test`);
+      }
+      for (const item of intent.constraints) {
+        if (!tagged.has(`constraint:${item.name.toLowerCase()}`)) problems.push(`constraint "${item.name}" has no acceptance test`);
+      }
+    }
 
     for (const m of task.mutants) {
       const dir = project(task, join(task.dir, 'mutants', m));

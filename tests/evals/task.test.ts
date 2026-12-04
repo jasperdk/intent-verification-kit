@@ -80,6 +80,20 @@ test('checkTask reports a test command that prints no "tests N" line', () => {
   expect(checkTask(loadTask(copy))).toContain(NO_SUMMARY);
 }, 60_000);
 
+test('checkTask reports an outcome no acceptance test is tagged to', () => {
+  const copy = smokeCopy();
+  const file = join(copy, 'acceptance/handover.test.js');
+  writeFileSync(file, readFileSync(file, 'utf8').replaceAll('[outcome: The next shift knows what is left]', '[constraint: Read only]'));
+  expect(checkTask(loadTask(copy))).toEqual(['outcome "The next shift knows what is left" has no acceptance test']);
+}, 60_000);
+
+test('checkTask reports a constraint no acceptance test is tagged to', () => {
+  const copy = smokeCopy();
+  const file = join(copy, 'acceptance/handover.test.js');
+  writeFileSync(file, readFileSync(file, 'utf8').replaceAll('[constraint: Read only]', '[outcome: The next shift knows what is left]'));
+  expect(checkTask(loadTask(copy))).toEqual(['constraint "Read only" has no acceptance test']);
+}, 60_000);
+
 test('checkTask accepts a starting repo with no tests', () => {
   expect(checkTask(loadTask(join(repoRoot(), 'evals/tasks/handover')))).not.toContain(NO_SUMMARY);
 }, 60_000);

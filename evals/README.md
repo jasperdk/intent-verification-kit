@@ -35,7 +35,9 @@ A task is a folder `evals/tasks/<id>/`:
   `stub/`, `mutants/<name>/` (implementations that must fail a named test) and
   `acceptance/` (the held-out tests).
 - Acceptance test names start with a tag, `[outcome: <name>]`, `[constraint: <name>]`
-  or `[regression: <name>]`, that names an item of the intent.
+  or `[regression: <name>]`, that names an item of the intent. Every outcome and every
+  constraint of the intent needs at least one acceptance test with its tag;
+  `check-tasks` reports one without.
 
 A task's test command must print node's `tests N` summary line (as `node --test`
 does), because the `harness` arm's stop rule reads it; `check-tasks` reports a command

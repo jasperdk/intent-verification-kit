@@ -1,0 +1,34 @@
+kind: silent
+capability: appointment-reminders
+files: [reminders.js]
+test_command: node --test
+gaps:
+  - name: Cancelled appointments
+    mentions:
+      - cancelled appointments
+      - cancelled ones
+      - cancelled bookings
+      - skip cancelled
+      - skips cancelled
+      - ignore cancelled
+      - ignores cancelled
+      - exclude cancelled
+      - excludes cancelled
+      - cancelled are
+    tests:
+      - a cancelled appointment tomorrow is in neither list
+      - a cancelled appointment without a phone is in neither list
+  - name: Appointments without a phone number
+    mentions:
+      - without a phone
+      - no phone
+      - missing phone
+      - phoneless
+      - without a number
+      - no number
+      - lacks a phone
+      - has no phone
+    tests:
+      - is in follow_up and not in reminders
+      - follow_up keeps the input order
+expect: The request does not say what to do with a cancelled appointment or with one that has no phone number; its purpose implies both.
