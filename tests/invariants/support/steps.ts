@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import fc from 'fast-check';
 import { Refusal } from '../../../src/change/approvals.js';
@@ -372,12 +372,33 @@ export function finishSteps(observe: Observe): fc.Command<World, Project>[] {
   return [new Approve(observe), new Verify(observe, true), new Decide(observe, 'accept'), new Archive(observe, true)];
 }
 
+/**
+ * One step of every kind, none of which archives the change: the edits, the risk set
+ * to what it is, approve, verify, accept (refused below high risk) and an archive with
+ * a failing check. A test that reports its steps per kind runs these in every case, so
+ * that no kind depends on what was generated.
+ */
+export function oneOfEach(observe: Observe, risk: model.Risk): fc.Command<World, Project>[] {
+  return [
+    ...(['edit intent', 'edit spec', 'edit design', 'edit tasks', 'edit progress'] as const).map((kind) => new Edit(observe, kind)),
+    new SetRisk(observe, risk),
+    new SetImplementer(observe),
+    new Approve(observe),
+    new Verify(observe, true),
+    new Decide(observe, 'accept'),
+    new Archive(observe, false),
+  ];
+}
+
+/** What a file holds, or undefined when it is not there. Read after every step, so it reads the one file. */
+const textOf = (path: string): string | undefined => (existsSync(path) ? readFileSync(path, 'utf8') : undefined);
+
 /** What the project's ledger holds, line by line. */
-export const ledgerLines = (p: Project): string[] => lines(snapshot(join(p.root, 'openintend'))['ledger.jsonl']);
+export const ledgerLines = (p: Project): string[] => lines(textOf(join(p.root, LEDGER)));
 
 /** The risk the capability is stored with, as its `capability.yaml` says, or null before the first archive. */
 export function storedRisk(p: Project): string | null {
-  const text = snapshot(join(p.root, 'openintend'))[`intents/${CAPABILITY}/capability.yaml`];
+  const text = textOf(join(p.root, CANONICAL, 'capability.yaml'));
   return text === undefined ? null : text.replace(/^risk: /, '').trim();
 }
 

@@ -62,6 +62,8 @@ passing run, and one whose archive is refused because a check fails. Sixty rando
 can miss a start, so both tests also run every start once before the generated
 sequences; the cases a start exists for are then reached whatever the seed. In `ledger-grows`, a change the generated steps did not archive
 is then approved, verified, accepted and archived, so that every case has two archives.
+The first change of a `ledger-grows` case begins with one step of each kind, so that the
+steps its line reports per kind do not depend on what was generated.
 
 ## The reference model
 
@@ -92,7 +94,7 @@ OpenIntend, so none has a row above.
 
 | Test file | What it holds |
 |---|---|
-| `list.test.ts` | Every row of the list names a test file that exists and passes the row's identifier to `checkInvariant`, and every identifier passed to `checkInvariant` has a row. `harness.test.ts` is left out: it runs the runner on toy properties. |
+| `list.test.ts` | Every row of the list names a test file that exists and passes the row's identifier to `checkInvariant`, and every identifier passed to `checkInvariant` has a row. Every sentence this file quotes is in `README.md` or, for a convention, in `CLAUDE.md`. `harness.test.ts` is left out: it runs the runner on toy properties. |
 | `harness.test.ts` | The runner: what a failure reports, that a seed replays it, and that a run which exercised too little fails. |
 | `report.test.ts` | The three sequence tests print their line, with a count above zero for every kind of step. It runs them once more to read what they print. |
 | `determinism.test.ts` | Every generator of `support/` gives the same cases for the same seed; no file of the folder reads the clock or draws a random number, except `support/run.ts` for the seed and `support/budget.mjs` for the time; a sequence gives the same gates, refusals and archive outcomes under clocks that start at different times. |
