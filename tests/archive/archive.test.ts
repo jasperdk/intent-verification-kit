@@ -1,4 +1,5 @@
-import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { loadChange, saveChange } from '../../src/change/load.js';
@@ -499,6 +500,101 @@ test('a link to a folder counts as the folder', () => {
   makeReady(root, 'c1');
   expect(archive(root).exitCode).toBe(0);
   expect(read(root, 'elsewhere/zed/intent.md')).toBe(STANDARD_OK);
+});
+
+/** A folder outside any project, with `files` written into it. */
+function outside(files: Record<string, string> = {}): string {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'outside-')));
+  write(dir, files);
+  return dir;
+}
+
+const OUTSIDE = /archive writes only inside it/;
+
+test('a canonical intent.md that links to a file outside the project refuses the whole archive', () => {
+  const away = outside({ 'shared.md': 'NOT PART OF THIS PROJECT\n' });
+  const root = twoCapabilities({ 'openintend/intents/zed/capability.yaml': 'risk: standard\n' });
+  symlinkSync(join(away, 'shared.md'), join(root, 'openintend/intents/zed/intent.md'));
+  makeReady(root, 'c1');
+  refused(root, /zed: openintend\/intents\/zed\/intent\.md is a link to a path outside the project; archive writes only inside it/);
+  expect(readFileSync(join(away, 'shared.md'), 'utf8')).toBe('NOT PART OF THIS PROJECT\n');
+  expect(existsSync(join(root, 'openintend/intents/abc'))).toBe(false);
+});
+
+test('a canonical capability.yaml that links outside the project is refused, and so is intent.md in one run', () => {
+  const away = outside({ 'risk.yaml': 'risk: standard\n', 'intent.md': STANDARD_OK });
+  const root = twoCapabilities();
+  mkdirSync(join(root, 'openintend/intents/zed'), { recursive: true });
+  symlinkSync(join(away, 'risk.yaml'), join(root, 'openintend/intents/zed/capability.yaml'));
+  symlinkSync(join(away, 'intent.md'), join(root, 'openintend/intents/zed/intent.md'));
+  makeReady(root, 'c1');
+  refused(root, /zed: openintend\/intents\/zed\/capability\.yaml is a link to a path outside the project/);
+  expect(archive(root).stderr).toMatch(/zed: openintend\/intents\/zed\/intent\.md is a link to a path outside the project/);
+});
+
+test('a capability folder that links to a folder outside the project is refused', () => {
+  const away = outside();
+  const root = twoCapabilities();
+  mkdirSync(join(root, 'openintend/intents'), { recursive: true });
+  symlinkSync(away, join(root, 'openintend/intents/zed'));
+  makeReady(root, 'c1');
+  refused(root, /zed: openintend\/intents\/zed is a link to a path outside the project; archive writes only inside it/);
+  expect(snapshot(away)).toEqual({});
+});
+
+test('openintend/intents linked to a folder outside the project refuses every capability', () => {
+  const away = outside();
+  const root = twoCapabilities();
+  symlinkSync(away, join(root, 'openintend/intents'));
+  makeReady(root, 'c1');
+  const r = archive(root);
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toMatch(/abc: openintend\/intents is a link to a path outside the project; archive writes only inside it/);
+  expect(r.stderr).toMatch(/zed: openintend\/intents is a link to a path outside the project; archive writes only inside it/);
+  expect(snapshot(away)).toEqual({});
+});
+
+test('openintend itself linked to a folder outside the project is refused', () => {
+  const away = outside();
+  const root = twoCapabilities();
+  makeReady(root, 'c1');
+  renameSync(join(root, 'openintend'), join(away, 'openintend'));
+  symlinkSync(join(away, 'openintend'), join(root, 'openintend'));
+  const before = snapshot(away);
+  refused(root, /zed: openintend is a link to a path outside the project; archive writes only inside it/);
+  expect(snapshot(away)).toEqual(before);
+});
+
+test('an ancestor of a nested capability folder linked outside the project is refused with its path', () => {
+  const away = outside();
+  const root = project(changeFiles('c1', { capability: 'zed/inner' }));
+  mkdirSync(join(root, 'openintend/intents'), { recursive: true });
+  symlinkSync(away, join(root, 'openintend/intents/zed'));
+  makeReady(root, 'c1');
+  refused(root, /zed\/inner: openintend\/intents\/zed is a link to a path outside the project/);
+  expect(snapshot(away)).toEqual({});
+});
+
+test('a link at a publish target to a file inside the project still works', () => {
+  const root = twoCapabilities({
+    'elsewhere/zed-intent.md': STANDARD_OK,
+    'openintend/intents/zed/capability.yaml': 'risk: standard\n',
+  });
+  symlinkSync(join(root, 'elsewhere/zed-intent.md'), join(root, 'openintend/intents/zed/intent.md'));
+  makeReady(root, 'c1');
+  expect(archive(root).exitCode).toBe(0);
+  expect(read(root, 'elsewhere/zed-intent.md')).toBe(STANDARD_OK);
+});
+
+test('a project reached through a linked path is not refused as outside itself', () => {
+  const root = twoCapabilities();
+  makeReady(root, 'c1');
+  const via = join(outside(), 'linked-project');
+  symlinkSync(root, via);
+  const r = runArchive({ cwd: via, change: 'c1', now: NOW });
+  expect(r.stderr).not.toMatch(OUTSIDE);
+  expect(r.exitCode).toBe(0);
+  expect(read(root, 'openintend/intents/zed/intent.md')).toBe(STANDARD_OK);
 });
 
 test.skipIf(asRoot)('a read-only canonical intent.md refuses the whole archive', () => {

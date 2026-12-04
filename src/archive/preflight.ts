@@ -1,5 +1,5 @@
-import { accessSync, constants, lstatSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { accessSync, constants, lstatSync, realpathSync, statSync } from 'node:fs';
+import { isAbsolute, join, relative, sep } from 'node:path';
 import { gateStatus, isAcceptance, latestReview } from '../change/approvals.js';
 import { baseDigest, computeDigests, readDigestInputs } from '../change/digest.js';
 import { type Change, canonicalDir, changesDir, reservedNameMessage, STEPS } from '../change/load.js';
@@ -25,7 +25,8 @@ const PERFORMED_STEPS = ['intent', 'design', 'tasks', 'implement'];
 const PUBLISHED_FILES = ['intent.md', 'capability.yaml'] as const;
 
 /**
- * What stands at a publish target: nothing, a regular file (through a link too),
+ * What stands at a publish target: nothing, a regular file (through a link too;
+ * `blockedTargets` refuses one that leaves the project),
  * or a description of what blocks writing there.
  */
 function inspectTarget(path: string): 'none' | 'file' | { blocked: string } {
@@ -73,6 +74,23 @@ function notWritable(path: string): string | undefined {
   }
 }
 
+/**
+ * Whether `path`, which exists, resolves to a place outside the project at `root`.
+ * Both sides are resolved, so a project reached through a linked path is inside
+ * itself. A path that cannot be resolved is left to the inspection, which refuses it.
+ */
+function leavesProject(root: string, path: string): boolean {
+  try {
+    const rel = relative(realpathSync(root), realpathSync(path));
+    return rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel);
+  } catch {
+    return false;
+  }
+}
+
+const outsideRefusal = (capability: string, rel: string) =>
+  `${capability}: ${rel} is a link to a path outside the project; archive writes only inside it`;
+
 const WHAT: Record<string, string> = { 'intent.md': 'intent', 'spec.md': 'spec', 'capability.yaml': 'risk' };
 
 export interface BlockedTarget {
@@ -85,18 +103,19 @@ export interface BlockedTarget {
 
 /**
  * Refusals for writing the files `names` into a capability's canonical folder.
- * The folder and each ancestor of it under `openintend/intents` that exists must
- * be a folder (a link to a folder counts); a link to nothing or a file there is
- * refused once and the targets are not looked at. A target must be missing or a
- * regular file: a folder there is a nested capability named like the target.
- * An existing target must be writable; for a missing one, the nearest existing
- * folder must be. Reads only.
+ * The folder and each ancestor of it from `openintend` down that exists must be
+ * a folder (a link to a folder counts) inside the project; a link to nothing, a
+ * file, or a link to a path outside the project there is refused once and the
+ * targets are not looked at. A target must be missing or a regular file inside
+ * the project (a link to one counts): a folder there is a nested capability named
+ * like the target. An existing target must be writable; for a missing one, the
+ * nearest existing folder must be. Reads only.
  */
 export function blockedTargets(root: string, capability: string, names: readonly string[]): BlockedTarget[] {
   const segments = ['intents', ...capability.split('/')];
   let nearest = 'openintend';
   let folderExists = true;
-  for (let i = 1; i <= segments.length; i++) {
+  for (let i = 0; i <= segments.length; i++) {
     const rel = ['openintend', ...segments.slice(0, i)].join('/');
     const folder = inspectFolder(join(root, rel));
     if (folder === 'none') {
@@ -107,6 +126,8 @@ export function blockedTargets(root: string, capability: string, names: readonly
       const refusal = `${capability}: ${rel} ${folder.blocked}, not a folder; archive cannot write the capability there`;
       return [{ refusal, unreadable: true }];
     }
+    // Nothing is read through a folder outside the project either.
+    if (leavesProject(root, join(root, rel))) return [{ refusal: outsideRefusal(capability, rel), unreadable: true }];
     nearest = rel;
   }
 
@@ -118,6 +139,9 @@ export function blockedTargets(root: string, capability: string, names: readonly
     const target = folderExists ? inspectTarget(join(root, path)) : 'none';
     if (typeof target === 'object') {
       return [{ name, refusal: `${capability}: ${path} ${target.blocked}, not a file; ${what}`, unreadable: true }];
+    }
+    if (target === 'file' && leavesProject(root, join(root, path))) {
+      return [{ name, refusal: outsideRefusal(capability, path), unreadable: true }];
     }
     const [at, blocked] = target === 'file' ? [path, notWritable(join(root, path))] : [nearest, nearestBlocked];
     return blocked ? [{ name, refusal: `${capability}: ${at} ${blocked}; ${what}`, unreadable: false }] : [];
