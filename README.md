@@ -991,6 +991,10 @@ name, so it cannot serve as a per-person performance record.
   to the repository, including an agent with shell access, can edit `change.yaml` or
   the ledger directly. The gates govern what the CLI will do; they do not make the
   files tamper-proof.
+- **Line endings count.** An approval is a hash of file content, byte for byte. If git
+  rewrites line endings on checkout (`core.autocrlf` on Windows), every approval reads
+  `stale` there. Keep the project's files the same on every platform with a line in
+  `.gitattributes`: `openintend/** text eol=lf`.
 - **Archive is not safe against interruption or concurrent use.** If it is killed
   part-way, check by hand that the canonical intent and spec are the new ones, that
   the change folder is under `changes/archive/`, and that the ledger has one line for

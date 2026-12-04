@@ -1,4 +1,5 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 import { changeDigests } from '../src/change/digest.js';
@@ -35,4 +36,11 @@ test("every recorded approval of this repository's old-flow changes is still cur
       .map((approval) => `${change.id} ${approval.seq}`);
   });
   expect(stale.filter((entry) => !STALE_ON_MAIN.includes(entry))).toEqual([]);
+});
+
+// Approvals hash file content byte for byte, so git must not rewrite line endings
+// under openintend/ on any platform.
+test('git checks out openintend/ with LF line endings on every platform', () => {
+  const rules = readFileSync(join(root, '.gitattributes'), 'utf8').split(/\r?\n/);
+  expect(rules).toContain('openintend/** text eol=lf');
 });
