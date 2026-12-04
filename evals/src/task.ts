@@ -100,7 +100,7 @@ function mergedIntent(task: Task): string {
   return applySectionDelta(canonical, parseSectionDelta(task.request, INTENT_SCHEMA), INTENT_SCHEMA);
 }
 
-function copyInto(dest: string, ...sources: string[]): void {
+export function copyInto(dest: string, ...sources: string[]): void {
   for (const source of sources) if (existsSync(source)) cpSync(source, dest, { recursive: true });
 }
 
