@@ -47,8 +47,11 @@ of its own.
 | `gate-sequences` | After every step of a generated sequence of edits, risk changes, approvals, verify runs and review decisions, at any risk, the `intent`, `review` and `archive` gates are open or closed as the reference model says, a decision is refused exactly when the model refuses it, and no gate is open after a closed one. | Changes and gates: "An edit to either closes the `intent` gate"; "Edits to the spec, `design.md` or `tasks.md` close nothing"; the table of the three gates. | `gate-sequences.test.ts` |
 
 A sequence of `gate-sequences` starts from a new change, or from one that is already
-approved, verified or accepted, so that every run reaches a review and a reopen. The
-starting steps run and are compared like the generated ones.
+approved, verified or accepted, so that every run reaches a review and a reopen. Two
+more starts walk a path that generated steps alone find too seldom for one run to rely
+on: a change whose risk was changed and set back after the approval, and a change
+reopened by a review and then edited. The starting steps run and are compared like the
+generated ones.
 
 ## The reference model
 
