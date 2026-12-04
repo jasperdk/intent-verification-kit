@@ -1,0 +1,40 @@
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, sep } from 'node:path';
+import { repoRoot } from './paths.js';
+
+/** The compiled stop rule, which the global test setup builds to `evals/.build`. */
+const COMPILED = ['evals', '.build', 'evals', 'src'];
+
+/**
+ * A temporary folder holding a copy of OpenIntend (the built tool and its two
+ * dependencies), the compiled stop hook, and `binDir` with an `openintend` shim for
+ * POSIX shells and one for `cmd`. Workspaces reach OpenIntend only through the shim,
+ * so nothing in them leads to the repository.
+ */
+export function prepareTools(): { dir: string; binDir: string; stopHook: string } {
+  const root = repoRoot();
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'oi-eval-tools-')));
+  const copy = (from: string[], to: string[]): void => {
+    const source = join(root, ...from);
+    if (!existsSync(source)) throw new Error(`${source}: missing; run "npm run build" and compile the evals first`);
+    cpSync(source, join(dir, ...to), { recursive: true });
+  };
+  copy(['bin'], ['bin']);
+  copy(['dist'], ['dist']);
+  copy(['package.json'], ['package.json']);
+  copy(['node_modules', 'commander'], ['node_modules', 'commander']);
+  copy(['node_modules', 'yaml'], ['node_modules', 'yaml']);
+  copy([...COMPILED, 'stop.js'], ['evals', 'stop.js']);
+  copy([...COMPILED, 'stop-hook.js'], ['evals', 'stop-hook.js']);
+
+  const binDir = join(dir, 'shims');
+  mkdirSync(binDir);
+  const entry = join(dir, 'bin', 'openintend.js');
+  const posix = join(binDir, 'openintend');
+  writeFileSync(posix, `#!/bin/sh\nexec node "${entry.split(sep).join('/')}" "$@"\n`);
+  chmodSync(posix, 0o755);
+  writeFileSync(join(binDir, 'openintend.cmd'), `@echo off\r\nnode "${entry}" %*\r\n`);
+
+  return { dir, binDir, stopHook: join(dir, 'evals', 'stop-hook.js') };
+}

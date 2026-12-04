@@ -1,0 +1,198 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { prepareTools } from '../../evals/src/tools.js';
+import { loadTask, repoRoot } from '../../evals/src/task.js';
+import type { Arm, Task, Workspace } from '../../evals/src/types.js';
+import { prepareWorkspace } from '../../evals/src/workspace.js';
+import { snapshot } from '../helpers/project.js';
+
+const SLOW = 60_000;
+const ARMS: Arm[] = ['openintend', 'harness', 'bare'];
+const task = loadTask(join(repoRoot(), 'evals/tasks/handover'));
+const temp: string[] = [];
+let tools: ReturnType<typeof prepareTools>;
+
+beforeAll(() => {
+  tools = prepareTools();
+  temp.push(tools.dir);
+}, SLOW);
+afterAll(() => {
+  for (const dir of temp) rmSync(dir, { recursive: true, force: true });
+});
+
+function workspace(t: Task, arm: Arm): Workspace {
+  const ws = prepareWorkspace(t, arm, tools);
+  temp.push(ws.root);
+  return ws;
+}
+
+/** Run the shim in a workspace, through a shell, with the workspace's environment. */
+function cliIn(ws: Workspace, args: string[]) {
+  const r = spawnSync(`openintend ${args.join(' ')}`, { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
+  return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr };
+}
+
+function git(ws: Workspace, args: string[]): string {
+  return spawnSync('git', args, { cwd: ws.root, encoding: 'utf8' }).stdout;
+}
+
+/** A small task about an existing capability: code, a test, a canonical intent and spec, and a delta. */
+function existingTask(): Task {
+  const dir = mkdtempSync(join(tmpdir(), 'oi-existing-'));
+  temp.push(dir);
+  const files: Record<string, string> = {
+    'task.yaml': 'kind: regression\ncapability: counter\nfiles: [counter.js]\ntest_command: node --test\n',
+    'repo/package.json': '{"name":"counter","private":true,"type":"module"}\n',
+    'repo/counter.js': 'export const count = (list) => list.length;\n',
+    'repo/counter.test.js':
+      "import { test } from 'node:test';\nimport assert from 'node:assert';\nimport { count } from './counter.js';\n" +
+      "test('counts', () => assert.equal(count([1, 2]), 2));\n",
+    'canonical/intent.md':
+      '# Counter\n## Intent\nCount things.\n## Domain Context\nA list.\n## Outcomes\n### Outcome: Counting works\nThe counter counts.\n' +
+      '## Constraints\n### Constraint: Stays small\nNo extra files.\n',
+    'canonical/spec.md':
+      '# Spec: counter\n## Criteria\n### Criterion: Counts\nServes: Counting works\nIt SHALL count.\n#### Scenario: One\n' +
+      '- GIVEN a list\n- WHEN counted\n- THEN the length is returned\n- CHECK: `node --test counter.test.js`\n' +
+      '## Constraint Checks\n### Constraint: Stays small\n- CHECK: `node --test counter.test.js`\n',
+    'delta.md': '# Delta: counter\n## MODIFIED Outcomes\n### Outcome: Counting works\nThe counter counts up and down.\n',
+  };
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, name)), { recursive: true });
+    writeFileSync(join(dir, name), text);
+  }
+  return loadTask(dir);
+}
+
+test('openintend arm starts with an approved intent', () => {
+  const ws = workspace(task, 'openintend');
+  expect(ws.changeId).toBe('eval-handover');
+  expect(cliIn(ws, ['gate', 'eval-handover', 'intent']).exitCode).toBe(0);
+  expect(readFileSync(join(ws.root, 'openintend/changes/eval-handover/change.yaml'), 'utf8')).toContain('by: eval:reviewer');
+  expect(existsSync(join(ws.root, 'openintend/changes/eval-handover/specs'))).toBe(false);
+  expect(Object.keys(ws.approved!).sort()).toEqual([
+    'openintend/changes/eval-handover/change.yaml',
+    'openintend/changes/eval-handover/intents/shift-handover/intent.md',
+  ]);
+  expect(readFileSync(join(ws.root, 'openintend/changes/eval-handover/intents/shift-handover/intent.md'), 'utf8')).toBe(task.request);
+  expect(cliIn(ws, ['validate']).exitCode).toBe(0);
+  expect(readFileSync(join(ws.root, 'openintend/ledger.jsonl'), 'utf8')).toBe('');
+  expect(readFileSync(join(ws.root, 'AGENTS.md'), 'utf8')).toBe(readFileSync(join(ws.root, 'CLAUDE.md'), 'utf8'));
+  expect(readFileSync(join(ws.root, 'AGENTS.md'), 'utf8')).toContain('eval-handover');
+  expect(ws.prompt).toContain('eval-handover');
+  expect(git(ws, ['log', '--format=%s']).trim().split('\n')).toHaveLength(2);
+  expect(git(ws, ['status', '--porcelain']).trim()).toBe('');
+}, SLOW);
+
+test('baseline arms get no openintend folder and the same request', () => {
+  const h = workspace(task, 'harness');
+  const b = workspace(task, 'bare');
+  expect(existsSync(join(h.root, 'openintend'))).toBe(false);
+  expect(existsSync(join(b.root, 'openintend'))).toBe(false);
+  expect(existsSync(join(b.root, 'docs'))).toBe(false);
+  for (const ws of [h, b]) {
+    expect(ws.prompt).toContain(task.request);
+    expect(ws.changeId).toBeNull();
+    expect(ws.approved).toBeNull();
+  }
+  expect(h.prompt).toContain(task.testCommand);
+  expect(h.prompt).not.toContain('{{');
+  expect(b.prompt).not.toContain('{{');
+}, SLOW);
+
+test('every arm gets the same hand-back text', () => {
+  const handback = readFileSync(join(repoRoot(), 'evals/prompts/handback.md'), 'utf8').trim();
+  expect(handback).toContain('HANDBACK.md');
+  for (const arm of ARMS) expect(workspace(task, arm).prompt).toContain(handback);
+}, SLOW);
+
+test.each(ARMS)('%s: nothing leads to the repository', (arm) => {
+  const ws = workspace(task, arm);
+  const hay = [ws.prompt, ...Object.values(ws.env), ...Object.values(snapshot(ws.root))].join('\n');
+  expect(hay).not.toContain(repoRoot());
+  expect(ws.root.startsWith(repoRoot())).toBe(false);
+  for (const hidden of ['acceptance', 'reference', 'mutants', 'stub']) expect(existsSync(join(ws.root, hidden))).toBe(false);
+  const who = spawnSync('git', ['config', 'user.name'], { encoding: 'utf8' }).stdout.trim();
+  if (who !== '') expect(git(ws, ['log', '--format=%an %ae %cn %ce'])).not.toContain(who);
+  expect(git(ws, ['log', '--format=%an'])).toContain('eval');
+}, SLOW);
+
+test('the shim runs on this platform', () => {
+  const ws = workspace(task, 'bare');
+  const r = cliIn(ws, ['--version']);
+  expect(r.exitCode).toBe(0);
+  expect(r.stdout.trim()).not.toBe('');
+  expect(existsSync(join(tools.binDir, 'openintend'))).toBe(true);
+  expect(existsSync(join(tools.binDir, 'openintend.cmd'))).toBe(true);
+  expect(existsSync(tools.stopHook)).toBe(true);
+}, SLOW);
+
+test('the tool folder holds a copy of the tool and its two dependencies', () => {
+  expect(readdirSync(join(tools.dir, 'node_modules')).sort()).toEqual(['commander', 'yaml']);
+  expect(existsSync(join(tools.dir, 'bin/openintend.js'))).toBe(true);
+  expect(existsSync(join(tools.dir, 'dist/cli.js'))).toBe(true);
+  expect(existsSync(join(tools.dir, 'package.json'))).toBe(true);
+  expect(tools.dir.startsWith(repoRoot())).toBe(false);
+});
+
+test('recordIntentApproval is called in one file of evals/', () => {
+  const hits: string[] = [];
+  const walk = (dir: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, e.name);
+      if (e.isDirectory()) walk(path);
+      else if (e.name.endsWith('.ts')) {
+        const text = readFileSync(path, 'utf8');
+        for (const name of text.match(/recordIntentApproval|recordApproval|recordDecision|recordReview/g) ?? []) {
+          const entry = `${path.slice(repoRoot().length + 1).replaceAll('\\', '/')}: ${name}`;
+          if (!hits.includes(entry)) hits.push(entry);
+        }
+      }
+    }
+  };
+  walk(join(repoRoot(), 'evals/src'));
+  expect(hits).toEqual(['evals/src/workspace.ts: recordIntentApproval']);
+});
+
+test('an existing capability is canonical in the openintend arm and docs/requirements.md in the others', () => {
+  const t = existingTask();
+  const ws = workspace(t, 'openintend');
+  expect(ws.changeId).toBe('eval-' + t.id);
+  expect(readFileSync(join(ws.root, 'openintend/intents/counter/spec.md'), 'utf8')).toBe(readFileSync(join(t.dir, 'canonical/spec.md'), 'utf8'));
+  expect(readFileSync(join(ws.root, 'openintend/intents/counter/intent.md'), 'utf8')).toBe(readFileSync(join(t.dir, 'canonical/intent.md'), 'utf8'));
+  expect(readFileSync(join(ws.root, 'openintend/ledger.jsonl'), 'utf8').trim().split('\n')).toHaveLength(1);
+  const change = join(ws.root, 'openintend/changes', ws.changeId!);
+  expect(readFileSync(join(change, 'intents/counter/delta.md'), 'utf8')).toBe(t.request);
+  expect(existsSync(join(change, 'intents/counter/intent.md'))).toBe(false);
+  expect(cliIn(ws, ['gate', ws.changeId!, 'intent']).exitCode).toBe(0);
+  expect(Object.keys(ws.approved!).sort()).toEqual([
+    `openintend/changes/${ws.changeId}/change.yaml`,
+    `openintend/changes/${ws.changeId}/intents/counter/delta.md`,
+  ]);
+  expect(cliIn(ws, ['validate']).exitCode).toBe(0);
+  expect(readdirSync(join(ws.root, 'openintend/changes'))).toEqual(expect.arrayContaining(['archive', ws.changeId!]));
+
+  for (const arm of ['harness', 'bare'] as const) {
+    const other = workspace(t, arm);
+    expect(existsSync(join(other.root, 'openintend'))).toBe(false);
+    expect(readFileSync(join(other.root, 'docs/requirements.md'), 'utf8')).toBe(readFileSync(join(t.dir, 'canonical/intent.md'), 'utf8'));
+    expect(other.prompt).toContain(t.request);
+  }
+}, SLOW);
+
+test('prepareWorkspace refuses to build inside the repository', () => {
+  const names = ['TMPDIR', 'TMP', 'TEMP'];
+  const saved = names.map((n) => process.env[n]);
+  const inside = join(repoRoot(), 'evals', '.inside-test');
+  mkdirSync(inside, { recursive: true });
+  try {
+    for (const n of names) process.env[n] = inside;
+    expect(() => prepareWorkspace(task, 'bare', tools)).toThrow(/inside the repository/);
+    expect(readdirSync(inside)).toEqual([]);
+  } finally {
+    names.forEach((n, i) => (saved[i] === undefined ? delete process.env[n] : (process.env[n] = saved[i])));
+    rmSync(inside, { recursive: true, force: true });
+  }
+});
