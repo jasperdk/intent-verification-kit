@@ -16,3 +16,4 @@ Tasks done (see tasks.md):
 - 12. `verdict` and `ledger`
 - 8. Project-wide `verify` and CI
 - 14. Guard, hook and `CLAUDE.md`
+- 15. README and walkthrough

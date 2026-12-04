@@ -1,240 +1,317 @@
 # Handover walkthrough
 
-A small application run through OpenIntend from intent to archive. It takes about
-ten minutes and shows the one thing tests cannot: a result that passes its scenario
-and still misses what you wanted.
+A small application taken through OpenIntend from a person's intent to the ledger.
+It takes about ten minutes and shows the one thing checks cannot: a result that
+passes every check the agent wrote and still falls short of what the person wanted.
+The verdict records that, and a correcting change fixes it.
 
-You play the person in charge, and you are asked for three kinds of decision: whether
-the plan is right, whether the result serves its purpose, and whether it should
-become the source of truth. Steps marked **You** need a real terminal, because they
-record those decisions. Steps marked **Agent** can be done by a coding agent or by
-you.
+You play the person in charge. You are asked for two things: to approve an intent
+before anything is built, and afterwards to say whether the result met it. Steps
+marked **You** need a real terminal, because they record those decisions. Steps
+marked **Agent** can be done by a coding agent or by you.
 
 ## Set up
 
 In the OpenIntend repository:
 
-```bash
+```sh
 npm install && npm run build && npm link
 ```
 
 Then copy this folder somewhere outside the repository and work there:
 
-```bash
+```sh
 cp -R examples/handover ~/handover-walkthrough && cd ~/handover-walkthrough
 ```
 
 The copy has its own `openintend/` folder and an empty ledger. Nothing you do here is
-written to OpenIntend's own ledger.
+written to OpenIntend's own ledger. The application is `handover.js`: it prints a
+handover note from `tasks.json` for the next shift. `drafts/` holds the files the
+walkthrough has you or the agent write, so you can copy them instead of typing.
 
-## Round one: approve an intent and build it
+`tests/walkthrough.test.ts` in the OpenIntend repository replays every command in the
+`bash` blocks below, in order, and checks the output shown after them.
 
-1. **You** read the intent in
-   `openintend/changes/shift-handover/intents/shift-handover/intent.md`. It asks for a
-   handover note that lists every task title.
+## The intent
 
-2. **Agent** checks the project and the gate:
+1. **You** open a change for a new capability, `shift-handover`:
 
    ```bash
+   openintend new shift-handover --capability shift-handover --implementer agent:example
+   ```
+
+   It writes `change.yaml` (with `flow: 2`), a template for the intent, and
+   `design.md`, `tasks.md` and `progress.md` for the agent. The untouched template is
+   not a valid intent yet:
+
+   ```bash
+   openintend validate   # exits 1: the intent's elements are empty
+   ```
+
+2. **You** write the intent. It says why the note exists and what must be true for the
+   people it serves, not how to build it:
+
+   ```markdown
+   # Shift handover
+
+   ## Intent
+   When a shift ends, the next one must know what is left to do. Today that is passed on by word of mouth, and things get forgotten.
+
+   ## Domain Context
+   A task has a title and a status: open, done or cancelled.
+
+   ## Outcomes
+
+   ### Outcome: The next shift knows what is left
+   Someone coming on shift sees what still has to be done without asking anyone.
+
+   ## Constraints
+
+   ### Constraint: Read only
+   The handover never changes the task list.
+   ```
+
+   It is in `drafts/intent.md`:
+
+   ```bash
+   cp drafts/intent.md openintend/changes/shift-handover/intents/shift-handover/intent.md
    openintend validate
-   openintend gate shift-handover intent
+   ```
+
+3. **Agent** checks whether it may start:
+
+   ```bash
+   openintend gate shift-handover intent   # exits 1: nobody has approved the intent
    openintend status shift-handover
    ```
 
-   `validate` passes. `gate` exits 1 with `closed (no approval)`: nothing may be built
-   on an intent nobody has approved. `status` shows every gate and ends with
-   `Next (owner): openintend approve shift-handover`: the next step, and whose it is.
-   Run it at any point in this walkthrough when you are not sure what comes next.
+   ```
+   shift-handover intent: closed (no approval)
+   Next (owner): openintend approve shift-handover
+   ```
 
-3. **You** read the design and the tasks next to it, then approve the plan:
+   `status` shows the gates and the next step, and whose it is. Run it at any point in
+   this walkthrough when you are not sure what comes next.
+
+4. **You** approve the intent:
 
    ```bash
    openintend approve shift-handover
    ```
 
-   It lists what the approval covers, offers your git name (press Enter to accept it)
-   and asks you to confirm with `y`. One confirmation approves intent, design and
-   tasks, and the three gates now report `open`.
+   It shows what the approval covers (`change.yaml` and the intent), the risk, and what
+   else you will be asked for at that risk: at `standard`, nothing until the verdict.
+   It offers your git name (press Enter to accept it) and asks you to confirm with
+   `y`. This is the only approval the change needs.
 
-4. **Agent** runs the implementation that is already in this folder:
+## The spec and the code
+
+5. **Agent** derives the spec from the approved intent. It is not approved; it says how
+   the agent will show that the intent is met:
+
+   ```markdown
+   # Spec: shift-handover
+
+   ## Criteria
+
+   ### Criterion: The note lists open tasks
+   Serves: The next shift knows what is left
+   The handover note SHALL list the title of every open task, one per line, and SHALL NOT list a task that is done.
+
+   #### Scenario: One task open, one done
+   - GIVEN the tasks "Restock gloves" (open) and "Count stock" (done)
+   - WHEN the handover note is printed
+   - THEN it lists "Restock gloves" and not "Count stock"
+   - CHECK: `node --test --test-name-pattern="open tasks" handover.test.js`
+
+   ## Constraint Checks
+
+   ### Constraint: Read only
+   - CHECK: `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js`
+
+   ## Assumptions
+
+   ### Assumption: Cancelled tasks are left off
+   The intent does not mention cancelled tasks. They are left off the note, because nobody on the next shift has to act on them.
+   ```
+
+   The intent says nothing about cancelled tasks, so the agent decided, and recorded
+   the decision as an assumption instead of guessing unseen.
 
    ```bash
-   node --test handover.test.js
+   mkdir -p openintend/changes/shift-handover/specs/shift-handover
+   cp drafts/spec.md openintend/changes/shift-handover/specs/shift-handover/spec.md
+   openintend validate
+   ```
+
+6. **Agent** implements it. The code and its tests are already in this folder:
+
+   ```bash
    node handover.js
    ```
 
-   The tests pass. The note reads:
-
    ```
    - Restock gloves
-   - Count stock
    ```
 
-5. **Agent** prepares the fidelity report and fills it in:
+7. **Agent** runs the spec's checks:
 
    ```bash
-   openintend fidelity shift-handover
+   openintend verify shift-handover
    ```
 
-   In `openintend/changes/shift-handover/fidelity.md`, set the `Implementation:` line
-   (for example `first implementation`), and give every row a status and evidence,
-   such as `met` and the name of the test.
+   ```
+   shift-handover: run 1, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
+   ```
 
-6. **Agent** tries to archive anyway:
+   Every `CHECK:` command runs once from the project root. `verify` writes
+   `openintend/changes/shift-handover/fidelity.md`, a row for the outcome, the
+   criterion, its scenario, the constraint and the assumption, and appends the run to
+   `verify.yaml`.
+
+8. **Agent** archives. At `standard` risk nobody reviews the result first; `archive`
+   runs every check again itself and publishes only if they pass:
 
    ```bash
    openintend archive shift-handover
+   openintend show shift-handover
    ```
 
-   It refuses and lists what is missing. The ledger is still empty.
+   ```
+   shift-handover: archived 1 capability(ies) (shift-handover); verify run 2 passed; one ledger line written
+   Criterion: The note lists open tasks → The next shift knows what is left
+   ```
 
-## The review: passing is not the same as right
+   `openintend/intents/shift-handover/` now holds the intent and the spec as the
+   source of truth, and `openintend/ledger.jsonl` has one `archive` line with what was
+   checked: one outcome, one criterion, two checks, one assumption.
 
-7. **You** look at the note from step 4 as the incoming shift would. "Count stock" is
-   already done. Listing it next to work that is still open makes the note worse, not
-   better. The scenario passed because the intent asked for the wrong thing.
+## The verdict: passing is not the same as right
+
+9. **You** read the note as the incoming shift would. "Order masks" was cancelled, and
+   nothing tells the next shift so: someone orders the masks anyway. Every check
+   passed, because the agent checked what it assumed. The intent was met only in part:
 
    ```bash
-   openintend fidelity shift-handover --review
+   openintend verdict shift-handover partly
    ```
 
-   It first shows any rows that are not met, then asks for a consistency score, an
-   alignment score and a reason for each. An answer that is not a number from 0 to 100
-   is explained and asked again. A low alignment score is the honest one here. Choose
-   the decision `reopen` and say why.
-
-8. **Agent** checks the gates again:
-
-   ```bash
-   openintend gate shift-handover intent
+   ```
+   shift-handover: verdict partly recorded
    ```
 
-   It is closed, `superseded by reopen`, although no file has changed. Your first
-   review is kept in `openintend/changes/shift-handover/reviews/01/`.
+   It shows the ledger entry and asks for a one-line note, required for `partly` and
+   `missed`. Type `Cancelled tasks should have been listed.` and confirm with `y`. The
+   verdict is appended to the ledger. It blocks nothing; it is the measurement.
 
-## Round two: correct the intent, then the code
+## A correcting change
 
-9. **Agent** proposes the revised intent, which asks for outstanding tasks only:
-
-   ```bash
-   cp round-two/intent.md openintend/changes/shift-handover/intents/shift-handover/intent.md
-   ```
-
-10. **You** read it and approve the plan again:
+10. **You** open a change that corrects the archived one:
 
     ```bash
-    openintend approve shift-handover
+    openintend new handover-cancelled --capability shift-handover --corrects shift-handover --implementer agent:example
     ```
 
-11. **Agent** updates the test to the new scenario and runs it against the old code:
+    `shift-handover` now has a canonical intent, so `new` writes a `delta.md` instead
+    of a whole intent: it names only what changes. Amend the outcome:
 
-    ```bash
-    cp round-two/handover.test.js handover.test.js
-    node --test handover.test.js
+    ```markdown
+    # Delta: shift-handover
+
+    ## MODIFIED Outcomes
+
+    ### Outcome: The next shift knows what is left
+    Someone coming on shift sees what still has to be done, and what was cancelled, without asking anyone.
     ```
 
-    It fails, as it should. Then the correction:
-
     ```bash
-    cp round-two/handover.js handover.js
-    node --test handover.test.js
-    node handover.js
-    ```
-
-    The tests pass and the note reads `- Restock gloves`.
-
-12. **Agent** refreshes the report. The old criterion's rows are gone and the new ones
-    are `not addressed`:
-
-    ```bash
-    openintend fidelity shift-handover
-    ```
-
-    Change the `Implementation:` line (for example `corrected implementation`) and fill
-    in the new rows.
-
-13. **You** review again and, if the note now serves the next shift, accept:
-
-    ```bash
-    openintend fidelity shift-handover --review
-    ```
-
-    Accepting also approves the fidelity report, so there is nothing more to do for
-    that step. Then give the last decision, that this should become the source of
-    truth:
-
-    ```bash
-    openintend approve shift-handover
-    ```
-
-    With the plan approved and the work accepted, the same command now asks for the
-    archive approval.
-
-14. **Agent** archives:
-
-    ```bash
-    openintend archive shift-handover
+    cp drafts/correction/intent-delta.md openintend/changes/handover-cancelled/intents/shift-handover/delta.md
     openintend validate
     ```
 
-## What to look at afterwards
+11. **You** approve it, as before:
 
-- `openintend/intents/shift-handover/intent.md` is the revised intent, now the source
-  of truth, with its risk in `capability.yaml`.
-- `openintend/changes/archive/<date>-shift-handover/reviews/01/` holds the first
-  intent, the report you reviewed and your decision to reopen. `reviews/02/` holds
-  the accepted round.
-- `change.yaml` in the archived folder lists who approved each step and when.
-- `openintend/ledger.jsonl` has exactly one event. It records `"revisions":2` and who
-  performed each step as `human` or `agent:<name>`, never a name.
+    ```bash
+    openintend approve handover-cancelled
+    ```
 
-## A later change
+12. **Agent** adds a criterion for cancelled tasks and removes the assumption, as a
+    spec delta (`drafts/correction/spec-delta.md`), and writes the test first:
 
-The handover capability now has a canonical intent, so a later change to it does not
-copy the whole file. It starts with `new` and describes only what changes, as a delta:
+    ```bash
+    mkdir -p openintend/changes/handover-cancelled/specs/shift-handover
+    cp drafts/correction/spec-delta.md openintend/changes/handover-cancelled/specs/shift-handover/delta.md
+    cp drafts/correction/handover.test.js handover.test.js
+    openintend verify handover-cancelled   # exits 1: the new check fails on the old code
+    ```
 
-```bash
-openintend new handover-count --capability shift-handover --implementer agent:example
-```
+    ```
+    handover-cancelled: run 1, 2 of 3 checks passed; wrote openintend/changes/handover-cancelled/fidelity.md
+    `node --test --test-name-pattern="cancelled tasks" handover.test.js`: failed (exit 1)
+    ```
 
-Because `shift-handover` already exists, this writes
-`openintend/changes/handover-count/intents/shift-handover/delta.md` instead of an
-`intent.md`, next to `change.yaml`, `design.md`, `tasks.md` and `progress.md`. The
-template fails `validate` until it holds an operation, for example:
+    It lists each failed check with the end of its output.
 
-```markdown
-# Delta: shift-handover
+    The run is recorded as failed. The checks are those of the whole merged spec, so
+    the open-tasks criterion and the constraint from the first change are checked
+    again too, and pass. Then the correction:
 
-## ADDED Criteria
+    ```bash
+    cp drafts/correction/handover.js handover.js
+    node handover.js
+    ```
 
-### Criterion: The note says how many tasks are outstanding
-The handover note SHALL end with the number of outstanding tasks.
+    ```
+    - Restock gloves
+    Cancelled:
+    - Order masks
+    ```
 
-#### Scenario: One task outstanding
-- GIVEN one outstanding task WHEN the handover note is printed THEN its last line is "1 outstanding"
-```
+13. **Agent** verifies and archives:
 
-From there the change takes the same path as before: approve the plan, build, report,
-review, approve the archive. `openintend status handover-count` says which step is
-next. The fidelity report lists only the added criterion, and archive writes the
-canonical intent with the delta applied: the same intent plus that one criterion. The
-ledger then has two events, one per change.
+    ```bash
+    openintend verify handover-cancelled
+    openintend archive handover-cancelled
+    ```
+
+    ```
+    handover-cancelled: run 2, 3 of 3 checks passed; wrote openintend/changes/handover-cancelled/fidelity.md
+    handover-cancelled: archived 1 capability(ies) (shift-handover); verify run 3 passed; one ledger line written
+    ```
+
+    The canonical intent now has the amended outcome and the canonical spec the new
+    criterion, without the assumption.
+
+## The ledger
+
+14. Anyone can read what happened:
+
+    ```bash
+    openintend ledger
+    ```
+
+    ```
+    shift-handover  <date>  standard  agent:example  checks 2  unchecked 0  assumptions 1  failed runs 0  partly  corrected by handover-cancelled
+    handover-cancelled  <date>  standard  agent:example  checks 1  unchecked 0  assumptions 0  failed runs 1  -
+    met 0, partly 1, missed 0, no verdict 1, corrected 1
+    ```
+
+    One row per archived change: what it added or modified that was checked, its
+    assumptions, how many verify runs failed, the verdict, and what corrected it. The first change shows `partly` and
+    `corrected by handover-cancelled`; the totals count one `partly` and one corrected.
+    You can give the correcting change a verdict of its own later.
 
 ## Limits you should know about
 
-- **An approval is a record, not proof.** `approve` and `fidelity --review` refuse to
-  run without an interactive terminal and have no option that skips it. But anyone who
-  can write to the repository, including an agent with shell access, can edit
-  `change.yaml` directly. The gates govern what the CLI will do; they do not make the
-  files tamper-proof.
-- **Archive is not safe against interruption or concurrent use.** It checks everything
-  before it writes, and running it again after success does nothing. If it is killed
-  part-way, check three things by hand: that `openintend/intents/<capability>/` has
-  the reviewed intent, that the change folder is under `openintend/changes/archive/`,
-  and that `openintend/ledger.jsonl` has one line for the change. Do not run two
-  archives in the same project at once.
-- **Every step is fully reviewed.** This version treats all gates as Red. Lighter
-  review for trusted work comes later.
-- **One step at a time is still possible.** `openintend approve shift-handover design`
-  approves only that step. Archiving a change whose risk is `high` asks you to type
-  the change ID instead of `y`.
+- **A passing check proves only what the command tests.** The agent wrote both the
+  scenarios and the checks, so `verify` cannot show that the intent was met. Step 9 is
+  the case in point; the verdict is the measurement.
+- **A spec is a script.** `verify` and `archive` run its `CHECK:` commands with your
+  permissions. Read a spec before you run it, as you would a script.
+- **An approval and a verdict are records, not proof.** `approve` and `verdict` refuse
+  to run without an interactive terminal. But anyone who can write to the repository
+  can edit `change.yaml` or the ledger directly.
+- **Archive is not safe against interruption or concurrent use.** If it is killed
+  part-way, check that `openintend/intents/<capability>/` has the new files, that the
+  change folder is under `openintend/changes/archive/`, and that the ledger has one
+  line for the change. Do not run two archives in the same project at once.

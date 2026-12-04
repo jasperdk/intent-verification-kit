@@ -1,117 +1,170 @@
+// The flow-2 walkthrough, replayed from its README. Approvals and verdicts are the
+// owner's: here they go through `approveIntentAs` and a scripted terminal, as a
+// labelled test reviewer, never through this repository's own ledger.
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { readLedger } from '../src/ledger.js';
-import { intentTemplate } from '../src/templates.js';
+import { runVerdict } from '../src/commands/verdict.js';
+import { readLedger, summarise } from '../src/ledger.js';
 import { REPO } from './helpers/build.js';
-import { approveAs, cli } from './helpers/cli.js';
-import { fillReport, reviewAs } from './helpers/workflow.js';
+import { approveIntentAs, cli, fakeTerminal } from './helpers/cli.js';
 
+const README = readFileSync(join(REPO, 'examples/handover/README.md'), 'utf8');
 const ID = 'shift-handover';
+const FIX = 'handover-cancelled';
+const NOTE = 'Cancelled tasks should have been listed.';
 
-// Replays examples/handover/README.md with the built binary. Where the README
-// has a person approve or review, the test uses labelled test reviewers.
-test('the handover walkthrough: a passing implementation is sent back and the correction archived', () => {
-  const repoLedger = readFileSync(join(REPO, 'openintend/ledger.jsonl'), 'utf8');
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'handover-')));
-  cpSync(join(REPO, 'examples/handover'), dir, { recursive: true });
-  const read = (path: string) => readFileSync(join(dir, path), 'utf8');
-  const node = (...args: string[]) => spawnSync('node', args, { cwd: dir, encoding: 'utf8' });
-  const tasksBefore = read('tasks.json');
-  const change = `openintend/changes/${ID}`;
+interface Command {
+  line: string;
+  exit: number;
+}
+interface Block {
+  section: string;
+  commands: Command[];
+  /** The plain block shown right after the commands, if any: what they print. */
+  output: string[];
+}
 
-  // Round one: the starter project is valid, and nothing is approved yet.
-  expect(cli(dir, ['validate']).exitCode).toBe(0);
-  expect(cli(dir, ['gate', ID, 'intent']).exitCode).toBe(1);
-  approveAs(dir, ID, ['intent', 'design', 'tasks']);
-  for (const step of ['intent', 'design', 'tasks']) expect(cli(dir, ['gate', ID, step]).exitCode).toBe(0);
+/** The README's `bash` blocks, in order, with the output block that follows each one. */
+function blocks(markdown: string): Block[] {
+  const result: Block[] = [];
+  let section = '';
+  let fence: string | null = null;
+  let body: string[] = [];
+  let lastClosed: Block | null = null;
+  for (const raw of markdown.split('\n')) {
+    const line = raw.trim();
+    if (fence === null) {
+      if (line.startsWith('## ')) section = line.slice(3);
+      if (line.startsWith('```')) {
+        fence = line.slice(3);
+        body = [];
+      } else if (line !== '') lastClosed = null;
+      continue;
+    }
+    if (line !== '```') {
+      body.push(line);
+      continue;
+    }
+    if (fence === 'bash') {
+      const commands = body
+        .filter((text) => text !== '' && !text.startsWith('#'))
+        .map((text) => {
+          const [command, comment = ''] = text.split(/\s+#\s+/);
+          const exit = /^exits (\d+)/.exec(comment);
+          return { line: command.trim(), exit: exit ? Number(exit[1]) : 0 };
+        });
+      lastClosed = { section, commands, output: [] };
+      result.push(lastClosed);
+    } else if (fence === '' && lastClosed) {
+      lastClosed.output = body.filter((text) => text !== '');
+      lastClosed = null;
+    }
+    fence = null;
+  }
+  return result;
+}
 
-  // The first implementation passes its scenario and lists both tasks.
-  expect(node('--test', 'handover.test.js').status).toBe(0);
-  const first = node('handover.js').stdout;
-  expect(first).toContain('Restock gloves');
-  expect(first).toContain('Count stock');
-  expect(read('tasks.json')).toBe(tasksBefore);
+/** A line of a README output block as a whole-line pattern; `<date>` matches any date. */
+function shownLine(shown: string): RegExp {
+  const escaped = shown.replace(/[.*+?^$()|[\]{}\\]/g, '\\$&');
+  return new RegExp(`^${escaped.replaceAll('<date>', '\\d{4}-\\d{2}-\\d{2}')}$`);
+}
 
-  // Archive cannot be reached directly.
-  expect(cli(dir, ['fidelity', ID]).exitCode).toBe(0);
-  fillReport(dir, ID, 'first implementation');
-  expect(cli(dir, ['archive', ID]).exitCode).toBe(1);
-  expect(read('openintend/ledger.jsonl')).toBe('');
+const replayed = blocks(README).filter((block) => block.section !== 'Set up');
+const commands = replayed.flatMap((block) => block.commands.map((command) => command.line));
 
-  // The reviewer sees the list and reopens intent.
-  reviewAs(dir, ID, 'reopen', 'completed tasks obscure what the next shift still has to do');
-  expect(cli(dir, ['gate', ID, 'intent']).exitCode).toBe(1);
-  expect(cli(dir, ['archive', ID]).exitCode).toBe(1);
+// Replays every command of examples/handover/README.md, in order, with the built binary
+// and real checks. Where the README has a person approve or give a verdict, the test
+// uses a labelled test reviewer and a scripted terminal.
+test(
+  'the handover walkthrough: intent, spec, verify, archive, a partly verdict and a correcting change',
+  async () => {
+    const repoLedger = readFileSync(join(REPO, 'openintend/ledger.jsonl'), 'utf8');
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'handover-')));
+    cpSync(join(REPO, 'examples/handover'), dir, { recursive: true });
+    const read = (path: string) => readFileSync(join(dir, path), 'utf8');
+    const tasksBefore = read('tasks.json');
 
-  // Round two: revised intent, approved again.
-  cpSync(join(dir, 'round-two/intent.md'), join(dir, change, 'intents', ID, 'intent.md'));
-  expect(cli(dir, ['validate']).exitCode).toBe(0);
-  approveAs(dir, ID, ['intent', 'design', 'tasks']);
+    async function run(line: string): Promise<{ exitCode: number | null; stdout: string; stderr: string }> {
+      const words = line.split(/\s+/);
+      if (words[0] !== 'openintend') {
+        const r = spawnSync('sh', ['-c', line], { cwd: dir, encoding: 'utf8' });
+        return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr };
+      }
+      const [, command, ...args] = words;
+      if (command === 'approve') {
+        expect(args).toHaveLength(1);
+        approveIntentAs(dir, args[0]);
+        return { exitCode: 0, stdout: '', stderr: '' };
+      }
+      if (command === 'verdict') {
+        const terminal = fakeTerminal([NOTE, 'y']);
+        return runVerdict({ cwd: dir, change: args[0], verdict: args[1], terminal });
+      }
+      return cli(dir, [command, ...args]);
+    }
 
-  // The revised scenario fails on the first implementation, then passes on the correction.
-  cpSync(join(dir, 'round-two/handover.test.js'), join(dir, 'handover.test.js'));
-  expect(node('--test', 'handover.test.js').status).not.toBe(0);
-  cpSync(join(dir, 'round-two/handover.js'), join(dir, 'handover.js'));
-  expect(node('--test', 'handover.test.js').status).toBe(0);
-  const second = node('handover.js').stdout;
-  expect(second).toContain('Restock gloves');
-  expect(second).not.toContain('Count stock');
-  expect(read('tasks.json')).toBe(tasksBefore);
+    for (const block of replayed) {
+      let printed = '';
+      for (const { line, exit } of block.commands) {
+        const result = await run(line);
+        expect({ line, exit: result.exitCode, stderr: result.stderr }).toMatchObject({ line, exit });
+        printed += result.stdout + result.stderr;
+      }
+      // Each line the README shows is printed, as a whole line; `<date>` stands for any date.
+      const lines = printed.split('\n').map((text) => text.trim());
+      for (const shown of block.output) {
+        const pattern = shownLine(shown);
+        expect(lines.some((text) => pattern.test(text)), `${shown}\n---\n${printed}`).toBe(true);
+      }
+    }
 
-  // Fresh evidence, an accepting review, the last two approvals, archive.
-  fillReport(dir, ID, 'corrected implementation');
-  reviewAs(dir, ID, 'accept');
-  approveAs(dir, ID, ['fidelity', 'archive']);
-  const archived = cli(dir, ['archive', ID]);
-  expect(archived.exitCode).toBe(0);
+    // What a reader can inspect afterwards.
+    expect(read('tasks.json')).toBe(tasksBefore);
+    expect(read(`openintend/intents/${ID}/intent.md`)).toContain('and what was cancelled');
+    const spec = read(`openintend/intents/${ID}/spec.md`);
+    expect(spec).toContain('Criterion: The note lists cancelled tasks apart');
+    expect(spec).not.toContain('Assumption:');
+    const archived = readdirSync(join(dir, 'openintend/changes/archive'));
+    expect(archived.map((name) => name.slice(11)).sort()).toEqual([FIX, ID]);
+    expect(readdirSync(join(dir, 'openintend/changes')).sort()).toEqual(['archive']);
 
-  // What a reader can inspect afterwards.
-  const folder = readdirSync(join(dir, 'openintend/changes/archive')).find((name) => name.endsWith(ID))!;
-  const archive = `openintend/changes/archive/${folder}`;
-  expect(readdirSync(join(dir, archive, 'reviews'))).toEqual(['01', '02']);
-  expect(read(`${archive}/reviews/01/intents/${ID}/intent.md`)).toContain('lists every task title');
-  expect(read(`${archive}/reviews/01/fidelity.md`)).toContain('- Decision: reopen');
-  expect(read(`${archive}/fidelity.md`)).toContain('- Decision: accept');
-  expect(read(`openintend/intents/${ID}/intent.md`)).toContain('outstanding');
-  const events = readLedger(read('openintend/ledger.jsonl'));
-  expect(events).toHaveLength(1);
-  expect(events[0].data).toMatchObject({ v: 2, id: ID, revisions: 2, decision: 'accept', risk: 'standard' });
-  expect(cli(dir, ['validate']).exitCode).toBe(0);
-  expect(cli(dir, ['archive', ID]).exitCode).toBe(0);
+    const ledger = readLedger(read('openintend/ledger.jsonl'));
+    expect(ledger.map((entry) => entry.data)).toMatchObject([
+      { v: 3, type: 'archive', id: ID, risk: 'standard', implementer: 'agent:example', assumptions: 1, corrects: [] },
+      { v: 3, type: 'verdict', id: ID, verdict: 'partly', note: NOTE },
+      { v: 3, type: 'archive', id: FIX, criteria: 1, failed_runs: 1, corrects: [ID] },
+    ]);
+    const { rows, totals } = summarise(ledger);
+    expect(rows.find((row) => row.id === ID)).toMatchObject({ verdict: 'partly', correctedBy: [FIX] });
+    expect(totals).toEqual({ met: 0, partly: 1, missed: 0, none: 1, corrected: 1 });
+    expect(cli(dir, ['validate']).exitCode).toBe(0);
+    expect(cli(dir, ['verify']).exitCode).toBe(0);
 
-  // A later change to the same capability starts with `new`. The canonical intent is
-  // in the old format, so the change gets a complete intent-first intent, not a delta.
-  const NEXT = 'handover-count';
-  expect(cli(dir, ['new', NEXT, '--capability', ID, '--implementer', 'agent:example']).exitCode).toBe(0);
-  expect(read(`openintend/changes/${NEXT}/change.yaml`)).toMatch(/^flow: 2$/m);
-  expect(read(`openintend/changes/${NEXT}/intents/${ID}/intent.md`)).toBe(intentTemplate(ID));
-  // The untouched template is not a valid intent.
-  expect(cli(dir, ['validate']).exitCode).not.toBe(0);
-  expect(readLedger(read('openintend/ledger.jsonl'))).toHaveLength(1);
+    // The example never touches OpenIntend's own ledger.
+    expect(readFileSync(join(REPO, 'openintend/ledger.jsonl'), 'utf8')).toBe(repoLedger);
+  },
+  // About 30 processes, each a Node start-up: well under this limit even under load.
+  60_000,
+);
 
-  // The example never touches OpenIntend's own ledger.
-  expect(readFileSync(join(REPO, 'openintend/ledger.jsonl'), 'utf8')).toBe(repoLedger);
+test('the README asks the person for one approval per change and a verdict, and nothing else', () => {
+  const owner = commands.filter((line) => /^openintend (approve|review|verdict|fidelity)\b/.test(line));
+  expect(owner).toEqual([`openintend approve ${ID}`, `openintend verdict ${ID} partly`, `openintend approve ${FIX}`]);
+  expect(README).toContain(NOTE);
 });
 
-test('the README asks the person for three decisions per completed change, with no per-step approvals', () => {
-  const readme = readFileSync(join(REPO, 'examples/handover/README.md'), 'utf8');
-  const commands = readme.split('\n').map((line) => line.trim()).filter((line) => line.startsWith('openintend '));
-  const approvals = commands.filter((line) => line.startsWith('openintend approve'));
-  const reviews = commands.filter((line) => line.endsWith('--review'));
-  // Round one ends in a reopen: plan approval and review. Round two: plan, review, archive.
-  expect(approvals).toEqual(Array(3).fill(`openintend approve ${ID}`));
-  expect(reviews).toHaveLength(2);
-});
-
-test('the README shows status as the way to see what is next, and new with a delta for a later change', () => {
-  const readme = readFileSync(join(REPO, 'examples/handover/README.md'), 'utf8');
-  const commands = readme.split('\n').map((line) => line.trim()).filter((line) => line.startsWith('openintend '));
+test('the README walks from new to ledger, with status, a delta and a correcting change', () => {
+  expect(commands[0]).toMatch(new RegExp(`^openintend new ${ID} `));
+  expect(commands.at(-1)).toBe('openintend ledger');
   expect(commands).toContain(`openintend status ${ID}`);
-  expect(commands.some((line) => line.startsWith(`openintend new `) && line.includes(`--capability ${ID}`))).toBe(
+  expect(commands).toContain(`openintend verify ${ID}`);
+  expect(commands).toContain(`openintend archive ${FIX}`);
+  expect(commands.some((line) => line.startsWith(`openintend new ${FIX} `) && line.includes(`--corrects ${ID}`))).toBe(
     true,
   );
-  expect(readme).toContain('delta.md');
+  expect(README).toContain('delta.md');
 });

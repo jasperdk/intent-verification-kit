@@ -1,9 +1,0 @@
-id: shift-handover
-risk: standard
-implementer: agent:example
-performers:
-  intent: human
-  design: agent:example
-  tasks: agent:example
-  implement: agent:example
-approvals: []
