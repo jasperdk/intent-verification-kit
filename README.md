@@ -991,6 +991,9 @@ name, so it cannot serve as a per-person performance record.
   to the repository, including an agent with shell access, can edit `change.yaml` or
   the ledger directly. The gates govern what the CLI will do; they do not make the
   files tamper-proof.
+- **Which failures the layers catch.** The CLI, the Claude Code hook and the CI guard
+  each catch some failures and miss others; [`evals/GUARDS.md`](evals/GUARDS.md) is the
+  table, generated from scenarios that `npm test` runs, misses included.
 - **Line endings count.** An approval is a hash of file content, byte for byte. If git
   rewrites line endings on checkout (`core.autocrlf` on Windows), every approval reads
   `stale` there. Keep the project's files the same on every platform with a line in

@@ -45,12 +45,18 @@ and exits `1` when one is unsound.
 
 ```sh
 npm run eval -- check-tasks
+npm run eval -- guards [--write]
 npm run eval -- run --out <dir> --model <id> (--max-cost <usd> | --max-runs <n>) \
     [--adapter claude-code] [--tasks a,b] [--arms openintend,harness,bare] [--runs 1-5] \
     [--turns <n>] [--minutes <n>]
 npm run eval -- pilot --out <dir> --model <id> (--max-cost <usd> | --max-runs <n>)
 ```
 
+- `guards` prints the guard table, rendered from the expected values of the eleven
+  scenarios in `src/guards.ts`; it performs nothing. `--write` writes it to
+  `GUARDS.md`. `tests/evals/guards.test.ts` performs every scenario in temporary
+  projects, with this repository's hook and CI guard, and checks that each layer does
+  what the table says, misses included, and that `GUARDS.md` is the rendered table.
 - `run` works through every task, arm and run number one at a time. Without `--tasks`
   and `--arms` it takes all of them; without `--runs`, run 1. It needs `--max-cost`
   or `--max-runs`: it stops starting runs once the finished runs under `--out` cost

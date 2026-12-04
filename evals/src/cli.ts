@@ -1,6 +1,10 @@
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Command, CommanderError } from 'commander';
 import { Refusal } from '../../src/change/approvals.js';
 import { UsageError } from '../../src/project.js';
+import { guards, renderGuardTable } from './guards.js';
+import { repoRoot } from './paths.js';
 import { DEFAULT_CEILINGS, runSuite } from './run.js';
 import { checkTask, listTasks } from './task.js';
 import type { Adapter, Arm, Task } from './types.js';
@@ -109,6 +113,19 @@ export async function main(argv: string[]): Promise<{ exitCode: number; stdout: 
     stdout = `${lines.join('\n')}\n`;
     if (bad) throw new Refusal(`${stdout}some tasks have problems`);
   });
+  program
+    .command('guards')
+    .description("print the guard table, rendered from the scenarios' expected values; nothing is performed")
+    .option('--write', 'write it to evals/GUARDS.md')
+    .action((flags: { write?: boolean }) => {
+      // tests/evals/guards.test.ts performs the scenarios and checks the file; here only `expected` is read.
+      const nothing = (): void => {};
+      const table = renderGuardTable(guards(nothing, nothing));
+      if (flags.write) {
+        writeFileSync(join(repoRoot(), 'evals/GUARDS.md'), table);
+        stdout = 'wrote evals/GUARDS.md\n';
+      } else stdout = table;
+    });
   withRunFlags(program.command('run').description('run arms on tasks'))
     .option('--tasks <ids>', 'comma-separated task ids (default: all)')
     .option('--arms <names>', `comma-separated arms (default: ${ARMS.join(',')})`)
