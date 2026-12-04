@@ -38,7 +38,9 @@ findings into notices; only the repository owner adds it.
    `openintend review`, `openintend verdict` and `openintend fidelity --review` belong
    to the repository owner and need an interactive terminal. Do not run them, script
    them, pipe answers into them, call `recordApproval`, `recordIntentApproval`,
-   `recordDecision` or `recordReview` outside `tests/`, write `approvals:` or
+   `recordDecision` or `recordReview` outside `tests/` (the one exception:
+   `evals/src/workspace.ts` calls `recordIntentApproval` as `eval:reviewer`, for a
+   temporary eval project outside this repository), write `approvals:` or
    `reviews:` entries into a `change.yaml` by hand, or append a verdict line to the
    ledger. When a step needs the owner, stop and say which command they need to run.
 2. **Never edit approved files of an open change.** In `openintend/changes/<id>/`
@@ -129,6 +131,7 @@ session for an issue.
 | `scripts/ci-guard.mjs` | The CI guard for the rules above; tested by `tests/ci-guard.test.ts` |
 | `scripts/claude-hook.mjs` | Claude Code hook for rules 1, 2 and 4, wired in `.claude/settings.json`; tested by `tests/claude-hook.test.ts` |
 | `scripts/task-issues.mjs` | Creates or updates one GitHub issue per task of a change; tested by `tests/task-issues.test.ts` |
+| `evals/` | The adoption evals: runner, tasks and prompts; tested by `tests/evals/`; model runs are started by the owner |
 | `docs/superpowers/` | Design spec and implementation plans |
 
 ## Conventions

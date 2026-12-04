@@ -1,0 +1,85 @@
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { expect, test } from 'vitest';
+import { checkTask, listTasks, loadTask, repoRoot } from '../../evals/src/task.js';
+
+function dirWith(files: Record<string, string>): string {
+  const dir = mkdtempSync(join(tmpdir(), 'oi-task-'));
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, name)), { recursive: true });
+    writeFileSync(join(dir, name), text);
+  }
+  return dir;
+}
+
+/** A copy of the smoke task, to be changed by a test. */
+function smokeCopy(): string {
+  const copy = mkdtempSync(join(tmpdir(), 'oi-copy-'));
+  rmSync(copy, { recursive: true });
+  cpSync(join(repoRoot(), 'evals/tasks/handover'), copy, { recursive: true });
+  return copy;
+}
+
+test('loads the smoke task', () => {
+  const t = loadTask(join(repoRoot(), 'evals/tasks/handover'));
+  expect(t).toMatchObject({
+    id: 'handover',
+    kind: 'plain',
+    capability: 'shift-handover',
+    files: ['handover.js'],
+    testCommand: 'node --test',
+    existing: false,
+    conflict: null,
+    gaps: [],
+    mutants: ['lists-done', 'mutates-tasks'],
+  });
+  expect(t.request).toContain('### Outcome: The next shift knows what is left');
+});
+
+test('a broken task.yaml names the key', () => {
+  expect(() => loadTask(dirWith({ 'task.yaml': 'kind: nonsense\n' }))).toThrow(/task\.yaml.*kind/);
+});
+
+test('a missing key is named', () => {
+  const dir = dirWith({ 'task.yaml': 'kind: plain\ncapability: x\nfiles: [a.js]\n', 'intent.md': '# X\n' });
+  expect(() => loadTask(dir)).toThrow(/task\.yaml.*test_command/);
+});
+
+test.each(listTasks())('$id is sound', (t) => {
+  expect(checkTask(t)).toEqual([]);
+}, 60_000);
+
+test('checkTask reports a mutant no acceptance test fails on', () => {
+  const copy = smokeCopy();
+  rmSync(join(copy, 'mutants'), { recursive: true, force: true });
+  cpSync(join(copy, 'reference'), join(copy, 'mutants/same'), { recursive: true });
+  expect(checkTask(loadTask(copy))).toEqual(['mutant "same" passes every acceptance test']);
+}, 60_000);
+
+test('checkTask reports an untagged test and an unknown item', () => {
+  const copy = smokeCopy();
+  writeFileSync(
+    join(copy, 'acceptance/extra.test.js'),
+    `import { test } from 'node:test';
+test('untagged', () => {});
+test('[outcome: Nope] x', () => {});
+`,
+  );
+  const problems = checkTask(loadTask(copy));
+  expect(problems).toContain('acceptance test "untagged" has no tag');
+  expect(problems).toContain('acceptance test "[outcome: Nope] x": "Nope" is not an outcome of the intent');
+}, 60_000);
+
+const NO_SUMMARY = 'test command does not report how many tests ran (no "tests N" line)';
+
+test('checkTask reports a test command that prints no "tests N" line', () => {
+  const copy = smokeCopy();
+  const yaml = join(copy, 'task.yaml');
+  writeFileSync(yaml, readFileSync(yaml, 'utf8').replace(/^test_command:.*$/m, 'test_command: node -e ""'));
+  expect(checkTask(loadTask(copy))).toContain(NO_SUMMARY);
+}, 60_000);
+
+test('checkTask accepts a starting repo with no tests', () => {
+  expect(checkTask(loadTask(join(repoRoot(), 'evals/tasks/handover')))).not.toContain(NO_SUMMARY);
+}, 60_000);

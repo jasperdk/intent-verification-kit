@@ -1,0 +1,12 @@
+id: "adoption-evals"
+risk: "standard"
+flow: 2
+implementer: "agent:claude"
+created: "2026-12-04"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-04T13:55:59.923Z
+    digest: df1807f6d65d96d457a9f248aa3e92badcaf25b3c53f65e9a28754eb243e31df
+    base: 339ecd2d9db54b9ff0d2821d2bd022832643458ad7064a0050b5634ec75ce68a

@@ -1,0 +1,8 @@
+# Progress: adoption-evals
+
+Tasks done (see tasks.md):
+
+- 1. Task format, acceptance runner and the smoke task
+- 2. Workspaces, the arms and the stop rule
+- 3. Scoring
+- 4. The runner, the fake agent and the command line

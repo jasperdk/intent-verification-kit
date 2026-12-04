@@ -1,0 +1,5 @@
+[
+  { "title": "Restock gloves", "status": "open" },
+  { "title": "Count stock", "status": "done" },
+  { "title": "Order masks", "status": "cancelled" }
+]
