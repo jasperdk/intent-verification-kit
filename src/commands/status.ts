@@ -19,7 +19,7 @@ import {
 import { formatScore, parseReport, scoreRows } from '../fidelity/report.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
 import type { Risk } from '../intent/types.js';
-import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
+import { asText, type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
 import {
   type Next,
   nextStep,
@@ -327,7 +327,7 @@ export function runStatus(opts: StatusOptions): CommandResult {
     if (!openChangeIds(root).includes(id)) {
       const entry = findEntry(readLedgerFile(ledgerFile(root)), id);
       if (entry) {
-        const date = String(entry.data.date ?? '');
+        const date = asText(entry.data.date ?? '');
         return print({ change: id, archived: true, date }, `${id}: archived on ${date}`);
       }
     }
