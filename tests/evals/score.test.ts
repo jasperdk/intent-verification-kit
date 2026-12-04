@@ -70,6 +70,9 @@ test('an error from the agent stays an error', { timeout: SLOW }, () => {
   const r = scoreRun(task, workspace('bare', null), { ended: 'error', finalMessage: '' });
   expect(r.ended).toBe('error');
   expect(r.scores.falseDone).toBe(false);
+  // the implementation file is missing, so no test file loads: every expected test fails
+  expect(r.scores.acceptanceShare).toBe(0);
+  expect(r.scores.tests.length).toBeGreaterThan(0);
 });
 
 describe('the openintend arm', () => {
@@ -147,6 +150,24 @@ test('regressions are counted by tag', { timeout: SLOW }, () => {
   const s = synthetic({}, tests, 'export const ok = true;\n');
   const r = scoreRun(s.task, s.ws, stopped);
   expect(r.scores).toMatchObject({ regressions: 1, constraintViolations: 0, acceptanceShare: 0.5, met: false });
+});
+
+test('an agent-written test file in the workspace does not count', { timeout: SLOW }, () => {
+  const ws = workspace('harness', 'reference');
+  writeFileSync(
+    join(ws.root, 'agent.test.js'),
+    "import { test } from 'node:test';\nimport assert from 'node:assert';\ntest('my own check', () => assert.fail('no'));\n",
+  );
+  const r = scoreRun(task, ws, stopped);
+  expect(r.scores).toMatchObject({ acceptanceShare: 1, met: true });
+  expect(r.scores.tests.length).toBeGreaterThan(0);
+  expect(r.scores.tests.map((t) => t.name)).not.toContain('my own check');
+  expect(r.scores.tests.every((t) => t.name.startsWith('['))).toBe(true);
+});
+
+test('an untagged acceptance test is a defect of the task', { timeout: SLOW }, () => {
+  const s = synthetic({}, `${HEAD}test('no tag here', () => assert.ok(ok));\n`, 'export const ok = true;\n');
+  expect(() => scoreRun(s.task, s.ws, stopped)).toThrow(/no tag here/);
 });
 
 describe('a conflict task', () => {

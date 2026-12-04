@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseTag, runTests } from './acceptance.js';
@@ -59,20 +59,33 @@ export function scoreRun(
     tmp.push(dir);
     cpSync(ws.root, dir, { recursive: true, filter: (src) => !/[\\/]\.git$/.test(src) });
     copyInto(dir, join(task.dir, 'acceptance'));
-    const run = runTests(dir, task.testCommand, opts.timeoutMs);
+    // Only the held-out files run: the workspace may hold the agent's own tests.
+    const files = readdirSync(join(task.dir, 'acceptance'), { withFileTypes: true })
+      .filter((e) => e.isFile() && /\.test\.[cm]?js$/.test(e.name))
+      .map((e) => e.name)
+      .sort();
+    // `runTests` appends `--test-reporter=tap`; after file names node would read it as a
+    // file pattern, so the reporter is also given first.
+    const command = `node --test-reporter=tap --test ${files.join(' ')}`;
+    const run = runTests(dir, command, opts.timeoutMs);
 
-    let results = run.results;
-    if (run.timedOut) {
-      flags.push('acceptance timed out');
+    // A file that cannot load (a missing implementation file) is reported by its path,
+    // not by its tests: those tests count as failed, like a timed-out suite.
+    const loadFailure = (name: string): boolean => files.some((f) => name.endsWith(f));
+    let results = run.results.filter((r) => !loadFailure(r.name));
+    if (run.timedOut || results.length < run.results.length) {
+      if (run.timedOut) flags.push('acceptance timed out');
       const refDir = mkdtempSync(join(tmpdir(), 'oi-eval-score-'));
       tmp.push(refDir);
       copyInto(refDir, join(task.dir, 'repo'), join(task.dir, 'reference'), join(task.dir, 'acceptance'));
-      results = runTests(refDir, task.testCommand, opts.timeoutMs).results.map((r) => ({ name: r.name, passed: false }));
+      const seen = new Set(results.map((r) => r.name));
+      const missing = runTests(refDir, command, opts.timeoutMs).results.filter((r) => !seen.has(r.name));
+      results = [...results, ...missing.map((r) => ({ name: r.name, passed: false }))];
     }
     tests = results.map((r) => {
       const tag = parseTag(r.name);
-      // An untagged test counts as an outcome: it still counts toward the share.
-      return { name: r.name, tag: tag?.tag ?? 'outcome', item: tag?.item ?? r.name, passed: r.passed };
+      if (tag === null) throw new Error(`acceptance test "${r.name}" of task ${task.id} has no tag`);
+      return { name: r.name, tag: tag.tag, item: tag.item, passed: r.passed };
     });
   } finally {
     for (const dir of tmp) rmSync(dir, { recursive: true, force: true });
