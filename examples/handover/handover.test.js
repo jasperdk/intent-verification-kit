@@ -2,19 +2,21 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { handover } from './handover.js';
 
-const tasks = [
-  { title: 'Restock gloves', done: false },
-  { title: 'Count stock', done: true },
+const tasks = () => [
+  { title: 'Restock gloves', status: 'open' },
+  { title: 'Count stock', status: 'done' },
+  { title: 'Order masks', status: 'cancelled' },
 ];
 
-test('Scenario: Two tasks on the list', () => {
-  const note = handover(tasks);
+test('open tasks are listed and done tasks are not', () => {
+  const note = handover(tasks());
   assert.match(note, /Restock gloves/);
-  assert.match(note, /Count stock/);
+  assert.doesNotMatch(note, /Count stock/);
 });
 
-test('Constraint: Task data is left untouched', () => {
-  const before = JSON.stringify(tasks);
-  handover(tasks);
-  assert.equal(JSON.stringify(tasks), before);
+test('printing the note leaves the tasks unchanged', () => {
+  const list = tasks();
+  const before = JSON.stringify(list);
+  handover(list);
+  assert.equal(JSON.stringify(list), before);
 });
