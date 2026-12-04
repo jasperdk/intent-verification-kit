@@ -1,0 +1,6 @@
+id: "adoption-evals"
+risk: "standard"
+flow: 2
+implementer: "agent:claude"
+created: "2026-12-04"
+approvals: []
