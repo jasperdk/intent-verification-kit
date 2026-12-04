@@ -6,3 +6,4 @@ Tasks done (see tasks.md):
 - 2. Parsers and exit codes
 - 3. The reference model and the gate order
 - 4. Gate sequences
+- 5. Archive, ledger and stored risk

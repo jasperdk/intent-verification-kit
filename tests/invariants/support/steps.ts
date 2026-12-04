@@ -2,10 +2,15 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import fc from 'fast-check';
 import { Refusal } from '../../../src/change/approvals.js';
+import { flowGates } from '../../../src/change/gates.js';
+import { changeHashes } from '../../../src/change/hashes.js';
+import { loadChange } from '../../../src/change/load.js';
+import { runArchive } from '../../../src/commands/archive.js';
 import { runVerify } from '../../../src/commands/verify.js';
+import { readRuns } from '../../../src/verify/record.js';
 import type { Runner } from '../../../src/verify/run.js';
 import { approveIntentAs } from '../../helpers/cli.js';
-import { flow2Files, INTENT_OK, project, SPEC_OK } from '../../helpers/project.js';
+import { flow2Files, INTENT_OK, project, snapshot, SPEC_OK, write } from '../../helpers/project.js';
 import { decideAs, passingRunner } from '../../helpers/workflow.js';
 import { countingClock } from './clock.js';
 import * as model from './model.js';
@@ -34,7 +39,11 @@ export interface World {
 /** The temporary project a sequence runs in. */
 export interface Project {
   root: string;
+  /** The change the steps act on. */
+  id: string;
   dir: string;
+  /** The intent as it was when it was last approved. */
+  approvedIntent: string | null;
   now: () => Date;
   edits: number;
 }
@@ -49,7 +58,8 @@ export type StepKind =
   | 'set implementer'
   | 'approve'
   | 'verify'
-  | 'decide';
+  | 'decide'
+  | 'archive';
 
 /** What a step tells the test: its kind and, for a decision, whether it was refused. */
 export interface Done {
@@ -58,13 +68,46 @@ export interface Done {
   text: string;
   refused?: boolean;
   decision?: model.Decision;
+  /** For an archive: what came of it. */
+  outcome?: model.ArchiveOutcome;
 }
 
 export type Observe = (done: Done, world: World, project: Project) => void;
 
 export function newProject(risk: model.Risk): Project {
   const root = project(flow2Files(ID, { risk, intent: INTENT, spec: SPEC_OK }));
-  return { root, dir: join(root, 'openintend/changes', ID), now: countingClock(), edits: 0 };
+  return { root, id: ID, dir: join(root, 'openintend/changes', ID), approvedIntent: null, now: countingClock(), edits: 0 };
+}
+
+/** A second change on the same capability, in the project of the first, with a complete intent and spec. */
+export function openSecond(first: Project, risk: model.Risk): Project {
+  const id = 'g';
+  write(first.root, flow2Files(id, { risk, intent: INTENT, spec: SPEC_OK }));
+  return { ...first, id, dir: join(first.root, 'openintend/changes', id), approvedIntent: null };
+}
+
+const LEDGER = 'openintend/ledger.jsonl';
+const CANONICAL = `openintend/intents/${CAPABILITY}`;
+
+/** The gates of the project's change, as open or closed. */
+export function gatesOf(p: Project): { intent: boolean; review: boolean; archive: boolean } {
+  const change = loadChange(p.root, p.id);
+  const g = flowGates(change, changeHashes(change), readRuns(change.dir));
+  return { intent: g.intent.open, review: g.review.open, archive: g.archive.open };
+}
+
+/** Throws unless the gates of the project's change are as the model says. */
+export function sameGates(done: Done, world: World, p: Project): void {
+  const expected = model.gates(world.model);
+  const actual = gatesOf(p);
+  for (const gate of ['intent', 'review', 'archive'] as const) {
+    if (actual[gate] !== expected[gate]) {
+      throw new Error(
+        `after "${done.text}" the ${gate} gate is ${actual[gate] ? 'open' : 'closed'}; ` +
+          `the rules say ${expected[gate] ? 'open' : 'closed'}`,
+      );
+    }
+  }
 }
 
 /** A runner under which the first check fails and the rest pass. */
@@ -90,8 +133,9 @@ function rewrite(p: Project, pattern: RegExp, replacement: string): void {
 abstract class Step implements fc.Command<World, Project> {
   constructor(protected readonly observe: Observe) {}
   abstract readonly text: string;
-  check(_world: Readonly<World>): boolean {
-    return true;
+  /** An archived change takes no further step. */
+  check(world: Readonly<World>): boolean {
+    return !world.model.archived;
   }
   abstract run(world: World, p: Project): void;
   toString(): string {
@@ -157,7 +201,7 @@ class SetRisk extends Step {
 class RestoreRisk extends Step {
   readonly text = 'set risk to the risk that was approved';
   check(world: Readonly<World>): boolean {
-    return world.model.approval !== null && world.model.approval.risk !== world.model.risk;
+    return !world.model.archived && world.model.approval !== null && world.model.approval.risk !== world.model.risk;
   }
   run(world: World, p: Project): void {
     const risk = world.model.approval!.risk;
@@ -181,7 +225,8 @@ class SetImplementer extends Step {
 class Approve extends Step {
   readonly text = 'approve';
   run(world: World, p: Project): void {
-    approveIntentAs(p.root, ID, undefined, p.now());
+    approveIntentAs(p.root, p.id, undefined, p.now());
+    p.approvedIntent = readFileSync(join(p.dir, `intents/${CAPABILITY}/intent.md`), 'utf8');
     world.model = model.approve(world.model);
     this.observe({ kind: 'approve', text: this.text }, world, p);
   }
@@ -198,7 +243,7 @@ class Verify extends Step {
     return this.passes ? 'verify (every check passes)' : 'verify (a check fails)';
   }
   run(world: World, p: Project): void {
-    const result = runVerify({ cwd: p.root, change: ID, now: p.now(), runner: this.passes ? passingRunner : failingRunner() });
+    const result = runVerify({ cwd: p.root, change: p.id, now: p.now(), runner: this.passes ? passingRunner : failingRunner() });
     const expected = this.passes ? 0 : 1;
     if (result.exitCode !== expected) {
       throw new Error(`${this.text}: exit ${result.exitCode}, expected ${expected}: ${result.stderr || result.stdout}`);
@@ -222,7 +267,7 @@ class Decide extends Step {
     let refused = false;
     let why = '';
     try {
-      decideAs(p.root, ID, this.decision, undefined, p.now());
+      decideAs(p.root, p.id, this.decision, undefined, p.now());
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
       refused = true;
@@ -239,6 +284,101 @@ class Decide extends Step {
     world.model = expected.model;
     this.observe({ kind: 'decide', text: this.text, refused, decision: this.decision }, world, p);
   }
+}
+
+const differing = (before: Record<string, string>, after: Record<string, string>): string[] =>
+  [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((path) => before[path] !== after[path]).sort();
+
+const lines = (text: string | undefined): string[] => (text ?? '').split('\n').filter((line) => line !== '');
+
+/**
+ * Archive, with checks that pass or with one that fails. The exit code must be what
+ * the model says, and the files must be what the outcome allows: everything as it was
+ * after a refusal at a gate, only the recorded run after a failing check, and after a
+ * success the approved intent and the verified spec published, the change moved to the
+ * archive and one more ledger line.
+ */
+class Archive extends Step {
+  constructor(
+    observe: Observe,
+    private readonly passes: boolean,
+  ) {
+    super(observe);
+  }
+  get text() {
+    return this.passes ? 'archive (every check passes)' : 'archive (a check fails)';
+  }
+  run(world: World, p: Project): void {
+    const fail = (message: string): never => {
+      throw new Error(`${this.text}: ${message}`);
+    };
+    const before = snapshot(p.root);
+    const result = runArchive({ cwd: p.root, change: p.id, now: p.now(), runner: this.passes ? passingRunner : failingRunner() });
+    const after = snapshot(p.root);
+    const { model: expected, outcome } = model.archive(world.model, this.passes);
+
+    const exit = outcome === 'archived' ? 0 : 1;
+    if (result.exitCode !== exit) {
+      fail(`exit ${result.exitCode}; the rules say ${exit} (${outcome}): ${result.stderr || result.stdout}`);
+    }
+    const changed = differing(before, after);
+    const own = `openintend/changes/${p.id}/`;
+    if (outcome === 'refused-gate' && changed.length > 0) fail(`refused at a gate, yet changed ${changed.join(', ')}`);
+    if (outcome === 'refused-check') {
+      const others = changed.filter((path) => path !== `${own}verify.yaml` && path !== `${own}fidelity.md`);
+      if (others.length > 0) fail(`refused by a failing check, yet changed ${others.join(', ')}`);
+      if (!changed.includes(`${own}verify.yaml`)) fail('refused by a failing check without recording the run');
+    }
+    if (outcome === 'archived') {
+      if (p.approvedIntent === null) fail('archived a change that was never approved');
+      if (after[`${CANONICAL}/intent.md`] !== p.approvedIntent) fail('the published intent is not the intent that was approved');
+      if (after[`${CANONICAL}/intent.md`] !== before[`${own}intents/${CAPABILITY}/intent.md`]) {
+        fail('the published intent is not the intent of the change');
+      }
+      if (after[`${CANONICAL}/spec.md`] !== before[`${own}specs/${CAPABILITY}/spec.md`]) {
+        fail('the published spec is not the spec the checks ran on');
+      }
+      if (after[`${CANONICAL}/capability.yaml`] !== `risk: ${expected.stored}\n`) {
+        fail(`capability.yaml is ${JSON.stringify(after[`${CANONICAL}/capability.yaml`])}; the rules say risk ${expected.stored}`);
+      }
+      if (Object.keys(after).some((path) => path.startsWith(own))) fail('the change folder is still among the open changes');
+      const was = lines(before[LEDGER]);
+      const now = lines(after[LEDGER]);
+      if (now.length !== was.length + 1 || was.some((line, i) => now[i] !== line)) {
+        fail(`the ledger went from ${was.length} to ${now.length} lines, or an earlier line changed`);
+      }
+      const outside = changed.filter(
+        (path) => !path.startsWith(own) && !path.startsWith(`${CANONICAL}/`) && !path.startsWith('openintend/changes/archive/') && path !== LEDGER,
+      );
+      if (outside.length > 0) fail(`archived, and also changed ${outside.join(', ')}`);
+    }
+    world.model = expected;
+    this.observe({ kind: 'archive', text: this.text, outcome }, world, p);
+  }
+}
+
+/** The steps of the gates and, more often with passing checks than failing, an archive. */
+export function archiveSteps(observe: Observe): fc.Arbitrary<fc.Command<World, Project>>[] {
+  const passes = fc.constant<fc.Command<World, Project>>(new Archive(observe, true));
+  const fails = fc.constant<fc.Command<World, Project>>(new Archive(observe, false));
+  return [...gateSteps(observe), passes, passes, passes, fails, fails];
+}
+
+/**
+ * The steps that archive a change from wherever a sequence left it: approve, verify,
+ * accept (refused below high risk, where nobody is asked) and archive.
+ */
+export function finishSteps(observe: Observe): fc.Command<World, Project>[] {
+  return [new Approve(observe), new Verify(observe, true), new Decide(observe, 'accept'), new Archive(observe, true)];
+}
+
+/** What the project's ledger holds, line by line. */
+export const ledgerLines = (p: Project): string[] => lines(snapshot(join(p.root, 'openintend'))['ledger.jsonl']);
+
+/** The risk the capability is stored with, as its `capability.yaml` says, or null before the first archive. */
+export function storedRisk(p: Project): string | null {
+  const text = snapshot(join(p.root, 'openintend'))[`intents/${CAPABILITY}/capability.yaml`];
+  return text === undefined ? null : text.replace(/^risk: /, '').trim();
 }
 
 /**

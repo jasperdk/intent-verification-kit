@@ -45,10 +45,14 @@ of its own.
 | `exit-codes` | Whatever text the files of a project hold, `validate`, `status`, `gate`, `show`, `verify`, `archive` and `ledger` return exit `0`, `1` or `2` and do not throw. | Commands: "Every command exits `0` on success, `1` when the workflow refuses or a check fails, and `2` for wrong usage, a broken project file". | `command-exits.test.ts` |
 | `gate-order` | No gate is open after a closed one: archive open implies review open and intent open, and at high risk review open implies intent open. | Changes and gates: the table of the three gates, in order. | `gate-order.test.ts` |
 | `gate-sequences` | After every step of a generated sequence of edits, risk changes, approvals, verify runs and review decisions, at any risk, the `intent`, `review` and `archive` gates are open or closed as the reference model says, a decision is refused exactly when the model refuses it, and no gate is open after a closed one. | Changes and gates: "An edit to either closes the `intent` gate"; "Edits to the spec, `design.md` or `tasks.md` close nothing"; the table of the three gates. | `gate-sequences.test.ts` |
+| `archive-only-verified` | At any point of a generated sequence, `archive` exits `0` exactly when the intent gate is open, the review gate is open and the checks pass when archive runs them; it then publishes the intent that was approved and the spec those checks ran on. An archive refused at a gate changes no file; one refused by a failing check changes only `verify.yaml` and `fidelity.md` of the change. | Archive: "the `intent` gate is open, and so is the `review` gate at `high` effective risk"; "A stale `verify.yaml` therefore never opens the archive." | `archive-sequences.test.ts` |
+| `ledger-grows` | Across two changes archived on one capability, the ledger after every step starts with the ledger before it, gains exactly one line on a successful archive and none on any other step, and the capability's stored risk never falls: after an archive it is the higher of what was stored and the change's risk. | "appends one `v` 3 archive line to `openintend/ledger.jsonl`"; "Archiving a later change never lowers it: the stored risk becomes the higher of the two." | `ledger-risk.test.ts` |
 
 A sequence of `gate-sequences` starts from a new change, or from one that is already
 approved, verified or accepted, so that every run reaches a review and a reopen. The
-starting steps run and are compared like the generated ones.
+starting steps run and are compared like the generated ones. `archive-only-verified`
+starts the same way. In `ledger-grows`, a change the generated steps did not archive is
+then approved, verified, accepted and archived, so that every case has two archives.
 
 ## The reference model
 
