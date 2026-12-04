@@ -11,6 +11,7 @@ import {
   sameGates,
   type Project,
   showSteps,
+  STARTS,
   starts,
   startSteps,
   type StepKind,
@@ -82,6 +83,21 @@ test('the gates are open or closed as the rules say after every step of a genera
     if (actual.archive) reach['archive gate open'] += 1;
     wasOpen = actual.intent;
   };
+
+  // Every start once, at high risk where each of them exists, before the generated
+  // sequences: the generator picks a start at random, and sixty picks can miss one, so
+  // a restored risk, a reopen and an open archive gate would otherwise depend on the
+  // seed. These steps are compared with the model like the generated ones.
+  for (const from of STARTS) {
+    const p = newProject('high');
+    const world: World = { model: model.start('high') };
+    wasOpen = false;
+    try {
+      for (const step of startSteps('high', from, observe)) step.run(world, p);
+    } finally {
+      rmSync(p.root, { recursive: true, force: true });
+    }
+  }
 
   const commands = fc.commands(gateSteps(observe), { maxCommands: 25 });
   const property = fc.property(starts(), commands, ([startRisk, from], commands) => {

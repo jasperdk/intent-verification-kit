@@ -4,6 +4,7 @@ import { test } from 'vitest';
 import * as model from './support/model.js';
 import { checkInvariant } from './support/run.js';
 import {
+  ARCHIVE_STARTS,
   archiveSteps,
   type Done,
   newProject,
@@ -64,8 +65,23 @@ test('archive succeeds exactly when the rules say so, and a refusal publishes no
     }
   };
 
+  // Every start once, at high risk where each of them exists, before the generated
+  // sequences: the generator picks a start at random, and sixty picks can miss one, so
+  // what a run must reach would otherwise depend on the seed. These steps are compared
+  // with the model like the generated ones.
+  const everyStart = [...STARTS, ...ARCHIVE_STARTS];
+  for (const from of everyStart) {
+    const p = newProject('high');
+    const world: World = { model: model.start('high') };
+    try {
+      for (const step of startSteps('high', from, observe)) step.run(world, p);
+    } finally {
+      rmSync(p.root, { recursive: true, force: true });
+    }
+  }
+
   const commands = fc.commands(archiveSteps(observe), { maxCommands: 20 });
-  const property = fc.property(starts([...STARTS, 'archived']), commands, ([startRisk, from], commands) => {
+  const property = fc.property(starts(everyStart), commands, ([startRisk, from], commands) => {
     const p = newProject(startRisk);
     const world: World = { model: model.start(startRisk) };
     try {
