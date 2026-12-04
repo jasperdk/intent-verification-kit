@@ -183,6 +183,15 @@ test('cli: the fake adapter cannot be selected', () => {
   expect(r.status).toBe(2);
 }, SLOW);
 
+test('cli: --help prints the help and exits 0', () => {
+  for (const args of [['--help'], ['run', '--help']]) {
+    const r = evalCli(args);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('Usage:');
+  }
+  expect(evalCli(['--help']).stdout).toContain('check-tasks');
+}, SLOW);
+
 test('cli: check-tasks exits 0 and names every task', () => {
   const r = evalCli(['check-tasks']);
   expect(r.status).toBe(0);

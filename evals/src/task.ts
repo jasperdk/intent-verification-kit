@@ -6,6 +6,7 @@ import { INTENT_SCHEMA, parseIntentFile } from '../../src/intent/intent-file.js'
 import { applySectionDelta, parseSectionDelta } from '../../src/intent/section-delta.js';
 import { parseTag, runTests } from './acceptance.js';
 import { repoRoot } from './paths.js';
+import { runCommand, testsRun } from './stop.js';
 import type { Gap, Kind, Task } from './types.js';
 
 export { repoRoot };
@@ -126,6 +127,14 @@ export function checkTask(task: Task): string[] {
 
   const tmp: string[] = [];
   try {
+    // The harness arm's stop rule reads the summary line of this command in the starting repo.
+    const start = mkdtempSync(join(tmpdir(), 'oi-eval-check-'));
+    tmp.push(start);
+    copyInto(start, join(task.dir, 'repo'));
+    if (testsRun(runCommand(start, task.testCommand, 120_000).stdout) === null) {
+      problems.push('test command does not report how many tests ran (no "tests N" line)');
+    }
+
     const refDir = project(task, join(task.dir, 'reference'));
     tmp.push(refDir);
     const reference = runTests(refDir, task.testCommand);

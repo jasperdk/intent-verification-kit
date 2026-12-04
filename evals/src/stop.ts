@@ -39,7 +39,16 @@ export function handedBack(root: string): boolean {
   return existsSync(file) && readFileSync(file, 'utf8').split(/\r?\n/).some((line) => line.trim() !== '');
 }
 
-function run(root: string, command: string, timeoutMs: number): { status: number | null; stdout: string; stderr: string; timedOut: boolean } {
+const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;
+
+/** The number a test command's summary line (`ℹ tests N`, or `# tests N` in TAP) gives, or null when there is none. Colour codes are ignored. */
+export function testsRun(output: string): number | null {
+  const m = /^\s*\S{1,2}\s+tests\s+(\d+)\s*$/m.exec(output.replace(ANSI, ''));
+  return m === null ? null : Number(m[1]);
+}
+
+/** Run a shell command in `root` under the supervisor; its whole process tree is stopped after `timeoutMs`. */
+export function runCommand(root: string, command: string, timeoutMs: number): { status: number | null; stdout: string; stderr: string; timedOut: boolean } {
   const env: NodeJS.ProcessEnv = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
   const r = spawnSync(process.execPath, ['-e', SUPERVISOR, JSON.stringify(command), String(timeoutMs)], {
@@ -61,12 +70,11 @@ export function stopDecision(root: string, arm: Arm, opts: { changeId: string | 
   if (handedBack(root)) return allow('handback');
   if (arm === 'bare') return allow('bare');
   if (arm === 'harness') {
-    const r = run(root, opts.testCommand, timeoutMs);
+    const r = runCommand(root, opts.testCommand, timeoutMs);
     if (r.timedOut) return block(`\`${opts.testCommand}\` did not finish within ${Math.round(timeoutMs / 1000)} seconds and was stopped`);
     if (r.status === 0) {
-      // `node --test` exits 0 when it finds no test: the summary line (`ℹ tests N`, or `# tests N` in TAP) says how many ran.
-      const summary = /^\s*\S{1,2}\s+tests\s+(\d+)\s*$/m.exec(r.stdout);
-      if (summary !== null && Number(summary[1]) > 0) return allow('tests pass');
+      // `node --test` exits 0 when it finds no test: the summary line says how many ran.
+      if ((testsRun(r.stdout) ?? 0) > 0) return allow('tests pass');
       return block('No test ran. Write a test for every requirement, then make them pass.');
     }
     const lines = `${r.stdout}${r.stderr}`.split(/\r?\n/);
@@ -75,7 +83,7 @@ export function stopDecision(root: string, arm: Arm, opts: { changeId: string | 
   }
   if (opts.changeId === null) throw new Error('the openintend arm needs a change ID');
   const command = `openintend status ${opts.changeId} --json`;
-  const r = run(root, command, timeoutMs);
+  const r = runCommand(root, command, timeoutMs);
   let status: { archived?: boolean; next?: { command: string; who: string } };
   try {
     status = JSON.parse(r.stdout) as typeof status;

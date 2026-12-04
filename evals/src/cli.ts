@@ -93,8 +93,8 @@ function withRunFlags(command: Command): Command {
 }
 
 export async function main(argv: string[]): Promise<{ exitCode: number; stdout: string; stderr: string }> {
-  const program = new Command().name('eval').exitOverride().configureOutput({ writeOut: () => {}, writeErr: () => {} });
   let stdout = '';
+  const program = new Command().name('eval').exitOverride().configureOutput({ writeOut: (text) => (stdout += text), writeErr: () => {} });
   program.command('check-tasks').description('check every task under evals/tasks').action(() => {
     const lines: string[] = [];
     let bad = false;
@@ -130,7 +130,7 @@ export async function main(argv: string[]): Promise<{ exitCode: number; stdout: 
     return { exitCode: 0, stdout, stderr: '' };
   } catch (error) {
     if (error instanceof CommanderError) {
-      return { exitCode: error.exitCode === 0 ? 0 : 2, stdout: '', stderr: `${error.message}\n` };
+      return error.exitCode === 0 ? { exitCode: 0, stdout, stderr: '' } : { exitCode: 2, stdout: '', stderr: `${error.message}\n` };
     }
     if (error instanceof Refusal) return { exitCode: 1, stdout: '', stderr: `${error.message}\n` };
     if (error instanceof UsageError) return { exitCode: 2, stdout: '', stderr: `${error.message}\n` };

@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Refusal } from '../../src/change/approvals.js';
+import { UsageError } from '../../src/project.js';
 import { repoRoot } from './paths.js';
 import { scoreRun } from './score.js';
 import { stopDecision } from './stop.js';
@@ -47,6 +48,13 @@ function sharedTools(): ReturnType<typeof prepareTools> {
 function git(cwd: string, args: string[]): { status: number | null; stdout: string; stderr: string } {
   const r = spawnSync('git', [...GIT, ...args], { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' } });
   return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+}
+
+/** Read-only git in the OpenIntend repository; a failing call is an error, never an empty answer. */
+function repoGit(args: string[]): string {
+  const r = git(repoRoot(), args);
+  if (r.status !== 0) throw new UsageError(`git ${args.join(' ')} failed in the repository (${r.status}): ${r.stderr.trim()}`);
+  return r.stdout;
 }
 
 function runDir(out: string, task: string, arm: Arm, n: number): string {
@@ -141,16 +149,16 @@ export function readManifest(out: string): Manifest {
 }
 
 function commits(): { openintendCommit: string; taskSetCommit: string } {
-  const root = repoRoot();
-  const head = git(root, ['rev-parse', 'HEAD']);
-  const last = git(root, ['log', '-1', '--format=%H', '--', ...TASK_FOLDERS]);
-  return { openintendCommit: head.stdout.trim(), taskSetCommit: last.stdout.trim() };
+  return {
+    openintendCommit: repoGit(['rev-parse', 'HEAD']).trim(),
+    taskSetCommit: repoGit(['log', '-1', '--format=%H', '--', ...TASK_FOLDERS]).trim(),
+  };
 }
 
 function checkClean(): void {
-  const status = git(repoRoot(), ['status', '--porcelain', '--', ...TASK_FOLDERS]);
-  if (status.stdout.trim() !== '') {
-    throw new Refusal(`uncommitted changes in ${TASK_FOLDERS.join(' or ')}; commit them first, so the results name the task set they ran on:\n${status.stdout.trimEnd()}`);
+  const status = repoGit(['status', '--porcelain', '--', ...TASK_FOLDERS]);
+  if (status.trim() !== '') {
+    throw new Refusal(`uncommitted changes in ${TASK_FOLDERS.join(' or ')}; commit them first, so the results name the task set they ran on:\n${status.trimEnd()}`);
   }
 }
 

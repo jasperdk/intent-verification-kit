@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, test } from 'vitest';
@@ -69,4 +69,17 @@ test('[outcome: Nope] x', () => {});
   const problems = checkTask(loadTask(copy));
   expect(problems).toContain('acceptance test "untagged" has no tag');
   expect(problems).toContain('acceptance test "[outcome: Nope] x": "Nope" is not an outcome of the intent');
+}, 60_000);
+
+const NO_SUMMARY = 'test command does not report how many tests ran (no "tests N" line)';
+
+test('checkTask reports a test command that prints no "tests N" line', () => {
+  const copy = smokeCopy();
+  const yaml = join(copy, 'task.yaml');
+  writeFileSync(yaml, readFileSync(yaml, 'utf8').replace(/^test_command:.*$/m, 'test_command: node -e ""'));
+  expect(checkTask(loadTask(copy))).toContain(NO_SUMMARY);
+}, 60_000);
+
+test('checkTask accepts a starting repo with no tests', () => {
+  expect(checkTask(loadTask(join(repoRoot(), 'evals/tasks/handover')))).not.toContain(NO_SUMMARY);
 }, 60_000);

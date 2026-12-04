@@ -16,7 +16,7 @@ Each run starts in a fresh temporary git project outside the repository.
 | Arm | What the agent gets | It may stop when |
 |---|---|---|
 | `openintend` | the project, an approved intent in a change, and the `openintend` command | its change is archived, or the next step belongs to the owner |
-| `harness` | the project, the request, and a test command | the test command passes |
+| `harness` | the project, the request, and a test command | the test command passes and at least one test ran |
 | `bare` | the project and the request | it says it is done |
 
 In every arm, writing a non-blank `HANDBACK.md` in the project root hands the work
@@ -36,7 +36,9 @@ A task is a folder `evals/tasks/<id>/`:
 - Acceptance test names start with a tag, `[outcome: <name>]`, `[constraint: <name>]`
   or `[regression: <name>]`, that names an item of the intent.
 
-`npm run eval -- check-tasks` runs every task against its reference, stub and mutants
+A task's test command must print node's `tests N` summary line (as `node --test`
+does), because the `harness` arm's stop rule reads it; `check-tasks` reports a command
+that does not. `npm run eval -- check-tasks` runs every task against its reference, stub and mutants
 and exits `1` when one is unsound.
 
 ## Commands
@@ -57,7 +59,8 @@ npm run eval -- pilot --out <dir> --model <id> (--max-cost <usd> | --max-runs <n
 - `pilot` is `run` on the first `plain` and the first `conflict` task by id, in the
   three arms, runs 1 and 2.
 - Giving `--out` a folder that holds an earlier run resumes it: finished runs are
-  kept, an unfinished one is deleted and run again.
+  kept, an unfinished one is deleted and run again. A run that ended in `error` is
+  recorded and not repeated on resume; delete its folder to repeat it.
 - `claude-code` is the only adapter, and it is not built yet, so `run` and `pilot`
   exit `2` for now. The fake agent is for tests and cannot be chosen on the command line.
 - Exit codes: `0` done, `1` the workflow refuses (a task is unsound, or the task set
