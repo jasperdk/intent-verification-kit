@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { dirname, join, relative, sep } from 'node:path';
 import { type Document, isMap, parseDocument } from 'yaml';
 import type { Risk } from '../intent/types.js';
-import { asRisk, defaultRisk, findProjectRoot, UsageError } from '../project.js';
+import { asRisk, asText, defaultRisk, findProjectRoot, UsageError } from '../project.js';
 
 export const STEPS = ['intent', 'design', 'tasks', 'fidelity', 'archive'] as const;
 export type Step = (typeof STEPS)[number];
@@ -101,14 +101,14 @@ export function loadChange(root: string, id: string): Change {
   const data = (isMap(doc.contents) ? doc.toJS() : {}) as Record<string, unknown>;
 
   if (data.id !== undefined && data.id !== id) {
-    throw new UsageError(`${label} has id "${String(data.id)}" but its folder is "${id}"`);
+    throw new UsageError(`${label} has id "${asText(data.id)}" but its folder is "${id}"`);
   }
 
   const approvals: Approval[] = [];
   const bootstrapApprovals: unknown[] = [];
   for (const entry of Array.isArray(data.approvals) ? data.approvals : []) {
     const a = entry as Partial<Approval> | null;
-    if (a && typeof a.digest === 'string' && typeof a.seq === 'number' && isStep(String(a.step))) {
+    if (a && typeof a.digest === 'string' && typeof a.seq === 'number' && isStep(asText(a.step))) {
       approvals.push(a as Approval);
     } else {
       bootstrapApprovals.push(entry);
@@ -119,7 +119,7 @@ export function loadChange(root: string, id: string): Change {
 
   const performers: Record<string, string> = {};
   if (data.performers && typeof data.performers === 'object') {
-    for (const [step, who] of Object.entries(data.performers)) performers[step] = String(who);
+    for (const [step, who] of Object.entries(data.performers)) performers[step] = asText(who);
   }
 
   return {
@@ -143,7 +143,7 @@ export function loadChange(root: string, id: string): Change {
 
 function readFlow(value: unknown, label: string): 1 | 2 {
   if (value === undefined || value === 1 || value === 2) return value ?? 1;
-  throw new UsageError(`Invalid flow "${String(value)}" in ${label}: use 2, or leave it out`);
+  throw new UsageError(`Invalid flow "${asText(value)}" in ${label}: use 2, or leave it out`);
 }
 
 /** A capability path: `/`-separated segments that each start with a letter or digit. */
@@ -157,7 +157,7 @@ function readList(value: unknown, key: string, label: string, valid: (item: stri
   if (Array.isArray(value) && bad === undefined) return [...(value as string[])];
   throw new UsageError(
     Array.isArray(value)
-      ? `Invalid entry "${String(bad)}" under ${key}: in ${label}`
+      ? `Invalid entry "${asText(bad)}" under ${key}: in ${label}`
       : `${key}: in ${label} must be a list`,
   );
 }

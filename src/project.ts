@@ -32,11 +32,27 @@ export function requireProjectRoot(cwd: string): string {
   return root;
 }
 
+/**
+ * A value read from a project file, as text for a message or a key. String() throws for
+ * some values a YAML or JSON file can hold (a map with a `toString` key that is not a
+ * function), so text stays as it is, simple values are named, and anything else is
+ * shown as JSON.
+ */
+export function asText(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (value === null || typeof value !== 'object') return `${value as number | boolean | bigint | null | undefined}`;
+  try {
+    return JSON.stringify(value) ?? 'a value';
+  } catch {
+    return 'a value';
+  }
+}
+
 export function asRisk(value: unknown, source: string): Risk {
   if (typeof value === 'string' && (RISKS as readonly string[]).includes(value)) {
     return value as Risk;
   }
-  throw new UsageError(`Invalid risk "${String(value)}" in ${source}: use low, standard or high`);
+  throw new UsageError(`Invalid risk "${asText(value)}" in ${source}: use low, standard or high`);
 }
 
 export function higherRisk(a: Risk, b: Risk): Risk {
@@ -69,7 +85,7 @@ export function verifyTimeoutMs(root: string): number {
   if (seconds === undefined && typeof verify === 'object') return 600_000;
   if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) {
     throw new UsageError(
-      `Invalid verify.timeout_seconds "${String(seconds)}" in openintend/config.yaml: use a positive number of seconds`,
+      `Invalid verify.timeout_seconds "${asText(seconds)}" in openintend/config.yaml: use a positive number of seconds`,
     );
   }
   // spawnSync treats 0 as no limit.
