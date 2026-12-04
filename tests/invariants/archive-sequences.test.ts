@@ -15,6 +15,7 @@ import {
   starts,
   startSteps,
   type StepKind,
+  walkEveryKind,
   type World,
 } from './support/steps.js';
 
@@ -92,6 +93,7 @@ test('archive succeeds exactly when the rules say so, and a refusal publishes no
     }
   });
 
+  walkEveryKind(observe, { archive: true });
   checkInvariant('archive-only-verified', property, {
     runs: 60,
     steps,

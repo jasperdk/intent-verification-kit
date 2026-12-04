@@ -65,6 +65,12 @@ is then approved, verified, accepted and archived, so that every case has two ar
 The first change of a `ledger-grows` case begins with one step of each kind, so that the
 steps its line reports per kind do not depend on what was generated.
 
+Before their generated sequences, `gate-sequences` and `archive-only-verified` take one
+change through every kind of step once (`walkEveryKind` in `support/steps.ts`): each
+edit, the implementer, the risk, an approval, a passing run, an accepting review and,
+where the test archives, the archive. It is compared like a generated sequence and its
+steps are in the counts of the line, so no kind of step is ever left out by the draw.
+
 ## The reference model
 
 The sequence tests compare OpenIntend with `support/model.ts` after every step. The
