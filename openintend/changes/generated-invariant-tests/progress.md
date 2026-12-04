@@ -7,3 +7,4 @@ Tasks done (see tasks.md):
 - 3. The reference model and the gate order
 - 4. Gate sequences
 - 5. Archive, ledger and stored risk
+- 6. The list, determinism, the report line and the budget
