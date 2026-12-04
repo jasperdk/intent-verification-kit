@@ -202,7 +202,7 @@ test('verify.timeout_seconds sets the limit; an invalid one is exit 2 and runs n
   const ok = fake();
   verify(root, ok.runner);
   expect(ok.calls[0].timeoutMs).toBe(5000);
-  for (const bad of ['0', '-1', 'soon']) {
+  for (const bad of ['0', '-1', 'soon', '{ toString: 0 }']) {
     write(root, { 'openintend/config.yaml': `version: 1\nverify:\n  timeout_seconds: ${bad}\n` });
     const { calls, runner } = fake();
     const r = verify(root, runner);

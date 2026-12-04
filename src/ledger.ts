@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import type { Risk } from './intent/types.js';
-import { UsageError } from './project.js';
+import { shown, UsageError } from './project.js';
 
 /** One archived change, as written by `archive`. Key order is the order on disk. */
 export interface LedgerEvent {
@@ -83,7 +83,7 @@ export function readLedger(text: string): LedgerEntry[] {
       throw new UsageError(`openintend/ledger.jsonl line ${line} is not a JSON object`);
     }
     const record = data as Record<string, unknown>;
-    entries.push({ kind: kindOf(record), id: String(record.id ?? record.change ?? ''), line, data: record });
+    entries.push({ kind: kindOf(record), id: shown(record.id ?? record.change ?? ''), line, data: record });
   });
   return entries;
 }
@@ -245,7 +245,7 @@ export function summarise(entries: LedgerEntry[]): { rows: LedgerRow[]; totals: 
       row.verdictNote = str(entry.data.note);
     } else if (entry.kind === 'event' && entry.data.v === 3 && Array.isArray(entry.data.corrects)) {
       for (const corrected of entry.data.corrects) {
-        const row = byId.get(String(corrected));
+        const row = byId.get(shown(corrected));
         if (row && !row.correctedBy.includes(entry.id)) row.correctedBy.push(entry.id);
       }
     }

@@ -32,11 +32,28 @@ export function requireProjectRoot(cwd: string): string {
   return root;
 }
 
+/**
+ * A value read from a project file, as text for a message or a key. `String()` throws
+ * for a map with a `toString` or `valueOf` key that is not a function, which YAML and
+ * JSON can hold; such a value is shown as JSON instead. Never throws.
+ */
+export function shown(value: unknown): string {
+  try {
+    return String(value);
+  } catch {
+    try {
+      return JSON.stringify(value) ?? typeof value;
+    } catch {
+      return typeof value;
+    }
+  }
+}
+
 export function asRisk(value: unknown, source: string): Risk {
   if (typeof value === 'string' && (RISKS as readonly string[]).includes(value)) {
     return value as Risk;
   }
-  throw new UsageError(`Invalid risk "${String(value)}" in ${source}: use low, standard or high`);
+  throw new UsageError(`Invalid risk "${shown(value)}" in ${source}: use low, standard or high`);
 }
 
 export function higherRisk(a: Risk, b: Risk): Risk {
@@ -69,7 +86,7 @@ export function verifyTimeoutMs(root: string): number {
   if (seconds === undefined && typeof verify === 'object') return 600_000;
   if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) {
     throw new UsageError(
-      `Invalid verify.timeout_seconds "${String(seconds)}" in openintend/config.yaml: use a positive number of seconds`,
+      `Invalid verify.timeout_seconds "${shown(seconds)}" in openintend/config.yaml: use a positive number of seconds`,
     );
   }
   // spawnSync treats 0 as no limit.
