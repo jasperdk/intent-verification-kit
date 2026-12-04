@@ -59,8 +59,8 @@ the generated ones.
 `archive-only-verified` starts the same way, with three more starts, all at high risk: a
 change accepted and archived, one whose archive is refused at the review gate after a
 passing run, and one whose archive is refused because a check fails. Sixty random picks
-can miss a start, so the test also runs every start once before the generated sequences;
-what it must reach then does not depend on the seed. In `ledger-grows`, a change the generated steps did not archive
+can miss a start, so both tests also run every start once before the generated
+sequences; the cases a start exists for are then reached whatever the seed. In `ledger-grows`, a change the generated steps did not archive
 is then approved, verified, accepted and archived, so that every case has two archives.
 
 ## The reference model
