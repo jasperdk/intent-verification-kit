@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bootstrap, hypotheses, paired, perTask, rate } from '../../evals/src/stats.js';
+import { bootstrap, hypotheses, mulberry32, paired, perTask, rate } from '../../evals/src/stats.js';
 import type { TaskRow } from '../../evals/src/stats.js';
 import type { Arm, Kind } from '../../evals/src/types.js';
 import { record, task } from './helpers.js';
@@ -70,4 +70,34 @@ test('H3 reports the ratios of mean tokens and wall time', () => {
   const h = hypotheses(trapRows(() => 0, () => 0)).find((x) => x.id === 'H3');
   expect(h).toMatchObject({ result: 'reported' });
   expect(h?.detail).toMatch(/tokens 3\.00 .*wall time 4\.00/);
+});
+
+/** The same resampling as `bootstrap`, written out with plain loops and the percentile positions of the 95% interval. */
+function byHand(diffs: number[], seed: number, iterations: number): { lo: number; hi: number } {
+  const next = mulberry32(seed);
+  const means: number[] = [];
+  for (let i = 0; i < iterations; i++) {
+    let sum = 0;
+    for (let j = 0; j < diffs.length; j++) sum += diffs[Math.floor(next() * diffs.length)];
+    means.push(sum / diffs.length);
+  }
+  means.sort((x, y) => x - y);
+  return { lo: means[Math.floor(iterations * 0.025)], hi: means[Math.floor(iterations * 0.975) - 1] };
+}
+
+test('bootstrap interval equals an independent resampling at the 2.5% and 97.5% positions', () => {
+  const diffs = [0.1, 0.9, 0.3, 0.5, 0.7, 0.2, 0.8, 0];
+  const b = bootstrap(diffs);
+  const h = byHand(diffs, 1, 10_000);
+  expect(b.lo).toBe(h.lo);
+  expect(b.hi).toBe(h.hi);
+  expect(b.lo).toBeLessThan(b.mean);
+  expect(b.hi).toBeGreaterThan(b.mean);
+  const d = bootstrap([0, 1, 0, 1, 0, 1, 0, 1], 1, 1000);
+  expect(d.lo).toBeGreaterThanOrEqual(0);
+  expect(d.hi).toBeLessThanOrEqual(1);
+  expect(d.hi - d.lo).toBeGreaterThan(0.3);
+  const same = bootstrap([0.7, 0.7, 0.7]);
+  expect(same.lo).toBeCloseTo(0.7, 12);
+  expect(same.hi).toBeCloseTo(0.7, 12);
 });

@@ -80,7 +80,8 @@ test('the report has every section in order and no overall figure', () => {
   expect(report).toMatch(/OpenIntend commit: abc123/);
   expect(report).toMatch(/Task-set commit: def456/);
   expect(report).toMatch(/60 turns, 30 minutes/);
-  expect(report).toMatch(/\*\*H1\*\*.*\*\*held\*\*|\*\*H1\*\*.*\*\*not shown\*\*/);
+  // Both silent tasks: harness false done 1, openintend 0, so the difference is 1 on each and the interval is 1 to 1.
+  expect(report).toMatch(/\*\*H1\*\*.*Result: \*\*held\*\*\. harness minus openintend false-done rate over 2 tasks: mean 1\.00, 95% interval 1\.00 to 1\.00/);
   expect(report).toMatch(/### silent/);
   expect(report).toMatch(/false done, openintend minus harness: mean -1\.00/);
   expect(report).toMatch(/Narrow evals\n\nNot run\.\n/);
@@ -128,4 +129,32 @@ test('results without runs say Not run. in the outcome sections', () => {
   const report = renderReport(results(false, []), tasks);
   expect(report).toMatch(/Outcome by task kind\n\nNot run\.\n/);
   expect(report).toMatch(/Runs that ended at the ceiling or in error\n\nNot run\.\n/);
+});
+
+test('the figure of a kind is the mean of the per-task rates, not the pooled rate', () => {
+  // s1: 1 run, false done (rate 1). s2: 3 runs, none (rate 0). Mean of rates 0.50; pooled 0.25.
+  const rs = [record('s1', 'harness', 1, { falseDone: true }), ...[1, 2, 3].map((n) => record('s2', 'harness', n))];
+  const report = renderReport(results(false, rs), tasks);
+  expect(report).toMatch(/### silent\n\n.*\n.*\n\| harness \| 2 \| 4 \| 0\.50 \|/);
+});
+
+test('a corrupt manifest or scores file exits 2 naming the file', () => {
+  const dir = results(false, records);
+  writeFileSync(join(dir, 'manifest.json'), '{ not json');
+  const m = spawnSync(process.execPath, [cli, 'report', '--results', dir], { encoding: 'utf8' });
+  expect(m.status).toBe(2);
+  expect(m.stderr).toMatch(/cannot read .*manifest\.json/);
+  const dir2 = results(false, [record('p1', 'bare', 1)]);
+  writeFileSync(join(dir2, 'runs', 'p1', 'bare', '1', 'scores.json'), '');
+  expect(() => renderReport(dir2, tasks)).toThrow(/cannot read .*scores\.json/);
+});
+
+test('headings in narrow.md and calibration.md are demoted below the section level', () => {
+  const dir = results(false, records);
+  writeFileSync(join(dir, 'narrow.md'), '# Title\n\n## Part\ntext\n#### deep\n');
+  writeFileSync(join(dir, 'calibration.md'), '## Another\r\nbody\r\n');
+  const report = renderReport(dir, tasks);
+  expect(headings(report)).toHaveLength(10);
+  expect(report).toMatch(/### Title\n\n### Part\ntext\n#### deep/);
+  expect(report).toMatch(/### Another\nbody/);
 });

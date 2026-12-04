@@ -73,7 +73,8 @@ npm run eval -- report --results <dir>
 - `report` prints the report of a results folder to stdout (see "The report" below).
   It refuses results of the fake agent (exit `1`, "results of the fake agent cannot
   be reported"), runs of a task that is not under `evals/tasks` (exit `1`), and a
-  folder without `manifest.json` (exit `2`).
+  folder without `manifest.json`, or a `manifest.json` or `scores.json` that cannot be
+  read or parsed (exit `2`, naming the file).
 - Exit codes: `0` done, `1` the workflow refuses (a task is unsound, the task set
   has uncommitted changes, or results cannot be reported), `2` wrong usage.
 
@@ -115,7 +116,8 @@ ended at the ceiling or in error. A section with no data says `Not run.`
 - A cost is `not reported` when any run it covers has no cost.
 - The sections Narrow evals and Calibration are filled from `narrow.md` and
   `calibration.md` in the results folder: the file's text (Markdown without
-  level-2 headings) becomes the section body. Without the file the section says
+  level-2 headings) becomes the section body; its headings of level 1 and 2 are
+  turned into level 3. Without the file the section says
   `Not run.`
 
 Changes to a task after a run are logged in [CHANGES.md](CHANGES.md).

@@ -137,7 +137,7 @@ export function readRecords(out: string): RunRecord[] {
     for (const arm of folders(join(out, 'runs', task)).sort()) {
       for (const n of folders(join(out, 'runs', task, arm)).sort((a, b) => Number(a) - Number(b))) {
         const file = join(out, 'runs', task, arm, n, 'scores.json');
-        if (existsSync(file)) records.push(JSON.parse(readFileSync(file, 'utf8')) as RunRecord);
+        if (existsSync(file)) records.push(readJson<RunRecord>(file));
       }
     }
   }
@@ -145,7 +145,16 @@ export function readRecords(out: string): RunRecord[] {
 }
 
 export function readManifest(out: string): Manifest {
-  return JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')) as Manifest;
+  return readJson<Manifest>(join(out, 'manifest.json'));
+}
+
+/** A file that cannot be read or parsed is a broken project file, named in the message. */
+function readJson<T>(file: string): T {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8')) as T;
+  } catch (error) {
+    throw new UsageError(`cannot read ${file}: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
 function commits(): { openintendCommit: string; taskSetCommit: string } {

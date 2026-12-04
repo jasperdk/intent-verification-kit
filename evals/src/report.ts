@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { Refusal } from '../../src/change/approvals.js';
 import { repoRoot } from './paths.js';
 import { readManifest, readRecords } from './run.js';
 import { bootstrap, hypotheses, paired, perTask } from './stats.js';
@@ -108,7 +109,9 @@ function costSection(rows: TaskRow[]): string {
 
 function optional(results: string, section: keyof typeof OPTIONAL_SECTIONS): string {
   const file = join(results, OPTIONAL_SECTIONS[section]);
-  return existsSync(file) ? readFileSync(file, 'utf8').trim() : NOT_RUN;
+  if (!existsSync(file)) return NOT_RUN;
+  // Headings of level 1 and 2 become level 3, so the file cannot break the section order.
+  return readFileSync(file, 'utf8').replace(/\r\n/g, '\n').replace(/^#{1,2}[ \t]+/gm, '### ').trim();
 }
 
 function guardSection(): string {
@@ -127,12 +130,12 @@ function endedSection(records: RunRecord[]): string {
 /** The report as Markdown. Results of the fake agent are refused. */
 export function renderReport(results: string, tasks: Task[]): string {
   const manifest = readManifest(results);
-  if (manifest.fake) throw new Error('results of the fake agent cannot be reported');
+  if (manifest.fake) throw new Refusal('results of the fake agent cannot be reported');
   const records = readRecords(results);
   const rows = perTask(records, tasks);
   const known = new Set(tasks.map((t) => t.id));
   const unknown = [...new Set(records.map((r) => r.task))].filter((id) => !known.has(id));
-  if (unknown.length > 0) throw new Error(`the results hold runs of tasks that are not in evals/tasks: ${unknown.join(', ')}`);
+  if (unknown.length > 0) throw new Refusal(`the results hold runs of tasks that are not in evals/tasks: ${unknown.join(', ')}`);
 
   const hyp = rows.length === 0 ? NOT_RUN : hypotheses(rows).map((h) => `- **${h.id}** ${h.text} Result: **${h.result}**. ${h.detail}.`).join('\n');
   const sections: [string, string][] = [

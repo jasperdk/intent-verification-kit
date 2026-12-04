@@ -1,4 +1,4 @@
-import { existsSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Command, CommanderError } from 'commander';
 import { Refusal } from '../../src/change/approvals.js';
@@ -132,12 +132,7 @@ export async function main(argv: string[]): Promise<{ exitCode: number; stdout: 
     .description('print the report of a results folder; results of the fake agent are refused')
     .requiredOption('--results <dir>', 'results folder of a run')
     .action((flags: { results: string }) => {
-      if (!existsSync(join(flags.results, 'manifest.json'))) throw new UsageError(`no manifest.json in ${flags.results}`);
-      try {
-        stdout = renderReport(flags.results, listTasks());
-      } catch (error) {
-        throw new Refusal(error instanceof Error ? error.message : String(error));
-      }
+      stdout = renderReport(flags.results, listTasks());
     });
   withRunFlags(program.command('run').description('run arms on tasks'))
     .option('--tasks <ids>', 'comma-separated task ids (default: all)')
