@@ -56,8 +56,11 @@ reopened by a review and then edited. A start that needs a review begins at high
 the only risk at which one is asked for. The starting steps run and are compared like
 the generated ones.
 
-`archive-only-verified` starts the same way, with one more start: a change accepted at
-high risk and archived. In `ledger-grows`, a change the generated steps did not archive
+`archive-only-verified` starts the same way, with three more starts, all at high risk: a
+change accepted and archived, one whose archive is refused at the review gate after a
+passing run, and one whose archive is refused because a check fails. Sixty random picks
+can miss a start, so the test also runs every start once before the generated sequences;
+what it must reach then does not depend on the seed. In `ledger-grows`, a change the generated steps did not archive
 is then approved, verified, accepted and archived, so that every case has two archives.
 
 ## The reference model

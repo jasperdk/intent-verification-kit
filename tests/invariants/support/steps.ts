@@ -428,10 +428,17 @@ export function gateSteps(observe: Observe): fc.Arbitrary<fc.Command<World, Proj
  * steps follow from there.
  */
 export const STARTS = ['new', 'approved', 'verified', 'accepted', 'reopened', 'risk restored'] as const;
-export type Start = (typeof STARTS)[number] | 'archived';
+export type Start = (typeof STARTS)[number] | (typeof ARCHIVE_STARTS)[number];
+
+/**
+ * Starts that end in an archive, for the tests about archiving: one that succeeds, one
+ * refused at the review gate with the intent gate open and a passing run, and one
+ * refused because a check fails when archive runs it.
+ */
+export const ARCHIVE_STARTS = ['archived', 'archive refused at the review gate', 'archive refused by a check'] as const;
 
 /** Starts that only exist at high risk: nobody is asked for a review below it. */
-const AT_HIGH: Start[] = ['accepted', 'reopened', 'archived'];
+const AT_HIGH: Start[] = ['accepted', 'reopened', ...ARCHIVE_STARTS];
 
 /** A start and the risk the change begins at: high where the start needs a review, any risk otherwise. */
 export function starts(from: readonly Start[] = STARTS): fc.Arbitrary<[model.Risk, Start]> {
@@ -461,6 +468,10 @@ export function startSteps(risk: model.Risk, start: Start, observe: Observe): fc
       return [approve, new SetRisk(observe, risk === 'low' ? 'standard' : 'low'), new RestoreRisk(observe)];
     case 'archived':
       return [...accepted, new Archive(observe, true)];
+    case 'archive refused at the review gate':
+      return [...verified, new Archive(observe, true)];
+    case 'archive refused by a check':
+      return [...accepted, new Archive(observe, false)];
   }
 }
 
