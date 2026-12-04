@@ -1,9 +1,9 @@
 # OpenIntend
 
 A small CLI plus a folder of Markdown and YAML (`openintend/`) that makes intent-driven
-development checkable: intent files, risk dials that block a step until a person
-approves it, and a fidelity ledger. OpenIntend is built with itself, so the rules below
-apply to work on this repository too.
+development checkable: intent files, gates that block a step until a person approves
+it, checks that `verify` runs against a spec, and a ledger. OpenIntend is built with
+itself, so the rules below apply to work on this repository too.
 
 ## Commands
 
@@ -15,52 +15,64 @@ npm run build                            # tsc -> dist/
 npm test                                 # vitest; builds first (tests run the built binary)
 npx vitest run tests/intent/parse.test.ts   # one file
 node bin/openintend.js validate          # must exit 0 in this repository
+node bin/openintend.js verify            # checks of every canonical spec; must exit 0
 node bin/openintend.js gate <change> <step>   # is a step approved? exit 0 = open
+node bin/openintend.js verify <change>   # run a flow 2 change's checks; writes fidelity.md
 ```
 
-Before saying a task is done: `npm run build`, `npm test` and
-`node bin/openintend.js validate` all exit `0`.
+Before saying a task is done: `npm run build`, `npm test`,
+`node bin/openintend.js validate` and `node bin/openintend.js verify` all exit `0`.
 
-CI (`.github/workflows/ci.yml`) runs the same three on every pull request and on
+CI (`.github/workflows/ci.yml`) runs the same four on every pull request and on
 `main`. On pull requests it also runs `node scripts/ci-guard.mjs origin/main`, which
 fails when the pull request closes an open gate, changes `approvals:` or `reviews:`,
-or touches the ledger, a canonical intent or the archive other than through
-`openintend archive`. Run it locally before opening a pull request. The label
-`owner-step` turns its findings into notices; only the repository owner adds it.
+adds a verdict line to the ledger, or touches the ledger, a canonical intent or spec,
+or the archive other than through `openintend archive`. For a change with `flow: 2`
+only its `intent` gate counts; its `specs/`, `design.md` and `tasks.md` may change.
+Run it locally before opening a pull request. The label `owner-step` turns its
+findings into notices; only the repository owner adds it.
 
 ## Rules that are never broken
 
-1. **Never record an approval or a review.** `openintend approve` and
-   `openintend fidelity --review` belong to the repository owner and need an
-   interactive terminal. Do not run them, script them, pipe answers into them, call
-   `recordApproval` or `recordReview` outside `tests/`, or write `approvals:` or
-   `reviews:` entries into a `change.yaml` by hand. When a step needs the owner, stop
-   and say which command they need to run.
+1. **Never record an approval, a review or a verdict.** `openintend approve`,
+   `openintend review`, `openintend verdict` and `openintend fidelity --review` belong
+   to the repository owner and need an interactive terminal. Do not run them, script
+   them, pipe answers into them, call `recordApproval`, `recordIntentApproval`,
+   `recordDecision` or `recordReview` outside `tests/`, write `approvals:` or
+   `reviews:` entries into a `change.yaml` by hand, or append a verdict line to the
+   ledger. When a step needs the owner, stop and say which command they need to run.
 2. **Never edit approved files of an open change.** In `openintend/changes/<id>/`
-   these are `change.yaml`, `design.md`, `tasks.md` and everything under `intents/`.
-   They are approved by hash; any edit closes the gates. If one looks wrong, stop and
-   say so (in the issue or to the user) instead of fixing it.
-3. **Check the gate before implementing.**
-   `node bin/openintend.js gate <change> tasks` must exit `0`. If it does not, stop.
+   these are, for a change with `flow: 2`, `change.yaml` and everything under
+   `intents/`; its `specs/`, `design.md` and `tasks.md` are yours to write and change.
+   For changes without `flow: 2` they are `change.yaml`, `design.md`, `tasks.md` and
+   everything under `intents/`. They are approved by hash; any edit closes the gates.
+   If one looks wrong, stop and say so (in the issue or to the user) instead of fixing
+   it.
+3. **Check the gate before implementing.** For a change with `flow: 2`,
+   `node bin/openintend.js gate <change> intent` must exit `0`; for changes without
+   `flow: 2`, `node bin/openintend.js gate <change> tasks`. If it does not, stop.
 4. **Never edit by hand:** `openintend/ledger.jsonl`, `openintend/intents/**` (canonical
-   intents are written only by `openintend archive`) and
+   intents and specs are written only by `openintend archive`) and
    `openintend/changes/archive/**`.
 5. **Where a task description and the approved `design.md` differ, the design wins.**
    Do it the design's way and list the difference in the pull request.
 
 Claude Code enforces rules 1, 2 and 4 locally: `.claude/settings.json` runs
 `scripts/claude-hook.mjs` before every shell command and file edit. It refuses
-`openintend approve`, `openintend fidelity --review`, and edits or writes to the
-ledger, canonical intents, the archive and the approved files of a change that has an
-approval. A refusal names the rule: stop and report, do not work around it. The hook
+`openintend approve`, `openintend review`, `openintend verdict`,
+`openintend fidelity --review`, and edits or writes to the ledger, canonical intents,
+the archive and the approved files (rule 2) of a change that has an approval. A
+refusal names the rule: stop and report, do not work around it. The hook
 does not see files written by a shell command or other harnesses; CI still runs
 `scripts/ci-guard.mjs` (see Commands).
 
 ## How work is organised
 
 - A change lives in `openintend/changes/<id>/` on `main`: `intents/` (what must be
-  true), `design.md`, `tasks.md`, `progress.md`, later `fidelity.md`. Read the intents
-  and the design before writing code.
+  true), `design.md`, `tasks.md`, `progress.md`, later `fidelity.md`. A change with
+  `flow: 2` also has `specs/` (the criteria, scenarios and checks you derive from the
+  intent) and, once verified, `verify.yaml`. Read the intents and the design before
+  writing code.
 - Each task in `tasks.md` is a GitHub issue, written by `scripts/task-issues.mjs`
   from `tasks.md` and the change's optional `issues.yaml` (see `README.md`). Work on a branch cut from `main` and open
   the pull request against `main`. There is no long-lived `change/<id>` branch: the
@@ -77,9 +89,15 @@ does not see files written by a shell command or other harnesses; CI still runs
 - Issue comments titled "Implementation notes for this task" carry decisions the
   design leaves open. Follow them; lines marked *My call* are the planner's choices
   and count as deviations to list.
-- Closing a change: the agent prepares `fidelity.md` (`openintend fidelity <id>`, fill
-  every row with evidence, set the `Implementation:` line), then stops. The owner
-  reviews and approves. Only then does the agent run `openintend archive <id>`.
+- Closing a change with `flow: 2`: the agent runs `openintend verify <id>` until it
+  passes, then `openintend archive <id>`. At `high` risk the agent stops after a
+  passing `verify` and says the owner needs to run `openintend review <id>`; only
+  after the owner accepts does it run `archive`. The owner may later record
+  `openintend verdict <id> <met|partly|missed>`; the agent never does.
+- Closing a change without `flow: 2`: the agent prepares `fidelity.md`
+  (`openintend fidelity <id>`, fill every row with evidence, set the `Implementation:`
+  line), then stops. The owner reviews and approves. Only then does the agent run
+  `openintend archive <id>`.
 
 ## Orchestrator sessions
 
@@ -92,7 +110,8 @@ session for an issue.
   to be closed, and end. Do not open a pull request for it.
 - **Assignment is an intake signal, not an approval.** The owner assigning an issue
   starts a worker on it. It does not approve a plan, a design or a gate; the gate check
-  (`node bin/openintend.js gate <change> tasks`) still decides.
+  (`node bin/openintend.js gate <change> intent`, or `tasks` for a change without
+  `flow: 2`) still decides.
 
 ## Code layout
 
@@ -103,10 +122,11 @@ session for an issue.
 | `src/intent/` | Parse and validate intent files and deltas; pure |
 | `src/change/` | Load a change, step digests, approvals and gates |
 | `src/fidelity/` | Report rows and scores, review records |
-| `src/archive/` | Preflight (reads only) and publish |
+| `src/verify/` | Run a spec's checks and record verify runs (`flow: 2`) |
+| `src/archive/` | Preflight (reads only) and publish; `verified.ts` archives a `flow: 2` change |
 | `tests/` | Mirrors `src/`; helpers in `tests/helpers/` |
 | `examples/handover/` | The walkthrough, replayed by `tests/walkthrough.test.ts` |
-| `scripts/ci-guard.mjs` | The CI guard for the rules below; tested by `tests/ci-guard.test.ts` |
+| `scripts/ci-guard.mjs` | The CI guard for the rules above; tested by `tests/ci-guard.test.ts` |
 | `scripts/claude-hook.mjs` | Claude Code hook for rules 1, 2 and 4, wired in `.claude/settings.json`; tested by `tests/claude-hook.test.ts` |
 | `scripts/task-issues.mjs` | Creates or updates one GitHub issue per task of a change; tested by `tests/task-issues.test.ts` |
 | `docs/superpowers/` | Design spec and implementation plans |

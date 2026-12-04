@@ -3,11 +3,11 @@
 //
 // Wired up in .claude/settings.json. Claude Code passes the tool call as JSON on
 // stdin; exit code 2 blocks the call and shows stderr to the agent. It refuses
-//   - a shell command that runs `openintend approve` or `openintend fidelity --review`
-//     (rule 1), and
+//   - a shell command that runs `openintend approve`, `openintend fidelity --review`,
+//     `openintend review` or `openintend verdict` (rule 1), and
 //   - an edit or write to the ledger, a canonical intent or the archive (rule 4), or
-//     to change.yaml, design.md, tasks.md or intents/** of a change that has an
-//     approval (rule 2).
+//     to the approved files of a change that has an approval (rule 2): change.yaml
+//     and intents/**, and for a change without `flow: 2` also design.md and tasks.md.
 // `openintend new` and `openintend archive` write those paths themselves; they are
 // shell commands, not edits, and pass. The hook only sees Claude Code's own tool
 // calls: other harnesses, and files written by a shell command, are left to
@@ -21,7 +21,21 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { fileURLToPath } from 'node:url';
 
 const CHANGES = 'openintend/changes';
-const COMMANDS = ['validate', 'new', 'gate', 'status', 'instructions', 'show', 'approve', 'fidelity', 'archive'];
+const COMMANDS = [
+  'validate',
+  'new',
+  'gate',
+  'status',
+  'instructions',
+  'show',
+  'approve',
+  'fidelity',
+  'verify',
+  'review',
+  'verdict',
+  'ledger',
+  'archive',
+];
 const WRAPPERS = ['sudo', 'exec', 'time', 'env', 'command', 'nohup', 'xargs'];
 /** Shell keywords that can stand before a command: `then openintend approve` still runs it. */
 const KEYWORDS = ['if', 'then', 'else', 'elif', 'while', 'until', 'do', '!', '{', '}'];
@@ -164,6 +178,18 @@ function checkCommand(command, depth = 0) {
         `repository owner and needs an interactive terminal. ${STOP} Name the command the owner needs to run.`
       );
     }
+    if (call.command === 'review') {
+      return (
+        'Refused by Rule 1 in CLAUDE.md: never record a review. "openintend review" belongs to the ' +
+        `repository owner and needs an interactive terminal. ${STOP} Name the command the owner needs to run.`
+      );
+    }
+    if (call.command === 'verdict') {
+      return (
+        'Refused by Rule 1 in CLAUDE.md: never record a verdict. "openintend verdict" belongs to the ' +
+        `repository owner and needs an interactive terminal. ${STOP} Name the command the owner needs to run.`
+      );
+    }
   }
   return null;
 }
@@ -196,9 +222,31 @@ export function approved(text, yaml = YAML) {
   return keys.some((m) => m[2].replace(/\s#.*$/, '').trim() !== '[]');
 }
 
-function hasApproval(root, id) {
+/**
+ * True when change.yaml text says `flow: 2`. With the `yaml` package this reads
+ * `flow` as src/change/load.ts does. Without it, or when the text does not parse, it
+ * answers false: the change then counts as old-flow, which protects more files.
+ * @param {string} text
+ * @param {{ parseDocument: Function } | null} [yaml]
+ */
+export function isFlow2(text, yaml = YAML) {
+  if (!yaml) return false;
+  try {
+    const doc = yaml.parseDocument(text);
+    if (doc.errors.length > 0 || !yaml.isMap(doc.contents)) return false;
+    return doc.toJS().flow === 2;
+  } catch {
+    return false;
+  }
+}
+
+/** The approved-file pattern of a change that has an approval, or null when it has none. */
+function protectedFiles(root, id) {
   const path = join(root, CHANGES, id, 'change.yaml');
-  return existsSync(path) && approved(readFileSync(path, 'utf8'));
+  if (!existsSync(path)) return null;
+  const text = readFileSync(path, 'utf8');
+  if (!approved(text)) return null;
+  return isFlow2(text) ? /^(change\.yaml|intents\/.+)$/ : /^(change\.yaml|design\.md|tasks\.md|intents\/.+)$/;
 }
 
 /** The path relative to a project folder, with forward slashes, or null when outside it. */
@@ -247,8 +295,8 @@ function checkProjectPath(root, path) {
   if (path.startsWith('openintend/intents/')) return rule4('a canonical intent', 'only "openintend archive" writes it');
   if (path.startsWith(`${CHANGES}/archive/`)) return rule4('in the archive', 'only "openintend archive" writes it');
 
-  const m = path.match(/^openintend\/changes\/([^/]+)\/(change\.yaml|design\.md|tasks\.md|intents\/.+)$/);
-  if (m && hasApproval(root, m[1])) {
+  const m = path.match(/^openintend\/changes\/([^/]+)\/(.+)$/);
+  if (m && protectedFiles(root, m[1])?.test(m[2])) {
     return (
       `Refused by Rule 2 in CLAUDE.md: ${path} is an approved file of the open change "${m[1]}", which has ` +
       `an approval. Any edit closes its gates. ${STOP}`

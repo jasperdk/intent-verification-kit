@@ -1184,10 +1184,6 @@ name, so it cannot serve as a per-person performance record. Approvals and revie
 
 These are designed but not in the CLI:
 
-- **Risk dials**: letting a step proceed with a spot-check or a notification instead
-  of an approval, once the ledger shows an agent has earned it. `openintend/dials.yaml`
-  in this repository records the intended starting position (everything requires
-  approval); the CLI does not read it.
 - **`init`** and installed agent skills.
 - **`force_high`** path rules and inherited intents in `config.yaml`. The keys may
   appear in a config file but are ignored.
@@ -1207,16 +1203,20 @@ node bin/openintend.js verify     # the checks of every canonical spec must pass
 
 CI runs these on every pull request and on `main`. On pull requests it also runs
 `node scripts/ci-guard.mjs origin/main`, which fails a pull request that closes an
-open gate, changes a change's approvals or reviews, or edits the ledger, a canonical
-intent or the archive by hand. A pull request that carries the owner's own approval
-or review gets the label `owner-step` from the owner, which turns the findings into
-notices.
+open gate, changes a change's approvals or reviews (review decisions, for a `flow: 2`
+change), adds a verdict line to the ledger, or edits the ledger, a canonical intent or
+spec, or the archive by hand. For a `flow: 2` change only the `intent` gate counts:
+its spec, `design.md` and `tasks.md` may change. A pull request that carries the
+owner's own approval, review or verdict gets the label `owner-step` from the owner,
+which turns the findings into notices.
 
 For Claude Code, the checked-in `.claude/settings.json` runs
 `scripts/claude-hook.mjs` before each shell command and file edit. It refuses
-`openintend approve` and `openintend fidelity --review`, and edits to the ledger,
-canonical intents, the archive and the approved files of a change that has an
-approval, so an agent learns about a broken rule before a pull request exists.
+`openintend approve`, `openintend fidelity --review`, `openintend review` and
+`openintend verdict`, and edits to the ledger, canonical intents, the archive and the
+approved files of a change that has an approval (`change.yaml` and `intents/`, and
+for a change without `flow: 2` also `design.md` and `tasks.md`), so an agent learns
+about a broken rule before a pull request exists.
 
 ### Task issues
 

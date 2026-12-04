@@ -1,8 +1,0 @@
-version: 1
-steps:
-  intent:   { low: red, standard: red, high: red, permanent: [low, standard, high] }
-  design:   { low: red, standard: red, high: red }
-  tasks:    { low: red, standard: red, high: red }
-  fidelity: { low: red, standard: red, high: red }
-  archive:  { low: red, standard: red, high: red, permanent: [high] }
-history: []
