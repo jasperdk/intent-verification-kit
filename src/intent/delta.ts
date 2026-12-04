@@ -72,6 +72,11 @@ export interface Delta {
    * comments, and the operation.
    */
   unplacedText: Array<{ line: number; operation: string }>;
+  /**
+   * The line of the first non-blank line outside comments between the title and the
+   * next heading, or `null`. That text is not part of any operation, so it would be lost.
+   */
+  textBeforeOperations: number | null;
 }
 
 function elementFor(text: string): ElementName | undefined {
@@ -114,6 +119,7 @@ export function parseDelta(markdown: string): Delta {
     operations: [],
     otherHeadings: [],
     unplacedText: [],
+    textBeforeOperations: null,
   };
   const lines = markdown.split(/\r?\n/);
   const closers: Array<() => void> = [];
@@ -126,6 +132,8 @@ export function parseDelta(markdown: string): Delta {
   let sink: Sink | null = null;
   /** Lines under an item operation's heading, until the next heading. */
   let loose: { operation: string; start: number; lines: string[] } | null = null;
+  /** Lines under the title, until the next heading. */
+  let intro: { start: number; lines: string[] } | null = null;
   const fenced = fenceTracker();
 
   const closeLoose = () => {
@@ -134,6 +142,12 @@ export function parseDelta(markdown: string): Delta {
       delta.unplacedText.push({ line: loose.start + first, operation: loose.operation });
     }
     loose = null;
+  };
+
+  const closeIntro = () => {
+    const first = intro ? firstTextLine(intro.lines) : -1;
+    if (intro && first !== -1) delta.textBeforeOperations = intro.start + first;
+    intro = null;
   };
 
   const open = (assign: (body: string) => void): Sink => {
@@ -166,6 +180,7 @@ export function parseDelta(markdown: string): Delta {
       }
       sink?.lines.push(raw);
       loose?.lines.push(raw);
+      intro?.lines.push(raw);
       if (raw.trim() !== '') extend(line);
       return;
     }
@@ -173,6 +188,7 @@ export function parseDelta(markdown: string): Delta {
     const level = heading[1].length;
     const headingText = heading[2].trim();
     closeLoose();
+    closeIntro();
 
     if (level <= 2) {
       operation = null;
@@ -184,6 +200,7 @@ export function parseDelta(markdown: string): Delta {
           delta.title = headingText;
           const m = /^delta:\s*(.+)$/i.exec(headingText);
           delta.capability = m ? m[1].trim() : null;
+          intro = { start: line + 1, lines: [] };
         } else {
           delta.otherHeadings.push({ level, text: headingText, line });
         }
@@ -278,6 +295,7 @@ export function parseDelta(markdown: string): Delta {
   });
 
   closeLoose();
+  closeIntro();
   for (const close of closers) close();
   for (const op of delta.operations) {
     if (op.kind !== 'items') continue;
@@ -285,6 +303,9 @@ export function parseDelta(markdown: string): Delta {
   }
   return delta;
 }
+
+export const TEXT_BEFORE_OPERATIONS =
+  'Text between the delta title and the first operation is not part of any operation, so it would be lost: move it into an operation, or turn it into an HTML comment.';
 
 /**
  * Report what is malformed in a delta and what does not fit the canonical intent
@@ -304,6 +325,10 @@ export function checkDelta(delta: Delta, canonical: IntentDoc | null): Issue[] {
 
   if (delta.operations.length === 0) {
     error('delta-empty', 'The delta has no operations, such as "## ADDED Criteria".');
+  }
+
+  if (delta.textBeforeOperations !== null) {
+    error('mislevelled-heading', TEXT_BEFORE_OPERATIONS, delta.textBeforeOperations);
   }
 
   for (const heading of delta.otherHeadings) {

@@ -1,4 +1,4 @@
-import type { DeltaItem, DeltaScenario, ItemAction } from './delta.js';
+import { TEXT_BEFORE_OPERATIONS, type DeltaItem, type DeltaScenario, type ItemAction } from './delta.js';
 import { fenceTracker } from './fence.js';
 import { isEmptyBody, parseSections, section, type Schema } from './sections.js';
 import type { Heading, Issue } from './types.js';
@@ -35,6 +35,12 @@ export interface SectionDelta {
    * operation. Set by `parseSectionDelta`; a delta built without it has none.
    */
   unplacedText?: Array<{ line: number; operation: string }>;
+  /**
+   * The line of the first non-blank line outside comments between the title and the
+   * next heading, or `null`: that text is not part of any operation, so it would be
+   * lost. Set by `parseSectionDelta`; a delta built without it has none.
+   */
+  textBeforeOperations?: number | null;
 }
 
 type SectionSpec = Schema['sections'][number];
@@ -88,7 +94,14 @@ interface Sink {
  */
 export function parseSectionDelta(markdown: string, schema: Schema): SectionDelta {
   const unplacedText: NonNullable<SectionDelta['unplacedText']> = [];
-  const delta: SectionDelta = { title: null, capability: null, operations: [], otherHeadings: [], unplacedText };
+  const delta: SectionDelta = {
+    title: null,
+    capability: null,
+    operations: [],
+    otherHeadings: [],
+    unplacedText,
+    textBeforeOperations: null,
+  };
   const lines = markdown.split(/\r?\n/);
   const closers: Array<() => void> = [];
   const prefix = itemPrefix(schema);
@@ -102,12 +115,20 @@ export function parseSectionDelta(markdown: string, schema: Schema): SectionDelt
   let sink: Sink | null = null;
   /** Lines under an item operation's heading, until the next heading. */
   let loose: { operation: string; start: number; lines: string[] } | null = null;
+  /** Lines under the title, until the next heading. */
+  let intro: { start: number; lines: string[] } | null = null;
   const fenced = fenceTracker();
 
   const closeLoose = () => {
     const first = loose ? firstTextLine(loose.lines) : -1;
     if (loose && first !== -1) unplacedText.push({ line: loose.start + first, operation: loose.operation });
     loose = null;
+  };
+
+  const closeIntro = () => {
+    const first = intro ? firstTextLine(intro.lines) : -1;
+    if (intro && first !== -1) delta.textBeforeOperations = intro.start + first;
+    intro = null;
   };
 
   const open = (assign: (body: string) => void): Sink => {
@@ -140,6 +161,7 @@ export function parseSectionDelta(markdown: string, schema: Schema): SectionDelt
       }
       sink?.lines.push(raw);
       loose?.lines.push(raw);
+      intro?.lines.push(raw);
       if (raw.trim() !== '') extend(line);
       return;
     }
@@ -147,6 +169,7 @@ export function parseSectionDelta(markdown: string, schema: Schema): SectionDelt
     const level = heading[1].length;
     const headingText = heading[2].trim();
     closeLoose();
+    closeIntro();
 
     if (level <= 2) {
       operation = null;
@@ -159,6 +182,7 @@ export function parseSectionDelta(markdown: string, schema: Schema): SectionDelt
           delta.title = headingText;
           const m = TITLE.exec(headingText);
           delta.capability = m ? m[1].trim() : null;
+          intro = { start: line + 1, lines: [] };
         } else {
           delta.otherHeadings.push({ level, text: headingText, line });
         }
@@ -258,6 +282,7 @@ export function parseSectionDelta(markdown: string, schema: Schema): SectionDelt
   });
 
   closeLoose();
+  closeIntro();
   for (const close of closers) close();
   for (const op of delta.operations) {
     if (op.kind !== 'items') continue;
@@ -307,6 +332,10 @@ export function checkSectionDelta(delta: SectionDelta, canonicalText: string | n
     itemSections.map((s) => `"### ${s.item!.kind}: <name>"`),
     'or',
   );
+
+  if (delta.textBeforeOperations != null) {
+    error('mislevelled-heading', TEXT_BEFORE_OPERATIONS, delta.textBeforeOperations);
+  }
 
   for (const heading of delta.otherHeadings) {
     const shown = `"${'#'.repeat(heading.level)} ${heading.text}"`;
