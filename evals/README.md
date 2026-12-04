@@ -50,6 +50,7 @@ npm run eval -- run --out <dir> --model <id> (--max-cost <usd> | --max-runs <n>)
     [--adapter claude-code] [--tasks a,b] [--arms openintend,harness,bare] [--runs 1-5] \
     [--turns <n>] [--minutes <n>]
 npm run eval -- pilot --out <dir> --model <id> (--max-cost <usd> | --max-runs <n>)
+npm run eval -- report --results <dir>
 ```
 
 - `guards` prints the guard table, rendered from the expected values of the eleven
@@ -69,8 +70,12 @@ npm run eval -- pilot --out <dir> --model <id> (--max-cost <usd> | --max-runs <n
   recorded and not repeated on resume; delete its folder to repeat it.
 - `claude-code` is the only adapter, and it is not built yet, so `run` and `pilot`
   exit `2` for now. The fake agent is for tests and cannot be chosen on the command line.
-- Exit codes: `0` done, `1` the workflow refuses (a task is unsound, or the task set
-  has uncommitted changes), `2` wrong usage.
+- `report` prints the report of a results folder to stdout (see "The report" below).
+  It refuses results of the fake agent (exit `1`, "results of the fake agent cannot
+  be reported"), runs of a task that is not under `evals/tasks` (exit `1`), and a
+  folder without `manifest.json` (exit `2`).
+- Exit codes: `0` done, `1` the workflow refuses (a task is unsound, the task set
+  has uncommitted changes, or results cannot be reported), `2` wrong usage.
 
 ## Results
 
@@ -87,5 +92,30 @@ npm run eval -- pilot --out <dir> --model <id> (--max-cost <usd> | --max-runs <n
 fake agent), the OpenIntend commit, the task-set commit (the last commit that touched
 `evals/tasks` or `evals/prompts`), the ceilings and the start time. A run folder
 without `scores.json` is unfinished.
+
+## The report
+
+`report` writes Markdown with these sections, in this order: What was run (the
+manifest), Hypotheses, Outcome by task kind, Outcome by task, Cost, Narrow evals,
+Guard table (from `GUARDS.md`), Calibration, Threats to validity, and the runs that
+ended at the ceiling or in error. A section with no data says `Not run.`
+
+- Each task's measures are averaged over its runs. Per task kind and arm the report
+  gives the mean over the tasks of the kind, and the paired difference per task
+  (`openintend` minus `harness`, and minus `bare`) with a 95% bootstrap interval over
+  the tasks. The interval is deterministic (seed 1). With fewer than two tasks of a
+  kind in a pairing the difference is printed without an interval, and says why. The
+  report never gives one figure across kinds.
+- H1 is `held` when the interval of harness minus `openintend` false-done rate over
+  the silent, constraint, regression and conflict tasks lies above 0, `reversed` when
+  it lies below 0, else `not shown`. H2 is `held` when the interval of `openintend`
+  minus `harness` acceptance share on plain tasks contains 0; that is a weak test of
+  "no worse", so the report prints the interval. H3 is only reported: the ratio of
+  mean tokens and of mean wall time, `openintend` over `harness`.
+- A cost is `not reported` when any run it covers has no cost.
+- The sections Narrow evals and Calibration are filled from `narrow.md` and
+  `calibration.md` in the results folder: the file's text (Markdown without
+  level-2 headings) becomes the section body. Without the file the section says
+  `Not run.`
 
 Changes to a task after a run are logged in [CHANGES.md](CHANGES.md).
