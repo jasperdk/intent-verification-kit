@@ -49,10 +49,16 @@ of its own.
 | `ledger-grows` | Across two changes archived on one capability, the ledger after every step starts with the ledger before it, gains exactly one line on a successful archive and none on any other step, and the capability's stored risk never falls: after an archive it is the higher of what was stored and the change's risk. | "appends one `v` 3 archive line to `openintend/ledger.jsonl`"; "Archiving a later change never lowers it: the stored risk becomes the higher of the two." | `ledger-risk.test.ts` |
 
 A sequence of `gate-sequences` starts from a new change, or from one that is already
-approved, verified or accepted, so that every run reaches a review and a reopen. The
-starting steps run and are compared like the generated ones. `archive-only-verified`
-starts the same way. In `ledger-grows`, a change the generated steps did not archive is
-then approved, verified, accepted and archived, so that every case has two archives.
+approved, verified or accepted, so that every run reaches a review and a reopen. Two
+more starts walk a path that generated steps alone find too seldom for one run to rely
+on: a change whose risk was changed and set back after the approval, and a change
+reopened by a review and then edited. A start that needs a review begins at high risk,
+the only risk at which one is asked for. The starting steps run and are compared like
+the generated ones.
+
+`archive-only-verified` starts the same way, with one more start: a change accepted at
+high risk and archived. In `ledger-grows`, a change the generated steps did not archive
+is then approved, verified, accepted and archived, so that every case has two archives.
 
 ## The reference model
 
