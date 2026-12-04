@@ -1,0 +1,93 @@
+import { rmSync } from 'node:fs';
+import fc from 'fast-check';
+import { test } from 'vitest';
+import * as model from './support/model.js';
+import { checkInvariant } from './support/run.js';
+import {
+  archiveSteps,
+  type Done,
+  finishSteps,
+  ledgerLines,
+  newProject,
+  openSecond,
+  type Project,
+  showSteps,
+  storedRisk,
+  type World,
+} from './support/steps.js';
+
+const ORDER = ['low', 'standard', 'high'];
+
+// ledger-grows: after every step the ledger starts with what it held before the step;
+//   it gains exactly one line on a successful archive and none on any other step.
+// risk-never-falls: the risk a capability is stored with is never lower than it was,
+//   and after an archive it is the higher of what was stored and the change's risk.
+test('across two changes on one capability the ledger only grows and the stored risk never falls', () => {
+  const reach = {
+    'second change archived': 0,
+    'archive refused': 0,
+    'stored risk rose with the second change': 0,
+    'stored risk stayed above the risk of the second change': 0,
+    'a step other than an archive left the ledger alone': 0,
+  };
+
+  /** The ledger and the stored risk as they were before the step that just ran. */
+  let ledger: string[] = [];
+  let stored: string | null = null;
+
+  const observe = (done: Done, world: World, p: Project) => {
+    const m = world.model;
+    const now = ledgerLines(p);
+    if (ledger.some((line, i) => now[i] !== line)) throw new Error(`after "${done.text}" an earlier ledger line changed or is gone`);
+    const gained = now.length - ledger.length;
+    const expected = done.outcome === 'archived' ? 1 : 0;
+    if (gained !== expected) throw new Error(`after "${done.text}" the ledger gained ${gained} line(s); the rules say ${expected}`);
+    if (now.length !== m.ledgerLines) throw new Error(`after "${done.text}" the ledger has ${now.length} line(s); the rules say ${m.ledgerLines}`);
+
+    const risk = storedRisk(p);
+    if (risk !== m.stored) throw new Error(`after "${done.text}" the stored risk is ${risk}; the rules say ${m.stored}`);
+    if (stored !== null && (risk === null || ORDER.indexOf(risk) < ORDER.indexOf(stored))) {
+      throw new Error(`after "${done.text}" the stored risk fell from ${stored} to ${risk}`);
+    }
+
+    if (done.kind === 'archive' && done.outcome !== 'archived') reach['archive refused'] += 1;
+    if (done.kind !== 'archive') reach['a step other than an archive left the ledger alone'] += 1;
+    if (done.outcome === 'archived' && p.id !== 'f') {
+      reach['second change archived'] += 1;
+      if (stored !== null && ORDER.indexOf(risk!) > ORDER.indexOf(stored)) reach['stored risk rose with the second change'] += 1;
+      if (ORDER.indexOf(risk!) > ORDER.indexOf(m.risk)) reach['stored risk stayed above the risk of the second change'] += 1;
+    }
+    ledger = now;
+    stored = risk;
+  };
+
+  /** Runs the generated steps on a change and then, unless they archived it, the steps that do. */
+  const through = (world: World, p: Project, commands: Iterable<fc.Command<World, Project>>) => {
+    fc.modelRun(() => ({ model: world, real: p }), commands);
+    for (const step of finishSteps(observe)) if (step.check(world)) step.run(world, p);
+    if (!world.model.archived) throw new Error(`change ${p.id} is not archived after approve, verify, accept and archive`);
+  };
+
+  const risk = fc.constantFrom<model.Risk>('low', 'standard', 'high');
+  const commands = () => fc.commands(archiveSteps(observe), { maxCommands: 10 });
+  const property = fc.property(risk, risk, commands(), commands(), (firstRisk, secondRisk, first, second) => {
+    const p = newProject(firstRisk);
+    ledger = [];
+    stored = null;
+    try {
+      const world: World = { model: model.start(firstRisk) };
+      through(world, p, first);
+      const next: World = { model: model.start(secondRisk, world.model.stored, world.model.ledgerLines) };
+      through(next, openSecond(p, secondRisk), second);
+    } finally {
+      rmSync(p.root, { recursive: true, force: true });
+    }
+  });
+
+  checkInvariant('ledger-grows', property, {
+    runs: 40,
+    reach,
+    show: ([firstRisk, secondRisk, first, second]) =>
+      [showSteps(firstRisk, [], first), '(then approve, verify, accept and archive, where still needed)', showSteps(secondRisk, [], second).replace('a new change', 'a second change on the capability'), '(then the same)'].join('\n'),
+  });
+}, 120_000);
