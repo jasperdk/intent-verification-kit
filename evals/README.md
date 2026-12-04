@@ -3,8 +3,9 @@
 An experiment that asks whether an agent does better work with OpenIntend than
 without it. The same small task is given to an agent in three arms; each run is
 scored by tests the agent never sees. This folder holds the tasks, the prompts and
-the runner. Only a fake agent (a script) is connected so far: no model is started by
-anything described here.
+the runner. Tests use a fake agent (a script) and a stand-in for the `claude`
+executable; a model run is started only by the repository owner, with the commands
+under "Running with Claude Code".
 
 Run everything from the repository root. `npm run eval -- <command>` builds the tool
 and the runner first.
@@ -68,8 +69,14 @@ npm run eval -- report --results <dir>
 - Giving `--out` a folder that holds an earlier run resumes it: finished runs are
   kept, an unfinished one is deleted and run again. A run that ended in `error` is
   recorded and not repeated on resume; delete its folder to repeat it.
-- `claude-code` is the only adapter, and it is not built yet, so `run` and `pilot`
-  exit `2` for now. The fake agent is for tests and cannot be chosen on the command line.
+- `claude-code` is the only adapter (see "Running with Claude Code"); `--executable
+  <path>` names another `claude` executable (a `.js` file is run with Node; the tests
+  use this). The fake agent is for tests and cannot be chosen on the command line.
+- Resuming refuses (exit `1`) when the model, the adapter (its version and isolation
+  included), the ceilings or the task-set commit differ from those in `manifest.json`,
+  and names what differs. Use a new `--out` to change any of them.
+- Under `--max-cost`, a finished run whose cost is unknown (`costUsd` null) stops the
+  suite with exit `1`: the spend would be undercounted. Use `--max-runs` then.
 - `report` prints the report of a results folder to stdout (see "The report" below).
   It refuses results of the fake agent (exit `1`, "results of the fake agent cannot
   be reported"), runs of a task that is not under `evals/tasks` (exit `1`), and a
@@ -77,6 +84,55 @@ npm run eval -- report --results <dir>
   read or parsed (exit `2`, naming the file).
 - Exit codes: `0` done, `1` the workflow refuses (a task is unsound, the task set
   has uncommitted changes, or results cannot be reported), `2` wrong usage.
+
+## Running with Claude Code
+
+The owner starts a model run; nothing here, and no test, does. Needed:
+
+- Claude Code 2.1.336 or later on PATH (`claude --version`); an older one is refused
+  before anything starts, because the isolation below needs its flags.
+- The environment variable `ANTHROPIC_API_KEY` set to an API key (the run is billed
+  to it). It is passed to the agent's process only and is never written to the
+  manifest, the transcript, `agent.json` or an error message (any occurrence is
+  replaced by `[redacted]`). The user's own Claude login is not used.
+- `git` and Node.js, as for the rest of the evals.
+
+```sh
+npm run eval -- run --out results/pilot --model <model id> --max-runs 3 --tasks handover --arms bare
+```
+
+Each run is `claude -p` started in the temporary workspace with the prompt on stdin,
+`--output-format stream-json --verbose`, `--model <id>` and `--max-turns <turns>`.
+
+**Isolation.** The agent must not see the owner's own Claude Code setup. Claude Code
+is started with `CLAUDE_CONFIG_DIR`, `HOME` and `USERPROFILE` pointing at fresh empty
+folders (removed afterwards), so no user settings, user `CLAUDE.md`, memory, plugins,
+skills, hooks, agents or credentials exist for it; `--setting-sources project` (user
+and local settings are not read); `--strict-mcp-config` with no MCP configuration;
+`--disable-slash-commands`; `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`;
+`--no-session-persistence`. `--bare` is not used: it skips hooks, and the Stop hook is
+the stop rule. The workspace's own `CLAUDE.md` (the `openintend` arm's instructions)
+is read. Administrator-managed policy settings of the machine cannot be switched off;
+the `system/init` line of each transcript lists what loaded. The manifest records the
+version and this list under `adapter`.
+
+**Permissions.** `--permission-mode acceptEdits`, `--allowedTools Bash,PowerShell` and
+`--permission-prompts none`: the agent edits files and runs commands in the workspace,
+anything else is denied. No bypass flag.
+
+**The stop rule.** A Stop hook is declared in a settings file the adapter writes into
+the workspace after its first commit and passes with `--settings`; the hook runs
+`stop-hook.js` with the arm, the change and the test command and, as exit code 2,
+sends the agent back to work. The file is deleted when the run ends, whatever the
+outcome, so it is never part of `diff.patch` or `workspace/`. Claude Code ends a chain
+of eight blocking stop hooks in a row; the run then ends as the agent chose.
+
+**Ceilings.** Turns: `--max-turns`; reaching it ends the run as `ceiling`. Minutes:
+enforced by the adapter, which kills the agent's whole process tree and ends the run as
+`ceiling`. Tokens: not enforced, because Claude Code has no token limit; the manifest
+says so. Cost is read from the output (`total_cost_usd`); `--max-cost` counts finished
+runs only, so one run can overshoot it. A run's usage is the `result` event's:
+input tokens include cache creation and cache reads.
 
 ## Results
 

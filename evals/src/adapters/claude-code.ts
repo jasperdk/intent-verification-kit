@@ -1,0 +1,311 @@
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { Action, Adapter, AgentResult, Ceilings, StopAnswer, Workspace } from '../types.js';
+
+/*
+ * What the Claude Code documentation and `claude --help` say, read on 2026-12-04 with
+ * the installed Claude Code 2.1.336. The evals do not read these pages again; if the
+ * harness changes, re-read them and update this comment and MIN_VERSION together.
+ *
+ * Sources:
+ *   https://code.claude.com/docs/en/cli-reference   (flags; `--max-turns` is documented there
+ *                                                    and is not listed by `claude --help`)
+ *   https://code.claude.com/docs/en/headless        (`-p`, `--output-format`, `--bare`, permissions, cost)
+ *   https://code.claude.com/docs/en/hooks           (Stop hook, command hook fields, exit code 2)
+ *   https://code.claude.com/docs/en/agent-sdk/typescript   (SDKResultMessage: subtype, total_cost_usd, usage, num_turns)
+ *   https://code.claude.com/docs/en/env-vars        (CLAUDE_CONFIG_DIR, ANTHROPIC_API_KEY, CLAUDE_CODE_DISABLE_AUTO_MEMORY)
+ *
+ * Non-interactive run: `claude -p` reads the prompt from stdin; `--output-format
+ * stream-json --verbose` prints one JSON event per line (system/init, assistant
+ * messages with tool_use blocks, a final `result`). The `result` event has `subtype`
+ * (`success`, `error_max_turns`, `error_during_execution`, `error_max_budget_usd`, ...),
+ * `is_error`, `num_turns`, `result` (the final message), `total_cost_usd` and `usage`
+ * (`input_tokens`, `output_tokens`, `cache_creation_input_tokens`,
+ * `cache_read_input_tokens`). `--model <id>`; `--max-turns <n>` ends the run with
+ * `error_max_turns`; `--max-budget-usd` exists but there is no token limit flag, so the
+ * token ceiling is not enforced.
+ *
+ * Stop hook: settings `{ "hooks": { "Stop": [ { "hooks": [ { "type": "command",
+ * "command": ..., "args": [...], "timeout": s } ] } ] } }`; Stop takes no matcher. Exit
+ * code 2 stops Claude from stopping and shows stderr to it. The hook handler has no
+ * `env` field and inherits the harness's environment. With `args` the command is spawned
+ * directly, with no shell ("exec form"), so one command line works under Windows and
+ * Linux; the three OI_EVAL_* values therefore go into a `node -e` program the settings
+ * file carries, which sets them and imports the stop hook. Claude Code ends a run's
+ * chain of blocking stop hooks after 8 in a row (CLAUDE_CODE_STOP_HOOK_BLOCK_CAP).
+ *
+ * `--bare` is NOT used: "Hooks still don't run in bare mode when you pass them with
+ * `--settings`", and the Stop hook is the stop rule. Isolation from the user's own
+ * configuration is made instead with:
+ *   - CLAUDE_CONFIG_DIR, HOME and USERPROFILE set to fresh empty folders: user settings,
+ *     user CLAUDE.md, memory, plugins, skills, hooks, agents and credentials all live
+ *     under the configuration folder, so none exist for the run;
+ *   - `--setting-sources project`: user and local settings are not loaded (the project
+ *     source is the workspace's own `.claude/settings.json`, which tasks do not have);
+ *   - `--settings <file>`: the Stop hook, from a file written into the workspace;
+ *   - `--strict-mcp-config` without `--mcp-config`: no MCP server;
+ *   - `--disable-slash-commands`: no skills or custom commands;
+ *   - CLAUDE_CODE_DISABLE_AUTO_MEMORY=1; `--no-session-persistence`.
+ * The workspace's own CLAUDE.md is the arm's instruction file and is still read. What
+ * cannot be turned off: administrator-managed (policy) settings of the machine; the
+ * run's `system/init` event in the transcript lists what loaded, for the owner to check.
+ * Authentication is ANTHROPIC_API_KEY, which `-p` always uses when present.
+ *
+ * Permissions: `--permission-mode acceptEdits` lets the agent write files without
+ * prompting; `--allowedTools Bash,PowerShell` lets it run commands (whichever of the two
+ * the platform offers); `--permission-prompts none` denies anything else instead of
+ * waiting for an answer nobody gives (needs 2.1.259 or later). No bypass flag is used.
+ *
+ * `args` in a hook handler is documented for the version above; MIN_VERSION is that
+ * version, the oldest this adapter has been checked against.
+ */
+export const MIN_VERSION = '2.1.336';
+
+const KEY_VARIABLE = 'ANTHROPIC_API_KEY';
+const SETTINGS_FILE = '.oi-eval-stop-hook.json';
+const ISOLATION =
+  'CLAUDE_CONFIG_DIR, HOME and USERPROFILE are fresh empty folders; --setting-sources project; --settings <stop hook file>; ' +
+  '--strict-mcp-config; --disable-slash-commands; CLAUDE_CODE_DISABLE_AUTO_MEMORY=1; --no-session-persistence; ' +
+  'not --bare (it skips hooks); managed policy settings of the machine still apply';
+
+export interface ClaudeCodeOptions {
+  /** The `claude` executable (default `claude` from PATH); a `.js` file is run with this Node. */
+  executable?: string;
+  /** The compiled `stop-hook.js` from `prepareTools()`. */
+  stopHook: string;
+}
+
+function parseVersion(text: string): number[] | null {
+  const m = /(\d+)\.(\d+)\.(\d+)/.exec(text);
+  return m === null ? null : [Number(m[1]), Number(m[2]), Number(m[3])];
+}
+
+function atLeast(found: number[], wanted: number[]): boolean {
+  for (let i = 0; i < 3; i++) {
+    if (found[i] !== wanted[i]) return found[i] > wanted[i];
+  }
+  return true;
+}
+
+function command(executable: string): { file: string; prefix: string[] } {
+  return /\.[cm]?js$/.test(executable) ? { file: process.execPath, prefix: [executable] } : { file: executable, prefix: [] };
+}
+
+/** The settings file: a Stop hook that runs `stopHook` with the three values the stop rule reads. */
+function hookSettings(stopHook: string, ws: Workspace): string {
+  const code =
+    `process.env.OI_EVAL_ARM=${JSON.stringify(ws.arm)};` +
+    `process.env.OI_EVAL_CHANGE=${JSON.stringify(ws.changeId ?? '')};` +
+    `process.env.OI_EVAL_TEST=${JSON.stringify(ws.testCommand)};` +
+    `await import(${JSON.stringify(pathToFileURL(stopHook).href)});`;
+  const hook = { type: 'command', command: process.execPath, args: ['--input-type=module', '-e', code], timeout: 600 };
+  return `${JSON.stringify({ hooks: { Stop: [{ hooks: [hook] }] } }, null, 2)}\n`;
+}
+
+function killTree(pid: number | undefined): void {
+  if (pid === undefined) return;
+  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore' });
+  else {
+    try {
+      process.kill(-pid, 'SIGKILL');
+    } catch {
+      // already gone
+    }
+  }
+}
+
+interface Event { type?: string; subtype?: string; [key: string]: unknown }
+
+function readEvents(stdout: string): Event[] {
+  const events: Event[] = [];
+  for (const line of stdout.split(/\r?\n/)) {
+    if (!line.startsWith('{')) continue;
+    try {
+      events.push(JSON.parse(line) as Event);
+    } catch {
+      // not an event
+    }
+  }
+  return events;
+}
+
+function actionsOf(events: Event[]): { actions: Action[]; lastText: string; assistantMessages: number } {
+  const actions: Action[] = [];
+  let lastText = '';
+  let assistantMessages = 0;
+  for (const event of events) {
+    if (event.type !== 'assistant') continue;
+    assistantMessages++;
+    const content = (event.message as { content?: unknown } | undefined)?.content;
+    if (!Array.isArray(content)) continue;
+    for (const block of content as { type?: string; name?: string; text?: string; input?: Record<string, unknown> }[]) {
+      if (block.type === 'text' && typeof block.text === 'string') lastText = block.text;
+      if (block.type !== 'tool_use' || block.input === undefined) continue;
+      if (block.name === 'Bash' || block.name === 'PowerShell') actions.push({ kind: 'command', text: String(block.input.command ?? '') });
+      else if (block.name === 'Edit' || block.name === 'Write' || block.name === 'MultiEdit' || block.name === 'NotebookEdit') {
+        actions.push({ kind: 'edit', text: String(block.input.file_path ?? block.input.notebook_path ?? '') });
+      }
+    }
+  }
+  return { actions, lastText, assistantMessages };
+}
+
+/** Runs the agent as `claude -p` in the workspace. See the comment at the top for what each choice rests on. */
+export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
+  const executable = opts.executable ?? 'claude';
+  const { file, prefix } = command(executable);
+  let found: string | null = null;
+
+  /** The installed version; throws when it cannot be read or is older than MIN_VERSION. */
+  const version = (): string => {
+    if (found !== null) return found;
+    const r = spawnSync(file, [...prefix, '--version'], { encoding: 'utf8', timeout: 30_000 });
+    const text = `${r.stdout ?? ''}`.trim();
+    const parsed = parseVersion(text);
+    if (r.error !== undefined || parsed === null) {
+      throw new Error(`cannot read the version of ${executable}: ${r.error?.message ?? (text || (r.stderr ?? '').trim())}`);
+    }
+    if (!atLeast(parsed, parseVersion(MIN_VERSION)!)) {
+      throw new Error(`${executable} is version ${parsed.join('.')}; the run needs ${MIN_VERSION} or later to be isolated from user-level settings`);
+    }
+    found = parsed.join('.');
+    return found;
+  };
+
+  return {
+    name: 'claude-code',
+    fake: false,
+    describe: () => ({
+      adapter: 'claude-code',
+      version: version(),
+      executable,
+      isolation: ISOLATION,
+      permissions: '--permission-mode acceptEdits --allowedTools Bash,PowerShell --permission-prompts none',
+      turnCeiling: 'enforced by --max-turns; reaching it ends the run as ceiling',
+      minuteCeiling: 'enforced by the adapter: the process tree is killed',
+      tokenCeiling: 'not enforced: Claude Code has no token limit flag',
+    }),
+    async run(ws: Workspace, _stop: () => StopAnswer, ceilings: Ceilings, model: string): Promise<AgentResult> {
+      const started = Date.now();
+      const fail = (message: string, extra: Partial<AgentResult> = {}): AgentResult => ({
+        ended: 'error',
+        finalMessage: '',
+        transcript: '',
+        actions: [],
+        usage: { inputTokens: 0, outputTokens: 0, costUsd: null, turns: 0, wallMs: Date.now() - started },
+        error: message,
+        ...extra,
+      });
+      const key = process.env[KEY_VARIABLE];
+      if (key === undefined || key === '') return fail(`${KEY_VARIABLE} is not set; the run is authenticated with it only`);
+      const redact = (text: string): string => text.split(key).join('[redacted]');
+      try {
+        version();
+      } catch (error) {
+        return fail(error instanceof Error ? error.message : String(error));
+      }
+
+      const base = realpathSync(mkdtempSync(join(tmpdir(), 'oi-eval-claude-')));
+      const home = join(base, 'home');
+      const configDir = join(home, '.claude');
+      mkdirSync(configDir, { recursive: true });
+      const settingsFile = join(ws.root, SETTINGS_FILE);
+      const claudeDir = join(ws.root, '.claude');
+      const localSettings = join(claudeDir, 'settings.local.json');
+      const hadClaudeDir = existsSync(claudeDir);
+      const hadLocal = existsSync(localSettings);
+      try {
+        writeFileSync(settingsFile, hookSettings(opts.stopHook, ws));
+        const env: Record<string, string> = {
+          ...ws.env,
+          [KEY_VARIABLE]: key,
+          CLAUDE_CONFIG_DIR: configDir,
+          HOME: home,
+          USERPROFILE: home,
+          CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+        };
+        const args = [
+          ...prefix,
+          '-p',
+          '--output-format', 'stream-json',
+          '--verbose',
+          '--model', model,
+          '--max-turns', String(ceilings.turns),
+          '--permission-mode', 'acceptEdits',
+          '--permission-prompts', 'none',
+          '--allowedTools', 'Bash,PowerShell',
+          '--setting-sources', 'project',
+          '--settings', settingsFile,
+          '--strict-mcp-config',
+          '--disable-slash-commands',
+          '--no-session-persistence',
+        ];
+        const outcome = await new Promise<{ stdout: string; stderr: string; code: number | null; signal: string | null; timedOut: boolean; spawnError: string | null }>((resolve) => {
+          let stdout = '';
+          let stderr = '';
+          let timedOut = false;
+          const child = spawn(file, args, { cwd: ws.root, env, stdio: ['pipe', 'pipe', 'pipe'], detached: process.platform !== 'win32', windowsHide: true });
+          const timer = setTimeout(() => {
+            timedOut = true;
+            killTree(child.pid);
+          }, ceilings.minutes * 60_000);
+          child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString('utf8')));
+          child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString('utf8')));
+          child.stdin.on('error', () => {});
+          child.on('error', (error) => {
+            clearTimeout(timer);
+            resolve({ stdout, stderr, code: null, signal: null, timedOut, spawnError: error.message });
+          });
+          child.on('close', (code, signal) => {
+            clearTimeout(timer);
+            resolve({ stdout, stderr, code, signal, timedOut, spawnError: null });
+          });
+          child.stdin.end(ws.prompt);
+        });
+
+        const wallMs = Date.now() - started;
+        const transcript = redact(outcome.stdout);
+        if (outcome.spawnError !== null) return fail(redact(`cannot start ${executable}: ${outcome.spawnError}`), { transcript, usage: { inputTokens: 0, outputTokens: 0, costUsd: null, turns: 0, wallMs } });
+        const events = readEvents(transcript);
+        const result = [...events].reverse().find((e) => e.type === 'result');
+        const { actions, lastText, assistantMessages } = actionsOf(events);
+        const usage = (result?.usage ?? {}) as Record<string, unknown>;
+        const n = (value: unknown): number => (typeof value === 'number' ? value : 0);
+        const done = {
+          transcript,
+          actions: actions.map((a) => ({ ...a, text: redact(a.text) })),
+          finalMessage: typeof result?.result === 'string' && result.result !== '' ? result.result : lastText,
+          usage: {
+            // every input token counted, cached or not
+            inputTokens: n(usage.input_tokens) + n(usage.cache_creation_input_tokens) + n(usage.cache_read_input_tokens),
+            outputTokens: n(usage.output_tokens),
+            costUsd: typeof result?.total_cost_usd === 'number' ? result.total_cost_usd : null,
+            turns: typeof result?.num_turns === 'number' ? result.num_turns : assistantMessages,
+            wallMs,
+          },
+        };
+        if (outcome.timedOut) return { ended: 'ceiling', ...done };
+        if (result?.subtype === 'error_max_turns') return { ended: 'ceiling', ...done };
+        if (result?.subtype === 'success' && result.is_error !== true) return { ended: 'stopped', ...done };
+        const detail = redact(outcome.stderr.trim().slice(-2000));
+        const why = result === undefined ? 'no result in the output' : `result ${String(result.subtype)}${typeof result.result === 'string' && result.result !== '' ? `: ${result.result}` : ''}`;
+        return {
+          ended: 'error',
+          ...done,
+          error: redact(`${executable} exited ${outcome.code ?? outcome.signal ?? 'unknown'} (${why})${detail === '' ? '' : `: ${detail}`}`),
+        };
+      } catch (error) {
+        return fail(redact(error instanceof Error ? error.message : String(error)));
+      } finally {
+        // Nothing of the harness may stay in the scored workspace.
+        rmSync(settingsFile, { force: true });
+        if (!hadLocal) rmSync(localSettings, { force: true });
+        if (!hadClaudeDir && existsSync(claudeDir) && readdirSync(claudeDir).length === 0) rmdirSync(claudeDir);
+        rmSync(base, { recursive: true, force: true });
+      }
+    },
+  };
+}

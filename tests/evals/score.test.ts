@@ -127,7 +127,7 @@ function synthetic(over: Partial<Task>, tests: string, impl: string): { task: Ta
     id: 'synthetic', dir, kind: 'plain', capability: 'c', files: ['impl.js'], testCommand: 'node --test',
     existing: false, request: '', conflict: null, gaps: [], mutants: [], ...over,
   };
-  const ws: Workspace = { root, arm: 'bare', changeId: null, prompt: '', env: {}, approved: null };
+  const ws: Workspace = { root, arm: 'bare', changeId: null, testCommand: '', prompt: '', env: {}, approved: null };
   return { task: t, ws };
 }
 

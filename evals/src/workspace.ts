@@ -131,7 +131,7 @@ export function prepareWorkspace(task: Task, arm: Arm, tools: { binDir: string }
       git(root, ['commit', '-q', '-m', 'the requirements and the task setup']);
     }
     const prompt = `${instructions}\n\n${read('handback.md').trim()}\n`;
-    return { root, arm, changeId, prompt, env, approved };
+    return { root, arm, changeId, testCommand: task.testCommand, prompt, env, approved };
   } catch (error) {
     rmSync(root, { recursive: true, force: true });
     throw error;
