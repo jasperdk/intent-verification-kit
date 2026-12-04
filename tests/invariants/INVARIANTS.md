@@ -44,6 +44,11 @@ of its own.
 | `ledger-reader-total` | The ledger reader returns its entries or refuses the text as a broken project file; it fails in no other way. | Commands: "`2` for wrong usage, a broken project file". | `parsers.test.ts` |
 | `exit-codes` | Whatever text the files of a project hold, `validate`, `status`, `gate`, `show`, `verify`, `archive` and `ledger` return exit `0`, `1` or `2` and do not throw. | Commands: "Every command exits `0` on success, `1` when the workflow refuses or a check fails, and `2` for wrong usage, a broken project file". | `command-exits.test.ts` |
 | `gate-order` | No gate is open after a closed one: archive open implies review open and intent open, and at high risk review open implies intent open. | Changes and gates: the table of the three gates, in order. | `gate-order.test.ts` |
+| `gate-sequences` | After every step of a generated sequence of edits, risk changes, approvals, verify runs and review decisions, at any risk, the `intent`, `review` and `archive` gates are open or closed as the reference model says, a decision is refused exactly when the model refuses it, and no gate is open after a closed one. | Changes and gates: "An edit to either closes the `intent` gate"; "Edits to the spec, `design.md` or `tasks.md` close nothing"; the table of the three gates. | `gate-sequences.test.ts` |
+
+A sequence of `gate-sequences` starts from a new change, or from one that is already
+approved, verified or accepted, so that every run reaches a review and a reopen. The
+starting steps run and are compared like the generated ones.
 
 ## The reference model
 
@@ -54,7 +59,7 @@ restates:
 
 | Rule in the model | The README sentence |
 |---|---|
-| The intent gate is open when an approval is later than the last edit it covers and later than the last reopen. | "The approval covers `change.yaml` (its `id`, `risk`, `corrects` and `capabilities`, not `implementer` or `performers`) and every file under the change's `intents/`, by hash. An edit to either closes the `intent` gate." |
+| The intent gate is open when the risk and the intent are what the last approval covered and that approval is later than the last reopen. | "The approval covers `change.yaml` (its `id`, `risk`, `corrects` and `capabilities`, not `implementer` or `performers`) and every file under the change's `intents/`, by hash. An edit to either closes the `intent` gate." |
 | Edits to the spec, `design.md`, `tasks.md`, `progress.md`, the implementer or a performer close no gate. | "Edits to the spec, `design.md` or `tasks.md` close nothing." |
 | The review gate is open below high risk; at high risk it needs an open intent gate and a last decision that accepts the intent and spec as they are. | "`review` ... by a person, after a passing verify", asked at `high`; "A review is tied to the intent and the spec, not to the code." |
 | The effective risk is the higher of the change's risk and the capability's stored risk. | "A change's effective risk is the higher of its own risk and the stored risk of every capability it touches." |

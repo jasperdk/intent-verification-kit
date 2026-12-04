@@ -34,9 +34,13 @@ test('intent: edits to the spec or to files nothing covers close nothing', () =>
   expect(gates(through(start('standard'), approve, editSpec, editOther)).intent).toBe(true);
 });
 
-test('intent: changing the risk closes it, setting the same risk does not', () => {
-  expect(gates(setRisk(approve(start('standard')), 'high')).intent).toBe(false);
-  expect(gates(setRisk(approve(start('standard')), 'standard')).intent).toBe(true);
+test('intent: changing the risk closes it; the approved risk again is the approved content again', () => {
+  const approved = approve(start('standard'));
+  expect(gates(setRisk(approved, 'high')).intent).toBe(false);
+  expect(gates(setRisk(approved, 'standard')).intent).toBe(true);
+  expect(gates(setRisk(setRisk(approved, 'high'), 'standard')).intent).toBe(true);
+  // An edited intent never has its approved content again.
+  expect(gates(setRisk(setRisk(editIntent(approved), 'high'), 'standard')).intent).toBe(false);
 });
 
 test('intent: a reopen closes it until a later approval', () => {

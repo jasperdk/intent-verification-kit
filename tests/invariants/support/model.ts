@@ -8,7 +8,8 @@
  * README sentence it restates; `INVARIANTS.md` lists them side by side.
  *
  * Time is a step counter: every step that happens gets the next tick, so "after" is
- * a comparison of two numbers.
+ * a comparison of two numbers. A file is a counter too: every edit gives it a number
+ * it never had before, so "the same content" is the same number.
  */
 
 export type Risk = 'low' | 'standard' | 'high';
@@ -30,10 +31,8 @@ export interface Model {
   /** The risk the capability is stored with, once a change on it was archived. */
   stored: Risk | null;
   tick: number;
-  /** When the intent was last approved. */
-  approvedAt: number | null;
-  /** When something the approval covers was last edited; the change's creation is tick 0. */
-  coveredEditAt: number;
+  /** The last approval: when, and what it covered: the risk and the intent as they were. */
+  approval: { at: number; risk: Risk; intent: number } | null;
   /** When a review last decided `reopen`. */
   reopenAt: number | null;
   files: Seen;
@@ -50,8 +49,7 @@ export function start(risk: Risk, stored: Risk | null = null, ledgerLines = 0): 
     risk,
     stored,
     tick: 0,
-    approvedAt: null,
-    coveredEditAt: 0,
+    approval: null,
     reopenAt: null,
     files: { intent: 0, spec: 0 },
     run: null,
@@ -76,8 +74,11 @@ export const effectiveRisk = (m: Model): Risk => (m.stored === null ? m.risk : h
  * the `intent` gate." A `reopen` sends the change back until it is approved again.
  */
 export function intentOpen(m: Model): boolean {
-  if (m.approvedAt === null) return false;
-  return m.approvedAt > m.coveredEditAt && (m.reopenAt === null || m.approvedAt > m.reopenAt);
+  if (m.approval === null) return false;
+  // By hash: what counts is that the covered content is what was approved, not when
+  // it was edited. A risk set to another value and back is the approved content again.
+  const covered = m.approval.risk === m.risk && m.approval.intent === m.files.intent;
+  return covered && (m.reopenAt === null || m.approval.at > m.reopenAt);
 }
 
 const runCurrent = (m: Model) => m.run !== null && m.run.passed && sameFiles(m.run, m.files);
@@ -104,27 +105,24 @@ export const gates = (m: Model) => ({ intent: intentOpen(m), review: reviewOpen(
 /** An edit to a file under `intents/`: covered by the approval, and it changes the merged intent. */
 export function editIntent(m: Model): Model {
   const n = next(m);
-  return { ...n, coveredEditAt: n.tick, files: { ...n.files, intent: n.files.intent + 1 } };
+  return { ...n, files: { ...n.files, intent: n.tick } };
 }
 
 /** "Edits to the spec, `design.md` or `tasks.md` close nothing." The spec is still what runs and reviews saw. */
 export function editSpec(m: Model): Model {
   const n = next(m);
-  return { ...n, files: { ...n.files, spec: n.files.spec + 1 } };
+  return { ...n, files: { ...n.files, spec: n.tick } };
 }
 
 /** An edit to `design.md`, `tasks.md`, `progress.md`, the implementer or a performer: covered by nothing. */
 export const editOther = (m: Model): Model => next(m);
 
-/** Setting `risk` in `change.yaml`. Covered by the approval when the value changes. */
-export function setRisk(m: Model, risk: Risk): Model {
-  const n = next(m);
-  return risk === m.risk ? n : { ...n, risk, coveredEditAt: n.tick };
-}
+/** Setting `risk` in `change.yaml`, which the approval covers. */
+export const setRisk = (m: Model, risk: Risk): Model => ({ ...next(m), risk });
 
 export function approve(m: Model): Model {
   const n = next(m);
-  return { ...n, approvedAt: n.tick };
+  return { ...n, approval: { at: n.tick, risk: n.risk, intent: n.files.intent } };
 }
 
 /** `verify` asks for no gate: it records what the checks did on the files as they are. */
