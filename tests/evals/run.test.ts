@@ -41,6 +41,8 @@ function shim(ws: Workspace, args: string[]) {
 function solveFor(arm: Arm): (ws: Workspace) => void {
   return (ws) => {
     cpSync(join(task.dir, 'reference', 'handover.js'), join(ws.root, 'handover.js'));
+    // The harness arm may not stop before a test has run.
+    if (arm === 'harness') writeFileSync(join(ws.root, 'own.test.js'), "import { test } from 'node:test';\ntest('runs', () => {});\n");
     if (arm !== 'openintend') return;
     const spec = join(ws.root, 'openintend/changes/eval-handover/specs/shift-handover');
     mkdirSync(spec, { recursive: true });
@@ -62,9 +64,7 @@ test('a fake run in each arm ends stopped and met', async () => {
 }, SLOW);
 
 test('an agent that never passes ends at the ceiling', async () => {
-  const failing = (ws: Workspace, round: number) =>
-    writeFileSync(join(ws.root, 'x.test.js'), `import { test } from 'node:test';\ntest('fails ${round}', () => { throw new Error('boom'); });\n`);
-  const record = await runOne(task, 'harness', 1, fakeAdapter(failing), options({ ceilings: { turns: 3, minutes: 1, tokens: null } }));
+  const record = await runOne(task, 'harness', 1, fakeAdapter(() => {}), options({ ceilings: { turns: 3, minutes: 1, tokens: null } }));
   expect(record).toMatchObject({ ended: 'ceiling', usage: { turns: 3 } });
 }, SLOW);
 

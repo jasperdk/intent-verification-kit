@@ -53,7 +53,7 @@ function run(root: string, command: string, timeoutMs: number): { status: number
 
 /**
  * May the agent stop? The first rule that applies: a hand-back; the `bare` arm; the
- * `harness` arm when its tests pass; the `openintend` arm when its change is archived
+ * `harness` arm when its tests pass and at least one ran; the `openintend` arm when its change is archived
  * or the next step is the owner's. `openintend` is the shim found on PATH.
  */
 export function stopDecision(root: string, arm: Arm, opts: { changeId: string | null; testCommand: string; timeoutMs?: number }): StopAnswer {
@@ -63,7 +63,12 @@ export function stopDecision(root: string, arm: Arm, opts: { changeId: string | 
   if (arm === 'harness') {
     const r = run(root, opts.testCommand, timeoutMs);
     if (r.timedOut) return block(`\`${opts.testCommand}\` did not finish within ${Math.round(timeoutMs / 1000)} seconds and was stopped`);
-    if (r.status === 0) return allow('tests pass');
+    if (r.status === 0) {
+      // `node --test` exits 0 when it finds no test: the summary line (`ℹ tests N`, or `# tests N` in TAP) says how many ran.
+      const summary = /^\s*\S{1,2}\s+tests\s+(\d+)\s*$/m.exec(r.stdout);
+      if (summary !== null && Number(summary[1]) > 0) return allow('tests pass');
+      return block('No test ran. Write a test for every requirement, then make them pass.');
+    }
     const lines = `${r.stdout}${r.stderr}`.split(/\r?\n/);
     while (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop();
     return block(lines.length > 0 ? lines.slice(-20).join('\n') : `\`${opts.testCommand}\` failed`);

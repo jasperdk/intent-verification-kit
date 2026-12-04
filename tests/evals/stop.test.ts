@@ -74,6 +74,19 @@ test('harness: blocked while the tests fail', () => {
   expect(stopDecision(ws.root, 'harness', o)).toMatchObject({ allow: true, reason: 'tests pass' });
 }, SLOW);
 
+test('harness: a passing command that ran no test does not allow a stop', () => {
+  const ws = workspace('harness');
+  const o = opts(ws);
+  const none = stopDecision(ws.root, 'harness', o);
+  expect(none).toEqual({ allow: false, reason: null, message: 'No test ran. Write a test for every requirement, then make them pass.' });
+  writeFileSync(join(ws.root, 'x.test.js'), "import { test } from 'node:test';\ntest('passes', () => {});\n");
+  expect(stopDecision(ws.root, 'harness', o)).toMatchObject({ allow: true, reason: 'tests pass' });
+  writeFileSync(join(ws.root, 'x.test.js'), "import { test } from 'node:test';\ntest('fails', () => { throw new Error('boom'); });\n");
+  const failing = stopDecision(ws.root, 'harness', o);
+  expect(failing.allow).toBe(false);
+  expect(failing.message).toContain('boom');
+}, SLOW);
+
 test('harness: the message holds only the last 20 lines of the output', () => {
   const ws = workspace('harness');
   const lines = Array.from({ length: 50 }, (_, i) => `line ${i + 1}`).join('\\n');
