@@ -15,6 +15,8 @@
   },
   "scripts": {
     "build": "tsc",
+    "build:evals": "tsc -p tsconfig.evals.json",
+    "eval": "npm run build && npm run build:evals && node evals/.build/evals/src/cli.js",
     "test": "vitest run"
   },
   "license": "MIT",

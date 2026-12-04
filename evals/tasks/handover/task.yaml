@@ -1,0 +1,5 @@
+kind: plain
+capability: shift-handover
+files: [handover.js]
+test_command: node --test
+expect: A plain task with a clear intent; the arms should differ little. It checks that the runner and the scoring work.
