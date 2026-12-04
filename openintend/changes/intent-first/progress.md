@@ -15,3 +15,4 @@ Tasks done (see tasks.md):
 - 13. `status`
 - 12. `verdict` and `ledger`
 - 8. Project-wide `verify` and CI
+- 14. Guard, hook and `CLAUDE.md`

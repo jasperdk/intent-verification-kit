@@ -3,10 +3,14 @@
 //
 // It compares a pull request (head) with the commit it branched from (base) and
 // refuses when the pull request
-//   A. closes a gate that was open (an approved file of an open change was edited),
-//   B. changes the approvals or reviews of an open change, or
-//   C. changes the ledger, a canonical intent or the archive other than by
-//      `openintend archive`.
+//   A. closes a gate that was open (an approved file of an open change was edited).
+//      For a change with `flow: 2` only the `intent` gate counts: its spec, design
+//      and tasks are the agent's to edit, and later gates move with verify runs;
+//   B. changes the approvals or reviews (for `flow: 2`, review decisions) of an
+//      open change, or
+//   C. changes the ledger, a canonical intent or spec, or the archive other than by
+//      `openintend archive`. A verdict line in the ledger is always a finding: only
+//      the owner records one, with `openintend verdict`.
 //
 // Usage: node scripts/ci-guard.mjs <base-ref>     (after `npm run build`)
 // GUARD_ALLOW_OWNER_STEP=1 reports the findings as notices and exits 0: for a
@@ -20,6 +24,8 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
 const STEPS = ['intent', 'design', 'tasks', 'fidelity', 'archive'];
+/** The gate of a `flow: 2` change that an edit must not close. */
+const FLOW2_STEPS = ['intent'];
 const CHANGES = 'openintend/changes';
 const ARCHIVE = `${CHANGES}/archive`;
 const INTENTS = 'openintend/intents';
@@ -84,12 +90,22 @@ function recorded(root, id, key) {
   }
 }
 
-function ledgerId(line) {
+/** True when a change.yaml says `flow: 2`, read as src/change/load.ts reads it. */
+function isFlow2(root, id) {
+  try {
+    return parse(read(root, `${CHANGES}/${id}/change.yaml`))?.flow === 2;
+  } catch {
+    return false;
+  }
+}
+
+/** The change ID of a ledger line and whether it is a verdict. */
+function ledgerLine(line) {
   try {
     const entry = JSON.parse(line);
-    return String(entry.id ?? entry.change ?? '');
+    return { id: String(entry.id ?? entry.change ?? ''), verdict: entry?.type === 'verdict' };
   } catch {
-    return '';
+    return { id: '', verdict: false };
   }
 }
 
@@ -105,7 +121,7 @@ export function guard({ base, head, bin, allowOwnerStep = false }) {
 
   // A. A gate that was open stays open.
   for (const id of baseOpen.filter((c) => headOpen.includes(c))) {
-    for (const step of STEPS) {
+    for (const step of isFlow2(base, id) ? FLOW2_STEPS : STEPS) {
       if (!gate(bin, base, id, step).open) continue;
       const now = gate(bin, head, id, step);
       if (!now.open) {
@@ -129,7 +145,8 @@ export function guard({ base, head, bin, allowOwnerStep = false }) {
     }
     const dir = `${CHANGES}/${id}/reviews`;
     for (const path of changed(files(base, dir), files(head, dir))) {
-      found.push(`${path}: review records are written only by "openintend fidelity --review".`);
+      const by = isFlow2(head, id) ? 'openintend review' : 'openintend fidelity --review';
+      found.push(`${path}: review records are written only by "${by}".`);
     }
   }
 
@@ -156,7 +173,11 @@ export function guard({ base, head, bin, allowOwnerStep = false }) {
       found.push(`${LEDGER}: earlier lines were changed. The ledger is append-only and never edited by hand.`);
     } else {
       for (const line of after.slice(before.length).split('\n').filter((l) => l.trim())) {
-        const id = ledgerId(line);
+        const { id, verdict } = ledgerLine(line);
+        if (verdict) {
+          found.push(`${LEDGER}: a verdict on "${id}" was added. Only the repository owner records a verdict, with "openintend verdict".`);
+          continue;
+        }
         added.push(id);
         if (!archived.has(id)) {
           found.push(`${LEDGER}: line for "${id}" was added without archiving that change in this pull request.`);
@@ -178,18 +199,26 @@ export function guard({ base, head, bin, allowOwnerStep = false }) {
   }
 
   for (const path of changed(files(base, INTENTS), files(head, INTENTS))) {
-    // `archive` writes <capability>/intent.md and <capability>/capability.yaml.
+    // `archive` writes <capability>/intent.md and <capability>/capability.yaml, and for
+    // a `flow: 2` change <capability>/spec.md, from the change's intents/ and specs/.
     const name = path.slice(path.lastIndexOf('/') + 1);
-    const capability = ['intent.md', 'capability.yaml'].includes(name)
+    const capability = ['intent.md', 'spec.md', 'capability.yaml'].includes(name)
       ? path.slice(INTENTS.length + 1, -(name.length + 1))
       : null;
+    const sources = { 'intent.md': ['intents'], 'spec.md': ['specs'], 'capability.yaml': ['intents', 'specs'] }[name];
     const published =
       capability !== null &&
       newFolders.some((folder) =>
-        ['intent.md', 'delta.md'].some((file) => existsSync(join(head, folder, 'intents', capability, file))),
+        sources.some((dir) =>
+          [dir === 'specs' ? 'spec.md' : 'intent.md', 'delta.md'].some((file) =>
+            existsSync(join(head, folder, dir, capability, file)),
+          ),
+        ),
       );
     if (!published) {
-      found.push(`${path}: changed outside an archive. Canonical intents are written only by "openintend archive".`);
+      found.push(
+        `${path}: changed outside an archive. Canonical intents and specs are written only by "openintend archive".`,
+      );
     }
   }
 

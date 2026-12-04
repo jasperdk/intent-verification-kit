@@ -5,9 +5,11 @@ import { expect, test } from 'vitest';
 // @ts-expect-error plain JavaScript, run by CI without a build
 import { guard } from '../scripts/ci-guard.mjs';
 import { BIN } from './helpers/build.js';
-import { approveAs, cli } from './helpers/cli.js';
-import { changeFiles, project, write } from './helpers/project.js';
-import { makeReady, reviewAs, fillReport } from './helpers/workflow.js';
+import { runArchive } from '../src/commands/archive.js';
+import { runVerify } from '../src/commands/verify.js';
+import { approveAs, approveIntentAs, cli } from './helpers/cli.js';
+import { changeFiles, flow2Files, INTENT_OK, project, SPEC_OK, write } from './helpers/project.js';
+import { decideAs, fillReport, makeReady, makeVerified, passingRunner, reviewAs } from './helpers/workflow.js';
 
 const ID = 'demo';
 const DIR = `openintend/changes/${ID}`;
@@ -141,3 +143,134 @@ test('rewriting earlier ledger lines is refused even alongside an archive', () =
   writeFileSync(ledger, readFileSync(ledger, 'utf8').replace('"older"', '"renamed"'));
   expect(run(base, head).join('\n')).toContain('openintend/ledger.jsonl: earlier lines were changed');
 });
+
+// Changes with `flow: 2`: the intent is approved; the spec, design and tasks are the agent's.
+
+const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
+
+function approvedFlow2(risk = 'standard'): string {
+  const head = project(flow2Files(ID, { risk, intent: risk === 'high' ? HIGH_INTENT : INTENT_OK }));
+  approveIntentAs(head, ID);
+  return head;
+}
+
+function append(root: string, path: string, text: string): void {
+  const file = join(root, path);
+  writeFileSync(file, `${readFileSync(file, 'utf8')}${text}`);
+}
+
+/** A project in which the flow 2 change `demo` was archived, with checks that pass. */
+function archivedFlow2(): string {
+  const head = project(flow2Files(ID));
+  makeVerified(head, ID);
+  expect(runArchive({ cwd: head, change: ID, runner: passingRunner }).exitCode).toBe(0);
+  return head;
+}
+
+test.each(['specs/cap/spec.md', 'design.md', 'tasks.md'])(
+  'editing %s of an approved flow 2 change passes',
+  (file) => {
+    const head = approvedFlow2();
+    const base = baseOf(head);
+    append(head, `${DIR}/${file}`, file.endsWith('spec.md') ? '\n' : '\nedited\n');
+    expect(run(base, head)).toEqual([]);
+  },
+);
+
+test('writing a spec for an approved flow 2 change passes', () => {
+  const head = project(flow2Files(ID, { spec: null }));
+  approveIntentAs(head, ID);
+  const base = baseOf(head);
+  write(head, { [`${DIR}/specs/cap/spec.md`]: SPEC_OK });
+  expect(run(base, head)).toEqual([]);
+});
+
+test('editing the intent of an approved flow 2 change closes the intent gate and is refused', () => {
+  const head = approvedFlow2();
+  const base = baseOf(head);
+  append(head, `${DIR}/intents/cap/intent.md`, '\nedited\n');
+  const violations = run(base, head);
+  expect(violations).toHaveLength(1);
+  expect(violations[0]).toContain(`${ID}: the "intent" gate was open and is now closed`);
+});
+
+test('removing flow: 2 from an approved change is refused', () => {
+  const head = approvedFlow2();
+  const base = baseOf(head);
+  const file = join(head, DIR, 'change.yaml');
+  writeFileSync(file, readFileSync(file, 'utf8').replace('flow: 2\n', ''));
+  expect(run(base, head).join('\n')).toContain(`${ID}: the "intent" gate was open and is now closed`);
+});
+
+test('recording the intent approval of a flow 2 change is refused', () => {
+  const head = project(flow2Files(ID));
+  const base = baseOf(head);
+  approveIntentAs(head, ID);
+  expect(run(base, head).join('\n')).toContain(`${DIR}/change.yaml: approvals changed`);
+});
+
+test('recording a review decision on a flow 2 change is refused', () => {
+  const head = approvedFlow2('high');
+  expect(runVerify({ cwd: head, change: ID, runner: passingRunner }).exitCode).toBe(0);
+  const base = baseOf(head);
+  decideAs(head, ID);
+  const violations = run(base, head);
+  const text = violations.join('\n');
+  expect(text).toContain(`${DIR}/change.yaml: reviews changed`);
+  expect(text).toContain(`${DIR}/reviews/01/verify.yaml: review records are written only by "openintend review"`);
+  expect(text).not.toContain('gate was open');
+});
+
+test('a real archive of a flow 2 change passes', () => {
+  const head = project(flow2Files(ID));
+  makeVerified(head, ID);
+  const base = baseOf(head);
+  expect(runArchive({ cwd: head, change: ID, runner: passingRunner }).exitCode).toBe(0);
+  expect(read(head, 'openintend/intents/cap/spec.md')).toBe(SPEC_OK);
+  expect(run(base, head)).toEqual([]);
+});
+
+test('hand edits to a canonical spec are refused', () => {
+  const head = archivedFlow2();
+  const base = baseOf(head);
+  append(head, 'openintend/intents/cap/spec.md', '\nedited\n');
+  write(head, { 'openintend/intents/other/spec.md': SPEC_OK });
+  const text = run(base, head).join('\n');
+  expect(text).toContain('openintend/intents/cap/spec.md: changed outside an archive');
+  expect(text).toContain('openintend/intents/other/spec.md: changed outside an archive');
+});
+
+test('a verdict line is refused, and allowed as a notice with the owner-step label', () => {
+  const head = archivedFlow2();
+  const base = baseOf(head);
+  append(
+    head,
+    'openintend/ledger.jsonl',
+    `${JSON.stringify({ v: 3, type: 'verdict', id: ID, date: '2026-12-04', verdict: 'met', note: '' })}\n`,
+  );
+  const violations = run(base, head);
+  expect(violations).toHaveLength(1);
+  expect(violations[0]).toContain(`openintend/ledger.jsonl: a verdict on "${ID}" was added`);
+  const owner = guard({ base, head, bin: BIN, allowOwnerStep: true });
+  expect(owner.violations).toEqual([]);
+  expect(owner.notices).toEqual(violations);
+});
+
+test('a verdict line is refused even alongside the archive of the same change', () => {
+  const head = project(flow2Files(ID));
+  makeVerified(head, ID);
+  const base = baseOf(head);
+  expect(runArchive({ cwd: head, change: ID, runner: passingRunner }).exitCode).toBe(0);
+  append(
+    head,
+    'openintend/ledger.jsonl',
+    `${JSON.stringify({ v: 3, type: 'verdict', id: ID, date: '2026-12-04', verdict: 'met', note: '' })}\n`,
+  );
+  const violations = run(base, head);
+  expect(violations).toHaveLength(1);
+  expect(violations[0]).toContain(`a verdict on "${ID}" was added`);
+});
+
+function read(root: string, path: string): string {
+  return readFileSync(join(root, path), 'utf8');
+}

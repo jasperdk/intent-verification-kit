@@ -3,9 +3,9 @@ import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 // @ts-expect-error plain JavaScript, run by Claude Code without a build
-import { approved, check } from '../scripts/claude-hook.mjs';
-import { approveAs, cli } from './helpers/cli.js';
-import { changeFiles, project } from './helpers/project.js';
+import { approved, check, isFlow2 } from '../scripts/claude-hook.mjs';
+import { approveAs, approveIntentAs, cli } from './helpers/cli.js';
+import { changeFiles, flow2Files, project } from './helpers/project.js';
 
 const HOOK = join(import.meta.dirname, '..', 'scripts', 'claude-hook.mjs');
 const ID = 'demo';
@@ -196,4 +196,97 @@ test('.claude/settings.json runs the hook before shell commands and file edits',
   const wired = entries.filter((e) => e.hooks.some((h) => h.command.includes('scripts/claude-hook.mjs')));
   const matched = wired.flatMap((e) => e.matcher.split('|'));
   for (const tool of ['Bash', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit']) expect(matched).toContain(tool);
+});
+
+// Owner-only commands of the intent-first workflow: `review` and `verdict`.
+
+/** Every route the hook covers, for one OpenIntend call. */
+const routes = (call: string) => [
+  `openintend ${call}`,
+  `node bin/openintend.js ${call}`,
+  `npx openintend ${call}`,
+  `npx --yes openintend ${call}`,
+  `cd repo && node ./bin/openintend.js ${call}`,
+  `yes | node bin/openintend.js ${call}`,
+  `FOO=1 node bin/openintend.js ${call}`,
+  `node dist/cli.js ${call}`,
+  `(cd x; openintend ${call})`,
+  `bash -c "node bin/openintend.js ${call}"`,
+  `sudo bash -c "openintend ${call}"`,
+  `env FOO=1 bash -lc "openintend ${call}"`,
+  `bash <<'EOF'\nnode bin/openintend.js ${call}\nEOF`,
+  `cat <<'EOF'\ntext\nEOF\nopenintend ${call}`,
+  `if true; then node bin/openintend.js ${call}; fi`,
+  `if openintend ${call}; then echo ok; fi`,
+  `if false; then echo; else sh -c "openintend ${call}"; fi`,
+  `while true; do openintend ${call}; done`,
+  `! openintend ${call}`,
+  `{ openintend ${call}; }`,
+  `if true; then bash <<'EOF'\nopenintend ${call}\nEOF\nfi`,
+];
+
+test.each(routes('review demo'))('a shell command that records a review decision is refused: %s', (command) => {
+  const refusal = bash(command);
+  expect(refusal).toMatch(/Rule 1/);
+  expect(refusal).toMatch(/openintend review/);
+  expect(refusal).toMatch(/[Ss]top/);
+});
+
+test.each([...routes('verdict demo met'), 'node bin/openintend.js verdict demo partly'])(
+  'a shell command that records a verdict is refused: %s',
+  (command) => {
+    const refusal = bash(command);
+    expect(refusal).toMatch(/Rule 1/);
+    expect(refusal).toMatch(/openintend verdict/);
+    expect(refusal).toMatch(/[Ss]top/);
+  },
+);
+
+test.each([
+  'node bin/openintend.js verify demo',
+  'npx openintend verify demo --json',
+  'node bin/openintend.js ledger',
+  'node bin/openintend.js ledger demo',
+  'node bin/openintend.js gate demo intent',
+  'node bin/openintend.js show demo',
+  'grep -n "openintend review" README.md',
+  'git commit -m "docs: the owner runs openintend verdict demo met"',
+  "gh pr create --body-file - <<'EOF'\nOwner runs:\nnode bin/openintend.js review demo\nEOF\necho done",
+  'npx vitest run tests/commands/verdict.test.ts',
+])('an ordinary shell command passes: %s', (command) => {
+  expect(bash(command)).toBeNull();
+});
+
+test('a flow 2 change with an approval protects change.yaml and intents/ only', () => {
+  const root = project(flow2Files(ID));
+  const edit = (path: string, tool_name = 'Write') =>
+    check({ tool_name, tool_input: { file_path: join(root, path) } }, root);
+  expect(edit(`${DIR}/intents/cap/intent.md`)).toBeNull();
+
+  approveIntentAs(root, ID);
+  for (const file of ['change.yaml', 'intents/cap/intent.md', 'intents/new/delta.md']) {
+    expect(edit(`${DIR}/${file}`), file).toMatch(/Rule 2/);
+  }
+  for (const file of ['specs/cap/spec.md', 'specs/new/delta.md', 'design.md', 'tasks.md', 'progress.md']) {
+    expect(edit(`${DIR}/${file}`, 'Edit'), file).toBeNull();
+  }
+});
+
+test('the hook blocks review and verdict and lets verify through, run as Claude Code runs it', () => {
+  const root = project(flow2Files(ID));
+  approveIntentAs(root, ID);
+  for (const command of ['node bin/openintend.js review demo', 'node bin/openintend.js verdict demo met']) {
+    const r = hook(root, 'Bash', { command });
+    expect(r.exitCode, command).toBe(2);
+    expect(r.stderr).toMatch(/Rule 1/);
+  }
+  expect(hook(root, 'Bash', { command: 'node bin/openintend.js verify demo' }).exitCode).toBe(0);
+  expect(hook(root, 'Edit', { file_path: join(root, DIR, 'specs/cap/spec.md') }).exitCode).toBe(0);
+  expect(hook(root, 'Edit', { file_path: join(root, DIR, 'intents/cap/intent.md') }).exitCode).toBe(2);
+});
+
+test('without the yaml package a change counts as old-flow, which protects more files', () => {
+  expect(isFlow2('id: x\nflow: 2\n')).toBe(true);
+  expect(isFlow2('id: x\n')).toBe(false);
+  expect(isFlow2('id: x\nflow: 2\n', null)).toBe(false);
 });
