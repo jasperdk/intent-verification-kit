@@ -1100,6 +1100,12 @@ node bin/openintend.js validate   # this repository's own intents must validate
 node bin/openintend.js verify     # the checks of every canonical spec must pass
 ```
 
+The tests under `tests/invariants/` generate their own cases with `fast-check` and
+hold OpenIntend to the rules listed in
+[tests/invariants/INVARIANTS.md](tests/invariants/INVARIANTS.md). Each run draws a new
+seed and prints it; a failure gives the command that replays it, which sets
+`INVARIANT_SEED`.
+
 CI runs these on every pull request and on `main`. On pull requests it also runs
 `node scripts/ci-guard.mjs origin/main`, which fails a pull request that closes an
 open gate, changes a change's approvals or reviews (review decisions, for a `flow: 2`
