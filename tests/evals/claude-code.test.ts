@@ -338,6 +338,18 @@ test('a stop hook that never ran ends "error", saying so', async () => {
   expect(result.transcript).toContain('last none');
 });
 
+test('the stop record ends the transcript on every path', async () => {
+  const sleeping = await adapterFor(standin('sleep')).run(workspace(), stop, { ...CEILINGS, minutes: 0.05 }, 'm');
+  expect(sleeping.ended).toBe('ceiling');
+  expect(sleeping.transcript).toContain('[stop hook: 1 decisions, 0 blocks, last allow]');
+  const turns = await adapterFor(standin('maxturns')).run(workspace(), stop, CEILINGS, 'm');
+  expect(turns.ended).toBe('ceiling');
+  expect(turns.transcript).toContain('[stop hook:');
+  const failed = await adapterFor(standin('fail')).run(workspace(), stop, CEILINGS, 'm');
+  expect(failed.ended).toBe('error');
+  expect(failed.transcript).toContain('[stop hook:');
+}, 60_000);
+
 test('the decision file is outside the workspace and the hook timeout exceeds the stop rule\'s own', async () => {
   const s = standin('ok');
   const ws = workspace();
@@ -345,7 +357,7 @@ test('the decision file is outside the workspace and the hook timeout exceeds th
   const hook = JSON.parse(recorded(s).settings).hooks.Stop[0].hooks[0];
   expect(hook.timeout).toBeGreaterThan(COMMAND_TIMEOUT_MS / 1000);
   expect(hook.timeout).toBe(HOOK_TIMEOUT_SECONDS);
-  expect(hook.onFailure).toBe('block');
+  expect(hook.onFailure).toBeUndefined(); // no effect on Stop hooks; the exit-2 wrapper is the protection
   const code: string = hook.args[2];
   expect(code).toContain('stop-decisions.jsonl');
   expect(code).not.toContain(ws.root.replaceAll(String.fromCharCode(92), '/'));

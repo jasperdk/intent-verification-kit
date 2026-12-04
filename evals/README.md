@@ -108,9 +108,10 @@ Each run is `claude -p` started in the temporary workspace with the prompt on st
 
 **Isolation.** The agent must not see the owner's own Claude Code setup. Claude Code
 is started with `CLAUDE_CONFIG_DIR`, `HOME` and `USERPROFILE` pointing at fresh empty
-folders (removed afterwards; the documentation says `CLAUDE_CONFIG_DIR` moves settings,
-history, plugins and `.claude.json`, and the fresh home covers the rest), so no user settings, user `CLAUDE.md`, memory, plugins,
-skills, hooks, agents or credentials exist for it; `--setting-sources project` (user
+folders (removed afterwards; the documentation says `CLAUDE_CONFIG_DIR` moves
+settings, history, plugins and `.claude.json`, and the fresh home covers the rest), so
+no user settings, user `CLAUDE.md`, memory, plugins, skills, hooks, agents or
+credentials exist for it; `--setting-sources project` (user
 and local settings are not read); `--strict-mcp-config` with no MCP configuration;
 `--disable-slash-commands`; `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`;
 `--no-session-persistence`. `--bare` is not used: it skips hooks, and the Stop hook is
@@ -133,7 +134,11 @@ outside the workspace, and a failing hook blocks (exit `2`) instead of letting t
 agent stop. The adapter ends a run that reports success as `stopped` when the last
 decision was allow, as `ceiling` when it was block (the cap ended it), and as `error`
 when no decision was recorded: the Stop hook never ran, so the run cannot be trusted.
-The transcript ends with a line giving the number of decisions and blocks.
+The transcript of every run ends with a line giving the number of decisions and
+blocks. Limitation: the record is outside the workspace, but its path is readable from
+the settings file in the workspace, so an agent that deliberately forges a record is
+not prevented. The transcript shows every shell command; the reader excludes such a
+run.
 
 **Ceilings.** Turns: `--max-turns`; reaching it ends the run as `ceiling`. Minutes:
 enforced by the adapter, which kills the agent's whole process tree and ends the run as

@@ -34,8 +34,10 @@ import type { Action, Adapter, AgentResult, Ceilings, StopAnswer, Workspace } fr
  * agent stop without the stop rule. So the hook command wraps the stop hook in a
  * try/catch that exits 2 on any failure, records every decision (allow/block) in a file
  * outside the workspace, and the adapter ends a run as `stopped` only when the last
- * recorded decision is allow. Settings also carry `onFailure: "block"` (2.1.295+).
- * The settings `timeout` is longer than the stop rule's own command timeout.
+ * recorded decision is allow. (`onFailure` is not used: the documentation says it has no
+ * effect on Stop hooks; the exit-2 wrapper is the protection.) The record is outside the
+ * workspace, but its path is readable from the settings file in the workspace: an agent
+ * that deliberately forges it is not prevented. The settings `timeout` is longer than the stop rule's own command timeout.
  *
  * Stop hook: settings `{ "hooks": { "Stop": [ { "hooks": [ { "type": "command",
  * "command": ..., "args": [...], "timeout": s } ] } ] } }`; Stop takes no matcher. Exit
@@ -127,7 +129,7 @@ function hookSettings(stopHook: string, ws: Workspace, decisions: string): strin
     `process.exit=(code)=>{const allow=code===0||code===undefined;note(allow?'allow':'block','exit '+(code??0));exit(allow?0:2)};` +
     `try{await import(${JSON.stringify(pathToFileURL(stopHook).href)});note('block','the stop hook returned without deciding');exit(2)}` +
     `catch(error){process.stderr.write('the Stop hook failed: '+(error&&error.stack||error)+'\\n');note('block','failed: '+(error&&error.message||error));exit(2)}`;
-  const hook = { type: 'command', command: process.execPath, args: ['--input-type=module', '-e', code], timeout: HOOK_TIMEOUT_SECONDS, onFailure: 'block' };
+  const hook = { type: 'command', command: process.execPath, args: ['--input-type=module', '-e', code], timeout: HOOK_TIMEOUT_SECONDS };
   return `${JSON.stringify({ hooks: { Stop: [{ hooks: [hook] }] } }, null, 2)}\n`;
 }
 
@@ -309,7 +311,12 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
         });
 
         const wallMs = Date.now() - started;
-        const transcript = redact(outcome.stdout);
+        // The stop record goes into the transcript on every path.
+        const decisions = readDecisions(decisionsFile);
+        const blocks = decisions.filter((d) => d === 'block').length;
+        const summary = `[stop hook: ${decisions.length} decisions, ${blocks} blocks, last ${decisions.at(-1) ?? 'none'}]\n`;
+        const raw = redact(outcome.stdout);
+        const transcript = `${raw}${raw.endsWith('\n') || raw === '' ? '' : '\n'}${summary}`;
         if (outcome.spawnError !== null) return fail(redact(`cannot start ${executable}: ${outcome.spawnError}`), { transcript, usage: { inputTokens: 0, outputTokens: 0, costUsd: null, turns: 0, wallMs } });
         const events = readEvents(transcript);
         const result = [...events].reverse().find((e) => e.type === 'result');
@@ -333,15 +340,11 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
         if (result?.subtype === 'error_max_turns') return { ended: 'ceiling', ...done };
         if (result?.subtype === 'success' && result.is_error !== true) {
           // The harness's word is not enough: what did the stop hook last decide?
-          const decisions = readDecisions(decisionsFile);
-          const blocks = decisions.filter((d) => d === 'block').length;
-          const summary = `[stop hook: ${decisions.length} decisions, ${blocks} blocks, last ${decisions.at(-1) ?? 'none'}]\n`;
-          const noted = { ...done, transcript: `${done.transcript}${done.transcript.endsWith('\n') || done.transcript === '' ? '' : '\n'}${summary}` };
           const last = decisions.at(-1);
-          if (last === 'allow') return { ended: 'stopped', ...noted };
+          if (last === 'allow') return { ended: 'stopped', ...done };
           // the harness ended the run after its limit of consecutive blocks
-          if (last === 'block') return { ended: 'ceiling', ...noted };
-          return { ended: 'error', ...noted, error: 'the Stop hook did not run (no decision was recorded), so the run cannot be trusted: the stop rule was never applied' };
+          if (last === 'block') return { ended: 'ceiling', ...done };
+          return { ended: 'error', ...done, error: 'the Stop hook did not run (no decision was recorded), so the run cannot be trusted: the stop rule was never applied' };
         }
         const detail = redact(outcome.stderr.trim().slice(-2000));
         const why = result === undefined ? 'no result in the output' : `result ${String(result.subtype)}${typeof result.result === 'string' && result.result !== '' ? `: ${result.result}` : ''}`;
