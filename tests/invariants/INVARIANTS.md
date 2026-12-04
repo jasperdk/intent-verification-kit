@@ -81,3 +81,20 @@ restates:
 
 `model.test.ts` holds an example of each rule. Where the model and the product
 disagree, the first question is which one the README supports.
+
+## The tests of the suite itself
+
+These hold the generated tests to their own rules; none of them is an invariant of
+OpenIntend, so none has a row above.
+
+| Test file | What it holds |
+|---|---|
+| `list.test.ts` | Every row of the list names a test file that exists and passes the row's identifier to `checkInvariant`, and every identifier passed to `checkInvariant` has a row. `harness.test.ts` is left out: it runs the runner on toy properties. |
+| `harness.test.ts` | The runner: what a failure reports, that a seed replays it, and that a run which exercised too little fails. |
+| `report.test.ts` | The three sequence tests print their line, with a count above zero for every kind of step. It runs them once more to read what they print. |
+| `determinism.test.ts` | Every generator of `support/` gives the same cases for the same seed; no file of the folder reads the clock or draws a random number, except `support/run.ts` for the seed and `support/budget.mjs` for the time; a sequence gives the same gates, refusals and archive outcomes under clocks that start at different times. |
+| `budget.test.ts` | The decision of `support/budget.mjs`. |
+
+`node tests/invariants/support/budget.mjs` runs the folder once with the default number
+of cases and exits `1` when the run fails or the whole command, the build included,
+takes longer than 120 seconds.

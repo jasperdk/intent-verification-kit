@@ -12,6 +12,7 @@ import {
   openSecond,
   type Project,
   showSteps,
+  type StepKind,
   storedRisk,
   type World,
 } from './support/steps.js';
@@ -23,6 +24,19 @@ const ORDER = ['low', 'standard', 'high'];
 // risk-never-falls: the risk a capability is stored with is never lower than it was,
 //   and after an archive it is the higher of what was stored and the change's risk.
 test('across two changes on one capability the ledger only grows and the stored risk never falls', () => {
+  const steps: Record<StepKind, number> = {
+    'edit intent': 0,
+    'edit spec': 0,
+    'edit design': 0,
+    'edit tasks': 0,
+    'edit progress': 0,
+    'set risk': 0,
+    'set implementer': 0,
+    approve: 0,
+    verify: 0,
+    decide: 0,
+    archive: 0,
+  };
   const reach = {
     'second change archived': 0,
     'archive refused': 0,
@@ -36,6 +50,7 @@ test('across two changes on one capability the ledger only grows and the stored 
   let stored: string | null = null;
 
   const observe = (done: Done, world: World, p: Project) => {
+    steps[done.kind] += 1;
     const m = world.model;
     const now = ledgerLines(p);
     if (ledger.some((line, i) => now[i] !== line)) throw new Error(`after "${done.text}" an earlier ledger line changed or is gone`);
@@ -86,6 +101,7 @@ test('across two changes on one capability the ledger only grows and the stored 
 
   checkInvariant('ledger-grows', property, {
     runs: 40,
+    steps,
     reach,
     show: ([firstRisk, secondRisk, first, second]) =>
       [showSteps(firstRisk, [], first), '(then approve, verify, accept and archive, where still needed)', showSteps(secondRisk, [], second).replace('a new change', 'a second change on the capability'), '(then the same)'].join('\n'),
