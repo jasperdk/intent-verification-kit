@@ -1,21 +1,26 @@
 # OpenIntend
 
-Intent-driven development in your repository: intent files, approvals that gate each
-step, and a fidelity ledger, enforced by a CLI.
+Intent-driven development in your repository: a person approves a short intent, a
+coding agent derives a spec with runnable checks and builds it, the checks decide
+when the work is archived, and a ledger records how well the result met the intent.
 
-When a coding agent does most of the implementation, a specification is not enough.
-Someone still has to decide whether the plan is right, whether the result serves its
-purpose, and whether it should become the source of truth. OpenIntend makes those
-three decisions explicit. It is a small CLI plus a folder of Markdown and YAML
-(`openintend/`) in your repository:
+When a coding agent does most of the implementation, the person's job is to say what
+must be true and why, and later whether it came out right. OpenIntend makes those two
+moments explicit and leaves the rest to the agent and the checks. It is a small CLI
+plus a folder of Markdown and YAML (`openintend/`) in your repository:
 
-- **Intent files** describe what must be true, in six fixed elements.
-- **Gates** block a step until a person has approved exactly the files on disk.
-- **Fidelity reports** compare what was built with what was meant, row by row.
-- **The ledger** records one line per finished change, with its scores.
+- **Intent files** say what must be true for the people a capability serves: its
+  purpose, outcomes and constraints. A person approves one before anything is built.
+- **Specs** are derived by the agent from the approved intent: criteria, scenarios and
+  the shell commands that check them, plus the assumptions it made where the intent
+  was silent.
+- **`verify`** runs those checks and writes a fidelity report. **`archive`** runs them
+  again and publishes the intent and spec as the source of truth only if they pass.
+- **The ledger** records one line per archived change and a person's **verdict** on
+  it afterwards: `met`, `partly` or `missed`. A change can name the one it corrects.
 
-OpenIntend is built with itself: every change to this repository goes through the
-workflow below. The concepts come from Intent-Driven Development
+OpenIntend is built with itself: every change to this repository goes through
+OpenIntend. The concepts come from Intent-Driven Development
 ([intentdrivendevelopment.org](https://intentdrivendevelopment.org)).
 
 ## Contents
@@ -24,12 +29,15 @@ workflow below. The concepts come from Intent-Driven Development
 - [The workflow in brief](#the-workflow-in-brief)
 - [Project layout](#project-layout)
 - [Intent files](#intent-files)
+- [Specs](#specs)
+- [Deltas](#deltas)
 - [Risk classes](#risk-classes)
-- [Changes](#changes)
+- [Changes and gates](#changes-and-gates)
 - [Commands](#commands)
-- [The fidelity report](#the-fidelity-report)
+- [The fidelity report and `verify.yaml`](#the-fidelity-report-and-verifyyaml)
 - [The ledger](#the-ledger)
 - [Limits](#limits)
+- [Changes opened before the intent-first workflow](#changes-opened-before-the-intent-first-workflow)
 - [Not built yet](#not-built-yet)
 - [Development](#development)
 
@@ -56,69 +64,80 @@ touch openintend/ledger.jsonl
 ```
 
 To try the whole loop on a small example in about ten minutes, follow the
-[handover walkthrough](examples/handover/README.md).
+[handover walkthrough](examples/handover/README.md): a ten-line intent, the agent's
+spec, a passing verify, an archive, a `partly` verdict and a correcting change.
+`tests/walkthrough.test.ts` replays it on every test run.
 
 ## The workflow in brief
 
-A change moves through five steps. Each has a gate, and a gate is open only while a
-person's approval matches the files as they are now.
-
-| Step | What is written | Who decides |
+| Step | What is written | Who |
 |---|---|---|
-| `intent` | What must be true, and why | You approve the plan: one confirmation covers intent, design and tasks |
-| `design` | How it will be built | |
-| `tasks` | The work, in order | |
-| (implement) | Code and tests. No gate of its own | |
-| `fidelity` | A report with evidence for every item of the intent | You review it: scores and a decision |
-| `archive` | The intent becomes the source of truth | You approve the archive |
-
-So a finished change asks you for three decisions:
+| Open | `openintend new <change> --capability <name>`; the intent, or a delta of it | A person, or an agent as a draft |
+| Approve | `openintend approve <change>`: the intent and `change.yaml` | A person, once |
+| Derive and build | The spec, `design.md`, `tasks.md`, the code and its tests. Not approved | The agent |
+| Verify | `openintend verify <change>` runs every check and writes `fidelity.md` | The agent |
+| Review (`high` risk only) | `openintend review <change>` after a passing verify | A person |
+| Archive | `openintend archive <change>` runs the checks again and publishes if they pass | The agent |
+| Verdict | `openintend verdict <change> <met\|partly\|missed>` some time later | A person |
 
 ```sh
-openintend new <change> --capability <name>   # start it; fill in the templates
-openintend approve <change>             # 1. the plan is right
-# ... the agent or you implement, then prepare and fill the report:
-openintend fidelity <change>
-openintend fidelity <change> --review   # 2. the result serves its purpose
-openintend approve <change>             # 3. it should become the source of truth
-openintend archive <change>
+openintend new shift-handover --capability shift-handover   # then write the intent
+openintend approve shift-handover        # you: the intent is right
+# the agent writes the spec and the code, then:
+openintend verify shift-handover         # every check passes
+openintend archive shift-handover        # checks run again; intent and spec published
+openintend verdict shift-handover partly # you, later: how well it met the intent
+openintend new shift-handover-fix --capability shift-handover --corrects shift-handover
 ```
 
-An agent can run `new`, `validate`, `gate`, `fidelity <change>` and `archive`. It cannot run
-`approve` or `fidelity --review`: those record a person's decision and refuse to run
-without an interactive terminal.
+Who owns which file:
+
+| File | Written by | Approved by a person |
+|---|---|---|
+| `intent.md` (or its delta) and `change.yaml` | a person, or an agent as a draft | yes, once |
+| `spec.md` (or its delta), `design.md`, `tasks.md` | the agent | no |
+| `verify.yaml`, `fidelity.md` | the CLI | no |
+| `progress.md` | the agent | no |
+
+An agent can run `new`, `validate`, `gate`, `status`, `instructions`, `show`,
+`verify`, `archive` and `ledger`. It cannot run `approve`, `review` or `verdict`: those
+record a person's decision and refuse to run without an interactive terminal.
+`openintend status <change>` says at any point what is next and whose step it is.
 
 ## Project layout
 
 ```
 openintend/
   config.yaml                       project settings
-  ledger.jsonl                      one line per archived change; append-only
+  ledger.jsonl                      one line per archived change and per verdict; append-only
   intents/
-    <capability>/intent.md          the source of truth for a capability
-    <capability>/capability.yaml    the risk the capability is validated at
+    <capability>/intent.md          the source of truth: what a person asked for
+    <capability>/spec.md            what the agent derived from it; replaced at archive
+    <capability>/capability.yaml    the risk the capability is stored at
   changes/
     <change>/
-      change.yaml                   ID, risk, who performed each step, approvals, reviews
+      change.yaml                   ID, risk, flow, implementer, corrects, approvals, reviews
       intents/<capability>/intent.md   the intent as this change wants it, or
       intents/<capability>/delta.md    what changes in an existing capability's intent
-      design.md
-      tasks.md
-      progress.md                   which tasks are done (not covered by any approval)
-      issues.yaml                   optional: per-task issue data (not covered by any approval)
-      fidelity.md                   the report, once prepared (for flow: 2, written by verify)
-      verify.yaml                   flow: 2 only: every verify run, written by verify
-      reviews/01/, 02/, ...         a snapshot of what was reviewed, per review
+      specs/<capability>/spec.md       the spec as this change wants it, or
+      specs/<capability>/delta.md      what changes in an existing capability's spec
+      design.md, tasks.md           the agent's plan; not approved
+      progress.md                   which tasks are done; not approved
+      issues.yaml                   optional: per-task issue data; not approved
+      verify.yaml                   every verify run, written by verify and archive
+      fidelity.md                   the report written by the last verify run
+      reviews/01/, 02/, ...         what was reviewed, per review (high risk)
     archive/YYYY-MM-DD-<change>/    finished changes, moved here whole
 ```
 
 A **capability** is one thing the system can do, named by its folder path under
 `intents/`. Nested folders such as `billing/invoices` are allowed. No segment of a
 capability path may be `intent.md`, `delta.md`, `spec.md` or `capability.yaml`, in
-any case (`Intent.md` too), the files OpenIntend reads or writes in a capability folder: `new` refuses such a path,
-`validate` reports it as `reserved-capability-name` and `archive` refuses a change that
-touches one. A project that already has such a capability must rename it. A
-**change** is a folder under `changes/` that is not in `archive/`.
+any case (`Intent.md` too), the files OpenIntend reads or writes in a capability
+folder: `new` refuses such a path, `validate` reports it as
+`reserved-capability-name` and `archive` refuses a change that touches one. A project
+that already has such a capability must rename it. A **change** is a folder under
+`changes/` that is not in `archive/`.
 
 `config.yaml`:
 
@@ -126,7 +145,7 @@ touches one. A project that already has such a capability must rename it. A
 version: 1
 default_risk: standard    # low, standard or high; standard when omitted
 verify:
-  timeout_seconds: 600    # time limit per check command for `verify`; 600 when omitted
+  timeout_seconds: 600    # time limit per check command for verify and archive; 600 when omitted
 ```
 
 `capability.yaml` holds one key, `risk`, and is written by `archive`. Do not edit
@@ -134,60 +153,9 @@ verify:
 
 ## Intent files
 
-An intent file is Markdown with a title and up to six second-level headings, spelled
-exactly as here (case does not matter):
-
-```markdown
-# Shift handover
-
-## Intent
-Why this exists, the problem, and the outcome that defines success.
-
-## Domain Context
-Terms and entities, in the project's own language.
-
-## Success Criteria
-
-### Criterion: The note lists outstanding tasks
-The handover SHALL list the title of every task that is not done.
-
-#### Scenario: One task done, one open
-- GIVEN two tasks, one of them done
-- WHEN the handover is printed
-- THEN only the open task's title appears
-
-## Validation
-What must be tested, edge cases, behaviour on failure.
-
-## Constraints
-
-### Constraint: Read only
-The handover never changes the task list.
-
-## Ethical Considerations
-Who is affected, what harm could arise, whether this should exist.
-```
-
-Rules:
-
-- Criteria are `### Criterion: <name>` under Success Criteria. Scenarios are
-  `#### Scenario: <name>` under a criterion. Constraints are `### Constraint: <name>`
-  under Constraints. The other four elements are prose.
-- A scenario must contain both `WHEN` and `THEN`.
-- A criterion should say `SHALL` or `MUST` (a warning if not).
-- Names must be unique within an intent, compared without regard to case.
-- Headings inside fenced code blocks are ignored.
-- An element that holds only an HTML comment counts as empty.
-
-### Intent-first files (`flow: 2`)
-
-A change whose `change.yaml` has `flow: 2` uses two other formats: a short intent a
-person approves, and a spec the agent derives from it. The format above is then the
-*old format*. The rest of the `flow: 2` workflow is not built yet (see
-[Not built yet](#not-built-yet)).
-
-The intent (`intents/<capability>/intent.md`) has six elements: Intent, Domain
-Context, Outcomes, Constraints, Out of Scope and Ethical Considerations.
+An intent says why a capability exists and what must be true once it is built, in
+the language of the people it serves. It holds no scenarios and no checks. It has a
+title and up to six second-level headings, spelled as here (case does not matter):
 
 ```markdown
 # Shift handover
@@ -216,19 +184,22 @@ Who is affected, what harm could arise, whether this should exist.
 ```
 
 - Outcomes are `### Outcome: <name>` under Outcomes: one or two sentences about what
-  is true once the work is done. Constraints are as above. The other four elements are
-  prose.
+  is true for a person or a system once the work is done. Constraints are
+  `### Constraint: <name>` under Constraints. The other four elements are prose.
 - An intent holds no scenarios: a `#### Scenario:` heading or a `GIVEN`, `WHEN` or
-  `THEN` list line is the error `scenario-in-intent`.
+  `THEN` list line is the error `scenario-in-intent`. They belong in the spec.
+- Names must be unique within an intent, compared without regard to case.
+- Headings inside fenced code blocks are ignored.
+- An element that holds only an HTML comment counts as empty.
 
-| Risk | Elements `validate` requires in an intent |
-|---|---|
-| `low` | Intent, and at least one outcome or one constraint |
-| `standard` | plus Domain Context, at least one outcome |
-| `high` | all six; Ethical Considerations and Out of Scope must not be empty |
+Which elements a file needs depends on its risk; see [Risk classes](#risk-classes).
 
-The spec (`specs/<capability>/spec.md` in the change, `spec.md` beside a canonical
-`intent.md`):
+## Specs
+
+The agent writes the spec after the intent is approved
+(`openintend instructions spec` explains it). It lives at
+`specs/<capability>/spec.md` in the change, and at `spec.md` beside the canonical
+`intent.md` once archived:
 
 ```markdown
 # Spec: shift-handover
@@ -258,165 +229,140 @@ The intent does not mention them; nobody has to act on them.
 
 - The title starts `Spec:`.
 - A criterion has a `Serves:` line naming one or more outcomes or constraints of the
-  intent, separated by commas. Every name must exist in the intent.
+  intent, separated by commas. Every name must exist in the intent. A criterion
+  should say `SHALL` or `MUST` (a warning if not).
 - At `standard` and `high`, every outcome is served by at least one criterion.
-- Every criterion has a scenario, and every scenario has at least one `CHECK:` line
-  holding one shell command in backticks.
-- Every constraint is served by a criterion or listed under Constraint Checks. A
-  constraint no command can check says `- CHECK: none (reason)`; a scenario may not.
-- An assumption records a decision the agent made where the intent was silent.
+- Every criterion has a scenario with `WHEN` and `THEN`, and every scenario has at
+  least one `CHECK:` line holding one shell command in backticks. The command runs
+  from the project root; exit code `0` means it passed.
+- Every constraint of the intent is served by a criterion or listed under Constraint
+  Checks. A constraint no command can check says `- CHECK: none (reason)`; a scenario
+  may not use `none`.
+- An assumption records a decision the agent made where the intent was silent, using
+  the intent's purpose to decide instead of guessing unseen.
 - Names are unique, compared without regard to case.
 
-Both files may be a `delta.md` instead. An intent delta (`# Delta: <capability>`) may
-add, modify or remove outcomes and constraints and replace a prose element; a spec
-delta (`# Spec delta: <capability>`) may add, modify or remove criteria, constraint
-checks and assumptions. The operations are written as for the old format (see
-[Deltas](#changes)).
+A missing spec is not an error for `validate`; `verify` and `archive` refuse a
+capability that has an intent and no spec.
 
-How `validate` reads them:
+## Deltas
 
-- In a `flow: 2` change, the intent and the spec are checked merged with the
-  canonical files, at the higher of the change's risk and the capability's stored
-  risk. The spec is checked against the merged intent. Issues are reported against the
-  change's file; issues of the merged file have no line and end
-  `(in the merged intent)` or `(in the merged spec)`. A change that alters the intent
-  but keeps the canonical spec has that spec checked against the changed intent, and
-  its issues are reported against the change's intent file. A change that keeps the
-  canonical intent (a spec-only change, or a capability named only under
-  `capabilities:`) has that intent checked at the same risk; for a capability with no
-  file in the change, the issues go against `change.yaml`, and only when `change.yaml`
-  is validated: project-wide, or a folder or path that holds it.
-- A change with an intent and no spec yet is valid, except for an old-format
-  capability (below).
-- A canonical intent with `Success Criteria` or `Validation` is old-format: it is
-  checked by the old rules and gets the warning `old-format`. One with `Outcomes` or
-  `Out of Scope`, or with a `spec.md` beside it, is checked by the new rules, and so is
-  that `spec.md`. One with neither is checked by the old rules, without the warning.
-- A `flow: 2` change that touches an old-format capability must supply a complete
-  `intent.md` and `spec.md`; a delta against it is refused, and a complete `intent.md`
-  without a `spec.md` is reported against that `intent.md`.
+For a capability that already has a canonical intent, a change may hold a `delta.md`
+in place of the whole file, for the intent, the spec or both. A delta names only what
+changes:
 
-| Code | Level | Meaning |
+```markdown
+# Delta: shift-handover
+
+## MODIFIED Outcomes
+
+### Outcome: The next shift knows what is left
+Someone coming on shift sees what still has to be done, and what was cancelled.
+
+## REMOVED Constraints
+
+### Constraint: Read only
+Why it is removed.
+
+## REPLACED Out of Scope
+The whole element as it should now read.
+```
+
+| Delta | Title | Operations |
 |---|---|---|
-| `old-format` | warning | A canonical intent in the old format; the next change to it must supply a complete `intent.md` and `spec.md` |
-| `wrong-format-for-flow` | error | An old-format intent in a `flow: 2` change; an intent-first intent, a spec or a spec delta in a change without `flow: 2`; a canonical spec beside an old-format intent |
-| `scenario-in-intent` | error | A scenario heading or a `GIVEN`/`WHEN`/`THEN` line in an intent-first intent |
-| `no-outcome`, `no-outcome-or-constraint` | error | The intent has no outcome (standard, high), or neither an outcome nor a constraint (low) |
-| `delta-against-old-format` | error | A delta for a capability whose canonical intent is old-format |
-| `old-format-needs-complete-files` | error | A `flow: 2` change touches an old-format capability without a complete `intent.md` and `spec.md` |
-| `spec-without-intent` | error | A spec, or a capability under `capabilities:`, with no intent in the change or under `openintend/intents`; a capability with no file in the change is reported against `change.yaml` |
-| `unknown-serves`, `unknown-constraint` | error | A `Serves:` name, or a Constraint Checks item, that the intent lacks |
-| `outcome-not-served`, `constraint-not-covered` | error | An outcome no criterion serves (standard, high); a constraint neither served nor listed |
-| `criterion-without-serves`, `scenario-without-check`, `constraint-without-check`, `check-malformed`, `scenario-check-none` | error | A criterion without `Serves:`; a scenario or constraint check without a `CHECK:` line; a `CHECK:` line that is neither one command in backticks nor `none (reason)`; `none` in a scenario |
+| Intent (`intents/<capability>/delta.md`) | `# Delta: <capability>` | `ADDED`, `MODIFIED`, `REMOVED` Outcomes or Constraints; `REPLACED` Intent, Domain Context, Out of Scope or Ethical Considerations |
+| Spec (`specs/<capability>/delta.md`) | `# Delta: <capability>` or `# Spec delta: <capability>` | `ADDED`, `MODIFIED`, `REMOVED` Criteria, Constraint Checks or Assumptions |
+
+- `ADDED` names an item the canonical file lacks; `MODIFIED` and `REMOVED` one it has.
+  A `MODIFIED` item is the whole item as it should now read (a criterion with its
+  `Serves:` line and all its scenarios). A `REMOVED` item gives a reason.
+- Between the title and the first operation a delta may hold only HTML comments, as
+  the template does. Any other text there, any text under an operation that no item
+  holds, and any heading outside every operation and item would not be applied, so
+  `validate` reports it (`mislevelled-heading`).
+- A capability folder holds an `intent.md` or a `delta.md`, never both.
+- The merged file is the canonical file with the delta applied. `validate`, `show`,
+  `verify`, the approval hash and `archive` read the merged files.
+
+A canonical intent in the old format (with `Success Criteria`) cannot take a delta: a
+change to it supplies a complete `intent.md` and a complete `spec.md`
+(`delta-against-old-format`, `old-format-needs-complete-files`).
 
 ## Risk classes
 
 Every change declares `risk: low | standard | high` in `change.yaml` (the project's
-`default_risk` when omitted). Risk decides how much the intent must contain:
+`default_risk` when omitted). Risk decides how much the intent must contain, and
+whether a person reviews the result before it is archived:
 
-| Risk | Elements `validate` requires |
-|---|---|
-| `low` | Intent, Constraints (with at least one constraint) |
-| `standard` | plus Domain Context, Success Criteria (each criterion with a scenario), Validation |
-| `high` | all six; Ethical Considerations must not be empty |
+| Risk | Elements `validate` requires in an intent | Asked of a person |
+|---|---|---|
+| `low` | Intent, and at least one outcome or one constraint | approve the intent |
+| `standard` | plus Domain Context, at least one outcome | approve the intent |
+| `high` | all six; Ethical Considerations and Out of Scope must not be empty | approve the intent, review the verified result |
 
 A capability keeps the risk it was archived with in `capability.yaml`. Archiving a
-later change never lowers it: the stored risk becomes the higher of the two.
+later change never lowers it: the stored risk becomes the higher of the two. A
+change's **effective risk** is the higher of its own risk and the stored risk of every
+capability it touches; it decides the elements `validate` requires, whether a review
+is asked, and the `risk` in the ledger. `approve` and `status` show it when it is
+higher than the change's.
 
-Risk also changes one prompt: approving the archive of a `high` change asks you to
-type the change ID instead of `y`.
+## Changes and gates
 
-## Changes
-
-`change.yaml` is written by `openintend new` (or by hand) when a change is opened, and
-by the CLI after that:
+`change.yaml` is written by `openintend new` and by the CLI after that:
 
 ```yaml
-id: monthly-report            # must equal the folder name
+id: shift-handover            # must equal the folder name
 risk: standard
+flow: 2                       # every change new writes has it
 implementer: agent:claude     # "human" or "agent:<name>", never a person's name
+created: 2026-12-01
+corrects: [shift-handover-old] # optional: archived changes this change corrects
+capabilities: [reports]       # optional: capabilities touched beyond intents/ and specs/
 performers:                   # optional; who did each step
   intent: human
-  design: agent:claude
-  tasks: agent:claude
+  spec: agent:claude
   implement: agent:claude
 approvals: []                 # written by `openintend approve`
+reviews: []                   # written by `openintend review`
 ```
 
-A change ID starts with a letter or digit and may contain letters, digits, `.`, `_`
-and `-`. `archive` is not allowed as an ID.
+- A change ID starts with a letter or digit and may contain letters, digits, `.`, `_`
+  and `-`. `archive` is not allowed as an ID.
+- `implementer` and each performer is exactly `human` or `agent:<name>`: nothing
+  before or after it, and no space or line break in the name. People are never named
+  here or in the ledger; approvals and reviews record a name, because accountability
+  is their purpose.
+- `flow` may only be `1` or `2`; a change without `flow: 2` follows
+  [the earlier workflow](#changes-opened-before-the-intent-first-workflow).
+  `corrects` must be a list of change IDs, `capabilities` a list of capability paths,
+  and every `reviews:` entry a complete review record (`seq`, `n`, `by`, `at`,
+  `decision`, `intent`, `spec`, and optionally `reason` and `run`, a positive whole
+  number). Anything else is a broken project file: every command that reads the change
+  exits `2`.
+- A change may hold only `specs/` and no `intents/`: the agent derives the spec again
+  from an unchanged intent, for instance to correct an assumption. It still takes one
+  approval, which covers `change.yaml`, and its `change.yaml` lists the capabilities it
+  touches under `capabilities:`.
 
-Three keys belong to the intent-first workflow, which is not built yet (see the
-`intent-first` change). Each is optional; a change without them works as described
-here.
+A change has three gates:
 
-```yaml
-flow: 2                       # leave it out for the workflow described in this README
-corrects: [shift-handover]    # archived changes this change corrects
-capabilities: [shift-handover] # capabilities touched beyond intents/ and specs/
-```
+| Gate | What opens it | `low` | `standard` | `high` |
+|---|---|---|---|---|
+| `intent` | `openintend approve <change>` by a person | asked | asked | asked |
+| (derive and implement) | the `intent` gate being open | | | |
+| `review` | `openintend review <change>` by a person, after a passing verify | | | asked |
+| `archive` | every check passes when `archive` runs them | | | |
 
-`flow` may only be `1` or `2`. In a `flow: 2` change, `corrects` must be a list of
-change IDs, `capabilities` a list of capability paths, and every `reviews:` entry a
-complete review record (`seq`, `n`, `by`, `at`, `decision`, `intent`, `spec`, and
-optionally `reason` and `run`, a positive whole number). Anything else is a broken project file: every command that
-reads the change exits `2`. A change without `flow: 2` ignores `corrects` and
-`capabilities`.
-
-The change's `intents/<capability>/intent.md` is a **complete** intent file: for a new
-capability it is the whole intent, and for an existing one it is the whole intent as
-it should read afterwards. Archiving replaces the canonical file with it.
-
-For an existing capability the folder may instead hold a `delta.md`, never both. A
-delta names only what changes:
-
-```markdown
-# Delta: <capability>
-
-## ADDED Criteria
-### Criterion: <new name>
-...
-## MODIFIED Criteria
-### Criterion: <existing name>
-<the whole criterion as it should now read, with all its scenarios>
-## REMOVED Criteria
-### Criterion: <existing name>
-<why it is removed>
-
-## ADDED Constraints / ## MODIFIED Constraints / ## REMOVED Constraints
-
-## REPLACED Validation
-<the whole element as it should now read>
-```
-
-`REPLACED` works for Intent, Domain Context, Validation and Ethical Considerations.
-Between the title and the first operation a delta may hold only HTML comments, as
-the template does: any other text there is not part of an operation, so it would be
-lost, and `validate` reports it (`mislevelled-heading`).
-The merged intent is the canonical intent with the delta applied. `validate`, the
-digests, `approve`, `fidelity` and `archive` read delta files.
-
-### How approvals work
-
-An approval records the step, who approved, when, and a digest of what was approved.
-The digests are chained: the intent digest covers the change ID, its risk and every
-`intent.md` and `delta.md` in the change; design covers `design.md` and the intent digest; tasks, fidelity and
-archive follow the same way. Editing anything upstream therefore makes every
-approval downstream stale.
-A digest covers a file's exact bytes: a file that is not valid UTF-8 is hashed as
-its bytes, so changing even an invalid byte makes the approval stale.
-
-A gate is closed for one of three reasons:
-
-| Reason | Meaning |
-|---|---|
-| `no approval` | Nobody has approved the step |
-| `stale` | A file the approval covers has changed since |
-| `superseded by reopen` | A later review decided `reopen`, so the plan must be approved again |
-
-The archive approval also records the canonical intents it was made against. If they
-change before `archive` runs, the approval is stale and the merge must be reviewed
-again.
+- The approval covers `change.yaml` (its `id`, `risk`, `corrects` and `capabilities`,
+  not `implementer` or `performers`) and every file under the change's `intents/`, by
+  hash. An edit to either closes the `intent` gate (`stale`).
+- The approval also records the hash of each canonical intent the change touches, as
+  it was when approved. If one changes since, the gate is closed
+  (`canonical changed`) and the person approves again, so nothing is published that
+  differs from what they read.
+- Edits to the spec, `design.md` or `tasks.md` close nothing.
+- There is no separate approval of the archive at any risk.
 
 ## Commands
 
@@ -426,10 +372,27 @@ file that is there but cannot be read, such as a canonical `intent.md` without r
 permission, is a broken project file: the command prints one line,
 `Cannot read <path>: <reason>`, and writes nothing.
 
+| Command | What it does | Who |
+|---|---|---|
+| [`new`](#openintend-new-id---risk-class---implementer-who---capability-path---corrects-change) | Start a change | anyone |
+| [`validate`](#openintend-validate-path---risk-class---json) | Check intents, specs and deltas | anyone |
+| [`gate`](#openintend-gate-change-step---json) | Is a step open? | anyone |
+| [`status`](#openintend-status-change---json) | Where a change stands and what is next | anyone |
+| [`instructions`](#openintend-instructions-artefact---json) | Explain a file and print its template | anyone |
+| [`show`](#openintend-show-name---json) | Outline a change or a capability | anyone |
+| [`approve`](#openintend-approve-change-step) | Approve the intent | a person |
+| [`verify`](#openintend-verify-change---json) | Run the checks | anyone |
+| [`review`](#openintend-review-change) | Review a verified `high` change | a person |
+| [`archive`](#openintend-archive-change---json) | Run the checks again and publish | anyone |
+| [`verdict`](#openintend-verdict-change-metpartlymissed) | Judge an archived change | a person |
+| [`ledger`](#openintend-ledger---json) | List archived changes, verdicts and corrections | anyone |
+
+`fidelity` belongs to [the earlier workflow](#changes-opened-before-the-intent-first-workflow).
+
 ### `openintend new <id> [--risk <class>] [--implementer <who>] [--capability <path>]... [--corrects <change>]...`
 
-Starts an intent-first (`flow: 2`) change in `openintend/changes/<id>/` and prints the
-files it created, one per line. `new` cannot create a change without `flow: 2`.
+Starts a change in `openintend/changes/<id>/` and prints the files it created, one per
+line. Every change it creates has `flow: 2`.
 
 - `change.yaml` with `id`, `risk` (default: the project's `default_risk`), `flow: 2`,
   `implementer` (default `human`; otherwise `agent:<name>` with no space in the name,
@@ -457,78 +420,91 @@ is in the old format, `validate` also reports `old-format-needs-complete-files` 
 the change holds a complete `specs/<capability>/spec.md`.
 
 `new` only creates a folder that did not exist. It exits `1` and writes nothing when
-the ID is already an open change, has an event in the ledger, or has an archive folder
-`openintend/changes/archive/<date>-<id>`. An invalid ID, risk, implementer, capability
-path or `--corrects` ID exits `2` and writes nothing. It records no approval.
+the ID is already an open change, has an archive line in the ledger, or has an archive
+folder `openintend/changes/archive/<date>-<id>`. An invalid ID, risk, implementer,
+capability path or `--corrects` ID exits `2` and writes nothing. It records no
+approval.
 
 ### `openintend validate [path] [--risk <class>] [--json]`
 
-Checks intent files against the elements their risk requires.
+Checks intents, specs and deltas against the rules above and the elements their risk
+requires.
 
-- Without `path`: every intent under `openintend/intents/` and every open change,
-  including each `delta.md` in a change's `intents/` folder. A `delta.md` anywhere
-  else is ignored.
+- Without `path`: every intent and spec under `openintend/intents/` and every open
+  change, including each `delta.md` in a change's `intents/` or `specs/` folder. A
+  `delta.md` anywhere else is ignored.
 - With `path`: that file, or every `intent.md`, `spec.md`, change `delta.md` and change
   `change.yaml` under that folder.
-- It also reads `spec.md` files and the files of `flow: 2` changes; see
-  [Intent-first files](#intent-first-files-flow-2).
-- An intent in a change is checked at the change's risk; a canonical intent at its
-  stored risk, or the project default.
-- A `delta.md` is checked against the canonical intent, and its issues are reported
-  against the delta file with their line. If it has no errors, the merged intent is
-  validated at the higher of the change's risk and the capability's stored risk; those
-  issues are reported against the delta file without a line, each message ending
-  `(in the merged intent)`.
+- In a change, the intent and the spec are checked merged with the canonical files, at
+  the change's effective risk. The spec is checked against the merged intent. Issues
+  are reported against the change's file; issues of the merged file have no line and
+  end `(in the merged intent)` or `(in the merged spec)`. A change that alters the
+  intent but keeps the canonical spec has that spec checked against the changed
+  intent, and its issues are reported against the change's intent file. A change that
+  keeps the canonical intent (a spec-only change, or a capability named only under
+  `capabilities:`) has that intent checked at the same risk; for a capability with no
+  file in the change, the issues go against `change.yaml`, and only when `change.yaml`
+  is validated: project-wide, or a folder or path that holds it.
+- A canonical intent is checked at its stored risk, or the project default.
+- A canonical intent with `Success Criteria` or `Validation` is old-format: it is
+  checked by the old rules and gets the warning `old-format`. One with `Outcomes` or
+  `Out of Scope`, or with a `spec.md` beside it, is checked by the new rules, and so is
+  that `spec.md`. One with neither is checked by the old rules, without the warning.
 - `--risk` checks everything at the given class instead. It is a diagnostic; it does
-  not change what `archive` requires.
+  not change what `verify` or `archive` require.
 
 Output is one line per issue, `path:line level code message`, then a summary. Exit `1`
-if there is any error; warnings do not fail.
+if there is any error; warnings do not fail. `--json` prints
+`{ "files": [{ "path", "risk", "issues" }], "errors", "warnings" }`.
 
 | Code | Level | Meaning |
 |---|---|---|
-| `missing-title` | error | No `# <Capability>` title |
+| `missing-title` | error | No `# <Capability>` or `# Spec: <capability>` title |
 | `missing-element` | error | A required element is absent |
 | `empty-element` | error | A required element has no content |
 | `duplicate-element` | error | An element heading appears twice |
-| `duplicate-item` | error | Two criteria, or two constraints, share a name |
-| `no-criterion-items` | error | Success Criteria has text but no `### Criterion:` |
-| `no-constraint-items` | error | Constraints has text but no `### Constraint:` |
-| `criterion-without-scenario` | error | A criterion has no scenario (standard and high) |
-| `scenario-not-testable` | error | A scenario lacks `WHEN` or `THEN` (standard and high) |
-| `mislevelled-heading` | error | A criterion, scenario or constraint heading at the wrong level or place; in a delta, also any heading whose text would not be applied: an extra `#` title, or a heading outside every operation and item; and any text under an ADDED, MODIFIED or REMOVED operation that no item holds, such as text before its first item or under a misplaced heading; and any text between the title and the first operation other than HTML comments |
+| `duplicate-item` | error | Two items of one kind share a name |
+| `unknown-heading` | warning | A `##` heading that is not one of the elements |
+| `mislevelled-heading` | error | An item heading at the wrong level or place; in a delta, also any heading whose text would not be applied (an extra `#` title, or a heading outside every operation and item), any text under an operation that no item holds, and any text between the title and the first operation other than HTML comments |
+| `scenario-in-intent` | error | A scenario heading or a `GIVEN`/`WHEN`/`THEN` line in an intent |
+| `no-outcome`, `no-outcome-or-constraint` | error | The intent has no outcome (standard, high), or neither an outcome nor a constraint (low) |
+| `criterion-without-serves` | error | A criterion without a `Serves:` line |
+| `unknown-serves`, `unknown-constraint` | error | A `Serves:` name, or a Constraint Checks item, that the intent lacks |
+| `outcome-not-served`, `constraint-not-covered` | error | An outcome no criterion serves (standard, high); a constraint neither served nor listed |
+| `criterion-without-scenario`, `scenario-not-testable` | error | A criterion without a scenario; a scenario without `WHEN` or `THEN` |
+| `scenario-without-check`, `constraint-without-check` | error | A scenario, or a Constraint Checks item, without a `CHECK:` line |
+| `check-malformed`, `scenario-check-none` | error | A `CHECK:` line that is neither one command in backticks nor `none (reason)`; `none` in a scenario |
 | `criterion-not-normative` | warning | A criterion says neither `SHALL` nor `MUST` |
-| `unknown-heading` | warning | A `##` heading that is not one of the six elements |
-| `delta-item-exists` | error | ADDED names an item the canonical intent already has |
-| `delta-item-missing` | error | MODIFIED or REMOVED names an item the canonical intent lacks |
+| `spec-without-intent` | error | A spec, or a capability under `capabilities:`, with no intent in the change or under `openintend/intents`; a capability with no file in the change is reported against `change.yaml` |
+| `delta-item-exists` | error | ADDED names an item the canonical file already has |
+| `delta-item-missing` | error | MODIFIED or REMOVED names an item the canonical file lacks |
 | `delta-removal-without-reason` | error | A REMOVED item has no reason |
 | `delta-unknown-operation` | error | A `##` heading in a delta that is not an operation |
-| `delta-replace-not-allowed` | error | REPLACED names an element other than the four prose elements |
+| `delta-replace-not-allowed` | error | REPLACED names an element that is not a prose element |
 | `delta-empty` | error | A delta with no operations, or an operation with nothing in it |
 | `delta-duplicate-operation` | error | An operation heading appears twice |
-| `delta-for-new-capability` | error | A delta for a capability with no canonical intent: use `intent.md` |
-| `intent-and-delta` | error | A capability folder holds both `intent.md` and `delta.md` |
+| `delta-for-new-capability` | error | A delta for a capability with no canonical file: use the complete file |
+| `intent-and-delta` | error | A capability folder holds both a complete file and `delta.md` |
 | `reserved-capability-name` | error | A capability path, in a change (`intents/`, `specs/` or `capabilities:`, reported against `change.yaml`) or under `openintend/intents`, has a segment named `intent.md`, `delta.md`, `spec.md` or `capability.yaml` |
+| `old-format` | warning | A canonical intent in the old format; the next change to it must supply a complete `intent.md` and `spec.md` |
+| `delta-against-old-format` | error | A delta for a capability whose canonical intent is old-format |
+| `old-format-needs-complete-files` | error | A change touches an old-format capability without a complete `intent.md` and `spec.md` |
+| `wrong-format-for-flow` | error | An old-format intent in a `flow: 2` change; an intent-first intent, a spec or a spec delta in a change without `flow: 2`; a canonical spec beside an old-format intent |
 
-`--json` prints `{ "files": [{ "path", "risk", "issues" }], "errors", "warnings" }`.
+Old-format intents and changes without `flow: 2` also get the codes listed under
+[the earlier workflow](#changes-opened-before-the-intent-first-workflow).
 
 ### `openintend gate <change> <step> [--json]`
 
-Reports whether a step has a current approval. `step` is `intent`, `design`, `tasks`,
-`fidelity` or `archive`. Exit `0` when open, `1` when closed.
+Reports whether a step is open. `step` is `intent`, `review` or `archive`; `design`
+and `tasks` answer as `intent`, so instructions that call them still hold, and
+`fidelity` exits `2`. Exit `0` when open, `1` when closed. Agents call it before
+starting work and stop when it exits `1`.
 
 ```
-$ openintend gate monthly-report design
-monthly-report design: closed (stale)
+$ openintend gate shift-handover intent
+shift-handover intent: closed (no approval)
 ```
-
-`--json` prints `{ "change", "step", "open": true, "by", "at" }` or
-`{ "change", "step", "open": false, "reason" }`. Agents call this before starting a
-step and stop when it exits `1`.
-
-For a `flow: 2` change the steps are `intent`, `review` and `archive`; `design` and
-`tasks` answer as `intent`, and `fidelity` exits `2`. An open gate prints what opened
-it, and `--json` adds `"note"` when there is one.
 
 | Step | Open when | Closed reasons |
 |---|---|---|
@@ -536,51 +512,18 @@ it, and `--json` adds `"note"` when there is one.
 | `review` | Below `high` effective risk: always (`not asked at this risk`). At `high`: the latest review decided `accept` or `accept-deviation` on the current merged intent and spec | `intent closed`, `no review`, `stale`, `decided <decision>` |
 | `archive` | `intent` and `review` are open and the latest run in `verify.yaml` passed on the current merged intent and spec | the first closed gate's reason, `no verify run`, `last verify run failed`, `verified against other files` |
 
-Editing a spec, `design.md` or `tasks.md` does not close the `intent` gate. An edit that
-changes the merged spec makes an earlier `high` review `stale`, and `archive` needs a
-new passing verify run on it. `gate <change> archive` reports the last recorded run;
-`archive` runs the checks again itself.
+An open gate prints what opened it. An edit that changes the merged spec makes an
+earlier `high` review `stale`, and `archive` needs a new passing run on it.
+`gate <change> archive` reports the last recorded run; `archive` runs the checks again
+itself.
+
+`--json` prints `{ "change", "step", "open": true, "by", "at", "note"? }` or
+`{ "change", "step", "open": false, "reason" }`.
 
 ### `openintend status [change] [--json]`
 
-Shows where a change stands and the single next step, with whose it is. It reads
-only: it writes nothing and records nothing.
-
-```
-$ openintend status monthly-report
-monthly-report (risk standard)
-  intent: open
-  design: open
-  tasks: open
-  fidelity: open
-  archive: closed (no approval)
-Review 1: accept by A. Reviewer at 2026-11-21T10:00:00.000Z (overall 92)
-Report: 7 row(s), 0 not addressed; completeness 100, correctness 100
-Tasks done: 3
-Next (owner): openintend approve monthly-report
-```
-
-The output is each step's gate, the latest review, the report's row count and scores,
-the number of `- ` lines in `progress.md`, then `Next (<who>): <command>`. Some steps
-add `Then (<who>): <command>` and a `Note:` line. `who` is `owner` or `implementer`.
-Approvals and reviews are always the owner's.
-
-The next step is the first of these that applies:
-
-| State | Next step | Whose |
-|---|---|---|
-| An intent or delta of the change has validation errors | `openintend validate` | implementer |
-| The latest review is `reopen` and the plan is not approved again | `revise the intent`, then `openintend approve <id>` | implementer, then owner |
-| Any of `intent`, `design`, `tasks` is not current | `openintend approve <id>` | owner |
-| No `fidelity.md`, or rows `not addressed` | `openintend fidelity <id>` (implement the tasks, then fill the report) | implementer |
-| The latest review is `correct` and the report's `Implementation:` is unchanged | correct the implementation and update the reference in `fidelity.md` | implementer |
-| No accepting review | `openintend fidelity <id> --review` | owner |
-| The fidelity gate is closed | `openintend approve <id> fidelity` | owner |
-| The archive gate is closed | `openintend approve <id>` | owner |
-| Everything current | `openintend archive <id>` | implementer |
-
-For an intent-first change (`flow: 2`) the output shows the three gates, the last
-verify run and the tasks done:
+Shows where a change stands and the single next step, with whose it is. It reads only:
+it writes nothing and records nothing.
 
 ```
 $ openintend status shift-handover
@@ -593,10 +536,14 @@ Tasks done: 2
 Next (owner): openintend review shift-handover
 ```
 
-The first line adds `effective <risk>` when a capability the change touches is stored
-at a higher risk than the change's. The run line ends with `; made against other files`
-when the merged intent or spec has changed since the run, and reads `Run: none` before
-the first run. The next step is the first of these that applies:
+The output is the three gates, the last verify run, the number of `- ` lines in
+`progress.md`, then `Next (<who>): <command>`, sometimes with `Then (<who>): …` and a
+`Note:` line. `who` is `owner` or `implementer`; approvals, reviews and verdicts are
+always the owner's. The first line adds `effective <risk>` when a capability the
+change touches is stored at a higher risk than the change's. The run line ends with
+`; made against other files` when the merged intent or spec has changed since the run,
+and reads `Run: none` before the first run. The next step is the first of these that
+applies:
 
 | State | Next step | Whose |
 |---|---|---|
@@ -609,39 +556,32 @@ the first run. The next step is the first of these that applies:
 | A review is asked (effective risk `high`) and the `review` gate is closed | `openintend review <id>` | owner |
 | Everything current | `openintend archive <id>` | implementer |
 
-Without `change` it lists every open change of either flow, sorted by ID, as
+Without `change` it lists every open change, sorted by ID, as
 `<id>  <risk>  <who>: <command>`, or prints `No open changes.` A change whose
 `change.yaml` cannot be read is listed as
 `<id>  unreadable  implementer: fix openintend/changes/<id>/change.yaml, then openintend status (<error>)`
-instead of stopping the list; any other broken project file still exits `2`.
+instead of stopping the list; any other broken project file still exits `2`. A change
+that is not open but is in the ledger prints `<id>: archived on <date>` and exits `0`.
+An unknown change exits `2`.
 
-A change that is not open but is in the ledger prints `<id>: archived on <date>` and
-exits `0`. An unknown change exits `2`.
-
-`--json` prints `{ "change", "risk", "gates", "review", "report", "progress", "next" }`
-in that order: `gates` is `{ "intent": { "open", "reason"? }, … }` in step order,
-`review` is `{ "n", "decision", "reason"?, "by", "at", "overall" }` or `null`, `report`
-is `{ "implementation", "rows", "notAddressed", "completeness", "correctness" }` or
-`null`, `progress` is the list of tasks done, and `next` is
-`{ "command", "who", "then"?, "note"? }`. For a `flow: 2` change it prints
-`{ "change", "risk", "flow", "gates", "run", "decision", "progress", "next" }`: `gates`
-is `{ "intent", "review", "archive" }`, each `{ "open": true, "by"?, "at"?, "note"? }`
-or `{ "open": false, "reason" }`; `run` is the last verify run as recorded in
-`verify.yaml` plus `"current"`, or `null`; `decision` is
-`{ "n", "decision", "reason"?, "by", "at", "run"? }` or `null`. Without `change`:
-`{ "changes": [{ "change", "risk", "next" }] }`, where `risk` is `null` for an
-unreadable `change.yaml` and `next.note` holds the error; for an archived change:
-`{ "change", "archived": true, "date" }`.
+`--json` prints `{ "change", "risk", "flow", "gates", "run", "decision", "progress",
+"next" }`: `gates` is `{ "intent", "review", "archive" }`, each
+`{ "open": true, "by"?, "at"?, "note"? }` or `{ "open": false, "reason" }`; `run` is
+the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`;
+`decision` is `{ "n", "decision", "reason"?, "by", "at", "run"? }` or `null`;
+`progress` is the list of tasks done; `next` is `{ "command", "who", "then"?, "note"? }`.
+Without `change`: `{ "changes": [{ "change", "risk", "next" }] }`, where `risk` is
+`null` for an unreadable `change.yaml` and `next.note` holds the error; for an
+archived change: `{ "change", "archived": true, "date" }`.
 
 ### `openintend instructions <artefact> [--json]`
 
 Prints what an artefact is for, what a good one contains, the rules `validate` and the
 gates apply to it, and its template. `artefact` is `intent`, `delta`, `spec`,
-`design`, `tasks` or `fidelity`, and each describes the intent-first (`flow: 2`)
-format. The `intent`, `delta`, `design` and `tasks` templates are the ones
-`openintend new` writes and `spec` is the one the agent fills in after the intent is
-approved, with `<capability>` or `<id>` in place of the name. `fidelity` shows the
-report `openintend verify` writes. It writes nothing.
+`design`, `tasks` or `fidelity`. The `intent`, `delta`, `design` and `tasks` templates
+are the ones `openintend new` writes and `spec` is the one the agent fills in after
+the intent is approved, with `<capability>` or `<id>` in place of the name. `fidelity`
+shows the report `openintend verify` writes. It writes nothing.
 
 ```
 $ openintend instructions spec
@@ -662,26 +602,20 @@ Template:
 ```
 
 The `spec` rules explain `Serves:`, `CHECK:` lines, `CHECK: none (<reason>)` under
-Constraint Checks (a scenario may not use `none`) and Assumptions. The `delta` rules name every operation, for intent and spec deltas, and every
-`delta-*` issue code `validate` reports. An unknown artefact, or running outside a project, exits `2`.
+Constraint Checks (a scenario may not use `none`) and Assumptions. The `delta` rules
+name every operation, for intent and spec deltas, and every `delta-*` issue code
+`validate` reports. An unknown artefact, or running outside a project, exits `2`.
 
 `--json` prints `{ "artefact", "purpose", "contains", "rules", "template" }` in that
 order; `contains` and `rules` are lists of strings.
 
 ### `openintend show <name> [--json]`
 
-Prints an intent in outline. It writes nothing.
+Prints an intent and its spec in outline. It writes nothing.
 
 `name` is an open change or a capability path. For a capability it shows the
-canonical intent. For a change it shows, for each capability the change touches, the
-intent as it will be once the change is archived (the complete file, or the canonical
-intent with the delta applied), with a marker in the first column.
-
-For an old-format intent and a change without `flow: 2`, the outline is each criterion
-with the scenarios that sit under it, then each constraint. For an intent-first
-capability (one with `## Outcomes` or `## Out of Scope`, or a `spec.md` beside it)
-and a `flow: 2` change, it is each outcome, each constraint, then each criterion of
-the spec with what it serves and its scenarios:
+canonical files: each outcome, each constraint, then each criterion of the spec with
+what it serves and its scenarios:
 
 ```
 $ openintend show shift-handover
@@ -692,96 +626,66 @@ shift-handover
     Scenario: One task done, one open
 ```
 
-A `flow: 2` change is marked against the canonical intent and spec. A change without
-a spec yet shows its intent only. A change to an old-format capability shows its
-complete files as all added.
+For a change it shows, for each capability the change touches, the files as they will
+be once the change is archived, marked against the canonical intent and spec in the
+first column:
 
 | Marker | Meaning |
 |---|---|
-| `+` | added: not in the canonical intent |
+| `+` | added: not in the canonical file |
 | `~` | modified: a criterion whose statement (with its `Serves:` line) or any scenario differs, or an outcome, constraint or scenario whose text differs |
-| `-` | removed: listed from the canonical intent, after the items of its kind that remain |
+| `-` | removed: listed from the canonical file, after the items of its kind that remain |
 | blank | unchanged |
 
-```
-$ openintend show fix-totals
-reports
-  Criterion: Totals are shown
-    Scenario: One month
-+ Criterion: Totals are rounded
-+   Scenario: Half up
-- Constraint: Old rule
-```
-
 Differences in trailing whitespace and blank lines do not count as changes. A
-capability with no canonical intent shows every item as `+`. A scenario is listed
-under the criterion it sits in, even when it was meant for another one, so a
-misplaced scenario is easy to spot; a scenario heading outside any criterion is not
-listed (`validate` reports it).
+capability with no canonical intent shows every item as `+`, and so does a change to
+an old-format capability. A change without a spec yet shows its intent only. A
+scenario is listed under the criterion it sits in, so a misplaced scenario is easy to
+spot.
 
-`show` reports only the errors that stop it from working out the merged intent: a
-delta that does not fit the canonical intent (the `delta-*` codes, for example a
-delta that removes a criterion the capability does not have) and a capability folder
-holding both `intent.md` and `delta.md` (`intent-and-delta`). Those issues are listed
-under the capability name in the format `validate` uses, the canonical outline is
-shown unmarked, and the command still exits `0`. It does not validate the intent
-itself: a complete intent, or a delta that applies cleanly, whose result breaks the
-intent rules (for example `missing-element` for a missing Validation section) is
-shown as proposed, with no issues. Run `openintend validate` to see those errors.
+`show` lists the issues of both files that stop it from working out the merged files,
+in the format `validate` uses, and still exits `0`. When the intent has errors it
+shows the canonical outline unmarked; when only the spec has errors, or there is no
+spec yet, it shows the marked intent without criteria. It does not validate the
+result: run `openintend validate` for that. An old-format capability, and a change
+without `flow: 2`, are outlined as criteria with their scenarios, then constraints.
 
 An open change wins over a capability of the same name; the first line then says
 `"<name>" is both a change and a capability; showing the change.` A name that is
 neither, or running outside a project, exits `2`.
 
-`--json` prints `{ "kind", "name", "capabilities" }`: `kind` is `"change"` or
-`"capability"`, and each entry of `capabilities` is `{ "capability", "source"?,
-"issues"?, "items" }` (`source` and `issues` for a change only; `source` is `intent`
-or `delta`). Each item is `{ "marker", "kind", "name", "scenarios" }` with `kind`
-`criterion` or `constraint`, and each scenario is `{ "marker", "name" }`; an unchanged
-item's marker is `""`.
-
-For a `flow: 2` change each entry is `{ "capability", "intent", "spec", "items" }`,
-where `intent` and `spec` are `{ "source", "file", "issues" }` (`source` is `file`,
-`delta`, `canonical` or `none`). For an intent-first capability and a `flow: 2`
-change, each item is `{ "marker", "kind", "name", "serves", "scenarios" }` with `kind`
-`outcome`, `constraint` or `criterion`; `serves` and `scenarios` are empty except for
-a criterion. For a `flow: 2` change, `show` lists the issues of both files. When the
-intent has errors it shows the canonical outline unmarked; when only the spec has
-errors, or there is no spec yet, it shows the marked intent without criteria.
+`--json` prints `{ "kind", "name", "capabilities" }`, with `kind` `"change"` or
+`"capability"`. For a `flow: 2` change each entry of `capabilities` is
+`{ "capability", "intent", "spec", "items" }`, where `intent` and `spec` are
+`{ "source", "file", "issues" }` (`source` is `file`, `delta`, `canonical` or
+`none`). Each item is `{ "marker", "kind", "name", "serves", "scenarios" }` with
+`kind` `outcome`, `constraint` or `criterion`; `serves` and `scenarios` are empty
+except for a criterion, each scenario is `{ "marker", "name" }`, and an unchanged
+item's marker is `""`. For an old-format capability or a change without `flow: 2`,
+each entry is `{ "capability", "source"?, "issues"?, "items" }` and each item
+`{ "marker", "kind", "name", "scenarios" }` with `kind` `criterion` or `constraint`.
 
 ### `openintend approve <change> [step]`
 
-Records your approval. Needs an interactive terminal; there is no option to skip that.
+Records your approval of a change's intent. Needs an interactive terminal; there is no
+option to skip that. `step` may be left out or be `intent`; any other step exits `2`.
 
-Without `step` it approves what is next:
-
-- every part of the plan (intent, design, tasks) that is not currently approved, with
-  one confirmation; or
-- the archive, once the plan is approved and the work has been accepted in a review.
-
-It lists the files the approval covers, offers your git user name (Enter accepts it,
-or type another), and asks you to confirm with `y`. Archiving a `high` change asks for
-the change ID instead.
-
-With `step` it approves only that step. A step cannot be approved before the one
-before it, and `fidelity` cannot be approved before a review has accepted the work.
-
-A `flow: 2` change has one approval, of its intent; `step` may only be `intent`, and
-any other step exits `2`. The prompt lists `change.yaml` (ID, risk, the effective risk
-when a touched capability is stored higher, `corrects` and `capabilities`) and each
-file under `intents/`, then says what you will be asked next:
+The prompt lists `change.yaml` (ID, risk, the effective risk when a touched capability
+is stored higher, `corrects` and `capabilities`) and each file under `intents/`, then
+says what you will be asked next:
 
 - at `low` and `standard` effective risk: *You will not be asked again: the change is
   archived when its checks pass.*
 - at `high`: *You will be asked once more, to review the result before it is
   archived.*
 
-You confirm with `y` at every risk. When the `intent` gate is already open it prints
+It offers your git user name (Enter accepts it, or type another) and asks you to
+confirm with `y`. When the `intent` gate is already open it prints
 `<change>: nothing to approve` and exits `0`.
 
 ### `openintend verify [change] [--json]`
 
-Runs the checks of a `flow: 2` change. In order:
+Runs the checks of a change. In order:
 
 1. A change without `flow: 2` is refused (`"<id>" is not an intent-first change: use
    "openintend fidelity <id>"`), exit `1`.
@@ -799,26 +703,16 @@ Runs the checks of a `flow: 2` change. In order:
 A check **passes** when its command exits `0`. It is `failed` on any other exit and
 `timed out` when it is stopped at the time limit or prints more than 16 MiB.
 
-It then writes `fidelity.md` and appends the run to `verify.yaml` (`runs:`, a list of
-`{ n, at, by, intent, spec, checks, passed, failed, unchecked, ok }`, where `intent`
-and `spec` are the hashes of the merged files it ran against). `gate <change> archive`
-reads the latest run. `fidelity.md` holds:
+It then writes `fidelity.md` and appends the run to `verify.yaml`; see
+[The fidelity report and `verify.yaml`](#the-fidelity-report-and-verifyyaml). It exits
+`0` only when validation has no error, at least one check ran and every check passed:
 
-- `Verified: run <n> at <time>, <passed> of <checks> checks passed`;
-- a table `| Capability | Kind | Item | Served by | Status | Changed |` with one row per
-  outcome, criterion, scenario, constraint and assumption of every merged capability.
-  A scenario takes the worst status of its checks (`timed out`, then `failed`, then
-  `passed`); a criterion the worst of its scenarios; an outcome the worst of the
-  criteria serving it, `unchecked` when none does; a constraint the worst of the
-  criteria serving it and its own checks, `unchecked` when all it has is
-  `CHECK: none (<reason>)`. An assumption has no status. `Changed` is `yes` for an item
-  that is new or whose text differs from the canonical file (blank lines and trailing
-  whitespace do not count);
-- `## Failures`: each command that did not pass with the last 20 lines of its output
-  (stdout, then stderr), or `None.`
+```
+$ openintend verify shift-handover
+shift-handover: run 1, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
+```
 
-It exits `0` only when validation has no error, at least one check ran and every check
-passed. Otherwise it exits `1` and prints each failure with the end of its output, or
+Otherwise it exits `1` and prints each failed command with the end of its output, or
 `no check ran`. `--json` prints `{ "change", "ok", "run", "rows", "failures", "issues" }`.
 
 **Without a change** it runs the checks of every canonical `spec.md` under
@@ -831,8 +725,8 @@ of its output on stderr:
 - `<capability>: passed` when every check of its spec passed;
 - `<capability>: failed` when one did not;
 - `<capability>: pending <change>[, <change>]` when one did not and an open
-  `flow: 2` change whose `intent` gate is open touches the capability. The
-  repository is trunk-based, so an approved change's code lands before its archive
+  `flow: 2` change whose `intent` gate is open touches the capability. A repository
+  that works on one main branch lands an approved change's code before its archive
   replaces the canonical spec. A pending capability does not fail the run;
 - `<capability>: skipped (old format)`, `skipped (no spec)` or `skipped (no check)`
   when its intent is old-format, it has no `spec.md`, or its spec has no command.
@@ -843,11 +737,11 @@ at least one check must run applies to a change, not to the project. `--json` pr
 `{ "ok", "checks", "capabilities", "failures" }`.
 
 `verify` runs commands taken from the spec with your permissions: treat a spec like a
-script. A passing check proves only what its command tests.
+script.
 
 ### `openintend review <change>`
 
-Records your review of a verified `flow: 2` change at `high` effective risk. Needs an
+Records your review of a verified change at `high` effective risk. Needs an
 interactive terminal. In order, it refuses:
 
 1. without an interactive terminal (`review needs an interactive terminal: ...`),
@@ -887,80 +781,19 @@ latest run was made on. Whether that run passed, its number and its time are rea
 `verify.yaml`, and the failures section from `fidelity.md`: both are written by
 `verify`, and anyone who can write to the repository can edit them.
 
-### `openintend fidelity <change>`
-
-Creates or refreshes `fidelity.md` with a row for each item the change alters. Rows
-come from the merged intent of each capability, whether the change holds a `delta.md`
-or a complete `intent.md`:
-
-- A new capability (no canonical intent yet): one row for every criterion, scenario
-  and constraint, and one for Ethical Considerations when it has text.
-- An existing capability, compared with its canonical intent by name
-  (case-insensitively):
-  - a criterion that is new or whose statement differs, with **all** its scenarios,
-    because a changed statement can change what they must show;
-  - a criterion whose set of scenarios differs, with its new or changed scenarios;
-  - any other scenario whose text differs;
-  - a constraint that is new or whose text differs;
-  - Ethical Considerations, when its text differs and is not empty.
-
-Trailing whitespace and blank lines do not count as differences, nor does a new order.
-Removed items have no row, and neither do changes to Intent, Domain Context or
-Validation. A change that only removes items gets a report with no rows: completeness
-`100`, correctness and overall not scored. The reviewer still scores consistency and
-alignment.
-
-Statuses and evidence already entered are kept; rows for items that no longer
-exist are dropped. It never touches the review. Exits `1` without writing anything when
-a delta has errors (`"<id>" has delta errors: run "openintend validate"`). See
-[The fidelity report](#the-fidelity-report).
-
-### `openintend fidelity <change> --review`
-
-Records your review of the report. Needs an interactive terminal. It shows the
-computed scores and every row that is not `met`, then asks for:
-
-1. **Consistency**, 0–100, and why: does the result fit its constraints and
-   surroundings?
-2. **Alignment**, 0–100, and why: does the result serve the purpose?
-3. A **decision**, and a reason for anything but `accept`.
-4. Your name.
-
-An invalid answer is explained and asked again; after three, nothing is recorded.
-
-| Decision | Meaning | What happens next |
-|---|---|---|
-| `accept` | The work is right. Only allowed when every row is `met` | The fidelity gate opens |
-| `accept-deviation` | Accepted with known gaps; needs a reason | The fidelity gate opens; the ledger records the deviation |
-| `correct` | The intent is right, the implementation is not | Fix it, change the `Implementation:` line, review again |
-| `reopen` | The intent itself was wrong | Every plan approval is superseded; revise the intent and approve the plan again |
-
-A review is refused when the report has no `Implementation:` reference, when a row is
-still `not addressed` and the decision is an acceptance, or when the last review asked
-for a correction and the implementation reference has not changed.
-
-Each review is written into the report's `## Review` section and into `change.yaml`,
-and the intents, design, tasks and report as reviewed are copied to
-`reviews/<nn>/`.
-
 ### `openintend archive <change> [--json]`
 
-Publishes a reviewed change. It checks everything before writing anything:
+Publishes a change on passing checks; there is no archive approval. Before running
+anything, it collects every reason it cannot go ahead:
 
-- all five gates are open;
-- the latest review is an acceptance;
-- `implementer` and `performers` are `human` or `agent:<name>`, with nothing after the
-  name (no space, no line break), the same rule `new` applies;
 - no capability the change touches has a segment named `intent.md`, `delta.md`,
-  `spec.md` or `capability.yaml` (refused as `<capability>: "<name>" is a file name
-  OpenIntend uses in a capability folder and cannot be a capability name`);
-- every delta still fits the canonical intent (a delta issue is refused as
-  `<capability>: <code>: <message>`);
-- every merged intent validates at the risk it will be stored with: the higher of
-  the change's risk and the capability's stored risk, so stored risk never falls;
-- nothing that is not a regular file, such as the folder of a nested capability
-  named `intent.md` or `capability.yaml` or a link to nothing, stands where it will write a capability's
-  `intent.md` or `capability.yaml`;
+  `spec.md` or `capability.yaml` (`<capability>: "<name>" is a file name OpenIntend
+  uses in a capability folder and cannot be a capability name`);
+- every delta fits its canonical file (`<capability>: <code>: <message>`), and every
+  capability with an intent has a spec;
+- nothing that is not a regular file, such as a folder or a link to nothing, stands
+  where it will write a capability's `intent.md` (only when the change supplies that
+  capability's intent), `spec.md` or `capability.yaml`;
 - the capability's folder under `openintend/intents/`, and each folder above it, is
   missing or a folder (a link to a folder counts); a file or a link to nothing there
   is refused;
@@ -969,43 +802,19 @@ Publishes a reviewed change. It checks everything before writing anything:
   path outside the project is refused as `<capability>: <path> is a link to a path
   outside the project; archive writes only inside it`. Links that stay inside the
   project keep working, and a project reached through a linked path is not refused;
-- it can write each `intent.md` and `capability.yaml`: an existing one must be
-  writable, and for a missing one the nearest existing folder must be;
+- it can write each target: an existing one must be writable, and for a missing one
+  the nearest existing folder must be;
 - `openintend/changes` can be written, `openintend/changes/archive` is missing or is a
   folder (a link to one counts) that can be written, and nothing, not even a link to
-  nothing, stands at the archive folder for today.
-
-If any check fails it exits `1`, lists every reason, and writes nothing. Otherwise it:
-
-1. writes each merged intent (the complete `intent.md`, or the canonical intent with
-   the `delta.md` applied) to `openintend/intents/<capability>/intent.md` and its risk
-   to `capability.yaml`;
-2. moves the change folder to `openintend/changes/archive/YYYY-MM-DD-<change>/`
-   (the archived folder keeps the `delta.md`, not the merged text);
-3. appends one event to `openintend/ledger.jsonl`.
-
-Running it again for an archived change does nothing and exits `0`.
-
-#### Archiving a `flow: 2` change
-
-A `flow: 2` change is archived on passing checks; there is no archive approval. Before
-running anything, `archive` collects every reason it cannot go ahead:
-
-- no capability the change touches has a reserved segment name (as above), every
-  delta fits its canonical file, and every capability with an intent has a spec;
-- nothing that is not a regular file stands where it will write a capability's
-  `intent.md` (only when the change supplies that capability's intent), `spec.md` or
-  `capability.yaml`, the capability's folders are folders, none of them leads outside
-  the project, and it can write there, as above;
-- the archive destination can take the change, as above, with the same messages;
+  nothing, stands at the archive folder for today;
 - the `intent` gate is open, and so is the `review` gate at `high` effective risk
   (`intent: <reason>`, `review: <reason>`, as `gate` reports them). When a
   capability's `capability.yaml` cannot be read, it is not read: the effective risk
   is the higher of the change's risk and every stored risk that can be read. If that
   is `high`, the review is checked; otherwise it is reported as
   `review not checked: the risk stored for <capability> cannot be read`;
-- `implementer` and the `intent`, `spec` and `implement` performers are `human` or
-  `agent:<name>`, with nothing after the name;
+- `implementer` and the `intent`, `spec` and `implement` performers are exactly
+  `human` or `agent:<name>`;
 - every ID under `corrects:` is an archived change in the ledger.
 
 If any of these fails it exits `1`, lists every reason, runs nothing and writes
@@ -1025,10 +834,17 @@ nothing. Otherwise it:
    intent; a spec-only change leaves the canonical `intent.md` as it is), its merged
    `spec.md`, and `capability.yaml` with the risk it is stored with;
 2. moves the change folder, with its `verify.yaml`, to
-   `openintend/changes/archive/YYYY-MM-DD-<change>/`;
+   `openintend/changes/archive/YYYY-MM-DD-<change>/` (the archived folder keeps the
+   deltas, not the merged text);
 3. appends one `v` 3 archive line to `openintend/ledger.jsonl`.
 
-`--json` prints `{ "change", "archived", "capabilities", "event" }`, or on a refusal
+```
+$ openintend archive shift-handover
+shift-handover: archived 1 capability(ies) (shift-handover); verify run 2 passed; one ledger line written
+```
+
+Running it again for an archived change does nothing and exits `0`. `--json` prints
+`{ "change", "archived", "capabilities", "event" }`, or on a refusal
 `{ "change", "archived": false, "refusals", "run" }`, where `run` is the run archive
 recorded or `null`.
 
@@ -1050,6 +866,9 @@ name. If the change's ledger entry changes while you are being asked, such as an
 verdict on it, nothing is recorded. Nothing waits for a verdict and it changes nothing
 else. A later verdict on the same change is appended too; `ledger` uses the latest.
 
+To fix what a verdict found, open a correcting change with
+`openintend new <id> --corrects <archived-change>`.
+
 ### `openintend ledger [--json]`
 
 Prints one row per archived change, in ledger order, then the totals:
@@ -1070,66 +889,64 @@ with `id`, `date`, `v`, `risk`, `implementer`, `checks`, `unchecked`, `assumptio
 `failedRuns`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
 `partly`, `missed`, `none` and `corrected`. A line that is not JSON exits `2`.
 
-## The fidelity report
+## The fidelity report and `verify.yaml`
 
-`fidelity.md` after `openintend fidelity <change>`:
+Every `verify` run, and the run `archive` makes, rewrites
+`openintend/changes/<change>/fidelity.md`:
 
 ```markdown
-# Fidelity: monthly-report
+# Fidelity: shift-handover
 
-Implementation:
+Verified: run 1 at 2026-12-04T09:50:08.902Z, 2 of 2 checks passed
 
-| Capability | Kind | Item | Status | Evidence |
-|---|---|---|---|---|
-| reports | criterion | Totals are shown | not addressed |  |
-| reports | scenario | Totals are shown › One month | not addressed |  |
-| reports | constraint | Read only | not addressed |  |
+| Capability | Kind | Item | Served by | Status | Changed |
+|---|---|---|---|---|---|
+| shift-handover | outcome | The next shift knows what is left | The note lists open tasks | passed | yes |
+| shift-handover | criterion | The note lists open tasks | One task open, one done | passed | yes |
+| shift-handover | scenario | One task open, one done | `node --test --test-name-pattern="open tasks" handover.test.js` | passed | yes |
+| shift-handover | constraint | Read only | `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js` | passed | yes |
+| shift-handover | assumption | Cancelled tasks are left off |  |  | yes |
 
-## Scores
+## Failures
 
-- Completeness: 0
-- Correctness: 0
-
-## Review
-
-Not reviewed.
-
-## Deviations
-
-None recorded.
+None.
 ```
 
-Whoever implemented the change fills it in:
+- There is one row per outcome, criterion, scenario, constraint and assumption of
+  every merged capability the change touches.
+- A scenario takes the worst status of its checks (`timed out`, then `failed`, then
+  `passed`); a criterion the worst of its scenarios; an outcome the worst of the
+  criteria serving it, `unchecked` when none does; a constraint the worst of the
+  criteria serving it and its own checks, `unchecked` when all it has is
+  `CHECK: none (<reason>)`. An assumption has no status.
+- `Changed` is `yes` for an item that is new or whose text differs from the canonical
+  file (blank lines and trailing whitespace do not count).
+- `## Failures` holds each command that did not pass with the last 20 lines of its
+  output (stdout, then stderr), or `None.`
 
-- **`Implementation:`** — a reference to what was built, such as a commit.
-- **Status** — `met`, `partial`, `unmet` or `not addressed`.
-- **Evidence** — where a reader can check it: a test name, a file, an output.
-- **Deviations** and any further sections are free text and are kept across re-runs.
+`verify.yaml` keeps every run, in order:
 
-Four scores, each 0–100:
+```yaml
+runs:
+  - n: 1
+    at: 2026-12-04T09:50:08.902Z
+    by: verify                # or archive
+    intent: f504ee0e…         # hash of the merged intent it ran against
+    spec: 1b33486c…           # hash of the merged spec it ran against
+    checks: 2
+    passed: 2
+    failed: 0
+    unchecked: 0
+    ok: true
+```
 
-| Score | How it is set |
-|---|---|
-| Completeness | Computed: the share of rows that are not `not addressed` |
-| Correctness | Computed: the share of scenario rows that are `met` and have evidence. `N/A (no scenarios)` when there are none |
-| Consistency | Entered by the reviewer, with a note |
-| Alignment | Entered by the reviewer, with a note |
-
-**Overall** is the lowest of the four. It is not scored when correctness is not.
+`gate <change> archive`, `status` and `review` read the latest run. A run made
+against other merged files than the current ones does not count.
 
 ## The ledger
 
-`openintend/ledger.jsonl` gets one JSON line per archived change:
-
-```json
-{"v":2,"id":"streamlined-approval","date":"2026-11-21","risk":"high","implementer":"agent:claude","performers":{"intent":"agent:claude","design":"agent:claude","tasks":"agent:claude","implement":"agent:claude"},"completeness":100,"correctness":98,"consistency":100,"alignment":100,"overall":98,"decision":"accept","revisions":1}
-```
-
-`decision` is `accept` or `accept-deviation`. `revisions` is the number of reviews the
-change needed. Lines are only ever appended.
-
-A `flow: 2` change is archived with a `v` 3 line, and a person's verdict on an archived
-change is a `v` 3 verdict line:
+`openintend/ledger.jsonl` gets one JSON line per archived change and one per verdict.
+Lines are only ever appended.
 
 ```json
 {"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"verify_runs":3,"failed_runs":2,"review":null,"corrects":[]}
@@ -1145,50 +962,128 @@ change is a `v` 3 verdict line:
 - `review` is `null` below `high`; at `high` it holds the latest decision and the
   number of decisions: `{"decision":"accept","revisions":1}`.
 - `corrects` lists the archived changes this change corrects.
+- A verdict line is written by `openintend verdict`. The latest verdict for an ID is
+  the one `openintend ledger` uses; earlier ones stay in the file. It records no name.
 
-A verdict or an unknown line never makes an ID archived: `new` and `archive` look only
-at archive lines (`v` 1 and 2 lines, `v` 3 lines with `type: archive`, and the
+Lines with `v` 1 or 2, written by [the earlier workflow](#changes-opened-before-the-intent-first-workflow),
+stay readable and appear in `ledger` with their old scores and no verdict. A verdict
+or an unknown line never makes an ID archived: `new` and `archive` look only at
+archive lines (`v` 1 and 2 lines, `v` 3 lines with `type: archive`, and the
 unversioned lines written before `archive` existed). A `v` 3 line of any other type is
 kept and read as unknown.
 
-A verdict line is written by `openintend verdict`; the latest verdict for an ID is the
-one `openintend ledger` uses, and earlier ones stay in the file. A verdict records no
-name.
-
 The ledger records who did the work as `human` or `agent:<name>`, never a person's
-name, so it cannot serve as a per-person performance record. Approvals and reviews in
-`change.yaml` do record a name, because accountability is their purpose.
+name, so it cannot serve as a per-person performance record.
 
 ## Limits
 
-- **An approval is a record, not proof.** `approve` and `fidelity --review` refuse to
-  run without a terminal, but anyone who can write to the repository, including an
-  agent with shell access, can edit `change.yaml` directly. The gates govern what the
-  CLI will do; they do not make the files tamper-proof.
-- **Archive is not safe against interruption or concurrent use.** If it is killed
-  part-way, check by hand that the canonical intent is the reviewed one, that the
-  change folder is under `changes/archive/`, and that the ledger has one line for the
-  change. Do not run two archives in one project at once.
-- **A verdict is a record too.** `verdict` refuses to run without a terminal, but
-  anyone who can write to the repository can append a line to the ledger.
-- **Every gate needs a person.** There is no lighter review for trusted work yet.
-- **Scores are judgements with evidence, not measurements.** Nothing runs your tests
-  or checks that the evidence exists.
-- **`verify` runs commands from files in the repository** with the permissions of
-  whoever runs it. Treat a spec like a script.
-- **A passing check proves only what its command tests.** The agent writes both the
+- **A spec is a script.** `verify` and `archive` run commands taken from files in the
+  repository, with the permissions of whoever runs them. Read a spec before you run
+  it, as you would a script.
+- **A review is tied to the intent and the spec, not to the code.** Code changed after
+  a review is caught only if a check fails when `archive` runs.
+- **A passing check proves only what the command tests.** The agent writes both the
   scenario and the check, so `verify` cannot show that the intent was met. A command
-  that matches no test, such as a mistyped test name, can still exit `0` and pass.
+  that matches no test, such as a mistyped test name, can still exit `0` and pass. The
+  verdict is the measurement.
+- **An approval, a review and a verdict are records, not proof.** The commands that
+  record them refuse to run without an interactive terminal, but anyone who can write
+  to the repository, including an agent with shell access, can edit `change.yaml` or
+  the ledger directly. The gates govern what the CLI will do; they do not make the
+  files tamper-proof.
+- **Archive is not safe against interruption or concurrent use.** If it is killed
+  part-way, check by hand that the canonical intent and spec are the new ones, that
+  the change folder is under `changes/archive/`, and that the ledger has one line for
+  the change. Do not run two archives in one project at once.
+
+## Changes opened before the intent-first workflow
+
+A change whose `change.yaml` has no `flow: 2` follows the workflow OpenIntend had
+before. `new` no longer creates one, but a change opened before keeps working: its
+step digests, gates, commands, report and ledger line are unchanged.
+
+**Intent format.** The intent holds the criteria and scenarios itself, under the
+elements Intent, Domain Context, Success Criteria, Validation, Constraints and Ethical
+Considerations. Criteria are `### Criterion: <name>` under Success Criteria with
+`#### Scenario: <name>` under each, holding `WHEN` and `THEN`. There is no spec.
+
+| Risk | Elements `validate` requires in an old-format intent |
+|---|---|
+| `low` | Intent, Constraints (with at least one constraint) |
+| `standard` | plus Domain Context, Success Criteria (each criterion with a scenario), Validation |
+| `high` | all six; Ethical Considerations must not be empty |
+
+Old-format files also get `no-criterion-items` (Success Criteria has text but no
+`### Criterion:`) and `no-constraint-items` (Constraints has text but no
+`### Constraint:`). An old-format delta uses `ADDED`, `MODIFIED`, `REMOVED` Criteria
+or Constraints and `REPLACED` Intent, Domain Context, Validation or Ethical
+Considerations.
+
+**Five approvals.** Such a change has the steps `intent`, `design`, `tasks`,
+`fidelity` and `archive`. Each approval records a digest of what it covers; the
+digests are chained (intent covers the change ID, its risk and every intent and delta;
+design covers `design.md` and the intent digest; and so on), so an edit upstream makes
+every approval downstream `stale`. A review that decides `reopen` closes them
+(`superseded by reopen`). The archive approval also records the canonical intents it
+was made against. `design.md` and `tasks.md` are approved files.
+
+```sh
+openintend approve <change>             # 1. the plan: intent, design and tasks in one confirmation
+openintend fidelity <change>            # prepare the report; fill every row with status and evidence
+openintend fidelity <change> --review   # 2. the result serves its purpose: scores and a decision
+openintend approve <change>             # 3. it should become the source of truth
+openintend archive <change>
+```
+
+- **`openintend gate <change> <step>`** takes `intent`, `design`, `tasks`, `fidelity`
+  or `archive`. Closed reasons: `no approval`, `stale`, `superseded by reopen`.
+- **`openintend approve <change> [step]`** without `step` approves every part of the
+  plan that is not current, or, once the plan is approved and a review has accepted
+  the work, the archive. With `step` it approves only that step, never before the one
+  before it. Approving the archive of a `high` change asks for the change ID instead
+  of `y`.
+- **`openintend fidelity <change>`** creates or refreshes `fidelity.md` with a row per
+  criterion, scenario and constraint the change adds or alters, and Ethical
+  Considerations when they changed. The implementer fills in `Implementation:` (a
+  reference such as a commit), each row's status (`met`, `partial`, `unmet` or
+  `not addressed`) and its evidence. Statuses and evidence are kept across re-runs.
+  Completeness (rows addressed) and correctness (scenario rows `met` with evidence)
+  are computed.
+- **`openintend fidelity <change> --review`** needs an interactive terminal. It asks
+  for consistency and alignment scores (0–100, each with a reason), a decision
+  (`accept` only when every row is `met`; `accept-deviation`, `correct` or `reopen`
+  with a reason) and your name. Overall is the lowest of the four scores. A review is
+  written into the report and `change.yaml` and copied to `reviews/<nn>/`.
+- **`openintend status <change>`** shows the five gates, the latest review, the
+  report's scores and the next step, in the same `Next (<who>): …` form.
+- **`openintend archive <change>`** needs all five gates open and an accepting review,
+  makes the same checks on capability names, links, folders, performers and the
+  destination as for a `flow: 2` change, writes each merged intent and its risk,
+  moves the folder to the archive and appends a `v` 2 line:
+
+```json
+{"v":2,"id":"streamlined-approval","date":"2026-11-21","risk":"high","implementer":"agent:claude","performers":{"intent":"agent:claude","design":"agent:claude","tasks":"agent:claude","implement":"agent:claude"},"completeness":100,"correctness":98,"consistency":100,"alignment":100,"overall":98,"decision":"accept","revisions":1}
+```
+
+`verify` and `review` refuse a change without `flow: 2`; `verdict` takes any archived change.
 
 ## Not built yet
 
 These are designed but not in the CLI:
 
+- **Removing the earlier workflow**: its code, the five approvals, `fidelity` and
+  `fidelity --review`, once no open change needs them. Old-format canonical files and
+  `v` 1 and 2 ledger lines stay readable after that.
+- **Converting this repository's own intents** to the intent-first format, with specs
+  whose checks point at the existing tests. Until then they are old-format, and the
+  criteria of the root `openintend` intent describe the earlier workflow.
 - **`init`** and installed agent skills.
 - **`force_high`** path rules and inherited intents in `config.yaml`. The keys may
   appear in a config file but are ignored.
 
-The full target design is in
+The intent-first design is in
+[docs/superpowers/specs/2026-11-23-intent-first-design.md](docs/superpowers/specs/2026-11-23-intent-first-design.md);
+the original target design in
 [docs/superpowers/specs/2026-11-21-openintend-design.md](docs/superpowers/specs/2026-11-21-openintend-design.md).
 
 ## Development
@@ -1205,10 +1100,10 @@ CI runs these on every pull request and on `main`. On pull requests it also runs
 `node scripts/ci-guard.mjs origin/main`, which fails a pull request that closes an
 open gate, changes a change's approvals or reviews (review decisions, for a `flow: 2`
 change), adds a verdict line to the ledger, or edits the ledger, a canonical intent or
-spec, or the archive by hand. For a `flow: 2` change only the `intent` gate counts:
-its spec, `design.md` and `tasks.md` may change. A pull request that carries the
-owner's own approval, review or verdict gets the label `owner-step` from the owner,
-which turns the findings into notices.
+spec, or the archive other than through `openintend archive`. For a `flow: 2` change
+only the `intent` gate counts: its spec, `design.md` and `tasks.md` may change. A pull
+request that carries the owner's own approval, review or verdict gets the label
+`owner-step` from the owner, which turns the findings into notices.
 
 For Claude Code, the checked-in `.claude/settings.json` runs
 `scripts/claude-hook.mjs` before each shell command and file edit. It refuses
@@ -1234,16 +1129,17 @@ repository and `--dry-run` prints what it would create or change and writes noth
   quote in a bug report, does not count. An issue without a header belongs to a task
   when its title starts with `<change> <n>/`, which adopts issues written before the
   script. When two issues claim one task (both by header, both by title, or one of
-  each, open or closed) the script names them and stops before writing anything. Issue numbers are looked up this way, never computed. Every page of
-  the repository's issues, open and closed, is read before anything is created.
+  each, open or closed) the script names them and stops before writing anything. Issue
+  numbers are looked up this way, never computed. Every page of the repository's
+  issues, open and closed, is read before anything is created.
 - Open issues whose title or body differ are updated, closed issues are left alone and
   missing ones are created, so a second run changes nothing. It never assigns an issue.
-- Exit codes: `0` done, `1` a `gh` call failed or two issues claim one task, `2` wrong usage or a broken
-  `tasks.md` or `issues.yaml`: a change that is not a folder directly under
-  `openintend/changes/` (archived changes are refused), two tasks with one number,
-  invalid YAML, an empty `issues.yaml`, or a value of the wrong type. A key that is
-  present must hold a valid value: `tasks:` or `owns: null` is refused, not read as
-  empty. These are checked before any `gh` call.
+- Exit codes: `0` done, `1` a `gh` call failed or two issues claim one task, `2` wrong
+  usage or a broken `tasks.md` or `issues.yaml`: a change that is not a folder directly
+  under `openintend/changes/` (archived changes are refused), two tasks with one
+  number, invalid YAML, an empty `issues.yaml`, or a value of the wrong type. A key
+  that is present must hold a valid value: `tasks:` or `owns: null` is refused, not
+  read as empty. These are checked before any `gh` call.
 
 What `tasks.md` does not hold goes in `openintend/changes/<change>/issues.yaml`, which
 is optional and not covered by any approval:
