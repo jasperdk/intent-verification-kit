@@ -39,8 +39,8 @@ test('intent-gate-covers: an approval after the reopen opens the intent gate aga
 });
 
 // Found by command-exits.test.ts on CI with seed 981060337 (pull request 135), shrunk to
-// this file. The message that refuses the id is built with String(), which throws for
-// a map that has a toString key. Fixed with issue 139.
+// this file. The message that refuses the id was built with String(), which throws for
+// a map that has a toString key. Fixed with issue 139 (pull request 143).
 test('exit-codes: a change.yaml whose id is a map with a toString key makes status exit 2, not throw', () => {
   const root = project(flow2Files('f', { risk: 'low', intent: INTENT_OK, spec: SPEC_OK }));
   try {

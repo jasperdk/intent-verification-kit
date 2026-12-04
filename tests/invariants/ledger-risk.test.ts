@@ -9,6 +9,7 @@ import {
   finishSteps,
   ledgerLines,
   newProject,
+  oneOfEach,
   openSecond,
   type Project,
   showSteps,
@@ -23,6 +24,8 @@ const ORDER = ['low', 'standard', 'high'];
 //   it gains exactly one line on a successful archive and none on any other step.
 // risk-never-falls: the risk a capability is stored with is never lower than it was,
 //   and after an archive it is the higher of what was stored and the change's risk.
+// The first change of every case begins with one step of each kind, so the steps the
+// run reports per kind do not depend on what was generated.
 test('across two changes on one capability the ledger only grows and the stored risk never falls', () => {
   const steps: Record<StepKind, number> = {
     'edit intent': 0,
@@ -91,6 +94,7 @@ test('across two changes on one capability the ledger only grows and the stored 
     stored = null;
     try {
       const world: World = { model: model.start(firstRisk) };
+      for (const step of oneOfEach(observe, firstRisk)) step.run(world, p);
       through(world, p, first);
       const next: World = { model: model.start(secondRisk, world.model.stored, world.model.ledgerLines) };
       through(next, openSecond(p, secondRisk), second);
@@ -104,6 +108,6 @@ test('across two changes on one capability the ledger only grows and the stored 
     steps,
     reach,
     show: ([firstRisk, secondRisk, first, second]) =>
-      [showSteps(firstRisk, [], first), '(then approve, verify, accept and archive, where still needed)', showSteps(secondRisk, [], second).replace('a new change', 'a second change on the capability'), '(then the same)'].join('\n'),
+      [showSteps(firstRisk, oneOfEach(observe, firstRisk), first), '(then approve, verify, accept and archive, where still needed)', showSteps(secondRisk, [], second).replace('a new change', 'a second change on the capability'), '(then the same)'].join('\n'),
   });
 }, 120_000);

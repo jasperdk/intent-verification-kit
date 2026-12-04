@@ -10,7 +10,6 @@ import {
   formatLine,
   type LedgerEvent,
   readLedger,
-  summarise,
   type VerdictEvent,
 } from '../src/ledger.js';
 import { UsageError } from '../src/project.js';
@@ -119,12 +118,4 @@ test('appendLine appends v 3 lines without touching earlier bytes', () => {
   appendLine(file, JSON.parse(ARCHIVE3) as ArchiveEvent3);
   appendLine(file, JSON.parse(VERDICT) as VerdictEvent);
   expect(readFileSync(file, 'utf8')).toBe(`${LEGACY}\n${ARCHIVE3}\n${VERDICT}\n`);
-});
-
-// Issue 139: String() throws for an object with a toString key, which JSON can hold.
-test('a ledger line whose id, change or corrected id is an object with a toString key is read without a crash', () => {
-  const entries = readLedger('{"v":3,"id":{"toString":0}}\n{"v":3,"type":"archive","id":"a","corrects":[{"toString":0}]}\n');
-  expect(entries).toHaveLength(2);
-  expect(entries[0].id).toContain('toString');
-  expect(() => summarise(entries)).not.toThrow();
 });

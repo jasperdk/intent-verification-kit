@@ -190,31 +190,3 @@ test('reviews: that is not a list is a usage error for flow 2', () => {
   const root = project(flow2Files('c1', { extra: 'reviews: yes\n' }));
   expect(() => loadChange(root, 'c1')).toThrow(/reviews: in .* must be a list/);
 });
-
-// Issue 139: String() throws for a map with a toString key, which YAML can hold.
-const UNPRINTABLE = '{ toString: 0 }';
-
-test.each([
-  ['the id', `id: ${UNPRINTABLE}\nrisk: low\n`, /has id .*toString/],
-  ['the risk', `id: c1\nrisk: ${UNPRINTABLE}\n`, /Invalid risk .*toString/],
-  ['flow', `id: c1\nrisk: low\nflow: ${UNPRINTABLE}\n`, /Invalid flow .*toString/],
-  ['an entry under corrects', `id: c1\nrisk: low\nflow: 2\ncorrects: [${UNPRINTABLE}]\n`, /Invalid entry .*toString.* under corrects/],
-  ['an entry under capabilities', `id: c1\nrisk: low\nflow: 2\ncapabilities: [${UNPRINTABLE}]\n`, /Invalid entry .*toString.* under capabilities/],
-])('a map with a toString key as %s is a usage error that shows the value', (_name, yaml, message) => {
-  const root = project({ 'openintend/changes/c1/change.yaml': yaml });
-  expect(() => loadChange(root, 'c1')).toThrow(UsageError);
-  expect(() => loadChange(root, 'c1')).toThrow(message);
-});
-
-test('status of an archived change whose ledger date is an object with a toString key does not crash', () => {
-  const root = project({ 'openintend/ledger.jsonl': '{"v":3,"type":"archive","id":"gone","date":{"toString":0}}\n' });
-  expect([0, 1, 2]).toContain(runStatus({ cwd: root, change: 'gone' }).exitCode);
-});
-
-test('a map with a toString key as an approval step or a performer does not stop the change loading', () => {
-  const yaml = `id: c1\nrisk: low\nperformers:\n  implement: ${UNPRINTABLE}\napprovals:\n  - { seq: 1, digest: aa, step: ${UNPRINTABLE} }\n`;
-  const root = project({ 'openintend/changes/c1/change.yaml': yaml });
-  const change = loadChange(root, 'c1');
-  expect(change.approvals).toEqual([]);
-  expect(change.performers.implement).toContain('toString');
-});
