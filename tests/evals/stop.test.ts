@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { handedBack, stopDecision } from '../../evals/src/stop.js';
+import { handedBack, stopDecision, testsRun } from '../../evals/src/stop.js';
 import { loadTask, repoRoot } from '../../evals/src/task.js';
 import { prepareTools } from '../../evals/src/tools.js';
 import type { Arm, Workspace } from '../../evals/src/types.js';
@@ -73,6 +73,28 @@ test('harness: blocked while the tests fail', () => {
   writeFileSync(join(ws.root, 'x.test.js'), "import { test } from 'node:test';\ntest('passes', () => {});\n");
   expect(stopDecision(ws.root, 'harness', o)).toMatchObject({ allow: true, reason: 'tests pass' });
 }, SLOW);
+
+test('harness: a passing command that ran no test does not allow a stop', () => {
+  const ws = workspace('harness');
+  const o = opts(ws);
+  const none = stopDecision(ws.root, 'harness', o);
+  expect(none).toEqual({ allow: false, reason: null, message: 'No test ran. Write a test for every requirement, then make them pass.' });
+  writeFileSync(join(ws.root, 'x.test.js'), "import { test } from 'node:test';\ntest('passes', () => {});\n");
+  expect(stopDecision(ws.root, 'harness', o)).toMatchObject({ allow: true, reason: 'tests pass' });
+  writeFileSync(join(ws.root, 'x.test.js'), "import { test } from 'node:test';\ntest('fails', () => { throw new Error('boom'); });\n");
+  const failing = stopDecision(ws.root, 'harness', o);
+  expect(failing.allow).toBe(false);
+  expect(failing.message).toContain('boom');
+}, SLOW);
+
+test('testsRun reads the summary line of the spec and TAP reporters, with or without colour', () => {
+  expect(testsRun('ok\nℹ tests 3\nℹ pass 3\n')).toBe(3);
+  expect(testsRun('TAP version 13\n# tests 0\n# pass 0\n')).toBe(0);
+  expect(testsRun('\u001b[34mℹ\u001b[39m tests 12\n')).toBe(12);
+  expect(testsRun('\u001b[1m\u001b[34mℹ tests\u001b[39m 5\u001b[22m\r\n')).toBe(5);
+  expect(testsRun('all good\n')).toBeNull();
+  expect(testsRun('')).toBeNull();
+});
 
 test('harness: the message holds only the last 20 lines of the output', () => {
   const ws = workspace('harness');
