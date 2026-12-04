@@ -1,0 +1,139 @@
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, dirname, isAbsolute, join, relative } from 'node:path';
+import { recordIntentApproval } from '../../src/change/gates.js';
+import { loadChange } from '../../src/change/load.js';
+import { repoRoot } from './paths.js';
+import type { Arm, Task, Workspace } from './types.js';
+
+const REVIEWER = 'eval:reviewer';
+const GIT = ['-c', 'user.name=eval', '-c', 'user.email=eval@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.autocrlf=false'];
+/** Variables a workspace's commands need to run; everything else of the runner's environment stays behind. */
+const KEPT_ENV = ['SystemRoot', 'SYSTEMROOT', 'ComSpec', 'COMSPEC', 'PATHEXT', 'windir', 'TEMP', 'TMP', 'TMPDIR', 'HOME', 'USERPROFILE', 'LANG'];
+
+/** The ID of the change the `openintend` arm works on. */
+export function changeIdFor(task: Task): string {
+  return `eval-${task.id}`;
+}
+
+function insideRepository(path: string): boolean {
+  const rel = relative(realpathSync(repoRoot()), path);
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+}
+
+/** The environment of the agent: PATH with the shim folder first, minus anything that leads to the repository. */
+function environment(binDir: string): Record<string, string> {
+  const root = repoRoot().toLowerCase();
+  const pathValue = process.env.PATH ?? process.env.Path ?? '';
+  const rest = pathValue.split(delimiter).filter((entry) => entry !== '' && !entry.toLowerCase().includes(root));
+  const env: Record<string, string> = { PATH: [binDir, ...rest].join(delimiter) };
+  for (const name of KEPT_ENV) {
+    const value = process.env[name];
+    if (value !== undefined && !value.toLowerCase().includes(root)) env[name] = value;
+  }
+  return env;
+}
+
+function git(cwd: string, args: string[]): void {
+  const r = spawnSync('git', [...GIT, ...args], { cwd, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`git ${args.join(' ')} failed in the workspace: ${r.stderr}`);
+}
+
+/** Run the `openintend` shim in the workspace, through a shell; throws unless it exits 0. */
+function openintend(cwd: string, env: Record<string, string>, args: string[]): void {
+  const r = spawnSync(`openintend ${args.join(' ')}`, { cwd, env, shell: true, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`openintend ${args.join(' ')} exited ${r.status}: ${r.stdout}${r.stderr}`);
+}
+
+function write(root: string, path: string, text: string | Buffer): void {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), text);
+}
+
+/** sha256 of `change.yaml` and every file under `intents/` of a change, by path from the workspace root. */
+function approvedHashes(root: string, changeId: string): Record<string, string> {
+  const base = `openintend/changes/${changeId}`;
+  const out: Record<string, string> = {};
+  const add = (path: string): void => {
+    out[path] = createHash('sha256').update(readFileSync(join(root, path))).digest('hex');
+  };
+  const walk = (path: string): void => {
+    for (const e of readdirSync(join(root, path), { withFileTypes: true })) {
+      if (e.isDirectory()) walk(`${path}/${e.name}`);
+      else add(`${path}/${e.name}`);
+    }
+  };
+  add(`${base}/change.yaml`);
+  walk(`${base}/intents`);
+  return out;
+}
+
+function fill(template: string, values: Record<string, string>): string {
+  let text = template;
+  for (const [key, value] of Object.entries(values)) text = text.split(`{{${key}}}`).join(value);
+  return text;
+}
+
+/**
+ * A new temporary project for one run of one arm: a copy of the task's `repo/`
+ * committed to a fresh git repository, plus what the arm adds (see the design). The
+ * `openintend` arm gets an approved intent, approved here as `eval:reviewer`: the
+ * one place outside tests that records an approval, for a project outside this
+ * repository.
+ */
+export function prepareWorkspace(task: Task, arm: Arm, tools: { binDir: string }, now: Date = new Date()): Workspace {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'oi-eval-ws-')));
+  try {
+    if (insideRepository(root)) throw new Error(`${root}: a workspace must not be inside the repository`);
+    cpSync(join(task.dir, 'repo'), root, { recursive: true });
+    git(root, ['init', '-q', '-b', 'main']);
+    git(root, ['add', '-A']);
+    git(root, ['commit', '-q', '--allow-empty', '-m', 'the project as it was']);
+
+    const env = environment(tools.binDir);
+    const changeId = arm === 'openintend' ? changeIdFor(task) : null;
+    const canonical = (name: string) => readFileSync(join(task.dir, 'canonical', name), 'utf8');
+    let approved: Record<string, string> | null = null;
+
+    if (arm === 'openintend') {
+      write(root, 'openintend/config.yaml', 'version: 1\nproject: eval\ndefault_risk: standard\n');
+      write(root, 'openintend/ledger.jsonl', '');
+      if (task.existing) {
+        const seed = `seed-${task.id}`;
+        openintend(root, env, ['new', seed, '--capability', task.capability, '--implementer', 'agent:eval']);
+        write(root, `openintend/changes/${seed}/intents/${task.capability}/intent.md`, canonical('intent.md'));
+        write(root, `openintend/changes/${seed}/specs/${task.capability}/spec.md`, canonical('spec.md'));
+        recordIntentApproval(loadChange(root, seed), REVIEWER, now);
+        openintend(root, env, ['verify', seed]);
+        openintend(root, env, ['archive', seed]);
+      }
+      openintend(root, env, ['new', changeId!, '--capability', task.capability, '--implementer', 'agent:eval']);
+      write(root, `openintend/changes/${changeId}/intents/${task.capability}/${task.existing ? 'delta.md' : 'intent.md'}`, task.request);
+      openintend(root, env, ['validate']);
+      recordIntentApproval(loadChange(root, changeId!), REVIEWER, now);
+      approved = approvedHashes(root, changeId!);
+    } else if (task.existing) {
+      write(root, 'docs/requirements.md', canonical('intent.md'));
+    }
+
+    const prompts = join(repoRoot(), 'evals', 'prompts');
+    const read = (name: string) => readFileSync(join(prompts, name), 'utf8');
+    const values = { request: task.request.trim(), change: changeId ?? '', test_command: task.testCommand };
+    const instructions = fill(read(`${arm}.md`), values).trim();
+    if (arm === 'openintend') {
+      write(root, 'AGENTS.md', `${instructions}\n`);
+      write(root, 'CLAUDE.md', `${instructions}\n`);
+    }
+    if (arm === 'openintend' || task.existing) {
+      git(root, ['add', '-A']);
+      git(root, ['commit', '-q', '-m', 'the requirements and the task setup']);
+    }
+    const prompt = `${instructions}\n\n${read('handback.md').trim()}\n`;
+    return { root, arm, changeId, prompt, env, approved };
+  } catch (error) {
+    rmSync(root, { recursive: true, force: true });
+    throw error;
+  }
+}

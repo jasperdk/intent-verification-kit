@@ -23,7 +23,7 @@ test('nested', async (t) => { await t.test('inner', () => {}); });
     { name: '[constraint: C] b', passed: false },
     { name: 'nested', passed: true },
   ]);
-});
+}, 30_000);
 
 test('parseTag', () => {
   expect(parseTag('[Constraint: Read only] x')).toEqual({ tag: 'constraint', item: 'Read only' });
@@ -51,11 +51,11 @@ test('[outcome: O] spin', () => { writeFileSync('pid.txt', String(process.pid));
   const left = alive();
   if (left) process.kill(pid, 'SIGKILL');
   expect(left).toBe(false);
-});
+}, 30_000);
 
 test('a suite that never ends is stopped and reported', () => {
   const dir = folder(`import { test } from 'node:test';
 test('[outcome: O] spin', () => { while (true) {} });
 `);
   expect(runTests(dir, 'node --test', 2000)).toEqual({ results: [], timedOut: true });
-});
+}, 30_000);

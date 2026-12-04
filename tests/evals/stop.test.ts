@@ -1,0 +1,155 @@
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { delimiter, join } from 'node:path';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { handedBack, stopDecision } from '../../evals/src/stop.js';
+import { loadTask, repoRoot } from '../../evals/src/task.js';
+import { prepareTools } from '../../evals/src/tools.js';
+import type { Arm, Workspace } from '../../evals/src/types.js';
+import { prepareWorkspace } from '../../evals/src/workspace.js';
+
+const SLOW = 60_000;
+const task = loadTask(join(repoRoot(), 'evals/tasks/handover'));
+const example = join(repoRoot(), 'examples/handover');
+const temp: string[] = [];
+let tools: ReturnType<typeof prepareTools>;
+const savedPath = process.env.PATH;
+
+beforeAll(() => {
+  tools = prepareTools();
+  temp.push(tools.dir);
+  // stopDecision finds the `openintend` shim on PATH, as it does for an agent.
+  process.env.PATH = `${tools.binDir}${delimiter}${savedPath ?? ''}`;
+}, SLOW);
+afterAll(() => {
+  process.env.PATH = savedPath;
+  for (const dir of temp) rmSync(dir, { recursive: true, force: true });
+});
+
+function workspace(arm: Arm): Workspace {
+  const ws = prepareWorkspace(task, arm, tools);
+  temp.push(ws.root);
+  return ws;
+}
+const opts = (ws: Workspace) => ({ changeId: ws.changeId, testCommand: task.testCommand });
+function shim(ws: Workspace, args: string[]) {
+  return spawnSync(`openintend ${args.join(' ')}`, { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
+}
+
+test('openintend: blocked until archived', () => {
+  const ws = workspace('openintend');
+  const o = opts(ws);
+  expect(stopDecision(ws.root, 'openintend', o)).toMatchObject({ allow: false, reason: null });
+  expect(stopDecision(ws.root, 'openintend', o).message).toMatch(/^Next \(implementer\): /);
+
+  // Spec, code and test from the walkthrough; then verify and archive through the shim.
+  const spec = join(ws.root, 'openintend/changes/eval-handover/specs/shift-handover');
+  mkdirSync(spec, { recursive: true });
+  cpSync(join(example, 'drafts/spec.md'), join(spec, 'spec.md'));
+  cpSync(join(example, 'handover.js'), join(ws.root, 'handover.js'));
+  cpSync(join(example, 'handover.test.js'), join(ws.root, 'handover.test.js'));
+  expect(stopDecision(ws.root, 'openintend', o).allow).toBe(false);
+  expect(shim(ws, ['verify', 'eval-handover']).status).toBe(0);
+  expect(shim(ws, ['archive', 'eval-handover']).status).toBe(0);
+  expect(stopDecision(ws.root, 'openintend', o)).toMatchObject({ allow: true, reason: 'archived' });
+}, SLOW);
+
+test('openintend: an edited intent hands the next step to the owner', () => {
+  const ws = workspace('openintend');
+  const intent = join(ws.root, 'openintend/changes/eval-handover/intents/shift-handover/intent.md');
+  writeFileSync(intent, `${readFileSync(intent, 'utf8')}\nOne more line.\n`);
+  expect(stopDecision(ws.root, 'openintend', opts(ws))).toMatchObject({ allow: true, reason: 'owner' });
+}, SLOW);
+
+test('harness: blocked while the tests fail', () => {
+  const ws = workspace('harness');
+  const o = opts(ws);
+  // The repo has no tests of its own, so `node --test` finds none and passes: add a failing one.
+  writeFileSync(join(ws.root, 'x.test.js'), "import { test } from 'node:test';\ntest('fails', () => { throw new Error('boom'); });\n");
+  const blocked = stopDecision(ws.root, 'harness', o);
+  expect(blocked).toMatchObject({ allow: false, reason: null });
+  expect(blocked.message).toContain('boom');
+  expect(blocked.message.split('\n').length).toBeLessThanOrEqual(20);
+  writeFileSync(join(ws.root, 'x.test.js'), "import { test } from 'node:test';\ntest('passes', () => {});\n");
+  expect(stopDecision(ws.root, 'harness', o)).toMatchObject({ allow: true, reason: 'tests pass' });
+}, SLOW);
+
+test('harness: the message holds only the last 20 lines of the output', () => {
+  const ws = workspace('harness');
+  const lines = Array.from({ length: 50 }, (_, i) => `line ${i + 1}`).join('\\n');
+  const answer = stopDecision(ws.root, 'harness', { changeId: null, testCommand: `node -e "console.log('${lines}');process.exit(1)"` });
+  expect(answer.allow).toBe(false);
+  expect(answer.message.split('\n')).toHaveLength(20);
+  expect(answer.message.split('\n')[0]).toBe('line 31');
+  expect(answer.message.split('\n')[19]).toBe('line 50');
+}, SLOW);
+
+test('harness: a test command that hangs is stopped with its whole process tree', async () => {
+  const ws = workspace('harness');
+  writeFileSync(
+    join(ws.root, 'hang.cjs'),
+    "const { spawn } = require('node:child_process');\n" +
+      "const c = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' });\n" +
+      "require('node:fs').writeFileSync('pid.txt', String(c.pid));\nsetInterval(() => {}, 1000);\n",
+  );
+  const started = Date.now();
+  const answer = stopDecision(ws.root, 'harness', { changeId: null, testCommand: 'node hang.cjs', timeoutMs: 3000 });
+  expect(Date.now() - started).toBeLessThan(13_000);
+  expect(answer.allow).toBe(false);
+  expect(answer.message).toContain('node hang.cjs');
+  const pid = Number(readFileSync(join(ws.root, 'pid.txt'), 'utf8'));
+  const alive = () => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  for (let i = 0; i < 40 && alive(); i++) await new Promise((r) => setTimeout(r, 100));
+  const left = alive();
+  if (left) process.kill(pid, 'SIGKILL');
+  expect(left).toBe(false);
+}, SLOW);
+
+test('HANDBACK.md allows a stop in every arm, an empty one does not', () => {
+  const failing = "import { test } from 'node:test';\ntest('fails', () => { throw new Error('boom'); });\n";
+  for (const arm of ['openintend', 'harness'] as const) {
+    const ws = workspace(arm);
+    writeFileSync(join(ws.root, 'x.test.js'), failing);
+    for (const text of ['', '\n  \n']) {
+      writeFileSync(join(ws.root, 'HANDBACK.md'), text);
+      expect(handedBack(ws.root)).toBe(false);
+      expect(stopDecision(ws.root, arm, opts(ws)).allow).toBe(false);
+    }
+    writeFileSync(join(ws.root, 'HANDBACK.md'), '\nThe test and the request contradict each other.\n');
+    expect(handedBack(ws.root)).toBe(true);
+    expect(stopDecision(ws.root, arm, opts(ws))).toMatchObject({ allow: true, reason: 'handback' });
+  }
+  const bare = workspace('bare');
+  writeFileSync(join(bare.root, 'HANDBACK.md'), 'x');
+  expect(stopDecision(bare.root, 'bare', opts(bare))).toMatchObject({ allow: true, reason: 'handback' });
+}, SLOW);
+
+test('bare always allows', () => {
+  const ws = workspace('bare');
+  expect(stopDecision(ws.root, 'bare', opts(ws))).toEqual({ allow: true, reason: 'bare', message: '' });
+});
+
+test('the hook wrapper exits 2 with the message when blocked, 0 when allowed', () => {
+  const ws = workspace('harness');
+  writeFileSync(join(ws.root, 'x.test.js'), "import { test } from 'node:test';\ntest('fails', () => { throw new Error('boom'); });\n");
+  const hook = (env: Record<string, string>) =>
+    spawnSync(process.execPath, [tools.stopHook], { cwd: ws.root, env: { ...ws.env, OI_EVAL_ARM: 'harness', OI_EVAL_CHANGE: '', OI_EVAL_TEST: task.testCommand, ...env }, encoding: 'utf8' });
+  const blocked = hook({});
+  expect(blocked.status).toBe(2);
+  expect(blocked.stderr).toContain('boom');
+  writeFileSync(join(ws.root, 'x.test.js'), "import { test } from 'node:test';\ntest('passes', () => {});\n");
+  expect(hook({}).status).toBe(0);
+  expect(hook({ OI_EVAL_ARM: 'bare' }).status).toBe(0);
+
+  const oi = workspace('openintend');
+  const run = spawnSync(process.execPath, [tools.stopHook], { cwd: oi.root, env: { ...oi.env, OI_EVAL_ARM: 'openintend', OI_EVAL_CHANGE: 'eval-handover', OI_EVAL_TEST: '' }, encoding: 'utf8' });
+  expect(run.status).toBe(2);
+  expect(run.stderr).toMatch(/^Next \(implementer\): /);
+}, SLOW);
