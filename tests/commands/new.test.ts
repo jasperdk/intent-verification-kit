@@ -324,6 +324,18 @@ describe('A fresh change is not yet valid', () => {
     expect(r.stdout).not.toMatch(/ error /);
     expect(r.exitCode).toBe(0);
   });
+  test('the delta template passes validate with its comment kept above the filled-in operation', () => {
+    const root = project(CANONICAL);
+    runNew({ cwd: root, id: 'x', risk: 'low', capabilities: ['reports'], now: NOW });
+    const file = changePath(root, 'x', 'intents/reports/delta.md');
+    writeFileSync(
+      file,
+      `${readFileSync(file, 'utf8')}\n## ADDED Outcomes\n\n### Outcome: Totals add up\nThe report totals match its lines.\n`,
+    );
+    const r = runValidate({ cwd: root });
+    expect(r.stdout).not.toMatch(/ error /);
+    expect(r.exitCode).toBe(0);
+  });
 });
 
 describe('reserved capability names', () => {

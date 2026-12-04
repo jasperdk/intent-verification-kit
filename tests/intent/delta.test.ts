@@ -356,7 +356,7 @@ test('delta-replace-not-allowed: REPLACED for Success Criteria or Constraints', 
 });
 
 test('delta-empty: no operations, or an operation with nothing in it', () => {
-  expect(codes('# Delta: Handover\n\nNothing here.\n')).toEqual(['delta-empty']);
+  expect(codes('# Delta: Handover\n\n<!-- Nothing here. -->\n')).toEqual(['delta-empty']);
   expect(
     checkDelta(
       parseDelta(
@@ -560,9 +560,42 @@ test('text after a misplaced heading before the first item is reported, as is th
   ]);
 });
 
-test('text before the first operation is still not reported as unplaced', () => {
-  expect(parseDelta('# Delta: Handover\n\nNothing here.\n').unplacedText).toEqual([]);
-  expect(codes('# Delta: Handover\n\nNothing here.\n')).toEqual(['delta-empty']);
+const TEXT_BEFORE_OPERATIONS =
+  'Text between the delta title and the first operation is not part of any operation, so it would be lost: move it into an operation, or turn it into an HTML comment.';
+
+test('text between the title and the first operation is reported at its first line', () => {
+  const delta = parseDelta(
+    '# Delta: Handover\n\n<!-- A note. -->\n\nThis delta adds a rule.\nMore.\n\n## ADDED Constraints\n### Constraint: B\ny\n',
+  );
+  expect(delta.textBeforeOperations).toBe(5);
+  expect(delta.unplacedText).toEqual([]);
+  expect(checkDelta(delta, CANONICAL).map((i) => [i.level, i.code, i.message, i.line])).toEqual([
+    ['error', 'mislevelled-heading', TEXT_BEFORE_OPERATIONS, 5],
+  ]);
+  expect(codes('# Delta: Handover\n\nNothing here.\n')).toEqual(['delta-empty', 'mislevelled-heading']);
+});
+
+test('text on a comment\'s closing line, or before a misplaced heading, counts; a comment alone does not', () => {
+  expect(parseDelta('# Delta: Handover\n<!-- a\nb --> c\n## ADDED Constraints\n### Constraint: B\ny\n').textBeforeOperations).toBe(3);
+  expect(parseDelta('# Delta: Handover\nWords.\n### Stray\n## ADDED Constraints\n### Constraint: B\ny\n').textBeforeOperations).toBe(2);
+  expect(parseDelta('# Delta: Handover\n\n<!--\nA note.\n-->\n\n## ADDED Constraints\n### Constraint: B\ny\n').textBeforeOperations).toBeNull();
+  expect(parseDelta('# Delta: Handover\n\n## ADDED Constraints\n### Constraint: B\ny\n').textBeforeOperations).toBeNull();
+});
+
+test('the delta template has no text before its first operation', () => {
+  expect(parseDelta(deltaTemplate('cap')).textBeforeOperations).toBeNull();
+});
+
+test('text between the title and the first operation makes validate exit 1', () => {
+  const root = project({
+    'openintend/intents/cap/intent.md': STANDARD_OK,
+    'openintend/changes/x/change.yaml': 'id: x\nrisk: standard\n',
+    'openintend/changes/x/intents/cap/delta.md':
+      '# Delta: cap\n\nThis delta adds a rule.\n\n## ADDED Constraints\n\n### Constraint: B\ny\n',
+  });
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout).toMatch(/^openintend\/changes\/x\/intents\/cap\/delta\.md:3 error mislevelled-heading Text between/m);
 });
 
 test('a comment or blank lines before the first item are not reported', () => {

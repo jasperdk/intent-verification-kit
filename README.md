@@ -390,6 +390,9 @@ delta names only what changes:
 ```
 
 `REPLACED` works for Intent, Domain Context, Validation and Ethical Considerations.
+Between the title and the first operation a delta may hold only HTML comments, as
+the template does: any other text there is not part of an operation, so it would be
+lost, and `validate` reports it (`mislevelled-heading`).
 The merged intent is the canonical intent with the delta applied. `validate`, the
 digests, `approve`, `fidelity` and `archive` read delta files.
 
@@ -493,7 +496,7 @@ if there is any error; warnings do not fail.
 | `no-constraint-items` | error | Constraints has text but no `### Constraint:` |
 | `criterion-without-scenario` | error | A criterion has no scenario (standard and high) |
 | `scenario-not-testable` | error | A scenario lacks `WHEN` or `THEN` (standard and high) |
-| `mislevelled-heading` | error | A criterion, scenario or constraint heading at the wrong level or place; in a delta, also any heading whose text would not be applied: an extra `#` title, or a heading outside every operation and item; and any text under an ADDED, MODIFIED or REMOVED operation that no item holds, such as text before its first item or under a misplaced heading |
+| `mislevelled-heading` | error | A criterion, scenario or constraint heading at the wrong level or place; in a delta, also any heading whose text would not be applied: an extra `#` title, or a heading outside every operation and item; and any text under an ADDED, MODIFIED or REMOVED operation that no item holds, such as text before its first item or under a misplaced heading; and any text between the title and the first operation other than HTML comments |
 | `criterion-not-normative` | warning | A criterion says neither `SHALL` nor `MUST` |
 | `unknown-heading` | warning | A `##` heading that is not one of the six elements |
 | `delta-item-exists` | error | ADDED names an item the canonical intent already has |

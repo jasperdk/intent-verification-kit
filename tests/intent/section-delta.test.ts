@@ -8,6 +8,9 @@ import {
 import { INTENT_SCHEMA } from '../../src/intent/intent-file.js';
 import { SPEC_SCHEMA } from '../../src/intent/spec-file.js';
 import { parseSections, type Schema } from '../../src/intent/sections.js';
+import { runValidate } from '../../src/commands/validate.js';
+import { deltaTemplate } from '../../src/templates.js';
+import { INTENT_OK, project, SPEC_OK } from '../helpers/project.js';
 
 const INTENT = `# Handover
 
@@ -513,8 +516,50 @@ describe('what would be lost is reported', () => {
     expect(delta.unplacedText).toEqual([]);
   });
 
-  test('plain prose between the title and the first operation is not reported', () => {
-    expect(codes('# Delta: H\n\nSome words about the delta.\n\n## ADDED Outcomes\n\n### Outcome: A\nB.\n', INTENT, INTENT_SCHEMA)).toEqual([]);
+  const TEXT_BEFORE_OPERATIONS =
+    'Text between the delta title and the first operation is not part of any operation, so it would be lost: move it into an operation, or turn it into an HTML comment.';
+
+  test('plain prose between the title and the first operation is reported at its first line, for both schemas', () => {
+    const intentDelta = parseSectionDelta(
+      '# Delta: H\n\n<!-- A note. -->\n\nSome words about the delta.\nMore.\n\n## ADDED Outcomes\n\n### Outcome: A\nB.\n',
+      INTENT_SCHEMA,
+    );
+    expect(intentDelta.textBeforeOperations).toBe(5);
+    expect(intentDelta.unplacedText).toEqual([]);
+    expect(checkSectionDelta(intentDelta, INTENT, INTENT_SCHEMA).map((i) => [i.level, i.code, i.message, i.line])).toEqual([
+      ['error', 'mislevelled-heading', TEXT_BEFORE_OPERATIONS, 5],
+    ]);
+    expect(
+      issues('# Spec delta: H\nWhat this is for.\n\n## REMOVED Assumptions\n\n### Assumption: Old guess\nWrong.\n', SPEC, SPEC_SCHEMA).map(
+        (i) => [i.code, i.message, i.line],
+      ),
+    ).toEqual([['mislevelled-heading', TEXT_BEFORE_OPERATIONS, 2]]);
+    expect(codes('# Delta: H\n\nNothing here.\n', INTENT, INTENT_SCHEMA)).toEqual(['delta-empty', 'mislevelled-heading']);
+  });
+
+  test("text on a comment's closing line, or before a misplaced heading, counts; a comment alone does not", () => {
+    const at = (markdown: string) => parseSectionDelta(markdown, INTENT_SCHEMA).textBeforeOperations;
+    expect(at('# Delta: H\n<!-- a\nb --> c\n## ADDED Outcomes\n### Outcome: A\nB.\n')).toBe(3);
+    expect(at('# Delta: H\nWords.\n### Stray\n## ADDED Outcomes\n### Outcome: A\nB.\n')).toBe(2);
+    expect(at('# Delta: H\n\n<!--\nA note.\n-->\n\n## ADDED Outcomes\n### Outcome: A\nB.\n')).toBeNull();
+    expect(at('# Delta: H\n\n## ADDED Outcomes\n### Outcome: A\nB.\n')).toBeNull();
+  });
+
+  test('the delta template has no text before its first operation', () => {
+    expect(parseSectionDelta(deltaTemplate('cap'), INTENT_SCHEMA).textBeforeOperations).toBeNull();
+  });
+
+  test('plain prose between the title and the first operation makes validate exit 1', () => {
+    const root = project({
+      'openintend/intents/cap/intent.md': INTENT_OK,
+      'openintend/intents/cap/spec.md': SPEC_OK,
+      'openintend/changes/f/change.yaml': 'id: f\nflow: 2\nrisk: standard\n',
+      'openintend/changes/f/intents/cap/delta.md':
+        '# Delta: cap\n\nThis delta adds a rule.\n\n## ADDED Constraints\n\n### Constraint: B\ny\n',
+    });
+    const r = runValidate({ cwd: root });
+    expect(r.exitCode).toBe(1);
+    expect(r.stdout).toMatch(/^openintend\/changes\/f\/intents\/cap\/delta\.md:3 error mislevelled-heading Text between/m);
   });
 });
 
