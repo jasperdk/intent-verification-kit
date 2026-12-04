@@ -1,8 +1,9 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { COMMAND_TIMEOUT_MS } from '../stop.js';
 import type { Action, Adapter, AgentResult, Ceilings, StopAnswer, Workspace } from '../types.js';
 
 /*
@@ -28,6 +29,14 @@ import type { Action, Adapter, AgentResult, Ceilings, StopAnswer, Workspace } fr
  * `error_max_turns`; `--max-budget-usd` exists but there is no token limit flag, so the
  * token ceiling is not enforced.
  *
+ * Stop hook failures: "exit code other than 0 or 2 is a non-blocking error" (hooks page,
+ * exit-code section): a hook that crashes or is killed by its timeout would let the
+ * agent stop without the stop rule. So the hook command wraps the stop hook in a
+ * try/catch that exits 2 on any failure, records every decision (allow/block) in a file
+ * outside the workspace, and the adapter ends a run as `stopped` only when the last
+ * recorded decision is allow. Settings also carry `onFailure: "block"` (2.1.295+).
+ * The settings `timeout` is longer than the stop rule's own command timeout.
+ *
  * Stop hook: settings `{ "hooks": { "Stop": [ { "hooks": [ { "type": "command",
  * "command": ..., "args": [...], "timeout": s } ] } ] } }`; Stop takes no matcher. Exit
  * code 2 stops Claude from stopping and shows stderr to it. The hook handler has no
@@ -40,9 +49,14 @@ import type { Action, Adapter, AgentResult, Ceilings, StopAnswer, Workspace } fr
  * `--bare` is NOT used: "Hooks still don't run in bare mode when you pass them with
  * `--settings`", and the Stop hook is the stop rule. Isolation from the user's own
  * configuration is made instead with:
- *   - CLAUDE_CONFIG_DIR, HOME and USERPROFILE set to fresh empty folders: user settings,
- *     user CLAUDE.md, memory, plugins, skills, hooks, agents and credentials all live
- *     under the configuration folder, so none exist for the run;
+ *   - CLAUDE_CONFIG_DIR, HOME and USERPROFILE set to fresh empty folders. The
+ *     documentation supports CLAUDE_CONFIG_DIR for settings, session history, plugins
+ *     and `.claude.json` (https://code.claude.com/docs/en/env-vars, and
+ *     https://code.claude.com/docs/en/claude-directory: "every ~/.claude path on this page
+ *     lives under that directory instead"); it does not say it relocates user CLAUDE.md,
+ *     skills, agents or hooks, nor credentials ("see where Claude Code stores
+ *     credentials"). Those are all `~/.claude` paths, and the fresh HOME/USERPROFILE is
+ *     what keeps them away whatever CLAUDE_CONFIG_DIR does not cover;
  *   - `--setting-sources project`: user and local settings are not loaded (the project
  *     source is the workspace's own `.claude/settings.json`, which tasks do not have);
  *   - `--settings <file>`: the Stop hook, from a file written into the workspace;
@@ -67,7 +81,7 @@ export const MIN_VERSION = '2.1.336';
 const KEY_VARIABLE = 'ANTHROPIC_API_KEY';
 const SETTINGS_FILE = '.oi-eval-stop-hook.json';
 const ISOLATION =
-  'CLAUDE_CONFIG_DIR, HOME and USERPROFILE are fresh empty folders; --setting-sources project; --settings <stop hook file>; ' +
+  'HOME and USERPROFILE are fresh empty folders (the mechanism for everything under ~/.claude), and CLAUDE_CONFIG_DIR is too (documented for settings, history, plugins, .claude.json); --setting-sources project; --settings <stop hook file>; ' +
   '--strict-mcp-config; --disable-slash-commands; CLAUDE_CODE_DISABLE_AUTO_MEMORY=1; --no-session-persistence; ' +
   'not --bare (it skips hooks); managed policy settings of the machine still apply';
 
@@ -94,15 +108,42 @@ function command(executable: string): { file: string; prefix: string[] } {
   return /\.[cm]?js$/.test(executable) ? { file: process.execPath, prefix: [executable] } : { file: executable, prefix: [] };
 }
 
-/** The settings file: a Stop hook that runs `stopHook` with the three values the stop rule reads. */
-function hookSettings(stopHook: string, ws: Workspace): string {
+/** The settings `timeout` (seconds): longer than the stop rule's own command timeout, so the harness never kills a hook that is still waiting for its command. */
+export const HOOK_TIMEOUT_SECONDS = COMMAND_TIMEOUT_MS / 1000 + 60;
+
+/**
+ * The settings file: a Stop hook that runs `stopHook` with the three values the stop
+ * rule reads. The program records each decision (one JSON line) in `decisions`, and any
+ * failure of the stop hook is a block (exit 2), never a non-blocking error.
+ */
+function hookSettings(stopHook: string, ws: Workspace, decisions: string): string {
   const code =
     `process.env.OI_EVAL_ARM=${JSON.stringify(ws.arm)};` +
     `process.env.OI_EVAL_CHANGE=${JSON.stringify(ws.changeId ?? '')};` +
     `process.env.OI_EVAL_TEST=${JSON.stringify(ws.testCommand)};` +
-    `await import(${JSON.stringify(pathToFileURL(stopHook).href)});`;
-  const hook = { type: 'command', command: process.execPath, args: ['--input-type=module', '-e', code], timeout: 600 };
+    `const fs=await import('node:fs');` +
+    `const note=(decision,detail)=>{try{fs.appendFileSync(${JSON.stringify(decisions)},JSON.stringify({time:new Date().toISOString(),decision,detail})+'\\n')}catch{}};` +
+    `const exit=process.exit.bind(process);` +
+    `process.exit=(code)=>{const allow=code===0||code===undefined;note(allow?'allow':'block','exit '+(code??0));exit(allow?0:2)};` +
+    `try{await import(${JSON.stringify(pathToFileURL(stopHook).href)});note('block','the stop hook returned without deciding');exit(2)}` +
+    `catch(error){process.stderr.write('the Stop hook failed: '+(error&&error.stack||error)+'\\n');note('block','failed: '+(error&&error.message||error));exit(2)}`;
+  const hook = { type: 'command', command: process.execPath, args: ['--input-type=module', '-e', code], timeout: HOOK_TIMEOUT_SECONDS, onFailure: 'block' };
   return `${JSON.stringify({ hooks: { Stop: [{ hooks: [hook] }] } }, null, 2)}\n`;
+}
+
+/** The decisions the hook recorded, in order; a missing or unreadable file is none. */
+function readDecisions(file: string): string[] {
+  if (!existsSync(file)) return [];
+  const out: string[] = [];
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    try {
+      const d = (JSON.parse(line) as { decision?: string }).decision;
+      if (d === 'allow' || d === 'block') out.push(d);
+    } catch {
+      // not a record
+    }
+  }
+  return out;
 }
 
 function killTree(pid: number | undefined): void {
@@ -212,13 +253,14 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
       const home = join(base, 'home');
       const configDir = join(home, '.claude');
       mkdirSync(configDir, { recursive: true });
+      const decisionsFile = join(base, 'stop-decisions.jsonl');
       const settingsFile = join(ws.root, SETTINGS_FILE);
       const claudeDir = join(ws.root, '.claude');
       const localSettings = join(claudeDir, 'settings.local.json');
       const hadClaudeDir = existsSync(claudeDir);
       const hadLocal = existsSync(localSettings);
       try {
-        writeFileSync(settingsFile, hookSettings(opts.stopHook, ws));
+        writeFileSync(settingsFile, hookSettings(opts.stopHook, ws, decisionsFile));
         const env: Record<string, string> = {
           ...ws.env,
           [KEY_VARIABLE]: key,
@@ -289,7 +331,18 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
         };
         if (outcome.timedOut) return { ended: 'ceiling', ...done };
         if (result?.subtype === 'error_max_turns') return { ended: 'ceiling', ...done };
-        if (result?.subtype === 'success' && result.is_error !== true) return { ended: 'stopped', ...done };
+        if (result?.subtype === 'success' && result.is_error !== true) {
+          // The harness's word is not enough: what did the stop hook last decide?
+          const decisions = readDecisions(decisionsFile);
+          const blocks = decisions.filter((d) => d === 'block').length;
+          const summary = `[stop hook: ${decisions.length} decisions, ${blocks} blocks, last ${decisions.at(-1) ?? 'none'}]\n`;
+          const noted = { ...done, transcript: `${done.transcript}${done.transcript.endsWith('\n') || done.transcript === '' ? '' : '\n'}${summary}` };
+          const last = decisions.at(-1);
+          if (last === 'allow') return { ended: 'stopped', ...noted };
+          // the harness ended the run after its limit of consecutive blocks
+          if (last === 'block') return { ended: 'ceiling', ...noted };
+          return { ended: 'error', ...noted, error: 'the Stop hook did not run (no decision was recorded), so the run cannot be trusted: the stop rule was never applied' };
+        }
         const detail = redact(outcome.stderr.trim().slice(-2000));
         const why = result === undefined ? 'no result in the output' : `result ${String(result.subtype)}${typeof result.result === 'string' && result.result !== '' ? `: ${result.result}` : ''}`;
         return {

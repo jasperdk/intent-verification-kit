@@ -76,7 +76,9 @@ npm run eval -- report --results <dir>
   included), the ceilings or the task-set commit differ from those in `manifest.json`,
   and names what differs. Use a new `--out` to change any of them.
 - Under `--max-cost`, a finished run whose cost is unknown (`costUsd` null) stops the
-  suite with exit `1`: the spend would be undercounted. Use `--max-runs` then.
+  suite with exit `1`: the spend would be undercounted. Use `--max-runs` then. That
+  includes a run that ended in `error` without a reported cost. `--max-cost` can
+  overshoot by one run, because it counts finished runs only.
 - `report` prints the report of a results folder to stdout (see "The report" below).
   It refuses results of the fake agent (exit `1`, "results of the fake agent cannot
   be reported"), runs of a task that is not under `evals/tasks` (exit `1`), and a
@@ -106,7 +108,8 @@ Each run is `claude -p` started in the temporary workspace with the prompt on st
 
 **Isolation.** The agent must not see the owner's own Claude Code setup. Claude Code
 is started with `CLAUDE_CONFIG_DIR`, `HOME` and `USERPROFILE` pointing at fresh empty
-folders (removed afterwards), so no user settings, user `CLAUDE.md`, memory, plugins,
+folders (removed afterwards; the documentation says `CLAUDE_CONFIG_DIR` moves settings,
+history, plugins and `.claude.json`, and the fresh home covers the rest), so no user settings, user `CLAUDE.md`, memory, plugins,
 skills, hooks, agents or credentials exist for it; `--setting-sources project` (user
 and local settings are not read); `--strict-mcp-config` with no MCP configuration;
 `--disable-slash-commands`; `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`;
@@ -125,7 +128,12 @@ the workspace after its first commit and passes with `--settings`; the hook runs
 `stop-hook.js` with the arm, the change and the test command and, as exit code 2,
 sends the agent back to work. The file is deleted when the run ends, whatever the
 outcome, so it is never part of `diff.patch` or `workspace/`. Claude Code ends a chain
-of eight blocking stop hooks in a row; the run then ends as the agent chose.
+of eight blocking stop hooks in a row. The hook records every decision in a file
+outside the workspace, and a failing hook blocks (exit `2`) instead of letting the
+agent stop. The adapter ends a run that reports success as `stopped` when the last
+decision was allow, as `ceiling` when it was block (the cap ended it), and as `error`
+when no decision was recorded: the Stop hook never ran, so the run cannot be trusted.
+The transcript ends with a line giving the number of decisions and blocks.
 
 **Ceilings.** Turns: `--max-turns`; reaching it ends the run as `ceiling`. Minutes:
 enforced by the adapter, which kills the agent's whole process tree and ends the run as

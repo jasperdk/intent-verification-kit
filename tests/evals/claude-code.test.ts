@@ -3,7 +3,10 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterAll, afterEach, beforeEach, expect, test } from 'vitest';
-import { claudeCodeAdapter, MIN_VERSION } from '../../evals/src/adapters/claude-code.js';
+import { claudeCodeAdapter, HOOK_TIMEOUT_SECONDS, MIN_VERSION } from '../../evals/src/adapters/claude-code.js';
+import { runSuite } from '../../evals/src/run.js';
+import { COMMAND_TIMEOUT_MS } from '../../evals/src/stop.js';
+import { loadTask, repoRoot } from '../../evals/src/task.js';
 import type { Ceilings, Workspace } from '../../evals/src/types.js';
 
 const temp: string[] = [];
@@ -26,18 +29,21 @@ afterEach(() => {
   else process.env.ANTHROPIC_API_KEY = savedKey;
 });
 
-type Mode = 'ok' | 'sleep' | 'fail' | 'maxturns' | 'edit';
+type Mode = 'ok' | 'sleep' | 'fail' | 'maxturns' | 'edit' | 'nocost';
+/** What the stop hook does when the stand-in runs the generated hook command: none = the harness never runs it. */
+type HookMode = 'allow' | 'block' | 'throw' | 'none';
 interface Standin { script: string; record: string; hook: string; hookRecord: string }
 
 /** A Node script that stands in for `claude`: records what it was given, then behaves as `mode` says. */
-function standin(mode: Mode, version = MIN_VERSION): Standin {
+function standin(mode: Mode, version = MIN_VERSION, hookMode: HookMode = 'allow'): Standin {
   const dir = tempDir();
   const record = join(dir, 'record.json');
   const hookRecord = join(dir, 'hook.json');
   const hook = join(dir, 'hook.mjs');
   writeFileSync(
     hook,
-    `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(hookRecord)}, JSON.stringify({ arm: process.env.OI_EVAL_ARM, change: process.env.OI_EVAL_CHANGE, test: process.env.OI_EVAL_TEST, cwd: process.cwd() }));\n`,
+    `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(hookRecord)}, JSON.stringify({ arm: process.env.OI_EVAL_ARM, change: process.env.OI_EVAL_CHANGE, test: process.env.OI_EVAL_TEST, cwd: process.cwd() }));\n` +
+      (hookMode === 'throw' ? "throw new Error('the stop hook is broken');\n" : hookMode === 'block' ? "process.stderr.write('tests fail\n');\nprocess.exit(2);\n" : 'process.exit(0);\n'),
   );
   const script = join(dir, 'claude.js');
   writeFileSync(
@@ -50,9 +56,16 @@ process.stdin.on('data', (d) => (stdin += d));
 process.stdin.on('end', () => {
   const at = args.indexOf('--settings');
   const settingsFile = at >= 0 ? args[at + 1] : null;
+  const settingsText = settingsFile && fs.existsSync(settingsFile) ? fs.readFileSync(settingsFile, 'utf8') : null;
+  const hookRuns = [];
+  if (${JSON.stringify(hookMode)} !== 'none' && settingsText) {
+    const hook = JSON.parse(settingsText).hooks.Stop[0].hooks[0];
+    const ran = require('node:child_process').spawnSync(hook.command, hook.args, { cwd: process.cwd(), env: process.env, encoding: 'utf8' });
+    hookRuns.push({ status: ran.status, stderr: ran.stderr });
+  }
   fs.writeFileSync(${JSON.stringify(record)}, JSON.stringify({
-    args, stdin, cwd: process.cwd(), env: process.env,
-    settings: settingsFile && fs.existsSync(settingsFile) ? fs.readFileSync(settingsFile, 'utf8') : null,
+    hookRuns, args, stdin, cwd: process.cwd(), env: process.env,
+    settings: settingsText,
     settingsFile,
   }));
   const mode = ${JSON.stringify(mode)};
@@ -71,7 +84,7 @@ process.stdin.on('end', () => {
   const max = mode === 'maxturns';
   line({
     type: 'result', subtype: max ? 'error_max_turns' : 'success', is_error: false, num_turns: max ? 3 : 2,
-    result: max ? '' : 'All done.', total_cost_usd: 0.25, duration_ms: 1234,
+    result: max ? '' : 'All done.', ...(mode === 'nocost' ? {} : { total_cost_usd: 0.25 }), duration_ms: 1234,
     usage: { input_tokens: 10, output_tokens: 20, cache_creation_input_tokens: 30, cache_read_input_tokens: 40 },
   });
   process.exit(max ? 1 : 0);
@@ -244,18 +257,9 @@ test('maps the output to usage, final message and actions', async () => {
 });
 
 test('a cost the output does not carry is null', async () => {
-  const dir = tempDir();
-  const script = join(dir, 'claude.js');
-  writeFileSync(
-    script,
-    `if (process.argv[2] === '--version') { console.log('${MIN_VERSION} (Claude Code)'); process.exit(0); }
-process.stdin.resume(); process.stdin.on('end', () => {
-console.log(JSON.stringify({ type: 'result', subtype: 'success', is_error: false, num_turns: 1, result: 'ok', usage: { input_tokens: 1, output_tokens: 2 } })); });
-`,
-  );
-  const result = await claudeCodeAdapter({ executable: script, stopHook: 'x' }).run(workspace(), stop, CEILINGS, 'm');
+  const result = await adapterFor(standin('nocost')).run(workspace(), stop, CEILINGS, 'm');
+  expect(result.ended).toBe('stopped');
   expect(result.usage.costUsd).toBeNull();
-  expect(result.usage.inputTokens).toBe(1);
 });
 
 test('hitting the turn limit ends "ceiling", not "error"', async () => {
@@ -300,3 +304,60 @@ test('the temporary configuration folders are removed even when the run fails', 
   await adapterFor(s).run(workspace(), stop, CEILINGS, 'm');
   expect(existsSync(recorded(s).env.CLAUDE_CONFIG_DIR)).toBe(false);
 });
+
+test('a stop hook that allows ends the run "stopped" and the transcript counts the decisions', async () => {
+  const s = standin('ok');
+  const result = await adapterFor(s).run(workspace(), stop, CEILINGS, 'm');
+  expect(result.ended).toBe('stopped');
+  expect(recorded(s).hookRuns[0].status).toBe(0);
+  expect(result.transcript).toContain('[stop hook: 1 decisions, 0 blocks, last allow]');
+});
+
+test('a stop hook that crashes blocks (exit 2) and a run whose last decision is block ends "ceiling"', async () => {
+  const s = standin('ok', MIN_VERSION, 'throw');
+  const result = await adapterFor(s).run(workspace(), stop, CEILINGS, 'm');
+  const run = recorded(s).hookRuns[0];
+  expect(run.status).toBe(2);
+  expect(run.stderr).toContain('the stop hook is broken');
+  expect(result.ended).toBe('ceiling');
+  expect(result.transcript).toContain('[stop hook: 1 decisions, 1 blocks, last block]');
+});
+
+test('a stop hook that blocks ends a run that reports success as "ceiling"', async () => {
+  const s = standin('ok', MIN_VERSION, 'block');
+  const result = await adapterFor(s).run(workspace(), stop, CEILINGS, 'm');
+  expect(recorded(s).hookRuns[0].status).toBe(2);
+  expect(result.ended).toBe('ceiling');
+});
+
+test('a stop hook that never ran ends "error", saying so', async () => {
+  const result = await adapterFor(standin('ok', MIN_VERSION, 'none')).run(workspace(), stop, CEILINGS, 'm');
+  expect(result.ended).toBe('error');
+  expect(result.error).toContain('Stop hook did not run');
+  expect(result.error).toContain('cannot be trusted');
+  expect(result.transcript).toContain('last none');
+});
+
+test('the decision file is outside the workspace and the hook timeout exceeds the stop rule\'s own', async () => {
+  const s = standin('ok');
+  const ws = workspace();
+  await adapterFor(s).run(ws, stop, CEILINGS, 'm');
+  const hook = JSON.parse(recorded(s).settings).hooks.Stop[0].hooks[0];
+  expect(hook.timeout).toBeGreaterThan(COMMAND_TIMEOUT_MS / 1000);
+  expect(hook.timeout).toBe(HOOK_TIMEOUT_SECONDS);
+  expect(hook.onFailure).toBe('block');
+  const code: string = hook.args[2];
+  expect(code).toContain('stop-decisions.jsonl');
+  expect(code).not.toContain(ws.root.replaceAll(String.fromCharCode(92), '/'));
+});
+
+test('a harness below the minimum version is refused by the suite before any run or file', async () => {
+  const s = standin('ok', '2.1.100');
+  const out = join(tempDir(), 'never-made');
+  const task = loadTask(join(repoRoot(), 'evals/tasks/handover'));
+  await expect(
+    runSuite({ out, model: 'm', ceilings: CEILINGS, maxCostUsd: null, maxRuns: 1, adapter: adapterFor(s), tasks: [task], arms: ['bare'], runs: [1] }),
+  ).rejects.toThrow(MIN_VERSION);
+  expect(existsSync(out)).toBe(false);
+  expect(existsSync(s.record)).toBe(false);
+}, 60_000);

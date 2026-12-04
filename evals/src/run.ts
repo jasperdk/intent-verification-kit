@@ -181,11 +181,10 @@ function describeAdapter(adapter: Adapter): Record<string, string> {
 }
 
 /** What differs between the manifest of a results folder and this invocation: model, adapter, ceilings, task set. */
-function manifestDifferences(manifest: Manifest, opts: RunOptions): string[] {
+function manifestDifferences(manifest: Manifest, opts: RunOptions, adapter: Record<string, string>): string[] {
   const differs: string[] = [];
   const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
   if (manifest.model !== opts.model) differs.push(`model was ${manifest.model}, now ${opts.model}`);
-  const adapter = describeAdapter(opts.adapter);
   if (!same(manifest.adapter, adapter)) differs.push(`adapter was ${JSON.stringify(manifest.adapter)}, now ${JSON.stringify(adapter)}`);
   if (!same(manifest.ceilings, opts.ceilings)) differs.push(`ceilings were ${JSON.stringify(manifest.ceilings)}, now ${JSON.stringify(opts.ceilings)}`);
   const taskSet = commits().taskSetCommit;
@@ -201,17 +200,19 @@ function manifestDifferences(manifest: Manifest, opts: RunOptions): string[] {
  */
 export async function runSuite(opts: RunOptions & { tasks: Task[]; arms: Arm[]; runs: number[] }): Promise<RunRecord[]> {
   if (!opts.adapter.fake) checkClean();
+  // An adapter that cannot run (missing or too old harness) is refused before anything is written.
+  const described = describeAdapter(opts.adapter);
   mkdirSync(opts.out, { recursive: true });
   const manifestFile = join(opts.out, 'manifest.json');
   if (existsSync(manifestFile)) {
-    const differs = manifestDifferences(readManifest(opts.out), opts);
+    const differs = manifestDifferences(readManifest(opts.out), opts, described);
     if (differs.length > 0) {
       throw new Refusal(`${opts.out} holds results of another invocation; ${differs.join('; ')}. Use a new --out, or the same model, adapter, ceilings and task set.`);
     }
   } else {
     const manifest: Manifest = {
       model: opts.model,
-      adapter: describeAdapter(opts.adapter),
+      adapter: described,
       fake: opts.adapter.fake,
       ...commits(),
       ceilings: opts.ceilings,
