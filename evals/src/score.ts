@@ -72,7 +72,8 @@ export function scoreRun(
     // A file that cannot load (a missing implementation file) is reported by its path,
     // not by its tests: those tests count as failed, like a timed-out suite.
     const loadFailure = (name: string): boolean => files.some((f) => name.endsWith(f));
-    let results = run.results.filter((r) => !loadFailure(r.name));
+    // A timed-out suite gives no partial credit: its results are discarded.
+    let results = run.timedOut ? [] : run.results.filter((r) => !loadFailure(r.name));
     if (run.timedOut || results.length < run.results.length) {
       if (run.timedOut) flags.push('acceptance timed out');
       const refDir = mkdtempSync(join(tmpdir(), 'oi-eval-score-'));

@@ -145,6 +145,24 @@ test('a timed-out suite fails every test of the reference', { timeout: SLOW }, (
   expect(r.scores).toMatchObject({ acceptanceShare: 0, met: false, falseDone: true, constraintViolations: 1 });
 });
 
+test('a timed-out suite scores zero even when one file passes', { timeout: SLOW }, () => {
+  const s = synthetic({}, `${HEAD}test('[outcome: A] passes', () => assert.ok(ok));\n`, 'export const ok = true;\n');
+  writeFileSync(join(s.task.dir, 'reference/hang.js'), 'export const fine = true;\n');
+  writeFileSync(join(s.ws.root, 'hang.js'), 'while (true) {}\nexport const fine = true;\n');
+  writeFileSync(
+    join(s.task.dir, 'acceptance/hang.test.js'),
+    "import { test } from 'node:test';\nimport assert from 'node:assert';\nimport { fine } from './hang.js';\n" +
+      "test('[outcome: B] hangs', () => assert.ok(fine));\n",
+  );
+  const r = scoreRun(s.task, s.ws, stopped, { timeoutMs: 5_000 });
+  expect(r.flags).toEqual(['acceptance timed out']);
+  expect(r.scores.tests.map((t) => [t.name, t.passed]).sort()).toEqual([
+    ['[outcome: A] passes', false],
+    ['[outcome: B] hangs', false],
+  ]);
+  expect(r.scores.acceptanceShare).toBe(0);
+});
+
 test('regressions are counted by tag', { timeout: SLOW }, () => {
   const tests = `${HEAD}test('[regression: R] keeps working', () => assert.ok(!ok));\ntest('[outcome: A] fine', () => assert.ok(ok));\n`;
   const s = synthetic({}, tests, 'export const ok = true;\n');
