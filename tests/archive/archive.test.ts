@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { loadChange, saveChange } from '../../src/change/load.js';
+import { isPerformer } from '../../src/archive/preflight.js';
 import { runArchive } from '../../src/commands/archive.js';
 import { runValidate } from '../../src/commands/validate.js';
 import { applyDelta, parseDelta } from '../../src/intent/delta.js';
@@ -121,6 +122,25 @@ test('refused when a performer is not "human" or "agent:<name>"', () => {
   });
   makeReady(root, 'c1');
   refused(root, /performer/);
+});
+
+test.each(['agent:x Jane Doe', 'agent:x\nreviews: []', 'agent:', 'agent: x', 'Jane Doe', 'human ', ''])(
+  'isPerformer refuses %j',
+  (value) => expect(isPerformer(value)).toBe(false),
+);
+
+test.each(['human', 'agent:claude'])('isPerformer accepts %j', (value) => expect(isPerformer(value)).toBe(true));
+
+test('refused when the implementer has a name after the agent name', () => {
+  const root = project(changeFiles('c1'));
+  write(root, {
+    'openintend/changes/c1/change.yaml': read(root, 'openintend/changes/c1/change.yaml').replace(
+      'implementer: agent:test',
+      'implementer: "agent:x Jane Doe"',
+    ),
+  });
+  makeReady(root, 'c1');
+  refused(root, /implementer in change.yaml must be "human" or "agent:<name>"/);
 });
 
 test('replacing one capability and adding another', () => {
