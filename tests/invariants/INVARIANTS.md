@@ -43,3 +43,26 @@ of its own.
 | `parsers-total` | A parser of an intent, an old-format intent, a spec, a delta or a section delta returns a value for any text and never throws. | Conventions in `CLAUDE.md`: "Parsers never throw." | `parsers.test.ts` |
 | `ledger-reader-total` | The ledger reader returns its entries or refuses the text as a broken project file; it fails in no other way. | Commands: "`2` for wrong usage, a broken project file". | `parsers.test.ts` |
 | `exit-codes` | Whatever text the files of a project hold, `validate`, `status`, `gate`, `show`, `verify`, `archive` and `ledger` return exit `0`, `1` or `2` and do not throw. | Commands: "Every command exits `0` on success, `1` when the workflow refuses or a check fails, and `2` for wrong usage, a broken project file". | `command-exits.test.ts` |
+| `gate-order` | No gate is open after a closed one: archive open implies review open and intent open, and at high risk review open implies intent open. | Changes and gates: the table of the three gates, in order. | `gate-order.test.ts` |
+
+## The reference model
+
+The sequence tests compare OpenIntend with `support/model.ts` after every step. The
+model is written from the README, imports nothing from `src/`, and compares outcomes
+only: open or closed, refused or not, counts. Its rules, each beside the sentence it
+restates:
+
+| Rule in the model | The README sentence |
+|---|---|
+| The intent gate is open when an approval is later than the last edit it covers and later than the last reopen. | "The approval covers `change.yaml` (its `id`, `risk`, `corrects` and `capabilities`, not `implementer` or `performers`) and every file under the change's `intents/`, by hash. An edit to either closes the `intent` gate." |
+| Edits to the spec, `design.md`, `tasks.md`, `progress.md`, the implementer or a performer close no gate. | "Edits to the spec, `design.md` or `tasks.md` close nothing." |
+| The review gate is open below high risk; at high risk it needs an open intent gate and a last decision that accepts the intent and spec as they are. | "`review` ... by a person, after a passing verify", asked at `high`; "A review is tied to the intent and the spec, not to the code." |
+| The effective risk is the higher of the change's risk and the capability's stored risk. | "A change's effective risk is the higher of its own risk and the stored risk of every capability it touches." |
+| A decision is refused unless the effective risk is high, the intent gate is open and the last run passed on the files as they are; after `correct`, a newer run is needed. | "Review a verified `high` change"; the `review` command's refusals. |
+| `verify` asks for no gate and records what the checks did on the files as they are. | "It then writes `fidelity.md` and appends the run to `verify.yaml`". |
+| Archive succeeds only with the intent gate open, the review gate open and the checks passing when it runs them; an earlier run opens nothing. | "the `intent` gate is open, and so is the `review` gate at `high` effective risk"; "A stale `verify.yaml` therefore never opens the archive." |
+| A successful archive adds one ledger line; nothing else adds any. | "appends one `v` 3 archive line to `openintend/ledger.jsonl`". |
+| The stored risk becomes the higher of the old and the new and never falls. | "Archiving a later change never lowers it: the stored risk becomes the higher of the two." |
+
+`model.test.ts` holds an example of each rule. Where the model and the product
+disagree, the first question is which one the README supports.
