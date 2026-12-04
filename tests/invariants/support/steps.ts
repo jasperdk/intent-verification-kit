@@ -393,6 +393,7 @@ export function gateSteps(observe: Observe): fc.Arbitrary<fc.Command<World, Proj
   const approve = one(new Approve(observe));
   const passes = one(new Verify(observe, true));
   const accept = one(new Decide(observe, 'accept'));
+  const restoreRisk = one(new RestoreRisk(observe));
   const reopen = one(new Decide(observe, 'reopen'));
   // High twice: a review is only recorded at high risk.
   const setRisk = fc.constantFrom<model.Risk>('high', 'high', 'standard', 'low').map((risk) => new SetRisk(observe, risk));
@@ -400,7 +401,9 @@ export function gateSteps(observe: Observe): fc.Arbitrary<fc.Command<World, Proj
     ...edits,
     setRisk,
     setRisk,
-    one(new RestoreRisk(observe)),
+    setRisk,
+    restoreRisk,
+    restoreRisk,
     one(new SetImplementer(observe)),
     approve,
     approve,
@@ -419,15 +422,46 @@ export function gateSteps(observe: Observe): fc.Arbitrary<fc.Command<World, Proj
 
 /**
  * How far a change has come when the generated steps begin. Random steps alone seldom
- * get an approval, a passing run and a review in a row, so some sequences start there.
+ * get an approval, a passing run and a review in a row, and a run must reach what its
+ * invariant is about every time, whatever the seed. So the generator picks a start, and
+ * the steps that lead there run first and are compared like any other. The generated
+ * steps follow from there.
  */
-export const STARTS = ['new', 'approved', 'verified', 'accepted'] as const;
-export type Start = (typeof STARTS)[number];
+export const STARTS = ['new', 'approved', 'verified', 'accepted', 'reopened', 'risk restored'] as const;
+export type Start = (typeof STARTS)[number] | 'archived';
 
-/** The steps that bring a new change to a start; they run and are compared like any other. */
-export function startSteps(start: Start, observe: Observe): fc.Command<World, Project>[] {
-  const all = [new Approve(observe), new Verify(observe, true), new Decide(observe, 'accept')];
-  return all.slice(0, STARTS.indexOf(start));
+/** Starts that only exist at high risk: nobody is asked for a review below it. */
+const AT_HIGH: Start[] = ['accepted', 'reopened', 'archived'];
+
+/** A start and the risk the change begins at: high where the start needs a review, any risk otherwise. */
+export function starts(from: readonly Start[] = STARTS): fc.Arbitrary<[model.Risk, Start]> {
+  const anyRisk = fc.constantFrom<model.Risk>('high', 'high', 'standard', 'low');
+  return fc.constantFrom(...from).chain((start) =>
+    fc.tuple(AT_HIGH.includes(start) ? fc.constant<model.Risk>('high') : anyRisk, fc.constant(start)),
+  );
+}
+
+/** The steps that bring a new change at a risk to a start. */
+export function startSteps(risk: model.Risk, start: Start, observe: Observe): fc.Command<World, Project>[] {
+  const approve = new Approve(observe);
+  const verified = [approve, new Verify(observe, true)];
+  const accepted = [...verified, new Decide(observe, 'accept')];
+  switch (start) {
+    case 'new':
+      return [];
+    case 'approved':
+      return [approve];
+    case 'verified':
+      return verified;
+    case 'accepted':
+      return accepted;
+    case 'reopened':
+      return [...verified, new Decide(observe, 'reopen'), new Edit(observe, 'edit design')];
+    case 'risk restored':
+      return [approve, new SetRisk(observe, risk === 'low' ? 'standard' : 'low'), new RestoreRisk(observe)];
+    case 'archived':
+      return [...accepted, new Archive(observe, true)];
+  }
 }
 
 /** A sequence as the steps that ran, one per line. */

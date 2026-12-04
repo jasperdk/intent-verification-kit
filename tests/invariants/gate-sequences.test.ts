@@ -11,7 +11,7 @@ import {
   sameGates,
   type Project,
   showSteps,
-  STARTS,
+  starts,
   startSteps,
   type StepKind,
   type World,
@@ -83,14 +83,13 @@ test('the gates are open or closed as the rules say after every step of a genera
     wasOpen = actual.intent;
   };
 
-  const risk = fc.constantFrom<model.Risk>('high', 'high', 'standard', 'low');
-  const start = fc.constantFrom(...STARTS);
-  const property = fc.property(risk, start, fc.commands(gateSteps(observe), { maxCommands: 25 }), (startRisk, from, commands) => {
+  const commands = fc.commands(gateSteps(observe), { maxCommands: 25 });
+  const property = fc.property(starts(), commands, ([startRisk, from], commands) => {
     const p = newProject(startRisk);
     const world: World = { model: model.start(startRisk) };
     wasOpen = false;
     try {
-      for (const step of startSteps(from, observe)) step.run(world, p);
+      for (const step of startSteps(startRisk, from, observe)) step.run(world, p);
       fc.modelRun(() => ({ model: world, real: p }), commands);
     } finally {
       rmSync(p.root, { recursive: true, force: true });
@@ -101,6 +100,6 @@ test('the gates are open or closed as the rules say after every step of a genera
     runs: 60,
     steps,
     reach,
-    show: ([startRisk, from, commands]) => showSteps(startRisk, startSteps(from, observe), commands),
+    show: ([[startRisk, from], commands]) => showSteps(startRisk, startSteps(startRisk, from, observe), commands),
   });
 }, 120_000);

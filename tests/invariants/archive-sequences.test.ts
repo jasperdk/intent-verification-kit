@@ -11,6 +11,7 @@ import {
   sameGates,
   showSteps,
   STARTS,
+  starts,
   startSteps,
   type StepKind,
   type World,
@@ -63,13 +64,12 @@ test('archive succeeds exactly when the rules say so, and a refusal publishes no
     }
   };
 
-  const risk = fc.constantFrom<model.Risk>('high', 'high', 'standard', 'low');
-  const start = fc.constantFrom(...STARTS);
-  const property = fc.property(risk, start, fc.commands(archiveSteps(observe), { maxCommands: 20 }), (startRisk, from, commands) => {
+  const commands = fc.commands(archiveSteps(observe), { maxCommands: 20 });
+  const property = fc.property(starts([...STARTS, 'archived']), commands, ([startRisk, from], commands) => {
     const p = newProject(startRisk);
     const world: World = { model: model.start(startRisk) };
     try {
-      for (const step of startSteps(from, observe)) step.run(world, p);
+      for (const step of startSteps(startRisk, from, observe)) step.run(world, p);
       fc.modelRun(() => ({ model: world, real: p }), commands);
     } finally {
       rmSync(p.root, { recursive: true, force: true });
@@ -80,6 +80,6 @@ test('archive succeeds exactly when the rules say so, and a refusal publishes no
     runs: 60,
     steps,
     reach,
-    show: ([startRisk, from, commands]) => showSteps(startRisk, startSteps(from, observe), commands),
+    show: ([[startRisk, from], commands]) => showSteps(startRisk, startSteps(startRisk, from, observe), commands),
   });
 }, 120_000);
