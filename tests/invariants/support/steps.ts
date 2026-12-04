@@ -281,11 +281,32 @@ export function gateSteps(observe: Observe): fc.Arbitrary<fc.Command<World, Proj
  * How far a change has come when the generated steps begin. Random steps alone seldom
  * get an approval, a passing run and a review in a row, so some sequences start there.
  */
-export const STARTS = ['new', 'approved', 'verified', 'accepted'] as const;
+export const STARTS = ['new', 'approved', 'verified', 'accepted', 'risk restored', 'reopened'] as const;
 export type Start = (typeof STARTS)[number];
 
-/** The steps that bring a new change to a start; they run and are compared like any other. */
-export function startSteps(start: Start, observe: Observe): fc.Command<World, Project>[] {
+/**
+ * The steps that bring a new change at `risk` to a start; they run and are compared
+ * like any other. Two starts walk a path that random steps find too seldom for a run
+ * of sixty sequences to rely on:
+ * - `risk restored`: approved, the risk changed and set back, so the intent gate
+ *   closes and opens again without a new approval;
+ * - `reopened`: at high risk, approved, verified and reopened by a review, then one
+ *   step the approval does not cover, with the intent gate still closed.
+ */
+export function startSteps(start: Start, observe: Observe, risk: model.Risk): fc.Command<World, Project>[] {
+  if (start === 'risk restored') {
+    const other: model.Risk = risk === 'standard' ? 'low' : 'standard';
+    return [new Approve(observe), new SetRisk(observe, other), new RestoreRisk(observe)];
+  }
+  if (start === 'reopened') {
+    return [
+      ...(risk === 'high' ? [] : [new SetRisk(observe, 'high')]),
+      new Approve(observe),
+      new Verify(observe, true),
+      new Decide(observe, 'reopen'),
+      new Edit(observe, 'edit progress'),
+    ];
+  }
   const all = [new Approve(observe), new Verify(observe, true), new Decide(observe, 'accept')];
   return all.slice(0, STARTS.indexOf(start));
 }

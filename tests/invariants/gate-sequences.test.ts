@@ -105,7 +105,7 @@ test('the gates are open or closed as the rules say after every step of a genera
     const world: World = { model: model.start(startRisk) };
     wasOpen = false;
     try {
-      for (const step of startSteps(from, observe)) step.run(world, p);
+      for (const step of startSteps(from, observe, startRisk)) step.run(world, p);
       fc.modelRun(() => ({ model: world, real: p }), commands);
     } finally {
       rmSync(p.root, { recursive: true, force: true });
@@ -116,6 +116,6 @@ test('the gates are open or closed as the rules say after every step of a genera
     runs: 60,
     steps,
     reach,
-    show: ([startRisk, from, commands]) => showSteps(startRisk, startSteps(from, observe), commands),
+    show: ([startRisk, from, commands]) => showSteps(startRisk, startSteps(from, observe, startRisk), commands),
   });
 }, 120_000);
