@@ -29,6 +29,6 @@ export function approveAs(root: string, id: string, steps: Step[], by = 'test:re
 }
 
 /** Test-only: approve the intent of a `flow: 2` change, as a labelled test reviewer. */
-export function approveIntentAs(root: string, id: string, by = 'test:reviewer'): void {
-  recordIntentApproval(loadChange(root, id), by, new Date());
+export function approveIntentAs(root: string, id: string, by = 'test:reviewer', now: Date = new Date()): void {
+  recordIntentApproval(loadChange(root, id), by, now);
 }

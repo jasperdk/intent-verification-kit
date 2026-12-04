@@ -53,11 +53,11 @@ export function makeReady(root: string, id: string, upTo: 'fidelity' | 'archive'
 export const passingRunner: Runner = (command) => ({ command, status: 'passed', exitCode: 0, durationMs: 1, tail: '' });
 
 /** Test-only: record a `flow: 2` review decision as a labelled test reviewer. */
-export function decideAs(root: string, id: string, decision: Decision = 'accept', reason?: string) {
+export function decideAs(root: string, id: string, decision: Decision = 'accept', reason?: string, now: Date = new Date()) {
   return recordDecision(
     loadChange(root, id),
     { by: 'test:reviewer', decision, reason: reason ?? (decision === 'accept' ? undefined : 'because') },
-    new Date(),
+    now,
   );
 }
 
