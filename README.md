@@ -1163,6 +1163,13 @@ tasks:
     note: Free text shown under the task.
 ```
 
+### Evals
+
+`evals/` holds an experiment that compares an agent working with OpenIntend, with
+only a test suite, and with neither, on small tasks. So far it has the task format,
+the scoring, the runner with a scripted fake agent, and `npm run eval -- check-tasks`;
+no real agent is connected yet. See [evals/README.md](evals/README.md).
+
 Rules for people and agents working on OpenIntend itself are in
 [CLAUDE.md](CLAUDE.md).
 

@@ -20,7 +20,7 @@ const SUPERVISOR = `
 const { spawn, spawnSync } = require('node:child_process');
 const command = JSON.parse(process.argv[1]);
 const win = process.platform === 'win32';
-const child = spawn(command, [], { stdio: ['ignore', 'inherit', 'inherit'], shell: true, detached: !win });
+const child = spawn(command, { stdio: ['ignore', 'inherit', 'inherit'], shell: true, detached: !win });
 const timer = setTimeout(() => {
   if (win) spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
   else try { process.kill(-child.pid, 'SIGKILL'); } catch {}

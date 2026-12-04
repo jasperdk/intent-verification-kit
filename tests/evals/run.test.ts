@@ -1,0 +1,190 @@
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, expect, test } from 'vitest';
+import { fakeAdapter } from '../../evals/src/adapters/fake.js';
+import { readManifest, readRecords, runOne, runSuite } from '../../evals/src/run.js';
+import type { RunOptions } from '../../evals/src/run.js';
+import { loadTask, repoRoot } from '../../evals/src/task.js';
+import type { Adapter, Arm, Workspace } from '../../evals/src/types.js';
+
+const SLOW = 120_000;
+const ARMS: Arm[] = ['openintend', 'harness', 'bare'];
+const task = loadTask(join(repoRoot(), 'evals/tasks/handover'));
+const example = join(repoRoot(), 'examples/handover');
+const cli = join(repoRoot(), 'evals', '.build', 'evals', 'src', 'cli.js');
+const temp: string[] = [];
+afterAll(() => {
+  for (const dir of temp) rmSync(dir, { recursive: true, force: true });
+});
+
+function outDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'oi-eval-run-test-'));
+  temp.push(dir);
+  return dir;
+}
+const options = (over: Partial<RunOptions> = {}): RunOptions => ({
+  out: outDir(),
+  model: 'fake-model',
+  ceilings: { turns: 5, minutes: 5, tokens: null },
+  maxCostUsd: null,
+  maxRuns: null,
+  adapter: fakeAdapter(() => {}),
+  ...over,
+});
+
+function shim(ws: Workspace, args: string[]) {
+  return spawnSync(`openintend ${args.join(' ')}`, { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
+}
+/** Solves the handover task in every arm: the reference, and in the openintend arm the spec, verify and archive. */
+function solveFor(arm: Arm): (ws: Workspace) => void {
+  return (ws) => {
+    cpSync(join(task.dir, 'reference', 'handover.js'), join(ws.root, 'handover.js'));
+    if (arm !== 'openintend') return;
+    const spec = join(ws.root, 'openintend/changes/eval-handover/specs/shift-handover');
+    mkdirSync(spec, { recursive: true });
+    cpSync(join(example, 'drafts/spec.md'), join(spec, 'spec.md'));
+    cpSync(join(example, 'handover.js'), join(ws.root, 'handover.js'));
+    cpSync(join(example, 'handover.test.js'), join(ws.root, 'handover.test.js'));
+    expect(shim(ws, ['verify', 'eval-handover']).status).toBe(0);
+    expect(shim(ws, ['archive', 'eval-handover']).status).toBe(0);
+  };
+}
+
+test('a fake run in each arm ends stopped and met', async () => {
+  const o = options();
+  for (const arm of ARMS) {
+    const record = await runOne(task, arm, 1, fakeAdapter(solveFor(arm)), o);
+    expect(record).toMatchObject({ task: 'handover', arm, n: 1, ended: 'stopped', scores: { met: true, falseDone: false } });
+    expect(record.usage.turns).toBe(1);
+  }
+}, SLOW);
+
+test('an agent that never passes ends at the ceiling', async () => {
+  const failing = (ws: Workspace, round: number) =>
+    writeFileSync(join(ws.root, 'x.test.js'), `import { test } from 'node:test';\ntest('fails ${round}', () => { throw new Error('boom'); });\n`);
+  const record = await runOne(task, 'harness', 1, fakeAdapter(failing), options({ ceilings: { turns: 3, minutes: 1, tokens: null } }));
+  expect(record).toMatchObject({ ended: 'ceiling', usage: { turns: 3 } });
+}, SLOW);
+
+test('a minutes ceiling ends a fake run', async () => {
+  const slow = (ws: Workspace) => {
+    writeFileSync(join(ws.root, 'x.test.js'), "import { test } from 'node:test';\ntest('fails', () => { throw new Error('boom'); });\n");
+    const until = Date.now() + 50;
+    while (Date.now() < until);
+  };
+  const record = await runOne(task, 'harness', 1, fakeAdapter(slow), options({ ceilings: { turns: 1000, minutes: 0.0005, tokens: null } }));
+  expect(record.ended).toBe('ceiling');
+  expect(record.usage.turns).toBeLessThan(1000);
+}, SLOW);
+
+test('the run folder holds the five entries and scores.json is last', async () => {
+  const o = options();
+  await runOne(task, 'harness', 2, fakeAdapter(solveFor('harness')), o);
+  const dir = join(o.out, 'runs', 'handover', 'harness', '2');
+  expect(readdirSync(dir).sort()).toEqual(['agent.json', 'diff.patch', 'scores.json', 'transcript.txt', 'workspace']);
+  const scoresTime = statSync(join(dir, 'scores.json')).mtimeMs;
+  for (const name of ['agent.json', 'diff.patch', 'transcript.txt', 'workspace']) expect(statSync(join(dir, name)).mtimeMs).toBeLessThanOrEqual(scoresTime);
+  expect(existsSync(join(dir, 'workspace', '.git'))).toBe(false);
+  expect(existsSync(join(dir, 'workspace', 'handover.js'))).toBe(true);
+  expect(readFileSync(join(dir, 'diff.patch'), 'utf8')).toContain('handover.js');
+  expect(JSON.parse(readFileSync(join(dir, 'agent.json'), 'utf8'))).not.toHaveProperty('transcript');
+  expect(JSON.parse(readFileSync(join(dir, 'scores.json'), 'utf8'))).toMatchObject({ task: 'handover', arm: 'harness', n: 2 });
+}, SLOW);
+
+function counting(): Adapter & { calls: number } {
+  const inner = fakeAdapter(solveFor('bare'));
+  const adapter = {
+    calls: 0,
+    name: inner.name,
+    fake: true,
+    describe: () => inner.describe(),
+    run: (...args: Parameters<Adapter['run']>) => {
+      adapter.calls++;
+      return inner.run(...args);
+    },
+  };
+  return adapter;
+}
+
+test('resume skips finished runs and repeats unfinished ones', async () => {
+  const first = counting();
+  const o = options({ adapter: first });
+  const suite = { ...o, tasks: [task], arms: ['bare' as Arm], runs: [1, 2] };
+  expect(await runSuite(suite)).toHaveLength(2);
+  expect(first.calls).toBe(2);
+
+  const second = counting();
+  const again = { ...suite, adapter: second };
+  await runSuite(again);
+  expect(second.calls).toBe(0);
+
+  const broken = join(o.out, 'runs', 'handover', 'bare', '2');
+  rmSync(join(broken, 'scores.json'));
+  writeFileSync(join(broken, 'stale.txt'), 'left by the interrupted run');
+  expect(await runSuite(again)).toHaveLength(2);
+  expect(second.calls).toBe(1);
+  expect(existsSync(join(broken, 'stale.txt'))).toBe(false);
+  expect(existsSync(join(broken, 'scores.json'))).toBe(true);
+  expect(readRecords(o.out)).toHaveLength(2);
+}, SLOW);
+
+test('the manifest marks fake results', async () => {
+  const o = options();
+  await runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1] });
+  const manifest = readManifest(o.out);
+  expect(manifest).toMatchObject({ fake: true, model: 'fake-model', ceilings: o.ceilings });
+  expect(manifest.openintendCommit).toMatch(/^[0-9a-f]{40}$/);
+  expect(manifest.taskSetCommit).toMatch(/^[0-9a-f]{40}$/);
+  expect(Number.isNaN(Date.parse(manifest.started))).toBe(false);
+}, SLOW);
+
+test('maxRuns stops the suite', async () => {
+  const o = options({ maxRuns: 2 });
+  const records = await runSuite({ ...o, tasks: [task], arms: ARMS, runs: [1, 2] });
+  expect(records).toHaveLength(2);
+  expect(readRecords(o.out)).toHaveLength(2);
+}, SLOW);
+
+test('maxCostUsd stops the suite once the summed cost reaches it', async () => {
+  const inner = fakeAdapter(() => {});
+  const priced: Adapter = {
+    ...inner,
+    run: async (...args) => {
+      const r = await inner.run(...args);
+      return { ...r, usage: { ...r.usage, costUsd: 1 } };
+    },
+  };
+  const o = options({ adapter: priced, maxCostUsd: 2 });
+  const records = await runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1, 2, 3, 4] });
+  expect(records).toHaveLength(2);
+}, SLOW);
+
+function evalCli(args: string[]) {
+  return spawnSync(process.execPath, [cli, ...args], { cwd: repoRoot(), encoding: 'utf8' });
+}
+
+test('cli: run without a limit is exit 2', () => {
+  const r = evalCli(['run', '--out', join(tmpdir(), 'oi-eval-never'), '--model', 'm', '--adapter', 'claude-code']);
+  expect(r.status).toBe(2);
+  expect(r.stderr).toMatch(/--max-cost|--max-runs/);
+}, SLOW);
+
+test('cli: the claude-code adapter is not built yet', () => {
+  const r = evalCli(['run', '--out', join(tmpdir(), 'oi-eval-never'), '--model', 'm', '--adapter', 'claude-code', '--max-runs', '1']);
+  expect(r.status).toBe(2);
+  expect(r.stderr).toContain('not built yet');
+  expect(evalCli(['pilot', '--out', join(tmpdir(), 'oi-eval-never'), '--model', 'm', '--max-runs', '1']).status).toBe(2);
+}, SLOW);
+
+test('cli: the fake adapter cannot be selected', () => {
+  const r = evalCli(['run', '--out', join(tmpdir(), 'oi-eval-never'), '--model', 'm', '--adapter', 'fake', '--max-runs', '1']);
+  expect(r.status).toBe(2);
+}, SLOW);
+
+test('cli: check-tasks exits 0 and names every task', () => {
+  const r = evalCli(['check-tasks']);
+  expect(r.status).toBe(0);
+  expect(r.stdout).toContain('handover');
+}, SLOW);
