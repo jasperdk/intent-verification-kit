@@ -29,6 +29,7 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: node bin/openintend.js validate
+      - run: node bin/openintend.js verify
       - name: Workflow guard
         if: github.event_name == 'pull_request'
         env:

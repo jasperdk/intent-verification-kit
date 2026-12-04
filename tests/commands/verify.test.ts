@@ -6,8 +6,9 @@ import { changeHashes } from '../../src/change/hashes.js';
 import { loadChange } from '../../src/change/load.js';
 import { runVerify } from '../../src/commands/verify.js';
 import type { CheckResult, CheckStatus, Runner } from '../../src/verify/run.js';
-import { approveIntentAs, cli } from '../helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, write } from '../helpers/project.js';
+import { approveAs, approveIntentAs, cli } from '../helpers/cli.js';
+import { REPO } from '../helpers/build.js';
+import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, STANDARD_OK, write } from '../helpers/project.js';
 
 const C = 'openintend/changes/c1';
 const NOW = new Date('2026-12-01T10:00:00.000Z');
@@ -222,12 +223,6 @@ test('--json', () => {
   expect(out.failures).toEqual([expect.objectContaining({ command: 'check-a', status: 'failed', tail: 'tail of check-a' })]);
 });
 
-test('without a change it is a usage error, through the built binary', () => {
-  const r = cli(project(flow2Files('c1')), ['verify']);
-  expect(r.exitCode).toBe(2);
-  expect(r.stderr).toContain('openintend verify <change>');
-});
-
 test('the run records the hashes of the files its commands came from, not of files edited during it', () => {
   const root = project(flow2Files('c1'));
   const before = changeHashes(loadChange(root, 'c1'));
@@ -239,4 +234,129 @@ test('the run records the hashes of the files its commands came from, not of fil
   expect(verify(root, editing).exitCode).toBe(0);
   expect(runs(root)[0]).toMatchObject({ intent: before.intent, spec: before.spec, ok: true });
   expect(changeHashes(loadChange(root, 'c1')).spec).not.toBe(before.spec);
+});
+
+// Project-wide: `verify` without a change.
+
+const SPEC_2 = SPEC_OK.replace('# Spec: cap', '# Spec: cap2').replace('`check-s`', '`check-s2`');
+const canonical = (capability: string, spec: string | null = SPEC_OK, intent = INTENT_OK): Record<string, string> => ({
+  [`openintend/intents/${capability}/intent.md`]: intent,
+  ...(spec === null ? {} : { [`openintend/intents/${capability}/spec.md`]: spec }),
+});
+const verifyAll = (root: string, runner: Runner, json = false) => runVerify({ cwd: root, now: NOW, runner, json });
+
+test('project: canonical checks pass, each distinct command runs once, exit 0', () => {
+  const root = project({ ...canonical('cap'), ...canonical('cap2', SPEC_2) });
+  const { calls, runner } = fake();
+  const r = verifyAll(root, runner);
+  expect(r.exitCode).toBe(0);
+  expect(calls.map((c) => c.command)).toEqual(['check-s', 'check-a', 'check-s2']);
+  expect(calls.every((c) => c.cwd === root && c.timeoutMs === 600_000)).toBe(true);
+  expect(r.stdout).toBe('cap: passed\ncap2: passed\n3 of 3 checks passed');
+  expect(r.stderr).toBe('');
+});
+
+test('project: a failing canonical check fails it and is named with its tail', () => {
+  const root = project({ ...canonical('cap'), ...canonical('cap2', SPEC_2) });
+  const r = verifyAll(root, fake({ 'check-s2': 'failed' }).runner);
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout).toContain('cap: passed\ncap2: failed');
+  expect(r.stdout).toContain('2 of 3 checks passed');
+  expect(r.stderr).toBe('`check-s2`: failed (exit 1)\n    tail of check-s2');
+});
+
+test('project: a shared failing command fails every capability that uses it', () => {
+  const root = project({ ...canonical('cap'), ...canonical('cap2', SPEC_2) });
+  const r = verifyAll(root, fake({ 'check-a': 'timed out' }).runner);
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout).toContain('cap: failed\ncap2: failed');
+});
+
+test('project: a failure in a capability an approved flow-2 change touches is pending', () => {
+  const root = project({ ...canonical('cap'), ...canonical('cap2', SPEC_2), ...flow2Files('c1', { capability: 'cap2' }) });
+  approveIntentAs(root, 'c1');
+  const r = verifyAll(root, fake({ 'check-s2': 'failed' }).runner);
+  expect(r.exitCode).toBe(0);
+  expect(r.stdout).toContain('cap2: pending c1');
+  expect(r.stderr).toContain('`check-s2`: failed (exit 1)');
+});
+
+test('project: with that change unapproved, or not flow 2, the failure fails', () => {
+  const unapproved = project({ ...canonical('cap'), ...flow2Files('c1') });
+  const a = verifyAll(unapproved, fake({ 'check-s': 'failed' }).runner);
+  expect(a.exitCode).toBe(1);
+  expect(a.stdout).toContain('cap: failed');
+
+  const stale = project({ ...canonical('cap'), ...flow2Files('c1') });
+  approveIntentAs(stale, 'c1');
+  write(stale, { [`${C}/intents/cap/intent.md`]: `${INTENT_OK}\nedited after approval\n` });
+  expect(verifyAll(stale, fake({ 'check-s': 'failed' }).runner).exitCode).toBe(1);
+
+  const oldFlow = project({ ...canonical('cap'), ...changeFiles('c1') });
+  approveAs(oldFlow, 'c1', ['intent', 'design', 'tasks']);
+  expect(verifyAll(oldFlow, fake({ 'check-s': 'failed' }).runner).exitCode).toBe(1);
+});
+
+test('project: old-format and spec-less capabilities are skipped and said so', () => {
+  const root = project({
+    ...canonical('cap'),
+    ...canonical('legacy', null, STANDARD_OK),
+    ...canonical('nospec', null),
+  });
+  const { calls, runner } = fake();
+  const r = verifyAll(root, runner);
+  expect(r.exitCode).toBe(0);
+  expect(calls.map((c) => c.command)).toEqual(['check-s', 'check-a']);
+  expect(r.stdout).toBe('cap: passed\nlegacy: skipped (old format)\nnospec: skipped (no spec)\n2 of 2 checks passed');
+});
+
+test('project: nothing to verify exits 0', () => {
+  const empty = verifyAll(project(), fake().runner);
+  expect(empty).toEqual({ exitCode: 0, stdout: 'Nothing to verify.', stderr: '' });
+
+  const { calls, runner } = fake();
+  const old = verifyAll(project(canonical('legacy', null, STANDARD_OK)), runner);
+  expect(old.exitCode).toBe(0);
+  expect(old.stdout).toBe('legacy: skipped (old format)\nNothing to verify.');
+  expect(calls).toEqual([]);
+});
+
+test('project: nothing is written, even when a check fails', () => {
+  const root = project({ ...canonical('cap'), ...flow2Files('c1') });
+  const before = snapshot(root);
+  verifyAll(root, fake({ 'check-s': 'failed' }).runner);
+  verifyAll(root, fake().runner);
+  expect(snapshot(root)).toEqual(before);
+});
+
+test('project: --json', () => {
+  const root = project({ ...canonical('cap'), ...canonical('legacy', null, STANDARD_OK) });
+  const r = verifyAll(root, fake({ 'check-a': 'failed' }).runner, true);
+  expect(r.exitCode).toBe(1);
+  const out = JSON.parse(r.stdout);
+  expect(out).toMatchObject({
+    ok: false,
+    capabilities: [
+      { capability: 'cap', state: 'failed' },
+      { capability: 'legacy', state: 'skipped', note: 'old format' },
+    ],
+    failures: [expect.objectContaining({ command: 'check-a', status: 'failed' })],
+  });
+});
+
+test('project: through the built binary, with the real runner', () => {
+  const pass = project(canonical('cap', SPEC_OK.replace('`check-s`', '`node -e 0`').replace('`check-a`', '`node -e 0`')));
+  const a = cli(pass, ['verify']);
+  expect(a.exitCode).toBe(0);
+  expect(a.stdout).toContain('1 of 1 checks passed');
+  const fail = project(canonical('cap', SPEC_OK.replace('`check-s`', '`node -e "process.exit(3)"`').replace('`check-a`', '`node -e 0`')));
+  const b = cli(fail, ['verify']);
+  expect(b.exitCode).toBe(1);
+  expect(b.stderr).toContain('failed (exit 3)');
+});
+
+test('project: this repository verifies', () => {
+  const r = cli(REPO, ['verify']);
+  expect(r.stderr).toBe('');
+  expect(r.exitCode).toBe(0);
 });

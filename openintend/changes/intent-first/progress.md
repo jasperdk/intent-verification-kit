@@ -14,3 +14,4 @@ Tasks done (see tasks.md):
 - 11. `new`, templates, `instructions` and `show`
 - 13. `status`
 - 12. `verdict` and `ledger`
+- 8. Project-wide `verify` and CI

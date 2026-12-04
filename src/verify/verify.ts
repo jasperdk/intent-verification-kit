@@ -1,13 +1,15 @@
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { mergedCapabilities } from '../change/capabilities.js';
+import { canonicalCapabilities, mergedCapabilities, touchedCapabilities } from '../change/capabilities.js';
+import { flowGates } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
-import type { Change } from '../change/load.js';
+import { canonicalDir, type Change, changesDir, loadChange, readIfExists } from '../change/load.js';
 import { validateFiles } from '../commands/validate.js';
+import { isOldFormat } from '../intent/intent-file.js';
 import { commands, parseSpec } from '../intent/spec-file.js';
 import type { Issue } from '../intent/types.js';
 import { verifyTimeoutMs } from '../project.js';
-import { appendRun, type VerifyRun } from './record.js';
+import { appendRun, readRuns, type VerifyRun } from './record.js';
 import { buildRows, renderFidelity, type VRow } from './report.js';
 import { type CheckResult, type Runner, runChecks } from './run.js';
 
@@ -84,4 +86,74 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   });
   writeFileSync(join(change.dir, 'fidelity.md'), renderFidelity(change.id, rows, run, failures));
   return { ok, issues, rows, run, failures };
+}
+
+export type CapabilityState = 'passed' | 'failed' | 'pending' | 'skipped';
+
+export interface ProjectVerification {
+  /** False only when a capability is `failed`. */
+  ok: boolean;
+  capabilities: Array<{ capability: string; state: CapabilityState; note?: string }>;
+  /** Every command that did not pass, in the order it ran. */
+  failures: CheckResult[];
+  /** How many distinct commands ran. */
+  checks: number;
+}
+
+/** IDs of the open changes: folders under `changes/` with a `change.yaml`, except `archive`. */
+function openChangeIds(root: string): string[] {
+  const dir = changesDir(root);
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && e.name !== 'archive' && existsSync(join(dir, e.name, 'change.yaml')))
+    .map((e) => e.name)
+    .sort();
+}
+
+/**
+ * Capability → the open `flow: 2` changes whose `intent` gate is open and that touch it.
+ * Their code may land before their archive replaces the canonical spec.
+ */
+function approvedTouches(root: string): Map<string, string[]> {
+  const touched = new Map<string, string[]>();
+  for (const id of openChangeIds(root)) {
+    const change = loadChange(root, id);
+    if (change.flow !== 2) continue;
+    if (!flowGates(change, changeHashes(change), readRuns(change.dir)).intent.open) continue;
+    for (const capability of touchedCapabilities(change)) {
+      touched.set(capability, [...(touched.get(capability) ?? []), id]);
+    }
+  }
+  return touched;
+}
+
+/**
+ * Run the checks of every canonical `spec.md`, each distinct command once, and write
+ * nothing. Old-format capabilities and those without a spec are skipped. A failure in
+ * a capability that an approved open `flow: 2` change touches is `pending`.
+ */
+export function verifyProject(root: string, runner: Runner): ProjectVerification {
+  const timeoutMs = verifyTimeoutMs(root);
+  // Read every spec before any command runs, so a check cannot change what is run.
+  const plan = canonicalCapabilities(root).map((capability) => {
+    const dir = canonicalDir(root, capability);
+    if (isOldFormat(readIfExists(join(dir, 'intent.md')) ?? '')) {
+      return { capability, skip: 'old format', commands: [] as string[] };
+    }
+    const spec = readIfExists(join(dir, 'spec.md'));
+    if (spec === null) return { capability, skip: 'no spec', commands: [] as string[] };
+    const found = commands(parseSpec(spec));
+    return found.length === 0 ? { capability, skip: 'no check', commands: found } : { capability, commands: found };
+  });
+
+  const results = runChecks([...new Set(plan.flatMap((p) => p.commands))], root, timeoutMs, runner);
+  const failures = [...results.values()].filter((r) => r.status !== 'passed');
+  const touched = failures.length > 0 ? approvedTouches(root) : new Map<string, string[]>();
+  const capabilities = plan.map(({ capability, skip, commands: own }) => {
+    if (skip !== undefined) return { capability, state: 'skipped' as const, note: skip };
+    if (own.every((c) => results.get(c)?.status === 'passed')) return { capability, state: 'passed' as const };
+    const by = touched.get(capability);
+    return by ? { capability, state: 'pending' as const, note: by.join(', ') } : { capability, state: 'failed' as const };
+  });
+  return { ok: capabilities.every((c) => c.state !== 'failed'), capabilities, failures, checks: results.size };
 }

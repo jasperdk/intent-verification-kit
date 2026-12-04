@@ -776,7 +776,7 @@ file under `intents/`, then says what you will be asked next:
 You confirm with `y` at every risk. When the `intent` gate is already open it prints
 `<change>: nothing to approve` and exits `0`.
 
-### `openintend verify <change> [--json]`
+### `openintend verify [change] [--json]`
 
 Runs the checks of a `flow: 2` change. In order:
 
@@ -817,7 +817,27 @@ reads the latest run. `fidelity.md` holds:
 It exits `0` only when validation has no error, at least one check ran and every check
 passed. Otherwise it exits `1` and prints each failure with the end of its output, or
 `no check ran`. `--json` prints `{ "change", "ok", "run", "rows", "failures", "issues" }`.
-Without a change it exits `2`: verifying the whole project is not built yet.
+
+**Without a change** it runs the checks of every canonical `spec.md` under
+`openintend/intents/`, each distinct command once, with the same time limit, and
+**writes nothing**. This shows when the code has drifted from what was archived; CI
+runs it on every pull request and on `main`. It prints one line per canonical
+capability, then `<passed> of <checks> checks passed`, and each failure with the end
+of its output on stderr:
+
+- `<capability>: passed` when every check of its spec passed;
+- `<capability>: failed` when one did not;
+- `<capability>: pending <change>[, <change>]` when one did not and an open
+  `flow: 2` change whose `intent` gate is open touches the capability. The
+  repository is trunk-based, so an approved change's code lands before its archive
+  replaces the canonical spec. A pending capability does not fail the run;
+- `<capability>: skipped (old format)`, `skipped (no spec)` or `skipped (no check)`
+  when its intent is old-format, it has no `spec.md`, or its spec has no command.
+
+It exits `1` only when a capability is `failed`. When nothing ran (a new project, or
+only skipped capabilities) it prints `Nothing to verify.` and exits `0`: the rule that
+at least one check must run applies to a change, not to the project. `--json` prints
+`{ "ok", "checks", "capabilities", "failures" }`.
 
 `verify` runs commands taken from the spec with your permissions: treat a spec like a
 script. A passing check proves only what its command tests.
@@ -1160,7 +1180,6 @@ These are designed but not in the CLI:
   in this repository records the intended starting position (everything requires
   approval); the CLI does not read it.
 - **`init`** and installed agent skills.
-- **`verify` without a change**: running the checks of every canonical `spec.md`.
 - **`force_high`** path rules and inherited intents in `config.yaml`. The keys may
   appear in a config file but are ignored.
 
@@ -1174,6 +1193,7 @@ npm ci          # install dependencies
 npm run build   # compile TypeScript to dist/
 npm test        # build, then run the suite (vitest)
 node bin/openintend.js validate   # this repository's own intents must validate
+node bin/openintend.js verify     # the checks of every canonical spec must pass
 ```
 
 CI runs these on every pull request and on `main`. On pull requests it also runs
