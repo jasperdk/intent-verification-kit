@@ -144,6 +144,34 @@ test('an identifier that is not written out in the call is named', () => {
   expect(disagreements([], files)).toEqual(['toy.test.ts calls checkInvariant with an identifier that is not written out']);
 });
 
+/** Text on one line, without the asterisks of bold type. */
+const flat = (text: string) => text.replace(/\*\*/g, '').replace(/\s+/g, ' ');
+
+/**
+ * The sentences a list quotes, in double quotes, that are not in what is written. A
+ * quote may leave words out with " ... "; each part must be there. A full stop or a
+ * comma that ends a quote may belong to the list's own sentence.
+ */
+function unquoted(markdown: string, written: string): string[] {
+  const where = flat(written);
+  return [...markdown.matchAll(/"([^"\n]+)"/g)]
+    .map((match) => match[1])
+    .filter((quote) => !quote.split(' ... ').every((part) => where.includes(flat(part).replace(/[.,]$/, ''))));
+}
+
+test('every sentence the list quotes is in the README or, for a convention, in CLAUDE.md', () => {
+  const repo = join(HERE, '../..');
+  const markdown = readFileSync(join(HERE, 'INVARIANTS.md'), 'utf8');
+  expect([...markdown.matchAll(/"([^"\n]+)"/g)].length).toBeGreaterThan(LIST.length);
+  expect(unquoted(markdown, readFileSync(join(repo, 'README.md'), 'utf8') + readFileSync(join(repo, 'CLAUDE.md'), 'utf8'))).toEqual([]);
+});
+
+test('a quoted sentence that is not written there is named, whatever the line breaks and bold type', () => {
+  const written = 'A change\'s **effective risk** is the higher\nof the two. Parsers never throw.';
+  const list = '| `a` | Rule. | "effective risk is the higher of the two."; "Parsers ... throw."; "Parsers sometimes throw." | `a.test.ts` |';
+  expect(unquoted(list, written)).toEqual(['Parsers sometimes throw.']);
+});
+
 test('the table is read with its identifiers and file names out of their backticks', () => {
   const markdown = ['## The list', '', '| Identifier | Invariant | Where the README says it | Test file |', '|---|---|---|---|', '| `toy-rule` | It holds. | Commands: "it holds". | `toy.test.ts` |', '', '## The reference model', '| Rule in the model | The README sentence |'].join('\r\n');
   expect(rows(markdown)).toEqual([{ id: 'toy-rule', sentence: 'It holds.', readme: 'Commands: "it holds".', file: 'toy.test.ts' }]);

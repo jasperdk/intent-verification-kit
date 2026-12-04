@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import fc from 'fast-check';
 import { Refusal } from '../../../src/change/approvals.js';
@@ -372,12 +372,60 @@ export function finishSteps(observe: Observe): fc.Command<World, Project>[] {
   return [new Approve(observe), new Verify(observe, true), new Decide(observe, 'accept'), new Archive(observe, true)];
 }
 
+/**
+ * One step of every kind, none of which archives the change: the edits, the risk set
+ * to what it is, approve, verify, accept (refused below high risk) and an archive with
+ * a failing check. A test that reports its steps per kind runs these in every case, so
+ * that no kind depends on what was generated.
+ */
+export function oneOfEach(observe: Observe, risk: model.Risk): fc.Command<World, Project>[] {
+  return [
+    ...(['edit intent', 'edit spec', 'edit design', 'edit tasks', 'edit progress'] as const).map((kind) => new Edit(observe, kind)),
+    new SetRisk(observe, risk),
+    new SetImplementer(observe),
+    new Approve(observe),
+    new Verify(observe, true),
+    new Decide(observe, 'accept'),
+    new Archive(observe, false),
+  ];
+}
+
+/** What a file holds, or undefined when it is not there. Read after every step, so it reads the one file. */
+const textOf = (path: string): string | undefined => (existsSync(path) ? readFileSync(path, 'utf8') : undefined);
+
+/**
+ * One change taken through every kind of step, in a project of its own: each edit, the
+ * implementer, the risk raised to high, an approval, a passing run, an accepting review
+ * and, where the test has an archive step, the archive. The gate and archive sequence
+ * tests run it once before their generated sequences and compare it like them, so that
+ * every kind of step has run whatever the seed; generated steps alone leave a kind out
+ * about once in eighty runs. The ledger test runs `oneOfEach` in every case instead.
+ */
+export function walkEveryKind(observe: Observe, options: { archive: boolean }): void {
+  const p = newProject('standard');
+  const world: World = { model: model.start('standard') };
+  const steps: Step[] = [
+    ...(['edit intent', 'edit spec', 'edit design', 'edit tasks', 'edit progress'] as const).map((kind) => new Edit(observe, kind)),
+    new SetImplementer(observe),
+    new SetRisk(observe, 'high'),
+    new Approve(observe),
+    new Verify(observe, true),
+    new Decide(observe, 'accept'),
+    ...(options.archive ? [new Archive(observe, true)] : []),
+  ];
+  try {
+    for (const step of steps) step.run(world, p);
+  } finally {
+    rmSync(p.root, { recursive: true, force: true });
+  }
+}
+
 /** What the project's ledger holds, line by line. */
-export const ledgerLines = (p: Project): string[] => lines(snapshot(join(p.root, 'openintend'))['ledger.jsonl']);
+export const ledgerLines = (p: Project): string[] => lines(textOf(join(p.root, LEDGER)));
 
 /** The risk the capability is stored with, as its `capability.yaml` says, or null before the first archive. */
 export function storedRisk(p: Project): string | null {
-  const text = snapshot(join(p.root, 'openintend'))[`intents/${CAPABILITY}/capability.yaml`];
+  const text = textOf(join(p.root, CANONICAL, 'capability.yaml'));
   return text === undefined ? null : text.replace(/^risk: /, '').trim();
 }
 

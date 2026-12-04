@@ -15,6 +15,7 @@ import {
   starts,
   startSteps,
   type StepKind,
+  walkEveryKind,
   type World,
 } from './support/steps.js';
 
@@ -112,6 +113,8 @@ test('the gates are open or closed as the rules say after every step of a genera
     }
   });
 
+  walkEveryKind(observe, { archive: false });
+  wasOpen = false;
   checkInvariant('gate-sequences', property, {
     runs: 60,
     steps,
