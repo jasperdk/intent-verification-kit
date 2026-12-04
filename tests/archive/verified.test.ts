@@ -1,4 +1,5 @@
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { parse } from 'yaml';
@@ -312,6 +313,26 @@ test('a link to nothing at the canonical spec.md is refused', () => {
   mkdirSync(join(root, 'openintend/intents/cap'), { recursive: true });
   symlinkSync(join(root, 'missing'), join(root, 'openintend/intents/cap/spec.md'));
   refusedBeforeRunning(root, /cap: openintend\/intents\/cap\/spec\.md is a link to nothing, not a file; archive cannot write the capability's spec there/);
+});
+
+test('a canonical spec.md that links outside the project is refused and the outside file is kept', () => {
+  const away = realpathSync(mkdtempSync(join(tmpdir(), 'outside-')));
+  writeFileSync(join(away, 'spec.md'), 'NOT PART OF THIS PROJECT\n');
+  const root = project(flow2Files('c1'));
+  makeVerified(root, 'c1');
+  mkdirSync(join(root, 'openintend/intents/cap'), { recursive: true });
+  symlinkSync(join(away, 'spec.md'), join(root, 'openintend/intents/cap/spec.md'));
+  refusedBeforeRunning(root, /cap: openintend\/intents\/cap\/spec\.md is a link to a path outside the project; archive writes only inside it/);
+  expect(readFileSync(join(away, 'spec.md'), 'utf8')).toBe('NOT PART OF THIS PROJECT\n');
+});
+
+test('openintend/intents linked outside the project is refused before anything runs', () => {
+  const away = realpathSync(mkdtempSync(join(tmpdir(), 'outside-')));
+  const root = project(flow2Files('c1'));
+  makeVerified(root, 'c1');
+  symlinkSync(away, join(root, 'openintend/intents'));
+  refusedBeforeRunning(root, /cap: openintend\/intents is a link to a path outside the project; archive writes only inside it/);
+  expect(snapshot(away)).toEqual({});
 });
 
 test('a folder at capability.yaml and a missing decision on a high change are both reported', () => {

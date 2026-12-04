@@ -960,6 +960,11 @@ Publishes a reviewed change. It checks everything before writing anything:
 - the capability's folder under `openintend/intents/`, and each folder above it, is
   missing or a folder (a link to a folder counts); a file or a link to nothing there
   is refused;
+- archive writes only inside the project: an existing publish target, the
+  capability's folder or any folder from `openintend/` down to it that resolves to a
+  path outside the project is refused as `<capability>: <path> is a link to a path
+  outside the project; archive writes only inside it`. Links that stay inside the
+  project keep working, and a project reached through a linked path is not refused;
 - it can write each `intent.md` and `capability.yaml`: an existing one must be
   writable, and for a missing one the nearest existing folder must be;
 - `openintend/changes` can be written, `openintend/changes/archive` is missing or is a
@@ -986,8 +991,8 @@ running anything, `archive` collects every reason it cannot go ahead:
   delta fits its canonical file, and every capability with an intent has a spec;
 - nothing that is not a regular file stands where it will write a capability's
   `intent.md` (only when the change supplies that capability's intent), `spec.md` or
-  `capability.yaml`, the capability's folders are folders, and it can write there,
-  as above;
+  `capability.yaml`, the capability's folders are folders, none of them leads outside
+  the project, and it can write there, as above;
 - the archive destination can take the change, as above, with the same messages;
 - the `intent` gate is open, and so is the `review` gate at `high` effective risk
   (`intent: <reason>`, `review: <reason>`, as `gate` reports them). When a
