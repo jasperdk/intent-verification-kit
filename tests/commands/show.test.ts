@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { runShow } from '../../src/commands/show.js';
 import { cli } from '../helpers/cli.js';
-import { changeFiles, project, snapshot } from '../helpers/project.js';
+import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK } from '../helpers/project.js';
 
 const COMPLETE = readFileSync(new URL('../fixtures/complete.md', import.meta.url), 'utf8');
 const CANONICAL = { 'openintend/intents/reports/intent.md': COMPLETE };
@@ -163,5 +163,150 @@ describe('show prints the outline of a capability or a change', () => {
     const r = cli(project({ ...CANONICAL, ...deltaChange('x', ADD_AND_REMOVE) }), ['show', 'x']);
     expect(r.exitCode).toBe(0);
     expect(r.stdout).toContain('+ Criterion: Third');
+  });
+});
+
+describe('show for the intent-first format', () => {
+  const NEW_CANONICAL = {
+    'openintend/intents/cap/intent.md': INTENT_OK,
+    'openintend/intents/cap/spec.md': SPEC_OK,
+  };
+  const flow2Delta = (id: string, intentDelta: string, specDelta?: string) => {
+    const dir = `openintend/changes/${id}`;
+    return {
+      [`${dir}/change.yaml`]: `id: ${id}\nflow: 2\nrisk: standard\nimplementer: agent:test\n`,
+      [`${dir}/intents/cap/delta.md`]: intentDelta,
+      ...(specDelta === undefined ? {} : { [`${dir}/specs/cap/delta.md`]: specDelta }),
+    };
+  };
+  const ADD_OUTCOME = '# Delta: cap\n\n## ADDED Outcomes\n\n### Outcome: Q\nSomething new is true.\n';
+  const ADD_CRITERION =
+    '# Spec delta: cap\n\n## ADDED Criteria\n\n### Criterion: E\nServes: Q\nIt SHALL be new.\n\n' +
+    '#### Scenario: V\n- WHEN v\n- THEN v\n- CHECK: `check-v`\n';
+
+  test('a new-format capability: outcomes, constraints, then criteria with what they serve', () => {
+    const r = runShow({ cwd: project(NEW_CANONICAL), name: 'cap' });
+    expect(r.exitCode).toBe(0);
+    expect(lines(r.stdout)).toEqual([
+      'cap',
+      '  Outcome: O',
+      '  Constraint: A',
+      '  Criterion: C → O',
+      '    Scenario: S',
+    ]);
+  });
+
+  test('a new-format capability as JSON', () => {
+    const r = runShow({ cwd: project(NEW_CANONICAL), name: 'cap', json: true });
+    const value = JSON.parse(r.stdout);
+    expect(value.kind).toBe('capability');
+    expect(value.capabilities[0].items).toContainEqual({
+      marker: '',
+      kind: 'criterion',
+      name: 'C',
+      serves: ['O'],
+      scenarios: [{ marker: '', name: 'S' }],
+    });
+  });
+
+  test('a flow 2 change for a new capability: every item added', () => {
+    const r = runShow({ cwd: project(flow2Files('x', { capability: 'billing' })), name: 'x' });
+    expect(r.exitCode).toBe(0);
+    expect(lines(r.stdout)).toEqual([
+      'billing',
+      '+ Outcome: O',
+      '+ Constraint: A',
+      '+ Criterion: C → O',
+      '+   Scenario: S',
+    ]);
+  });
+
+  test('a flow 2 change without a spec yet shows the intent only', () => {
+    const r = runShow({ cwd: project(flow2Files('x', { capability: 'billing', spec: null })), name: 'x' });
+    expect(lines(r.stdout)).toEqual(['billing', '+ Outcome: O', '+ Constraint: A']);
+  });
+
+  test('a flow 2 change with deltas marks what it adds against the canonical files', () => {
+    const r = runShow({ cwd: project({ ...NEW_CANONICAL, ...flow2Delta('x', ADD_OUTCOME, ADD_CRITERION) }), name: 'x' });
+    expect(r.exitCode).toBe(0);
+    expect(lines(r.stdout)).toEqual([
+      'cap',
+      '  Outcome: O',
+      '+ Outcome: Q',
+      '  Constraint: A',
+      '  Criterion: C → O',
+      '    Scenario: S',
+      '+ Criterion: E → Q',
+      '+   Scenario: V',
+    ]);
+  });
+
+  test('a flow 2 change removing a constraint marks it removed', () => {
+    const remove = '# Delta: cap\n\n## REMOVED Constraints\n\n### Constraint: A\nNo longer needed.\n';
+    const r = runShow({ cwd: project({ ...NEW_CANONICAL, ...flow2Delta('x', remove) }), name: 'x' });
+    expect(lines(r.stdout)).toContain('- Constraint: A');
+  });
+
+  test('a flow 2 delta that does not fit: its issues named, the canonical outline unmarked', () => {
+    const bad = '# Delta: cap\n\n## REMOVED Outcomes\n\n### Outcome: Missing\nGone.\n';
+    const r = runShow({ cwd: project({ ...NEW_CANONICAL, ...flow2Delta('x', bad) }), name: 'x' });
+    expect(r.exitCode).toBe(0);
+    expect(r.stdout).toContain('openintend/changes/x/intents/cap/delta.md');
+    expect(r.stdout).toContain('delta-item-missing');
+    const out = lines(r.stdout);
+    expect(out).toContain('  Outcome: O');
+    expect(out).toContain('  Criterion: C → O');
+    expect(out.filter((l) => /^[+~-] /.test(l))).toEqual([]);
+  });
+
+  test('a flow 2 change for an old-format capability: the complete files are all added', () => {
+    const files = { ...CANONICAL, ...flow2Files('x', { capability: 'reports' }) };
+    const r = runShow({ cwd: project(files), name: 'x' });
+    expect(lines(r.stdout)).toEqual([
+      'reports',
+      '+ Outcome: O',
+      '+ Constraint: A',
+      '+ Criterion: C → O',
+      '+   Scenario: S',
+    ]);
+  });
+
+  test('a flow 2 change for an old-format capability without a spec yet: the intent added, the spec error named', () => {
+    const files = { ...CANONICAL, ...flow2Files('x', { capability: 'reports', spec: null }) };
+    const r = runShow({ cwd: project(files), name: 'x' });
+    expect(r.exitCode).toBe(0);
+    const out = lines(r.stdout);
+    expect(out[0]).toBe('reports');
+    expect(r.stdout).toContain('old-format-needs-complete-files');
+    expect(out.slice(-2)).toEqual(['+ Outcome: O', '+ Constraint: A']);
+  });
+
+  test('a flow 2 spec delta that does not fit: the intent still marked, no criteria', () => {
+    const badSpec = '# Spec delta: cap\n\n## REMOVED Criteria\n\n### Criterion: Missing\nGone.\n';
+    const r = runShow({ cwd: project({ ...NEW_CANONICAL, ...flow2Delta('x', ADD_OUTCOME, badSpec) }), name: 'x' });
+    expect(r.stdout).toContain('delta-item-missing');
+    const out = lines(r.stdout);
+    expect(out).toContain('+ Outcome: Q');
+    expect(out.some((l) => /^[ +~-] Criterion: /.test(l))).toBe(false);
+  });
+
+  test('a flow 2 change as JSON names both files', () => {
+    const r = runShow({ cwd: project(flow2Files('x')), name: 'x', json: true });
+    const value = JSON.parse(r.stdout);
+    expect(value.kind).toBe('change');
+    expect(value.capabilities[0]).toMatchObject({
+      capability: 'cap',
+      intent: { source: 'file', file: 'openintend/changes/x/intents/cap/intent.md', issues: [] },
+      spec: { source: 'file', file: 'openintend/changes/x/specs/cap/spec.md', issues: [] },
+    });
+    expect(value.capabilities[0].items[0]).toEqual({ marker: '+', kind: 'outcome', name: 'O', serves: [], scenarios: [] });
+  });
+
+  test('writes nothing', () => {
+    const root = project({ ...NEW_CANONICAL, ...flow2Delta('x', ADD_OUTCOME, ADD_CRITERION) });
+    const before = snapshot(root);
+    runShow({ cwd: root, name: 'x' });
+    runShow({ cwd: root, name: 'cap' });
+    expect(snapshot(root)).toEqual(before);
   });
 });

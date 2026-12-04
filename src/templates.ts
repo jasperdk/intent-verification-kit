@@ -1,5 +1,5 @@
 import type { Risk } from './intent/types.js';
-import { newReport, renderReport } from './fidelity/report.js';
+import { renderFidelity } from './verify/report.js';
 
 /*
  * The files `openintend new` writes. Guidance sits in HTML comments, which `validate`
@@ -8,12 +8,24 @@ import { newReport, renderReport } from './fidelity/report.js';
  * comments, and an unfenced example would count as a real heading.
  */
 
-export function changeYaml(o: { id: string; risk: Risk; implementer: string; created: string }): string {
+/** A YAML double-quoted scalar: JSON strings are valid YAML, so no value can add a key. */
+const quote = (value: string) => JSON.stringify(value);
+
+/** `change.yaml` of a `flow: 2` change. Every value is quoted, so an ID such as `123` stays a string. */
+export function changeYaml(o: {
+  id: string;
+  risk: Risk;
+  implementer: string;
+  created: string;
+  corrects?: string[];
+}): string {
   return [
-    `id: ${o.id}`,
-    `risk: ${o.risk}`,
-    `implementer: ${o.implementer}`,
-    `created: ${o.created}`,
+    `id: ${quote(o.id)}`,
+    `risk: ${quote(o.risk)}`,
+    'flow: 2',
+    `implementer: ${quote(o.implementer)}`,
+    `created: ${quote(o.created)}`,
+    ...(o.corrects && o.corrects.length > 0 ? [`corrects: [${o.corrects.map(quote).join(', ')}]`] : []),
     'approvals: []',
     '',
   ].join('\n');
@@ -26,44 +38,31 @@ export function intentTemplate(capability: string): string {
 
 <!--
 Why this capability exists: the problem it solves, for whom, and what success looks
-like. A few sentences; no implementation detail.
+like for the people it serves. A few sentences; no implementation detail.
 -->
 
 ## Domain Context
 
 <!--
-The terms a reader needs, one per line, for example:
+The terms a reader needs, in the project's own language, one per line, for example:
 - **Term:** what it means here.
 -->
 
-## Success Criteria
+## Outcomes
+
+### Outcome: <name>
 
 <!--
-One criterion per observable outcome, each with at least one testable scenario
-(GIVEN, WHEN, THEN). A criterion says SHALL or MUST. Shape:
-
-\`\`\`markdown
-### Criterion: <name>
-The system SHALL ...
-
-#### Scenario: <name>
-- GIVEN ...
-- WHEN ...
-- THEN ...
-\`\`\`
--->
-
-## Validation
-
-<!--
-How the criteria will be checked: the tests, reviews or measurements, and the edge
-cases that matter.
+Rename the outcome above, then say in one or two sentences what is true for a person
+or a system once the work is done. Add one "### Outcome: <name>" per outcome. An
+outcome has no scenarios: the agent derives those, with their checks, in the spec.
 -->
 
 ## Constraints
 
 <!--
-Limits the solution must respect: dependencies, platforms, data, performance. Shape:
+Limits the solution must respect, if any: dependencies, platforms, data, performance.
+Shape:
 
 \`\`\`markdown
 ### Constraint: <name>
@@ -71,11 +70,17 @@ Limits the solution must respect: dependencies, platforms, data, performance. Sh
 \`\`\`
 -->
 
+## Out of Scope
+
+<!--
+What this deliberately does not do. Required at risk high.
+-->
+
 ## Ethical Considerations
 
 <!--
-Who could be harmed or misled, and how the capability avoids it. Required at risk
-high.
+Who is affected, what harm could arise, and whether this should exist at all.
+Required at risk high.
 -->
 `;
 }
@@ -89,24 +94,19 @@ operations you need, uncommented, and delete the rest. Each operation heading ma
 appear once and must not be empty. Names match the canonical items case-insensitively.
 
 \`\`\`markdown
-## ADDED Criteria
+## ADDED Outcomes
 
-### Criterion: <a name the capability does not have yet>
-The system SHALL ...
+### Outcome: <a name the capability does not have yet>
+<one or two sentences: what is true once the work is done>
 
-#### Scenario: <name>
-- GIVEN ...
-- WHEN ...
-- THEN ...
+## MODIFIED Outcomes
 
-## MODIFIED Criteria
+### Outcome: <an existing name>
+<the whole outcome as it should now read>
 
-### Criterion: <an existing name>
-<the whole criterion as it should now read, with all its scenarios>
+## REMOVED Outcomes
 
-## REMOVED Criteria
-
-### Criterion: <an existing name>
+### Outcome: <an existing name>
 <why it is removed>
 
 ## ADDED Constraints
@@ -124,10 +124,60 @@ The system SHALL ...
 ### Constraint: <an existing name>
 <why it is removed>
 
-## REPLACED Validation
+## REPLACED Out of Scope
 
 <the whole element as it should now read; REPLACED also works for Intent,
 Domain Context and Ethical Considerations>
+\`\`\`
+-->
+`;
+}
+
+export function specTemplate(capability: string): string {
+  return `# Spec: ${capability}
+
+## Criteria
+
+<!--
+One criterion per behaviour that serves the intent. "Serves:" names one or more
+outcomes or constraints of the intent, separated by commas. Every scenario has at
+least one CHECK line: one shell command in backticks, run from the project root;
+exit code 0 means it passed. Shape:
+
+\`\`\`markdown
+### Criterion: <name>
+Serves: <outcome or constraint>
+The system SHALL ...
+
+#### Scenario: <name>
+- GIVEN ...
+- WHEN ...
+- THEN ...
+- CHECK: \`<command>\`
+\`\`\`
+-->
+
+## Constraint Checks
+
+<!--
+Every constraint of the intent that no criterion serves, with its checks. A
+constraint no command can check says why. Shape:
+
+\`\`\`markdown
+### Constraint: <name>
+- CHECK: \`<command>\`
+- CHECK: none (<reason>)
+\`\`\`
+-->
+
+## Assumptions
+
+<!--
+Decisions you made where the intent is silent, using its purpose to decide. Shape:
+
+\`\`\`markdown
+### Assumption: <name>
+<what you assumed and why>
 \`\`\`
 -->
 `;
@@ -138,8 +188,8 @@ export function designTemplate(id: string): string {
 
 <!--
 How the change will meet its intents: the approach, the modules and files it
-touches, the interfaces between them, and what is out of scope. Approved by hash
-together with the intents and tasks, so settle it before asking for approval.
+touches, the interfaces between them, and what is out of scope. Not approved: write
+it once the intent is approved, and edit it as the work teaches you.
 -->
 `;
 }
@@ -149,8 +199,7 @@ export function tasksTemplate(id: string): string {
 
 <!--
 Numbered tasks, each small enough for one pull request, saying which files it owns
-and which tests prove it. Progress goes in progress.md, not here, so that approved
-tasks stay approved. Shape:
+and which tests prove it. Not approved. Progress goes in progress.md. Shape:
 
 \`\`\`markdown
 ## 1. <task title>
@@ -171,7 +220,7 @@ export function progressTemplate(id: string): string {
  * the guidance and the files `new` writes cannot drift apart.
  */
 
-export const ARTEFACTS = ['intent', 'delta', 'design', 'tasks', 'fidelity'] as const;
+export const ARTEFACTS = ['intent', 'delta', 'spec', 'design', 'tasks', 'fidelity'] as const;
 export type Artefact = (typeof ARTEFACTS)[number];
 
 export interface Instructions {
@@ -189,102 +238,138 @@ export function isArtefact(value: string): value is Artefact {
 const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = {
   intent: {
     purpose:
-      'An intent file says what must be true of a capability, so that a person can approve it ' +
-      'and a fidelity report can check the result against it. It lives at ' +
+      'An intent file says what a person asked for: what must be true once the work is done. A ' +
+      'person approves it once, by hash, and the agent derives the spec from it. It lives at ' +
       'openintend/changes/<id>/intents/<capability>/intent.md for a capability that has no ' +
-      'canonical intent yet.',
+      'canonical intent yet, or whose canonical intent is in the old format.',
     contains: [
-      'Intent: why the capability exists, for whom, and what success looks like.',
-      'Domain Context: the terms a reader needs.',
-      'Success Criteria: one "### Criterion: <name>" per observable outcome, saying SHALL or MUST, ' +
-        'each with at least one "#### Scenario: <name>" (GIVEN, WHEN, THEN).',
-      'Validation: how the criteria will be checked.',
+      'Intent: why the capability exists, the problem, and what success looks like for the people it serves.',
+      'Domain Context: the terms and entities, in the project\'s own language.',
+      'Outcomes: one "### Outcome: <name>" per outcome, one or two sentences about what is true for a ' +
+        'person or a system once the work is done.',
       'Constraints: one "### Constraint: <name>" per limit the solution must respect.',
-      'Ethical Considerations: who could be harmed or misled, and how that is avoided.',
+      'Out of Scope: what this deliberately does not do, as prose.',
+      'Ethical Considerations: who is affected, what harm could arise, and whether this should exist.',
     ],
     rules: [
-      'Required elements depend on the risk class: low needs Intent and Constraints; standard adds ' +
-        'Domain Context, Success Criteria and Validation; high adds Ethical Considerations.',
+      'Required by risk class: low needs Intent and at least one outcome or one constraint; standard ' +
+        'adds Domain Context and at least one outcome; high needs all six, with Out of Scope and ' +
+        'Ethical Considerations not empty.',
+      'An outcome has no scenarios. A "#### Scenario:" heading or a GIVEN, WHEN or THEN line in an ' +
+        'intent is the error scenario-in-intent: scenarios belong in the spec.',
       'An element that holds only an HTML comment counts as empty.',
-      'Names of criteria, scenarios and constraints are unique, compared case-insensitively.',
-      'A scenario belongs to the criterion it sits under.',
+      'Names of outcomes and constraints are unique, compared case-insensitively.',
+      'Approving the intent covers change.yaml and everything under the change\'s intents/: any edit ' +
+        'afterwards closes the intent gate.',
       'Run "openintend validate" until it reports no errors.',
     ],
   },
   delta: {
     purpose:
-      'A delta names only what a change alters in a capability that already has a canonical ' +
-      'intent. It lives at openintend/changes/<id>/intents/<capability>/delta.md, instead of an ' +
-      'intent.md, and is applied to the canonical intent when the change is archived.',
+      'A delta names only what a change alters in a capability whose canonical intent is in the ' +
+      'intent-first format. It lives at openintend/changes/<id>/intents/<capability>/delta.md, ' +
+      'instead of an intent.md, and is applied to the canonical intent when the change is archived. ' +
+      'A spec delta works the same way at openintend/changes/<id>/specs/<capability>/delta.md.',
     contains: [
-      'A title "# Delta: <capability>".',
+      'A title "# Delta: <capability>" ("# Spec delta: <capability>" for a spec delta).',
       'One section per operation that is needed, holding the items it applies to.',
-      'For an added or modified criterion, the whole criterion as it should read, with all its scenarios.',
+      'For an added or modified item, the whole item as it should read.',
       'For a removed item, the reason it is removed.',
     ],
     rules: [
-      'Operations: ADDED Criteria, MODIFIED Criteria, REMOVED Criteria, ADDED Constraints, ' +
+      'Intent operations: ADDED Outcomes, MODIFIED Outcomes, REMOVED Outcomes, ADDED Constraints, ' +
         'MODIFIED Constraints, REMOVED Constraints, and REPLACED <element> for Intent, Domain Context, ' +
-        'Validation or Ethical Considerations. Any other operation heading is delta-unknown-operation; ' +
-        'REPLACED of another element is delta-replace-not-allowed.',
-      'ADDED needs a name the canonical intent does not have (delta-item-exists); MODIFIED and REMOVED ' +
+        'Out of Scope or Ethical Considerations. Any other operation heading is delta-unknown-operation; ' +
+        'REPLACED of an element with items is delta-replace-not-allowed.',
+      'Spec operations: ADDED, MODIFIED and REMOVED Criteria, Constraint Checks and Assumptions. A ' +
+        'modified criterion is written whole, with its Serves: line and all its scenarios and checks.',
+      'ADDED needs a name the canonical file does not have (delta-item-exists); MODIFIED and REMOVED ' +
         'need one it has (delta-item-missing). Names match case-insensitively.',
       'A removal must give its reason (delta-removal-without-reason).',
       'Each operation heading appears once (delta-duplicate-operation); an empty operation, or a delta ' +
         'with no operation, is delta-empty.',
       'A capability without a canonical intent takes an intent.md, not a delta ' +
-        '(delta-for-new-capability). A capability folder holds intent.md or delta.md, never both ' +
-        '(intent-and-delta).',
-      'Run "openintend validate": it checks the delta and the merged intent at the higher of the ' +
+        '(delta-for-new-capability), and so does one whose canonical intent is in the old format ' +
+        '(delta-against-old-format): write a complete intent.md and spec.md. A capability folder ' +
+        'holds a complete file or delta.md, never both (intent-and-delta).',
+      'Run "openintend validate": it checks the delta and the merged file at the higher of the ' +
         "change's risk and the capability's stored risk.",
+    ],
+  },
+  spec: {
+    purpose:
+      'A spec says how the agent will show that an approved intent is met: criteria that serve its ' +
+      'outcomes and constraints, scenarios, and the commands that check them. The agent writes it ' +
+      'after the intent is approved; it is not approved itself. It lives at ' +
+      'openintend/changes/<id>/specs/<capability>/spec.md, and "openintend verify" runs its checks.',
+    contains: [
+      'A title "# Spec: <capability>".',
+      'Criteria: one "### Criterion: <name>" per behaviour, saying SHALL or MUST, with a ' +
+        '"Serves: <name>, <name>" line naming outcomes or constraints of the intent.',
+      'Under each criterion, at least one "#### Scenario: <name>" with GIVEN, WHEN and THEN lines and ' +
+        'one or more "- CHECK: `<command>`" lines.',
+      'Constraint Checks: one "### Constraint: <name>" for every constraint no criterion serves, with ' +
+        'its CHECK lines.',
+      'Assumptions: one "### Assumption: <name>" per decision made where the intent is silent, with ' +
+        'the reason, decided from the intent\'s purpose rather than guessed.',
+    ],
+    rules: [
+      'Every Serves: name exists in the intent (unknown-serves); at risk standard and high every ' +
+        'outcome is served by at least one criterion (outcome-not-served).',
+      'Every criterion has a scenario, and every scenario has a CHECK line (scenario-without-check).',
+      'A CHECK: holds one shell command in backticks, run from the project root; exit code 0 means ' +
+        'it passed. Anything else is check-malformed.',
+      'Under Constraint Checks, a constraint no command can check says so: "- CHECK: none (<reason>)". ' +
+        'A scenario may not use "none" (scenario-check-none).',
+      'Every constraint of the intent is served by a criterion or listed under Constraint Checks ' +
+        '(constraint-not-covered).',
+      'Names are unique, compared case-insensitively.',
+      'A spec runs as a script: its checks run with the permissions of whoever runs verify or archive.',
     ],
   },
   design: {
     purpose:
-      'design.md says how the change will meet its intents. It is approved by hash together with ' +
-      'the intents and the tasks, and where a task and the design differ, the design wins.',
+      'design.md says how the change will meet its intents. The agent writes it after the intent ' +
+      'is approved. It is not approved, and editing it closes no gate.',
     contains: [
       'The approach, and what is in and out of scope.',
       'The modules and files it touches, and the interfaces between them.',
       'Decisions a reader would otherwise have to guess, such as error codes, formats and names.',
     ],
     rules: [
-      'Settle it before asking for approval: any edit after approval closes the gates.',
+      'Where it and the approved intent differ, the intent wins.',
       'Keep it to what the change needs; later work goes under "out of scope".',
     ],
   },
   tasks: {
     purpose:
       'tasks.md splits the change into numbered tasks, each small enough for one pull request. ' +
-      'It is approved by hash together with the intents and the design.',
+      'It is not approved, and editing it closes no gate.',
     contains: [
       'One "## <n>. <title>" section per task.',
       'The files each task owns.',
       'The tests that prove each task is done.',
     ],
     rules: [
-      'Record progress in progress.md ("- <n>. <title>"), never in tasks.md, so approved tasks stay approved.',
+      'Record progress in progress.md ("- <n>. <title>").',
       'Tasks that run in parallel should own different files.',
     ],
   },
   fidelity: {
     purpose:
-      'fidelity.md reports how far the implementation meets the intents, row by row, for the ' +
-      'owner to review. "openintend fidelity <id>" writes it with a row for every changed item.',
+      'fidelity.md shows, row by row, what the last check run found. "openintend verify <id>" ' +
+      'writes it, and "openintend archive <id>" rewrites it when it runs the checks again; nobody ' +
+      'edits it by hand.',
     contains: [
-      'An "Implementation:" line naming what was reviewed, such as a commit or a pull request.',
-      'A row per changed criterion, scenario, constraint and ethical element, with a status and evidence.',
-      'Scores for completeness and correctness, computed from the rows.',
+      'A "Verified:" line: the run number, its time, and how many checks passed.',
+      'A row per outcome, criterion, scenario, constraint and assumption of every capability the ' +
+        'change touches, with what serves it, its status, and whether the change added or modified it.',
+      'A Failures section with the end of the output of every check that did not pass.',
     ],
     rules: [
-      'Statuses: met, partial, unmet, not addressed.',
-      'Evidence names a test, a file or a commit that a reviewer can check.',
-      'Removed items have no row.',
-      'Address every row first: while any row is "not addressed", neither "accept" nor ' +
-        '"accept-deviation" can be recorded.',
-      'Once every row is addressed, "accept" needs every row "met"; with rows "partial" or ' +
-        '"unmet", the report can be accepted only with "accept-deviation" and a reason.',
-      'The owner records the review with "openintend fidelity <id> --review"; an agent never does.',
+      'Statuses: passed, failed, timed out, unchecked.',
+      'verify exits 0 only when validation has no errors, at least one check ran, and every check passed.',
+      'At risk high the owner records a review of it with "openintend review <id>"; an agent never does.',
     ],
   },
 };
@@ -295,12 +380,19 @@ function templateFor(artefact: Artefact): string {
       return intentTemplate('<capability>');
     case 'delta':
       return deltaTemplate('<capability>');
+    case 'spec':
+      return specTemplate('<capability>');
     case 'design':
       return designTemplate('<id>');
     case 'tasks':
       return tasksTemplate('<id>');
     case 'fidelity':
-      return renderReport(newReport('<id>', []));
+      return renderFidelity(
+        '<id>',
+        [],
+        { n: 1, at: '<time>', by: 'verify', intent: '', spec: '', checks: 0, passed: 0, failed: 0, unchecked: 0, ok: false },
+        [],
+      );
   }
 }
 
