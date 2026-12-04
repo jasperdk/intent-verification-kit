@@ -120,13 +120,20 @@ capability's stored risk SHALL never be lower than it was.
 
 ### Criterion: Parsers never throw
 Serves: Parsers survive any text
-For generated text, the parsers of intents, old-format intents, specs, deltas,
-section deltas and the ledger SHALL return a value and MUST NOT throw.
+For generated text, the parsers of intents, old-format intents, specs, deltas and
+section deltas SHALL return a value and MUST NOT throw. The ledger reader SHALL return
+its entries or refuse the text as a broken project file, and MUST NOT fail otherwise.
 
 #### Scenario: Arbitrary text
 - GIVEN generated strings of any characters, including none, control characters, a byte order mark and lone surrogates
 - WHEN each parser reads them
 - THEN each returns without throwing
+- CHECK: `npx vitest run tests/invariants/parsers.test.ts`
+
+#### Scenario: Ledger text
+- GIVEN generated ledger lines: JSON objects of every version, other JSON, and lines that are not JSON
+- WHEN the ledger reader reads them
+- THEN it returns entries, or refuses the text as a broken project file
 - CHECK: `npx vitest run tests/invariants/parsers.test.ts`
 
 #### Scenario: Nearly valid files
@@ -271,6 +278,13 @@ The tests call the `run<Name>` functions and the internal gate functions, not th
 built binary, so that thousands of steps fit in the time budget. `src/cli.ts` only
 maps a `CommandResult` to output and an exit code and is covered by the existing
 tests of the binary.
+
+### Assumption: The ledger reader may refuse
+"Parsers never throw" is the project's convention for the parsers of intents, specs
+and deltas. The ledger reader is not one of them: it refuses a line that is not a
+JSON object as a broken project file, which the commands turn into exit `2`. The
+outcome's purpose is that no text makes a command fail in an uncontrolled way, so the
+reader is held to "entries or that refusal, nothing else".
 
 ### Assumption: Interactive commands are outside the sequences
 `approve` and `review` need a terminal. In a sequence, an approval or a review
