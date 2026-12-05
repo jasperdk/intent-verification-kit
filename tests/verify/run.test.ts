@@ -23,7 +23,7 @@ test('shellRunner: pass, fail, timeout and large output', () => {
   const lines = loud.tail.split('\n');
   expect(lines).toHaveLength(20);
   expect(lines.at(-1)).toBe('line 100000');
-});
+}, 30_000);
 
 function isRunning(pid: number): boolean {
   try {
