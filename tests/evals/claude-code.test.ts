@@ -23,13 +23,18 @@ function tempDir(): string {
 }
 
 const KEY = 'sk-test-SECRET-VALUE-0123456789';
+const TOKEN = 'sk-ant-oat-test-SUBSCRIPTION-TOKEN-9876543210';
 const savedKey = process.env.ANTHROPIC_API_KEY;
+const savedToken = process.env.CLAUDE_CODE_OAUTH_TOKEN;
 beforeEach(() => {
   process.env.ANTHROPIC_API_KEY = KEY;
+  delete process.env.CLAUDE_CODE_OAUTH_TOKEN;
 });
 afterEach(() => {
   if (savedKey === undefined) delete process.env.ANTHROPIC_API_KEY;
   else process.env.ANTHROPIC_API_KEY = savedKey;
+  if (savedToken === undefined) delete process.env.CLAUDE_CODE_OAUTH_TOKEN;
+  else process.env.CLAUDE_CODE_OAUTH_TOKEN = savedToken;
 });
 
 type Mode = 'ok' | 'sleep' | 'fail' | 'maxturns' | 'edit' | 'nocost';
@@ -231,6 +236,41 @@ test('the environment is the workspace whitelist plus what the harness needs, an
   } finally {
     delete process.env.OI_SOME_OTHER_SECRET;
   }
+});
+
+test('a subscription token alone authenticates the run, stays out of the results, and is named in the manifest', async () => {
+  delete process.env.ANTHROPIC_API_KEY;
+  process.env.CLAUDE_CODE_OAUTH_TOKEN = TOKEN;
+  const s = standin('fail');
+  const adapter = adapterFor(s);
+  const result = await adapter.run(workspace(), stop, CEILINGS, 'm');
+  const r = recorded(s);
+  expect(r.env.CLAUDE_CODE_OAUTH_TOKEN).toBe(TOKEN);
+  expect(r.env.ANTHROPIC_API_KEY).toBeUndefined();
+  expect(JSON.stringify(result)).not.toContain(TOKEN);
+  expect(adapter.describe().credential).toBe('subscription token (CLAUDE_CODE_OAUTH_TOKEN)');
+  expect(JSON.stringify(adapter.describe())).not.toContain(TOKEN);
+});
+
+test('with both set the API key is used and the token is not passed on, as Claude Code itself would choose', async () => {
+  process.env.CLAUDE_CODE_OAUTH_TOKEN = TOKEN;
+  const s = standin('fail');
+  const adapter = adapterFor(s);
+  const result = await adapter.run(workspace(), stop, CEILINGS, 'm');
+  const r = recorded(s);
+  expect(r.env.ANTHROPIC_API_KEY).toBe(KEY);
+  expect(r.env.CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined();
+  expect(JSON.stringify(result)).not.toContain(KEY);
+  expect(adapter.describe().credential).toBe('API key (ANTHROPIC_API_KEY)');
+});
+
+test('without a key or a token the error names both variables', async () => {
+  delete process.env.ANTHROPIC_API_KEY;
+  const s = standin('ok');
+  const result = await adapterFor(s).run(workspace(), stop, CEILINGS, 'm');
+  expect(result.error).toContain('ANTHROPIC_API_KEY');
+  expect(result.error).toContain('CLAUDE_CODE_OAUTH_TOKEN');
+  expect(() => adapterFor(s).describe()).toThrow(/CLAUDE_CODE_OAUTH_TOKEN/);
 });
 
 test('without a key the run ends "error" and starts nothing', async () => {
