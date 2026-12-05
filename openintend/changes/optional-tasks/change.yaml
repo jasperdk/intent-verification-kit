@@ -3,4 +3,10 @@ risk: "standard"
 flow: 2
 implementer: "agent:claude"
 created: "2026-12-05"
-approvals: []
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-05T13:26:06.250Z
+    digest: 0330f7b28fe98f9aaefa8dbfb35054e2c0e10cdd919e80e05580ae45159d33da
+    base: f400b061683cad693c7449157d392586c601f85c0cd242c59a9c32870f58631a
