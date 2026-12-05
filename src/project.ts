@@ -92,6 +92,22 @@ export function verifyTimeoutMs(root: string): number {
   return Math.max(1, Math.round(seconds * 1000));
 }
 
+/** The round budget `new` gives a change: `loop.max_rounds` in config.yaml, default 20. */
+export function loopMaxRounds(root: string): number {
+  const config = readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml');
+  const loop = config.loop;
+  if (loop === undefined || loop === null) return 20;
+  const isMapping = typeof loop === 'object' && !Array.isArray(loop);
+  if (isMapping && !('max_rounds' in loop)) return 20;
+  const rounds = isMapping ? (loop as Record<string, unknown>).max_rounds : undefined;
+  if (typeof rounds === 'number' && Number.isInteger(rounds) && rounds > 0) return rounds;
+  throw new UsageError(
+    isMapping
+      ? `Invalid loop.max_rounds "${asText(rounds)}" in openintend/config.yaml: use a whole number above zero`
+      : 'loop: in openintend/config.yaml must be a map with loop.max_rounds, a whole number above zero',
+  );
+}
+
 /** Run a command body, turning a UsageError into exit code 2. */
 export function usageGuard(body: () => CommandResult): CommandResult {
   try {

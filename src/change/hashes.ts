@@ -9,7 +9,10 @@ import { canonicalDir, capabilitiesUnder, type Change } from './load.js';
  * of `digest.ts` instead; nothing here touches them.
  */
 export interface Hashes {
-  /** What a person approves: `id`, `risk`, `corrects`, `capabilities` and the files under `intents/`. */
+  /**
+   * What a person approves: `id`, `risk`, `corrects`, `capabilities`, the files under
+   * `intents/` and, when the change has one, the round budget `loop.max_rounds`.
+   */
   approval: string;
   /** The canonical intent of every capability under the change's `intents/`, as it is now. */
   base: string;
@@ -53,6 +56,8 @@ export function changeHashes(change: Change): Hashes {
     change.corrects,
     change.capabilities,
     byKey(intents, (i) => i.key).map((i) => i.entry),
+    // Only when set: a change without a budget hashes as it did before the key existed.
+    ...(change.maxRounds === null ? [] : [['loop', change.maxRounds]]),
   ]);
   const base = sha(
     capabilities.map((capability) => [

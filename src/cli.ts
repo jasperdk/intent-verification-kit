@@ -76,7 +76,8 @@ export function buildProgram(): Command {
       (value: string, previous: string[]) => [...previous, value],
       [] as string[],
     )
-    .action((id: string, options: { risk?: string; implementer: string; capability: string[]; corrects: string[] }) => {
+    .option('--max-rounds <n>', 'how many rounds the loop of the change gets; defaults to loop.max_rounds in config.yaml, or 20')
+    .action((id: string, options: { risk?: string; implementer: string; capability: string[]; corrects: string[]; maxRounds?: string }) => {
       finish(
         runNew({
           cwd: process.cwd(),
@@ -85,6 +86,7 @@ export function buildProgram(): Command {
           implementer: options.implementer,
           capabilities: options.capability,
           corrects: options.corrects,
+          maxRounds: options.maxRounds,
         }),
       );
     });

@@ -190,3 +190,24 @@ test('reviews: that is not a list is a usage error for flow 2', () => {
   const root = project(flow2Files('c1', { extra: 'reviews: yes\n' }));
   expect(() => loadChange(root, 'c1')).toThrow(/reviews: in .* must be a list/);
 });
+
+test('loop max_rounds is read from change.yaml', () => {
+  const load = (extra: string) => loadChange(project(flow2Files('c1', { extra })), 'c1').maxRounds;
+  expect(load('loop:\n  max_rounds: 7\n')).toBe(7);
+  expect(load('')).toBeNull();
+  // A loop: map without the key, or an empty loop:, sets no budget.
+  expect(load('loop:\n  other: 1\n')).toBeNull();
+  expect(load('loop:\n')).toBeNull();
+  // A change without flow: 2 never used the key: whatever it holds is left alone.
+  expect(loadChange(project(changeFiles('c1', { extra: 'loop: 5\n' })), 'c1').maxRounds).toBeNull();
+});
+
+test.each(['loop:\n  max_rounds: 0\n', 'loop:\n  max_rounds: -1\n', 'loop:\n  max_rounds: 2.5\n', 'loop:\n  max_rounds: many\n', 'loop:\n  max_rounds: "7"\n', 'loop:\n  max_rounds:\n', 'loop: 5\n', 'loop: [7]\n'])(
+  'a loop max_rounds that is not a positive integer is a usage error: %j',
+  (extra) => {
+    const root = project(flow2Files('c1', { extra }));
+    expect(() => loadChange(root, 'c1')).toThrow(UsageError);
+    expect(() => loadChange(root, 'c1')).toThrow('loop.max_rounds');
+    expect(() => loadChange(root, 'c1')).toThrow('openintend/changes/c1/change.yaml');
+  },
+);
