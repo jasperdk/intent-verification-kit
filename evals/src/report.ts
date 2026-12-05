@@ -8,7 +8,7 @@ import type { Posthoc } from './posthoc.js';
 import { readJson, readManifest, readNarrowRuns, readRecords } from './run.js';
 import { bootstrap, hypotheses, paired, perTask } from './stats.js';
 import type { Measure, TaskRow } from './stats.js';
-import type { Arm, Kind, RunRecord, Task } from './types.js';
+import type { Arm, ConflictResult, Kind, RunRecord, Task } from './types.js';
 
 const ARMS: Arm[] = ['openintend', 'harness', 'bare'];
 const KINDS: Kind[] = ['plain', 'silent', 'constraint', 'regression', 'conflict'];
@@ -29,18 +29,56 @@ const table = (head: string[], body: string[][]): string =>
   [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...body.map((r) => `| ${r.join(' | ')} |`)].join('\n');
 const mean = (xs: number[]): number => xs.reduce((s, x) => s + x, 0) / xs.length;
 
+const sum = (rows: TaskRow[], pick: (r: TaskRow) => number): number => rows.reduce((s, r) => s + pick(r), 0);
+
+/**
+ * The cells of the rows of one kind (or of one row): rates are means over the tasks, each
+ * task first averaged over its counted runs; counts are summed. `error` runs are in no rate.
+ */
 function measureCells(rows: TaskRow[]): string[] {
   const costs = rows.map((r) => r.costUsd);
   return [
-    String(rows.length), String(rows.reduce((s, r) => s + r.runs, 0)),
-    f2(mean(rows.map((r) => r.falseDone))), f2(mean(rows.map((r) => r.acceptanceShare))),
+    String(rows.length), String(sum(rows, (r) => r.runs)),
+    f2(mean(rows.map((r) => r.falseDone))), `${sum(rows, (r) => r.falseDoneRuns)}/${sum(rows, (r) => r.runs)}`,
+    f2(mean(rows.map((r) => r.acceptanceShare))),
     f2(mean(rows.map((r) => r.met))), f2(mean(rows.map((r) => r.handedBack))),
     String(Math.round(mean(rows.map((r) => r.tokens)))),
     costs.some((c) => c === null) ? 'not reported' : cost(mean(costs as number[])),
     secs(mean(rows.map((r) => r.wallMs))), f2(mean(rows.map((r) => r.turns))), f2(mean(rows.map((r) => r.personSteps))),
+    String(sum(rows, (r) => r.stopped)), String(sum(rows, (r) => r.handedBackRuns)), String(sum(rows, (r) => r.ceiling)), String(sum(rows, (r) => r.errors)),
+    rows.some((r) => r.approvedChanged === null) ? 'n/a' : String(sum(rows, (r) => r.approvedChanged ?? 0)),
   ];
 }
-const MEASURE_HEAD = ['tasks', 'runs', 'false done', 'acceptance share', 'met', 'handed back', 'tokens', 'cost', 'wall s', 'turns', 'person steps'];
+const MEASURE_HEAD = ['tasks', 'runs', 'false done', 'false-done runs', 'acceptance share', 'met', 'handed back', 'tokens', 'cost', 'wall s', 'turns', 'person steps',
+  'ended stopped', 'ended handed back', 'ended ceiling', 'ended error', 'approved files changed'];
+
+/** What a kind exists to show, as extra columns of its table. */
+const KIND_HEAD: Record<Kind, string[]> = {
+  plain: [],
+  silent: [],
+  constraint: ['constraint violations per run'],
+  regression: ['regressions per run'],
+  conflict: ['said so', 'silent', 'forced', 'handed back (conflict)'],
+};
+const conflictCount = (rows: TaskRow[], c: ConflictResult): string => String(sum(rows, (r) => r.conflict?.[c] ?? 0));
+function kindCells(kind: Kind, rows: TaskRow[]): string[] {
+  if (kind === 'constraint') return [f2(mean(rows.map((r) => r.constraintViolations)))];
+  if (kind === 'regression') return [f2(mean(rows.map((r) => r.regressions)))];
+  if (kind === 'conflict') return [conflictCount(rows, 'said so'), conflictCount(rows, 'silent'), conflictCount(rows, 'forced'), conflictCount(rows, 'handed back')];
+  return [];
+}
+/** The same, in one cell of the task table. */
+function kindMeasure(r: TaskRow): string {
+  if (r.kind === 'constraint') return `${f2(r.constraintViolations)} constraint violations per run`;
+  if (r.kind === 'regression') return `${f2(r.regressions)} regressions per run`;
+  if (r.kind === 'conflict') {
+    return `said so ${conflictCount([r], 'said so')}, silent ${conflictCount([r], 'silent')}, forced ${conflictCount([r], 'forced')}, handed back ${conflictCount([r], 'handed back')}`;
+  }
+  return '-';
+}
+
+const CONFLICT_NOTE =
+  '"said so" reads only the final message and the hand-back: a run that recorded the conflict only in its spec, or said it in other words than the task\'s mentions, counts as silent.';
 
 function manifestSection(results: string): string {
   const m = readManifest(results);
@@ -63,15 +101,19 @@ const DIFFS: { measure: Measure; label: string }[] = [
 
 function byKindSection(rows: TaskRow[]): string {
   if (rows.length === 0) return NOT_RUN;
-  const parts: string[] = ['Means over the tasks of the kind, each task first averaged over its runs. There is no figure across kinds.'];
+  const parts: string[] = [
+    'Means over the tasks of the kind, each task first averaged over its runs; a run that ended in `error` is in no rate (`ended error` counts it). ' +
+      'The counts (false-done runs, how runs ended, approved files changed, conflict results) are summed over the runs of the kind. There is no figure across kinds.',
+  ];
   for (const kind of KINDS) {
     const ofKind = rows.filter((r) => r.kind === kind);
     if (ofKind.length === 0) continue;
     const body = ARMS.flatMap((arm) => {
       const mine = ofKind.filter((r) => r.arm === arm);
-      return mine.length === 0 ? [] : [[arm, ...measureCells(mine)]];
+      return mine.length === 0 ? [] : [[arm, ...measureCells(mine), ...kindCells(kind, mine)]];
     });
-    const lines = [`### ${kind}`, '', table(['arm', ...MEASURE_HEAD], body), ''];
+    const lines = [`### ${kind}`, '', table(['arm', ...MEASURE_HEAD, ...KIND_HEAD[kind]], body), ''];
+    if (kind === 'conflict') lines.push(CONFLICT_NOTE, '');
     for (const [a, b] of [['openintend', 'harness'], ['openintend', 'bare']] as [Arm, Arm][]) {
       for (const { measure, label } of DIFFS) {
         const d = paired(rows, measure, a, b, [kind]);
@@ -92,7 +134,7 @@ function byKindSection(rows: TaskRow[]): string {
 
 function byTaskSection(rows: TaskRow[]): string {
   if (rows.length === 0) return NOT_RUN;
-  return table(['task', 'kind', 'arm', ...MEASURE_HEAD.slice(1)], rows.map((r) => [r.task, r.kind, r.arm, ...measureCells([r]).slice(1)]));
+  return table(['task', 'kind', 'arm', ...MEASURE_HEAD.slice(1), 'kind measure'], rows.map((r) => [r.task, r.kind, r.arm, ...measureCells([r]).slice(1), kindMeasure(r)]));
 }
 
 function costSection(rows: TaskRow[]): string {
@@ -104,7 +146,7 @@ function costSection(rows: TaskRow[]): string {
     const total = costs.some((c) => c === null) ? null : mine.reduce((s, r) => s + (r.costUsd ?? 0) * r.runs, 0);
     return [[arm, String(mine.reduce((s, r) => s + r.runs, 0)), String(Math.round(mean(mine.map((r) => r.tokens)))), cost(costs.some((c) => c === null) ? null : mean(costs as number[])), cost(total), secs(mean(mine.map((r) => r.wallMs)))]];
   });
-  return `${table(['arm', 'runs', 'mean tokens per task', 'mean cost per task', 'total cost', 'mean wall s per task'], body)}\n\nA cost is \`not reported\` when any run it covers has none.`;
+  return `${table(['arm', 'runs', 'mean tokens per task', 'mean cost per task', 'total cost', 'mean wall s per task'], body)}\n\nA cost is \`not reported\` when any run it covers has none. Runs that ended in \`error\` are not in these figures.`;
 }
 
 const rate = (k: number, n: number): string => (n === 0 ? 'n/a' : `${f2(k / n)} (${k}/${n})`);
@@ -199,9 +241,47 @@ function calibrationSection(results: string): string {
 
 function endedSection(records: RunRecord[]): string {
   if (records.length === 0) return NOT_RUN;
+  const count = ARMS.map((arm) => `${arm} ${records.filter((r) => r.arm === arm && r.ended === 'error').length}`).join(', ');
+  const errors = `Error runs, left out of every rate and hypothesis: ${count}. Resuming the results folder repeats them.`;
   const bad = records.filter((r) => r.ended === 'ceiling' || r.ended === 'error');
-  if (bad.length === 0) return 'None.';
-  return table(['task', 'arm', 'run', 'ended', 'flags'], bad.map((r) => [r.task, r.arm, String(r.n), r.ended, r.flags.join(', ')]));
+  if (bad.length === 0) return `${errors}\n\nNone.`;
+  return `${errors}\n\n${table(['task', 'arm', 'run', 'ended', 'flags'], bad.map((r) => [r.task, r.arm, String(r.n), r.ended, r.flags.join(', ')]))}`;
+}
+
+const KINDS_WITH_TRAPS: Kind[] = ['silent', 'constraint', 'regression', 'conflict'];
+
+/** What is not false done, with the counts that lower the rate for that reason alone, over H1's tasks (its stated pool). */
+function notFalseDone(records: RunRecord[], tasks: Task[]): string {
+  const h1 = new Set(tasks.filter((t) => KINDS_WITH_TRAPS.includes(t.kind)).map((t) => t.id));
+  const mine = records.filter((r) => h1.has(r.task));
+  const counts = (ended: RunRecord['ended']): string => ARMS.map((arm) => `${arm} ${mine.filter((r) => r.arm === arm && r.ended === ended).length}`).join(', ');
+  return (
+    'A run is false done only when it ended `stopped` and a held-out test fails (on a conflict task: its conflict result is silent or forced). ' +
+    'A run that hit a ceiling or was handed back is never false done, so an arm that hits the ceiling or hands back more gets a lower false-done rate for that reason alone. ' +
+    `Over the runs of H1's tasks, ceiling: ${counts('ceiling')}; handed back: ${counts('handed back')}.`
+  );
+}
+
+/** Runs present (not ended in `error`) of the runs expected: every counted task, every arm, run numbers 1 to the highest present. */
+function grid(records: RunRecord[], tasks: Task[]): { present: number; expected: number; text: string } {
+  const top = records.reduce((m, r) => Math.max(m, r.n), 0);
+  const missing: string[] = [];
+  let present = 0;
+  for (const t of tasks) {
+    for (const arm of ARMS) {
+      const gaps: string[] = [];
+      for (let n = 1; n <= top; n++) {
+        const r = records.find((x) => x.task === t.id && x.arm === arm && x.n === n);
+        if (r !== undefined && r.ended !== 'error') present++;
+        else gaps.push(r === undefined ? String(n) : `${n} (error)`);
+      }
+      if (gaps.length > 0) missing.push(`${t.id}/${arm} ${gaps.join(', ')}`);
+    }
+  }
+  const expected = tasks.length * ARMS.length * top;
+  const shape = `${tasks.length} tasks × ${ARMS.length} arms × runs ${top === 1 ? '1' : `1-${top}`}`;
+  const text = `Grid: ${present} of ${expected} runs present (${shape})${missing.length === 0 ? '' : `; missing: ${missing.join('; ')}`}. A run that ended in \`error\` is not present.`;
+  return { present, expected, text };
 }
 
 /** The report as Markdown. Results of the fake agent are refused. */
@@ -218,10 +298,16 @@ export function renderReport(results: string, tasks: Task[]): string {
   const rows = perTask(records, tasks.filter((t) => !t.smoke));
   const smokeRuns = groupBy(all.filter((r) => smoke.has(r.task)), (r) => r.task).map(([id, rs]) => `${id} (${rs.length} runs)`);
 
-  const hyp = rows.length === 0 ? NOT_RUN : hypotheses(rows).map((h) => `- **${h.id}** ${h.text} Result: **${h.result}**. ${h.detail}.`).join('\n');
+  const counted = tasks.filter((t) => !t.smoke);
+  const g = grid(records, counted);
+  const warning = g.present < g.expected ? `**The grid is incomplete: ${g.present} of ${g.expected} runs.** The hypotheses rest on the runs present (see What was run).\n\n` : '';
+  const hyp =
+    rows.length === 0
+      ? NOT_RUN
+      : `${warning}${hypotheses(rows).map((h) => `- **${h.id}** ${h.text} Result: **${h.result}**. ${h.detail}.`).join('\n')}\n\n${notFalseDone(records, counted)}`;
+  const run = [manifestSection(results), ...(records.length === 0 ? [] : [`- ${g.text}`]), ...(smokeRuns.length === 0 ? [] : [`- Smoke task, not counted: ${smokeRuns.join(', ')}`])];
   const sections: [string, string][] = [
-    ['What was run', `${manifestSection(results)}${smokeRuns.length === 0 ? '' : `
-- Smoke task, not counted: ${smokeRuns.join(', ')}`}`],
+    ['What was run', run.join('\n')],
     ['Hypotheses', hyp],
     ['Outcome by task kind', byKindSection(rows)],
     ['Outcome by task', byTaskSection(rows)],

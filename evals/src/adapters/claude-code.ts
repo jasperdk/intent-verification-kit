@@ -218,11 +218,20 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
     return found;
   };
 
+  /** Throws, naming the variable, when the key is not set; adds nothing to the manifest. */
+  const requireKey = (): Record<string, never> => {
+    const key = process.env[KEY_VARIABLE];
+    if (key === undefined || key === '') throw new Error(`${KEY_VARIABLE} is not set; the run is authenticated with it only`);
+    return {};
+  };
+
   return {
     name: 'claude-code',
     fake: false,
+    // `execute` calls this before the first run and refuses when it throws: a missing key is named before anything starts.
     describe: () => ({
       adapter: 'claude-code',
+      ...requireKey(),
       version: version(),
       executable,
       isolation: ISOLATION,

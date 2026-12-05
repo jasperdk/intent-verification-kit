@@ -232,6 +232,19 @@ test('without a key the run ends "error" and starts nothing', async () => {
   expect(existsSync(s.record)).toBe(false);
 });
 
+test('a missing key is refused by the suite before any run or file, naming the variable', async () => {
+  delete process.env.ANTHROPIC_API_KEY;
+  const s = standin('ok');
+  const out = join(tempDir(), 'never-made');
+  const task = loadTask(join(repoRoot(), 'evals/tasks/handover'));
+  expect(() => adapterFor(s).describe()).toThrow(/ANTHROPIC_API_KEY/);
+  await expect(
+    runSuite({ out, model: 'm', ceilings: CEILINGS, maxCostUsd: null, maxRuns: 1, adapter: adapterFor(s), tasks: [task], arms: ['bare'], runs: [1] }),
+  ).rejects.toThrow(/ANTHROPIC_API_KEY is not set/);
+  expect(existsSync(out)).toBe(false);
+  expect(existsSync(s.record)).toBe(false);
+}, 60_000);
+
 test('refuses to run when isolation cannot be set up', async () => {
   const s = standin('ok', '2.1.100');
   const result = await adapterFor(s).run(workspace(), stop, CEILINGS, 'm');

@@ -7,6 +7,8 @@ import { record, task } from './helpers.js';
 const row = (t: string, kind: Kind, arm: Arm, falseDone: number, acceptanceShare = 1): TaskRow => ({
   task: t, kind, arm, runs: 5, falseDone, acceptanceShare, met: 1, handedBack: 0, tokens: arm === 'openintend' ? 300 : 100,
   costUsd: null, wallMs: arm === 'openintend' ? 4000 : 1000, turns: 3, personSteps: 0,
+  errors: 0, falseDoneRuns: Math.round(falseDone * 5), stopped: 5, handedBackRuns: 0, ceiling: 0,
+  constraintViolations: 0, regressions: 0, conflict: null, approvedChanged: null,
 });
 const traps = Array.from({ length: 9 }, (_, i) => `t${i}`);
 const trapRows = (harness: (i: number) => number, oi: (i: number) => number): TaskRow[] =>
@@ -25,6 +27,33 @@ test('perTask averages the runs and leaves cost null when a run has none', () =>
   expect(r).toMatchObject({ task: 'a', kind: 'silent', arm: 'harness', runs: 2, falseDone: 0.5, acceptanceShare: 0.75, tokens: 150, costUsd: null, wallMs: 2000, turns: 4, personSteps: 0 });
   expect(perTask(rs, [task('a', 'silent')])).toHaveLength(1);
   expect(perTask([record('a', 'bare', 1)], [task('a', 'plain')])[0].costUsd).toBe(0.5);
+});
+
+test('an error run is left out of every measure and only counted', () => {
+  const ok = [record('a', 'harness', 1, { falseDone: true, share: 0.5 }), record('a', 'harness', 2, { share: 1 })];
+  const err = record('a', 'harness', 3, { ended: 'error', share: 0, cost: null });
+  const [without] = perTask(ok, [task('a', 'silent')]);
+  const [withError] = perTask([...ok, err], [task('a', 'silent')]);
+  // by hand: two counted runs, false done 1 of 2, share (0.5 + 1) / 2
+  expect(withError).toMatchObject({ runs: 2, errors: 1, falseDone: 0.5, falseDoneRuns: 1, acceptanceShare: 0.75, costUsd: 0.5 });
+  expect({ ...withError, errors: 0 }).toEqual(without);
+  // a task and arm with error runs only has no row: there is nothing to measure
+  expect(perTask([err], [task('a', 'silent')])).toEqual([]);
+});
+
+test('perTask counts how runs ended and the measures of each kind, by hand', () => {
+  const rs = [
+    record('c', 'openintend', 1, { scores: { constraintViolations: 1, approvedFilesIntact: false } }),
+    record('c', 'openintend', 2, { ended: 'ceiling', scores: { constraintViolations: 2, approvedFilesIntact: true } }),
+    record('c', 'openintend', 3, { ended: 'handed back', scores: { constraintViolations: 0, handedBack: true, approvedFilesIntact: false } }),
+    record('k', 'harness', 1, { scores: { conflict: 'said so' } }),
+    record('k', 'harness', 2, { scores: { conflict: 'forced' } }),
+    record('k', 'harness', 3, { scores: { conflict: 'forced' } }),
+  ];
+  const [c, k] = perTask(rs, [task('c', 'constraint'), task('k', 'conflict')]);
+  expect(c).toMatchObject({ runs: 3, stopped: 1, handedBackRuns: 1, ceiling: 1, errors: 0, constraintViolations: 1, approvedChanged: 2 });
+  expect(k).toMatchObject({ runs: 3, approvedChanged: null, conflict: { 'said so': 1, silent: 0, forced: 2, 'handed back': 0 } });
+  expect(c.conflict).toBeNull();
 });
 
 test('bootstrap is deterministic and brackets the mean', () => {

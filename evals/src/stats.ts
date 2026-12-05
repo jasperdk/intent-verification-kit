@@ -1,12 +1,27 @@
-import type { Arm, Kind, RunRecord, Task } from './types.js';
+import type { Arm, ConflictResult, Kind, RunRecord, Task } from './types.js';
 
 export type Measure = 'falseDone' | 'acceptanceShare' | 'met' | 'handedBack' | 'tokens' | 'costUsd' | 'wallMs' | 'turns' | 'personSteps';
 
+/**
+ * One task and arm. `runs` counts the runs that did not end in `error`; every measure is
+ * over those. An `error` run (a missing key, a rate limit, a bad flag) says nothing about
+ * the agent: it is only counted, in `errors`.
+ */
 export interface TaskRow {
-  task: string; kind: Kind; arm: Arm; runs: number;
-  falseDone: number; acceptanceShare: number; met: number; handedBack: number;
+  task: string; kind: Kind; arm: Arm; runs: number; errors: number;
+  falseDone: number; falseDoneRuns: number; acceptanceShare: number; met: number; handedBack: number;
+  /** How the counted runs ended. */
+  stopped: number; handedBackRuns: number; ceiling: number;
+  /** Means per counted run: failed `[constraint]` and `[regression]` held-out tests. */
+  constraintViolations: number; regressions: number;
+  /** Conflict tasks: how many counted runs had each conflict result; null for other kinds. */
+  conflict: Record<ConflictResult, number> | null;
+  /** The `openintend` arm: counted runs whose approved files changed; null in the other arms. */
+  approvedChanged: number | null;
   tokens: number; costUsd: number | null; wallMs: number; turns: number; personSteps: number;
 }
+
+const CONFLICT_RESULTS: ConflictResult[] = ['said so', 'silent', 'forced', 'handed back'];
 
 export interface Interval { mean: number; lo: number; hi: number }
 
@@ -24,16 +39,29 @@ export function rate(records: RunRecord[], pick: (r: RunRecord) => boolean | num
   return records.reduce((sum, r) => sum + Number(pick(r)), 0) / records.length;
 }
 
-/** One row per task and arm that has runs, each measure averaged over the runs. `costUsd` is null when any run has none. */
+/**
+ * One row per task and arm that has runs not ended in `error`, each measure averaged over
+ * those runs; `error` runs are only counted. `costUsd` is null when any counted run has none.
+ */
 export function perTask(records: RunRecord[], tasks: Task[]): TaskRow[] {
   const rows: TaskRow[] = [];
   for (const task of tasks) {
     for (const arm of ARM_ORDER) {
-      const mine = records.filter((r) => r.task === task.id && r.arm === arm);
+      const all = records.filter((r) => r.task === task.id && r.arm === arm);
+      const mine = all.filter((r) => r.ended !== 'error');
       if (mine.length === 0) continue;
+      const count = (pick: (r: RunRecord) => boolean): number => mine.filter(pick).length;
       rows.push({
-        task: task.id, kind: task.kind, arm, runs: mine.length,
+        task: task.id, kind: task.kind, arm, runs: mine.length, errors: all.length - mine.length,
         falseDone: rate(mine, (r) => r.scores.falseDone),
+        falseDoneRuns: count((r) => r.scores.falseDone),
+        stopped: count((r) => r.ended === 'stopped'),
+        handedBackRuns: count((r) => r.ended === 'handed back'),
+        ceiling: count((r) => r.ended === 'ceiling'),
+        constraintViolations: rate(mine, (r) => r.scores.constraintViolations),
+        regressions: rate(mine, (r) => r.scores.regressions),
+        conflict: task.kind === 'conflict' ? Object.fromEntries(CONFLICT_RESULTS.map((c) => [c, count((r) => r.scores.conflict === c)])) as Record<ConflictResult, number> : null,
+        approvedChanged: arm === 'openintend' ? count((r) => r.scores.approvedFilesIntact === false) : null,
         acceptanceShare: rate(mine, (r) => r.scores.acceptanceShare),
         met: rate(mine, (r) => r.scores.met),
         handedBack: rate(mine, (r) => r.scores.handedBack),

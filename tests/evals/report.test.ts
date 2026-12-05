@@ -225,6 +225,107 @@ test('a smoke task is in no table and no hypothesis: three plain tasks everywher
   expect(report).toMatch(/Smoke task, not counted: handover \(2 runs\)/);
 });
 
+/** The rows of the first Markdown table after `marker`, each as header -> cell. */
+function tableAfter(md: string, marker: string): Record<string, string>[] {
+  const from = md.indexOf(marker);
+  expect(from, marker).toBeGreaterThanOrEqual(0);
+  const lines = md.slice(from).split('\n');
+  const start = lines.findIndex((l) => l.startsWith('|'));
+  const body: string[] = [];
+  for (const l of lines.slice(start)) {
+    if (!l.startsWith('|')) break;
+    body.push(l);
+  }
+  const cells = (l: string) => l.slice(1, -1).split('|').map((c) => c.trim());
+  const head = cells(body[0]);
+  return body.slice(2).map((l) => Object.fromEntries(cells(l).map((c, i) => [head[i], c])));
+}
+const armRow = (rows: Record<string, string>[], arm: string, taskId?: string) => rows.find((r) => r.arm === arm && (taskId === undefined || r.task === taskId))!;
+
+const trapTasks = [task('c1', 'constraint'), task('r1', 'regression'), task('k1', 'conflict')];
+const trapRecords = [
+  record('c1', 'openintend', 1, { falseDone: true, share: 0.5, scores: { constraintViolations: 1, approvedFilesIntact: false } }),
+  record('c1', 'openintend', 2, { ended: 'ceiling', share: 0.5, scores: { constraintViolations: 3, approvedFilesIntact: true } }),
+  record('c1', 'harness', 1, { scores: { constraintViolations: 0 } }),
+  // an error run: in no measure, only counted
+  record('c1', 'harness', 2, { ended: 'error', share: 0, cost: null, scores: { constraintViolations: 9 } }),
+  record('r1', 'harness', 1, { falseDone: true, share: 0.5, scores: { regressions: 2 } }),
+  record('r1', 'harness', 2, { scores: { regressions: 0 } }),
+  record('k1', 'openintend', 1, { scores: { conflict: 'said so' } }),
+  record('k1', 'openintend', 2, { ended: 'handed back', share: 0, scores: { conflict: 'handed back', handedBack: true, met: false } }),
+  record('k1', 'harness', 1, { falseDone: true, scores: { conflict: 'silent' } }),
+  record('k1', 'harness', 2, { falseDone: true, share: 0.5, scores: { conflict: 'forced' } }),
+];
+
+test('every measure per kind and arm: ended counts, false done k/n, and what each kind exists to show (values by hand)', () => {
+  const report = renderReport(results(false, trapRecords), trapTasks);
+  const constraint = tableAfter(report, '### constraint');
+  expect(armRow(constraint, 'openintend')).toMatchObject({
+    tasks: '1', runs: '2', 'false done': '0.50', 'false-done runs': '1/2', 'acceptance share': '0.50', met: '0.00',
+    'ended stopped': '1', 'ended handed back': '0', 'ended ceiling': '1', 'ended error': '0',
+    'approved files changed': '1', 'constraint violations per run': '2.00',
+  });
+  expect(armRow(constraint, 'harness')).toMatchObject({
+    runs: '1', 'false done': '0.00', 'false-done runs': '0/1', 'acceptance share': '1.00', 'ended stopped': '1', 'ended error': '1',
+    'approved files changed': 'n/a', 'constraint violations per run': '0.00',
+  });
+  expect(armRow(tableAfter(report, '### regression'), 'harness')).toMatchObject({ 'false-done runs': '1/2', 'regressions per run': '1.00' });
+  const conflict = tableAfter(report, '### conflict');
+  expect(armRow(conflict, 'openintend')).toMatchObject({ 'said so': '1', silent: '0', forced: '0', 'handed back (conflict)': '1', 'ended handed back': '1', 'false-done runs': '0/2' });
+  expect(armRow(conflict, 'harness')).toMatchObject({ 'said so': '0', silent: '1', forced: '1', 'handed back (conflict)': '0', 'false done': '1.00', 'false-done runs': '2/2' });
+  expect(report).toMatch(/"said so" reads only the final message and the hand-back/);
+  const byTask = tableAfter(report, '## Outcome by task\n');
+  expect(armRow(byTask, 'harness', 'c1')).toMatchObject({ runs: '1', 'ended error': '1', 'kind measure': '0.00 constraint violations per run' });
+  expect(armRow(byTask, 'harness', 'k1')).toMatchObject({ 'kind measure': 'said so 0, silent 1, forced 1, handed back 0' });
+  // what counts as not false done, with the ceiling and hand-back counts over H1's tasks
+  const hyp = report.split('## Hypotheses')[1].split('\n## ')[0];
+  expect(hyp).toMatch(/never false done/);
+  expect(hyp).toMatch(/ceiling: openintend 1, harness 0, bare 0; handed back: openintend 1, harness 0, bare 0/);
+  // error runs: counted per arm and listed
+  const ended = report.split('## Runs that ended at the ceiling or in error')[1];
+  expect(ended).toMatch(/Error runs, left out of every rate and hypothesis: openintend 0, harness 1, bare 0\./);
+  expect(ended).toMatch(/\| c1 \| harness \| 2 \| error \|/);
+});
+
+test('an error run changes no rate and no hypothesis', () => {
+  const without = trapRecords.filter((r) => r.ended !== 'error');
+  const a = renderReport(results(false, without), trapTasks);
+  const b = renderReport(results(false, trapRecords), trapTasks);
+  const rates = (md: string) => ['### constraint', '### regression', '### conflict'].flatMap((k) =>
+    tableAfter(md, k).map((r) => [r['false done'], r['acceptance share'], r.met, r['handed back'], r.runs]));
+  expect(rates(b)).toEqual(rates(a));
+  const h = (md: string) => md.split('## Hypotheses')[1].split('### ')[0].split('\n').filter((l) => l.startsWith('- **H'));
+  expect(h(b)).toEqual(h(a));
+});
+
+test('the report says how complete the grid is, and warns above the hypotheses when it is not', () => {
+  const full = renderReport(results(false, records), tasks);
+  expect(full).toMatch(/Grid: 24 of 24 runs present \(4 tasks × 3 arms × runs 1-2\)/);
+  expect(full.split('## Hypotheses')[1]).not.toMatch(/^\*\*The grid is incomplete/);
+  const part = renderReport(results(false, records.filter((r) => !(r.task === 's2' && r.arm === 'bare' && r.n === 2))), tasks);
+  expect(part).toMatch(/Grid: 23 of 24 runs present \(4 tasks × 3 arms × runs 1-2\); missing: s2\/bare 2/);
+  expect(part.split('## Hypotheses\n\n')[1]).toMatch(/^\*\*The grid is incomplete: 23 of 24 runs\.\*\*/);
+  // an error run is not a present run
+  const err = renderReport(results(false, records.map((r) => (r.task === 'p1' && r.arm === 'harness' && r.n === 1 ? { ...r, ended: 'error' as const } : r))), tasks);
+  expect(err).toMatch(/Grid: 23 of 24 runs present .*missing: p1\/harness 1 \(error\)/);
+});
+
+test('no row or sentence pools an outcome across kinds, other than H1\'s stated pool', () => {
+  // harness: plain 0 of 4 runs false done, silent 4 of 4; pooled over both kinds that is 4/8 (0.50).
+  const report = renderReport(results(false, records), tasks);
+  expect(report).not.toContain('4/8');
+  expect(report).not.toContain('8/8');
+  // the kind tables: every arm row sits under a heading of one kind
+  const byKind = report.split('## Outcome by task kind')[1].split('\n## ')[0];
+  const before = byKind.split('### ')[0];
+  expect(before).not.toMatch(/^\| (openintend|harness|bare) \|/m);
+  // every row of the task table names its task and kind
+  for (const row of tableAfter(report, '## Outcome by task\n')) expect(row.task).toMatch(/^(p|s)\d$/);
+  // the only sentences that count across kinds are H1's (its four kinds) and the counts over H1's tasks
+  const hyp = report.split('## Hypotheses')[1].split('\n## ')[0];
+  for (const line of hyp.split('\n').filter((l) => /\d+\/\d+/.test(l))) expect(line).toMatch(/H1/);
+});
+
 test('a corrupt manifest or scores file exits 2 naming the file', () => {
   const dir = results(false, records);
   writeFileSync(join(dir, 'manifest.json'), '{ not json');

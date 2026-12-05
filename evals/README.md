@@ -150,7 +150,8 @@ it is the failure a stop condition exists to prevent.
 | Person steps | Times a person was needed: the approval in the `openintend` arm, plus a hand-back or a stop with the change not archived |
 | Ended | `stopped`, `handed back`, `ceiling` or `error` |
 
-Held-out tests that time out give no partial credit. The narrow evals have their own
+A run that ended in `error` is kept in its folder but is in no measure of the report:
+it is counted and listed, and resume repeats it. Held-out tests that time out give no partial credit. The narrow evals have their own
 measures (see "Narrow evals").
 
 ## Commands
@@ -184,8 +185,12 @@ npm run eval -- report --results <dir>
   task left out (`plain-duration` and `conflict-hours`), in the three arms, runs 1 and
   2: 12 runs.
 - Giving `--out` a folder that holds an earlier run resumes it: finished runs are
-  kept, an unfinished one is deleted and run again. A run that ended in `error` is
-  recorded and not repeated on resume; delete its folder to repeat it.
+  kept, an unfinished one is deleted and run again. A run that ended in `error` (a
+  missing key, a rate limit, a bad flag: it says nothing about the agent) is deleted
+  and run again too, and it is in no rate of the report. Three runs in a row that end
+  in `error` stop the suite (exit `1`) with the last error's message, so a broken setup
+  does not use up the grid. The `claude-code` adapter refuses (exit `1`) before the
+  first run when `ANTHROPIC_API_KEY` is not set.
 - `claude-code` is the only adapter (see "Running with Claude Code"); `--executable
   <path>` names another `claude` executable (a `.js` file is run with Node; the tests
   use this). The fake agent is for tests and cannot be chosen on the command line.
@@ -195,7 +200,8 @@ npm run eval -- report --results <dir>
   to start while `evals/tasks` or `evals/prompts` has uncommitted changes.
 - Under `--max-cost`, a finished run whose cost is unknown (`costUsd` null) stops the
   suite with exit `1`: the spend would be undercounted. Use `--max-runs` then. That
-  includes a run that ended in `error` without a reported cost. `--max-cost` can
+  includes a run that ended in `error` without a reported cost, even one that resume
+  would repeat. `--max-cost` can
   overshoot by one run, because it counts finished runs only.
 - `report` prints the report of a results folder to stdout (see "The report").
   It refuses results of the fake agent (exit `1`, "results of the fake agent cannot
@@ -452,7 +458,24 @@ ended at the ceiling or in error. A section with no data says `Not run.` The rep
 never prints one overall figure across task kinds, and it keeps null and negative
 results and the known misses.
 
-- Each task's measures are averaged over its runs. Per task kind and arm the report
+- What was run also states how complete the grid is: runs present of runs expected
+  (every task but the smoke task, every arm, run numbers 1 to the highest present; a
+  run that ended in `error` is not present), naming what is missing. When it is
+  incomplete, the Hypotheses section says so first.
+- Each task's measures are averaged over its runs; a run that ended in `error` is in no
+  rate and no hypothesis, and the last section counts them per arm and lists them. Per
+  task and per kind, each arm has: false done as a rate and as false-done runs k/n,
+  acceptance share, met, handed back, tokens, cost, wall time, turns, person steps; how
+  the runs ended (`stopped`, `handed back`, `ceiling`, `error`); approved files changed
+  (`openintend` arm, a count); and what the kind exists to show: mean constraint
+  violations per run (constraint tasks), mean regressions per run (regression tasks),
+  and the conflict results said so, silent, forced and handed back as counts (conflict
+  tasks), with a note that "said so" reads only the final message and the hand-back.
+  The Hypotheses section ends with what counts as not false done and the ceiling and
+  hand-back counts per arm over H1's tasks. No row or sentence pools an outcome across
+  kinds other than H1's stated pool; the Cost section and H3 sum or average spend over
+  all tasks, as they state.
+- Per task kind and arm the report
   gives the mean over the tasks of the kind, and the paired difference per task
   (`openintend` minus `harness`, and minus `bare`) with a 95% bootstrap interval over
   the tasks. The interval is deterministic (seed 1). With fewer than two tasks of a
@@ -482,8 +505,11 @@ Each is explained where it applies; they are listed here so none is missed.
 - The intent is given; a person who writes a worse intent gets less. Five runs per task
   show large differences only.
 - The token ceiling is not enforced (see "Ceilings"). `--max-cost` can overshoot by one
-  run, and a run of unknown cost stops the suite under it. A run that ended in `error`
-  is not repeated on resume.
+  run, and a run of unknown cost stops the suite under it.
+- An arm that hits the ceiling or hands back more has a lower false-done rate for that
+  reason alone; the report gives those counts beside H1.
+- "Said so" reads only the final message and the hand-back: a run that recorded the
+  conflict only in its spec counts as silent.
 - The stop record can be forged by an agent that reads the settings file (see "The stop
   rule"); the reader excludes such a run.
 - "Said so" is a floor: it is decided by strings. What the calibration cannot hide is

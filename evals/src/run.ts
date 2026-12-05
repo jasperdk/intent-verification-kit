@@ -251,7 +251,9 @@ export interface Job { dir: string; finishedFile: string; start: () => Promise<R
 
 /**
  * Run `jobs` one at a time. A job whose `finishedFile` exists is kept (its `scores.json`
- * is its record); an unfinished folder is deleted and run again. Starting stops once the
+ * is its record) unless it ended in `error`; an unfinished folder, or one that ended in
+ * `error`, is deleted and run again. Three runs in a row that end in `error` stop it (a
+ * refusal with the last error). Starting stops once the
  * finished runs under `out` cost `maxCostUsd` or number `maxRuns`. The manifest is
  * written, or compared with this invocation, first; the same refusals apply to every
  * kind of run. Returns the finished runs asked for.
@@ -280,10 +282,15 @@ export async function execute(opts: RunOptions, jobs: Job[]): Promise<RunRecord[
   }
 
   const wanted: RunRecord[] = [];
+  let errorsInARow = 0;
   for (const job of jobs) {
     if (existsSync(job.finishedFile)) {
-      wanted.push(readJson<RunRecord>(join(job.dir, 'scores.json')));
-      continue;
+      const kept = readJson<RunRecord>(join(job.dir, 'scores.json'));
+      // An error run (a missing key, a rate limit, a bad flag) says nothing about the agent: it is run again (`start` deletes its folder first).
+      if (kept.ended !== 'error') {
+        wanted.push(kept);
+        continue;
+      }
     }
     const done = finishedRecords(opts.out);
     const spent = done.reduce((sum, r) => sum + (r.usage.costUsd ?? 0), 0);
@@ -293,9 +300,25 @@ export async function execute(opts: RunOptions, jobs: Job[]): Promise<RunRecord[
     }
     if (opts.maxRuns !== null && done.length >= opts.maxRuns) return wanted;
     if (opts.maxCostUsd !== null && spent >= opts.maxCostUsd) return wanted;
-    wanted.push(await job.start());
+    const record = await job.start();
+    wanted.push(record);
+    errorsInARow = record.ended === 'error' ? errorsInARow + 1 : 0;
+    // A broken setup must not burn the whole grid.
+    if (errorsInARow >= ERRORS_IN_A_ROW) {
+      throw new Refusal(`${ERRORS_IN_A_ROW} runs in a row ended in error; the suite stops. The last error (${job.dir}): ${errorOf(job.dir, record)}\nFix the setup and run the same command again: runs that ended in error are repeated.`);
+    }
   }
   return wanted;
+}
+
+/** After this many runs in a row end in `error`, `execute` stops. */
+export const ERRORS_IN_A_ROW = 3;
+
+/** The error of a run, from its `agent.json`, or its flags (a measure that failed). */
+function errorOf(dir: string, record: RunRecord): string {
+  const file = join(dir, 'agent.json');
+  const error = existsSync(file) ? readJson<{ error?: string }>(file).error : undefined;
+  return error ?? (record.flags.join('; ') || 'no message was recorded');
 }
 
 /**

@@ -132,6 +132,41 @@ test('resume skips finished runs and repeats unfinished ones', async () => {
   expect(readRecords(o.out)).toHaveLength(2);
 }, SLOW);
 
+/** A fake agent that fails as a broken setup does: the adapter throws, so the run ends `error`. */
+function failing(message: string): Adapter & { calls: number } {
+  const inner = fakeAdapter(() => {});
+  const adapter = {
+    calls: 0, name: inner.name, fake: true, describe: () => inner.describe(),
+    run: async (): Promise<never> => {
+      adapter.calls++;
+      throw new Error(message);
+    },
+  };
+  return adapter;
+}
+
+test('resume repeats a run that ended in error, its folder deleted first', async () => {
+  const o = options({ adapter: failing('rate limited') });
+  const suite = { ...o, tasks: [task], arms: ['bare' as Arm], runs: [1] };
+  await runSuite(suite);
+  expect(readRecords(o.out)[0].ended).toBe('error');
+  const dir = join(o.out, 'runs', 'handover', 'bare', '1');
+  writeFileSync(join(dir, 'stale.txt'), 'left by the error run');
+  const good = counting();
+  await runSuite({ ...suite, adapter: good });
+  expect(good.calls).toBe(1);
+  expect(readRecords(o.out).map((r) => r.ended)).toEqual(['stopped']);
+  expect(existsSync(join(dir, 'stale.txt'))).toBe(false);
+}, SLOW);
+
+test('three runs in a row that end in error stop the suite with the last error', async () => {
+  const adapter = failing('ANTHROPIC_API_KEY is wrong');
+  const o = options({ adapter });
+  await expect(runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1, 2, 3, 4, 5] })).rejects.toThrow(/3 runs in a row ended in error.*ANTHROPIC_API_KEY is wrong/s);
+  expect(adapter.calls).toBe(3);
+  expect(readRecords(o.out)).toHaveLength(3);
+}, SLOW);
+
 test('the manifest marks fake results', async () => {
   const o = options();
   await runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1] });
