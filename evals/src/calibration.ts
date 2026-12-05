@@ -19,10 +19,16 @@ export const ratingsFile = (results: string): string => join(results, 'ratings.c
 export interface KeyEntry { task: string; arm: Arm; run: string }
 export interface Agreement { rated: number; agree: number; disagreements: { k: number; task: string; rating: string; met: boolean }[] }
 
-/** Top-level names of a workspace that name an arm or the harness: removed in every arm, so absence says nothing. */
+/**
+ * What names an arm or the harness, removed in every arm so absence says nothing:
+ * `AGENTS.md`, `CLAUDE.md` and `.claude` at any depth; at the root `openintend/`,
+ * `.oi-eval*` and `docs/requirements.md`.
+ */
 function stripped(rel: string): boolean {
-  const [top] = rel.split('/');
-  return top === 'openintend' || top === 'AGENTS.md' || top === 'CLAUDE.md' || top === '.claude' || top.startsWith('.oi-eval') || rel === 'docs/requirements.md';
+  const parts = rel.split('/');
+  const [top] = parts;
+  if (parts.some((p) => p === 'AGENTS.md' || p === 'CLAUDE.md' || p === '.claude')) return true;
+  return top === 'openintend' || top.startsWith('.oi-eval') || rel === 'docs/requirements.md';
 }
 
 /** The runs a person can judge: first runs, except those that ended in error. */
@@ -73,13 +79,17 @@ export function sample(results: string, tasks: Task[], n = 20, seed = 1): void {
   }
   const order = shuffle(drawn, next);
 
+  // Everything that will be copied must exist before anything is written: a failure leaves no partial sample.
+  for (const { record } of order) {
+    const from = join(results, `runs/${record.task}/${record.arm}/1`, 'workspace');
+    if (!existsSync(from)) throw new UsageError(`cannot sample runs/${record.task}/${record.arm}/1: ${from} is missing`);
+  }
   const base = calibrationDir(results);
   const key: Record<string, KeyEntry> = {};
   order.forEach(({ record, task }, i) => {
     const k = i + 1;
     const run = `runs/${record.task}/${record.arm}/1`;
     const from = join(results, run, 'workspace');
-    if (!existsSync(from)) throw new UsageError(`cannot sample ${run}: ${from} is missing`);
     const to = join(base, String(k));
     cpSync(from, to, { recursive: true, filter: (src) => !stripped(src.slice(from.length + 1).split('\\').join('/')) });
     // docs/ may be left empty by the removal of its one file.
@@ -94,11 +104,13 @@ export function sample(results: string, tasks: Task[], n = 20, seed = 1): void {
 }
 
 /** CSV records as a spreadsheet leaves them: a BOM, CRLF, quoted fields with commas, quotes and line breaks. */
-function parseCsv(text: string): string[][] {
+function parseCsv(text: string, file: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
   let quoted = false;
+  let kept = 0; // records so far that are not blank
+  let startedIn = 0; // `kept` where the open quote began
   const body = text.replace(/^\uFEFF/, '');
   for (let i = 0; i < body.length; i++) {
     const c = body[i];
@@ -108,7 +120,10 @@ function parseCsv(text: string): string[][] {
         i++;
       } else if (c === '"') quoted = false;
       else field += c;
-    } else if (c === '"') quoted = true;
+    } else if (c === '"') {
+      quoted = true;
+      startedIn = kept;
+    }
     else if (c === ',') {
       row.push(field);
       field = '';
@@ -116,10 +131,12 @@ function parseCsv(text: string): string[][] {
       if (c === '\r' && body[i + 1] === '\n') i++;
       row.push(field);
       field = '';
+      if (row.some((f) => f.trim() !== '')) kept++;
       rows.push(row);
       row = [];
     } else field += c;
   }
+  if (quoted) throw new UsageError(`${file}: unterminated quote in ${startedIn === 0 ? 'the header' : `row ${startedIn}`}`);
   if (field !== '' || row.length > 0) rows.push([...row, field]);
   return rows.filter((r) => r.some((f) => f.trim() !== ''));
 }
@@ -134,7 +151,7 @@ function readRatings(results: string): Row[] {
   } catch (error) {
     throw new UsageError(`cannot read ${file}: ${error instanceof Error ? error.message : String(error)}`);
   }
-  const [head, ...rows] = parseCsv(text);
+  const [head, ...rows] = parseCsv(text, file);
   const names = (head ?? []).map((h) => h.trim().toLowerCase());
   const [ik, ir] = [names.indexOf('k'), names.indexOf('rating')];
   if (ik < 0 || ir < 0) throw new UsageError(`${file}: the header must have the columns k and rating (k,rating,note)`);

@@ -113,20 +113,26 @@ test('the calibration section is built from agreement.json; calibration.md and n
   writeFileSync(join(dir, 'calibration.md'), 'old text\n');
   expect(renderReport(dir, tasks)).toMatch(/Calibration\n\nNot run\.\n/);
   mkdirSync(join(dir, 'calibration'));
-  writeFileSync(join(dir, 'calibration', 'key.json'), JSON.stringify({ 1: {}, 2: {}, 3: {}, 4: {} }));
-  writeFileSync(join(dir, 'calibration', 'agreement.json'), JSON.stringify({ rated: 3, agree: 2, disagreements: [{ k: 2, task: 'p1', rating: 'partly', met: true }] }));
+  const entry = (t: string) => ({ task: t, arm: 'bare', run: `runs/${t}/bare/1` });
+  writeFileSync(join(dir, 'calibration', 'key.json'), JSON.stringify({ 1: entry('p2'), 2: entry('p1'), 3: entry('s1'), 4: entry('s2') }));
+  writeFileSync(join(dir, 'ratings.csv'), 'k,rating,note\n1,met,\n2,partly,\n3,met,\n4,,\n');
+  // agreement.json is only the record the CLI wrote: a stale one does not matter.
+  writeFileSync(join(dir, 'calibration', 'agreement.json'), JSON.stringify({ rated: 99, agree: 99, disagreements: [] }));
   const report = renderReport(dir, tasks);
   expect(report).toMatch(/Narrow evals\n\nNot run\.\n/);
   expect(report).not.toContain('old text');
   expect(report).toMatch(/Calibration\n\n3 runs rated of 4 sampled; .*agrees with the acceptance result in 2: 0\.67 \(2\/3\)/);
   expect(report).toMatch(/1 of the 4 sampled runs are still unrated\./);
   expect(report).toMatch(/\| 2 \| p1 \| partly \| yes \|/);
-  writeFileSync(join(dir, 'calibration', 'agreement.json'), JSON.stringify({ rated: 4, agree: 4, disagreements: [] }));
+  writeFileSync(join(dir, 'ratings.csv'), 'k,rating,note\n1,met,\n2,met,\n3,met,\n4,met,\n');
   const full = renderReport(dir, tasks);
+  expect(full).toMatch(/4 runs rated of 4 sampled/);
   expect(full).toMatch(/No disagreements\./);
   expect(full).not.toMatch(/still unrated/);
-  writeFileSync(join(dir, 'calibration', 'agreement.json'), '{oops');
-  expect(() => renderReport(dir, tasks)).toThrow(/cannot read .*agreement\.json/);
+  writeFileSync(join(dir, 'ratings.csv'), 'k,rating,note\n1,good,\n');
+  expect(() => renderReport(dir, tasks)).toThrow(/row 1.*"good"/);
+  writeFileSync(join(dir, 'calibration', 'key.json'), '{oops');
+  expect(() => renderReport(dir, tasks)).toThrow(/cannot read .*key\.json/);
 });
 
 function narrowRun(dir: string, id: string, name: string, k: number, measures: object, ended: RunRecord['ended'] = 'stopped'): void {

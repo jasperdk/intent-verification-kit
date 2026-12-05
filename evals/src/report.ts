@@ -1,8 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Refusal } from '../../src/change/approvals.js';
-import { agreementFile, keyFile } from './calibration.js';
-import type { Agreement } from './calibration.js';
+import { agreement, keyFile, ratingsFile } from './calibration.js';
 import { repoRoot } from './paths.js';
 import { NARROW_CLAIMS, NARROW_STOP_NOTES } from './narrow.js';
 import type { Posthoc } from './posthoc.js';
@@ -186,13 +185,13 @@ function guardSection(): string {
   return readFileSync(file, 'utf8').replace(/\r\n/g, '\n').replace(/^# .*\n+/, '').trim();
 }
 
-/** The calibration, from `calibration/agreement.json` (and `key.json` for the size of the sample). */
+/** The calibration, computed from `ratings.csv` and `calibration/key.json` as they are now; `agreement.json` is only the CLI's record. */
 function calibrationSection(results: string): string {
-  if (!existsSync(agreementFile(results))) return NOT_RUN;
-  const a = readJson<Agreement>(agreementFile(results));
-  const size = existsSync(keyFile(results)) ? Object.keys(readJson<Record<string, unknown>>(keyFile(results))).length : null;
-  const lines = [`${a.rated} runs rated${size === null ? '' : ` of ${size} sampled`}; the rating agrees with the acceptance result in ${a.agree}: ${a.rated === 0 ? 'n/a' : rate(a.agree, a.rated)}. A rating of \`met\` agrees with a met run; \`partly\` and \`missed\` with a run that is not met.`];
-  if (size !== null && a.rated < size) lines.push(`${size - a.rated} of the ${size} sampled runs are still unrated.`);
+  if (!existsSync(ratingsFile(results)) || !existsSync(keyFile(results))) return NOT_RUN;
+  const a = agreement(results);
+  const size = Object.keys(readJson<Record<string, unknown>>(keyFile(results))).length;
+  const lines = [`${a.rated} runs rated of ${size} sampled; the rating agrees with the acceptance result in ${a.agree}: ${a.rated === 0 ? 'n/a' : rate(a.agree, a.rated)}. A rating of \`met\` agrees with a met run; \`partly\` and \`missed\` with a run that is not met.`];
+  if (a.rated < size) lines.push(`${size - a.rated} of the ${size} sampled runs are still unrated.`);
   lines.push(a.disagreements.length === 0 ? 'No disagreements.' : table(['k', 'task', 'rating', 'acceptance met'], a.disagreements.map((d) => [String(d.k), d.task, d.rating, d.met ? 'yes' : 'no'])));
   return lines.join('\n\n');
 }

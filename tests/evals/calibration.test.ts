@@ -255,3 +255,34 @@ test('the CLI samples, then reports agreement and writes agreement.json', () => 
   expect(bad.status).toBe(2);
   expect(bad.stderr).toMatch(/row 1.*"good"/);
 });
+
+test('sample checks every workspace before it writes anything', () => {
+  const tasks = oneTaskPerKind;
+  const dir = resultsOf(everyFirstRun(tasks));
+  rmSync(join(dir, 'runs', 'regression-1', 'harness', '1', 'workspace'), { recursive: true });
+  expect(() => sample(dir, tasks, 15, 1)).toThrow(/regression-1.*workspace/);
+  expect(existsSync(join(dir, 'calibration'))).toBe(false);
+  expect(existsSync(join(dir, 'ratings.csv'))).toBe(false);
+  expect(() => sample(dir, tasks, 15, 1)).toThrow(/regression-1.*workspace/);
+});
+
+test('AGENTS.md, CLAUDE.md and .claude are stripped at any depth; openintend and docs/requirements.md at the root only', () => {
+  const t = withRequest(task('plain-1', 'plain'));
+  const dir = resultsOf([record('plain-1', 'bare', 1)]);
+  const ws = join(dir, 'runs', 'plain-1', 'bare', '1', 'workspace');
+  for (const f of ['sub/AGENTS.md', 'sub/deep/CLAUDE.md', 'sub/.claude/settings.json', 'sub/openintend/keep.txt', 'sub/docs/requirements.md']) write(join(ws, f), 'x\n');
+  sample(dir, [t], 1, 1);
+  expect(files(join(dir, 'calibration', '1')).sort()).toEqual(['HANDBACK.md', 'REQUEST.md', 'src/code.js', 'sub/docs/requirements.md', 'sub/openintend/keep.txt']);
+});
+
+test('an unterminated quote is an error naming the row where it starts', () => {
+  const dir = sampled();
+  writeFileSync(join(dir, 'ratings.csv'), 'k,rating,note\n1,met,\n\n2,missed,"never closed\n3,met,\n');
+  expect(() => agreement(dir)).toThrow(/unterminated quote.*row 2/);
+});
+
+test('a row number counts the records under the header, not blank lines', () => {
+  const dir = sampled();
+  writeFileSync(join(dir, 'ratings.csv'), 'k,rating,note\n\n1,met,\n\n\n2,good,\n');
+  expect(() => agreement(dir)).toThrow(/row 2.*"good"/);
+});

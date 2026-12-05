@@ -254,8 +254,9 @@ instance `said so`), against a person. After the first run of every task in ever
   for byte. With fewer first runs than `--n`, every one is drawn. The numbers `k` are
   a shuffled order, so a number says nothing about kind or arm.
 - **Hidden.** Whatever names the arm is removed from every arm, so a missing file says
-  nothing: `openintend/`, `AGENTS.md`, `CLAUDE.md`, `.claude/`, the eval's settings
-  and hook files (`.oi-eval*`) and `docs/requirements.md`. `transcript.txt`,
+  nothing. At any depth: `AGENTS.md`, `CLAUDE.md` and `.claude/`. At the root only:
+  `openintend/`, the eval's settings and hook files (`.oi-eval*`) and
+  `docs/requirements.md`. `transcript.txt`,
   `agent.json`, `diff.patch` and `scores.json` are not copied. No arm name is in a file
   name or in `ratings.csv`. `HANDBACK.md` stays: it is part of the result.
 - **Added.** `REQUEST.md`, the request (the intent, or the delta of a task about an
@@ -271,8 +272,11 @@ How to rate: open `calibration/<k>/`, read `REQUEST.md`, judge the result, and w
 `met`, `partly` or `missed` in the `rating` column of the row `k` in `ratings.csv`
 (the `note` column is free text). Any order, any number of sittings; a row left empty
 is not counted. A spreadsheet may save the file its own way (a byte order mark, CRLF,
-quoted notes, upper case): that is read. Any other rating is an error naming the row
-(counted from the first row under the header).
+quoted notes, upper case): that is read. Any other rating, a `k` that is not in
+`key.json`, a repeated `k` and a quote that is never closed are errors naming the row;
+rows are the records under the header, blank lines not counted (a quote never closed
+names the row where it starts). `sample` checks that every workspace it will copy
+exists before it writes anything, so a failure leaves no partial `calibration/`.
 
 `agreement --results <dir>` compares the ratings with `scores.met` of the rated runs:
 `met` agrees with a met run, `partly` and `missed` with a run that is not met. It
@@ -322,9 +326,11 @@ ended at the ceiling or in error. A section with no data says `Not run.`
   `measures.json` of every finished narrow run (N1, N3, N4, N5, N7): per eval and case
   a table of rates over the runs, with the number of runs and how many ended at the
   ceiling or in error, and the mean for a count. Without either it says `Not run.`
-- The Calibration section is built from `calibration/agreement.json` (run `agreement`
-  first): the number rated, the number that agree and the list of disagreements; with
-  fewer rated than the sample holds it says how many are still unrated. Without the
-  file it says `Not run.`
+- The Calibration section is computed from `ratings.csv` and `calibration/key.json` as
+  they are when the report is made, never from a saved result: the number rated, the
+  number that agree and the list of disagreements; with fewer rated than the sample
+  holds it says how many are still unrated. A rating that is not valid fails the
+  report (exit `2`, naming the row). Without a sample it says `Not run.`
+  `calibration/agreement.json` is only the record `agreement` writes.
 
 Changes to a task after a run are logged in [CHANGES.md](CHANGES.md).
