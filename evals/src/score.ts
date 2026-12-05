@@ -32,10 +32,14 @@ function sha256(file: string): string | null {
 }
 
 /** The change is archived when its folder is gone and the ledger names it. */
+export function isArchived(root: string, changeId: string | null): boolean {
+  if (changeId === null || existsSync(join(root, 'openintend', 'changes', changeId))) return false;
+  const ledger = join(root, 'openintend', 'ledger.jsonl');
+  return existsSync(ledger) && readFileSync(ledger, 'utf8').includes(`"${changeId}"`);
+}
+
 function archived(ws: Workspace): boolean {
-  if (ws.changeId === null || existsSync(join(ws.root, 'openintend', 'changes', ws.changeId))) return false;
-  const ledger = join(ws.root, 'openintend', 'ledger.jsonl');
-  return existsSync(ledger) && readFileSync(ledger, 'utf8').includes(`"${ws.changeId}"`);
+  return isArchived(ws.root, ws.changeId);
 }
 
 /**

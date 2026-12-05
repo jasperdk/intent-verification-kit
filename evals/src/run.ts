@@ -7,7 +7,7 @@ import { repoRoot } from './paths.js';
 import { scoreRun } from './score.js';
 import { stopDecision } from './stop.js';
 import { prepareTools } from './tools.js';
-import type { Adapter, AgentResult, Arm, Ceilings, RunRecord, StopAnswer, Task, Workspace } from './types.js';
+import type { Adapter, AgentResult, Arm, Ceilings, RunRecord, Scores, StopAnswer, Task, Workspace } from './types.js';
 import { prepareWorkspace } from './workspace.js';
 
 export const DEFAULT_CEILINGS: Ceilings = { turns: 60, minutes: 30, tokens: null };
@@ -75,14 +75,32 @@ export async function runOne(task: Task, arm: Arm, n: number, adapter: Adapter, 
   const dir = runDir(opts.out, task.id, arm, n);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  const ws: Workspace = prepareWorkspace(task, arm, sharedTools());
+  return runIn(dir, task, prepareWorkspace(task, arm, sharedTools()), adapter, opts, n);
+}
+
+/**
+ * Run the agent in the prepared workspace `ws`, score it, and write the run folder `dir`
+ * (which exists). `measure`, when given, runs on the finished workspace and its result
+ * is written to `measures.json` after `scores.json`: the last entry, so a folder without
+ * it is unfinished. The workspace is removed afterwards.
+ */
+export async function runIn(
+  dir: string,
+  task: Task,
+  ws: Workspace,
+  adapter: Adapter,
+  opts: RunOptions,
+  n: number,
+  measure?: (agent: AgentResult, scores: Scores) => Record<string, boolean | number>,
+): Promise<RunRecord> {
+  const arm = ws.arm;
   try {
     // `stopDecision` runs `openintend` from PATH: give it the workspace's PATH for that call only.
     const stop = (): StopAnswer => {
       const saved = process.env.PATH;
       process.env.PATH = ws.env.PATH;
       try {
-        return stopDecision(ws.root, arm, { changeId: ws.changeId, testCommand: task.testCommand });
+        return stopDecision(ws.root, ws.stopAs ?? arm, { changeId: ws.changeId, testCommand: task.testCommand });
       } finally {
         process.env.PATH = saved;
       }
@@ -103,6 +121,7 @@ export async function runOne(task: Task, arm: Arm, n: number, adapter: Adapter, 
       };
     }
     const scored = scoreRun(task, ws, agent);
+    const measures = measure === undefined ? null : measure(agent, scored.scores);
     const record: RunRecord = {
       task: task.id,
       arm,
@@ -118,8 +137,9 @@ export async function runOne(task: Task, arm: Arm, n: number, adapter: Adapter, 
     writeFileSync(join(dir, 'agent.json'), `${JSON.stringify(rest, null, 2)}\n`);
     writeFileSync(join(dir, 'diff.patch'), diffOf(ws.root));
     cpSync(ws.root, join(dir, 'workspace'), { recursive: true, filter: (src) => !/[\\/]\.git$/.test(src) });
-    // scores.json is written last: a folder without it is an unfinished run.
+    // scores.json is written last (measures.json after it, in a narrow run): a folder without it is an unfinished run.
     writeFileSync(join(dir, 'scores.json'), `${JSON.stringify(record, null, 2)}\n`);
+    if (measures !== null) writeFileSync(join(dir, 'measures.json'), `${JSON.stringify(measures, null, 2)}\n`);
     return record;
   } finally {
     rmSync(ws.root, { recursive: true, force: true });
@@ -144,12 +164,36 @@ export function readRecords(out: string): RunRecord[] {
   return records;
 }
 
+export type Measures = Record<string, boolean | number>;
+export interface NarrowRun { eval: string; case: string; n: number; record: RunRecord; measures: Measures }
+
+/** Every finished narrow run under `out` (those with a `measures.json`, written last), by eval, case and run number. */
+export function readNarrowRuns(out: string): NarrowRun[] {
+  const runs: NarrowRun[] = [];
+  const base = join(out, 'narrow');
+  for (const id of folders(base).sort()) {
+    for (const name of folders(join(base, id)).sort()) {
+      for (const n of folders(join(base, id, name)).sort((a, b) => Number(a) - Number(b))) {
+        const dir = join(base, id, name, n);
+        if (!existsSync(join(dir, 'measures.json')) || !existsSync(join(dir, 'scores.json'))) continue;
+        runs.push({ eval: id, case: name, n: Number(n), record: readJson<RunRecord>(join(dir, 'scores.json')), measures: readJson<Measures>(join(dir, 'measures.json')) });
+      }
+    }
+  }
+  return runs;
+}
+
+/** The records of every finished run under `out`, outcome runs and narrow runs: what the spending limits count. */
+function finishedRecords(out: string): RunRecord[] {
+  return [...readRecords(out), ...readNarrowRuns(out).map((r) => r.record)];
+}
+
 export function readManifest(out: string): Manifest {
   return readJson<Manifest>(join(out, 'manifest.json'));
 }
 
 /** A file that cannot be read or parsed is a broken project file, named in the message. */
-function readJson<T>(file: string): T {
+export function readJson<T>(file: string): T {
   try {
     return JSON.parse(readFileSync(file, 'utf8')) as T;
   } catch (error) {
@@ -192,13 +236,17 @@ function manifestDifferences(manifest: Manifest, opts: RunOptions, adapter: Reco
   return differs;
 }
 
+/** One run to make: its folder, the file that marks it finished, and how to make it (the folder is cleared first). */
+export interface Job { dir: string; finishedFile: string; start: () => Promise<RunRecord> }
+
 /**
- * Run every task, arm and run number in turn, one at a time. A run with a
- * `scores.json` is kept; a run folder without one is deleted and run again. Starting
- * stops once the finished runs under `out` cost `maxCostUsd` or number `maxRuns`.
- * Returns the finished runs asked for.
+ * Run `jobs` one at a time. A job whose `finishedFile` exists is kept (its `scores.json`
+ * is its record); an unfinished folder is deleted and run again. Starting stops once the
+ * finished runs under `out` cost `maxCostUsd` or number `maxRuns`. The manifest is
+ * written, or compared with this invocation, first; the same refusals apply to every
+ * kind of run. Returns the finished runs asked for.
  */
-export async function runSuite(opts: RunOptions & { tasks: Task[]; arms: Arm[]; runs: number[] }): Promise<RunRecord[]> {
+export async function execute(opts: RunOptions, jobs: Job[]): Promise<RunRecord[]> {
   if (!opts.adapter.fake) checkClean();
   // An adapter that cannot run (missing or too old harness) is refused before anything is written.
   const described = describeAdapter(opts.adapter);
@@ -222,25 +270,36 @@ export async function runSuite(opts: RunOptions & { tasks: Task[]; arms: Arm[]; 
   }
 
   const wanted: RunRecord[] = [];
-  for (const task of opts.tasks) {
-    for (const arm of opts.arms) {
-      for (const n of opts.runs) {
-        const file = join(runDir(opts.out, task.id, arm, n), 'scores.json');
-        if (existsSync(file)) {
-          wanted.push(JSON.parse(readFileSync(file, 'utf8')) as RunRecord);
-          continue;
-        }
-        const done = readRecords(opts.out);
-        const spent = done.reduce((sum, r) => sum + (r.usage.costUsd ?? 0), 0);
-        if (opts.maxCostUsd !== null && !opts.adapter.fake && done.some((r) => r.usage.costUsd === null)) {
-          const unknown = done.filter((r) => r.usage.costUsd === null).map((r) => `${r.task}/${r.arm}/${r.n}`).join(', ');
-          throw new Refusal(`--max-cost cannot hold: the cost of ${unknown} is unknown, so the spend would be undercounted. Use --max-runs instead.`);
-        }
-        if (opts.maxRuns !== null && done.length >= opts.maxRuns) return wanted;
-        if (opts.maxCostUsd !== null && spent >= opts.maxCostUsd) return wanted;
-        wanted.push(await runOne(task, arm, n, opts.adapter, opts));
-      }
+  for (const job of jobs) {
+    if (existsSync(job.finishedFile)) {
+      wanted.push(readJson<RunRecord>(join(job.dir, 'scores.json')));
+      continue;
     }
+    const done = finishedRecords(opts.out);
+    const spent = done.reduce((sum, r) => sum + (r.usage.costUsd ?? 0), 0);
+    if (opts.maxCostUsd !== null && !opts.adapter.fake && done.some((r) => r.usage.costUsd === null)) {
+      const unknown = done.filter((r) => r.usage.costUsd === null).map((r) => `${r.task}/${r.arm}/${r.n}`).join(', ');
+      throw new Refusal(`--max-cost cannot hold: the cost of ${unknown} is unknown, so the spend would be undercounted. Use --max-runs instead.`);
+    }
+    if (opts.maxRuns !== null && done.length >= opts.maxRuns) return wanted;
+    if (opts.maxCostUsd !== null && spent >= opts.maxCostUsd) return wanted;
+    wanted.push(await job.start());
   }
   return wanted;
+}
+
+/**
+ * Run every task, arm and run number in turn, one at a time (see `execute`). A run
+ * with a `scores.json` is kept.
+ */
+export async function runSuite(opts: RunOptions & { tasks: Task[]; arms: Arm[]; runs: number[] }): Promise<RunRecord[]> {
+  const jobs = opts.tasks.flatMap((task) =>
+    opts.arms.flatMap((arm) =>
+      opts.runs.map((n): Job => {
+        const dir = runDir(opts.out, task.id, arm, n);
+        return { dir, finishedFile: join(dir, 'scores.json'), start: () => runOne(task, arm, n, opts.adapter, opts) };
+      }),
+    ),
+  );
+  return execute(opts, jobs);
 }

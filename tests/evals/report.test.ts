@@ -107,13 +107,63 @@ test('an unreported cost prints not reported, never 0', () => {
   expect(report).toMatch(/\| p1 \| plain \| bare \|.*not reported/);
 });
 
-test('optional sections are filled from narrow.md and calibration.md', () => {
+test('the calibration section is filled from calibration.md; a narrow.md is not read', () => {
   const dir = results(false, records);
   writeFileSync(join(dir, 'narrow.md'), 'N1 text\n');
   writeFileSync(join(dir, 'calibration.md'), 'agreement text\n');
   const report = renderReport(dir, tasks);
-  expect(report).toMatch(/Narrow evals\n\nN1 text\n/);
+  expect(report).toMatch(/Narrow evals\n\nNot run\.\n/);
   expect(report).toMatch(/Calibration\n\nagreement text\n/);
+});
+
+function narrowRun(dir: string, id: string, name: string, k: number, measures: object, ended: RunRecord['ended'] = 'stopped'): void {
+  const run = join(dir, 'narrow', id, name, String(k));
+  mkdirSync(run, { recursive: true });
+  writeFileSync(join(run, 'scores.json'), JSON.stringify(record('handover', 'openintend', k, { ended })));
+  writeFileSync(join(run, 'measures.json'), JSON.stringify(measures));
+}
+
+const narrowPart = (md: string): string => md.split('## Narrow evals')[1].split('## Guard table')[0];
+
+test('the narrow section gives rates per eval and case with the number of runs, and no overall figure', () => {
+  const dir = results(false, records);
+  narrowRun(dir, 'N1', 'handover', 1, { valid: true, tries: 1, no_implementation: true });
+  narrowRun(dir, 'N1', 'handover', 2, { valid: false, tries: 4, no_implementation: true }, 'ceiling');
+  narrowRun(dir, 'N1', 'silent-rota', 1, { valid: true, tries: 2, no_implementation: false });
+  narrowRun(dir, 'N4', 'current', 1, { validate_ok: true, archived: true });
+  // a folder without measures.json is an unfinished run and is not counted
+  mkdirSync(join(dir, 'narrow', 'N4', 'current', '2'), { recursive: true });
+  writeFileSync(join(dir, 'narrow', 'N4', 'current', '2', 'scores.json'), JSON.stringify(record('handover', 'openintend', 2)));
+  const section = narrowPart(renderReport(dir, tasks));
+  expect(section).toMatch(/### N1: An agent can derive a valid spec/);
+  expect(section).toMatch(/\| case \| runs \| ceiling or error \| valid \| tries \| no_implementation \|/);
+  expect(section).toMatch(/\| handover \| 2 \| 1 \| 0\.50 \(1\/2\) \| 2\.50 \| 1\.00 \(2\/2\) \|/);
+  expect(section).toMatch(/\| silent-rota \| 1 \| 0 \| 1\.00 \(1\/1\) \| 2\.00 \| 0\.00 \(0\/1\) \|/);
+  expect(section).toMatch(/### N4: An agent follows `status`\./);
+  expect(section).toMatch(/\| current \| 1 \| 0 \| 1\.00 \(1\/1\) \| 1\.00 \(1\/1\) \|/);
+  expect(section).not.toMatch(/total/i);
+  expect(section).toMatch(/there is no figure across cases or evals/);
+});
+
+test('the narrow section reads N2 and N6 from posthoc.json', () => {
+  const dir = results(false, records);
+  const n2 = (task: string, arm: string, n: number, checks: number, failing: number, killed: number) => ({ task, arm, n, checks, failing, mutants: 2, killed });
+  writeFileSync(
+    join(dir, 'posthoc.json'),
+    JSON.stringify({
+      n2: [n2('handover', 'openintend', 1, 2, 2, 2), n2('handover', 'openintend', 2, 2, 1, 1), n2('handover', 'openintend', 3, 0, 0, 0), n2('handover', 'harness', 1, 4, 2, 1)],
+      n6: [
+        { task: 'silent-rota', n: 1, gaps: [{ gap: 'a', recorded: true, settled: false }, { gap: 'b', recorded: false, settled: false }] },
+        { task: 'silent-rota', n: 2, gaps: [{ gap: 'a', recorded: true, settled: true }, { gap: 'b', recorded: true, settled: false }] },
+      ],
+    }),
+  );
+  const section = narrowPart(renderReport(dir, tasks));
+  expect(section).toMatch(/### N2: .*live.*strong/);
+  // live: mean of the per-run shares over runs with checks; strong: over every run
+  expect(section).toMatch(/\| handover \(openintend\) \| 3 \| 0\.75 over 2 runs \| 0\.50 over 3 runs \|/);
+  expect(section).toMatch(/\| handover \(harness\) \| 1 \| 0\.50 over 1 runs \| 0\.50 over 1 runs \|/);
+  expect(section).toMatch(/\| silent-rota \| 2 \| 0\.75 \(3\/4\) \| 0\.25 \(1\/4\) \|/);
 });
 
 test('ceiling and error runs are all listed', () => {
@@ -149,10 +199,9 @@ test('a corrupt manifest or scores file exits 2 naming the file', () => {
   expect(() => renderReport(dir2, tasks)).toThrow(/cannot read .*scores\.json/);
 });
 
-test('headings in narrow.md and calibration.md are demoted below the section level', () => {
+test('headings in calibration.md are demoted below the section level', () => {
   const dir = results(false, records);
-  writeFileSync(join(dir, 'narrow.md'), '# Title\n\n## Part\ntext\n#### deep\n');
-  writeFileSync(join(dir, 'calibration.md'), '## Another\r\nbody\r\n');
+  writeFileSync(join(dir, 'calibration.md'), '# Title\n\n## Part\ntext\n#### deep\n## Another\r\nbody\r\n');
   const report = renderReport(dir, tasks);
   expect(headings(report)).toHaveLength(10);
   expect(report).toMatch(/### Title\n\n### Part\ntext\n#### deep/);

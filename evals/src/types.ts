@@ -15,6 +15,7 @@ export type Tag = 'outcome' | 'constraint' | 'regression';
 export interface TestResult { name: string; tag: Tag; item: string; passed: boolean }
 export interface Workspace {
   root: string; arm: Arm; changeId: string | null; testCommand: string; prompt: string;
+  stopAs?: Arm;                                // the arm whose stop rule applies, when it is not `arm` (a narrow eval that asks for one step)
   env: Record<string, string>;                 // PATH with the shim folder first
   approved: Record<string, string> | null;     // path -> sha256 of change.yaml and intents/**
 }

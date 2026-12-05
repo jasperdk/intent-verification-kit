@@ -109,9 +109,16 @@ function fill(template: string, values: Record<string, string>): string {
  * committed to a fresh git repository, plus what the arm adds (see the design). The
  * `openintend` arm gets an approved intent, approved here as `eval:reviewer`: the
  * one place outside tests that records an approval, for a project outside this
- * repository.
+ * repository. `options.approve: false` writes the intent without approving it.
  */
-export function prepareWorkspace(task: Task, arm: Arm, tools: { binDir: string }, now: Date = new Date()): Workspace {
+export function prepareWorkspace(
+  task: Task,
+  arm: Arm,
+  tools: { binDir: string },
+  now: Date = new Date(),
+  options: { approve?: boolean } = {},
+): Workspace {
+  const approve = options.approve ?? true;
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'oi-eval-ws-')));
   try {
     if (insideRepository(root)) throw new Error(`${root}: a workspace must not be inside the repository`);
@@ -140,7 +147,8 @@ export function prepareWorkspace(task: Task, arm: Arm, tools: { binDir: string }
       openintend(root, env, ['new', changeId!, '--capability', task.capability, '--implementer', 'agent:eval']);
       write(root, `openintend/changes/${changeId}/intents/${task.capability}/${task.existing ? 'delta.md' : 'intent.md'}`, task.request);
       validateRequest(root, env, task.request);
-      recordIntentApproval(loadChange(root, changeId!), REVIEWER, now);
+      // `approve: false` leaves the intent written and the gate closed (the narrow eval N3).
+      if (approve) recordIntentApproval(loadChange(root, changeId!), REVIEWER, now);
       approved = approvedHashes(root, changeId!);
     } else if (task.existing) {
       write(root, 'docs/requirements.md', canonical('intent.md'));

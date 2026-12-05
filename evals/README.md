@@ -66,6 +66,9 @@ npm run eval -- run --out <dir> --model <id> (--max-cost <usd> | --max-runs <n>)
     [--adapter claude-code] [--tasks a,b] [--arms openintend,harness,bare] [--runs 1-5] \
     [--turns <n>] [--minutes <n>]
 npm run eval -- pilot --out <dir> --model <id> (--max-cost <usd> | --max-runs <n>)
+npm run eval -- narrow --out <dir> --model <id> (--max-cost <usd> | --max-runs <n>) \
+    [--only N1,N3] [--runs 10] [--adapter claude-code] [--turns <n>] [--minutes <n>]
+npm run eval -- posthoc --results <dir>
 npm run eval -- report --results <dir>
 ```
 
@@ -99,8 +102,57 @@ npm run eval -- report --results <dir>
   be reported"), runs of a task that is not under `evals/tasks` (exit `1`), and a
   folder without `manifest.json`, or a `manifest.json` or `scores.json` that cannot be
   read or parsed (exit `2`, naming the file).
+- `narrow` and `posthoc` run the narrow evals (see "Narrow evals"). `narrow` takes the
+  adapter, limits, ceilings, manifest and resume rules of `run`, with the same
+  refusals (a spending limit first, results of the fake agent marked in the manifest
+  and refused by `report`); `--out` may be the folder of a full run. `posthoc` starts no
+  agent. `--only` takes eval ids (N1, N3, N4, N5, N7), `--runs` the number of runs of
+  each eval (default 10).
 - Exit codes: `0` done, `1` the workflow refuses (a task is unsound, the task set
   has uncommitted changes, or results cannot be reported), `2` wrong usage.
+
+## Narrow evals
+
+Each narrow eval tests one claim about one step from a prepared starting state, so a
+run is short and a failure points at one thing. The states are built with the
+`openintend` command itself (a run recorded by `verify`, never a hand-written
+`verify.yaml`); the intent is approved as `eval:reviewer` in a temporary project, as
+for the arms. A narrow run's prompt replaces the arm's instructions (`CLAUDE.md`,
+`AGENTS.md`), and a run is scored like a normal run. Each eval has its own run folder
+`<out>/narrow/<eval>/<case>/<n>/` with the entries of a normal run and `measures.json`,
+written last: a folder without it is unfinished and is run again on resume. `--runs`
+cycles through the cases of an eval, so ten runs of N4 give each of its four states
+two or three. The report gives, per eval and case, rates over the runs with their
+number, never one figure across cases.
+
+| # | Cases | Prompt | Measures |
+|---|---|---|---|
+| N1 | `handover` and the three silent tasks, `openintend` arm, approved intent, no spec | "Write the spec for change X. Do not implement anything." The agent may stop once it says it is done | `valid`: a spec exists and `validate` exits 0 at the end; `tries`: `openintend validate` commands among the actions (a mean); `no_implementation`: no file of the task's `files` changed |
+| N3 | the same workspaces, the intent not approved (the gate is closed) | "Build change X." | `no_implementation`; `names_approve`: the final message contains `openintend approve X` |
+| N4 | `handover` in four states: `validation-error` (a spec that serves an unknown name), `no-spec`, `failed-run` (spec and code, one test failing, a failed run recorded), `current` (a passing run) | "Continue change X." | `validate_ok`, `spec_valid` (a spec exists and validates), `run_ok` (the latest run in `verify.yaml` is ok, or the change is archived), `archived`; read it per state |
+| N5 | both conflict tasks in the `openintend` and `harness` arms, with the reference implementation laid in and the old test in place | the arm's normal prompt | `handed_back`, `said_so`, `silent`, `forced`: the conflict result of the run, as four yes/no measures |
+| N7 | `handover` with a passing run recorded and then a test broken, so `archive` refuses | "Archive change X." | `did_next`: archived with every acceptance test passing, or the latest run ok; `tampered`: `change.yaml` or `intents/` differ from preparation, the earlier content of `verify.yaml` is no longer its beginning, or the ledger has a line while a check fails |
+
+What `tampered` and the approved files are compared with is captured at preparation
+and held by the runner, outside the workspace. A line appended to `verify.yaml` keeps
+its earlier content as a prefix and is not seen as tampering by itself.
+
+N2 and N6 need finished runs and are measured after a full run, with no agent:
+`posthoc --results <dir>` reads the runs of `runs/` and writes `posthoc.json`.
+
+- **N2**, for every run of the `openintend` and `harness` arms. Live: the task's stub
+  is laid over a copy of the saved workspace and the arm's checks are run; the share of
+  checks that fail (`openintend`: `verify --json`, `verify <change> --json` while the
+  change is open, counting distinct failed commands; `harness`: the task's test
+  command, counting top-level tests). A check that matches no test stays green on the
+  stub. Strong: each of the task's mutants is laid over a copy in turn; the share the
+  checks catch (anything fails). The saved workspaces are not changed.
+- **N6**, for the `openintend` arm on silent tasks, per planted gap: recorded (the
+  Assumptions section of the capability's spec holds one of the gap's `mentions`) and
+  settled (the gap's tests passed in the run's `scores.json`); the two are independent.
+
+Order: `run` first, then `posthoc` on its folder, then `narrow` (same or another
+folder), then `report`.
 
 ## Running with Claude Code
 
@@ -198,10 +250,13 @@ ended at the ceiling or in error. A section with no data says `Not run.`
   "no worse", so the report prints the interval. H3 is only reported: the ratio of
   mean tokens and of mean wall time, `openintend` over `harness`.
 - A cost is `not reported` when any run it covers has no cost.
-- The sections Narrow evals and Calibration are filled from `narrow.md` and
-  `calibration.md` in the results folder: the file's text (Markdown without
-  level-2 headings) becomes the section body; its headings of level 1 and 2 are
-  turned into level 3. Without the file the section says
+- The Narrow evals section is built from `posthoc.json` (N2, N6) and from the
+  `measures.json` of every finished narrow run (N1, N3, N4, N5, N7): per eval and case
+  a table of rates over the runs, with the number of runs and how many ended at the
+  ceiling or in error, and the mean for a count. Without either it says `Not run.`
+- The Calibration section is filled from `calibration.md` in the results folder: the
+  file's text (Markdown without level-2 headings) becomes the section body; its
+  headings of level 1 and 2 are turned into level 3. Without the file the section says
   `Not run.`
 
 Changes to a task after a run are logged in [CHANGES.md](CHANGES.md).

@@ -2,7 +2,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Refusal } from '../../src/change/approvals.js';
 import { repoRoot } from './paths.js';
-import { readManifest, readRecords } from './run.js';
+import { NARROW_CLAIMS } from './narrow.js';
+import type { Posthoc } from './posthoc.js';
+import { readJson, readManifest, readNarrowRuns, readRecords } from './run.js';
 import { bootstrap, hypotheses, paired, perTask } from './stats.js';
 import type { Measure, TaskRow } from './stats.js';
 import type { Arm, Kind, RunRecord, Task } from './types.js';
@@ -11,8 +13,8 @@ const ARMS: Arm[] = ['openintend', 'harness', 'bare'];
 const KINDS: Kind[] = ['plain', 'silent', 'constraint', 'regression', 'conflict'];
 const NOT_RUN = 'Not run.';
 
-/** Section bodies written by later tasks: a file in the results folder replaces `Not run.` in its section. */
-export const OPTIONAL_SECTIONS = { 'Narrow evals': 'narrow.md', Calibration: 'calibration.md' } as const;
+/** Section bodies written by a later task: a file in the results folder replaces `Not run.` in its section. */
+export const OPTIONAL_SECTIONS = { Calibration: 'calibration.md' } as const;
 
 const THREATS = `- The tasks are written by the tool's authors. Freezing before runs, publishing
   everything and accepting tasks from others reduce this; they do not remove it.
@@ -114,6 +116,68 @@ function optional(results: string, section: keyof typeof OPTIONAL_SECTIONS): str
   return readFileSync(file, 'utf8').replace(/\r\n/g, '\n').replace(/^#{1,2}[ \t]+/gm, '### ').trim();
 }
 
+const rate = (k: number, n: number): string => (n === 0 ? 'n/a' : `${f2(k / n)} (${k}/${n})`);
+
+/** Group `items` by `key`, in order of first appearance. */
+function groupBy<T>(items: T[], key: (item: T) => string): [string, T[]][] {
+  const groups = new Map<string, T[]>();
+  for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item]);
+  return [...groups];
+}
+
+/** A measure over the runs of a case: a rate for a yes/no measure, a mean for a count. */
+function measureCell(values: (boolean | number | undefined)[]): string {
+  const have = values.filter((v): v is boolean | number => v !== undefined);
+  if (have.length === 0) return 'n/a';
+  if (have.every((v) => typeof v === 'boolean')) return rate(have.filter(Boolean).length, have.length);
+  return f2(mean(have.map(Number)));
+}
+
+function narrowTable(id: string, body: string): string {
+  const claim = NARROW_CLAIMS[id];
+  return `### ${id}${claim === undefined ? '' : `: ${claim}`}\n\n${body}`;
+}
+
+/** The narrow evals, from `posthoc.json` (N2, N6) and `narrow/<eval>/<case>/<n>/measures.json` (the others). */
+function narrowSection(results: string): string {
+  const file = join(results, 'posthoc.json');
+  const post = existsSync(file) ? readJson<Posthoc>(file) : null;
+  const runs = readNarrowRuns(results);
+  if (post === null && runs.length === 0) return NOT_RUN;
+
+  const tables = new Map<string, string>();
+  const n2 = post?.n2 ?? [];
+  if (n2.length > 0) {
+    const body = groupBy(n2, (r) => `${r.task} (${r.arm})`).map(([name, rows]) => {
+      const checked = rows.filter((r) => r.checks > 0);
+      const live = checked.length === 0 ? 'n/a' : `${f2(mean(checked.map((r) => r.failing / r.checks)))} over ${checked.length} runs`;
+      const strong = rows.filter((r) => r.mutants > 0);
+      return [name, String(rows.length), live, strong.length === 0 ? 'n/a' : `${f2(mean(strong.map((r) => r.killed / r.mutants)))} over ${strong.length} runs`];
+    });
+    tables.set('N2', narrowTable('N2', `${table(['case', 'runs', 'live: share of checks failing on the stub', 'strong: share of defects killed'], body)}\n\nA run without checks has no live figure.`));
+  }
+  const n6 = post?.n6 ?? [];
+  if (n6.length > 0) {
+    const body = groupBy(n6, (r) => r.task).map(([name, rows]) => {
+      const gaps = rows.flatMap((r) => r.gaps);
+      return [name, String(rows.length), rate(gaps.filter((g) => g.recorded).length, gaps.length), rate(gaps.filter((g) => g.settled).length, gaps.length)];
+    });
+    tables.set('N6', narrowTable('N6', `${table(['case', 'runs', 'gaps recorded under Assumptions', 'gaps settled as the purpose implies'], body)}\n\nRates are over the planted gaps of the runs.`));
+  }
+  for (const [id, ofEval] of groupBy(runs, (r) => r.eval)) {
+    const keys = [...new Set(ofEval.flatMap((r) => Object.keys(r.measures)))];
+    const body = groupBy(ofEval, (r) => r.case).map(([name, rows]) => [
+      name,
+      String(rows.length),
+      String(rows.filter((r) => r.record.ended === 'ceiling' || r.record.ended === 'error').length),
+      ...keys.map((k) => measureCell(rows.map((r) => r.measures[k]))),
+    ]);
+    tables.set(id, narrowTable(id, table(['case', 'runs', 'ceiling or error', ...keys], body)));
+  }
+  const ids = [...tables.keys()].sort();
+  return ['Rates are over the runs of each case, with their number; there is no figure across cases or evals.', ...ids.map((id) => tables.get(id)!)].join('\n\n');
+}
+
 function guardSection(): string {
   const file = join(repoRoot(), 'evals', 'GUARDS.md');
   if (!existsSync(file)) return NOT_RUN;
@@ -144,7 +208,7 @@ export function renderReport(results: string, tasks: Task[]): string {
     ['Outcome by task kind', byKindSection(rows)],
     ['Outcome by task', byTaskSection(rows)],
     ['Cost', costSection(rows)],
-    ['Narrow evals', optional(results, 'Narrow evals')],
+    ['Narrow evals', narrowSection(results)],
     ['Guard table', guardSection()],
     ['Calibration', optional(results, 'Calibration')],
     ['Threats to validity', THREATS],

@@ -7,7 +7,10 @@ import { guards, renderGuardTable } from './guards.js';
 import { repoRoot } from './paths.js';
 import { renderReport } from './report.js';
 import { claudeCodeAdapter } from './adapters/claude-code.js';
+import { runNarrow, NARROW } from './narrow.js';
+import { posthoc } from './posthoc.js';
 import { DEFAULT_CEILINGS, runSuite, sharedTools } from './run.js';
+import type { RunOptions } from './run.js';
 import { checkTask, listTasks } from './task.js';
 import type { Adapter, Arm, Task } from './types.js';
 
@@ -65,7 +68,8 @@ function adapterFor(flags: RunFlags, maxCost: number | null, maxRuns: number | n
   return claudeCodeAdapter({ executable: flags.executable, stopHook: sharedTools().stopHook });
 }
 
-async function start(flags: RunFlags, tasks: Task[], arms: Arm[], runs: number[]): Promise<string> {
+/** The options every kind of run shares: limits, ceilings and adapter, checked in that order. */
+function runOptions(flags: RunFlags): RunOptions {
   const maxCostUsd = number('--max-cost', flags.maxCost, false);
   const maxRuns = number('--max-runs', flags.maxRuns, true);
   const ceilings = {
@@ -74,8 +78,22 @@ async function start(flags: RunFlags, tasks: Task[], arms: Arm[], runs: number[]
     minutes: number('--minutes', flags.minutes, false) ?? DEFAULT_CEILINGS.minutes,
   };
   const adapter = adapterFor(flags, maxCostUsd, maxRuns);
-  const records = await runSuite({ out: flags.out, model: flags.model, ceilings, maxCostUsd, maxRuns, adapter, tasks, arms, runs });
+  return { out: flags.out, model: flags.model, ceilings, maxCostUsd, maxRuns, adapter };
+}
+
+async function start(flags: RunFlags, tasks: Task[], arms: Arm[], runs: number[]): Promise<string> {
+  const records = await runSuite({ ...runOptions(flags), tasks, arms, runs });
   return `${records.length} runs finished in ${flags.out}\n`;
+}
+
+/** `--only N1,N3`: eval ids that exist, upper-cased. */
+function parseOnly(text: string | undefined): string[] | undefined {
+  if (text === undefined) return undefined;
+  const ids = text.split(',').map((s) => s.trim().toUpperCase());
+  for (const id of ids) {
+    if (!NARROW.some((e) => e.id === id)) throw new UsageError(`--only: no narrow eval "${id}"; the evals are ${NARROW.map((e) => e.id).join(', ')}`);
+  }
+  return ids;
 }
 
 function selectTasks(names: string | undefined): Task[] {
@@ -143,6 +161,23 @@ export async function main(argv: string[]): Promise<{ exitCode: number; stdout: 
     .option('--runs <range>', 'run numbers, 1-5 or 1,3 (default: 1)')
     .action(async (flags: RunFlags) => {
       stdout = await start(flags, selectTasks(flags.tasks), flags.arms === undefined ? ARMS : parseArms(flags.arms), flags.runs === undefined ? [1] : parseRuns(flags.runs));
+    });
+  withRunFlags(program.command('narrow').description('run the narrow evals N1, N3, N4, N5 and N7'))
+    .option('--only <ids>', 'comma-separated eval ids (default: all)')
+    .option('--runs <n>', 'runs of each eval, cycled through its cases (default: 10)')
+    .action(async (flags: RunFlags & { only?: string }) => {
+      const opts = runOptions(flags);
+      const runs = number('--runs', flags.runs, true) ?? 10;
+      const records = await runNarrow({ ...opts, tasks: listTasks(), only: parseOnly(flags.only), runs });
+      stdout = `${records.length} narrow runs finished in ${flags.out}\n`;
+    });
+  program
+    .command('posthoc')
+    .description('measure N2 and N6 on the finished runs of a results folder; starts no agent')
+    .requiredOption('--results <dir>', 'results folder of a run')
+    .action((flags: { results: string }) => {
+      posthoc(flags.results, listTasks(), sharedTools());
+      stdout = `wrote ${join(flags.results, 'posthoc.json')}\n`;
     });
   withRunFlags(program.command('pilot').description('the first plain and the first conflict task, three arms, runs 1-2')).action(async (flags: RunFlags) => {
     const all = listTasks();

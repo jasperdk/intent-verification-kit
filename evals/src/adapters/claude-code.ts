@@ -120,7 +120,7 @@ export const HOOK_TIMEOUT_SECONDS = COMMAND_TIMEOUT_MS / 1000 + 60;
  */
 function hookSettings(stopHook: string, ws: Workspace, decisions: string): string {
   const code =
-    `process.env.OI_EVAL_ARM=${JSON.stringify(ws.arm)};` +
+    `process.env.OI_EVAL_ARM=${JSON.stringify(ws.stopAs ?? ws.arm)};` +
     `process.env.OI_EVAL_CHANGE=${JSON.stringify(ws.changeId ?? '')};` +
     `process.env.OI_EVAL_TEST=${JSON.stringify(ws.testCommand)};` +
     `const fs=await import('node:fs');` +
