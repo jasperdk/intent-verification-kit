@@ -179,8 +179,15 @@ npm run eval -- report --results <dir>
 - `run` works through every task, arm and run number one at a time. Without `--tasks`
   it takes the twelve tasks (not the smoke task), without `--arms` all three arms; without `--runs`, run 1; `--runs` takes `1-5`,
   `3` or `1,3,5`. It needs `--max-cost` or `--max-runs`: it stops starting runs once
-  the finished runs under `--out` cost that much or number that many. A ceiling ends a
-  run: 60 turns or 30 minutes unless `--turns` or `--minutes` say otherwise.
+  the finished runs under `--out` cost that much or number that many. The limits count
+  every finished run under `--out`, those of earlier commands and of `narrow`
+  included, so a resumed or later command needs a limit above what is already there; a
+  limit that is used up before a run is left to start is a refusal (exit `1`) that
+  says so. A ceiling ends a run: 60 turns or 30 minutes unless `--turns` or `--minutes`
+  say otherwise. As it goes, `run` (and `pilot` and `narrow`) prints one line per
+  finished run on stderr (task, arm, run number, how it ended, whether it was met, the
+  cost so far under `--out`), and a final line: runs asked, runs finished, the counts
+  by how they ended, and the limit that stopped it, if one did.
 - `pilot` is `run` on the first `plain` and the first `conflict` task by id, the smoke
   task left out (`plain-duration` and `conflict-hours`), in the three arms, runs 1 and
   2: 12 runs.
@@ -419,6 +426,10 @@ same. The run left without `scores.json` is unfinished and is run again on resum
 Not part of `npm test` or CI. The owner starts each step, with their own model access
 and a limit they choose; `<usd>` is that limit and `<id>` the model. Without
 `--tasks`, `run` takes the twelve tasks and not the smoke task: 36 runs per run number.
+The limits count every finished run under `--out`, earlier steps included: each step
+that resumes the same folder (4 and 5) needs a limit above what the folder already
+holds (the cost so far is on the last progress line of the step before), or it is
+refused.
 
 1. `npm run eval -- pilot --out evals/results/<date>-<model>-pilot --model <id> --adapter claude-code --max-cost <usd>`:
    12 runs. Fix runner defects only; a task changed here is logged in

@@ -411,6 +411,7 @@ export async function runNarrow(opts: NarrowOptions): Promise<RunRecord[]> {
     for (const { c, k } of schedule(cases, opts.runs)) {
       const dir = join(opts.out, 'narrow', e.id, c.name, String(k));
       jobs.push({
+        label: `${e.id} ${c.name} ${k}`,
         dir,
         finishedFile: join(dir, 'measures.json'),
         start: async () => {

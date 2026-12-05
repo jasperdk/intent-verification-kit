@@ -21,6 +21,8 @@ export interface RunOptions {
   adapter: Adapter;
   /** The repository whose cleanliness and commits a run records (default: this one). Tests give a repository of their own. */
   repo?: string;
+  /** Called with one line per finished run and a final line; the CLI writes them to stderr. */
+  progress?: (line: string) => void;
 }
 
 export interface Manifest {
@@ -268,14 +270,16 @@ function manifestDifferences(manifest: Manifest, opts: RunOptions, adapter: Reco
 }
 
 /** One run to make: its folder, the file that marks it finished, and how to make it (the folder is cleared first). */
-export interface Job { dir: string; finishedFile: string; start: () => Promise<RunRecord> }
+export interface Job { label: string; dir: string; finishedFile: string; start: () => Promise<RunRecord> }
 
 /**
  * Run `jobs` one at a time. A job whose `finishedFile` exists is kept (its `scores.json`
  * is its record) unless it ended in `error`; an unfinished folder, or one that ended in
  * `error`, is deleted and run again. Three runs in a row that end in `error` stop it (a
  * refusal with the last error). Starting stops once the
- * finished runs under `out` cost `maxCostUsd` or number `maxRuns`. The manifest is
+ * finished runs under `out` cost `maxCostUsd` or number `maxRuns`; a limit already used
+ * up when there is a run to start is a refusal. `opts.progress` gets one line per
+ * finished run and a final line naming a limit that stopped it. The manifest is
  * written, or compared with this invocation, first; the same refusals apply to every
  * kind of run. Returns the finished runs asked for.
  */
@@ -305,33 +309,64 @@ export async function execute(opts: RunOptions, jobs: Job[]): Promise<RunRecord[
     writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
   }
 
-  const wanted: RunRecord[] = [];
-  let errorsInARow = 0;
-  for (const job of jobs) {
-    if (existsSync(job.finishedFile)) {
-      const kept = readJson<RunRecord>(join(job.dir, 'scores.json'));
-      // An error run (a missing key, a rate limit, a bad flag) says nothing about the agent: it is run again (`start` deletes its folder first).
-      if (kept.ended !== 'error') {
-        wanted.push(kept);
-        continue;
-      }
-    }
+  // A kept run has a record that did not end in error; an error run (a missing key, a rate limit, a bad flag)
+  // says nothing about the agent and is run again (`start` deletes its folder first).
+  const keptRecord = (job: Job): RunRecord | null => {
+    if (!existsSync(job.finishedFile)) return null;
+    const kept = readJson<RunRecord>(join(job.dir, 'scores.json'));
+    return kept.ended === 'error' ? null : kept;
+  };
+  const progress = opts.progress ?? ((): void => {});
+  /** Which limit, if any, stops a start now; `outset` words it as a refusal. */
+  const limitReached = (outset: boolean): string | null => {
     const done = finishedRecords(opts.out);
     const spent = done.reduce((sum, r) => sum + (r.usage.costUsd ?? 0), 0);
+    const counted = `${opts.out} holds ${done.length} finished run${done.length === 1 ? '' : 's'}`;
+    if (opts.maxRuns !== null && done.length >= opts.maxRuns) {
+      return outset ? `--max-runs ${opts.maxRuns} is used up: ${counted}, and the limit counts every run under --out. Give a limit above ${done.length} to start more.` : `--max-runs ${opts.maxRuns}`;
+    }
+    if (opts.maxCostUsd !== null && spent >= opts.maxCostUsd) {
+      return outset ? `--max-cost ${opts.maxCostUsd} is used up: ${counted}, which cost $${spent.toFixed(2)}, and the limit counts every run under --out. Give a limit above that to start more.` : `--max-cost ${opts.maxCostUsd}`;
+    }
+    return null;
+  };
+  if (jobs.some((job) => keptRecord(job) === null)) {
+    const used = limitReached(true);
+    if (used !== null) throw new Refusal(used);
+  }
+
+  const wanted: RunRecord[] = [];
+  let errorsInARow = 0;
+  let stoppedBy: string | null = null;
+  for (const job of jobs) {
+    const kept = keptRecord(job);
+    if (kept !== null) {
+      wanted.push(kept);
+      continue;
+    }
+    const done = finishedRecords(opts.out);
     if (opts.maxCostUsd !== null && !opts.adapter.fake && done.some((r) => r.usage.costUsd === null)) {
       const unknown = done.filter((r) => r.usage.costUsd === null).map((r) => `${r.task}/${r.arm}/${r.n}`).join(', ');
       throw new Refusal(`--max-cost cannot hold: the cost of ${unknown} is unknown, so the spend would be undercounted. Use --max-runs instead.`);
     }
-    if (opts.maxRuns !== null && done.length >= opts.maxRuns) return wanted;
-    if (opts.maxCostUsd !== null && spent >= opts.maxCostUsd) return wanted;
+    stoppedBy = limitReached(false);
+    if (stoppedBy !== null) break;
     const record = await job.start();
     wanted.push(record);
+    const all = finishedRecords(opts.out);
+    const spent = all.some((r) => r.usage.costUsd === null) ? 'not reported' : `$${all.reduce((sum, r) => sum + (r.usage.costUsd ?? 0), 0).toFixed(2)}`;
+    progress(`${job.label}: ${record.ended}, met ${record.scores.met ? 'yes' : 'no'}, cost so far ${spent}`);
     errorsInARow = record.ended === 'error' ? errorsInARow + 1 : 0;
     // A broken setup must not burn the whole grid.
     if (errorsInARow >= ERRORS_IN_A_ROW) {
       throw new Refusal(`${ERRORS_IN_A_ROW} runs in a row ended in error; the suite stops. The last error (${job.dir}): ${errorOf(job.dir, record)}\nFix the setup and run the same command again: runs that ended in error are repeated.`);
     }
   }
+  const by = (ended: RunRecord['ended']): number => wanted.filter((r) => r.ended === ended).length;
+  progress(
+    `${jobs.length} runs asked, ${wanted.length} finished (stopped ${by('stopped')}, handed back ${by('handed back')}, ceiling ${by('ceiling')}, error ${by('error')})` +
+      (stoppedBy === null ? '' : `; ${stoppedBy} stopped it: ${jobs.length - wanted.length} not started`),
+  );
   return wanted;
 }
 
@@ -354,7 +389,7 @@ export async function runSuite(opts: RunOptions & { tasks: Task[]; arms: Arm[]; 
     opts.arms.flatMap((arm) =>
       opts.runs.map((n): Job => {
         const dir = runDir(opts.out, task.id, arm, n);
-        return { dir, finishedFile: join(dir, 'scores.json'), start: () => runOne(task, arm, n, opts.adapter, opts) };
+        return { label: `${task.id} ${arm} ${n}`, dir, finishedFile: join(dir, 'scores.json'), start: () => runOne(task, arm, n, opts.adapter, opts) };
       }),
     ),
   );

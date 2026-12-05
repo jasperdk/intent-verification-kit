@@ -185,6 +185,39 @@ test('maxRuns stops the suite', async () => {
   expect(readRecords(o.out)).toHaveLength(2);
 }, SLOW);
 
+test('one progress line per finished run, and a final line that says a limit cut the suite', async () => {
+  const lines: string[] = [];
+  const o = options({ maxRuns: 2, progress: (line) => lines.push(line) });
+  await runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1, 2, 3] });
+  expect(lines).toHaveLength(3);
+  expect(lines[0]).toMatch(/^handover bare 1: stopped, met no, cost so far not reported$/);
+  expect(lines[1]).toMatch(/^handover bare 2: stopped, met no/);
+  expect(lines[2]).toBe('3 runs asked, 2 finished (stopped 2, handed back 0, ceiling 0, error 0); --max-runs 2 stopped it: 1 not started');
+}, SLOW);
+
+test('a final line without a limit says all were finished', async () => {
+  const lines: string[] = [];
+  const inner = fakeAdapter(() => {});
+  const priced: Adapter = { ...inner, run: async (...args) => ({ ...(await inner.run(...args)), usage: { ...(await inner.run(...args)).usage, costUsd: 0.25 } }) };
+  const o = options({ adapter: priced, progress: (line) => lines.push(line) });
+  await runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1, 2] });
+  expect(lines[1]).toMatch(/cost so far \$0\.50$/);
+  expect(lines.at(-1)).toBe('2 runs asked, 2 finished (stopped 2, handed back 0, ceiling 0, error 0)');
+}, SLOW);
+
+test('a limit already used up when the command starts is a refusal saying so', async () => {
+  const o = options({ maxRuns: 1 });
+  await runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1] });
+  await expect(runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1, 2] })).rejects.toThrow(/--max-runs 1 is used up: .* holds 1 finished run/);
+  // nothing left to start: not a refusal
+  expect(await runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1] })).toHaveLength(1);
+  const inner = fakeAdapter(() => {});
+  const priced: Adapter = { ...inner, run: async (...args) => ({ ...(await inner.run(...args)), usage: { ...(await inner.run(...args)).usage, costUsd: 1 } }) };
+  const p = options({ adapter: priced, maxCostUsd: 1 });
+  await runSuite({ ...p, tasks: [task], arms: ['bare'], runs: [1] });
+  await expect(runSuite({ ...p, tasks: [task], arms: ['bare'], runs: [1, 2] })).rejects.toThrow(/--max-cost 1 is used up: .* cost \$1\.00/);
+}, SLOW);
+
 test('maxCostUsd stops the suite once the summed cost reaches it', async () => {
   const inner = fakeAdapter(() => {});
   const priced: Adapter = {
@@ -233,7 +266,8 @@ test('cli: the claude-code adapter runs the executable it is given and records i
     [join(copy, 'evals', '.build', 'evals', 'src', 'cli.js'), 'run', '--out', out, '--model', 'm-1', '--adapter', 'claude-code', '--executable', standinClaude(), '--max-runs', '1', '--tasks', 'handover', '--arms', 'bare', '--turns', '9'],
     { cwd: repoRoot(), encoding: 'utf8', env: { ...process.env, ANTHROPIC_API_KEY: 'sk-not-real' } },
   );
-  expect(r.stderr).toBe('');
+  // progress on stderr: one line for the run (the stand-in never runs the Stop hook, so the run is an error) and the final line
+  expect(r.stderr).toBe('handover bare 1: error, met no, cost so far $0.50\n1 runs asked, 1 finished (stopped 0, handed back 0, ceiling 0, error 1)\n');
   expect(r.status).toBe(0);
   const manifest = readManifest(out);
   expect(manifest).toMatchObject({ fake: false, model: 'm-1', ceilings: { turns: 9 } });

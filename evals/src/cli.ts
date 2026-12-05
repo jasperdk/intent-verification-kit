@@ -79,7 +79,9 @@ function runOptions(flags: RunFlags): RunOptions {
     minutes: number('--minutes', flags.minutes, false) ?? DEFAULT_CEILINGS.minutes,
   };
   const adapter = adapterFor(flags, maxCostUsd, maxRuns);
-  return { out: flags.out, model: flags.model, ceilings, maxCostUsd, maxRuns, adapter };
+  // A long run says how it goes: one line per finished run and a final line, on stderr as they happen.
+  const progress = (line: string): void => void process.stderr.write(`${line}\n`);
+  return { out: flags.out, model: flags.model, ceilings, maxCostUsd, maxRuns, adapter, progress };
 }
 
 async function start(flags: RunFlags, tasks: Task[], arms: Arm[], runs: number[]): Promise<string> {
