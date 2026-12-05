@@ -164,6 +164,12 @@ export function checkTask(task: Task): string[] {
     }
   }
 
+  // Scoring copies the acceptance files over the finished workspace: one named like a file of repo/ would overwrite the agent's copy.
+  const repoFiles = new Set(existsSync(join(task.dir, 'repo')) ? readdirSync(join(task.dir, 'repo')) : []);
+  for (const name of readdirSync(join(task.dir, 'acceptance'))) {
+    if (repoFiles.has(name)) problems.push(`acceptance file ${name} has the name of a file in repo/: the agent's copy would be overwritten when it is scored`);
+  }
+
   const tmp: string[] = [];
   try {
     // The harness arm's stop rule reads the summary line of this command in the starting repo.
@@ -180,6 +186,12 @@ export function checkTask(task: Task): string[] {
     const reference = runTests(refDir, command);
     if (reference.timedOut) problems.push('the reference run timed out');
     const names = reference.results.map((r) => r.name);
+    // A skipped test passes without testing anything; two tests of one name cannot be told apart in the scores.
+    for (const r of reference.results) if (r.skipped === true) problems.push(`acceptance test "${r.name}" is skipped`);
+    for (const name of new Set(names)) {
+      const times = names.filter((n) => n === name).length;
+      if (times > 1) problems.push(`acceptance test name "${name}" is used ${times} times`);
+    }
     for (const r of reference.results) {
       const tag = parseTag(r.name);
       if (tag === null) {

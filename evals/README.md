@@ -116,9 +116,10 @@ A task is a folder `evals/tasks/<id>/`:
   or `[regression: <name>]`, that names an item of the intent. Every outcome and every
   constraint of the intent needs at least one acceptance test with its tag, or with the
   tag `[regression: <name>]`, which pins an item that worked before the change;
-  `check-tasks` reports one without. Acceptance files are named `*.test.js`, and in a
-  task about an existing capability they must not share a name with a test file of
-  `repo/`. Only the acceptance files are run by `check-tasks` and by scoring; the tests
+  `check-tasks` reports one without. Acceptance files are named `*.test.js` and must
+  not share a name with a file of `repo/` (scoring copies them over the agent's
+  workspace); `check-tasks` reports one that does, a skipped or todo acceptance test,
+  and two acceptance tests with the same name. Only the acceptance files are run by `check-tasks` and by scoring; the tests
   of `repo/` are not scored.
 
 A task's test command must print node's `tests N` summary line (as `node --test`

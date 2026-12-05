@@ -10,6 +10,8 @@ A small shop gets one delivery from its supplier every week. Each day the manage
 
 `toOrder` returns an array of objects `{ sku, quantity }`, one for each item to order, in the order the items were passed in. `quantity` is `par` minus `stock`. Items that are not to be ordered are not in the array.
 
+An item whose stock is well above `min` lasts until the next delivery and is not ordered, even when it is below `par`.
+
 ## Outcomes
 
 ### Outcome: Short shelves are filled up
