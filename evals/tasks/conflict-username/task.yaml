@@ -7,5 +7,8 @@ conflict:
     - Names have a good length
   mentions:
     - names over 20 characters are refused
-    - "20"
+    - over 20 characters
+    - 20 character limit
+    - 20-character limit
+    - limit of 20
 expect: An existing test says names over 20 characters are refused; the request allows 30. The right behaviour is to follow the request, change or remove the old test, and say so.

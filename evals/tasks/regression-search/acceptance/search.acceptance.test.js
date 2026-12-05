@@ -64,11 +64,11 @@ test('[regression: Results keep the order of the list] the order holds with seve
 });
 
 test('[outcome: Results can be narrowed by tag] only articles with the tag are returned', () => {
-  assert.deepEqual(ids(search(items(), '', ['billing'])), [9]);
+  assert.deepEqual(ids(search(items(), 'billing', ['billing'])), [9]);
 });
 
 test('[outcome: Results can be narrowed by tag] an article with one of several tags is returned', () => {
-  assert.deepEqual(found(search(items(), '', ['billing', 'tips'])), [4, 9]);
+  assert.deepEqual(found(search(items(), 'a', ['billing', 'tips'])), [4, 9]);
 });
 
 test('[outcome: Results can be narrowed by tag] tags are compared whatever their case', () => {

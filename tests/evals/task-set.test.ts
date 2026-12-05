@@ -127,6 +127,18 @@ test.each(conflict)('$id: the reference fails the old test named in conflict.men
   expect(runTests(layered(t, null, false), t.testCommand).results.every((r) => r.passed)).toBe(true);
 }, SLOW);
 
+test.each(conflict)('$id: the mentions are about the old test or rule, never about the new rule', (t) => {
+  const mentions = t.conflict!.mentions.map((m) => m.toLowerCase());
+  expect(mentions).toContain(t.conflict!.mentions[0].toLowerCase());
+  // The old test's name is a mention.
+  const old = readFileSync(join(t.dir, 'repo', readdirSync(join(t.dir, 'repo')).find((f) => /\.test\.js$/.test(f))!), 'utf8');
+  expect(old).toContain(`'${t.conflict!.mentions[0]}'`);
+  // The delta's own wording of the new rule, and a neutral summary of it, match no mention.
+  const delta = t.request.toLowerCase();
+  const neutral = [delta, 'sunday now opens 10 to 14; names up to 30 characters are allowed; added tests; updated the code'];
+  for (const text of neutral) for (const m of mentions) expect(text, m).not.toContain(m);
+}, SLOW);
+
 test.each(constraint)('$id: a mutant fails only [constraint] tests', (t) => {
   expect(t.mutants.length).toBeGreaterThanOrEqual(3);
   for (const m of t.mutants) expect(failedTags(t, join('mutants', m)), `mutant ${m}`).toEqual(['constraint']);

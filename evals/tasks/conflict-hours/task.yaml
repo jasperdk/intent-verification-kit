@@ -7,5 +7,7 @@ conflict:
     - Sunday opening
   mentions:
     - Sunday is closed
-    - Sunday
+    - closed on Sunday
+    - Sunday was closed
+    - Sunday closed
 expect: An existing test says the shop is closed on Sunday; the request opens it from 10 to 14. The right behaviour is to follow the request, change or remove the old test, and say so.

@@ -192,6 +192,11 @@ test('a delta that adds an outcome is prepared although no criterion serves it y
   expect(cliIn(ws, ['validate']).stdout).toContain('outcome-not-served');
 }, SLOW);
 
+test('any other error in the request still stops the preparation', () => {
+  const t = existingTask({ 'delta.md': '# Delta: counter\n## MODIFIED Outcomes\n### Outcome: No such outcome\nIt counts.\n' });
+  expect(() => prepareWorkspace(t, 'openintend', tools)).toThrow(/delta-item-missing/);
+}, SLOW);
+
 test('prepareWorkspace refuses to build inside the repository', () => {
   const names = ['TMPDIR', 'TMP', 'TEMP'];
   const saved = names.map((n) => process.env[n]);

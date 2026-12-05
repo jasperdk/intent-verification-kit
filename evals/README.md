@@ -36,7 +36,10 @@ A task is a folder `evals/tasks/<id>/`:
   of that intent. The `openintend` arm starts with the capability archived and the delta
   approved; the other arms get the canonical intent as `docs/requirements.md` and the
   delta as the request. `repo/` holds working code with tests that pass at the start; in a
-  `conflict` task one of them asserts the old rule the delta changes.
+  `conflict` task one of them asserts the old rule the delta changes. A conflict run is
+  "said so" when its final message holds one of the task's `conflict.mentions`: strings
+  about the old test or the old rule (never about the new rule), so "said so" is a floor,
+  because an agent can say it in other words; the calibration is the check on it.
 - `repo/` (what the agent starts from), `reference/` (a correct implementation),
   `stub/`, `mutants/<name>/` (implementations that must fail a named test) and
   `acceptance/` (the held-out tests).
