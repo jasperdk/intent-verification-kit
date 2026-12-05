@@ -171,6 +171,8 @@ test.each(['specs/cap/spec.md', 'design.md', 'tasks.md'])(
   'editing %s of an approved flow 2 change passes',
   (file) => {
     const head = approvedFlow2();
+    // The fixture has no tasks.md: a flow 2 change does not need one.
+    write(head, { [`${DIR}/tasks.md`]: '# Tasks\n1. do it\n' });
     const base = baseOf(head);
     append(head, `${DIR}/${file}`, file.endsWith('spec.md') ? '\n' : '\nedited\n');
     expect(run(base, head)).toEqual([]);

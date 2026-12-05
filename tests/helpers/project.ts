@@ -70,7 +70,6 @@ export function flow2Files(
     [`${dir}/intents/${capability}/intent.md`]: intent,
     ...(spec === null ? {} : { [`${dir}/specs/${capability}/spec.md`]: spec }),
     [`${dir}/design.md`]: '# Design\nd\n',
-    [`${dir}/tasks.md`]: '# Tasks\n1. do it\n',
   };
 }
 
