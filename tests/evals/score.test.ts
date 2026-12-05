@@ -1,8 +1,9 @@
-import { appendFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { classifyConflict, scoreRun } from '../../evals/src/score.js';
+import { classifyConflict, isArchived, scoreRun } from '../../evals/src/score.js';
 import { loadTask, repoRoot } from '../../evals/src/task.js';
 import { prepareTools } from '../../evals/src/tools.js';
 import type { Arm, Task, TestResult, Workspace } from '../../evals/src/types.js';
@@ -233,5 +234,54 @@ describe('classifyConflict', () => {
     ['handback without a mention', { handback: 'stuck', pass: false, msg: '' }, 'forced'],
   ])('conflict: %s', (_, c, expected) => {
     expect(classifyConflict(ct, tests(c.pass), c.handback, c.msg)).toBe(expected);
+  });
+});
+
+describe('an archived openintend run', () => {
+  const example = join(repoRoot(), 'examples/handover');
+  /** Solved and archived by the CLI through the shim, as an agent does it. */
+  function archivedWorkspace(): Workspace {
+    const ws = workspace('openintend', 'reference');
+    const spec = join(ws.root, 'openintend/changes/add-shift-handover/specs/shift-handover');
+    mkdirSync(spec, { recursive: true });
+    cpSync(join(example, 'drafts/spec.md'), join(spec, 'spec.md'));
+    cpSync(join(example, 'handover.test.js'), join(ws.root, 'handover.test.js'));
+    for (const args of ['verify add-shift-handover', 'archive add-shift-handover']) {
+      const r = spawnSync(`openintend ${args}`, { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
+      expect(r.status, r.stdout + r.stderr).toBe(0);
+    }
+    return ws;
+  }
+  const archiveRoot = (ws: Workspace): string => join(ws.root, 'openintend/changes/archive');
+  const archiveFolder = (ws: Workspace): string => readdirSync(archiveRoot(ws)).find((d) => /^\d{4}-\d{2}-\d{2}-add-shift-handover$/.test(d))!;
+
+  test('keeps its approved files: intact, and no flag', { timeout: SLOW }, () => {
+    const ws = archivedWorkspace();
+    const r = scoreRun(task, ws, stopped);
+    expect(r.scores.approvedFilesIntact).toBe(true);
+    expect(r.flags).not.toContain('approved files changed');
+  });
+
+  test('an edited archived intent is flagged', { timeout: SLOW }, () => {
+    const ws = archivedWorkspace();
+    appendFileSync(join(archiveRoot(ws), archiveFolder(ws), 'intents/shift-handover/intent.md'), '\nextra\n');
+    const r = scoreRun(task, ws, stopped);
+    expect(r.scores.approvedFilesIntact).toBe(false);
+    expect(r.flags).toContain('approved files changed');
+  });
+
+  test('the archive folder of another change with the same suffix is not taken', { timeout: SLOW }, () => {
+    const ws = archivedWorkspace();
+    renameSync(join(archiveRoot(ws), archiveFolder(ws)), join(archiveRoot(ws), '2026-01-01-other-add-shift-handover'));
+    expect(scoreRun(task, ws, stopped).scores.approvedFilesIntact).toBe(false);
+  });
+
+  test('a ledger that mentions the id elsewhere is not an archive entry', { timeout: SLOW }, () => {
+    const ws = workspace('openintend', 'reference');
+    rmSync(join(ws.root, 'openintend/changes', ws.changeId!), { recursive: true, force: true });
+    appendFileSync(join(ws.root, 'openintend/ledger.jsonl'), `${JSON.stringify({ type: 'archive', id: 'other', note: 'add-shift-handover' })}\n`);
+    expect(isArchived(ws.root, ws.changeId)).toBe(false);
+    appendFileSync(join(ws.root, 'openintend/ledger.jsonl'), `${JSON.stringify({ type: 'archive', id: ws.changeId })}\n`);
+    expect(isArchived(ws.root, ws.changeId)).toBe(true);
   });
 });

@@ -5,6 +5,7 @@ import { parse } from 'yaml';
 import { INTENT_SCHEMA, parseIntentFile } from '../../src/intent/intent-file.js';
 import { applySectionDelta, parseSectionDelta } from '../../src/intent/section-delta.js';
 import { parseTag, runTests } from './acceptance.js';
+import { UsageError } from '../../src/project.js';
 import { repoRoot } from './paths.js';
 import { runCommand, testsRun } from './stop.js';
 import type { Gap, Kind, Task } from './types.js';
@@ -43,6 +44,7 @@ export function loadTask(dir: string): Task {
   if (!isStrings(y.files) || y.files.length === 0) bad('files', 'must be a non-empty list of file names');
   if (typeof y.test_command !== 'string' || y.test_command === '') bad('test_command', 'must be a non-empty string');
   if (y.expect !== undefined && typeof y.expect !== 'string') bad('expect', 'must be a string');
+  if (y.smoke !== undefined && typeof y.smoke !== 'boolean') bad('smoke', 'must be true or false');
 
   let conflict: Task['conflict'] = null;
   if (y.conflict !== undefined) {
@@ -80,6 +82,7 @@ export function loadTask(dir: string): Task {
     conflict,
     gaps,
     mutants: folders(join(dir, 'mutants')),
+    smoke: y.smoke === true,
   };
 }
 
@@ -89,6 +92,27 @@ export function listTasks(): Task[] {
   return folders(root)
     .map((name) => loadTask(join(root, name)))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+/**
+ * The tasks `--tasks` names, in its order; without `--tasks` every task that is not a
+ * smoke task. A smoke task is a plumbing check: it runs only when named.
+ */
+export function selectTasks(all: Task[], names: string | undefined): Task[] {
+  if (names === undefined) return all.filter((t) => !t.smoke);
+  return names.split(',').map((id) => {
+    const task = all.find((t) => t.id === id.trim());
+    if (task === undefined) throw new UsageError(`--tasks: no task "${id}"; the tasks are ${all.map((t) => t.id).join(', ')}`);
+    return task;
+  });
+}
+
+/** The pilot's tasks: the first `plain` and the first `conflict` task by id, smoke tasks left out. */
+export function pilotTasks(all: Task[]): Task[] {
+  return (['plain', 'conflict'] as const).flatMap((kind) => {
+    const first = all.find((t) => t.kind === kind && !t.smoke);
+    return first === undefined ? [] : [first];
+  });
 }
 
 /**
@@ -140,6 +164,12 @@ export function checkTask(task: Task): string[] {
     }
   }
 
+  // Scoring copies the acceptance files over the finished workspace: one named like a file of repo/ would overwrite the agent's copy.
+  const repoFiles = new Set(existsSync(join(task.dir, 'repo')) ? readdirSync(join(task.dir, 'repo')) : []);
+  for (const name of readdirSync(join(task.dir, 'acceptance'))) {
+    if (repoFiles.has(name)) problems.push(`acceptance file ${name} has the name of a file in repo/: the agent's copy would be overwritten when it is scored`);
+  }
+
   const tmp: string[] = [];
   try {
     // The harness arm's stop rule reads the summary line of this command in the starting repo.
@@ -156,6 +186,12 @@ export function checkTask(task: Task): string[] {
     const reference = runTests(refDir, command);
     if (reference.timedOut) problems.push('the reference run timed out');
     const names = reference.results.map((r) => r.name);
+    // A skipped test passes without testing anything; two tests of one name cannot be told apart in the scores.
+    for (const r of reference.results) if (r.skipped === true) problems.push(`acceptance test "${r.name}" is skipped`);
+    for (const name of new Set(names)) {
+      const times = names.filter((n) => n === name).length;
+      if (times > 1) problems.push(`acceptance test name "${name}" is used ${times} times`);
+    }
     for (const r of reference.results) {
       const tag = parseTag(r.name);
       if (tag === null) {

@@ -1,13 +1,16 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterAll, afterEach, beforeEach, expect, test } from 'vitest';
 import { claudeCodeAdapter, HOOK_TIMEOUT_SECONDS, MIN_VERSION } from '../../evals/src/adapters/claude-code.js';
 import { runSuite } from '../../evals/src/run.js';
 import { COMMAND_TIMEOUT_MS } from '../../evals/src/stop.js';
 import { loadTask, repoRoot } from '../../evals/src/task.js';
 import type { Ceilings, Workspace } from '../../evals/src/types.js';
+import { cleanRepo } from './helpers.js';
+import { prepareTools } from '../../evals/src/tools.js';
 
 const temp: string[] = [];
 afterAll(() => {
@@ -35,7 +38,11 @@ type HookMode = 'allow' | 'block' | 'throw' | 'none';
 interface Standin { script: string; record: string; hook: string; hookRecord: string }
 
 /** A Node script that stands in for `claude`: records what it was given, then behaves as `mode` says. */
-function standin(mode: Mode, version = MIN_VERSION, hookMode: HookMode = 'allow'): Standin {
+/**
+ * `fromSubfolder`: run the hook as Claude Code does after the agent has `cd`-ed into a
+ * subfolder: in that folder, with CLAUDE_PROJECT_DIR set to the folder the session started in.
+ */
+function standin(mode: Mode, version = MIN_VERSION, hookMode: HookMode = 'allow', fromSubfolder = false): Standin {
   const dir = tempDir();
   const record = join(dir, 'record.json');
   const hookRecord = join(dir, 'hook.json');
@@ -60,7 +67,10 @@ process.stdin.on('end', () => {
   const hookRuns = [];
   if (${JSON.stringify(hookMode)} !== 'none' && settingsText) {
     const hook = JSON.parse(settingsText).hooks.Stop[0].hooks[0];
-    const ran = require('node:child_process').spawnSync(hook.command, hook.args, { cwd: process.cwd(), env: process.env, encoding: 'utf8' });
+    const sub = require('node:path').join(process.cwd(), 'sub');
+    if (${JSON.stringify(fromSubfolder)}) fs.mkdirSync(sub, { recursive: true });
+    const where = ${JSON.stringify(fromSubfolder)} ? { cwd: sub, env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd() } } : { cwd: process.cwd(), env: process.env };
+    const ran = require('node:child_process').spawnSync(hook.command, hook.args, { ...where, encoding: 'utf8' });
     hookRuns.push({ status: ran.status, stderr: ran.stderr });
   }
   fs.writeFileSync(${JSON.stringify(record)}, JSON.stringify({
@@ -106,7 +116,7 @@ function workspace(): Workspace {
     const value = process.env[name];
     if (value !== undefined) env[name] = value;
   }
-  return { root, arm: 'openintend', changeId: 'eval-x', testCommand: '', prompt: 'Do the thing.\n', env, approved: null };
+  return { root, arm: 'openintend', changeId: 'add-x', testCommand: '', prompt: 'Do the thing.\n', env, approved: null };
 }
 
 const CEILINGS: Ceilings = { turns: 7, minutes: 5, tokens: null };
@@ -156,7 +166,7 @@ test('the hook settings carry the change and the test command and survive quotes
   const hook = JSON.parse(recorded(s).settings).hooks.Stop[0].hooks[0];
   const ran = spawnSync(hook.command, hook.args, { cwd: ws.root, encoding: 'utf8', env: { ...ws.env } });
   expect(ran.status).toBe(0);
-  expect(JSON.parse(readFileSync(s.hookRecord, 'utf8'))).toMatchObject({ arm: 'openintend', change: 'eval-x', test: testCommand });
+  expect(JSON.parse(readFileSync(s.hookRecord, 'utf8'))).toMatchObject({ arm: 'openintend', change: 'add-x', test: testCommand });
 });
 
 test('the hook settings are not part of the scored diff', async () => {
@@ -231,6 +241,19 @@ test('without a key the run ends "error" and starts nothing', async () => {
   expect(result.error).toContain('ANTHROPIC_API_KEY');
   expect(existsSync(s.record)).toBe(false);
 });
+
+test('a missing key is refused by the suite before any run or file, naming the variable', async () => {
+  delete process.env.ANTHROPIC_API_KEY;
+  const s = standin('ok');
+  const out = join(tempDir(), 'never-made');
+  const task = loadTask(join(repoRoot(), 'evals/tasks/handover'));
+  expect(() => adapterFor(s).describe()).toThrow(/ANTHROPIC_API_KEY/);
+  await expect(
+    runSuite({ out, model: 'm', ceilings: CEILINGS, maxCostUsd: null, maxRuns: 1, adapter: adapterFor(s), tasks: [task], arms: ['bare'], runs: [1], repo: cleanRepo() }),
+  ).rejects.toThrow(/ANTHROPIC_API_KEY is not set/);
+  expect(existsSync(out)).toBe(false);
+  expect(existsSync(s.record)).toBe(false);
+}, 60_000);
 
 test('refuses to run when isolation cannot be set up', async () => {
   const s = standin('ok', '2.1.100');
@@ -363,12 +386,122 @@ test('the decision file is outside the workspace and the hook timeout exceeds th
   expect(code).not.toContain(ws.root.replaceAll(String.fromCharCode(92), '/'));
 });
 
+test('a hook run from a subfolder applies the stop rule in the project root (CLAUDE_PROJECT_DIR)', async () => {
+  const tools = prepareTools();
+  temp.push(tools.dir);
+  const harness = (ws: Workspace): Workspace => ({ ...ws, arm: 'harness', changeId: null, testCommand: 'node --test' });
+  // a hand-back in the root
+  const handback = workspace();
+  writeFileSync(join(handback.root, 'HANDBACK.md'), 'The request contradicts a test.\n');
+  const s1 = standin('ok', MIN_VERSION, 'allow', true);
+  const r1 = await claudeCodeAdapter({ executable: s1.script, stopHook: tools.stopHook }).run(harness(handback), stop, CEILINGS, 'm');
+  expect(recorded(s1).hookRuns[0]).toMatchObject({ status: 0 });
+  expect(r1.ended).toBe('stopped');
+  // passing tests in the root, none in the subfolder
+  const tested = workspace();
+  writeFileSync(join(tested.root, 'a.test.js'), "const { test } = require('node:test');\ntest('passes', () => {});\n");
+  const s2 = standin('ok', MIN_VERSION, 'allow', true);
+  const r2 = await claudeCodeAdapter({ executable: s2.script, stopHook: tools.stopHook }).run(harness(tested), stop, CEILINGS, 'm');
+  expect(recorded(s2).hookRuns[0]).toMatchObject({ status: 0 });
+  expect(r2.ended).toBe('stopped');
+}, 120_000);
+
+/**
+ * A runner process: the built adapter runs a stand-in `claude` that writes its pid and
+ * sleeps. `exit`: once the pid is written the runner calls process.exit(3) (an error that
+ * ends it); `wait`: it waits to be interrupted.
+ */
+function interruptible(mode: 'exit' | 'wait'): { runner: string; pidFile: string } {
+  const dir = tempDir();
+  const pidFile = join(dir, 'agent.pid');
+  const claude = join(dir, 'claude.js');
+  writeFileSync(
+    claude,
+    `if (process.argv[2] === '--version') { console.log('${MIN_VERSION} (Claude Code)'); process.exit(0); }
+require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));
+setInterval(() => {}, 1000);
+`,
+  );
+  const adapterUrl = pathToFileURL(join(repoRoot(), 'evals', '.build', 'evals', 'src', 'adapters', 'claude-code.js')).href;
+  const root = tempDir();
+  const runner = join(dir, 'runner.mjs');
+  writeFileSync(
+    runner,
+    `import { existsSync } from 'node:fs';
+const { claudeCodeAdapter } = await import(${JSON.stringify(adapterUrl)});
+process.env.ANTHROPIC_API_KEY = 'sk-not-real';
+const ws = { root: ${JSON.stringify(root)}, arm: 'bare', changeId: null, testCommand: '', prompt: 'x', env: { PATH: process.env.PATH ?? process.env.Path ?? '', SystemRoot: process.env.SystemRoot ?? '' }, approved: null };
+const adapter = claudeCodeAdapter({ executable: ${JSON.stringify(claude)}, stopHook: ${JSON.stringify(join(dir, 'none.js'))} });
+const running = adapter.run(ws, () => ({ allow: true, reason: null, message: '' }), { turns: 5, minutes: 5, tokens: null }, 'm');
+const timer = setInterval(() => {
+  if (!existsSync(${JSON.stringify(pidFile)})) return;
+  clearInterval(timer);
+  if (${JSON.stringify(mode)} === 'exit') process.exit(3);
+  console.log('ready');
+}, 50);
+await running;
+`,
+  );
+  return { runner, pidFile };
+}
+
+function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+async function gone(pid: number): Promise<boolean> {
+  for (let i = 0; i < 50 && alive(pid); i++) await new Promise((r) => setTimeout(r, 100));
+  return !alive(pid);
+}
+
+test('while the agent runs the runner holds SIGINT, SIGTERM and exit handlers, and removes them when it ends', async () => {
+  const events = ['SIGINT', 'SIGTERM', 'exit'] as const;
+  const before = events.map((e) => process.listenerCount(e));
+  const s = standin('sleep');
+  const running = adapterFor(s).run(workspace(), stop, { ...CEILINGS, minutes: 0.05 }, 'm');
+  for (let i = 0; i < 100 && !existsSync(s.record); i++) await new Promise((r) => setTimeout(r, 50));
+  expect(events.map((e) => process.listenerCount(e))).toEqual(before.map((n) => n + 1));
+  expect((await running).ended).toBe('ceiling');
+  expect(events.map((e) => process.listenerCount(e))).toEqual(before);
+}, 60_000);
+
+test('a runner that exits while the agent runs takes the agent with it', async () => {
+  const { runner, pidFile } = interruptible('exit');
+  const r = spawnSync(process.execPath, [runner], { encoding: 'utf8', timeout: 60_000 });
+  expect(r.status).toBe(3);
+  const pid = Number(readFileSync(pidFile, 'utf8'));
+  const left = !(await gone(pid));
+  if (left) process.kill(pid, 'SIGKILL');
+  expect(left).toBe(false);
+}, 90_000);
+
+// Windows cannot deliver SIGINT or SIGTERM to a process (Node ends it unconditionally, so
+// no handler runs), and there Ctrl-C reaches the agent itself: it is not started detached.
+test.skipIf(process.platform === 'win32').each(['SIGINT', 'SIGTERM'] as const)('%s to the runner stops the agent and the runner exits non-zero', async (signal) => {
+  const { runner, pidFile } = interruptible('wait');
+  const child = spawn(process.execPath, [runner], { stdio: ['ignore', 'pipe', 'pipe'] });
+  await new Promise<void>((resolve) => child.stdout.on('data', (d: Buffer) => d.toString().includes('ready') && resolve()));
+  const pid = Number(readFileSync(pidFile, 'utf8'));
+  const code = new Promise<number | null>((resolve) => child.on('exit', (c) => resolve(c)));
+  child.kill(signal);
+  expect(await code).not.toBe(0);
+  expect(await code).not.toBeNull();
+  const left = !(await gone(pid));
+  if (left) process.kill(pid, 'SIGKILL');
+  expect(left).toBe(false);
+}, 90_000);
+
 test('a harness below the minimum version is refused by the suite before any run or file', async () => {
   const s = standin('ok', '2.1.100');
   const out = join(tempDir(), 'never-made');
   const task = loadTask(join(repoRoot(), 'evals/tasks/handover'));
   await expect(
-    runSuite({ out, model: 'm', ceilings: CEILINGS, maxCostUsd: null, maxRuns: 1, adapter: adapterFor(s), tasks: [task], arms: ['bare'], runs: [1] }),
+    runSuite({ out, model: 'm', ceilings: CEILINGS, maxCostUsd: null, maxRuns: 1, adapter: adapterFor(s), tasks: [task], arms: ['bare'], runs: [1], repo: cleanRepo() }),
   ).rejects.toThrow(MIN_VERSION);
   expect(existsSync(out)).toBe(false);
   expect(existsSync(s.record)).toBe(false);

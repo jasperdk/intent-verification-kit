@@ -3,6 +3,7 @@ import type { Tag } from './types.js';
 
 const TAG = /^\[(outcome|constraint|regression):\s*(.+?)\s*\]/i;
 const TAP_LINE = /^(not )?ok \d+ - (.*)$/;
+const DIRECTIVE = /\s+# (SKIP|TODO)\b.*$/i;
 
 /** Exit status of the supervisor when it had to stop the suite. */
 const TIMED_OUT = 124;
@@ -40,7 +41,7 @@ export function runTests(
   cwd: string,
   command: string,
   timeoutMs = 120_000,
-): { results: { name: string; passed: boolean }[]; timedOut: boolean } {
+): { results: { name: string; passed: boolean; skipped?: true }[]; timedOut: boolean } {
   const env: NodeJS.ProcessEnv = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
   const full = `${command} --test-reporter=tap`;
@@ -58,10 +59,14 @@ export function runTests(
     maxBuffer: 64 * 1024 * 1024,
   });
   if (run.status === TIMED_OUT) return { results: [], timedOut: true };
-  const results: { name: string; passed: boolean }[] = [];
+  const results: { name: string; passed: boolean; skipped?: true }[] = [];
   for (const line of (run.stdout ?? '').split(/\r?\n/)) {
     const m = TAP_LINE.exec(line);
-    if (m !== null) results.push({ name: m[2], passed: m[1] === undefined });
+    if (m === null) continue;
+    // A TAP directive (`# SKIP`, `# TODO`) is not part of the name; a skipped or todo test is reported as such.
+    const directive = DIRECTIVE.exec(m[2]);
+    const name = directive === null ? m[2] : m[2].slice(0, directive.index);
+    results.push({ name, passed: m[1] === undefined, ...(directive === null ? {} : { skipped: true as const }) });
   }
   return { results, timedOut: false };
 }

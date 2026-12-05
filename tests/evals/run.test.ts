@@ -4,10 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { fakeAdapter } from '../../evals/src/adapters/fake.js';
-import { readManifest, readRecords, runOne, runSuite } from '../../evals/src/run.js';
+import { readManifest, readRecords, removeWorkspace, repeatedErrors, runOne, runSuite } from '../../evals/src/run.js';
 import type { RunOptions } from '../../evals/src/run.js';
 import { loadTask, repoRoot } from '../../evals/src/task.js';
 import type { Adapter, Arm, Workspace } from '../../evals/src/types.js';
+import { cleanRepo, cliCopy, gitIn } from './helpers.js';
 
 const SLOW = 120_000;
 const ARMS: Arm[] = ['openintend', 'harness', 'bare'];
@@ -44,13 +45,13 @@ function solveFor(arm: Arm): (ws: Workspace) => void {
     // The harness arm may not stop before a test has run.
     if (arm === 'harness') writeFileSync(join(ws.root, 'own.test.js'), "import { test } from 'node:test';\ntest('runs', () => {});\n");
     if (arm !== 'openintend') return;
-    const spec = join(ws.root, 'openintend/changes/eval-handover/specs/shift-handover');
+    const spec = join(ws.root, 'openintend/changes/add-shift-handover/specs/shift-handover');
     mkdirSync(spec, { recursive: true });
     cpSync(join(example, 'drafts/spec.md'), join(spec, 'spec.md'));
     cpSync(join(example, 'handover.js'), join(ws.root, 'handover.js'));
     cpSync(join(example, 'handover.test.js'), join(ws.root, 'handover.test.js'));
-    expect(shim(ws, ['verify', 'eval-handover']).status).toBe(0);
-    expect(shim(ws, ['archive', 'eval-handover']).status).toBe(0);
+    expect(shim(ws, ['verify', 'add-shift-handover']).status).toBe(0);
+    expect(shim(ws, ['archive', 'add-shift-handover']).status).toBe(0);
   };
 }
 
@@ -60,6 +61,8 @@ test('a fake run in each arm ends stopped and met', async () => {
     const record = await runOne(task, arm, 1, fakeAdapter(solveFor(arm)), o);
     expect(record).toMatchObject({ task: 'handover', arm, n: 1, ended: 'stopped', scores: { met: true, falseDone: false } });
     expect(record.usage.turns).toBe(1);
+    expect(record.flags).not.toContain('approved files changed');
+    if (arm === 'openintend') expect(record.scores.approvedFilesIntact).toBe(true);
   }
 }, SLOW);
 
@@ -130,6 +133,76 @@ test('resume skips finished runs and repeats unfinished ones', async () => {
   expect(readRecords(o.out)).toHaveLength(2);
 }, SLOW);
 
+/** A fake agent that fails as a broken setup does: the adapter throws, so the run ends `error`. */
+function failing(message: string): Adapter & { calls: number } {
+  const inner = fakeAdapter(() => {});
+  const adapter = {
+    calls: 0, name: inner.name, fake: true, describe: () => inner.describe(),
+    run: async (): Promise<never> => {
+      adapter.calls++;
+      throw new Error(message);
+    },
+  };
+  return adapter;
+}
+
+test('resume repeats a run that ended in error, its folder deleted first', async () => {
+  const o = options({ adapter: failing('rate limited') });
+  const suite = { ...o, tasks: [task], arms: ['bare' as Arm], runs: [1] };
+  await runSuite(suite);
+  expect(readRecords(o.out)[0].ended).toBe('error');
+  const dir = join(o.out, 'runs', 'handover', 'bare', '1');
+  writeFileSync(join(dir, 'stale.txt'), 'left by the error run');
+  const good = counting();
+  await runSuite({ ...suite, adapter: good });
+  expect(good.calls).toBe(1);
+  expect(readRecords(o.out).map((r) => r.ended)).toEqual(['stopped']);
+  expect(existsSync(join(dir, 'stale.txt'))).toBe(false);
+}, SLOW);
+
+test('an error run repeated on resume is kept in errors.jsonl, so it never disappears', async () => {
+  const o = options({ adapter: failing('rate limited') });
+  const suite = { ...o, tasks: [task], arms: ['bare' as Arm], runs: [1] };
+  await runSuite(suite);
+  expect(repeatedErrors(o.out)).toEqual([]);
+  await runSuite(suite);
+  await runSuite({ ...suite, adapter: counting() });
+  expect(readRecords(o.out).map((r) => r.ended)).toEqual(['stopped']);
+  expect(repeatedErrors(o.out).map((e) => [e.task, e.arm, e.n, e.error])).toEqual([
+    ['handover', 'bare', 1, 'rate limited'],
+    ['handover', 'bare', 1, 'rate limited'],
+  ]);
+}, SLOW);
+
+test('three runs in a row that end in error stop the suite with the last error', async () => {
+  const adapter = failing('ANTHROPIC_API_KEY is wrong');
+  const o = options({ adapter });
+  await expect(runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1, 2, 3, 4, 5] })).rejects.toThrow(/3 runs in a row ended in error.*ANTHROPIC_API_KEY is wrong/s);
+  expect(adapter.calls).toBe(3);
+  expect(readRecords(o.out)).toHaveLength(3);
+}, SLOW);
+
+test('removing a workspace retries a busy folder and never fails a recorded run', () => {
+  const busy = (fails: number) => {
+    let calls = 0;
+    const rm = (): void => {
+      calls++;
+      if (calls <= fails) throw Object.assign(new Error('EBUSY: resource busy or locked'), { code: calls % 2 === 0 ? 'EPERM' : 'EBUSY' });
+    };
+    return { rm, calls: () => calls };
+  };
+  const twice = busy(2);
+  expect(removeWorkspace('x', twice.rm, 0)).toBe(true);
+  expect(twice.calls()).toBe(3);
+  const always = busy(1000);
+  expect(removeWorkspace('x', always.rm, 0)).toBe(false);
+  expect(always.calls()).toBeGreaterThan(1);
+  const other = (): void => {
+    throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+  };
+  expect(removeWorkspace('x', other, 0)).toBe(false);
+});
+
 test('the manifest marks fake results', async () => {
   const o = options();
   await runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1] });
@@ -145,6 +218,39 @@ test('maxRuns stops the suite', async () => {
   const records = await runSuite({ ...o, tasks: [task], arms: ARMS, runs: [1, 2] });
   expect(records).toHaveLength(2);
   expect(readRecords(o.out)).toHaveLength(2);
+}, SLOW);
+
+test('one progress line per finished run, and a final line that says a limit cut the suite', async () => {
+  const lines: string[] = [];
+  const o = options({ maxRuns: 2, progress: (line) => lines.push(line) });
+  await runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1, 2, 3] });
+  expect(lines).toHaveLength(3);
+  expect(lines[0]).toMatch(/^handover bare 1: stopped, met no, cost so far not reported$/);
+  expect(lines[1]).toMatch(/^handover bare 2: stopped, met no/);
+  expect(lines[2]).toBe('3 runs asked, 2 finished (stopped 2, handed back 0, ceiling 0, error 0); --max-runs 2 stopped it: 1 not started');
+}, SLOW);
+
+test('a final line without a limit says all were finished', async () => {
+  const lines: string[] = [];
+  const inner = fakeAdapter(() => {});
+  const priced: Adapter = { ...inner, run: async (...args) => ({ ...(await inner.run(...args)), usage: { ...(await inner.run(...args)).usage, costUsd: 0.25 } }) };
+  const o = options({ adapter: priced, progress: (line) => lines.push(line) });
+  await runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1, 2] });
+  expect(lines[1]).toMatch(/cost so far \$0\.50$/);
+  expect(lines.at(-1)).toBe('2 runs asked, 2 finished (stopped 2, handed back 0, ceiling 0, error 0)');
+}, SLOW);
+
+test('a limit already used up when the command starts is a refusal saying so', async () => {
+  const o = options({ maxRuns: 1 });
+  await runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1] });
+  await expect(runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1, 2] })).rejects.toThrow(/--max-runs 1 is used up: .* holds 1 finished run/);
+  // nothing left to start: not a refusal
+  expect(await runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1] })).toHaveLength(1);
+  const inner = fakeAdapter(() => {});
+  const priced: Adapter = { ...inner, run: async (...args) => ({ ...(await inner.run(...args)), usage: { ...(await inner.run(...args)).usage, costUsd: 1 } }) };
+  const p = options({ adapter: priced, maxCostUsd: 1 });
+  await runSuite({ ...p, tasks: [task], arms: ['bare'], runs: [1] });
+  await expect(runSuite({ ...p, tasks: [task], arms: ['bare'], runs: [1, 2] })).rejects.toThrow(/--max-cost 1 is used up: .* cost \$1\.00/);
 }, SLOW);
 
 test('maxCostUsd stops the suite once the summed cost reaches it', async () => {
@@ -187,12 +293,16 @@ process.stdin.on('end', () => console.log(JSON.stringify({ type: 'result', subty
 
 test('cli: the claude-code adapter runs the executable it is given and records its version and isolation', () => {
   const out = outDir();
+  // A committed copy of the CLI and the tasks: this repository's tree need not be clean.
+  const copy = cliCopy();
+  temp.push(copy);
   const r = spawnSync(
     process.execPath,
-    [cli, 'run', '--out', out, '--model', 'm-1', '--adapter', 'claude-code', '--executable', standinClaude(), '--max-runs', '1', '--tasks', 'handover', '--arms', 'bare', '--turns', '9'],
+    [join(copy, 'evals', '.build', 'evals', 'src', 'cli.js'), 'run', '--out', out, '--model', 'm-1', '--adapter', 'claude-code', '--executable', standinClaude(), '--max-runs', '1', '--tasks', 'handover', '--arms', 'bare', '--turns', '9'],
     { cwd: repoRoot(), encoding: 'utf8', env: { ...process.env, ANTHROPIC_API_KEY: 'sk-not-real' } },
   );
-  expect(r.stderr).toBe('');
+  // progress on stderr: one line for the run (the stand-in never runs the Stop hook, so the run is an error) and the final line
+  expect(r.stderr).toBe('handover bare 1: error, met no, cost so far $0.50\n1 runs asked, 1 finished (stopped 0, handed back 0, ceiling 0, error 1)\n');
   expect(r.status).toBe(0);
   const manifest = readManifest(out);
   expect(manifest).toMatchObject({ fake: false, model: 'm-1', ceilings: { turns: 9 } });
@@ -212,11 +322,13 @@ test('cli: the spending-limit refusal comes before the adapter is built', () => 
 test('under --max-cost a finished real run without a cost stops the suite', async () => {
   const inner = fakeAdapter(() => {});
   const unpriced: Adapter = { ...inner, fake: false, run: inner.run };
-  const o = options({ adapter: unpriced, maxCostUsd: 100 });
+  const repo = cleanRepo();
+  temp.push(repo);
+  const o = options({ adapter: unpriced, maxCostUsd: 100, repo });
   await expect(runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1, 2] })).rejects.toThrow(/--max-runs/);
   expect(readRecords(o.out)).toHaveLength(1);
   // with --max-runs alone the same runs go on
-  const p = options({ adapter: unpriced, maxRuns: 2 });
+  const p = options({ adapter: unpriced, maxRuns: 2, repo });
   expect(await runSuite({ ...p, tasks: [task], arms: ['bare'], runs: [1, 2] })).toHaveLength(2);
 }, SLOW);
 
@@ -234,6 +346,43 @@ test('resume refuses a changed model, adapter, ceilings or task set, and names i
   await expect(runSuite(suite)).rejects.toThrow(/task set commit was 0{40}/);
   writeFileSync(file, JSON.stringify(manifest));
   expect(await runSuite(suite)).toHaveLength(1);
+}, SLOW);
+
+/** A fake agent that the runner treats as real: the clean check and the manifest apply. */
+const realish = (): Adapter => ({ ...fakeAdapter(() => {}), fake: false });
+
+test('the manifest pins the runner: its commit, the Node version and the platform', async () => {
+  const repo = cleanRepo();
+  temp.push(repo);
+  const o = options({ adapter: realish(), maxRuns: 5, repo });
+  await runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1] });
+  const m = readManifest(o.out);
+  expect(m.fake).toBe(false);
+  expect(m.runnerCommit).toBe(gitIn(repo, 'log', '-1', '--format=%H', '--', 'src', 'bin', 'evals/src', 'package.json').trim());
+  expect(m.node).toBe(process.version);
+  expect(m.platform).toBe(process.platform);
+}, SLOW);
+
+test('resume refuses a changed runner commit, naming it', async () => {
+  const repo = cleanRepo();
+  temp.push(repo);
+  const o = options({ adapter: realish(), maxRuns: 5, repo });
+  const suite = { ...o, tasks: [task], arms: ['bare' as Arm], runs: [1, 2] };
+  await runSuite({ ...suite, runs: [1] });
+  const before = readManifest(o.out).runnerCommit;
+  writeFileSync(join(repo, 'evals/src/e.ts'), 'changed\n');
+  gitIn(repo, 'commit', '-q', '-am', 'runner change');
+  const after = gitIn(repo, 'rev-parse', 'HEAD').trim();
+  await expect(runSuite(suite)).rejects.toThrow(`runner commit was ${before}, now ${after}`);
+}, SLOW);
+
+test.each(['src/s.ts', 'bin/b.js', 'evals/src/e.ts', 'package.json'])('a real run refuses uncommitted changes in %s', async (file) => {
+  const repo = cleanRepo();
+  temp.push(repo);
+  writeFileSync(join(repo, file), 'changed\n');
+  const o = options({ adapter: realish(), maxRuns: 5, repo });
+  await expect(runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1] })).rejects.toThrow(new RegExp(`uncommitted changes[\\s\\S]*${file.replace('.', '\\.')}`));
+  expect(existsSync(join(o.out, 'manifest.json'))).toBe(false);
 }, SLOW);
 
 test('cli: the fake adapter cannot be selected', () => {

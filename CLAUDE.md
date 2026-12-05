@@ -18,6 +18,7 @@ node bin/openintend.js validate          # must exit 0 in this repository
 node bin/openintend.js verify            # checks of every canonical spec; must exit 0
 node bin/openintend.js gate <change> <step>   # is a step approved? exit 0 = open
 node bin/openintend.js verify <change>   # run a flow 2 change's checks; writes fidelity.md
+npm run eval -- check-tasks              # the adoption evals' tasks are sound; no model is started
 ```
 
 Before saying a task is done: `npm run build`, `npm test`,

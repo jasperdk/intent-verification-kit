@@ -10,3 +10,7 @@ openintend/** text eol=lf
 # Eval prompts and tasks are what every arm is given: they must be the same bytes on
 # every platform, or a run on Windows is not the run on Linux.
 evals/** text eol=lf
+
+# Results are saved as they were written (transcripts, diffs, the agent's files):
+# no line-ending conversion, so a diff.patch or a workspace file keeps its bytes.
+evals/results/** -text

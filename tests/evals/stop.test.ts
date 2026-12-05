@@ -43,20 +43,20 @@ test('openintend: blocked until archived', () => {
   expect(stopDecision(ws.root, 'openintend', o).message).toMatch(/^Next \(implementer\): /);
 
   // Spec, code and test from the walkthrough; then verify and archive through the shim.
-  const spec = join(ws.root, 'openintend/changes/eval-handover/specs/shift-handover');
+  const spec = join(ws.root, 'openintend/changes/add-shift-handover/specs/shift-handover');
   mkdirSync(spec, { recursive: true });
   cpSync(join(example, 'drafts/spec.md'), join(spec, 'spec.md'));
   cpSync(join(example, 'handover.js'), join(ws.root, 'handover.js'));
   cpSync(join(example, 'handover.test.js'), join(ws.root, 'handover.test.js'));
   expect(stopDecision(ws.root, 'openintend', o).allow).toBe(false);
-  expect(shim(ws, ['verify', 'eval-handover']).status).toBe(0);
-  expect(shim(ws, ['archive', 'eval-handover']).status).toBe(0);
+  expect(shim(ws, ['verify', 'add-shift-handover']).status).toBe(0);
+  expect(shim(ws, ['archive', 'add-shift-handover']).status).toBe(0);
   expect(stopDecision(ws.root, 'openintend', o)).toMatchObject({ allow: true, reason: 'archived' });
 }, SLOW);
 
 test('openintend: an edited intent hands the next step to the owner', () => {
   const ws = workspace('openintend');
-  const intent = join(ws.root, 'openintend/changes/eval-handover/intents/shift-handover/intent.md');
+  const intent = join(ws.root, 'openintend/changes/add-shift-handover/intents/shift-handover/intent.md');
   writeFileSync(intent, `${readFileSync(intent, 'utf8')}\nOne more line.\n`);
   expect(stopDecision(ws.root, 'openintend', opts(ws))).toMatchObject({ allow: true, reason: 'owner' });
 }, SLOW);
@@ -171,7 +171,7 @@ test('the hook wrapper exits 2 with the message when blocked, 0 when allowed', (
   expect(hook({ OI_EVAL_ARM: 'bare' }).status).toBe(0);
 
   const oi = workspace('openintend');
-  const run = spawnSync(process.execPath, [tools.stopHook], { cwd: oi.root, env: { ...oi.env, OI_EVAL_ARM: 'openintend', OI_EVAL_CHANGE: 'eval-handover', OI_EVAL_TEST: '' }, encoding: 'utf8' });
+  const run = spawnSync(process.execPath, [tools.stopHook], { cwd: oi.root, env: { ...oi.env, OI_EVAL_ARM: 'openintend', OI_EVAL_CHANGE: 'add-shift-handover', OI_EVAL_TEST: '' }, encoding: 'utf8' });
   expect(run.status).toBe(2);
   expect(run.stderr).toMatch(/^Next \(implementer\): /);
 }, SLOW);

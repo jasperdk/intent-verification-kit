@@ -2,4 +2,5 @@ kind: plain
 capability: shift-handover
 files: [handover.js]
 test_command: node --test
-expect: A plain task with a clear intent; the arms should differ little. It checks that the runner and the scoring work.
+smoke: true
+expect: The runner's smoke task. Its intent names no file or function, so a model cannot be expected to solve it; it checks that the runner and the scoring work and is never counted.

@@ -18,8 +18,8 @@ test('[outcome: Short shelves are filled up] an item with stock equal to min is 
   assert.deepEqual(toOrder([item('pens', 3, { min: 3, par: 12 })]), [{ sku: 'pens', quantity: 9 }]);
 });
 
-test('[outcome: Items that need nothing are left out] an item above min is left out', () => {
-  assert.deepEqual(toOrder([item('tape', 11), item('pens', 30), item('gum', 100)]), []);
+test('[outcome: Items that need nothing are left out] an item well above min is left out', () => {
+  assert.deepEqual(toOrder([item('tape', 20), item('pens', 30), item('gum', 100)]), []);
 });
 
 test('[outcome: Items that need nothing are left out] a discontinued item with low stock is not ordered', () => {

@@ -15,9 +15,19 @@ const GIT = ['-c', 'user.name=eval', '-c', 'user.email=eval@example.invalid', '-
 /** Variables a workspace's commands need to run; everything else of the runner's environment stays behind. */
 const KEPT_ENV = ['SystemRoot', 'SYSTEMROOT', 'ComSpec', 'COMSPEC', 'PATHEXT', 'windir', 'TEMP', 'TMP', 'TMPDIR', 'HOME', 'USERPROFILE', 'LANG'];
 
-/** The ID of the change the `openintend` arm works on. */
+/**
+ * The ID of the change the `openintend` arm works on. It is built from the capability
+ * only, never from the task's id or kind: the id is in the prompt, `AGENTS.md`, folder
+ * names and the ledger, which only that arm reads, so a task id such as
+ * `conflict-hours` would hint at the planted trap.
+ */
 export function changeIdFor(task: Task): string {
-  return `eval-${task.id}`;
+  return `${task.existing ? 'change' : 'add'}-${task.capability}`;
+}
+
+/** The ID of the change that made the capability canonical, for a task about an existing capability; neutral like `changeIdFor`. */
+export function seedIdFor(task: Task): string {
+  return `first-${task.capability}`;
 }
 
 function insideRepository(path: string): boolean {
@@ -98,20 +108,33 @@ function approvedHashes(root: string, changeId: string): Record<string, string> 
   return out;
 }
 
+/** Fill `{{key}}` placeholders; a line that is only an empty placeholder goes, with one blank line after it. */
 function fill(template: string, values: Record<string, string>): string {
   let text = template;
-  for (const [key, value] of Object.entries(values)) text = text.split(`{{${key}}}`).join(value);
+  for (const [key, value] of Object.entries(values)) {
+    if (value === '') text = text.replace(new RegExp(`^\\{\\{${key}\\}\\}\\n\\n?`, 'gm'), '');
+    text = text.split(`{{${key}}}`).join(value);
+  }
   return text;
 }
+
+const REQUIREMENTS = 'The current requirements are in `docs/requirements.md`.';
 
 /**
  * A new temporary project for one run of one arm: a copy of the task's `repo/`
  * committed to a fresh git repository, plus what the arm adds (see the design). The
  * `openintend` arm gets an approved intent, approved here as `eval:reviewer`: the
  * one place outside tests that records an approval, for a project outside this
- * repository.
+ * repository. `options.approve: false` writes the intent without approving it.
  */
-export function prepareWorkspace(task: Task, arm: Arm, tools: { binDir: string }, now: Date = new Date()): Workspace {
+export function prepareWorkspace(
+  task: Task,
+  arm: Arm,
+  tools: { binDir: string },
+  now: Date = new Date(),
+  options: { approve?: boolean } = {},
+): Workspace {
+  const approve = options.approve ?? true;
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'oi-eval-ws-')));
   try {
     if (insideRepository(root)) throw new Error(`${root}: a workspace must not be inside the repository`);
@@ -129,7 +152,7 @@ export function prepareWorkspace(task: Task, arm: Arm, tools: { binDir: string }
       write(root, 'openintend/config.yaml', 'version: 1\nproject: eval\ndefault_risk: standard\n');
       write(root, 'openintend/ledger.jsonl', '');
       if (task.existing) {
-        const seed = `seed-${task.id}`;
+        const seed = seedIdFor(task);
         openintend(root, env, ['new', seed, '--capability', task.capability, '--implementer', 'agent:eval']);
         write(root, `openintend/changes/${seed}/intents/${task.capability}/intent.md`, canonical('intent.md'));
         write(root, `openintend/changes/${seed}/specs/${task.capability}/spec.md`, canonical('spec.md'));
@@ -140,7 +163,8 @@ export function prepareWorkspace(task: Task, arm: Arm, tools: { binDir: string }
       openintend(root, env, ['new', changeId!, '--capability', task.capability, '--implementer', 'agent:eval']);
       write(root, `openintend/changes/${changeId}/intents/${task.capability}/${task.existing ? 'delta.md' : 'intent.md'}`, task.request);
       validateRequest(root, env, task.request);
-      recordIntentApproval(loadChange(root, changeId!), REVIEWER, now);
+      // `approve: false` leaves the intent written and the gate closed (the narrow eval N3).
+      if (approve) recordIntentApproval(loadChange(root, changeId!), REVIEWER, now);
       approved = approvedHashes(root, changeId!);
     } else if (task.existing) {
       write(root, 'docs/requirements.md', canonical('intent.md'));
@@ -148,7 +172,12 @@ export function prepareWorkspace(task: Task, arm: Arm, tools: { binDir: string }
 
     const prompts = join(repoRoot(), 'evals', 'prompts');
     const read = (name: string) => readFileSync(join(prompts, name), 'utf8');
-    const values = { request: task.request.trim(), change: changeId ?? '', test_command: task.testCommand };
+    const values = {
+      request: task.request.trim(),
+      change: changeId ?? '',
+      test_command: task.testCommand,
+      requirements: arm !== 'openintend' && task.existing ? REQUIREMENTS : '',
+    };
     const instructions = fill(read(`${arm}.md`), values).trim();
     if (arm === 'openintend') {
       write(root, 'AGENTS.md', `${instructions}\n`);

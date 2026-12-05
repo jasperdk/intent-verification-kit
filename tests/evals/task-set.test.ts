@@ -10,7 +10,7 @@ import { prepareTools } from '../../evals/src/tools.js';
 import type { Task } from '../../evals/src/types.js';
 import { prepareWorkspace } from '../../evals/src/workspace.js';
 
-const tasks = listTasks().filter((t) => t.id !== 'handover');
+const tasks = listTasks().filter((t) => !t.smoke);
 
 /** The names of the acceptance tests of a task, read from the `test('...')` calls of its files. */
 function acceptanceNames(dir: string): string[] {

@@ -11,3 +11,6 @@ Tasks done (see tasks.md):
 - 7. The Claude Code adapter
 - 8. Tasks, part one — plain and silent
 - 9. Tasks, part two — constraint, regression and conflict
+- 10. Narrow evals
+- 11. Calibration
+- 12. Freeze, documents and closing the change

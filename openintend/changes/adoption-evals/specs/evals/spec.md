@@ -31,7 +31,7 @@ The runner SHALL give each arm the same request text and starting code in a temp
 #### Scenario: The three workspaces of one task
 - GIVEN the smoke task
 - WHEN a workspace is prepared for each arm
-- THEN the `openintend` arm has an open intent gate approved by `eval:reviewer`, the other arms have no `openintend/` folder, all three prompts hold the request and the same hand-back text, and no acceptance test, reference, mutant or repository path is in any of them
+- THEN the `openintend` arm has an open intent gate approved by `eval:reviewer`, the other arms have no `openintend/` folder, the `harness` and `bare` prompts hold the request, in the `openintend` arm the approved intent file is the request, all three prompts end with the same hand-back text, and no acceptance test, reference, mutant or repository path is in any of them
 - CHECK: `npx vitest run tests/evals/workspace.test.ts`
 
 ### Criterion: Every arm may stop by its own rule or by handing back

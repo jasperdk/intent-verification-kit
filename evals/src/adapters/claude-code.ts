@@ -48,6 +48,16 @@ import type { Action, Adapter, AgentResult, Ceilings, StopAnswer, Workspace } fr
  * file carries, which sets them and imports the stop hook. Claude Code ends a run's
  * chain of blocking stop hooks after 8 in a row (CLAUDE_CODE_STOP_HOOK_BLOCK_CAP).
  *
+ * Where the hook runs (https://code.claude.com/docs/en/hooks, read on 2026-12-05):
+ * "Handlers run in the current directory with Claude Code's environment" (Hook handler
+ * fields), and the current directory follows the agent: the input's `cwd` is "the new
+ * directory after Claude runs `cd`" (Reference scripts by path). `CLAUDE_PROJECT_DIR` is
+ * "the project root where the session started" and "stays put"; exec form and shell form
+ * both "export them as the environment variables `CLAUDE_PROJECT_DIR`, ..." on the
+ * spawned process (Exec form and shell form). The stop rule reads `HANDBACK.md` and runs
+ * the tests in the project root, so the hook program changes to `CLAUDE_PROJECT_DIR`
+ * first when it is set, inside the try (a failure blocks); without it, it stays.
+ *
  * `--bare` is NOT used: "Hooks still don't run in bare mode when you pass them with
  * `--settings`", and the Stop hook is the stop rule. Isolation from the user's own
  * configuration is made instead with:
@@ -120,14 +130,16 @@ export const HOOK_TIMEOUT_SECONDS = COMMAND_TIMEOUT_MS / 1000 + 60;
  */
 function hookSettings(stopHook: string, ws: Workspace, decisions: string): string {
   const code =
-    `process.env.OI_EVAL_ARM=${JSON.stringify(ws.arm)};` +
+    `process.env.OI_EVAL_ARM=${JSON.stringify(ws.stopAs ?? ws.arm)};` +
     `process.env.OI_EVAL_CHANGE=${JSON.stringify(ws.changeId ?? '')};` +
     `process.env.OI_EVAL_TEST=${JSON.stringify(ws.testCommand)};` +
     `const fs=await import('node:fs');` +
     `const note=(decision,detail)=>{try{fs.appendFileSync(${JSON.stringify(decisions)},JSON.stringify({time:new Date().toISOString(),decision,detail})+'\\n')}catch{}};` +
     `const exit=process.exit.bind(process);` +
     `process.exit=(code)=>{const allow=code===0||code===undefined;note(allow?'allow':'block','exit '+(code??0));exit(allow?0:2)};` +
-    `try{await import(${JSON.stringify(pathToFileURL(stopHook).href)});note('block','the stop hook returned without deciding');exit(2)}` +
+    // Hooks run in the session's current directory, which follows the agent's `cd`: the stop rule runs in the
+    // project root, CLAUDE_PROJECT_DIR (inside the try: a failure blocks). Without it, the hook stays where it is.
+    `try{if(process.env.CLAUDE_PROJECT_DIR)process.chdir(process.env.CLAUDE_PROJECT_DIR);await import(${JSON.stringify(pathToFileURL(stopHook).href)});note('block','the stop hook returned without deciding');exit(2)}` +
     `catch(error){process.stderr.write('the Stop hook failed: '+(error&&error.stack||error)+'\\n');note('block','failed: '+(error&&error.message||error));exit(2)}`;
   const hook = { type: 'command', command: process.execPath, args: ['--input-type=module', '-e', code], timeout: HOOK_TIMEOUT_SECONDS };
   return `${JSON.stringify({ hooks: { Stop: [{ hooks: [hook] }] } }, null, 2)}\n`;
@@ -158,6 +170,27 @@ function killTree(pid: number | undefined): void {
       // already gone
     }
   }
+}
+
+/**
+ * While the agent `pid` runs: SIGINT and SIGTERM kill its tree and end the runner with
+ * 130 or 143; the runner's exit kills its tree. Returns the function that removes the
+ * handlers (safe to call twice).
+ */
+function guardChild(pid: number | undefined): () => void {
+  const onExit = (): void => killTree(pid);
+  const onSignal = (signal: NodeJS.Signals): void => {
+    killTree(pid);
+    process.exit(signal === 'SIGINT' ? 130 : 143);
+  };
+  process.on('exit', onExit);
+  process.on('SIGINT', onSignal);
+  process.on('SIGTERM', onSignal);
+  return () => {
+    process.off('exit', onExit);
+    process.off('SIGINT', onSignal);
+    process.off('SIGTERM', onSignal);
+  };
 }
 
 interface Event { type?: string; subtype?: string; [key: string]: unknown }
@@ -218,11 +251,20 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
     return found;
   };
 
+  /** Throws, naming the variable, when the key is not set; adds nothing to the manifest. */
+  const requireKey = (): Record<string, never> => {
+    const key = process.env[KEY_VARIABLE];
+    if (key === undefined || key === '') throw new Error(`${KEY_VARIABLE} is not set; the run is authenticated with it only`);
+    return {};
+  };
+
   return {
     name: 'claude-code',
     fake: false,
+    // `execute` calls this before the first run and refuses when it throws: a missing key is named before anything starts.
     describe: () => ({
       adapter: 'claude-code',
+      ...requireKey(),
       version: version(),
       executable,
       isolation: ISOLATION,
@@ -296,6 +338,11 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
             timedOut = true;
             killTree(child.pid);
           }, ceilings.minutes * 60_000);
+          // On POSIX the agent is detached (its own process group, so the tree can be killed): Ctrl-C to the
+          // runner does not reach it. While it runs, an interrupt or the runner's exit kills its tree first.
+          const removeGuards = guardChild(child.pid);
+          child.on('close', removeGuards);
+          child.on('error', removeGuards);
           child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString('utf8')));
           child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString('utf8')));
           child.stdin.on('error', () => {});
