@@ -172,6 +172,27 @@ function killTree(pid: number | undefined): void {
   }
 }
 
+/**
+ * While the agent `pid` runs: SIGINT and SIGTERM kill its tree and end the runner with
+ * 130 or 143; the runner's exit kills its tree. Returns the function that removes the
+ * handlers (safe to call twice).
+ */
+function guardChild(pid: number | undefined): () => void {
+  const onExit = (): void => killTree(pid);
+  const onSignal = (signal: NodeJS.Signals): void => {
+    killTree(pid);
+    process.exit(signal === 'SIGINT' ? 130 : 143);
+  };
+  process.on('exit', onExit);
+  process.on('SIGINT', onSignal);
+  process.on('SIGTERM', onSignal);
+  return () => {
+    process.off('exit', onExit);
+    process.off('SIGINT', onSignal);
+    process.off('SIGTERM', onSignal);
+  };
+}
+
 interface Event { type?: string; subtype?: string; [key: string]: unknown }
 
 function readEvents(stdout: string): Event[] {
@@ -317,6 +338,11 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
             timedOut = true;
             killTree(child.pid);
           }, ceilings.minutes * 60_000);
+          // On POSIX the agent is detached (its own process group, so the tree can be killed): Ctrl-C to the
+          // runner does not reach it. While it runs, an interrupt or the runner's exit kills its tree first.
+          const removeGuards = guardChild(child.pid);
+          child.on('close', removeGuards);
+          child.on('error', removeGuards);
           child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString('utf8')));
           child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString('utf8')));
           child.stdin.on('error', () => {});

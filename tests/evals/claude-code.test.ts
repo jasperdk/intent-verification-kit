@@ -1,7 +1,8 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterAll, afterEach, beforeEach, expect, test } from 'vitest';
 import { claudeCodeAdapter, HOOK_TIMEOUT_SECONDS, MIN_VERSION } from '../../evals/src/adapters/claude-code.js';
 import { runSuite } from '../../evals/src/run.js';
@@ -404,6 +405,96 @@ test('a hook run from a subfolder applies the stop rule in the project root (CLA
   expect(recorded(s2).hookRuns[0]).toMatchObject({ status: 0 });
   expect(r2.ended).toBe('stopped');
 }, 120_000);
+
+/**
+ * A runner process: the built adapter runs a stand-in `claude` that writes its pid and
+ * sleeps. `exit`: once the pid is written the runner calls process.exit(3) (an error that
+ * ends it); `wait`: it waits to be interrupted.
+ */
+function interruptible(mode: 'exit' | 'wait'): { runner: string; pidFile: string } {
+  const dir = tempDir();
+  const pidFile = join(dir, 'agent.pid');
+  const claude = join(dir, 'claude.js');
+  writeFileSync(
+    claude,
+    `if (process.argv[2] === '--version') { console.log('${MIN_VERSION} (Claude Code)'); process.exit(0); }
+require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));
+setInterval(() => {}, 1000);
+`,
+  );
+  const adapterUrl = pathToFileURL(join(repoRoot(), 'evals', '.build', 'evals', 'src', 'adapters', 'claude-code.js')).href;
+  const root = tempDir();
+  const runner = join(dir, 'runner.mjs');
+  writeFileSync(
+    runner,
+    `import { existsSync } from 'node:fs';
+const { claudeCodeAdapter } = await import(${JSON.stringify(adapterUrl)});
+process.env.ANTHROPIC_API_KEY = 'sk-not-real';
+const ws = { root: ${JSON.stringify(root)}, arm: 'bare', changeId: null, testCommand: '', prompt: 'x', env: { PATH: process.env.PATH ?? process.env.Path ?? '', SystemRoot: process.env.SystemRoot ?? '' }, approved: null };
+const adapter = claudeCodeAdapter({ executable: ${JSON.stringify(claude)}, stopHook: ${JSON.stringify(join(dir, 'none.js'))} });
+const running = adapter.run(ws, () => ({ allow: true, reason: null, message: '' }), { turns: 5, minutes: 5, tokens: null }, 'm');
+const timer = setInterval(() => {
+  if (!existsSync(${JSON.stringify(pidFile)})) return;
+  clearInterval(timer);
+  if (${JSON.stringify(mode)} === 'exit') process.exit(3);
+  console.log('ready');
+}, 50);
+await running;
+`,
+  );
+  return { runner, pidFile };
+}
+
+function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+async function gone(pid: number): Promise<boolean> {
+  for (let i = 0; i < 50 && alive(pid); i++) await new Promise((r) => setTimeout(r, 100));
+  return !alive(pid);
+}
+
+test('while the agent runs the runner holds SIGINT, SIGTERM and exit handlers, and removes them when it ends', async () => {
+  const events = ['SIGINT', 'SIGTERM', 'exit'] as const;
+  const before = events.map((e) => process.listenerCount(e));
+  const s = standin('sleep');
+  const running = adapterFor(s).run(workspace(), stop, { ...CEILINGS, minutes: 0.05 }, 'm');
+  for (let i = 0; i < 100 && !existsSync(s.record); i++) await new Promise((r) => setTimeout(r, 50));
+  expect(events.map((e) => process.listenerCount(e))).toEqual(before.map((n) => n + 1));
+  expect((await running).ended).toBe('ceiling');
+  expect(events.map((e) => process.listenerCount(e))).toEqual(before);
+}, 60_000);
+
+test('a runner that exits while the agent runs takes the agent with it', async () => {
+  const { runner, pidFile } = interruptible('exit');
+  const r = spawnSync(process.execPath, [runner], { encoding: 'utf8', timeout: 60_000 });
+  expect(r.status).toBe(3);
+  const pid = Number(readFileSync(pidFile, 'utf8'));
+  const left = !(await gone(pid));
+  if (left) process.kill(pid, 'SIGKILL');
+  expect(left).toBe(false);
+}, 90_000);
+
+// Windows cannot deliver SIGINT or SIGTERM to a process (Node ends it unconditionally, so
+// no handler runs), and there Ctrl-C reaches the agent itself: it is not started detached.
+test.skipIf(process.platform === 'win32').each(['SIGINT', 'SIGTERM'] as const)('%s to the runner stops the agent and the runner exits non-zero', async (signal) => {
+  const { runner, pidFile } = interruptible('wait');
+  const child = spawn(process.execPath, [runner], { stdio: ['ignore', 'pipe', 'pipe'] });
+  await new Promise<void>((resolve) => child.stdout.on('data', (d: Buffer) => d.toString().includes('ready') && resolve()));
+  const pid = Number(readFileSync(pidFile, 'utf8'));
+  const code = new Promise<number | null>((resolve) => child.on('exit', (c) => resolve(c)));
+  child.kill(signal);
+  expect(await code).not.toBe(0);
+  expect(await code).not.toBeNull();
+  const left = !(await gone(pid));
+  if (left) process.kill(pid, 'SIGKILL');
+  expect(left).toBe(false);
+}, 90_000);
 
 test('a harness below the minimum version is refused by the suite before any run or file', async () => {
   const s = standin('ok', '2.1.100');

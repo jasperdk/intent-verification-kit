@@ -410,6 +410,10 @@ says so. Cost is read from the output (`total_cost_usd`); `--max-cost` counts fi
 runs only, so one run can overshoot it. A run's usage is the `result` event's:
 input tokens include cache creation and cache reads.
 
+**Interrupting.** Ctrl-C (SIGINT) or SIGTERM to the runner kills the agent's whole
+process tree first, then the runner exits `130` or `143`; the runner's own exit does the
+same. The run left without `scores.json` is unfinished and is run again on resume.
+
 ## The owner's run order
 
 Not part of `npm test` or CI. The owner starts each step, with their own model access
