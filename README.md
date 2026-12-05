@@ -871,8 +871,43 @@ says what you will be asked next:
   archived.*
 
 It offers your git user name (Enter accepts it, or type another) and asks you to
-confirm with `y`. When the `intent` gate is already open it prints
-`<change>: nothing to approve` and exits `0`.
+confirm with `y`.
+
+For a change with a round budget the prompt also says
+*The agent may loop for up to 20 rounds.*: the budget is part of what you approve.
+
+When the `intent` gate is already open there is normally nothing to approve: it prints
+`<change>: nothing to approve` and exits `0`. The exception is a stopped
+[loop](#openintend-loop-change---json). When the budget is spent with work left, or a
+block stands, `approve` asks again, and the prompt says why the loop stopped and shows
+the latest verify run as `status` prints it:
+
+```text
+The agent may loop for up to 20 rounds.
+The loop stopped: budget (20 of 20 rounds used).
+Run 7: failed at 2026-12-04T10:20:00.000Z (3 check(s): 2 passed, 1 failed, 0 unchecked)
+Approving again grants the rounds anew.
+```
+
+```text
+The loop stopped: blocked.
+  Reason: Read only and One click to hand over cannot both hold
+  About: Read only
+Run 3: failed at 2026-12-04T10:20:00.000Z (3 check(s): 2 passed, 1 failed, 0 unchecked)
+Approving again tells the agent to go on with the intent as it is.
+```
+
+Confirming records a new approval of the same content. Rounds are counted since your
+latest approval, so the agent gets the same number again, and the block is answered.
+You have two other moves: edit `loop.max_rounds` or the intent first and then approve,
+or leave the change as it is. `approve` decides this from the state of the change (the
+rounds counted against the budget, a block not lifted), not from what `loop` printed,
+so it also works when `loop` was never asked. A spent budget on a change whose latest
+run passed on the files as they are is not a reason to approve: that change goes on to
+the review or the archive, and `approve` prints `nothing to approve`. When the gate is
+closed and a block stands, the prompt shows the block, since the approval that opens
+the gate answers it too. If the loop moves while you are asked (a round, a verify run,
+a lift), nothing is recorded and you are told to run `approve` again.
 
 ### `openintend verify [change] [--json]`
 
@@ -1313,13 +1348,10 @@ openintend archive <change>
 
 These are designed but not in the CLI:
 
-- **The rest of running a change as a loop**: what
-  `approve` says when a loop has stopped (until then `approve` answers that there is
-  nothing to approve while the `intent` gate is open, so a spent budget or a block is
-  answered by a lift or by changing the intent first); what `instructions` tells the
-  agent; and the recipes for harnesses. The change `loop-contract` builds them.
-  [`openintend loop`](#openintend-loop-change---json), `openintend block` and the
-  round budget are built.
+- **The rest of running a change as a loop**: what `instructions` tells the agent
+  about the loop, and the recipes for harnesses. The change `loop-contract` builds
+  them. [`openintend loop`](#openintend-loop-change---json), `openintend block`, the
+  round budget and `approve` on a stopped loop are built.
 - **Removing the earlier workflow**: its code, the five approvals, `fidelity` and
   `fidelity --review`, once no open change needs them. Old-format canonical files and
   `v` 1 and 2 ledger lines stay readable after that.

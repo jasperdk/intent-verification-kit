@@ -9,3 +9,4 @@ Tasks done (see tasks.md):
 - 5. The loop command
 - 6. The block command
 - 7. status shows the loop
+- 8. approve on a stopped loop
