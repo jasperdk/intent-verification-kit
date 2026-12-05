@@ -1,7 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { effectiveRisk } from '../../src/change/capabilities.js';
-import { recordDecision } from '../../src/change/gates.js';
+import { recordDecision, reviewNeeded, reviewRows } from '../../src/change/gates.js';
 import { loadChange, type Decision } from '../../src/change/load.js';
 import { runFidelity } from '../../src/commands/fidelity.js';
 import { runVerify } from '../../src/commands/verify.js';
@@ -63,11 +62,14 @@ export function decideAs(root: string, id: string, decision: Decision = 'accept'
 
 /**
  * Test-only: take an open `flow: 2` change to "ready to archive": approve the intent,
- * verify with a runner under which every check passes, and accept at high effective risk.
+ * verify with a runner under which every check passes, and accept when a review is asked
+ * (high effective risk with an unchecked row).
  */
 export function makeVerified(root: string, id: string): void {
   approveIntentAs(root, id);
   const verified = runVerify({ cwd: root, change: id, runner: passingRunner });
   if (verified.exitCode !== 0) throw new Error(`makeVerified: verify failed: ${verified.stderr}`);
-  if (effectiveRisk(loadChange(root, id)) === 'high') decideAs(root, id);
+  const change = loadChange(root, id);
+  if (!reviewNeeded(change)) return;
+  decideAs(root, id, reviewRows(change).some((row) => row.status === 'unchecked') ? 'accept-deviation' : 'accept');
 }

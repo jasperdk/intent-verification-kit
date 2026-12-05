@@ -101,7 +101,8 @@ test(
         return { exitCode: 0, stdout: '', stderr: '' };
       }
       if (command === 'verdict') {
-        const terminal = fakeTerminal([NOTE, 'y']);
+        // The reasons offer the one outcome and "Write my own" (2); then the named verdict is confirmed (1).
+        const terminal = fakeTerminal(['2', NOTE, '1']);
         return runVerdict({ cwd: dir, change: args[0], verdict: args[1], terminal });
       }
       return cli(dir, [command, ...args]);

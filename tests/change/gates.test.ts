@@ -8,7 +8,7 @@ import { Refusal } from '../../src/change/approvals.js';
 import { runVerify } from '../../src/commands/verify.js';
 import { passingRunner } from '../helpers/workflow.js';
 import { approveIntentAs } from '../helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, SPEC_OK, write } from '../helpers/project.js';
+import { changeFiles, flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
 
 const C = 'openintend/changes/c1';
 const NOW = new Date('2026-11-26T10:00:00.000Z');
@@ -53,7 +53,11 @@ function run(root: string, ok: boolean, n = 1, against: { intent?: string; spec?
 }
 
 const standard = () => project(flow2Files('c1'));
+/** High risk with every row checked: no review is asked. */
 const high = () => project(flow2Files('c1', { risk: 'high' }));
+/** High risk with an unchecked constraint: a review is asked. */
+const highUnchecked = () => project(flow2Files('c1', { risk: 'high', spec: SPEC_UNCHECKED }));
+const NOT_ASKED = { open: true, note: 'not asked: every row is checked' };
 
 test('the steps of an intent-first change', () => {
   expect(FLOW2_STEPS).toEqual(['intent', 'review', 'archive']);
@@ -122,24 +126,62 @@ test('review: not asked below high risk, whatever else holds', () => {
   }
 });
 
-test('review: a low change on a capability stored high asks for it', () => {
-  const root = project({
-    ...flow2Files('c1', { risk: 'low' }),
+test('review: a low change on a capability stored high asks for it when a row is unchecked', () => {
+  const stored = {
     'openintend/intents/cap/intent.md': INTENT_OK,
     'openintend/intents/cap/capability.yaml': 'risk: high\n',
-  });
+  };
+  const root = project({ ...flow2Files('c1', { risk: 'low', spec: SPEC_UNCHECKED }), ...stored });
   approveIntentAs(root, 'c1');
   expect(gates(root).review).toEqual({ open: false, reason: 'no review' });
+  const checked = project({ ...flow2Files('c1', { risk: 'low' }), ...stored });
+  approveIntentAs(checked, 'c1');
+  expect(gates(checked).review).toEqual(NOT_ASKED);
 });
 
 test('review: intent closed', () => {
   expect(gates(high()).review).toEqual({ open: false, reason: 'intent closed' });
+  expect(gates(highUnchecked()).review).toEqual({ open: false, reason: 'intent closed' });
 });
 
-test('review: no review', () => {
-  const root = high();
+test('review: no review, when a row is unchecked', () => {
+  const root = highUnchecked();
   approveIntentAs(root, 'c1');
   expect(gates(root).review).toEqual({ open: false, reason: 'no review' });
+});
+
+test('review: not asked at high risk when every row is checked', () => {
+  const root = high();
+  approveIntentAs(root, 'c1');
+  expect(gates(root).review).toEqual(NOT_ASKED);
+});
+
+test('review: asked at high risk before there is a spec', () => {
+  const root = project(flow2Files('c1', { risk: 'high', spec: null }));
+  approveIntentAs(root, 'c1');
+  expect(gates(root).review).toEqual({ open: false, reason: 'no review' });
+});
+
+test('review: an accepting decision that went stale is not needed when every row is checked', () => {
+  const root = high();
+  approveIntentAs(root, 'c1');
+  decide(root, 'accept');
+  write(root, { [`${C}/specs/cap/spec.md`]: `${SPEC_OK}more\n` });
+  expect(gates(root).review).toEqual(NOT_ASKED);
+});
+
+test('review: after a reopen and a new approval, asked only when a row is unchecked', () => {
+  const root = high();
+  approveIntentAs(root, 'c1');
+  decide(root, 'reopen');
+  approveIntentAs(root, 'c1');
+  expect(gates(root).review).toEqual(NOT_ASKED);
+
+  const unchecked = highUnchecked();
+  approveIntentAs(unchecked, 'c1');
+  decide(unchecked, 'reopen');
+  approveIntentAs(unchecked, 'c1');
+  expect(gates(unchecked).review).toEqual({ open: false, reason: 'decided reopen' });
 });
 
 test('review: open after accept and after accept-deviation', () => {
@@ -151,19 +193,21 @@ test('review: open after accept and after accept-deviation', () => {
   }
 });
 
-test('review: decided correct', () => {
-  const root = high();
-  approveIntentAs(root, 'c1');
-  decide(root, 'accept');
-  decide(root, 'correct');
-  expect(gates(root).review).toEqual({ open: false, reason: 'decided correct' });
+test('review: decided correct, also when every row is checked', () => {
+  for (const make of [high, highUnchecked]) {
+    const root = make();
+    approveIntentAs(root, 'c1');
+    decide(root, 'accept');
+    decide(root, 'correct');
+    expect(gates(root).review).toEqual({ open: false, reason: 'decided correct' });
+  }
 });
 
-test('review: stale after editing the spec', () => {
-  const root = high();
+test('review: stale after editing the spec, when a row is unchecked', () => {
+  const root = highUnchecked();
   approveIntentAs(root, 'c1');
-  decide(root, 'accept');
-  write(root, { [`${C}/specs/cap/spec.md`]: `${SPEC_OK}more\n` });
+  decide(root, 'accept-deviation');
+  write(root, { [`${C}/specs/cap/spec.md`]: `${SPEC_UNCHECKED}more\n` });
   expect(gates(root).review).toEqual({ open: false, reason: 'stale' });
 });
 
@@ -178,9 +222,15 @@ test('review: a reopen closes the intent, so the review answers intent closed', 
 
 test('archive: the reason of the first closed gate', () => {
   expect(gates(standard()).archive).toEqual({ open: false, reason: 'no approval' });
-  const root = high();
+  const root = highUnchecked();
   approveIntentAs(root, 'c1');
   expect(gates(root, [run(root, true)]).archive).toEqual({ open: false, reason: 'no review' });
+});
+
+test('archive: open at high risk without a review when every row is checked', () => {
+  const root = high();
+  approveIntentAs(root, 'c1');
+  expect(gates(root, [run(root, true)]).archive).toMatchObject({ open: true });
 });
 
 test('archive: no verify run', () => {
@@ -270,8 +320,8 @@ test('intent: an approval with the same seq as a reopen is superseded', () => {
 
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 
-/** A high change with an approved intent and one passing verify run. */
-function verifiedHigh(spec = SPEC_OK) {
+/** A high change with an approved intent and one passing verify run; by default a row is unchecked, so a review is asked. */
+function verifiedHigh(spec = SPEC_UNCHECKED) {
   const root = project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec }));
   approveIntentAs(root, 'c1');
   expect(runVerify({ cwd: root, change: 'c1', runner: passingRunner, now: NOW }).exitCode).toBe(0);
@@ -280,14 +330,19 @@ function verifiedHigh(spec = SPEC_OK) {
 
 test('recordDecision stores the hashes and the run, and snapshots fidelity.md and verify.yaml', () => {
   const root = verifiedHigh();
-  const decision = recordDecision(loadChange(root, 'c1'), { by: ' test:reviewer ', decision: 'accept' }, NOW);
+  const decision = recordDecision(
+    loadChange(root, 'c1'),
+    { by: ' test:reviewer ', decision: 'accept-deviation', reason: ' by hand ' },
+    NOW,
+  );
   const hashes = changeHashes(loadChange(root, 'c1'));
   expect(decision).toEqual({
     seq: 2,
     n: 1,
     by: 'test:reviewer',
     at: NOW.toISOString(),
-    decision: 'accept',
+    decision: 'accept-deviation',
+    reason: 'by hand',
     intent: hashes.intent,
     spec: hashes.spec,
     run: 1,
@@ -306,8 +361,10 @@ test('recordDecision refuses what review refuses', () => {
   refuses(verifiedHigh(), 'accept-deviation');
   refuses(verifiedHigh(), 'correct', '  ');
   refuses(verifiedHigh(), 'reopen');
-  refuses(verifiedHigh(SPEC_OK.replace('- CHECK: `check-a`', '- CHECK: none (by hand)')), 'accept');
-  expect(() => recordDecision(loadChange(verifiedHigh(), 'c1'), { by: ' ', decision: 'accept' }, NOW)).toThrow(Refusal);
+  refuses(verifiedHigh(), 'accept');
+  expect(() =>
+    recordDecision(loadChange(verifiedHigh(), 'c1'), { by: ' ', decision: 'accept-deviation', reason: 'r' }, NOW),
+  ).toThrow(Refusal);
   expect(() =>
     recordDecision(loadChange(verifiedHigh(), 'c1'), { by, decision: 'maybe' as Decision }, NOW),
   ).toThrow(Refusal);
@@ -316,7 +373,28 @@ test('recordDecision refuses what review refuses', () => {
 
   const corrected = verifiedHigh();
   recordDecision(loadChange(corrected, 'c1'), { by, decision: 'correct', reason: 'fix S' }, NOW);
-  refuses(corrected, 'accept');
+  refuses(corrected, 'accept-deviation', 'by hand');
+});
+
+test('recordDecision refuses a verified high change in which every row is checked: no review is asked', () => {
+  const root = verifiedHigh(SPEC_OK);
+  for (const decision of ['accept', 'correct', 'reopen'] as const) {
+    expect(() =>
+      recordDecision(loadChange(root, 'c1'), { by: 'test:reviewer', decision, reason: 'because' }, NOW),
+    ).toThrow(/no review is asked: every row is checked/);
+  }
+  expect(loadChange(root, 'c1').decisions).toEqual([]);
+});
+
+test('recordDecision: after a correct, a review is asked again even when every row is checked', () => {
+  const root = verifiedHigh();
+  const by = 'test:reviewer';
+  recordDecision(loadChange(root, 'c1'), { by, decision: 'correct', reason: 'add a check' }, NOW);
+  write(root, { [`${C}/specs/cap/spec.md`]: SPEC_OK });
+  expect(runVerify({ cwd: root, change: 'c1', runner: passingRunner, now: new Date(NOW.getTime() + 1000) }).exitCode).toBe(0);
+  expect(gates(root).review).toEqual({ open: false, reason: 'decided correct' });
+  expect(recordDecision(loadChange(root, 'c1'), { by, decision: 'accept' }, NOW).decision).toBe('accept');
+  expect(gates(root).review).toMatchObject({ open: true, by });
 });
 
 test('recordDecision refuses when what was shown no longer holds', () => {
@@ -325,8 +403,10 @@ test('recordDecision refuses when what was shown no longer holds', () => {
   const shown = { intent: hashes.intent, spec: hashes.spec, run: 1 };
   for (const changed of [{ ...shown, run: 2 }, { ...shown, spec: 'other' }, { ...shown, intent: 'other' }]) {
     expect(() =>
-      recordDecision(loadChange(root, 'c1'), { by: 'test:reviewer', decision: 'accept' }, NOW, changed),
+      recordDecision(loadChange(root, 'c1'), { by: 'test:reviewer', decision: 'accept-deviation', reason: 'r' }, NOW, changed),
     ).toThrow(Refusal);
   }
-  expect(recordDecision(loadChange(root, 'c1'), { by: 'test:reviewer', decision: 'accept' }, NOW, shown).run).toBe(1);
+  expect(
+    recordDecision(loadChange(root, 'c1'), { by: 'test:reviewer', decision: 'accept-deviation', reason: 'r' }, NOW, shown).run,
+  ).toBe(1);
 });

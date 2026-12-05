@@ -6,7 +6,8 @@ import { approvalBlocker, approvalTargets, gateStatus, recordApproval, Refusal }
 import { changeDigests } from '../change/digest.js';
 import { capabilitiesUnder, capabilityFilesIn, type Change, loadChange, type Step } from '../change/load.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
-import { askName, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { askChoice, askName, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { intentSummary } from '../summary.js';
 import { requireStep } from './gate.js';
 
 export interface ApproveOptions {
@@ -74,14 +75,21 @@ function coveredIntent(change: Change): string[] {
 /** The sentence that tells the person what else they will be asked, at the change's effective risk. */
 export function askedNext(change: Change): string {
   return effectiveRisk(change) === 'high'
-    ? 'You will be asked once more, to review the result before it is archived.'
+    ? 'You will be asked once more only if the agent leaves something unchecked; otherwise the change is archived when its checks pass.'
     : 'You will not be asked again: the change is archived when its checks pass.';
 }
 
-/** What the approval of a `flow: 2` change shows before the name and the confirmation. */
+/**
+ * What the approval of a `flow: 2` change shows before the name and the choice: a
+ * summary of every intent the change holds, then the files the approval covers.
+ */
 function intentPrompt(change: Change): string {
+  const effective = effectiveRisk(change);
+  const risk = effective === change.risk ? `risk ${change.risk}` : `risk ${change.risk}, effective ${effective}`;
   return [
-    `Approving the intent of "${change.id}". This approval covers:\n`,
+    `Approving the intent of "${change.id}" (${risk}).\n\n`,
+    ...intentSummary(change).map((line) => `${line}\n`),
+    'This approval covers:\n',
     ...coveredIntent(change).map((item) => `  - ${item}\n`),
     `${askedNext(change)}\n`,
   ].join('');
@@ -111,10 +119,12 @@ async function approveIntent(
 
   const name = await askName(terminal, opts.defaultName?.() ?? null);
   if (name === null) return refuse('No approval recorded: the reviewer name is empty');
-  const answer = await terminal.ask(`Approve the intent of "${change.id}" as ${name}? [y/N]: `);
-  if (!['y', 'yes'].includes(answer?.trim().toLowerCase() ?? '')) {
-    return refuse('No approval recorded: not confirmed');
-  }
+  const choice = await askChoice(terminal, [
+    { value: 'approve', label: 'Approve', detail: 'the agent may derive the spec and build it' },
+    { value: 'no', label: 'Do not approve', detail: 'nothing is recorded' },
+  ]);
+  if (choice === null) return refuse('No approval recorded: no choice was made');
+  if (choice !== 'approve') return refuse('No approval recorded: not approved');
 
   // Reload, so neither an edit made while the person was asked is approved unseen
   // nor a concurrent edit of change.yaml overwritten by the copy loaded earlier.

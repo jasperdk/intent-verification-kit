@@ -108,6 +108,16 @@ describe('parseSpec', () => {
     expect(validate(EXAMPLE)).toEqual([]);
   });
 
+  test('Serves: a name in double quotes keeps its commas', () => {
+    const spec = parseSpec(
+      `# Spec: x\n\n## Criteria\n\n### Criterion: A\nServes: "A reason is picked, not composed", b , "c, d",e\n`,
+    );
+    expect(spec.criteria[0].serves).toEqual(['A reason is picked, not composed', 'b', 'c, d', 'e']);
+    // A quote that is never closed, or inside a name, is part of the name as before.
+    const odd = parseSpec(`# Spec: x\n\n## Criteria\n\n### Criterion: A\nServes: say "hi", "open, b\n`);
+    expect(odd.criteria[0].serves).toEqual(['say "hi"', '"open', 'b']);
+  });
+
   test('Serves: names are split on commas and trimmed', () => {
     const spec = parseSpec(`# Spec: x\n\n## Criteria\n\n### Criterion: A\nserves: a, B ,c\n`);
     expect(spec.criteria[0].serves).toEqual(['a', 'B', 'c']);

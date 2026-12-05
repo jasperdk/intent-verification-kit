@@ -25,7 +25,8 @@ const NOT_COVERED: StepKind[] = ['edit spec', 'edit design', 'edit tasks', 'edit
 // intent-gate-covers: the intent gate is open exactly when the risk and the intent are what
 //   the last approval covered and that approval is later than every reopen.
 // review-gate-follows: at high risk the review gate is open exactly when the intent gate is
-//   open and the last decision accepted the intent and spec as they are; below high it is open.
+//   open and either nobody needs to be asked (no row is unchecked and the last decision is not
+//   a correct) or the last decision accepted the intent and spec as they are; below high it is open.
 // archive-gate-follows: the archive gate is open exactly when both earlier gates are open
 //   and the last verify run passed on the intent and spec as they are.
 // gate-order: no gate is open after a closed one, after every step.
@@ -35,6 +36,7 @@ test('the gates are open or closed as the rules say after every step of a genera
     'edit spec': 0,
     'edit design': 0,
     'edit tasks': 0,
+    'set check': 0,
     'edit progress': 0,
     'set risk': 0,
     'set implementer': 0,
@@ -54,6 +56,7 @@ test('the gates are open or closed as the rules say after every step of a genera
     'reopened': 0,
     'intent closed after a reopen': 0,
     'review gate open at high risk': 0,
+    'review gate open at high risk with nobody asked': 0,
     'archive gate open': 0,
   };
 
@@ -81,6 +84,9 @@ test('the gates are open or closed as the rules say after every step of a genera
       reach['intent closed after a reopen'] += 1;
     }
     if (model.effectiveRisk(m) === 'high' && actual.review) reach['review gate open at high risk'] += 1;
+    if (model.effectiveRisk(m) === 'high' && actual.review && !model.reviewNeeded(m)) {
+      reach['review gate open at high risk with nobody asked'] += 1;
+    }
     if (actual.archive) reach['archive gate open'] += 1;
     wasOpen = actual.intent;
   };

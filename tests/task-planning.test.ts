@@ -11,7 +11,7 @@ import { runVerify } from '../src/commands/verify.js';
 import type { CommandResult } from '../src/project.js';
 import { REPO } from './helpers/build.js';
 import { approveIntentAs, fakeTerminal } from './helpers/cli.js';
-import { flow2Files, INTENT_OK, project, SPEC_OK, write } from './helpers/project.js';
+import { flow2Files, INTENT_OK, project, SPEC_OK, write, SPEC_UNCHECKED } from './helpers/project.js';
 import { passingRunner } from './helpers/workflow.js';
 
 // The capability `task-planning`: a task list and a progress file are the agent's
@@ -60,11 +60,11 @@ describe('a flow 2 change without a task list', () => {
   });
 
   test('at high risk it is reviewed and archived the same way', async () => {
-    const root = project(flow2Files(ID, { risk: 'high', intent: HIGH_INTENT }));
+    const root = project(flow2Files(ID, { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
     expect(hasTaskFiles(root)).toEqual([]);
     approveIntentAs(root, ID);
     quiet(runVerify({ cwd: root, change: ID, runner: passingRunner }));
-    const terminal = fakeTerminal(['Ada', 'accept']);
+    const terminal = fakeTerminal(['Ada', '1', '1']);
     quiet(await runReview({ cwd: root, change: ID, terminal, defaultName: () => null }));
     expect(terminal.output()).not.toMatch(ABOUT_TASKS);
     quiet(runStatus({ cwd: root, change: ID }));

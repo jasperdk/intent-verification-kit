@@ -42,10 +42,13 @@ export interface Model {
   decision: (Seen & { kind: Decision; at: number }) | null;
   ledgerLines: number;
   archived: boolean;
+  /** The spec leaves a row unchecked: nothing shows that it holds. */
+  unchecked: boolean;
 }
 
-export function start(risk: Risk, stored: Risk | null = null, ledgerLines = 0): Model {
+export function start(risk: Risk, stored: Risk | null = null, ledgerLines = 0, unchecked = true): Model {
   return {
+    unchecked,
     risk,
     stored,
     tick: 0,
@@ -84,13 +87,23 @@ export function intentOpen(m: Model): boolean {
 const runCurrent = (m: Model) => m.run !== null && m.run.passed && sameFiles(m.run, m.files);
 
 /**
- * "`review` | `openintend review <change>` by a person, after a passing verify" and
- * asked at `high` only. A review is "tied to the intent and the spec": it stands for
- * the files it saw.
+ * "A review is asked only when there is something for a person to decide: at `high`
+ * effective risk, when a row is `unchecked` or the latest review decided `correct`."
+ */
+export function reviewNeeded(m: Model): boolean {
+  return effectiveRisk(m) === 'high' && (m.unchecked || m.decision?.kind === 'correct');
+}
+
+/**
+ * The review gate is open when nobody is asked. When a review is asked, it takes an
+ * open intent gate and a decision that accepts; a review is "tied to the intent and
+ * the spec": it stands for the files it saw.
  */
 export function reviewOpen(m: Model): boolean {
   if (effectiveRisk(m) !== 'high') return true;
-  if (!intentOpen(m) || m.decision === null) return false;
+  if (!intentOpen(m)) return false;
+  if (!reviewNeeded(m)) return true;
+  if (m.decision === null) return false;
   const accepted = m.decision.kind === 'accept' || m.decision.kind === 'accept-deviation';
   return accepted && sameFiles(m.decision, m.files);
 }
@@ -114,6 +127,15 @@ export function editSpec(m: Model): Model {
   return { ...n, files: { ...n.files, spec: n.tick } };
 }
 
+/**
+ * The spec gives the constraint a check, or declares it `CHECK: none`. An edit of the
+ * spec like any other, unless the spec already says so.
+ */
+export function setChecked(m: Model, checked: boolean): Model {
+  if (m.unchecked === !checked) return next(m);
+  return { ...editSpec(m), unchecked: !checked };
+}
+
 /** An edit to `design.md`, `tasks.md`, `progress.md`, the implementer or a performer: covered by nothing. */
 export const editOther = (m: Model): Model => next(m);
 
@@ -132,17 +154,18 @@ export function verify(m: Model, passed: boolean): Model {
 }
 
 /**
- * A review is asked at `high` only, of a change whose intent gate is open and whose
- * latest run passed on the files as they are. After `correct`, "a review of a
- * different" result is needed: a run newer than that decision.
+ * A review is recorded only when one is asked, of a change whose intent gate is open
+ * and whose latest run passed on the files as they are. After `correct`, "a review of
+ * a different" result is needed: a run newer than that decision.
  */
 export function canDecide(m: Model): boolean {
-  if (effectiveRisk(m) !== 'high' || !intentOpen(m) || !runCurrent(m)) return false;
+  if (!reviewNeeded(m) || !intentOpen(m) || !runCurrent(m)) return false;
   return m.decision?.kind !== 'correct' || m.run!.at > m.decision.at;
 }
 
+/** `accept` is "refused while any row is `unchecked`": that takes `accept-deviation`. */
 export function decide(m: Model, kind: Decision): { model: Model; refused: boolean } {
-  if (!canDecide(m)) return { model: next(m), refused: true };
+  if (!canDecide(m) || (kind === 'accept' && m.unchecked)) return { model: next(m), refused: true };
   const n = next(m);
   return {
     refused: false,
@@ -153,8 +176,8 @@ export function decide(m: Model, kind: Decision): { model: Model; refused: boole
 export type ArchiveOutcome = 'archived' | 'refused-gate' | 'refused-check';
 
 /**
- * "Archive publishes only what was approved, verified and reviewed." It asks for the
- * intent gate and, at high risk, the review gate; then it runs the checks itself, so
+ * "Archive publishes only what was approved, verified and, when a review was asked,
+ * reviewed." It asks for the intent gate and the review gate; then it runs the checks itself, so
  * an earlier run opens nothing. A refusal before the checks writes nothing; a failing
  * check leaves the run it recorded.
  */

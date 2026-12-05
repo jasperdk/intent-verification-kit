@@ -32,6 +32,7 @@ test('across two changes on one capability the ledger only grows and the stored 
     'edit spec': 0,
     'edit design': 0,
     'edit tasks': 0,
+    'set check': 0,
     'edit progress': 0,
     'set risk': 0,
     'set implementer': 0,

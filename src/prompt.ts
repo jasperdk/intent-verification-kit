@@ -96,3 +96,59 @@ export async function askName(terminal: Terminal, defaultName: string | null): P
     answer.trim() === '' ? { invalid: 'A name is needed: it is recorded with the decision.' } : answer.trim(),
   );
 }
+
+/** One entry of a numbered list a person picks from. */
+export interface Choice<T> {
+  value: T;
+  label: string;
+  /** What picking it leads to. */
+  detail: string;
+}
+
+/**
+ * Offer a short numbered list and ask for one number. Nothing is preselected: an
+ * empty answer, or one that is not a number of the list, is asked again, and after
+ * three such answers nothing is chosen (null).
+ */
+export async function askChoice<T>(terminal: Terminal, choices: Array<Choice<T>>): Promise<T | null> {
+  terminal.write(choices.map((choice, i) => `  ${i + 1}. ${choice.label}: ${choice.detail}\n`).join(''));
+  const picked = await askValid(terminal, `Choice (1-${choices.length}): `, (answer) => {
+    const text = answer.trim();
+    const n = /^\d+$/.test(text) ? Number(text) : 0;
+    return n >= 1 && n <= choices.length ? n : { invalid: `Type a number from 1 to ${choices.length}.` };
+  });
+  return picked === null ? null : choices[picked - 1].value;
+}
+
+const parseOwn = (answer: string) =>
+  answer.trim() === '' ? { invalid: 'A short reason is needed: it is kept with the decision.' } : answer.trim();
+
+/**
+ * Ask for the reason kept with a decision. The offered reasons are numbered, with
+ * "Write my own" last; the person picks one or more numbers. Resolves to the picked
+ * texts, and the written one last, joined with "; ", or null when nothing valid was
+ * answered. Without offered reasons the person writes one.
+ */
+export async function askReasons(terminal: Terminal, offered: string[]): Promise<string | null> {
+  if (offered.length === 0) return askValid(terminal, 'Your reason: ', parseOwn);
+  const own = offered.length + 1;
+  terminal.write(
+    ['Reasons:', ...offered.map((reason, i) => `  ${i + 1}. ${reason}`), `  ${own}. Write my own`].join('\n') + '\n',
+  );
+  const picked = await askValid(terminal, 'Reason (numbers, separated by commas): ', (answer) => {
+    const parts = answer.split(/[\s,]+/).filter((part) => part !== '');
+    const numbers = parts.map((part) => (/^\d+$/.test(part) ? Number(part) : 0));
+    if (numbers.length === 0 || numbers.some((n) => n < 1 || n > own)) {
+      return { invalid: `Type one or more numbers from 1 to ${own}, separated by commas.` };
+    }
+    return [...new Set(numbers)].sort((a, b) => a - b);
+  });
+  if (picked === null) return null;
+  const texts = picked.filter((n) => n !== own).map((n) => offered[n - 1]);
+  if (picked.includes(own)) {
+    const written = await askValid(terminal, 'Your reason: ', parseOwn);
+    if (written === null) return null;
+    texts.push(written);
+  }
+  return texts.join('; ');
+}

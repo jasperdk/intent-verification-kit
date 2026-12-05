@@ -162,8 +162,8 @@ export function buildProgram(): Command {
     .command('verdict')
     .description('Record your verdict on an archived change: met, partly or missed (interactive terminal only)')
     .argument('<change>', 'the archived change ID')
-    .argument('<verdict>', 'met, partly or missed')
-    .action(async (change: string, verdict: string) => {
+    .argument('[verdict]', 'met, partly or missed; left out, you pick it from a list')
+    .action(async (change: string, verdict: string | undefined) => {
       const terminal = createTerminal(process.stdin, process.stdout);
       finish(await runVerdict({ cwd: process.cwd(), change, verdict, terminal }));
     });

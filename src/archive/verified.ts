@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { effectiveRisk, type MergedCapability, mergedCapabilities, touchedCapabilities } from '../change/capabilities.js';
-import { flowGates } from '../change/gates.js';
+import { acceptingDecision, flowGates } from '../change/gates.js';
 import { changeHashes, type Hashes } from '../change/hashes.js';
 import { canonicalDir, capabilitiesUnder, type Change, readBytesIfExists, reservedNameMessage } from '../change/load.js';
 import { storedRisk } from '../change/merged.js';
@@ -181,10 +181,8 @@ export function archiveVerified(change: Change, now: Date, runner: Runner): Veri
 
   const runs = readRuns(change.dir);
   const counts = countChanged(after.merged);
-  const decision = change.decisions.reduce<Change['decisions'][number] | undefined>(
-    (best, d) => (!best || d.seq > best.seq ? d : best),
-    undefined,
-  );
+  // A review is on the ledger line only when a person's decision opened the gate.
+  const decision = acceptingDecision(change, after.hashes);
   const event: ArchiveEvent3 = {
     v: 3,
     type: 'archive',

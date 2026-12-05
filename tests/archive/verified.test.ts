@@ -10,7 +10,7 @@ import { runVerify } from '../../src/commands/verify.js';
 import { readLedger } from '../../src/ledger.js';
 import type { CheckResult, CheckStatus, Runner } from '../../src/verify/run.js';
 import { approveIntentAs } from '../helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, write } from '../helpers/project.js';
+import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, write, SPEC_UNCHECKED } from '../helpers/project.js';
 import { decideAs, makeReady, makeVerified, passingRunner } from '../helpers/workflow.js';
 
 const NOW = new Date('2026-12-02T09:00:00Z');
@@ -120,17 +120,39 @@ test('nothing verified yet is no obstacle: archive runs the checks itself', () =
   expect(ledger(root)[0].data).toMatchObject({ verify_runs: 1, failed_runs: 0 });
 });
 
-test('a high change archives with its review', () => {
+test('a high change with every row checked archives without a review and is recorded as not reviewed', () => {
   const root = project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT }));
+  approveIntentAs(root, 'c1');
+  expect(archive(root, passingRunner).exitCode).toBe(0);
+  expect(ledger(root)[0].data).toMatchObject({ risk: 'high', review: null, unchecked: 0 });
+  expect(read(root, 'openintend/ledger.jsonl')).not.toContain('test:reviewer');
+  expect(read(root, `${DEST}/change.yaml`)).not.toMatch(/decision:|decisions:/);
+  expect(existsSync(join(root, DEST, 'reviews'))).toBe(false);
+});
+
+test('a high change whose checks fail is not archived, review or not', () => {
+  const failing: Runner = (command) => ({ command, status: 'failed', exitCode: 1, durationMs: 1, tail: 'boom' });
+  for (const spec of [SPEC_OK, SPEC_UNCHECKED]) {
+    const root = project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec }));
+    makeVerified(root, 'c1');
+    const r = archive(root, failing);
+    expect(r.exitCode).toBe(1);
+    expect(existsSync(join(root, C))).toBe(true);
+    expect(read(root, 'openintend/ledger.jsonl')).toBe('');
+  }
+});
+
+test('a high change with an unchecked row archives with its review', () => {
+  const root = project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
   makeVerified(root, 'c1');
   expect(archive(root, passingRunner).exitCode).toBe(0);
-  expect(ledger(root)[0].data).toMatchObject({ risk: 'high', review: { decision: 'accept', revisions: 1 } });
+  expect(ledger(root)[0].data).toMatchObject({ risk: 'high', review: { decision: 'accept-deviation', revisions: 1 } });
   expect(read(root, 'openintend/intents/cap/capability.yaml')).toBe('risk: high\n');
 });
 
 test('a standard change on a capability stored high is a high change', () => {
   const root = project({
-    ...flow2Files('c1', { intent: HIGH_INTENT }),
+    ...flow2Files('c1', { intent: HIGH_INTENT, spec: SPEC_UNCHECKED }),
     'openintend/intents/cap/intent.md': HIGH_INTENT,
     'openintend/intents/cap/spec.md': SPEC_OK,
     'openintend/intents/cap/capability.yaml': 'risk: high\n',
@@ -138,21 +160,21 @@ test('a standard change on a capability stored high is a high change', () => {
   approveIntentAs(root, 'c1');
   expect(runVerify({ cwd: root, change: 'c1', runner: passingRunner }).exitCode).toBe(0);
   refusedBeforeRunning(root, /review: no review/);
-  decideAs(root, 'c1');
+  decideAs(root, 'c1', 'accept-deviation');
   expect(archive(root, passingRunner).exitCode).toBe(0);
-  expect(ledger(root)[0].data).toMatchObject({ risk: 'high', review: { decision: 'accept', revisions: 1 } });
+  expect(ledger(root)[0].data).toMatchObject({ risk: 'high', review: { decision: 'accept-deviation', revisions: 1 } });
   expect(read(root, 'openintend/intents/cap/capability.yaml')).toBe('risk: high\n');
 });
 
-test('high without a decision is refused before anything runs', () => {
-  const root = project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT }));
+test('high with an unchecked row and no decision is refused before anything runs', () => {
+  const root = project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
   approveIntentAs(root, 'c1');
   expect(runVerify({ cwd: root, change: 'c1', runner: passingRunner }).exitCode).toBe(0);
   refusedBeforeRunning(root, /review: no review/);
 });
 
 test('a decision that is not an acceptance is refused', () => {
-  const root = project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT }));
+  const root = project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
   makeVerified(root, 'c1');
   decideAs(root, 'c1', 'correct');
   refusedBeforeRunning(root, /review: decided correct/);
@@ -346,7 +368,7 @@ test('openintend/intents linked outside the project is refused before anything r
 
 test('a folder at capability.yaml and a missing decision on a high change are both reported', () => {
   const root = project({
-    ...flow2Files('c1', { risk: 'high', intent: HIGH_INTENT }),
+    ...flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }),
     'openintend/intents/cap/intent.md': HIGH_INTENT,
     'openintend/intents/cap/spec.md': SPEC_OK,
     'openintend/intents/cap/capability.yaml/x': 'x\n',
@@ -359,7 +381,7 @@ test('a folder at capability.yaml on a standard change touching a capability sto
   const root = project({
     ...flow2Files('c1'),
     [`${C}/intents/other/intent.md`]: HIGH_INTENT,
-    [`${C}/specs/other/spec.md`]: SPEC_OK,
+    [`${C}/specs/other/spec.md`]: SPEC_UNCHECKED,
     'openintend/intents/cap/intent.md': INTENT_OK,
     'openintend/intents/cap/spec.md': SPEC_OK,
     'openintend/intents/cap/capability.yaml/x': 'x\n',

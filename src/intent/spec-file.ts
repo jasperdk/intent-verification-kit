@@ -57,6 +57,30 @@ const NONE = /^none\s*\((.+)\)$/i;
 /** A level-1 heading, by the heading rule of `sections.ts`. */
 const TITLE = /^#[ \t]+/;
 
+/** A name in double quotes, up to the next comma or the end: it may hold commas itself. */
+const QUOTED_NAME = /^\s*"([^"]+)"\s*(?:,|$)/;
+
+/**
+ * The names on a `Serves:` line: separated by commas and trimmed. A name that holds a
+ * comma is written in double quotes.
+ */
+function servedNames(list: string): string[] {
+  const names: string[] = [];
+  let rest = list;
+  while (rest.trim() !== '') {
+    const quoted = QUOTED_NAME.exec(rest);
+    if (quoted) {
+      names.push(quoted[1].trim());
+      rest = rest.slice(quoted[0].length);
+      continue;
+    }
+    const comma = rest.indexOf(',');
+    names.push((comma < 0 ? rest : rest.slice(0, comma)).trim());
+    rest = comma < 0 ? '' : rest.slice(comma + 1);
+  }
+  return names.filter((name) => name !== '');
+}
+
 function toCheck(rest: string, line: number): Check {
   const text = rest.trim();
   const command = COMMAND.exec(text);
@@ -95,10 +119,7 @@ export function parseSpec(markdown: string): SpecFile {
     for (const { text, line } of linesOf(item.line, ownEnd)) {
       const m = SERVES.exec(text.trim());
       if (!m) continue;
-      serves = m[1]
-        .split(',')
-        .map((s) => s.trim())
-        .filter((s) => s !== '');
+      serves = servedNames(m[1]);
       servesLine = line;
       break;
     }

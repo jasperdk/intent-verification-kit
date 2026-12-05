@@ -10,7 +10,7 @@ import { runVerify } from '../../../src/commands/verify.js';
 import { readRuns } from '../../../src/verify/record.js';
 import type { Runner } from '../../../src/verify/run.js';
 import { approveIntentAs } from '../../helpers/cli.js';
-import { flow2Files, INTENT_OK, project, snapshot, SPEC_OK, write } from '../../helpers/project.js';
+import { flow2Files, INTENT_OK, project, snapshot, SPEC_UNCHECKED, write } from '../../helpers/project.js';
 import { decideAs, passingRunner } from '../../helpers/workflow.js';
 import { countingClock } from './clock.js';
 import * as model from './model.js';
@@ -51,6 +51,7 @@ export interface Project {
 export type StepKind =
   | 'edit intent'
   | 'edit spec'
+  | 'set check'
   | 'edit design'
   | 'edit tasks'
   | 'edit progress'
@@ -75,14 +76,14 @@ export interface Done {
 export type Observe = (done: Done, world: World, project: Project) => void;
 
 export function newProject(risk: model.Risk): Project {
-  const root = project(flow2Files(ID, { risk, intent: INTENT, spec: SPEC_OK }));
+  const root = project(flow2Files(ID, { risk, intent: INTENT, spec: SPEC_UNCHECKED }));
   return { root, id: ID, dir: join(root, 'openintend/changes', ID), approvedIntent: null, now: countingClock(), edits: 0 };
 }
 
 /** A second change on the same capability, in the project of the first, with a complete intent and spec. */
 export function openSecond(first: Project, risk: model.Risk): Project {
   const id = 'g';
-  write(first.root, flow2Files(id, { risk, intent: INTENT, spec: SPEC_OK }));
+  write(first.root, flow2Files(id, { risk, intent: INTENT, spec: SPEC_UNCHECKED }));
   return { ...first, id, dir: join(first.root, 'openintend/changes', id), approvedIntent: null };
 }
 
@@ -253,27 +254,57 @@ class Verify extends Step {
   }
 }
 
-class Decide extends Step {
+const CHECKED_LINE = '- CHECK: `check-a`';
+const UNCHECKED_LINE = '- CHECK: none (by hand)';
+
+/** Give the constraint of the spec a check, or declare it unchecked. */
+class SetCheck extends Step {
   constructor(
     observe: Observe,
-    private readonly decision: model.Decision,
+    private readonly checked: boolean,
   ) {
     super(observe);
   }
   get text() {
-    return `review: ${this.decision}`;
+    return this.checked ? 'give the constraint a check' : 'declare the constraint unchecked';
   }
   run(world: World, p: Project): void {
+    const file = join(p.dir, `specs/${CAPABILITY}/spec.md`);
+    const text = readFileSync(file, 'utf8');
+    const [from, to] = this.checked ? [UNCHECKED_LINE, CHECKED_LINE] : [CHECKED_LINE, UNCHECKED_LINE];
+    if (!text.includes(from) && !text.includes(to)) throw new Error('the spec has no constraint check line');
+    writeFileSync(file, text.replace(from, to));
+    world.model = model.setChecked(world.model, this.checked);
+    this.observe({ kind: 'set check', text: this.text }, world, p);
+  }
+}
+
+/** `accepting`: the accepting decision the rules allow, `accept-deviation` while a row is unchecked. */
+type Asked = model.Decision | 'accepting';
+
+class Decide extends Step {
+  constructor(
+    observe: Observe,
+    private readonly asked: Asked,
+  ) {
+    super(observe);
+  }
+  get text() {
+    return `review: ${this.asked}`;
+  }
+  run(world: World, p: Project): void {
+    const decision: model.Decision =
+      this.asked === 'accepting' ? (world.model.unchecked ? 'accept-deviation' : 'accept') : this.asked;
     let refused = false;
     let why = '';
     try {
-      decideAs(p.root, p.id, this.decision, undefined, p.now());
+      decideAs(p.root, p.id, decision, undefined, p.now());
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
       refused = true;
       why = error.message;
     }
-    const expected = model.decide(world.model, this.decision);
+    const expected = model.decide(world.model, decision);
     if (refused !== expected.refused) {
       throw new Error(
         refused
@@ -282,7 +313,7 @@ class Decide extends Step {
       );
     }
     world.model = expected.model;
-    this.observe({ kind: 'decide', text: this.text, refused, decision: this.decision }, world, p);
+    this.observe({ kind: 'decide', text: this.text, refused, decision }, world, p);
   }
 }
 
@@ -369,7 +400,7 @@ export function archiveSteps(observe: Observe): fc.Arbitrary<fc.Command<World, P
  * accept (refused below high risk, where nobody is asked) and archive.
  */
 export function finishSteps(observe: Observe): fc.Command<World, Project>[] {
-  return [new Approve(observe), new Verify(observe, true), new Decide(observe, 'accept'), new Archive(observe, true)];
+  return [new Approve(observe), new Verify(observe, true), new Decide(observe, 'accepting'), new Archive(observe, true)];
 }
 
 /**
@@ -383,9 +414,10 @@ export function oneOfEach(observe: Observe, risk: model.Risk): fc.Command<World,
     ...(['edit intent', 'edit spec', 'edit design', 'edit tasks', 'edit progress'] as const).map((kind) => new Edit(observe, kind)),
     new SetRisk(observe, risk),
     new SetImplementer(observe),
+    new SetCheck(observe, false),
     new Approve(observe),
     new Verify(observe, true),
-    new Decide(observe, 'accept'),
+    new Decide(observe, 'accepting'),
     new Archive(observe, false),
   ];
 }
@@ -409,8 +441,11 @@ export function walkEveryKind(observe: Observe, options: { archive: boolean }): 
     new SetImplementer(observe),
     new SetRisk(observe, 'high'),
     new Approve(observe),
+    // With every row checked nobody is asked at high risk; unchecked again, the review is.
+    new SetCheck(observe, true),
+    new SetCheck(observe, false),
     new Verify(observe, true),
-    new Decide(observe, 'accept'),
+    new Decide(observe, 'accepting'),
     ...(options.archive ? [new Archive(observe, true)] : []),
   ];
   try {
@@ -440,7 +475,7 @@ export function gateSteps(observe: Observe): fc.Arbitrary<fc.Command<World, Proj
   );
   const approve = one(new Approve(observe));
   const passes = one(new Verify(observe, true));
-  const accept = one(new Decide(observe, 'accept'));
+  const accept = one(new Decide(observe, 'accepting'));
   const restoreRisk = one(new RestoreRisk(observe));
   const reopen = one(new Decide(observe, 'reopen'));
   // High twice: a review is only recorded at high risk.
@@ -462,7 +497,10 @@ export function gateSteps(observe: Observe): fc.Arbitrary<fc.Command<World, Proj
     one(new Verify(observe, false)),
     accept,
     accept,
-    fc.constantFrom<model.Decision>('accept-deviation', 'correct').map((d) => new Decide(observe, d)),
+    fc.constantFrom<model.Decision>('accept', 'accept-deviation', 'correct').map((d) => new Decide(observe, d)),
+    // The spec decides whether a review is asked at all: a checked constraint, or one declared unchecked.
+    one(new SetCheck(observe, true)),
+    one(new SetCheck(observe, false)),
     reopen,
     reopen,
   ];
@@ -500,7 +538,7 @@ export function starts(from: readonly Start[] = STARTS): fc.Arbitrary<[model.Ris
 export function startSteps(risk: model.Risk, start: Start, observe: Observe): fc.Command<World, Project>[] {
   const approve = new Approve(observe);
   const verified = [approve, new Verify(observe, true)];
-  const accepted = [...verified, new Decide(observe, 'accept')];
+  const accepted = [...verified, new Decide(observe, 'accepting')];
   switch (start) {
     case 'new':
       return [];

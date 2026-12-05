@@ -6,7 +6,7 @@ import { repoRoot } from '../../evals/src/paths.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { decideAs } from '../helpers/workflow.js';
 
-const rows = guards(approveIntentAs, decideAs);
+const rows = guards(approveIntentAs, (root, id) => decideAs(root, id, 'accept-deviation'));
 
 // Each scenario is performed for real in temporary projects, with the hook and the CI guard
 // of this repository. Misses are asserted too: the table changes only when the product does.

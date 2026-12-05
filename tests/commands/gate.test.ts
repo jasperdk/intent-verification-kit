@@ -6,7 +6,7 @@ import { stringify } from 'yaml';
 import { changeHashes } from '../../src/change/hashes.js';
 import { loadChange } from '../../src/change/load.js';
 import { approveAs, approveIntentAs, cli } from '../helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, write } from '../helpers/project.js';
+import { changeFiles, flow2Files, INTENT_OK, project, write, SPEC_UNCHECKED } from '../helpers/project.js';
 
 test('no approval exits 1 and names the step and reason', () => {
   const r = runGate({ cwd: project(changeFiles('c1')), change: 'c1', step: 'intent' });
@@ -166,7 +166,7 @@ test('flow 2: the built binary answers the tasks gate', () => {
 });
 
 test('flow 2: a malformed verify.yaml affects only the archive gate', () => {
-  const root = project(flow2Files('c1', { risk: 'high' }));
+  const root = project(flow2Files('c1', { risk: 'high', spec: SPEC_UNCHECKED }));
   approveIntentAs(root, 'c1');
   write(root, { 'openintend/changes/c1/verify.yaml': 'runs: [\n' });
   for (const step of ['intent', 'design', 'tasks']) expect(gate2(root, step).exitCode).toBe(0);

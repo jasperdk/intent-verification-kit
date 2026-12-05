@@ -1,0 +1,173 @@
+import { join } from 'node:path';
+import { type MergedCapability, mergedCapabilities } from './change/capabilities.js';
+import { reviewRows } from './change/gates.js';
+import { capabilitiesUnder, type Change, changesDir, readIfExists } from './change/load.js';
+import { sameText } from './fidelity/report.js';
+import { INTENT_SCHEMA, parseIntentFile } from './intent/intent-file.js';
+import { parseIntent } from './intent/parse.js';
+import { parseSectionDelta } from './intent/section-delta.js';
+import { section, type SItem } from './intent/sections.js';
+import { parseSpec } from './intent/spec-file.js';
+
+/**
+ * What the decision prompts show a person: summaries stated by the tool from the same
+ * merged files the hashes are computed from. Nothing here is written by an agent for
+ * the prompt; every line is taken from the intent, the spec or the ledger.
+ */
+
+const key = (name: string) => name.replace(/\s+/g, ' ').trim().toLowerCase();
+const flat = (text: string) => text.replace(/<!--[\s\S]*?-->/g, ' ').replace(/\s+/g, ' ').trim();
+const firstParagraph = (text: string) => flat(text.trim().split(/\r?\n[ \t]*\r?\n/)[0] ?? '');
+
+export interface IntentItem {
+  capability: string;
+  kind: 'outcome' | 'constraint';
+  name: string;
+  statement: string;
+  /** Against the canonical intent; `''` when unchanged. */
+  mark: 'new' | 'changed' | '';
+}
+
+/** The outcomes and constraints of one merged intent, marked against the canonical intent. */
+export function intentItems(m: MergedCapability): IntentItem[] {
+  const intent = parseIntentFile(m.intent.text ?? '');
+  const old = m.exists && !m.oldFormat && m.intent.canonical !== null ? parseIntentFile(m.intent.canonical) : null;
+  const items = (kind: IntentItem['kind'], now: SItem[], before: SItem[] | undefined): IntentItem[] => {
+    const index = new Map((before ?? []).map((item) => [key(item.name), item]));
+    return now.map((item) => {
+      const was = index.get(key(item.name));
+      const mark = was === undefined ? 'new' : sameText(was.body, item.body) ? '' : 'changed';
+      return { capability: m.capability, kind, name: item.name, statement: flat(item.body), mark };
+    });
+  };
+  return [...items('outcome', intent.outcomes, old?.outcomes), ...items('constraint', intent.constraints, old?.constraints)];
+}
+
+/** The capabilities whose intent a change holds, merged. */
+function changedIntents(change: Change): MergedCapability[] {
+  const own = new Set(capabilitiesUnder(join(change.dir, 'intents')));
+  return mergedCapabilities(change).filter((m) => own.has(m.capability));
+}
+
+/** The outcomes and constraints a change adds or modifies. */
+export function changedItems(change: Change): IntentItem[] {
+  return changedIntents(change).flatMap((m) => intentItems(m).filter((item) => item.mark !== ''));
+}
+
+/** The lines `approve` shows about the intent being approved: purpose, outcomes, constraints, what is removed. */
+export function intentSummary(change: Change): string[] {
+  const lines: string[] = [];
+  for (const m of changedIntents(change)) {
+    const fresh = !m.exists || m.oldFormat;
+    lines.push(`${m.capability} (${fresh ? 'new' : 'changes the canonical intent'})`);
+    if (m.intent.text === null) {
+      lines.push(`  The intent cannot be put together: see ${m.intent.file ?? 'the change folder'}`, '');
+      continue;
+    }
+    const intent = parseIntentFile(m.intent.text);
+    const items = intentItems(m);
+    const list = (title: string, kind: IntentItem['kind']) => {
+      const of = items.filter((item) => item.kind === kind);
+      if (of.length === 0) return;
+      lines.push(`  ${title}:`);
+      for (const item of of) {
+        lines.push(`    - ${item.name}${!fresh && item.mark ? ` [${item.mark}]` : ''}: ${item.statement}`);
+      }
+    };
+    lines.push(`  Purpose: ${firstParagraph(section(intent.doc, 'Intent')?.body ?? '') || '(none stated)'}`);
+    list('Outcomes', 'outcome');
+    list('Constraints', 'constraint');
+    if (!fresh && m.intent.canonical !== null) {
+      const old = parseIntentFile(m.intent.canonical);
+      const names = new Set(items.map((item) => `${item.kind} ${key(item.name)}`));
+      const removed = [
+        ...old.outcomes.filter((o) => !names.has(`outcome ${key(o.name)}`)).map((o) => `outcome "${o.name}"`),
+        ...old.constraints.filter((c) => !names.has(`constraint ${key(c.name)}`)).map((c) => `constraint "${c.name}"`),
+      ];
+      if (removed.length > 0) lines.push(`  Removed: ${removed.join(', ')}`);
+    }
+    lines.push(`  Full text: ${m.intent.file ?? `openintend/changes/${change.id}/intents/${m.capability}/`}`, '');
+  }
+  return lines;
+}
+
+export interface UncheckedRow {
+  capability: string;
+  kind: string;
+  item: string;
+  /** The reason the spec gives in `CHECK: none (...)`, or that nothing serves the row. */
+  reason: string;
+}
+
+/** The rows no check shows, each with the spec's reason. */
+export function uncheckedRows(change: Change): UncheckedRow[] {
+  const nones = new Map<string, string>();
+  for (const m of mergedCapabilities(change)) {
+    for (const check of parseSpec(m.spec.text ?? '').constraintChecks) {
+      const reasons = check.checks.flatMap((c) => ('none' in c ? [c.none] : []));
+      if (reasons.length > 0) nones.set(`${m.capability}\n${key(check.name)}`, reasons.join('; '));
+    }
+  }
+  return reviewRows(change)
+    .filter((row) => row.status === 'unchecked')
+    .map((row) => ({
+      capability: row.capability,
+      kind: row.kind,
+      item: row.item,
+      reason:
+        (row.kind === 'constraint' ? nones.get(`${row.capability}\n${key(row.item)}`) : undefined) ??
+        (row.kind === 'scenario' ? 'it has no check' : 'nothing serves it'),
+    }));
+}
+
+export interface Assumption {
+  capability: string;
+  name: string;
+  statement: string;
+}
+
+/** The assumptions the change's spec adds or modifies. */
+export function assumptions(change: Change): Assumption[] {
+  return mergedCapabilities(change).flatMap((m) => {
+    const old = new Map(
+      (m.spec.canonical === null ? [] : parseSpec(m.spec.canonical).assumptions).map((a) => [key(a.name), a]),
+    );
+    return parseSpec(m.spec.text ?? '')
+      .assumptions.filter((a) => {
+        const was = old.get(key(a.name));
+        return was === undefined || !sameText(was.body, a.body);
+      })
+      .map((a) => ({ capability: m.capability, name: a.name, statement: flat(a.body) }));
+  });
+}
+
+/** What an archived change set out to do: the outcomes (or, in the earlier format, criteria) in its archive folder. */
+export function archivedOutcomes(root: string, id: string, date: string): { folder: string; outcomes: Array<{ name: string; statement: string }> } {
+  const folder = `openintend/changes/archive/${date}-${id}`;
+  const intents = join(changesDir(root), 'archive', `${date}-${id}`, 'intents');
+  const outcomes: Array<{ name: string; statement: string }> = [];
+  const add = (items: Array<{ name: string; body: string }>) =>
+    outcomes.push(...items.map((item) => ({ name: item.name, statement: flat(item.body) })));
+  let capabilities: string[] = [];
+  try {
+    capabilities = capabilitiesUnder(intents);
+  } catch {
+    // An archive folder that cannot be read shows no outcomes; the verdict can still be given.
+  }
+  for (const capability of capabilities) {
+    const dir = join(intents, ...capability.split('/'));
+    const complete = readIfExists(join(dir, 'intent.md'));
+    const delta = readIfExists(join(dir, 'delta.md'));
+    if (complete !== null) {
+      const parsed = parseIntentFile(complete);
+      add(parsed.outcomes.length > 0 ? parsed.outcomes : parseIntent(complete).criteria);
+    } else if (delta !== null) {
+      for (const operation of parseSectionDelta(delta, INTENT_SCHEMA).operations) {
+        if (operation.kind === 'items' && operation.section === 'Outcomes' && operation.action !== 'REMOVED') {
+          add(operation.items);
+        }
+      }
+    }
+  }
+  return { folder, outcomes };
+}

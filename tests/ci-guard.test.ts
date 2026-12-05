@@ -8,7 +8,7 @@ import { BIN } from './helpers/build.js';
 import { runArchive } from '../src/commands/archive.js';
 import { runVerify } from '../src/commands/verify.js';
 import { approveAs, approveIntentAs, cli } from './helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, SPEC_OK, write } from './helpers/project.js';
+import { changeFiles, flow2Files, INTENT_OK, project, SPEC_OK, write, SPEC_UNCHECKED } from './helpers/project.js';
 import { decideAs, fillReport, makeReady, makeVerified, passingRunner, reviewAs } from './helpers/workflow.js';
 
 const ID = 'demo';
@@ -148,8 +148,11 @@ test('rewriting earlier ledger lines is refused even alongside an archive', () =
 
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 
+/** At high risk constraint A is left unchecked, so a review is asked. */
 function approvedFlow2(risk = 'standard'): string {
-  const head = project(flow2Files(ID, { risk, intent: risk === 'high' ? HIGH_INTENT : INTENT_OK }));
+  const head = project(
+    flow2Files(ID, risk === 'high' ? { risk, intent: HIGH_INTENT, spec: SPEC_UNCHECKED } : { risk, intent: INTENT_OK }),
+  );
   approveIntentAs(head, ID);
   return head;
 }
@@ -215,7 +218,7 @@ test('recording a review decision on a flow 2 change is refused', () => {
   const head = approvedFlow2('high');
   expect(runVerify({ cwd: head, change: ID, runner: passingRunner }).exitCode).toBe(0);
   const base = baseOf(head);
-  decideAs(head, ID);
+  decideAs(head, ID, 'accept-deviation');
   const violations = run(base, head);
   const text = violations.join('\n');
   expect(text).toContain(`${DIR}/change.yaml: reviews changed`);
