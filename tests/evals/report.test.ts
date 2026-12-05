@@ -208,6 +208,23 @@ test('the figure of a kind is the mean of the per-task rates, not the pooled rat
   expect(report).toMatch(/### silent\n\n.*\n.*\n\| harness \| 2 \| 4 \| 0\.50 \|/);
 });
 
+test('a smoke task is in no table and no hypothesis: three plain tasks everywhere, the smoke runs listed apart', () => {
+  const withSmoke = [task('handover', 'plain', true), task('p1', 'plain'), task('p2', 'plain'), task('p3', 'plain')];
+  // openintend share 1 on p1-p3 and 0 on the smoke task; harness 1 everywhere, and the smoke task ends at the ceiling.
+  const rs = withSmoke.flatMap((t) => (['openintend', 'harness'] as Arm[]).map((arm) =>
+    record(t.id, arm, 1, t.smoke ? { share: arm === 'openintend' ? 0 : 1, falseDone: arm === 'openintend', ended: arm === 'harness' ? 'ceiling' : 'stopped' } : {})));
+  const report = renderReport(results(false, rs), withSmoke);
+  expect(report).toMatch(/openintend minus harness acceptance share over 3 tasks: mean 0\.00/);
+  const kind = report.split('### plain')[1].split('\n## ')[0];
+  expect(kind).toMatch(/\| openintend \| 3 \| 3 \| 0\.00 \|/);
+  expect(kind).toMatch(/\| harness \| 3 \| 3 \| 0\.00 \|/);
+  const byTask = report.split('## Outcome by task\n')[1].split('\n## ')[0];
+  expect(byTask).not.toMatch(/\| handover \|/);
+  const ended = report.split('## Runs that ended at the ceiling or in error')[1];
+  expect(ended).not.toMatch(/\| handover \|/);
+  expect(report).toMatch(/Smoke task, not counted: handover \(2 runs\)/);
+});
+
 test('a corrupt manifest or scores file exits 2 naming the file', () => {
   const dir = results(false, records);
   writeFileSync(join(dir, 'manifest.json'), '{ not json');

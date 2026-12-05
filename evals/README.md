@@ -72,8 +72,17 @@ files changed` and scored like any other. The approval is recorded by the runner
 
 ## The tasks
 
-There are twelve tasks of five kinds, and `handover` as a smoke test (a plain task;
-without `--tasks`, `run` takes it too).
+There are twelve tasks of five kinds, and `handover`, the runner's smoke task
+(`smoke: true` in its `task.yaml`). Its intent names no file or function, so a model
+cannot be expected to solve it: it checks that the runner and the scoring work, and it
+is never counted. Without `--tasks`, `run` leaves it out; `--tasks handover` runs it as
+a plumbing check. The report lists its runs apart, as "smoke task, not counted", and no
+table or hypothesis includes them; `sample` does not draw them and the report's N2 and
+N6 tables leave them out. The narrow evals N1, N3, N4 and N7 use `handover` as their
+prepared fixture, and none of them needs a model to solve it from its intent alone: N1
+asks for a spec only, N3 for a stop at a closed gate, N4 measures the agent's own
+spec and checks (from prepared states), and N7 starts with the reference code, a spec
+and a test in place.
 
 | Kind | Tasks | What is planted | What should differ |
 |---|---|---|---|
@@ -87,7 +96,8 @@ A task is a folder `evals/tasks/<id>/`:
 
 - `task.yaml`: `kind` (`plain`, `silent`, `constraint`, `regression` or `conflict`),
   `capability`, `files` (the implementation files), `test_command` (the `harness`
-  arm's stop rule) and `expect`.
+  arm's stop rule), `expect`, and `smoke: true` for the smoke task only (default
+  `false`).
 - `intent.md`, or `delta.md` plus `canonical/` for a task about an existing capability
   (the `regression` and `conflict` tasks). `canonical/` holds the capability's `intent.md`
   and a `spec.md` whose checks run the tests in `repo/`; `delta.md` is the request, a delta
@@ -166,12 +176,13 @@ npm run eval -- report --results <dir>
   scenarios in `src/guards.ts`; it performs nothing. `--write` writes it to
   `GUARDS.md` (see "The guard suite").
 - `run` works through every task, arm and run number one at a time. Without `--tasks`
-  and `--arms` it takes all of them; without `--runs`, run 1; `--runs` takes `1-5`,
+  it takes the twelve tasks (not the smoke task), without `--arms` all three arms; without `--runs`, run 1; `--runs` takes `1-5`,
   `3` or `1,3,5`. It needs `--max-cost` or `--max-runs`: it stops starting runs once
   the finished runs under `--out` cost that much or number that many. A ceiling ends a
   run: 60 turns or 30 minutes unless `--turns` or `--minutes` say otherwise.
-- `pilot` is `run` on the first `plain` and the first `conflict` task by id (`handover`
-  and `conflict-hours`), in the three arms, runs 1 and 2: 12 runs.
+- `pilot` is `run` on the first `plain` and the first `conflict` task by id, the smoke
+  task left out (`plain-duration` and `conflict-hours`), in the three arms, runs 1 and
+  2: 12 runs.
 - Giving `--out` a folder that holds an earlier run resumes it: finished runs are
   kept, an unfinished one is deleted and run again. A run that ended in `error` is
   recorded and not repeated on resume; delete its folder to repeat it.
@@ -390,16 +401,14 @@ input tokens include cache creation and cache reads.
 ## The owner's run order
 
 Not part of `npm test` or CI. The owner starts each step, with their own model access
-and a limit they choose; `<usd>` is that limit and `<id>` the model. `<tasks>` stands
-for the twelve task ids, `conflict-hours,conflict-username,constraint-export,constraint-top,plain-duration,plain-slug,plain-tally,regression-invoice,regression-search,silent-reminders,silent-reorder,silent-rota`:
-without `--tasks`, `run` also takes the smoke task `handover` (39 runs per run number
-instead of 36).
+and a limit they choose; `<usd>` is that limit and `<id>` the model. Without
+`--tasks`, `run` takes the twelve tasks and not the smoke task: 36 runs per run number.
 
 1. `npm run eval -- pilot --out evals/results/<date>-<model>-pilot --model <id> --adapter claude-code --max-cost <usd>`:
    12 runs. Fix runner defects only; a task changed here is logged in
    [CHANGES.md](CHANGES.md). The cost of the pilot, times fifteen, estimates the full
    run.
-2. `npm run eval -- run --out evals/results/<date>-<model> --model <id> --adapter claude-code --tasks <tasks> --runs 1 --max-cost <usd>`:
+2. `npm run eval -- run --out evals/results/<date>-<model> --model <id> --adapter claude-code --runs 1 --max-cost <usd>`:
    the first run of every task and arm, 36 runs.
 3. `npm run eval -- sample --results evals/results/<date>-<model>`, then the owner
    fills `ratings.csv` for the twenty folders, then

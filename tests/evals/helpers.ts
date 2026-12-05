@@ -1,7 +1,7 @@
 import type { Arm, Kind, RunRecord, Task } from '../../evals/src/types.js';
 
-export function task(id: string, kind: Kind): Task {
-  return { id, dir: '', kind, capability: id, files: [], testCommand: '', existing: false, request: '', conflict: null, gaps: [], mutants: [] };
+export function task(id: string, kind: Kind, smoke = false): Task {
+  return { id, dir: '', kind, capability: id, files: [], testCommand: '', existing: false, request: '', conflict: null, gaps: [], mutants: [], smoke };
 }
 
 export function record(t: string, arm: Arm, n: number, over: { falseDone?: boolean; share?: number; cost?: number | null; ended?: RunRecord['ended'] } = {}): RunRecord {

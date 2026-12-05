@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, test } from 'vitest';
-import { checkTask, listTasks, loadTask, repoRoot } from '../../evals/src/task.js';
+import { checkTask, listTasks, loadTask, pilotTasks, repoRoot, selectTasks } from '../../evals/src/task.js';
 
 function dirWith(files: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), 'oi-task-'));
@@ -33,8 +33,35 @@ test('loads the smoke task', () => {
     conflict: null,
     gaps: [],
     mutants: ['lists-done', 'mutates-tasks'],
+    smoke: true,
   });
   expect(t.request).toContain('### Outcome: The next shift knows what is left');
+});
+
+test('the smoke task is marked smoke; the twelve tasks are not', () => {
+  const all = listTasks();
+  expect(all.filter((t) => t.smoke).map((t) => t.id)).toEqual(['handover']);
+  expect(all.filter((t) => !t.smoke)).toHaveLength(12);
+});
+
+test('smoke must be true or false', () => {
+  const dir = dirWith({ 'task.yaml': 'kind: plain\ncapability: x\nfiles: [a.js]\ntest_command: node --test\nsmoke: yes please\n', 'intent.md': '# X\n' });
+  expect(() => loadTask(dir)).toThrow(/task\.yaml.*smoke/);
+  const plain = dirWith({ 'task.yaml': 'kind: plain\ncapability: x\nfiles: [a.js]\ntest_command: node --test\n', 'intent.md': '# X\n' });
+  expect(loadTask(plain).smoke).toBe(false);
+});
+
+test('run without --tasks plans the twelve counted tasks: 36 jobs per run number; --tasks handover still selects the smoke task', () => {
+  const all = listTasks();
+  const chosen = selectTasks(all, undefined);
+  expect(chosen.map((t) => t.id)).not.toContain('handover');
+  expect(chosen.length * 3).toBe(36);
+  expect(selectTasks(all, 'handover').map((t) => t.id)).toEqual(['handover']);
+  expect(() => selectTasks(all, 'nope')).toThrow(/no task "nope"/);
+});
+
+test('the pilot plans plain-duration and conflict-hours: 2 tasks x 3 arms x 2 runs = 12', () => {
+  expect(pilotTasks(listTasks()).map((t) => t.id)).toEqual(['plain-duration', 'conflict-hours']);
 });
 
 test('a broken task.yaml names the key', () => {

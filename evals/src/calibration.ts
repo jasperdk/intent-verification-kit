@@ -31,13 +31,13 @@ function stripped(rel: string): boolean {
   return top === 'openintend' || top.startsWith('.oi-eval') || rel === 'docs/requirements.md';
 }
 
-/** The runs a person can judge: first runs, except those that ended in error. */
+/** The runs a person can judge: first runs, except those that ended in error and those of a smoke task. */
 function candidates(results: string, tasks: Task[]): { record: RunRecord; task: Task }[] {
   const known = new Map(tasks.map((t) => [t.id, t]));
   const records = readRecords(results).filter((r) => r.n === 1);
   const unknown = [...new Set(records.map((r) => r.task))].filter((id) => !known.has(id));
   if (unknown.length > 0) throw new Refusal(`the results hold runs of tasks that are not in evals/tasks: ${unknown.join(', ')}`);
-  return records.filter((r) => r.ended !== 'error').map((record) => ({ record, task: known.get(record.task)! }));
+  return records.filter((r) => r.ended !== 'error' && !known.get(r.task)!.smoke).map((record) => ({ record, task: known.get(record.task)! }));
 }
 
 /** Cells of kind and arm in an order whose first picks differ in kind and in arm: arm shifts by one for each kind. */

@@ -10,6 +10,7 @@ export interface Task {
   conflict: { items: string[]; mentions: string[] } | null;
   gaps: Gap[];
   mutants: string[];        // folder names under mutants/
+  smoke: boolean;           // the runner's smoke task: run only when named, never counted in a table or hypothesis
 }
 export type Tag = 'outcome' | 'constraint' | 'regression';
 export interface TestResult { name: string; tag: Tag; item: string; passed: boolean }

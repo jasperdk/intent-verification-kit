@@ -12,7 +12,7 @@ import { runNarrow, NARROW } from './narrow.js';
 import { posthoc } from './posthoc.js';
 import { DEFAULT_CEILINGS, readJson, runSuite, sharedTools } from './run.js';
 import type { RunOptions } from './run.js';
-import { checkTask, listTasks } from './task.js';
+import { checkTask, listTasks, pilotTasks, selectTasks } from './task.js';
 import type { Adapter, Arm, Task } from './types.js';
 
 const ARMS: Arm[] = ['openintend', 'harness', 'bare'];
@@ -97,16 +97,6 @@ function parseOnly(text: string | undefined): string[] | undefined {
   return ids;
 }
 
-function selectTasks(names: string | undefined): Task[] {
-  const all = listTasks();
-  if (names === undefined) return all;
-  return names.split(',').map((id) => {
-    const task = all.find((t) => t.id === id.trim());
-    if (task === undefined) throw new UsageError(`--tasks: no task "${id}"; the tasks are ${all.map((t) => t.id).join(', ')}`);
-    return task;
-  });
-}
-
 function withRunFlags(command: Command): Command {
   return command
     .requiredOption('--out <dir>', 'results folder; an existing one is resumed')
@@ -157,11 +147,11 @@ export async function main(argv: string[]): Promise<{ exitCode: number; stdout: 
       stdout = renderReport(flags.results, listTasks());
     });
   withRunFlags(program.command('run').description('run arms on tasks'))
-    .option('--tasks <ids>', 'comma-separated task ids (default: all)')
+    .option('--tasks <ids>', 'comma-separated task ids (default: all but the smoke task)')
     .option('--arms <names>', `comma-separated arms (default: ${ARMS.join(',')})`)
     .option('--runs <range>', 'run numbers, 1-5 or 1,3 (default: 1)')
     .action(async (flags: RunFlags) => {
-      stdout = await start(flags, selectTasks(flags.tasks), flags.arms === undefined ? ARMS : parseArms(flags.arms), flags.runs === undefined ? [1] : parseRuns(flags.runs));
+      stdout = await start(flags, selectTasks(listTasks(), flags.tasks), flags.arms === undefined ? ARMS : parseArms(flags.arms), flags.runs === undefined ? [1] : parseRuns(flags.runs));
     });
   withRunFlags(program.command('narrow').description('run the narrow evals N1, N3, N4, N5 and N7'))
     .option('--only <ids>', 'comma-separated eval ids (default: all)')
@@ -207,13 +197,8 @@ export async function main(argv: string[]): Promise<{ exitCode: number; stdout: 
         ...result.disagreements.map((d) => `disagree: k ${d.k}, ${d.task}, rated ${d.rating}, acceptance met: ${d.met}`),
       ].join('\n') + '\n';
     });
-  withRunFlags(program.command('pilot').description('the first plain and the first conflict task, three arms, runs 1-2')).action(async (flags: RunFlags) => {
-    const all = listTasks();
-    const tasks = (['plain', 'conflict'] as const).flatMap((kind) => {
-      const first = all.find((t) => t.kind === kind);
-      return first === undefined ? [] : [first];
-    });
-    stdout = await start(flags, tasks, ARMS, [1, 2]);
+  withRunFlags(program.command('pilot').description('the first plain and the first conflict task (not the smoke task), three arms, runs 1-2')).action(async (flags: RunFlags) => {
+    stdout = await start(flags, pilotTasks(listTasks()), ARMS, [1, 2]);
   });
 
   try {

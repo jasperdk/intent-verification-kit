@@ -131,14 +131,15 @@ function narrowTable(id: string, body: string): string {
 }
 
 /** The narrow evals, from `posthoc.json` (N2, N6) and `narrow/<eval>/<case>/<n>/measures.json` (the others). */
-function narrowSection(results: string): string {
+function narrowSection(results: string, smoke: Set<string>): string {
   const file = join(results, 'posthoc.json');
   const post = existsSync(file) ? readJson<Posthoc>(file) : null;
   const runs = readNarrowRuns(results);
   if (post === null && runs.length === 0) return NOT_RUN;
 
   const tables = new Map<string, string>();
-  const n2 = post?.n2 ?? [];
+  // N2 and N6 are read from outcome runs: a smoke task's are left out. (The narrow evals' own cases may use it as a prepared fixture.)
+  const n2 = (post?.n2 ?? []).filter((r) => !smoke.has(r.task));
   if (n2.length > 0) {
     const body = groupBy(n2, (r) => `${r.task} (${r.arm})`).map(([name, rows]) => {
       const checked = rows.filter((r) => r.error === undefined && r.checks > 0);
@@ -157,7 +158,7 @@ function narrowSection(results: string): string {
     });
     tables.set('N2', narrowTable('N2', `${table(['case', 'runs', 'live: share of checks failing on the stub', 'strong: share of defects killed', 'unmeasured'], body)}\n\nA run without checks has no live figure. A measurement that could not be made (a timeout, an unreadable answer) is unmeasured: it is in neither rate.`));
   }
-  const n6 = post?.n6 ?? [];
+  const n6 = (post?.n6 ?? []).filter((r) => !smoke.has(r.task));
   if (n6.length > 0) {
     const body = groupBy(n6, (r) => r.task).map(([name, rows]) => {
       const gaps = rows.flatMap((r) => r.gaps);
@@ -207,20 +208,25 @@ function endedSection(records: RunRecord[]): string {
 export function renderReport(results: string, tasks: Task[]): string {
   const manifest = readManifest(results);
   if (manifest.fake) throw new Refusal('results of the fake agent cannot be reported');
-  const records = readRecords(results);
-  const rows = perTask(records, tasks);
+  const all = readRecords(results);
   const known = new Set(tasks.map((t) => t.id));
-  const unknown = [...new Set(records.map((r) => r.task))].filter((id) => !known.has(id));
+  const unknown = [...new Set(all.map((r) => r.task))].filter((id) => !known.has(id));
   if (unknown.length > 0) throw new Refusal(`the results hold runs of tasks that are not in evals/tasks: ${unknown.join(', ')}`);
+  // A smoke task is a plumbing check: its runs are listed apart and are in no table or hypothesis.
+  const smoke = new Set(tasks.filter((t) => t.smoke).map((t) => t.id));
+  const records = all.filter((r) => !smoke.has(r.task));
+  const rows = perTask(records, tasks.filter((t) => !t.smoke));
+  const smokeRuns = groupBy(all.filter((r) => smoke.has(r.task)), (r) => r.task).map(([id, rs]) => `${id} (${rs.length} runs)`);
 
   const hyp = rows.length === 0 ? NOT_RUN : hypotheses(rows).map((h) => `- **${h.id}** ${h.text} Result: **${h.result}**. ${h.detail}.`).join('\n');
   const sections: [string, string][] = [
-    ['What was run', manifestSection(results)],
+    ['What was run', `${manifestSection(results)}${smokeRuns.length === 0 ? '' : `
+- Smoke task, not counted: ${smokeRuns.join(', ')}`}`],
     ['Hypotheses', hyp],
     ['Outcome by task kind', byKindSection(rows)],
     ['Outcome by task', byTaskSection(rows)],
     ['Cost', costSection(rows)],
-    ['Narrow evals', narrowSection(results)],
+    ['Narrow evals', narrowSection(results, smoke)],
     ['Guard table', guardSection()],
     ['Calibration', calibrationSection(results)],
     ['Threats to validity', THREATS],

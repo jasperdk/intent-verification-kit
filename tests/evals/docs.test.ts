@@ -55,6 +55,8 @@ describe('evals/README.md', () => {
     expect(body[0]).toContain('npm run eval -- pilot');
     expect(body[1]).toContain('npm run eval -- run');
     expect(body[1]).toContain('--runs 1');
+    // the default selection is the twelve counted tasks: no list of ids is needed
+    expect(body[1]).not.toContain('--tasks');
     expect(body[2].indexOf('npm run eval -- sample')).toBeGreaterThanOrEqual(0);
     expect(body[2].indexOf('npm run eval -- sample')).toBeLessThan(body[2].indexOf('ratings.csv'));
     expect(body[2].indexOf('ratings.csv')).toBeLessThan(body[2].indexOf('npm run eval -- agreement'));
@@ -63,6 +65,11 @@ describe('evals/README.md', () => {
     expect(body[4].indexOf('npm run eval -- narrow')).toBeGreaterThanOrEqual(0);
     expect(body[4].indexOf('npm run eval -- narrow')).toBeLessThan(body[4].indexOf('npm run eval -- posthoc'));
     expect(body[5]).toContain('npm run eval -- report');
+  });
+
+  test("says the smoke task is not counted and names the pilot's tasks", () => {
+    expect(evalsReadme).toContain('smoke task, not counted');
+    expect(evalsReadme).toContain('(`plain-duration` and `conflict-hours`)');
   });
 
   test('says every model run is the owner\'s and outside npm test and CI', () => {

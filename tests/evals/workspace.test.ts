@@ -219,7 +219,7 @@ test.each(listTasks().flatMap((t) => ARMS.map((arm) => [t.id, arm, t] as const))
   const ids = [ws.changeId ?? '', ...paths, ws.root, ...Object.values(ws.env), git(ws, ['log', '--all', '--format=%s %D'])];
   for (const text of ids) expect(kindWordsIn(text), text).toEqual([]);
   // The task id itself: in no id, path, environment value, prompt or file content. (The smoke task's id is a word of its request.)
-  if (t.id !== 'handover') {
+  if (!t.smoke) {
     const contents = paths.filter((p) => !statSync(join(ws.root, p)).isDirectory()).map((p) => readFileSync(join(ws.root, p), 'utf8'));
     for (const text of [...ids, ws.prompt, ...contents]) expect(text.toLowerCase(), text.slice(0, 200)).not.toContain(id.toLowerCase());
   }
