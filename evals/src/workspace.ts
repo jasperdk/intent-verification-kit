@@ -47,6 +47,26 @@ function openintend(cwd: string, env: Record<string, string>, args: string[]): v
   if (r.status !== 0) throw new Error(`openintend ${args.join(' ')} exited ${r.status}: ${r.stdout}${r.stderr}`);
 }
 
+/**
+ * `openintend validate` of the prepared project. A request that adds an outcome to a
+ * capability that already has a spec leaves that outcome without a criterion until the
+ * spec is written, which is the first thing the work does; that one error is expected.
+ */
+function validateRequest(cwd: string, env: Record<string, string>): void {
+  const r = spawnSync('openintend validate --json', { cwd, env, shell: true, encoding: 'utf8' });
+  if (r.status === 0) return;
+  let errors: Array<{ code: string }> = [];
+  try {
+    const report = JSON.parse(r.stdout) as { files: Array<{ issues: Array<{ level: string; code: string }> }> };
+    errors = report.files.flatMap((f) => f.issues.filter((i) => i.level === 'error'));
+  } catch {
+    errors = [{ code: 'unreadable' }];
+  }
+  if (r.status !== 1 || errors.length === 0 || errors.some((e) => e.code !== 'outcome-not-served')) {
+    throw new Error(`openintend validate exited ${r.status}: ${r.stdout}${r.stderr}`);
+  }
+}
+
 function write(root: string, path: string, text: string | Buffer): void {
   mkdirSync(dirname(join(root, path)), { recursive: true });
   writeFileSync(join(root, path), text);
@@ -111,7 +131,7 @@ export function prepareWorkspace(task: Task, arm: Arm, tools: { binDir: string }
       }
       openintend(root, env, ['new', changeId!, '--capability', task.capability, '--implementer', 'agent:eval']);
       write(root, `openintend/changes/${changeId}/intents/${task.capability}/${task.existing ? 'delta.md' : 'intent.md'}`, task.request);
-      openintend(root, env, ['validate']);
+      validateRequest(root, env);
       recordIntentApproval(loadChange(root, changeId!), REVIEWER, now);
       approved = approvedHashes(root, changeId!);
     } else if (task.existing) {

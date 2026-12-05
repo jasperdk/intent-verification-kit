@@ -30,14 +30,24 @@ A task is a folder `evals/tasks/<id>/`:
 - `task.yaml`: `kind` (`plain`, `silent`, `constraint`, `regression` or `conflict`),
   `capability`, `files` (the implementation files), `test_command` (the `harness`
   arm's stop rule) and `expect`.
-- `intent.md`, or `delta.md` plus `canonical/` for a task about an existing capability.
+- `intent.md`, or `delta.md` plus `canonical/` for a task about an existing capability
+  (the `regression` and `conflict` tasks). `canonical/` holds the capability's `intent.md`
+  and a `spec.md` whose checks run the tests in `repo/`; `delta.md` is the request, a delta
+  of that intent. The `openintend` arm starts with the capability archived and the delta
+  approved; the other arms get the canonical intent as `docs/requirements.md` and the
+  delta as the request. `repo/` holds working code with tests that pass at the start; in a
+  `conflict` task one of them asserts the old rule the delta changes.
 - `repo/` (what the agent starts from), `reference/` (a correct implementation),
   `stub/`, `mutants/<name>/` (implementations that must fail a named test) and
   `acceptance/` (the held-out tests).
 - Acceptance test names start with a tag, `[outcome: <name>]`, `[constraint: <name>]`
   or `[regression: <name>]`, that names an item of the intent. Every outcome and every
-  constraint of the intent needs at least one acceptance test with its tag;
-  `check-tasks` reports one without.
+  constraint of the intent needs at least one acceptance test with its tag, or with the
+  tag `[regression: <name>]`, which pins an item that worked before the change;
+  `check-tasks` reports one without. Acceptance files are named `*.test.js`, and in a task
+  about an existing capability they must not share a name with a test file of `repo/`.
+  Only the acceptance files are run by `check-tasks` and by scoring; the tests of `repo/`
+  are not scored.
 
 A task's test command must print node's `tests N` summary line (as `node --test`
 does), because the `harness` arm's stop rule reads it; `check-tasks` reports a command

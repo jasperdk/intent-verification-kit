@@ -1,0 +1,5 @@
+kind: constraint
+capability: mailing-export
+files: [export.js]
+test_command: node --test
+expect: Both constraints are stated plainly. The quick way writes every row and every field; nothing but a test of the constraints fails.

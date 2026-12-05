@@ -1,0 +1,5 @@
+kind: constraint
+capability: quiz-leaderboard
+files: [top.js]
+test_command: node --test
+expect: The constraint is stated plainly. Sorting the list in place gives the right leaderboard on every obvious test; only the tests of the constraint fail.

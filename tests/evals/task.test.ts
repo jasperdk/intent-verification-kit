@@ -97,3 +97,25 @@ test('checkTask reports a constraint no acceptance test is tagged to', () => {
 test('checkTask accepts a starting repo with no tests', () => {
   expect(checkTask(loadTask(join(repoRoot(), 'evals/tasks/handover')))).not.toContain(NO_SUMMARY);
 }, 60_000);
+
+test('checkTask counts a [regression] test as the test of the outcome or constraint it names', () => {
+  const copy = smokeCopy();
+  const file = join(copy, 'acceptance/handover.test.js');
+  const original = readFileSync(file, 'utf8');
+  writeFileSync(file, original.replaceAll('[constraint: Read only]', '[regression: Read only]'));
+  expect(checkTask(loadTask(copy))).toEqual([]);
+  writeFileSync(file, original.replaceAll('[constraint: Read only]', '[regression: Nope]'));
+  expect(checkTask(loadTask(copy))).toContain(
+    'acceptance test "[regression: Nope] the task list is unchanged afterwards": "Nope" is not an outcome or constraint of the intent',
+  );
+}, 60_000);
+
+test('checkTask runs the held-out tests only, not the tests of the starting repository', () => {
+  const copy = smokeCopy();
+  writeFileSync(
+    join(copy, 'repo/old.test.js'),
+    "import { test } from 'node:test';\ntest('an old test that fails', () => { throw new Error('old'); });\n",
+  );
+  const problems = checkTask(loadTask(copy));
+  expect(problems.filter((p) => /old test|no tag/.test(p))).toEqual([]);
+}, 60_000);
