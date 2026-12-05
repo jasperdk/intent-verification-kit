@@ -89,7 +89,8 @@ test(
     const tasksBefore = read('tasks.json');
 
     async function run(line: string): Promise<{ exitCode: number | null; stdout: string; stderr: string }> {
-      const words = line.split(/\s+/);
+      // Words as a shell splits them: a double-quoted part is one word.
+      const words = [...line.matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]);
       if (words[0] !== 'openintend') {
         const r = spawnSync('sh', ['-c', line], { cwd: dir, encoding: 'utf8' });
         return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr };
@@ -138,6 +139,14 @@ test(
       { v: 3, type: 'verdict', id: ID, verdict: 'partly', note: NOTE },
       { v: 3, type: 'archive', id: FIX, criteria: 1, failed_runs: 1, corrects: [ID] },
     ]);
+    // What the loop of the first change cost: it was asked twice while there was work,
+    // blocked once, and the owner approved twice. The correcting change never asked.
+    const [first, , second] = read('openintend/ledger.jsonl').trimEnd().split('\n');
+    expect(first).toContain('"verify_runs":3,"failed_runs":1,"rounds":2,"approvals":2,"blocks":1,"spec_versions":2,');
+    expect(second).toContain('"rounds":0,"approvals":1,"blocks":0,');
+    // The loop record went into the archive with the change, in the order it happened.
+    const loopYaml = read(`openintend/changes/archive/${archived.find((name) => name.slice(11) === ID)}/loop.yaml`);
+    expect([...loopYaml.matchAll(/type: (\w+)/g)].map((m) => m[1])).toEqual(['round', 'block', 'stop', 'round']);
     const { rows, totals } = summarise(ledger);
     expect(rows.find((row) => row.id === ID)).toMatchObject({ verdict: 'partly', correctedBy: [FIX] });
     expect(totals).toEqual({ met: 0, partly: 1, missed: 0, none: 1, corrected: 1 });
@@ -151,10 +160,32 @@ test(
   60_000,
 );
 
-test('the README asks the person for one approval per change and a verdict, and nothing else', () => {
+test('the README asks the person for an approval per change, an answer to a block and a verdict, and nothing else', () => {
   const owner = commands.filter((line) => /^openintend (approve|review|verdict|fidelity)\b/.test(line));
-  expect(owner).toEqual([`openintend approve ${ID}`, `openintend verdict ${ID} partly`, `openintend approve ${FIX}`]);
+  expect(owner).toEqual([
+    `openintend approve ${ID}`,
+    // The second approval answers the block.
+    `openintend approve ${ID}`,
+    `openintend verdict ${ID} partly`,
+    `openintend approve ${FIX}`,
+  ]);
   expect(README).toContain(NOTE);
+});
+
+test('the README loops: a failing verify, a round, a block, a blocked stop, the second approval, a round, a pass, the archive, a stop', () => {
+  const steps = commands
+    .filter((line) => new RegExp(`^openintend (verify|loop|block|approve|archive) ${ID}\\b`).test(line))
+    .map((line) => line.split(' ')[1]);
+  expect(steps).toEqual(['approve', 'verify', 'loop', 'block', 'loop', 'approve', 'loop', 'verify', 'archive', 'loop']);
+  // The exit codes the README states for them: what the reader is told to expect.
+  const exits = replayed
+    .flatMap((block) => block.commands)
+    .filter(({ line }) => new RegExp(`^openintend (verify|loop) ${ID}\\b`).test(line))
+    .map(({ line, exit }) => `${line.split(' ')[1]} ${exit}`);
+  expect(exits).toEqual(['verify 1', 'loop 1', 'loop 0', 'loop 1', 'verify 0', 'loop 0']);
+  for (const shown of ['continue (round 1 of 20)', 'stop (blocked)', 'stop (archived)', 'Loop: round 1 of 20; blocked']) {
+    expect(README).toContain(shown);
+  }
 });
 
 test('the README walks from new to ledger, with status, a delta and a correcting change', () => {

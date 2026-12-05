@@ -3,6 +3,9 @@
 Intent-driven development in your repository: a person approves a short intent, a
 coding agent derives a spec with runnable checks and builds it, the checks decide
 when the work is archived, and a ledger records how well the result met the intent.
+In one sentence: a person approves an intent; the agent loops until the checks pass
+or it hands back; the ledger records what the loop cost and whether the result met
+the intent.
 
 When a coding agent does most of the implementation, the person's job is to say what
 must be true and why, and later whether it came out right. OpenIntend makes those two
@@ -16,8 +19,12 @@ plus a folder of Markdown and YAML (`openintend/`) in your repository:
   was silent.
 - **`verify`** runs those checks and writes a fidelity report. **`archive`** runs them
   again and publishes the intent and spec as the source of truth only if they pass.
-- **The ledger** records one line per archived change and a person's **verdict** on
-  it afterwards: `met`, `partly` or `missed`. A change can name the one it corrects.
+- **`loop`** tells a harness whether the agent may stop, so a change can be
+  [run as a loop](#running-a-change-as-a-loop): the owner approves a budget of rounds,
+  and an agent that is stuck hands back with **`block`** instead of bending a check.
+- **The ledger** records one line per archived change, what its loop cost, and a
+  person's **verdict** on it afterwards: `met`, `partly` or `missed`. A change can
+  name the one it corrects.
 
 OpenIntend is built with itself: every change to this repository goes through
 OpenIntend. The concepts come from Intent-Driven Development
@@ -34,6 +41,7 @@ OpenIntend. The concepts come from Intent-Driven Development
 - [Risk classes](#risk-classes)
 - [Changes and gates](#changes-and-gates)
 - [Commands](#commands)
+- [Running a change as a loop](#running-a-change-as-a-loop)
 - [The fidelity report and `verify.yaml`](#the-fidelity-report-and-verifyyaml)
 - [The ledger](#the-ledger)
 - [Limits](#limits)
@@ -75,6 +83,7 @@ spec, a passing verify, an archive, a `partly` verdict and a correcting change.
 | Open | `openintend new <change> --capability <name>`; the intent, or a delta of it | A person, or an agent as a draft |
 | Approve | `openintend approve <change>`: the intent and `change.yaml` | A person, once |
 | Derive and build | The spec, `design.md`, the code and its tests; a task list when the work is split. Not approved | The agent |
+| Loop | `openintend loop <change>` says whether the agent may stop; `openintend block <change>` hands back to the owner | The agent, or the harness that runs it |
 | Verify | `openintend verify <change>` runs every check and writes `fidelity.md` | The agent |
 | Review (`high` risk only) | `openintend review <change>` after a passing verify | A person |
 | Archive | `openintend archive <change>` runs the checks again and publishes if they pass | The agent |
@@ -107,8 +116,8 @@ file, and no gate, check or archive reads them, so a change without them is miss
 nothing. Tasks are not a step of the workflow. `openintend instructions tasks` prints
 the template, and [task issues](#task-issues) are made from a task list.
 
-An agent can run `new`, `validate`, `gate`, `status`, `instructions`, `show`,
-`verify`, `archive` and `ledger`. It cannot run `approve`, `review` or `verdict`: those
+An agent can run `new`, `validate`, `gate`, `status`, `loop`, `block`,
+`instructions`, `show`, `verify`, `archive` and `ledger`. It cannot run `approve`, `review` or `verdict`: those
 record a person's decision and refuse to run without an interactive terminal.
 `openintend status <change>` says at any point what is next and whose step it is.
 
@@ -1149,6 +1158,67 @@ with `id`, `date`, `v`, `risk`, `implementer`, `checks`, `unchecked`, `assumptio
 `failedRuns`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
 `partly`, `missed`, `none` and `corrected`. A line that is not JSON exits `2`.
 
+## Running a change as a loop
+
+A coding agent can work on a change on its own, round after round, when something
+sends it back to work until the change is done. OpenIntend does not start or run
+agents. It provides the contract a harness loops against: one command whose exit code
+says whether the agent may stop.
+
+```sh
+openintend loop <change>    # exit 0: the agent may stop; exit 1: keep working; exit 2: no answer
+```
+
+The parts of the contract:
+
+- **The goal** is the approved intent, fixed by hash. The agent writes the spec and
+  may change it, but must not remove or weaken a check to get a pass.
+- **The stop condition** is [`openintend loop`](#openintend-loop-change---json). The
+  agent may stop when the change is archived, when the next step is the owner's, when
+  the round budget is spent with work left, or when a block stands, and at no other
+  time. A change whose checks pass is never stopped for its budget.
+- **The budget** is `loop.max_rounds` in `change.yaml`, which the owner approves with
+  the intent. Rounds are counted since the owner's latest approval or review decision;
+  [approving again](#openintend-approve-change-step) grants them anew.
+- **The way out** is [`openintend block`](#openintend-block-change---reason-text---item-name-openintend-block-change---lift):
+  an agent that is stuck says why and stops, instead of bending a check.
+- **What the agent is told** is `openintend instructions loop`, the same text for
+  every harness.
+- **What it cost** is in the ledger: `rounds`, `approvals`, `blocks` and
+  `spec_versions` on the change's archive line.
+
+A round, as the agent sees it: read `fidelity.md` (and `progress.md` when the change
+has one), do one piece of work, run `openintend verify <change>`, then run
+`openintend loop <change>`. Exit `1` prints the next step on stderr, which is where a
+harness shows the agent the reason it may not stop yet.
+
+[`examples/handover/`](examples/handover/README.md) walks through a loop by hand: a
+verify that fails, a round, a block, the owner's answer and a pass.
+
+### Recipes
+
+How to wire the contract into a harness. A recipe is printed here only after it was
+run on the handover example, and it names the version it was run on. Wiring a harness
+is configuration you add; nothing in OpenIntend is specific to one.
+
+<!-- recipes -->
+
+### Limits of the loop
+
+- **The round count is a record.** An agent that never calls `openintend loop`, or a
+  harness that is not wired, counts nothing, and an agent with shell access can edit
+  `loop.yaml`. The budget bounds a loop that cooperates; a harness limit on turns,
+  time or money is still needed.
+- **The agent writes the checks it loops against.** A loop makes that known limit
+  sharper: every round is another chance to change the check instead of the code.
+  `spec_versions` and `blocks` in the ledger make it visible; they do not prevent it.
+  The verdict is still the measurement.
+- **A judge that reads is weaker than a command that runs.** Wiring in which a model
+  decides from what the agent shows it whether `openintend loop` exited `0` trusts the
+  agent's account. Prefer a hook or an outer loop that runs the command itself.
+- **A block can be lifted by the agent.** `openintend block <change> --lift` needs no
+  terminal. A block is a signal to the owner, not a lock.
+
 ## The fidelity report and `verify.yaml`
 
 Every `verify` run, and the run `archive` makes, rewrites
@@ -1292,6 +1362,9 @@ name, so it cannot serve as a per-person performance record.
   to the repository, including an agent with shell access, can edit `change.yaml` or
   the ledger directly. The gates govern what the CLI will do; they do not make the
   files tamper-proof.
+- **A loop has limits of its own.** The round count is a record, the agent writes the
+  checks it loops against, and a block can be lifted by the agent:
+  see [Limits of the loop](#limits-of-the-loop).
 - **Which failures the layers catch.** The CLI, the Claude Code hook and the CI guard
   each catch some failures and miss others; [`evals/GUARDS.md`](evals/GUARDS.md) is the
   table, generated from scenarios that `npm test` runs, misses included.
@@ -1379,10 +1452,6 @@ openintend archive <change>
 
 These are designed but not in the CLI:
 
-- **Recipes for running a change as a loop** in particular harnesses. The change
-  `loop-contract` adds them. [`openintend loop`](#openintend-loop-change---json),
-  `openintend block`, the round budget, `approve` on a stopped loop and
-  `openintend instructions loop` are built.
 - **Removing the earlier workflow**: its code, the five approvals, `fidelity` and
   `fidelity --review`, once no open change needs them. Old-format canonical files and
   `v` 1 and 2 ledger lines stay readable after that.
