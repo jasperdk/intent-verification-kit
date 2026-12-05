@@ -211,7 +211,7 @@ on stderr).
   count must stay in view. Three runs in a row that end
   in `error` stop the suite (exit `1`) with the last error's message, so a broken setup
   does not use up the grid. The `claude-code` adapter refuses (exit `1`) before the
-  first run when `ANTHROPIC_API_KEY` is not set.
+  first run when neither `ANTHROPIC_API_KEY` nor `CLAUDE_CODE_OAUTH_TOKEN` is set.
 - `claude-code` is the only adapter (see "Running with Claude Code"); `--executable
   <path>` names another `claude` executable (a `.js` file is run with Node; the tests
   use this). The fake agent is for tests and cannot be chosen on the command line.
@@ -375,10 +375,21 @@ The owner starts a model run; nothing here, and no test, does. Needed:
 
 - Claude Code 2.1.336 or later on PATH (`claude --version`); an older one is refused
   before anything starts, because the isolation below needs its flags.
-- The environment variable `ANTHROPIC_API_KEY` set to an API key (the run is billed
-  to it). It is passed to the agent's process only and is never written to the
-  manifest, the transcript, `agent.json` or an error message (any occurrence is
-  replaced by `[redacted]`). The user's own Claude login is not used.
+- A credential in the environment, one of:
+  - `ANTHROPIC_API_KEY` set to an API key: the run is billed to that API account.
+  - `CLAUDE_CODE_OAUTH_TOKEN` set to the one-year token that `claude setup-token`
+    prints: the run uses a Claude subscription and its usage limits, with no API
+    billing. A run that meets a usage limit fails, so it ends in `error` and is repeated on resume
+    (not yet seen in a real run).
+    The cost in the results is then Claude Code's own estimate, not a charge; if a run
+    reports none, `--max-cost` refuses and `--max-runs` is the limit to use.
+
+  When both are set the API key is used, as Claude Code itself would choose, and the
+  token is not passed on. The manifest names which of the two was used (never its
+  value), so resuming with the other one is refused. The credential is passed to the
+  agent's process only and is never written to the manifest, the transcript,
+  `agent.json` or an error message (any occurrence is replaced by `[redacted]`). The
+  user's own Claude login on the machine is not used.
 - `git` and Node.js, as for the rest of the evals.
 - A machine or container kept for the evals. The agent is not sandboxed: it runs with
   a shell, as the owner's user, on the machine that starts it; the workspace is only

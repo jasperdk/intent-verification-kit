@@ -78,7 +78,10 @@ import type { Action, Adapter, AgentResult, Ceilings, StopAnswer, Workspace } fr
  * The workspace's own CLAUDE.md is the arm's instruction file and is still read. What
  * cannot be turned off: administrator-managed (policy) settings of the machine; the
  * run's `system/init` event in the transcript lists what loaded, for the owner to check.
- * Authentication is ANTHROPIC_API_KEY, which `-p` always uses when present.
+ * Authentication is ANTHROPIC_API_KEY (billed to the API account), which `-p` always uses
+ * when present, or else CLAUDE_CODE_OAUTH_TOKEN, the one-year token `claude setup-token`
+ * makes for a Claude subscription (https://code.claude.com/docs/en/authentication). Only
+ * the one in use is passed to the agent, and the manifest names which it was.
  *
  * Permissions: `--permission-mode acceptEdits` lets the agent write files without
  * prompting; `--allowedTools Bash,PowerShell` lets it run commands (whichever of the two
@@ -91,6 +94,21 @@ import type { Action, Adapter, AgentResult, Ceilings, StopAnswer, Workspace } fr
 export const MIN_VERSION = '2.1.336';
 
 const KEY_VARIABLE = 'ANTHROPIC_API_KEY';
+const TOKEN_VARIABLE = 'CLAUDE_CODE_OAUTH_TOKEN';
+const NO_CREDENTIAL = `${KEY_VARIABLE} is not set, and neither is ${TOKEN_VARIABLE}; the run is authenticated with one of them only`;
+
+/** The credential the run uses: the API key when set (Claude Code's own precedence), else the subscription token. */
+function credential(): { variable: string; value: string; label: string } | null {
+  const set = (name: string): string | null => {
+    const value = process.env[name];
+    return value === undefined || value === '' ? null : value;
+  };
+  const key = set(KEY_VARIABLE);
+  if (key !== null) return { variable: KEY_VARIABLE, value: key, label: `API key (${KEY_VARIABLE})` };
+  const token = set(TOKEN_VARIABLE);
+  if (token !== null) return { variable: TOKEN_VARIABLE, value: token, label: `subscription token (${TOKEN_VARIABLE})` };
+  return null;
+}
 const SETTINGS_FILE = '.oi-eval-stop-hook.json';
 const ISOLATION =
   'HOME and USERPROFILE are fresh empty folders (the mechanism for everything under ~/.claude), and CLAUDE_CONFIG_DIR is too (documented for settings, history, plugins, .claude.json); --setting-sources project; --settings <stop hook file>; ' +
@@ -251,20 +269,20 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
     return found;
   };
 
-  /** Throws, naming the variable, when the key is not set; adds nothing to the manifest. */
-  const requireKey = (): Record<string, never> => {
-    const key = process.env[KEY_VARIABLE];
-    if (key === undefined || key === '') throw new Error(`${KEY_VARIABLE} is not set; the run is authenticated with it only`);
-    return {};
+  /** Which credential is in use, for the manifest (never its value); throws, naming both variables, when neither is set. */
+  const requireCredential = (): { credential: string } => {
+    const found = credential();
+    if (found === null) throw new Error(NO_CREDENTIAL);
+    return { credential: found.label };
   };
 
   return {
     name: 'claude-code',
     fake: false,
-    // `execute` calls this before the first run and refuses when it throws: a missing key is named before anything starts.
+    // `execute` calls this before the first run and refuses when it throws: a missing credential is named before anything starts.
     describe: () => ({
       adapter: 'claude-code',
-      ...requireKey(),
+      ...requireCredential(),
       version: version(),
       executable,
       isolation: ISOLATION,
@@ -284,9 +302,9 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
         error: message,
         ...extra,
       });
-      const key = process.env[KEY_VARIABLE];
-      if (key === undefined || key === '') return fail(`${KEY_VARIABLE} is not set; the run is authenticated with it only`);
-      const redact = (text: string): string => text.split(key).join('[redacted]');
+      const auth = credential();
+      if (auth === null) return fail(NO_CREDENTIAL);
+      const redact = (text: string): string => text.split(auth.value).join('[redacted]');
       try {
         version();
       } catch (error) {
@@ -307,7 +325,7 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
         writeFileSync(settingsFile, hookSettings(opts.stopHook, ws, decisionsFile));
         const env: Record<string, string> = {
           ...ws.env,
-          [KEY_VARIABLE]: key,
+          [auth.variable]: auth.value,
           CLAUDE_CONFIG_DIR: configDir,
           HOME: home,
           USERPROFILE: home,
