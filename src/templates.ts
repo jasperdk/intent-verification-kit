@@ -198,8 +198,10 @@ export function tasksTemplate(id: string): string {
   return `# Tasks: ${id}
 
 <!--
-Numbered tasks, each small enough for one pull request, saying which files it owns
-and which tests prove it. Not approved. Progress goes in progress.md. Shape:
+Optional: write this file only to split the change across several pull requests or
+across workers that run in parallel. Numbered tasks, each small enough for one pull
+request, saying which files it owns and which tests prove it. Not approved. Progress
+goes in progress.md, one line per task done: "- <n>. <task title>". Shape:
 
 \`\`\`markdown
 ## 1. <task title>
@@ -209,10 +211,6 @@ and which tests prove it. Not approved. Progress goes in progress.md. Shape:
 \`\`\`
 -->
 `;
-}
-
-export function progressTemplate(id: string): string {
-  return `# Progress: ${id}\n\nTasks done (see tasks.md):\n\n`;
 }
 
 /*
@@ -343,16 +341,20 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
   },
   tasks: {
     purpose:
-      'tasks.md splits the change into numbered tasks, each small enough for one pull request. ' +
-      'It is not approved, and editing it closes no gate.',
+      'tasks.md is optional. It splits the change into numbered tasks, each small enough for one ' +
+      'pull request, when the work is to be spread over several pull requests or over workers that ' +
+      'run in parallel. An agent that works on a change alone needs none. It is not approved, and ' +
+      'editing it closes no gate.',
     contains: [
       'One "## <n>. <title>" section per task.',
       'The files each task owns.',
       'The tests that prove each task is done.',
     ],
     rules: [
-      'Record progress in progress.md ("- <n>. <title>").',
+      '"openintend new" does not write it: create tasks.md from the template below when you split the work.',
+      'Record progress in progress.md, which you also create yourself: one line "- <n>. <title>" per task done.',
       'Tasks that run in parallel should own different files.',
+      'Without tasks.md and progress.md nothing is missing: no gate, check or archive reads them.',
     ],
   },
   fidelity: {

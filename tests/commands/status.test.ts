@@ -157,6 +157,11 @@ test('human output shows gates, review, scores and tasks done', () => {
   expect(lines).toContain('Report: 3 row(s), 0 not addressed; completeness 100, correctness 100');
   expect(lines.at(-1)).toBe('Next (owner): openintend approve x');
 });
+test('without flow 2, a change with no progress.md still shows tasks done', () => {
+  const root = project(changeFiles('x'));
+  expect(status(root, 'x').stdout.split('\n')).toContain('Tasks done: 0');
+  expect(JSON.parse(status(root, 'x', true).stdout).progress).toEqual([]);
+});
 
 test('the built binary prints status as JSON', () => {
   const root = project(changeFiles('x'));
@@ -305,7 +310,28 @@ test('flow 2: --json has change, risk, flow, gates, run, decision, progress and 
   expect(Object.keys(out.decision)).toEqual(['n', 'decision', 'reason', 'by', 'at', 'run']);
 
   const fresh = JSON.parse(status(project(flow2Files('y')), 'y', true).stdout);
-  expect(fresh).toMatchObject({ run: null, decision: null, progress: [] });
+  expect(fresh).toMatchObject({ run: null, decision: null, progress: null });
+  expect(Object.keys(fresh)).toEqual(Object.keys(out));
+});
+
+test('flow 2: a change without progress.md says nothing about tasks done', () => {
+  const root = project(flow2Files('x'));
+  expect(status(root, 'x').stdout.split('\n')).toEqual([
+    'x (risk standard, flow 2)',
+    '  intent: closed (no approval)',
+    '  review: open (not asked at this risk)',
+    '  archive: closed (no approval)',
+    'Run: none',
+    'Next (owner): openintend approve x',
+  ]);
+  expect(JSON.parse(status(root, 'x', true).stdout).progress).toBeNull();
+});
+
+test('flow 2: a progress.md without a task line shows none done', () => {
+  const root = project(flow2Files('x'));
+  write(root, { 'openintend/changes/x/progress.md': '# Progress: x\n' });
+  expect(status(root, 'x').stdout.split('\n')).toContain('Tasks done: 0');
+  expect(JSON.parse(status(root, 'x', true).stdout).progress).toEqual([]);
 });
 
 test('flow 2: human output shows the three gates, the last run, tasks done and the next step', () => {

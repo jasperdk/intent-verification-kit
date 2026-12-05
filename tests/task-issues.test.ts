@@ -382,6 +382,16 @@ test('issues.yaml is optional', () => {
   expect(issues[1].body).not.toContain('Depends on');
 });
 
+test('a change without a tasks.md is refused as having no task list, not as missing', () => {
+  const root = project({ [`${DIR}/change.yaml`]: 'id: demo\nflow: 2\nrisk: standard\n' });
+  const gh = fakeGh();
+  const r = run(root, gh.env, 'demo');
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr).toMatch(/change "demo" has no tasks\.md/);
+  expect(r.stderr).not.toMatch(/no open change/);
+  expect(gh.state().calls).toEqual([]);
+});
+
 test.each([
   ['an unknown change', {}, ['nope'], /no open change "nope"/],
   ['no change argument', {}, [], /usage/i],

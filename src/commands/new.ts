@@ -18,8 +18,6 @@ import {
   deltaTemplate,
   designTemplate,
   intentTemplate,
-  progressTemplate,
-  tasksTemplate,
 } from '../templates.js';
 
 export interface NewOptions {
@@ -72,8 +70,9 @@ function capabilityFile(root: string, capability: string): [string, string] {
 }
 
 /**
- * Start a `flow: 2` change: `change.yaml`, `design.md`, `tasks.md`, `progress.md`, and
- * an intent or delta template per capability. Writes nothing when it refuses.
+ * Start a `flow: 2` change: `change.yaml`, `design.md`, and an intent or delta template
+ * per capability. It writes no `tasks.md` or `progress.md`: a task list is the agent's
+ * choice. Writes nothing when it refuses.
  */
 export function runNew(opts: NewOptions): CommandResult {
   return usageGuard(() => {
@@ -120,8 +119,6 @@ export function runNew(opts: NewOptions): CommandResult {
       ],
       ...capabilities.map((capability) => capabilityFile(root, capability)),
       ['design.md', designTemplate(opts.id)],
-      ['tasks.md', tasksTemplate(opts.id)],
-      ['progress.md', progressTemplate(opts.id)],
     ];
 
     const dir = join(root, ...rel.split('/'));

@@ -262,8 +262,14 @@ export function main(argv, root = process.cwd(), log = console.log) {
   if (!/^[A-Za-z0-9][\w.-]*$/.test(opts.change) || opts.change === 'archive') {
     throw new UsageError(`"${opts.change}" is not an open change: name a folder directly under openintend/changes/, not archive/`);
   }
+  if (!existsSync(dir)) {
+    throw new UsageError(`no open change "${opts.change}" under openintend/changes/`);
+  }
   if (!existsSync(join(dir, 'tasks.md'))) {
-    throw new UsageError(`no open change "${opts.change}" with a tasks.md under openintend/changes/`);
+    throw new UsageError(
+      `change "${opts.change}" has no tasks.md: a task list is optional, and task issues are made from one. ` +
+        `To split the work, write openintend/changes/${opts.change}/tasks.md ("openintend instructions tasks" prints the template).`,
+    );
   }
   const tasks = parseTasks(readFileSync(join(dir, 'tasks.md'), 'utf8'));
   if (tasks.length === 0) throw new UsageError(`tasks.md of "${opts.change}" has no tasks ("## <n>. <title>")`);
