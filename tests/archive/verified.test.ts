@@ -7,7 +7,8 @@ import { mergedCapabilities } from '../../src/change/capabilities.js';
 import { loadChange } from '../../src/change/load.js';
 import { runArchive } from '../../src/commands/archive.js';
 import { runVerify } from '../../src/commands/verify.js';
-import { readLedger } from '../../src/ledger.js';
+import { type ArchiveEvent3, formatLine, readLedger } from '../../src/ledger.js';
+import { appendEvent } from '../../src/loop/record.js';
 import type { CheckResult, CheckStatus, Runner } from '../../src/verify/run.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, write } from '../helpers/project.js';
@@ -75,7 +76,7 @@ test('a standard change archives: merged files published, folder moved, one v 3 
         v: 3, type: 'archive', id: 'c1', date: '2026-12-02', risk: 'standard', implementer: 'agent:test',
         performers: { intent: 'human', spec: 'agent:test', implement: 'agent:test' },
         outcomes: 1, criteria: 1, checks: 2, unchecked: 0, assumptions: 0,
-        verify_runs: 2, failed_runs: 0, review: null, corrects: [],
+        verify_runs: 2, failed_runs: 0, rounds: 0, approvals: 1, blocks: 0, spec_versions: 1, review: null, corrects: [],
       },
     }),
   ]);
@@ -430,4 +431,39 @@ test('a modified outcome that only the canonical spec serves is refused before a
   approveIntentAs(root, 'c1');
   refusedBeforeRunning(root, /cap: outcome "O" is changed by c1 but no criterion of the change's own spec serves it/);
   expect(read(root, 'openintend/intents/cap/intent.md')).toBe(INTENT_OK);
+});
+
+test('the archive line records what the loop cost', () => {
+  const root = project(flow2Files('c1'));
+  const dir = join(root, C);
+  const at = (minute: number) => `2026-12-01T10:0${minute}:00.000Z`;
+  approveIntentAs(root, 'c1', 'test:reviewer', new Date(at(0)));
+  appendEvent(dir, { at: at(1), type: 'round', run: null });
+  expect(runVerify({ cwd: root, change: 'c1', runner: passingRunner }).exitCode).toBe(0);
+  appendEvent(dir, { at: at(2), type: 'round', run: 1 });
+  // A second version of the spec: the same criterion, reworded.
+  write(root, { [`${C}/specs/cap/spec.md`]: SPEC_OK.replace('It SHALL work.', 'It SHALL work every time.') });
+  expect(runVerify({ cwd: root, change: 'c1', runner: passingRunner }).exitCode).toBe(0);
+  appendEvent(dir, { at: at(3), type: 'block', reason: 'O and A cannot both hold', item: 'A' });
+  appendEvent(dir, { at: at(3), type: 'stop', reason: 'blocked' });
+  approveIntentAs(root, 'c1', 'test:reviewer', new Date(at(4)));
+  // Every round is counted, those before the second approval too.
+  appendEvent(dir, { at: at(5), type: 'round', run: 2 });
+
+  expect(archive(root, passingRunner).exitCode).toBe(0);
+  const line = read(root, 'openintend/ledger.jsonl').trimEnd();
+  // The archive's own run is on the second version of the spec: still two versions.
+  expect(line).toContain('"verify_runs":3,"failed_runs":0,"rounds":3,"approvals":2,"blocks":1,"spec_versions":2,"review":null');
+  expect(formatLine(ledger(root)[0].data as unknown as ArchiveEvent3)).toBe(line);
+  // The loop record moves to the archive with the change.
+  expect(read(root, `${DEST}/loop.yaml`)).toContain('type: block');
+});
+
+test('a change that never asked the loop has zero rounds and blocks', () => {
+  const root = project(flow2Files('c1'));
+  makeVerified(root, 'c1');
+  expect(existsSync(join(root, C, 'loop.yaml'))).toBe(false);
+  expect(archive(root, passingRunner).exitCode).toBe(0);
+  expect(read(root, 'openintend/ledger.jsonl')).toContain('"failed_runs":0,"rounds":0,"approvals":1,"blocks":0,"spec_versions":1,"review":null');
+  expect(ledger(root)[0].data).toMatchObject({ rounds: 0, approvals: 1, blocks: 0, spec_versions: 1 });
 });

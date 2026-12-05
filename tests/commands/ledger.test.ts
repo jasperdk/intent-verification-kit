@@ -60,6 +60,7 @@ test('summarise: a v 2 row keeps its overall, a v 3 row its counts', () => {
       unchecked: null,
       assumptions: null,
       failedRuns: null,
+      rounds: null,
       overall: 98,
       verdict: null,
       verdictNote: null,
@@ -75,6 +76,7 @@ test('summarise: a v 2 row keeps its overall, a v 3 row its counts', () => {
       unchecked: 0,
       assumptions: 1,
       failedRuns: 2,
+      rounds: null,
       overall: null,
       verdict: null,
       verdictNote: null,
@@ -118,9 +120,9 @@ test('mixed ledger: both listed, totals show one partly and one without a verdic
   const r = ledger(lines(v2('old'), v3('new'), verdictLine('new', 'partly', 'Cancelled tasks should have been listed.')));
   expect(r.exitCode).toBe(0);
   const out = r.stdout.split('\n');
-  expect(out[0]).toBe('old  2026-11-21  high  agent:claude  overall 98  -');
+  expect(out[0]).toBe('old  2026-11-21  high  agent:claude  overall 98  rounds -  -');
   expect(out[1]).toBe(
-    'new  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  failed runs 2  partly',
+    'new  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  failed runs 2  rounds -  partly',
   );
   expect(out.at(-1)).toBe('met 0, partly 1, missed 0, no verdict 1, corrected 0');
 });
@@ -157,4 +159,32 @@ test('through the binary, with --json', () => {
   expect(r.exitCode).toBe(0);
   expect(JSON.parse(r.stdout).totals.none).toBe(1);
   expect(cli(root, ['ledger']).stdout).toContain('no verdict 1');
+});
+
+const LOOP = { rounds: 3, approvals: 2, blocks: 1, spec_versions: 2 };
+
+test('ledger shows a rounds column', () => {
+  const legacy = '{"change":"hand","date":"2026-10-01"}';
+  const r = ledger(lines(legacy, v2('old'), v3('before'), v3('looped', LOOP), v3('quiet', { ...LOOP, rounds: 0 })));
+  expect(r.exitCode).toBe(0);
+  const out = r.stdout.split('\n');
+  // Unknown is "-", never 0: lines written by hand, v 2 lines and v 3 lines without the keys.
+  expect(out[0]).toMatch(/ {2}rounds - {2}-$/);
+  expect(out[1]).toBe('old  2026-11-21  high  agent:claude  overall 98  rounds -  -');
+  expect(out[2]).toBe('before  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  failed runs 2  rounds -  -');
+  expect(out[3]).toBe('looped  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  failed runs 2  rounds 3  -');
+  expect(out[4]).toMatch(/ {2}rounds 0 {2}-$/);
+});
+
+test('ledger --json rows carry rounds', () => {
+  const r = ledger(lines(v2('old'), v3('before'), v3('looped', LOOP), v3('quiet', { ...LOOP, rounds: 0 })), true);
+  expect(r.exitCode).toBe(0);
+  const rows = JSON.parse(r.stdout).rows as Array<{ id: string; rounds: number | null }>;
+  expect(rows.map((row) => [row.id, row.rounds])).toEqual([
+    ['old', null],
+    ['before', null],
+    ['looped', 3],
+    ['quiet', 0],
+  ]);
+  for (const row of rows) expect(row).toHaveProperty('rounds');
 });
