@@ -40,7 +40,7 @@ function git(ws: Workspace, args: string[]): string {
 }
 
 /** A small task about an existing capability: code, a test, a canonical intent and spec, and a delta. */
-function existingTask(): Task {
+function existingTask(overrides: Record<string, string> = {}): Task {
   const dir = mkdtempSync(join(tmpdir(), 'oi-existing-'));
   temp.push(dir);
   const files: Record<string, string> = {
@@ -58,6 +58,7 @@ function existingTask(): Task {
       '- GIVEN a list\n- WHEN counted\n- THEN the length is returned\n- CHECK: `node --test counter.test.js`\n' +
       '## Constraint Checks\n### Constraint: Stays small\n- CHECK: `node --test counter.test.js`\n',
     'delta.md': '# Delta: counter\n## MODIFIED Outcomes\n### Outcome: Counting works\nThe counter counts up and down.\n',
+    ...overrides,
   };
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, name)), { recursive: true });
@@ -180,6 +181,20 @@ test('an existing capability is canonical in the openintend arm and docs/require
     expect(readFileSync(join(other.root, 'docs/requirements.md'), 'utf8')).toBe(readFileSync(join(t.dir, 'canonical/intent.md'), 'utf8'));
     expect(other.prompt).toContain(t.request);
   }
+}, SLOW);
+
+test('a delta that adds an outcome is prepared although no criterion serves it yet', () => {
+  const t = existingTask({
+    'delta.md': '# Delta: counter\n## ADDED Outcomes\n### Outcome: Counting backwards\nThe counter counts down too.\n',
+  });
+  const ws = workspace(t, 'openintend');
+  expect(cliIn(ws, ['gate', ws.changeId!, 'intent']).exitCode).toBe(0);
+  expect(cliIn(ws, ['validate']).stdout).toContain('outcome-not-served');
+}, SLOW);
+
+test('any other error in the request still stops the preparation', () => {
+  const t = existingTask({ 'delta.md': '# Delta: counter\n## MODIFIED Outcomes\n### Outcome: No such outcome\nIt counts.\n' });
+  expect(() => prepareWorkspace(t, 'openintend', tools)).toThrow(/delta-item-missing/);
 }, SLOW);
 
 test('prepareWorkspace refuses to build inside the repository', () => {

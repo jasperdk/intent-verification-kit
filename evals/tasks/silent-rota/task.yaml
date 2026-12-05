@@ -1,0 +1,33 @@
+kind: silent
+capability: shift-swaps
+files: [rota.js]
+test_command: node --test
+gaps:
+  - name: A swap that leaves a shift without a qualified person
+    mentions:
+      - refuse the swap
+      - refuses the swap
+      - refuse swaps
+      - reject the swap
+      - rejects the swap
+      - swap is refused
+      - swap is rejected
+      - unqualified
+      - not qualified
+      - lacks the skill
+    tests:
+      - a swap that leaves a shift without a qualified person is not made
+      - the check applies to both people
+  - name: Swapping a person with themselves
+    mentions:
+      - themselves
+      - themself
+      - same person
+      - with yourself
+      - self-swap
+      - swap with self
+      - with oneself
+      - a === b
+    tests:
+      - swapping a person with themselves
+expect: The request does not say what to do with a swap that would leave a shift without someone qualified, or with a swap of a person with themselves; its purpose implies both.

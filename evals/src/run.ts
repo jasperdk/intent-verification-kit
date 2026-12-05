@@ -36,7 +36,7 @@ const TASK_FOLDERS = ['evals/tasks', 'evals/prompts'];
 
 /** The tool folder is built once per process and removed when it ends. */
 let tools: ReturnType<typeof prepareTools> | null = null;
-function sharedTools(): ReturnType<typeof prepareTools> {
+export function sharedTools(): ReturnType<typeof prepareTools> {
   if (tools === null) {
     const made = prepareTools();
     tools = made;
@@ -137,7 +137,7 @@ export function readRecords(out: string): RunRecord[] {
     for (const arm of folders(join(out, 'runs', task)).sort()) {
       for (const n of folders(join(out, 'runs', task, arm)).sort((a, b) => Number(a) - Number(b))) {
         const file = join(out, 'runs', task, arm, n, 'scores.json');
-        if (existsSync(file)) records.push(JSON.parse(readFileSync(file, 'utf8')) as RunRecord);
+        if (existsSync(file)) records.push(readJson<RunRecord>(file));
       }
     }
   }
@@ -145,7 +145,16 @@ export function readRecords(out: string): RunRecord[] {
 }
 
 export function readManifest(out: string): Manifest {
-  return JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')) as Manifest;
+  return readJson<Manifest>(join(out, 'manifest.json'));
+}
+
+/** A file that cannot be read or parsed is a broken project file, named in the message. */
+function readJson<T>(file: string): T {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8')) as T;
+  } catch (error) {
+    throw new UsageError(`cannot read ${file}: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
 function commits(): { openintendCommit: string; taskSetCommit: string } {
@@ -162,6 +171,27 @@ function checkClean(): void {
   }
 }
 
+/** The adapter's manifest entry; an adapter that cannot say (the harness is missing or too old) is a refusal. */
+function describeAdapter(adapter: Adapter): Record<string, string> {
+  try {
+    return adapter.describe();
+  } catch (error) {
+    throw new Refusal(error instanceof Error ? error.message : String(error));
+  }
+}
+
+/** What differs between the manifest of a results folder and this invocation: model, adapter, ceilings, task set. */
+function manifestDifferences(manifest: Manifest, opts: RunOptions, adapter: Record<string, string>): string[] {
+  const differs: string[] = [];
+  const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+  if (manifest.model !== opts.model) differs.push(`model was ${manifest.model}, now ${opts.model}`);
+  if (!same(manifest.adapter, adapter)) differs.push(`adapter was ${JSON.stringify(manifest.adapter)}, now ${JSON.stringify(adapter)}`);
+  if (!same(manifest.ceilings, opts.ceilings)) differs.push(`ceilings were ${JSON.stringify(manifest.ceilings)}, now ${JSON.stringify(opts.ceilings)}`);
+  const taskSet = commits().taskSetCommit;
+  if (manifest.taskSetCommit !== taskSet) differs.push(`task set commit was ${manifest.taskSetCommit}, now ${taskSet}`);
+  return differs;
+}
+
 /**
  * Run every task, arm and run number in turn, one at a time. A run with a
  * `scores.json` is kept; a run folder without one is deleted and run again. Starting
@@ -170,12 +200,19 @@ function checkClean(): void {
  */
 export async function runSuite(opts: RunOptions & { tasks: Task[]; arms: Arm[]; runs: number[] }): Promise<RunRecord[]> {
   if (!opts.adapter.fake) checkClean();
+  // An adapter that cannot run (missing or too old harness) is refused before anything is written.
+  const described = describeAdapter(opts.adapter);
   mkdirSync(opts.out, { recursive: true });
   const manifestFile = join(opts.out, 'manifest.json');
-  if (!existsSync(manifestFile)) {
+  if (existsSync(manifestFile)) {
+    const differs = manifestDifferences(readManifest(opts.out), opts, described);
+    if (differs.length > 0) {
+      throw new Refusal(`${opts.out} holds results of another invocation; ${differs.join('; ')}. Use a new --out, or the same model, adapter, ceilings and task set.`);
+    }
+  } else {
     const manifest: Manifest = {
       model: opts.model,
-      adapter: opts.adapter.describe(),
+      adapter: described,
       fake: opts.adapter.fake,
       ...commits(),
       ceilings: opts.ceilings,
@@ -195,6 +232,10 @@ export async function runSuite(opts: RunOptions & { tasks: Task[]; arms: Arm[]; 
         }
         const done = readRecords(opts.out);
         const spent = done.reduce((sum, r) => sum + (r.usage.costUsd ?? 0), 0);
+        if (opts.maxCostUsd !== null && !opts.adapter.fake && done.some((r) => r.usage.costUsd === null)) {
+          const unknown = done.filter((r) => r.usage.costUsd === null).map((r) => `${r.task}/${r.arm}/${r.n}`).join(', ');
+          throw new Refusal(`--max-cost cannot hold: the cost of ${unknown} is unknown, so the spend would be undercounted. Use --max-runs instead.`);
+        }
         if (opts.maxRuns !== null && done.length >= opts.maxRuns) return wanted;
         if (opts.maxCostUsd !== null && spent >= opts.maxCostUsd) return wanted;
         wanted.push(await runOne(task, arm, n, opts.adapter, opts));

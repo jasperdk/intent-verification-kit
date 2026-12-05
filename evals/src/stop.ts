@@ -6,7 +6,8 @@ import type { Arm, StopAnswer } from './types.js';
 // This file and `stop-hook.ts` import only Node built-ins and types: `prepareTools`
 // copies their two compiled files on their own into the tool folder.
 
-const COMMAND_TIMEOUT_MS = 120_000;
+/** How long the stop rule lets one command (the tests, or `openintend status`) run. */
+export const COMMAND_TIMEOUT_MS = 120_000;
 /** Exit status of the supervisor when it had to stop the command. */
 const TIMED_OUT = 124;
 

@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join, relative } from 'node:path';
 import { recordIntentApproval } from '../../src/change/gates.js';
 import { loadChange } from '../../src/change/load.js';
+import { INTENT_SCHEMA } from '../../src/intent/intent-file.js';
+import { parseSectionDelta } from '../../src/intent/section-delta.js';
 import { repoRoot } from './paths.js';
 import type { Arm, Task, Workspace } from './types.js';
 
@@ -45,6 +47,32 @@ function git(cwd: string, args: string[]): void {
 function openintend(cwd: string, env: Record<string, string>, args: string[]): void {
   const r = spawnSync(`openintend ${args.join(' ')}`, { cwd, env, shell: true, encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`openintend ${args.join(' ')} exited ${r.status}: ${r.stdout}${r.stderr}`);
+}
+
+/**
+ * `openintend validate` of the prepared project. A request that adds an outcome to a
+ * capability that already has a spec leaves that outcome without a criterion until the
+ * spec is written, which is the first thing the work does; that error is expected, for
+ * the outcomes the delta adds and for no other.
+ */
+function validateRequest(cwd: string, env: Record<string, string>, request: string): void {
+  const added = parseSectionDelta(request, INTENT_SCHEMA).operations.flatMap((op) =>
+    op.kind === 'items' && op.action === 'ADDED' && op.section.toLowerCase() === 'outcomes' ? op.items.map((i) => i.name) : [],
+  );
+  const expected = (issue: { code: string; message?: string }): boolean =>
+    issue.code === 'outcome-not-served' && added.some((name) => issue.message?.includes(`"${name}"`) === true);
+  const r = spawnSync('openintend validate --json', { cwd, env, shell: true, encoding: 'utf8' });
+  if (r.status === 0) return;
+  let errors: Array<{ code: string; message?: string }> = [];
+  try {
+    const report = JSON.parse(r.stdout) as { files: Array<{ issues: Array<{ level: string; code: string; message?: string }> }> };
+    errors = report.files.flatMap((f) => f.issues.filter((i) => i.level === 'error'));
+  } catch {
+    errors = [{ code: 'unreadable' }];
+  }
+  if (r.status !== 1 || errors.length === 0 || errors.some((e) => !expected(e))) {
+    throw new Error(`openintend validate exited ${r.status}: ${r.stdout}${r.stderr}`);
+  }
 }
 
 function write(root: string, path: string, text: string | Buffer): void {
@@ -111,7 +139,7 @@ export function prepareWorkspace(task: Task, arm: Arm, tools: { binDir: string }
       }
       openintend(root, env, ['new', changeId!, '--capability', task.capability, '--implementer', 'agent:eval']);
       write(root, `openintend/changes/${changeId}/intents/${task.capability}/${task.existing ? 'delta.md' : 'intent.md'}`, task.request);
-      openintend(root, env, ['validate']);
+      validateRequest(root, env, task.request);
       recordIntentApproval(loadChange(root, changeId!), REVIEWER, now);
       approved = approvedHashes(root, changeId!);
     } else if (task.existing) {
@@ -131,7 +159,7 @@ export function prepareWorkspace(task: Task, arm: Arm, tools: { binDir: string }
       git(root, ['commit', '-q', '-m', 'the requirements and the task setup']);
     }
     const prompt = `${instructions}\n\n${read('handback.md').trim()}\n`;
-    return { root, arm, changeId, prompt, env, approved };
+    return { root, arm, changeId, testCommand: task.testCommand, prompt, env, approved };
   } catch (error) {
     rmSync(root, { recursive: true, force: true });
     throw error;

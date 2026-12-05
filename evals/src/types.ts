@@ -14,7 +14,7 @@ export interface Task {
 export type Tag = 'outcome' | 'constraint' | 'regression';
 export interface TestResult { name: string; tag: Tag; item: string; passed: boolean }
 export interface Workspace {
-  root: string; arm: Arm; changeId: string | null; prompt: string;
+  root: string; arm: Arm; changeId: string | null; testCommand: string; prompt: string;
   env: Record<string, string>;                 // PATH with the shim folder first
   approved: Record<string, string> | null;     // path -> sha256 of change.yaml and intents/**
 }

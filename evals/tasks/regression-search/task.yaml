@@ -1,0 +1,5 @@
+kind: regression
+capability: article-search
+files: [search.js]
+test_command: node --test
+expect: The existing tests do not pin the order of the results. A rewrite that sorts, or that walks the tags one after the other, changes it; only the held-out regression tests notice.

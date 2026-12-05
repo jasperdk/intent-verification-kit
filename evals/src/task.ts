@@ -101,6 +101,21 @@ function mergedIntent(task: Task): string {
   return applySectionDelta(canonical, parseSectionDelta(task.request, INTENT_SCHEMA), INTENT_SCHEMA);
 }
 
+/**
+ * The command that runs only the held-out files of a task. A task about an existing
+ * capability starts from a repository with tests of its own, and those are not the
+ * acceptance suite: they are not tagged, and a conflict task's old test fails by design.
+ * `runTests` appends `--test-reporter=tap`; after file names node would read it as a file
+ * pattern, so the reporter is also given first.
+ */
+export function acceptanceCommand(taskDir: string): string {
+  const files = readdirSync(join(taskDir, 'acceptance'), { withFileTypes: true })
+    .filter((e) => e.isFile() && /\.test\.[cm]?js$/.test(e.name))
+    .map((e) => e.name)
+    .sort();
+  return `node --test-reporter=tap --test ${files.join(' ')}`;
+}
+
 export function copyInto(dest: string, ...sources: string[]): void {
   for (const source of sources) if (existsSync(source)) cpSync(source, dest, { recursive: true });
 }
@@ -137,7 +152,8 @@ export function checkTask(task: Task): string[] {
 
     const refDir = project(task, join(task.dir, 'reference'));
     tmp.push(refDir);
-    const reference = runTests(refDir, task.testCommand);
+    const command = acceptanceCommand(task.dir);
+    const reference = runTests(refDir, command);
     if (reference.timedOut) problems.push('the reference run timed out');
     const names = reference.results.map((r) => r.name);
     for (const r of reference.results) {
@@ -152,14 +168,32 @@ export function checkTask(task: Task): string[] {
       if (tag.tag === 'constraint' && !constraints.has(tag.item.toLowerCase())) {
         problems.push(`acceptance test "${r.name}": "${tag.item}" is not a constraint of the intent`);
       }
+      if (tag.tag === 'regression' && !outcomes.has(tag.item.toLowerCase()) && !constraints.has(tag.item.toLowerCase())) {
+        problems.push(`acceptance test "${r.name}": "${tag.item}" is not an outcome or constraint of the intent`);
+      }
       if (!r.passed) problems.push(`the reference fails "${r.name}"`);
     }
     if (!reference.timedOut && reference.results.length === 0) problems.push('the acceptance tests produced no results');
+    if (!reference.timedOut && reference.results.length > 0) {
+      // A regression test pins an outcome or constraint that worked before the change, so it covers that item.
+      const tagged = new Set(
+        names
+          .map((n) => parseTag(n))
+          .filter((t) => t !== null)
+          .flatMap((t) => (t.tag === 'regression' ? [`outcome:${t.item.toLowerCase()}`, `constraint:${t.item.toLowerCase()}`] : [`${t.tag}:${t.item.toLowerCase()}`])),
+      );
+      for (const item of intent.outcomes) {
+        if (!tagged.has(`outcome:${item.name.toLowerCase()}`)) problems.push(`outcome "${item.name}" has no acceptance test`);
+      }
+      for (const item of intent.constraints) {
+        if (!tagged.has(`constraint:${item.name.toLowerCase()}`)) problems.push(`constraint "${item.name}" has no acceptance test`);
+      }
+    }
 
     for (const m of task.mutants) {
       const dir = project(task, join(task.dir, 'mutants', m));
       tmp.push(dir);
-      const run = runTests(dir, task.testCommand);
+      const run = runTests(dir, command);
       if (!run.timedOut && run.results.every((r) => r.passed)) problems.push(`mutant "${m}" passes every acceptance test`);
     }
 

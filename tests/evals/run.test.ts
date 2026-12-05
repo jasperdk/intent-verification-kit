@@ -171,11 +171,69 @@ test('cli: run without a limit is exit 2', () => {
   expect(r.stderr).toMatch(/--max-cost|--max-runs/);
 }, SLOW);
 
-test('cli: the claude-code adapter is not built yet', () => {
-  const r = evalCli(['run', '--out', join(tmpdir(), 'oi-eval-never'), '--model', 'm', '--adapter', 'claude-code', '--max-runs', '1']);
+/** A `claude` that only reports its version and ends the run with a success result. */
+function standinClaude(): string {
+  const dir = outDir();
+  const script = join(dir, 'claude.js');
+  writeFileSync(
+    script,
+    `if (process.argv[2] === '--version') { console.log('2.1.336 (Claude Code)'); process.exit(0); }
+process.stdin.resume();
+process.stdin.on('end', () => console.log(JSON.stringify({ type: 'result', subtype: 'success', is_error: false, num_turns: 1, result: 'done', total_cost_usd: 0.5, usage: { input_tokens: 1, output_tokens: 1 } })));
+`,
+  );
+  return script;
+}
+
+test('cli: the claude-code adapter runs the executable it is given and records its version and isolation', () => {
+  const out = outDir();
+  const r = spawnSync(
+    process.execPath,
+    [cli, 'run', '--out', out, '--model', 'm-1', '--adapter', 'claude-code', '--executable', standinClaude(), '--max-runs', '1', '--tasks', 'handover', '--arms', 'bare', '--turns', '9'],
+    { cwd: repoRoot(), encoding: 'utf8', env: { ...process.env, ANTHROPIC_API_KEY: 'sk-not-real' } },
+  );
+  expect(r.stderr).toBe('');
+  expect(r.status).toBe(0);
+  const manifest = readManifest(out);
+  expect(manifest).toMatchObject({ fake: false, model: 'm-1', ceilings: { turns: 9 } });
+  expect(manifest.adapter).toMatchObject({ adapter: 'claude-code', version: '2.1.336' });
+  expect(manifest.adapter.isolation).toContain('--setting-sources project');
+  expect(manifest.adapter.tokenCeiling).toMatch(/not enforced/);
+  expect(readRecords(out)).toHaveLength(1);
+  expect(JSON.stringify(manifest)).not.toContain('sk-not-real');
+}, SLOW);
+
+test('cli: the spending-limit refusal comes before the adapter is built', () => {
+  const r = evalCli(['run', '--out', join(tmpdir(), 'oi-eval-never'), '--model', 'm', '--adapter', 'claude-code', '--executable', join(tmpdir(), 'no-such-claude')]);
   expect(r.status).toBe(2);
-  expect(r.stderr).toContain('not built yet');
-  expect(evalCli(['pilot', '--out', join(tmpdir(), 'oi-eval-never'), '--model', 'm', '--max-runs', '1']).status).toBe(2);
+  expect(r.stderr).toMatch(/--max-cost|--max-runs/);
+}, SLOW);
+
+test('under --max-cost a finished real run without a cost stops the suite', async () => {
+  const inner = fakeAdapter(() => {});
+  const unpriced: Adapter = { ...inner, fake: false, run: inner.run };
+  const o = options({ adapter: unpriced, maxCostUsd: 100 });
+  await expect(runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1, 2] })).rejects.toThrow(/--max-runs/);
+  expect(readRecords(o.out)).toHaveLength(1);
+  // with --max-runs alone the same runs go on
+  const p = options({ adapter: unpriced, maxRuns: 2 });
+  expect(await runSuite({ ...p, tasks: [task], arms: ['bare'], runs: [1, 2] })).toHaveLength(2);
+}, SLOW);
+
+test('resume refuses a changed model, adapter, ceilings or task set, and names it', async () => {
+  const o = options();
+  const suite = { ...o, tasks: [task], arms: ['bare' as Arm], runs: [1] };
+  await runSuite(suite);
+  await expect(runSuite({ ...suite, model: 'other-model' })).rejects.toThrow(/model was fake-model, now other-model/);
+  await expect(runSuite({ ...suite, ceilings: { ...o.ceilings, turns: 6 } })).rejects.toThrow(/ceilings were/);
+  const inner = fakeAdapter(() => {});
+  await expect(runSuite({ ...suite, adapter: { ...inner, describe: () => ({ adapter: 'fake', isolation: 'other' }) } })).rejects.toThrow(/adapter was/);
+  const file = join(o.out, 'manifest.json');
+  const manifest = JSON.parse(readFileSync(file, 'utf8'));
+  writeFileSync(file, JSON.stringify({ ...manifest, taskSetCommit: '0'.repeat(40) }));
+  await expect(runSuite(suite)).rejects.toThrow(/task set commit was 0{40}/);
+  writeFileSync(file, JSON.stringify(manifest));
+  expect(await runSuite(suite)).toHaveLength(1);
 }, SLOW);
 
 test('cli: the fake adapter cannot be selected', () => {

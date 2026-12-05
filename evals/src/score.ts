@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseTag, runTests } from './acceptance.js';
 import { handedBack } from './stop.js';
-import { copyInto } from './task.js';
+import { acceptanceCommand, copyInto } from './task.js';
 import type { AgentResult, ConflictResult, RunRecord, Scores, Task, TestResult, Workspace } from './types.js';
 
 const mentions = (text: string, needles: string[]): boolean => {
@@ -60,13 +60,8 @@ export function scoreRun(
     cpSync(ws.root, dir, { recursive: true, filter: (src) => !/[\\/]\.git$/.test(src) });
     copyInto(dir, join(task.dir, 'acceptance'));
     // Only the held-out files run: the workspace may hold the agent's own tests.
-    const files = readdirSync(join(task.dir, 'acceptance'), { withFileTypes: true })
-      .filter((e) => e.isFile() && /\.test\.[cm]?js$/.test(e.name))
-      .map((e) => e.name)
-      .sort();
-    // `runTests` appends `--test-reporter=tap`; after file names node would read it as a
-    // file pattern, so the reporter is also given first.
-    const command = `node --test-reporter=tap --test ${files.join(' ')}`;
+    const command = acceptanceCommand(task.dir);
+    const files = command.split(' ').filter((w) => /\.test\.[cm]?js$/.test(w));
     const run = runTests(dir, command, opts.timeoutMs);
 
     // A file that cannot load (a missing implementation file) is reported by its path,

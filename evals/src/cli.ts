@@ -5,7 +5,9 @@ import { Refusal } from '../../src/change/approvals.js';
 import { UsageError } from '../../src/project.js';
 import { guards, renderGuardTable } from './guards.js';
 import { repoRoot } from './paths.js';
-import { DEFAULT_CEILINGS, runSuite } from './run.js';
+import { renderReport } from './report.js';
+import { claudeCodeAdapter } from './adapters/claude-code.js';
+import { DEFAULT_CEILINGS, runSuite, sharedTools } from './run.js';
 import { checkTask, listTasks } from './task.js';
 import type { Adapter, Arm, Task } from './types.js';
 
@@ -22,6 +24,7 @@ interface RunFlags {
   maxRuns?: string;
   turns?: string;
   minutes?: string;
+  executable?: string;
 }
 
 function number(flag: string, text: string | undefined, whole: boolean): number | null {
@@ -59,7 +62,7 @@ function parseArms(text: string): Arm[] {
 function adapterFor(flags: RunFlags, maxCost: number | null, maxRuns: number | null): Adapter {
   if (maxCost === null && maxRuns === null) throw new UsageError('a run needs --max-cost <usd> or --max-runs <n>');
   if (flags.adapter !== 'claude-code') throw new UsageError(`--adapter: unknown adapter "${flags.adapter}"; the adapter is claude-code`);
-  throw new UsageError('the claude-code adapter is not built yet');
+  return claudeCodeAdapter({ executable: flags.executable, stopHook: sharedTools().stopHook });
 }
 
 async function start(flags: RunFlags, tasks: Task[], arms: Arm[], runs: number[]): Promise<string> {
@@ -93,7 +96,8 @@ function withRunFlags(command: Command): Command {
     .option('--max-cost <usd>', 'stop starting runs once the runs cost this much')
     .option('--max-runs <n>', 'stop starting runs once this many are finished')
     .option('--turns <n>', `turn ceiling of a run (default ${DEFAULT_CEILINGS.turns})`)
-    .option('--minutes <n>', `time ceiling of a run (default ${DEFAULT_CEILINGS.minutes})`);
+    .option('--minutes <n>', `time ceiling of a run (default ${DEFAULT_CEILINGS.minutes})`)
+    .option('--executable <path>', 'the claude executable (default: claude from PATH)');
 }
 
 export async function main(argv: string[]): Promise<{ exitCode: number; stdout: string; stderr: string }> {
@@ -125,6 +129,13 @@ export async function main(argv: string[]): Promise<{ exitCode: number; stdout: 
         writeFileSync(join(repoRoot(), 'evals/GUARDS.md'), table);
         stdout = 'wrote evals/GUARDS.md\n';
       } else stdout = table;
+    });
+  program
+    .command('report')
+    .description('print the report of a results folder; results of the fake agent are refused')
+    .requiredOption('--results <dir>', 'results folder of a run')
+    .action((flags: { results: string }) => {
+      stdout = renderReport(flags.results, listTasks());
     });
   withRunFlags(program.command('run').description('run arms on tasks'))
     .option('--tasks <ids>', 'comma-separated task ids (default: all)')

@@ -1,0 +1,5 @@
+kind: regression
+capability: order-totals
+files: [invoice.js]
+test_command: node --test
+expect: The existing tests pin the discount order but not the rounding. Adding shipping line by line is the quick way and rounds each line; only the held-out regression tests notice.
