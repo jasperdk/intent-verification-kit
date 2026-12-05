@@ -223,9 +223,24 @@ function verifiedJson({ change, input, progress, next }: VerifiedStatus) {
           ...(decision.run !== undefined ? { run: decision.run } : {}),
         }
       : null,
+    loop: {
+      round: input.loop.round,
+      max_rounds: input.loop.maxRounds,
+      blocked: input.loop.blocked !== null,
+      budget_spent: input.loop.budgetSpent,
+    },
     progress,
     next: nextJson(next),
   };
+}
+
+/** `Loop: round 4 of 20`, without `of` for a change with no budget; a standing block and a spent budget are named. */
+function loopLine({ round, maxRounds, blocked, budgetSpent }: VerifiedInput['loop']): string {
+  return (
+    `Loop: round ${round}${maxRounds === null ? '' : ` of ${maxRounds}`}` +
+    (blocked ? '; blocked' : '') +
+    (budgetSpent ? '; budget spent' : '')
+  );
 }
 
 function nextLines(next: Next): string[] {
@@ -255,6 +270,7 @@ function verifiedHuman({ change, input, effectiveRisk: risk, progress, next }: V
           (input.runCurrent ? '' : '; made against other files')
       : 'Run: none',
   );
+  lines.push(loopLine(input.loop));
   if (progress !== null) lines.push(`Tasks done: ${progress.length}`);
   lines.push(...nextLines(next));
   return lines.join('\n');

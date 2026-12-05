@@ -8,3 +8,4 @@ Tasks done (see tasks.md):
 - 4. Loop state and the two next-step rules
 - 5. The loop command
 - 6. The block command
+- 7. status shows the loop

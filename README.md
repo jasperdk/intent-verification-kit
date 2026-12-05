@@ -589,14 +589,20 @@ shift-handover (risk high, flow 2)
   review: closed (no review)
   archive: closed (no review)
 Run 2: passed at 2026-12-01T11:00:00.000Z (3 check(s): 3 passed, 0 failed, 0 unchecked)
+Loop: round 4 of 20
 Tasks done: 2
 Next (owner): openintend review shift-handover
 ```
 
-The output is the three gates, the last verify run, the number of `- ` lines in
+The output is the three gates, the last verify run, the loop, the number of `- ` lines in
 `progress.md`, then `Next (<who>): <command>`, sometimes with `Then (<who>): …` and a
 `Note:` line. The `Tasks done:` line is shown only when the change has a
-`progress.md`: a change that was never split into tasks says nothing about tasks. `who` is `owner` or `implementer`; approvals, reviews and verdicts are
+`progress.md`: a change that was never split into tasks says nothing about tasks. The `Loop:` line
+says how many rounds [`loop`](#openintend-loop-change---json) has recorded since the
+owner's latest approval or review decision, `of` the budget when the change has one
+(`Loop: round 4` without), followed by `; blocked` while a block stands and
+`; budget spent` when the rounds are used up. It is `Loop: round 0 of 20` before the
+first round. A change without `flow: 2` has no such line. `who` is `owner` or `implementer`; approvals, reviews and verdicts are
 always the owner's. The first line adds `effective <risk>` when a capability the
 change touches is stored at a higher risk than the change's. The run line ends with
 `; made against other files` when the merged intent or spec has changed since the run,
@@ -635,11 +641,13 @@ instead of stopping the list; any other broken project file still exits `2`. A c
 that is not open but is in the ledger prints `<id>: archived on <date>` and exits `0`.
 An unknown change exits `2`.
 
-`--json` prints `{ "change", "risk", "flow", "gates", "run", "decision", "progress",
-"next" }`: `gates` is `{ "intent", "review", "archive" }`, each
+`--json` prints `{ "change", "risk", "flow", "gates", "run", "decision", "loop",
+"progress", "next" }`: `gates` is `{ "intent", "review", "archive" }`, each
 `{ "open": true, "by"?, "at"?, "note"? }` or `{ "open": false, "reason" }`; `run` is
 the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`;
 `decision` is `{ "n", "decision", "reason"?, "by", "at", "run"? }` or `null`;
+`loop` is `{ "round", "max_rounds", "blocked", "budget_spent" }`, with `max_rounds`
+`null` for a change without a budget and the other two `true` or `false`;
 `progress` is the list of tasks done, or `null` when the change has no `progress.md`;
 `next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked` or
 `budget` when one of the two loop rules made the step the owner's.
@@ -1305,7 +1313,7 @@ openintend archive <change>
 
 These are designed but not in the CLI:
 
-- **The rest of running a change as a loop**: the loop line of `status`; what
+- **The rest of running a change as a loop**: what
   `approve` says when a loop has stopped (until then `approve` answers that there is
   nothing to approve while the `intent` gate is open, so a spent budget or a block is
   answered by a lift or by changing the intent first); what `instructions` tells the
