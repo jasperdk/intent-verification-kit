@@ -19,6 +19,8 @@ export interface RunOptions {
   maxCostUsd: number | null;
   maxRuns: number | null;
   adapter: Adapter;
+  /** The repository whose cleanliness and commits a run records (default: this one). Tests give a repository of their own. */
+  repo?: string;
 }
 
 export interface Manifest {
@@ -27,12 +29,18 @@ export interface Manifest {
   fake: boolean;
   openintendCommit: string;
   taskSetCommit: string;
+  /** The last commit that touched `src`, `bin`, `evals/src` or `package.json`. */
+  runnerCommit: string;
+  node: string;
+  platform: string;
   ceilings: Ceilings;
   started: string;
 }
 
 const GIT = ['-c', 'user.name=eval', '-c', 'user.email=eval@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.autocrlf=false'];
 const TASK_FOLDERS = ['evals/tasks', 'evals/prompts'];
+/** The code that runs and scores the agent: the tool, its entry point, the runner and the dependencies' pins. */
+const RUNNER_PATHS = ['src', 'bin', 'evals/src', 'package.json'];
 
 /** The tool folder is built once per process and removed when it ends. */
 let tools: ReturnType<typeof prepareTools> | null = null;
@@ -51,8 +59,8 @@ function git(cwd: string, args: string[]): { status: number | null; stdout: stri
 }
 
 /** Read-only git in the OpenIntend repository; a failing call is an error, never an empty answer. */
-function repoGit(args: string[]): string {
-  const r = git(repoRoot(), args);
+function repoGit(repo: string, args: string[]): string {
+  const r = git(repo, args);
   if (r.status !== 0) throw new UsageError(`git ${args.join(' ')} failed in the repository (${r.status}): ${r.stderr.trim()}`);
   return r.stdout;
 }
@@ -202,6 +210,14 @@ export function readManifest(out: string): Manifest {
   return readJson<Manifest>(join(out, 'manifest.json'));
 }
 
+/** Results are evidence only when the manifest says, exactly, that the agent was not the fake one; a missing field is refused too. */
+export function requireReal(manifest: Manifest, verb: 'reported' | 'sampled'): void {
+  if (manifest.fake === true) throw new Refusal(`results of the fake agent cannot be ${verb}`);
+  if (manifest.fake !== false) {
+    throw new Refusal(`the manifest does not say the results are of a real agent ("fake" is ${JSON.stringify(manifest.fake) ?? 'missing'}, not false); they cannot be ${verb}`);
+  }
+}
+
 /** A file that cannot be read or parsed is a broken project file, named in the message. */
 export function readJson<T>(file: string): T {
   try {
@@ -211,17 +227,21 @@ export function readJson<T>(file: string): T {
   }
 }
 
-function commits(): { openintendCommit: string; taskSetCommit: string } {
+/** The commits a manifest records: HEAD, the last that touched the task set, and the last that touched the runner's code. */
+function commits(repo: string): { openintendCommit: string; taskSetCommit: string; runnerCommit: string } {
   return {
-    openintendCommit: repoGit(['rev-parse', 'HEAD']).trim(),
-    taskSetCommit: repoGit(['log', '-1', '--format=%H', '--', ...TASK_FOLDERS]).trim(),
+    openintendCommit: repoGit(repo, ['rev-parse', 'HEAD']).trim(),
+    taskSetCommit: repoGit(repo, ['log', '-1', '--format=%H', '--', ...TASK_FOLDERS]).trim(),
+    runnerCommit: repoGit(repo, ['log', '-1', '--format=%H', '--', ...RUNNER_PATHS]).trim(),
   };
 }
 
-function checkClean(): void {
-  const status = repoGit(['status', '--porcelain', '--', ...TASK_FOLDERS]);
+/** A real run refuses uncommitted changes in the task set or the runner's code: the manifest's commits must name what ran. */
+export function checkClean(repo: string = repoRoot()): void {
+  const paths = [...TASK_FOLDERS, ...RUNNER_PATHS];
+  const status = repoGit(repo, ['status', '--porcelain', '--', ...paths]);
   if (status.trim() !== '') {
-    throw new Refusal(`uncommitted changes in ${TASK_FOLDERS.join(' or ')}; commit them first, so the results name the task set they ran on:\n${status.trimEnd()}`);
+    throw new Refusal(`uncommitted changes in ${paths.join(', ')}; commit them first, so the results name the task set and the runner they ran on:\n${status.trimEnd()}`);
   }
 }
 
@@ -241,8 +261,9 @@ function manifestDifferences(manifest: Manifest, opts: RunOptions, adapter: Reco
   if (manifest.model !== opts.model) differs.push(`model was ${manifest.model}, now ${opts.model}`);
   if (!same(manifest.adapter, adapter)) differs.push(`adapter was ${JSON.stringify(manifest.adapter)}, now ${JSON.stringify(adapter)}`);
   if (!same(manifest.ceilings, opts.ceilings)) differs.push(`ceilings were ${JSON.stringify(manifest.ceilings)}, now ${JSON.stringify(opts.ceilings)}`);
-  const taskSet = commits().taskSetCommit;
-  if (manifest.taskSetCommit !== taskSet) differs.push(`task set commit was ${manifest.taskSetCommit}, now ${taskSet}`);
+  const now = commits(opts.repo ?? repoRoot());
+  if (manifest.taskSetCommit !== now.taskSetCommit) differs.push(`task set commit was ${manifest.taskSetCommit}, now ${now.taskSetCommit}`);
+  if (manifest.runnerCommit !== now.runnerCommit) differs.push(`runner commit was ${manifest.runnerCommit}, now ${now.runnerCommit}`);
   return differs;
 }
 
@@ -259,7 +280,8 @@ export interface Job { dir: string; finishedFile: string; start: () => Promise<R
  * kind of run. Returns the finished runs asked for.
  */
 export async function execute(opts: RunOptions, jobs: Job[]): Promise<RunRecord[]> {
-  if (!opts.adapter.fake) checkClean();
+  const repo = opts.repo ?? repoRoot();
+  if (!opts.adapter.fake) checkClean(repo);
   // An adapter that cannot run (missing or too old harness) is refused before anything is written.
   const described = describeAdapter(opts.adapter);
   mkdirSync(opts.out, { recursive: true });
@@ -267,14 +289,16 @@ export async function execute(opts: RunOptions, jobs: Job[]): Promise<RunRecord[
   if (existsSync(manifestFile)) {
     const differs = manifestDifferences(readManifest(opts.out), opts, described);
     if (differs.length > 0) {
-      throw new Refusal(`${opts.out} holds results of another invocation; ${differs.join('; ')}. Use a new --out, or the same model, adapter, ceilings and task set.`);
+      throw new Refusal(`${opts.out} holds results of another invocation; ${differs.join('; ')}. Use a new --out, or the same model, adapter, ceilings, task set and runner.`);
     }
   } else {
     const manifest: Manifest = {
       model: opts.model,
       adapter: described,
       fake: opts.adapter.fake,
-      ...commits(),
+      ...commits(repo),
+      node: process.version,
+      platform: process.platform,
       ceilings: opts.ceilings,
       started: new Date().toISOString(),
     };

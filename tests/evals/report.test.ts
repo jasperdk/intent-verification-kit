@@ -18,7 +18,7 @@ afterAll(() => {
 
 const manifest = (fake: boolean): Manifest => ({
   model: 'test-model', adapter: { name: 'claude-code', version: '9.9' }, fake,
-  openintendCommit: 'abc123', taskSetCommit: 'def456', ceilings: { turns: 60, minutes: 30, tokens: null }, started: '2026-12-04T00:00:00.000Z',
+  openintendCommit: 'abc123', taskSetCommit: 'def456', runnerCommit: '0123abc', node: 'v26.0.0', platform: 'linux', ceilings: { turns: 60, minutes: 30, tokens: null }, started: '2026-12-04T00:00:00.000Z',
 });
 
 function results(fake: boolean, records: RunRecord[]): string {
@@ -40,6 +40,22 @@ const headings = (md: string): string[] => md.split('\n').filter((l) => l.starts
 
 test('a fake manifest cannot be reported', () => {
   expect(() => renderReport(results(true, records), tasks)).toThrow('results of the fake agent cannot be reported');
+});
+
+test('a manifest whose fake is not exactly false is refused, a missing field too', () => {
+  for (const fake of [undefined, 'false', 0, null]) {
+    const dir = results(false, records);
+    const m: Record<string, unknown> = { ...manifest(false), fake };
+    if (fake === undefined) delete m.fake;
+    writeFileSync(join(dir, 'manifest.json'), JSON.stringify(m));
+    expect(() => renderReport(dir, tasks), String(fake)).toThrow(/does not say the results are of a real agent/);
+  }
+});
+
+test('What was run names the runner commit, the Node version and the platform', () => {
+  const report = renderReport(results(false, records), tasks);
+  expect(report).toMatch(/Runner commit: 0123abc/);
+  expect(report).toMatch(/Node: v26\.0\.0, linux/);
 });
 
 test('the CLI turns a fake manifest into exit 1 with the message, not a stack trace', () => {

@@ -8,6 +8,7 @@ import { runSuite } from '../../evals/src/run.js';
 import { COMMAND_TIMEOUT_MS } from '../../evals/src/stop.js';
 import { loadTask, repoRoot } from '../../evals/src/task.js';
 import type { Ceilings, Workspace } from '../../evals/src/types.js';
+import { cleanRepo } from './helpers.js';
 
 const temp: string[] = [];
 afterAll(() => {
@@ -239,7 +240,7 @@ test('a missing key is refused by the suite before any run or file, naming the v
   const task = loadTask(join(repoRoot(), 'evals/tasks/handover'));
   expect(() => adapterFor(s).describe()).toThrow(/ANTHROPIC_API_KEY/);
   await expect(
-    runSuite({ out, model: 'm', ceilings: CEILINGS, maxCostUsd: null, maxRuns: 1, adapter: adapterFor(s), tasks: [task], arms: ['bare'], runs: [1] }),
+    runSuite({ out, model: 'm', ceilings: CEILINGS, maxCostUsd: null, maxRuns: 1, adapter: adapterFor(s), tasks: [task], arms: ['bare'], runs: [1], repo: cleanRepo() }),
   ).rejects.toThrow(/ANTHROPIC_API_KEY is not set/);
   expect(existsSync(out)).toBe(false);
   expect(existsSync(s.record)).toBe(false);
@@ -381,7 +382,7 @@ test('a harness below the minimum version is refused by the suite before any run
   const out = join(tempDir(), 'never-made');
   const task = loadTask(join(repoRoot(), 'evals/tasks/handover'));
   await expect(
-    runSuite({ out, model: 'm', ceilings: CEILINGS, maxCostUsd: null, maxRuns: 1, adapter: adapterFor(s), tasks: [task], arms: ['bare'], runs: [1] }),
+    runSuite({ out, model: 'm', ceilings: CEILINGS, maxCostUsd: null, maxRuns: 1, adapter: adapterFor(s), tasks: [task], arms: ['bare'], runs: [1], repo: cleanRepo() }),
   ).rejects.toThrow(MIN_VERSION);
   expect(existsSync(out)).toBe(false);
   expect(existsSync(s.record)).toBe(false);

@@ -195,9 +195,11 @@ npm run eval -- report --results <dir>
   <path>` names another `claude` executable (a `.js` file is run with Node; the tests
   use this). The fake agent is for tests and cannot be chosen on the command line.
 - Resuming refuses (exit `1`) when the model, the adapter (its version and isolation
-  included), the ceilings or the task-set commit differ from those in `manifest.json`,
-  and names what differs. Use a new `--out` to change any of them. A run also refuses
-  to start while `evals/tasks` or `evals/prompts` has uncommitted changes.
+  included), the ceilings, the task-set commit or the runner commit differ from those
+  in `manifest.json`, and names what differs. Use a new `--out` to change any of them.
+  A run also refuses to start while `evals/tasks`, `evals/prompts`, `src`, `bin`,
+  `evals/src` or `package.json` has uncommitted changes, so the commits in the manifest
+  name the code that ran.
 - Under `--max-cost`, a finished run whose cost is unknown (`costUsd` null) stops the
   suite with exit `1`: the spend would be undercounted. Use `--max-runs` then. That
   includes a run that ended in `error` without a reported cost, even one that resume
@@ -205,7 +207,8 @@ npm run eval -- report --results <dir>
   overshoot by one run, because it counts finished runs only.
 - `report` prints the report of a results folder to stdout (see "The report").
   It refuses results of the fake agent (exit `1`, "results of the fake agent cannot
-  be reported"), runs of a task that is not under `evals/tasks` (exit `1`), and a
+  be reported"), a manifest whose `fake` is not exactly `false` (a missing field
+  included; exit `1`), runs of a task that is not under `evals/tasks` (exit `1`), and a
   folder without `manifest.json`, or a `manifest.json` or `scores.json` that cannot be
   read or parsed (exit `2`, naming the file).
 - `narrow` and `posthoc` run the narrow evals (see "Narrow evals"). `narrow` takes the
@@ -220,8 +223,8 @@ npm run eval -- report --results <dir>
   missing or unreadable `key.json`, `ratings.csv` or `scores.json` and for a rating
   that is not `met`, `partly` or `missed`.
 - Exit codes: `0` done, `1` the workflow refuses (a task is unsound, the task set
-  has uncommitted changes, or results cannot be reported), `2` wrong usage or a
-  broken file.
+  or the runner has uncommitted changes, or results cannot be reported), `2` wrong
+  usage or a broken file.
 
 ## The guard suite
 
@@ -446,8 +449,9 @@ and a limit they choose; `<usd>` is that limit and `<id>` the model. Without
 
 `manifest.json` holds the model, the adapter, `fake` (true for results made by the
 fake agent), the OpenIntend commit, the task-set commit (the last commit that touched
-`evals/tasks` or `evals/prompts`), the ceilings and the start time. A run folder
-without `scores.json` is unfinished.
+`evals/tasks` or `evals/prompts`), the runner commit (the last commit that touched
+`src`, `bin`, `evals/src` or `package.json`), the Node version and the platform, the
+ceilings and the start time. A run folder without `scores.json` is unfinished.
 
 ## The report
 

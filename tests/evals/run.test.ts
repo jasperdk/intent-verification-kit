@@ -8,6 +8,7 @@ import { readManifest, readRecords, runOne, runSuite } from '../../evals/src/run
 import type { RunOptions } from '../../evals/src/run.js';
 import { loadTask, repoRoot } from '../../evals/src/task.js';
 import type { Adapter, Arm, Workspace } from '../../evals/src/types.js';
+import { cleanRepo, cliCopy, gitIn } from './helpers.js';
 
 const SLOW = 120_000;
 const ARMS: Arm[] = ['openintend', 'harness', 'bare'];
@@ -224,9 +225,12 @@ process.stdin.on('end', () => console.log(JSON.stringify({ type: 'result', subty
 
 test('cli: the claude-code adapter runs the executable it is given and records its version and isolation', () => {
   const out = outDir();
+  // A committed copy of the CLI and the tasks: this repository's tree need not be clean.
+  const copy = cliCopy();
+  temp.push(copy);
   const r = spawnSync(
     process.execPath,
-    [cli, 'run', '--out', out, '--model', 'm-1', '--adapter', 'claude-code', '--executable', standinClaude(), '--max-runs', '1', '--tasks', 'handover', '--arms', 'bare', '--turns', '9'],
+    [join(copy, 'evals', '.build', 'evals', 'src', 'cli.js'), 'run', '--out', out, '--model', 'm-1', '--adapter', 'claude-code', '--executable', standinClaude(), '--max-runs', '1', '--tasks', 'handover', '--arms', 'bare', '--turns', '9'],
     { cwd: repoRoot(), encoding: 'utf8', env: { ...process.env, ANTHROPIC_API_KEY: 'sk-not-real' } },
   );
   expect(r.stderr).toBe('');
@@ -249,11 +253,13 @@ test('cli: the spending-limit refusal comes before the adapter is built', () => 
 test('under --max-cost a finished real run without a cost stops the suite', async () => {
   const inner = fakeAdapter(() => {});
   const unpriced: Adapter = { ...inner, fake: false, run: inner.run };
-  const o = options({ adapter: unpriced, maxCostUsd: 100 });
+  const repo = cleanRepo();
+  temp.push(repo);
+  const o = options({ adapter: unpriced, maxCostUsd: 100, repo });
   await expect(runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1, 2] })).rejects.toThrow(/--max-runs/);
   expect(readRecords(o.out)).toHaveLength(1);
   // with --max-runs alone the same runs go on
-  const p = options({ adapter: unpriced, maxRuns: 2 });
+  const p = options({ adapter: unpriced, maxRuns: 2, repo });
   expect(await runSuite({ ...p, tasks: [task], arms: ['bare'], runs: [1, 2] })).toHaveLength(2);
 }, SLOW);
 
@@ -271,6 +277,43 @@ test('resume refuses a changed model, adapter, ceilings or task set, and names i
   await expect(runSuite(suite)).rejects.toThrow(/task set commit was 0{40}/);
   writeFileSync(file, JSON.stringify(manifest));
   expect(await runSuite(suite)).toHaveLength(1);
+}, SLOW);
+
+/** A fake agent that the runner treats as real: the clean check and the manifest apply. */
+const realish = (): Adapter => ({ ...fakeAdapter(() => {}), fake: false });
+
+test('the manifest pins the runner: its commit, the Node version and the platform', async () => {
+  const repo = cleanRepo();
+  temp.push(repo);
+  const o = options({ adapter: realish(), maxRuns: 5, repo });
+  await runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1] });
+  const m = readManifest(o.out);
+  expect(m.fake).toBe(false);
+  expect(m.runnerCommit).toBe(gitIn(repo, 'log', '-1', '--format=%H', '--', 'src', 'bin', 'evals/src', 'package.json').trim());
+  expect(m.node).toBe(process.version);
+  expect(m.platform).toBe(process.platform);
+}, SLOW);
+
+test('resume refuses a changed runner commit, naming it', async () => {
+  const repo = cleanRepo();
+  temp.push(repo);
+  const o = options({ adapter: realish(), maxRuns: 5, repo });
+  const suite = { ...o, tasks: [task], arms: ['bare' as Arm], runs: [1, 2] };
+  await runSuite({ ...suite, runs: [1] });
+  const before = readManifest(o.out).runnerCommit;
+  writeFileSync(join(repo, 'evals/src/e.ts'), 'changed\n');
+  gitIn(repo, 'commit', '-q', '-am', 'runner change');
+  const after = gitIn(repo, 'rev-parse', 'HEAD').trim();
+  await expect(runSuite(suite)).rejects.toThrow(`runner commit was ${before}, now ${after}`);
+}, SLOW);
+
+test.each(['src/s.ts', 'bin/b.js', 'evals/src/e.ts', 'package.json'])('a real run refuses uncommitted changes in %s', async (file) => {
+  const repo = cleanRepo();
+  temp.push(repo);
+  writeFileSync(join(repo, file), 'changed\n');
+  const o = options({ adapter: realish(), maxRuns: 5, repo });
+  await expect(runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1] })).rejects.toThrow(new RegExp(`uncommitted changes[\\s\\S]*${file.replace('.', '\\.')}`));
+  expect(existsSync(join(o.out, 'manifest.json'))).toBe(false);
 }, SLOW);
 
 test('cli: the fake adapter cannot be selected', () => {

@@ -2,7 +2,7 @@ import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } 
 import { join } from 'node:path';
 import { Refusal } from '../../src/change/approvals.js';
 import { UsageError } from '../../src/project.js';
-import { readJson, readManifest, readRecords } from './run.js';
+import { readJson, readManifest, readRecords, requireReal } from './run.js';
 import { mulberry32 } from './stats.js';
 import type { Arm, Kind, RunRecord, Task } from './types.js';
 
@@ -63,7 +63,7 @@ function shuffle<T>(items: T[], next: () => number): T[] {
  * maps `k` to task, arm and run folder; `ratings.csv` has one empty row per `k`.
  */
 export function sample(results: string, tasks: Task[], n = 20, seed = 1): void {
-  if (readManifest(results).fake) throw new Refusal('results of the fake agent cannot be sampled');
+  requireReal(readManifest(results), 'sampled');
   if (existsSync(calibrationDir(results))) throw new Refusal(`${calibrationDir(results)} already exists; delete it to draw a new sample`);
   if (existsSync(ratingsFile(results)) && readRatings(results).some((row) => row.rating.trim() !== '')) {
     throw new Refusal(`${ratingsFile(results)} already holds ratings; move it away to draw a new sample`);

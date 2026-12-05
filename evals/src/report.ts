@@ -5,7 +5,7 @@ import { agreement, keyFile, ratingsFile } from './calibration.js';
 import { repoRoot } from './paths.js';
 import { NARROW_CLAIMS, NARROW_STOP_NOTES } from './narrow.js';
 import type { Posthoc } from './posthoc.js';
-import { readJson, readManifest, readNarrowRuns, readRecords } from './run.js';
+import { readJson, readManifest, readNarrowRuns, readRecords, requireReal } from './run.js';
 import { bootstrap, hypotheses, paired, perTask } from './stats.js';
 import type { Measure, TaskRow } from './stats.js';
 import type { Arm, ConflictResult, Kind, RunRecord, Task } from './types.js';
@@ -88,6 +88,8 @@ function manifestSection(results: string): string {
     ...Object.entries(m.adapter).map(([k, v]) => `- Adapter ${k}: ${v}`),
     `- OpenIntend commit: ${m.openintendCommit}`,
     `- Task-set commit: ${m.taskSetCommit}`,
+    `- Runner commit: ${m.runnerCommit ?? 'not recorded'}`,
+    `- Node: ${m.node ?? 'not recorded'}, ${m.platform ?? 'platform not recorded'}`,
     `- Ceilings: ${c.turns} turns, ${c.minutes} minutes, ${c.tokens === null ? 'no token ceiling' : `${c.tokens} tokens`}`,
     `- Started: ${m.started}`,
   ].join('\n');
@@ -286,8 +288,7 @@ function grid(records: RunRecord[], tasks: Task[]): { present: number; expected:
 
 /** The report as Markdown. Results of the fake agent are refused. */
 export function renderReport(results: string, tasks: Task[]): string {
-  const manifest = readManifest(results);
-  if (manifest.fake) throw new Refusal('results of the fake agent cannot be reported');
+  requireReal(readManifest(results), 'reported');
   const all = readRecords(results);
   const known = new Set(tasks.map((t) => t.id));
   const unknown = [...new Set(all.map((r) => r.task))].filter((id) => !known.has(id));
