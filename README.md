@@ -714,7 +714,10 @@ Runs the checks of a change. In order:
    positive number is exit `2`, before anything runs.
 
 A check **passes** when its command exits `0`. It is `failed` on any other exit and
-`timed out` when it is stopped at the time limit or prints more than 16 MiB.
+`timed out` when it is stopped at the time limit or prints more than 16 MiB. A check
+that is stopped is stopped together with every process it started (the process tree
+on Windows, the process group elsewhere), so a hung test runner or server is not left
+running.
 
 It then writes `fidelity.md` and appends the run to `verify.yaml`; see
 [The fidelity report and `verify.yaml`](#the-fidelity-report-and-verifyyaml). It exits

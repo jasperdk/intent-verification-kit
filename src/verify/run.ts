@@ -1,4 +1,7 @@
 import { spawnSync } from 'node:child_process';
+import { extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { ChildReport } from './child.js';
 
 /**
  * How one check command ended. A check passes on exit code 0 (the approved design);
@@ -31,23 +34,50 @@ export function tailOf(stdout: string, stderr: string): string {
   return lines.slice(-TAIL_LINES).join('\n');
 }
 
+/** `child.js` beside this file; `child.ts` when the tests run the sources. */
+const CHILD = fileURLToPath(new URL(`./child${extname(import.meta.url)}`, import.meta.url));
+/** How long the watching process gets, past the time limit, to stop the command and report. */
+const GRACE_MS = 30_000;
+
+function readReport(stdout: string): ChildReport | undefined {
+  try {
+    const report = JSON.parse(stdout) as ChildReport;
+    return typeof report === 'object' && report !== null && typeof report.outcome === 'string' ? report : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Run a command through the shell. It is `timed out` when it was stopped at the time
- * limit or printed more than the 16 MiB buffer holds.
+ * limit or printed more than `maxBytes` (16 MiB) on stdout or stderr. A command that
+ * is stopped is stopped together with every process it started: a second process
+ * (`child.ts`) watches it, because `spawnSync` alone would end only the shell.
  */
-export const shellRunner: Runner = (command, cwd, timeoutMs) => {
+export const shellRunner = (command: string, cwd: string, timeoutMs: number, maxBytes: number = MAX_BUFFER): CheckResult => {
   const started = performance.now();
-  const r = spawnSync(command, { shell: true, cwd, timeout: timeoutMs, encoding: 'utf8', maxBuffer: MAX_BUFFER });
+  const r = spawnSync(process.execPath, [CHILD, command, String(timeoutMs), String(maxBytes)], {
+    cwd,
+    timeout: timeoutMs + GRACE_MS,
+    encoding: 'utf8',
+    maxBuffer: MAX_BUFFER,
+    windowsHide: true,
+  });
   const durationMs = Math.round(performance.now() - started);
-  const code = (r.error as NodeJS.ErrnoException | undefined)?.code;
-  const tail = tailOf(r.stdout ?? '', r.stderr ?? '');
-  if (code === 'ETIMEDOUT' || code === 'ENOBUFS') {
-    return { command, status: 'timed out', exitCode: null, durationMs, tail };
+  const report = readReport(r.stdout ?? '');
+  if (report === undefined) {
+    // The watching process itself did not finish: say why, as a failed check.
+    const code = (r.error as NodeJS.ErrnoException | undefined)?.code;
+    const why = r.error?.message ?? `the check runner ended without a result (exit ${r.status})`;
+    const status = code === 'ETIMEDOUT' ? 'timed out' : 'failed';
+    return { command, status, exitCode: null, durationMs, tail: tailOf(r.stderr ?? '', why) };
   }
-  if (r.error) {
-    return { command, status: 'failed', exitCode: null, durationMs, tail: tailOf(tail, r.error.message) };
+  const tail = tailOf(report.stdout, report.stderr);
+  if (report.outcome === 'stopped') return { command, status: 'timed out', exitCode: null, durationMs, tail };
+  if (report.outcome === 'not started') {
+    return { command, status: 'failed', exitCode: null, durationMs, tail: tailOf(tail, report.message ?? '') };
   }
-  return { command, status: r.status === 0 ? 'passed' : 'failed', exitCode: r.status, durationMs, tail };
+  return { command, status: report.exitCode === 0 ? 'passed' : 'failed', exitCode: report.exitCode, durationMs, tail };
 };
 
 /** Run each distinct command once, in first-seen order, one at a time. */
