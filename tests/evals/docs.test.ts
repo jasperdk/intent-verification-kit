@@ -114,4 +114,46 @@ describe('CLAUDE.md and CHANGES.md', () => {
     expect(changes).toContain('Task set frozen at');
     expect(changes).toMatch(/first results pull request/);
   });
+
+  test('CHANGES.md takes the freeze from the task-set commit the manifest records', () => {
+    const changes = read('evals/CHANGES.md').replace(/\s+/g, ' ');
+    expect(changes).toMatch(/task-set commit/);
+    expect(changes).toMatch(/manifest/);
+    expect(changes).not.toMatch(/merged the archive/);
+  });
+});
+
+describe('what the owner must know before a model run', () => {
+  const text = evalsReadme.replace(/\s+/g, ' ');
+
+  test('the agent is not sandboxed: a machine or container kept for it', () => {
+    expect(text).toMatch(/not sandboxed/);
+    expect(text).toMatch(/container/);
+  });
+
+  test('on Windows --executable points at the .js entry, not claude.cmd', () => {
+    expect(text).toMatch(/claude\.cmd/);
+    expect(text).toMatch(/cli\.js/);
+  });
+
+  test('the Claude Code version is pinned for the whole run', () => {
+    expect(text).toMatch(/[Pp]in the Claude Code version/);
+  });
+
+  test('step 6 saves the report as report.md in the results folder', () => {
+    expect(text).toMatch(/> evals\/results\/<date>-<model>\/report\.md/);
+  });
+
+  test('saved transcripts carry temporary paths with the user name', () => {
+    expect(text).toMatch(/user name/);
+  });
+
+  test('exit code 70 is a fault in the runner', () => {
+    expect(text).toMatch(/`70`/);
+  });
+
+  test('the baseline prompts hold the request; the openintend arm gets it as the approved intent', () => {
+    expect(text).toMatch(/approved intent file is the request/);
+    expect(text).toMatch(/docs\/requirements\.md/);
+  });
 });

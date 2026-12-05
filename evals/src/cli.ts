@@ -212,7 +212,9 @@ export async function main(argv: string[]): Promise<{ exitCode: number; stdout: 
     }
     if (error instanceof Refusal) return { exitCode: 1, stdout: '', stderr: `${error.message}\n` };
     if (error instanceof UsageError) return { exitCode: 2, stdout: '', stderr: `${error.message}\n` };
-    throw error;
+    // Anything else is a fault in the runner, not in the request: say all of it, exit 70 (EX_SOFTWARE).
+    const text = error instanceof Error ? (error.stack ?? `${error.name}: ${error.message}`) : String(error);
+    return { exitCode: 70, stdout, stderr: `${text}\n` };
   }
 }
 

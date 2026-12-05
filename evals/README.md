@@ -50,7 +50,11 @@ one overall figure across task kinds, such as "OpenIntend is N% better".
 ## The arms
 
 Each run starts in a fresh temporary git project outside the repository. Every arm uses
-the same model, harness, starting repository and request text.
+the same model, harness, starting repository and request text. In the `harness` and
+`bare` arms the prompt holds the request; for a task about existing code it adds one
+sentence saying the current requirements are in `docs/requirements.md`. In the
+`openintend` arm the approved intent file is the request, and the prompt names the
+change.
 
 | Arm | What the agent gets | It may stop when |
 |---|---|---|
@@ -172,6 +176,10 @@ npm run eval -- sample --results <dir> [--n 20] [--seed 1]
 npm run eval -- agreement --results <dir>
 npm run eval -- report --results <dir>
 ```
+
+Exit codes: `0` success, `1` a refusal, `2` wrong usage or a file that cannot be read,
+`70` a fault in the runner itself (any other error: its message and stack are printed
+on stderr).
 
 - `check-tasks` checks every task under `evals/tasks` and needs no model.
 - `guards` prints the guard table, rendered from the expected values of the eleven
@@ -366,6 +374,15 @@ The owner starts a model run; nothing here, and no test, does. Needed:
   manifest, the transcript, `agent.json` or an error message (any occurrence is
   replaced by `[redacted]`). The user's own Claude login is not used.
 - `git` and Node.js, as for the rest of the evals.
+- A machine or container kept for the evals. The agent is not sandboxed: it runs with
+  a shell, as the owner's user, on the machine that starts it; the workspace is only
+  where it starts.
+- Pin the Claude Code version for the whole run (turn its auto-update off): resuming
+  refuses a changed version, so an update between steps stops the run.
+- On Windows, the `claude.cmd` that npm installs cannot be started without a shell,
+  and the runner starts the agent without one. Pass `--executable` with the `.js`
+  entry of the package (`node_modules/@anthropic-ai/claude-code/cli.js` in npm's
+  global folder; it is run with Node) or a real executable.
 
 ```sh
 npm run eval -- run --out results/pilot --model <model id> --max-runs 3 --tasks handover --arms bare
@@ -448,9 +465,11 @@ refused.
    with `--runs 2-5`: 144 runs.
 5. `npm run eval -- narrow --out evals/results/<date>-<model> --model <id> --max-cost <usd>`
    and `npm run eval -- posthoc --results evals/results/<date>-<model>`.
-6. `npm run eval -- report --results evals/results/<date>-<model>`. The results folder,
-   the report and a README section "Evidence" linking it go in one `docs:` pull
-   request.
+6. `npm run eval -- report --results evals/results/<date>-<model> > evals/results/<date>-<model>/report.md`:
+   the report is saved as `report.md` in the results folder. The results folder, the
+   report and a README section "Evidence" linking it go in one `docs:` pull request.
+   Before committing, search the transcripts and `agent.json`: they carry the
+   temporary paths of the runs, which hold the operating system's user name.
 
 ## Results
 

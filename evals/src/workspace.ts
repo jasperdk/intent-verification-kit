@@ -108,11 +108,17 @@ function approvedHashes(root: string, changeId: string): Record<string, string> 
   return out;
 }
 
+/** Fill `{{key}}` placeholders; a line that is only an empty placeholder goes, with one blank line after it. */
 function fill(template: string, values: Record<string, string>): string {
   let text = template;
-  for (const [key, value] of Object.entries(values)) text = text.split(`{{${key}}}`).join(value);
+  for (const [key, value] of Object.entries(values)) {
+    if (value === '') text = text.replace(new RegExp(`^\\{\\{${key}\\}\\}\\n\\n?`, 'gm'), '');
+    text = text.split(`{{${key}}}`).join(value);
+  }
   return text;
 }
+
+const REQUIREMENTS = 'The current requirements are in `docs/requirements.md`.';
 
 /**
  * A new temporary project for one run of one arm: a copy of the task's `repo/`
@@ -166,7 +172,12 @@ export function prepareWorkspace(
 
     const prompts = join(repoRoot(), 'evals', 'prompts');
     const read = (name: string) => readFileSync(join(prompts, name), 'utf8');
-    const values = { request: task.request.trim(), change: changeId ?? '', test_command: task.testCommand };
+    const values = {
+      request: task.request.trim(),
+      change: changeId ?? '',
+      test_command: task.testCommand,
+      requirements: arm !== 'openintend' && task.existing ? REQUIREMENTS : '',
+    };
     const instructions = fill(read(`${arm}.md`), values).trim();
     if (arm === 'openintend') {
       write(root, 'AGENTS.md', `${instructions}\n`);

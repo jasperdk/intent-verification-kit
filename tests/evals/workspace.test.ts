@@ -183,6 +183,23 @@ test('an existing capability is canonical in the openintend arm and docs/require
   }
 }, SLOW);
 
+const REQUIREMENTS_SENTENCE = 'The current requirements are in `docs/requirements.md`.';
+
+test('the baseline prompts point at docs/requirements.md when the task has it, and only then', () => {
+  const t = existingTask();
+  for (const arm of ['harness', 'bare'] as const) {
+    const ws = workspace(t, arm);
+    expect(ws.prompt).toContain(REQUIREMENTS_SENTENCE);
+    expect(ws.prompt).not.toContain('{{');
+    expect(ws.prompt).not.toMatch(/\n\n\n/);
+    const plain = workspace(task, arm);
+    expect(plain.prompt).not.toContain('docs/requirements.md');
+    expect(plain.prompt).not.toContain('{{');
+    expect(plain.prompt).not.toMatch(/\n\n\n/);
+  }
+  expect(workspace(t, 'openintend').prompt).not.toContain('docs/requirements.md');
+}, SLOW);
+
 test('a delta that adds an outcome is prepared although no criterion serves it yet', () => {
   const t = existingTask({
     'delta.md': '# Delta: counter\n## ADDED Outcomes\n### Outcome: Counting backwards\nThe counter counts down too.\n',

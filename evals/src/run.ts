@@ -162,8 +162,30 @@ export async function runIn(
     if (measures !== null) writeFileSync(join(dir, 'measures.json'), `${JSON.stringify(measures, null, 2)}\n`);
     return record;
   } finally {
-    rmSync(ws.root, { recursive: true, force: true });
+    removeWorkspace(ws.root);
   }
+}
+
+type Remove = (path: string, options: { recursive: true; force: true; maxRetries: number; retryDelay: number }) => void;
+
+/**
+ * Remove a run's temporary workspace. A folder still held open (EBUSY, EPERM or
+ * ENOTEMPTY, common on Windows while a process the agent started lets go) is tried
+ * again; a workspace that cannot be removed is left in the temporary folder and
+ * never fails a run that is already recorded. True when it was removed.
+ */
+export function removeWorkspace(root: string, rm: Remove = rmSync, delayMs = 200): boolean {
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    try {
+      rm(root, { recursive: true, force: true, maxRetries: 3, retryDelay: delayMs });
+      return true;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== 'EBUSY' && code !== 'EPERM' && code !== 'ENOTEMPTY') return false;
+      if (delayMs > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delayMs * attempt);
+    }
+  }
+  return false;
 }
 
 function folders(path: string): string[] {

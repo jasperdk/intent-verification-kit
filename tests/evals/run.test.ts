@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { fakeAdapter } from '../../evals/src/adapters/fake.js';
-import { readManifest, readRecords, runOne, runSuite } from '../../evals/src/run.js';
+import { readManifest, readRecords, removeWorkspace, runOne, runSuite } from '../../evals/src/run.js';
 import type { RunOptions } from '../../evals/src/run.js';
 import { loadTask, repoRoot } from '../../evals/src/task.js';
 import type { Adapter, Arm, Workspace } from '../../evals/src/types.js';
@@ -167,6 +167,27 @@ test('three runs in a row that end in error stop the suite with the last error',
   expect(adapter.calls).toBe(3);
   expect(readRecords(o.out)).toHaveLength(3);
 }, SLOW);
+
+test('removing a workspace retries a busy folder and never fails a recorded run', () => {
+  const busy = (fails: number) => {
+    let calls = 0;
+    const rm = (): void => {
+      calls++;
+      if (calls <= fails) throw Object.assign(new Error('EBUSY: resource busy or locked'), { code: calls % 2 === 0 ? 'EPERM' : 'EBUSY' });
+    };
+    return { rm, calls: () => calls };
+  };
+  const twice = busy(2);
+  expect(removeWorkspace('x', twice.rm, 0)).toBe(true);
+  expect(twice.calls()).toBe(3);
+  const always = busy(1000);
+  expect(removeWorkspace('x', always.rm, 0)).toBe(false);
+  expect(always.calls()).toBeGreaterThan(1);
+  const other = (): void => {
+    throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+  };
+  expect(removeWorkspace('x', other, 0)).toBe(false);
+});
 
 test('the manifest marks fake results', async () => {
   const o = options();

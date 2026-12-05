@@ -123,7 +123,17 @@ test('an unreported cost prints not reported, never 0', () => {
   expect(report).toMatch(/\| p1 \| plain \| bare \|.*not reported/);
 });
 
-test('the calibration section is built from agreement.json; calibration.md and narrow.md are not read', () => {
+test('an error that is neither a refusal nor wrong usage exits 70 with its message and stack', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'oi-eval-report-test-'));
+  temp.push(dir);
+  writeFileSync(join(dir, 'manifest.json'), 'null');
+  const r = spawnSync(process.execPath, [cli, 'report', '--results', dir], { encoding: 'utf8' });
+  expect(r.status).toBe(70);
+  expect(r.stderr).toMatch(/TypeError/);
+  expect(r.stderr).toMatch(/\n\s+at /);
+});
+
+test('the calibration section is computed from ratings.csv and key.json; agreement.json, calibration.md and narrow.md are not read', () => {
   const dir = results(false, records);
   writeFileSync(join(dir, 'narrow.md'), 'N1 text\n');
   writeFileSync(join(dir, 'calibration.md'), 'old text\n');

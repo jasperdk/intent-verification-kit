@@ -7,6 +7,7 @@ logged is not part of the results; the manifest of a results folder names the ta
 commit it ran on.
 
 Task set frozen at: not yet set. The first results pull request fills this in with the
-hash of the commit that merged the archive of the change `adoption-evals`.
+task-set commit its manifest records (`manifest.json`, the last commit that touched
+`evals/tasks` or `evals/prompts`).
 
 No task has changed after a run yet.
