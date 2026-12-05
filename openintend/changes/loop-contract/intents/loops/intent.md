@@ -55,7 +55,7 @@ reason and the owner's command when there is one, or continue, with the next ste
 the round. The answer is an exit code a script can act on, and it follows from the
 state of the change, never from anything the agent says.
 
-### Outcome: A loop ends in one of four ways, and each is recorded
+### Outcome: A loop ends in one of four ways and each is recorded
 The agent may stop when the change is archived, when the next step is the owner's,
 when the budget is spent with work left, or when a block stands, and at no other time.
 Each round and each stop is recorded in a file of the change that only the CLI writes,
@@ -120,7 +120,7 @@ the owner approves. More rounds come from the owner's approval and from nowhere 
 The budget exit and the blocked exit exist alongside the passing one, so that changing
 a check is never the only way for an agent to stop.
 
-### Constraint: Gates, verify and archive are unchanged
+### Constraint: Blocks and budgets are not gates
 A block or a spent budget is a signal about the loop, not a gate. `openintend gate`,
 `openintend verify` and `openintend archive` behave as they do today and read neither.
 
