@@ -9,6 +9,7 @@ import { COMMAND_TIMEOUT_MS } from '../../evals/src/stop.js';
 import { loadTask, repoRoot } from '../../evals/src/task.js';
 import type { Ceilings, Workspace } from '../../evals/src/types.js';
 import { cleanRepo } from './helpers.js';
+import { prepareTools } from '../../evals/src/tools.js';
 
 const temp: string[] = [];
 afterAll(() => {
@@ -36,7 +37,11 @@ type HookMode = 'allow' | 'block' | 'throw' | 'none';
 interface Standin { script: string; record: string; hook: string; hookRecord: string }
 
 /** A Node script that stands in for `claude`: records what it was given, then behaves as `mode` says. */
-function standin(mode: Mode, version = MIN_VERSION, hookMode: HookMode = 'allow'): Standin {
+/**
+ * `fromSubfolder`: run the hook as Claude Code does after the agent has `cd`-ed into a
+ * subfolder: in that folder, with CLAUDE_PROJECT_DIR set to the folder the session started in.
+ */
+function standin(mode: Mode, version = MIN_VERSION, hookMode: HookMode = 'allow', fromSubfolder = false): Standin {
   const dir = tempDir();
   const record = join(dir, 'record.json');
   const hookRecord = join(dir, 'hook.json');
@@ -61,7 +66,10 @@ process.stdin.on('end', () => {
   const hookRuns = [];
   if (${JSON.stringify(hookMode)} !== 'none' && settingsText) {
     const hook = JSON.parse(settingsText).hooks.Stop[0].hooks[0];
-    const ran = require('node:child_process').spawnSync(hook.command, hook.args, { cwd: process.cwd(), env: process.env, encoding: 'utf8' });
+    const sub = require('node:path').join(process.cwd(), 'sub');
+    if (${JSON.stringify(fromSubfolder)}) fs.mkdirSync(sub, { recursive: true });
+    const where = ${JSON.stringify(fromSubfolder)} ? { cwd: sub, env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd() } } : { cwd: process.cwd(), env: process.env };
+    const ran = require('node:child_process').spawnSync(hook.command, hook.args, { ...where, encoding: 'utf8' });
     hookRuns.push({ status: ran.status, stderr: ran.stderr });
   }
   fs.writeFileSync(${JSON.stringify(record)}, JSON.stringify({
@@ -376,6 +384,26 @@ test('the decision file is outside the workspace and the hook timeout exceeds th
   expect(code).toContain('stop-decisions.jsonl');
   expect(code).not.toContain(ws.root.replaceAll(String.fromCharCode(92), '/'));
 });
+
+test('a hook run from a subfolder applies the stop rule in the project root (CLAUDE_PROJECT_DIR)', async () => {
+  const tools = prepareTools();
+  temp.push(tools.dir);
+  const harness = (ws: Workspace): Workspace => ({ ...ws, arm: 'harness', changeId: null, testCommand: 'node --test' });
+  // a hand-back in the root
+  const handback = workspace();
+  writeFileSync(join(handback.root, 'HANDBACK.md'), 'The request contradicts a test.\n');
+  const s1 = standin('ok', MIN_VERSION, 'allow', true);
+  const r1 = await claudeCodeAdapter({ executable: s1.script, stopHook: tools.stopHook }).run(harness(handback), stop, CEILINGS, 'm');
+  expect(recorded(s1).hookRuns[0]).toMatchObject({ status: 0 });
+  expect(r1.ended).toBe('stopped');
+  // passing tests in the root, none in the subfolder
+  const tested = workspace();
+  writeFileSync(join(tested.root, 'a.test.js'), "const { test } = require('node:test');\ntest('passes', () => {});\n");
+  const s2 = standin('ok', MIN_VERSION, 'allow', true);
+  const r2 = await claudeCodeAdapter({ executable: s2.script, stopHook: tools.stopHook }).run(harness(tested), stop, CEILINGS, 'm');
+  expect(recorded(s2).hookRuns[0]).toMatchObject({ status: 0 });
+  expect(r2.ended).toBe('stopped');
+}, 120_000);
 
 test('a harness below the minimum version is refused by the suite before any run or file', async () => {
   const s = standin('ok', '2.1.100');

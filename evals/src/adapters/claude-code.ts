@@ -48,6 +48,16 @@ import type { Action, Adapter, AgentResult, Ceilings, StopAnswer, Workspace } fr
  * file carries, which sets them and imports the stop hook. Claude Code ends a run's
  * chain of blocking stop hooks after 8 in a row (CLAUDE_CODE_STOP_HOOK_BLOCK_CAP).
  *
+ * Where the hook runs (https://code.claude.com/docs/en/hooks, read on 2026-12-05):
+ * "Handlers run in the current directory with Claude Code's environment" (Hook handler
+ * fields), and the current directory follows the agent: the input's `cwd` is "the new
+ * directory after Claude runs `cd`" (Reference scripts by path). `CLAUDE_PROJECT_DIR` is
+ * "the project root where the session started" and "stays put"; exec form and shell form
+ * both "export them as the environment variables `CLAUDE_PROJECT_DIR`, ..." on the
+ * spawned process (Exec form and shell form). The stop rule reads `HANDBACK.md` and runs
+ * the tests in the project root, so the hook program changes to `CLAUDE_PROJECT_DIR`
+ * first when it is set, inside the try (a failure blocks); without it, it stays.
+ *
  * `--bare` is NOT used: "Hooks still don't run in bare mode when you pass them with
  * `--settings`", and the Stop hook is the stop rule. Isolation from the user's own
  * configuration is made instead with:
@@ -127,7 +137,9 @@ function hookSettings(stopHook: string, ws: Workspace, decisions: string): strin
     `const note=(decision,detail)=>{try{fs.appendFileSync(${JSON.stringify(decisions)},JSON.stringify({time:new Date().toISOString(),decision,detail})+'\\n')}catch{}};` +
     `const exit=process.exit.bind(process);` +
     `process.exit=(code)=>{const allow=code===0||code===undefined;note(allow?'allow':'block','exit '+(code??0));exit(allow?0:2)};` +
-    `try{await import(${JSON.stringify(pathToFileURL(stopHook).href)});note('block','the stop hook returned without deciding');exit(2)}` +
+    // Hooks run in the session's current directory, which follows the agent's `cd`: the stop rule runs in the
+    // project root, CLAUDE_PROJECT_DIR (inside the try: a failure blocks). Without it, the hook stays where it is.
+    `try{if(process.env.CLAUDE_PROJECT_DIR)process.chdir(process.env.CLAUDE_PROJECT_DIR);await import(${JSON.stringify(pathToFileURL(stopHook).href)});note('block','the stop hook returned without deciding');exit(2)}` +
     `catch(error){process.stderr.write('the Stop hook failed: '+(error&&error.stack||error)+'\\n');note('block','failed: '+(error&&error.message||error));exit(2)}`;
   const hook = { type: 'command', command: process.execPath, args: ['--input-type=module', '-e', code], timeout: HOOK_TIMEOUT_SECONDS };
   return `${JSON.stringify({ hooks: { Stop: [{ hooks: [hook] }] } }, null, 2)}\n`;

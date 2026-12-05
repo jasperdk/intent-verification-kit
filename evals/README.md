@@ -387,7 +387,10 @@ anything else is denied. No bypass flag.
 **The stop rule.** A Stop hook is declared in a settings file the adapter writes into
 the workspace after its first commit and passes with `--settings`; the hook runs
 `stop-hook.js` with the arm, the change and the test command and, as exit code 2,
-sends the agent back to work. The file is deleted when the run ends, whatever the
+sends the agent back to work. Claude Code runs hooks in the session's current
+directory, which follows the agent's `cd`; the hook first changes to
+`CLAUDE_PROJECT_DIR` (the folder the session started in, which Claude Code sets for
+hooks), so the rule finds `HANDBACK.md` and the tests in the project root. The file is deleted when the run ends, whatever the
 outcome, so it is never part of `diff.patch` or `workspace/`. Claude Code ends a chain
 of eight blocking stop hooks in a row. The hook records every decision in a file
 outside the workspace, and a failing hook blocks (exit `2`) instead of letting the
