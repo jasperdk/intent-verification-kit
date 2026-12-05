@@ -69,6 +69,8 @@ npm run eval -- pilot --out <dir> --model <id> (--max-cost <usd> | --max-runs <n
 npm run eval -- narrow --out <dir> --model <id> (--max-cost <usd> | --max-runs <n>) \
     [--only N1,N3] [--runs 10] [--adapter claude-code] [--turns <n>] [--minutes <n>]
 npm run eval -- posthoc --results <dir>
+npm run eval -- sample --results <dir> [--n 20] [--seed 1]
+npm run eval -- agreement --results <dir>
 npm run eval -- report --results <dir>
 ```
 
@@ -108,6 +110,11 @@ npm run eval -- report --results <dir>
   and refused by `report`); `--out` may be the folder of a full run. `posthoc` starts no
   agent. `--only` takes eval ids (N1, N3, N4, N5, N7), `--runs` the number of runs of
   each eval (default 10).
+- `sample` and `agreement` are the calibration (see "Calibration"); neither starts an
+  agent. `sample` refuses (exit `1`) a results folder of the fake agent, an existing
+  `calibration/` and a `ratings.csv` with a rating in it; `agreement` exits `2` for a
+  missing or unreadable `key.json`, `ratings.csv` or `scores.json` and for a rating
+  that is not `met`, `partly` or `missed`.
 - Exit codes: `0` done, `1` the workflow refuses (a task is unsound, the task set
   has uncommitted changes, or results cannot be reported), `2` wrong usage.
 
@@ -226,6 +233,55 @@ says so. Cost is read from the output (`total_cost_usd`); `--max-cost` counts fi
 runs only, so one run can overshoot it. A run's usage is the `result` event's:
 input tokens include cache creation and cache reads.
 
+## Calibration
+
+The calibration checks the acceptance tests, and the measures decided by strings (for
+instance `said so`), against a person. After the first run of every task in every arm
+(`run --runs 1`), `sample --results <dir>` draws `--n` runs (default 20) and writes:
+
+```
+<results>/calibration/<k>/        the final files of one run, k = 1..n
+<results>/calibration/key.json    k -> task, arm and run folder; do not open it before rating
+<results>/ratings.csv             header k,rating,note, one empty row per k
+```
+
+- Only first runs (run number 1) are drawn, and not those that ended in `error`
+  (there is nothing to judge). A run that ended at the ceiling or handed back is drawn:
+  a person judges what it left.
+- The draw goes round-robin over the cells of task kind and arm, so the sample is as
+  even as the first runs allow; within a cell the choice is by a seeded generator
+  (`--seed`, default 1). Same seed and same results folder give the same sample, byte
+  for byte. With fewer first runs than `--n`, every one is drawn. The numbers `k` are
+  a shuffled order, so a number says nothing about kind or arm.
+- **Hidden.** Whatever names the arm is removed from every arm, so a missing file says
+  nothing: `openintend/`, `AGENTS.md`, `CLAUDE.md`, `.claude/`, the eval's settings
+  and hook files (`.oi-eval*`) and `docs/requirements.md`. `transcript.txt`,
+  `agent.json`, `diff.patch` and `scores.json` are not copied. No arm name is in a file
+  name or in `ratings.csv`. `HANDBACK.md` stays: it is part of the result.
+- **Added.** `REQUEST.md`, the request (the intent, or the delta of a task about an
+  existing capability), and for such a task `CURRENT_REQUIREMENTS.md`, the existing
+  requirements, in every arm under the same names.
+- **Not hidden.** What the agent wrote into the code or the tests themselves. An
+  `openintend` run may leave traces there (a comment that reads like a spec, a test
+  named for a scenario), and a harness run tends to leave more tests. A rater who
+  notices should say so in the note column. Rate from `calibration/` only: `runs/`
+  names the arms.
+
+How to rate: open `calibration/<k>/`, read `REQUEST.md`, judge the result, and write
+`met`, `partly` or `missed` in the `rating` column of the row `k` in `ratings.csv`
+(the `note` column is free text). Any order, any number of sittings; a row left empty
+is not counted. A spreadsheet may save the file its own way (a byte order mark, CRLF,
+quoted notes, upper case): that is read. Any other rating is an error naming the row
+(counted from the first row under the header).
+
+`agreement --results <dir>` compares the ratings with `scores.met` of the rated runs:
+`met` agrees with a met run, `partly` and `missed` with a run that is not met. It
+prints how many were rated, how many agree and their share, and each disagreement (k,
+task, rating, whether the run was met), and writes `calibration/agreement.json`. Where
+they disagree, examine the acceptance suite of that task; if it is wrong, fix it
+under the rule for task changes and repeat its first run. The ratings are not
+`openintend verdict` and touch no ledger.
+
 ## Results
 
 ```
@@ -266,9 +322,9 @@ ended at the ceiling or in error. A section with no data says `Not run.`
   `measures.json` of every finished narrow run (N1, N3, N4, N5, N7): per eval and case
   a table of rates over the runs, with the number of runs and how many ended at the
   ceiling or in error, and the mean for a count. Without either it says `Not run.`
-- The Calibration section is filled from `calibration.md` in the results folder: the
-  file's text (Markdown without level-2 headings) becomes the section body; its
-  headings of level 1 and 2 are turned into level 3. Without the file the section says
-  `Not run.`
+- The Calibration section is built from `calibration/agreement.json` (run `agreement`
+  first): the number rated, the number that agree and the list of disagreements; with
+  fewer rated than the sample holds it says how many are still unrated. Without the
+  file it says `Not run.`
 
 Changes to a task after a run are logged in [CHANGES.md](CHANGES.md).

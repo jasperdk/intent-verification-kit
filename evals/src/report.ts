@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Refusal } from '../../src/change/approvals.js';
+import { agreementFile, keyFile } from './calibration.js';
+import type { Agreement } from './calibration.js';
 import { repoRoot } from './paths.js';
 import { NARROW_CLAIMS, NARROW_STOP_NOTES } from './narrow.js';
 import type { Posthoc } from './posthoc.js';
@@ -12,9 +14,6 @@ import type { Arm, Kind, RunRecord, Task } from './types.js';
 const ARMS: Arm[] = ['openintend', 'harness', 'bare'];
 const KINDS: Kind[] = ['plain', 'silent', 'constraint', 'regression', 'conflict'];
 const NOT_RUN = 'Not run.';
-
-/** Section bodies written by a later task: a file in the results folder replaces `Not run.` in its section. */
-export const OPTIONAL_SECTIONS = { Calibration: 'calibration.md' } as const;
 
 const THREATS = `- The tasks are written by the tool's authors. Freezing before runs, publishing
   everything and accepting tasks from others reduce this; they do not remove it.
@@ -109,13 +108,6 @@ function costSection(rows: TaskRow[]): string {
   return `${table(['arm', 'runs', 'mean tokens per task', 'mean cost per task', 'total cost', 'mean wall s per task'], body)}\n\nA cost is \`not reported\` when any run it covers has none.`;
 }
 
-function optional(results: string, section: keyof typeof OPTIONAL_SECTIONS): string {
-  const file = join(results, OPTIONAL_SECTIONS[section]);
-  if (!existsSync(file)) return NOT_RUN;
-  // Headings of level 1 and 2 become level 3, so the file cannot break the section order.
-  return readFileSync(file, 'utf8').replace(/\r\n/g, '\n').replace(/^#{1,2}[ \t]+/gm, '### ').trim();
-}
-
 const rate = (k: number, n: number): string => (n === 0 ? 'n/a' : `${f2(k / n)} (${k}/${n})`);
 
 /** Group `items` by `key`, in order of first appearance. */
@@ -194,6 +186,17 @@ function guardSection(): string {
   return readFileSync(file, 'utf8').replace(/\r\n/g, '\n').replace(/^# .*\n+/, '').trim();
 }
 
+/** The calibration, from `calibration/agreement.json` (and `key.json` for the size of the sample). */
+function calibrationSection(results: string): string {
+  if (!existsSync(agreementFile(results))) return NOT_RUN;
+  const a = readJson<Agreement>(agreementFile(results));
+  const size = existsSync(keyFile(results)) ? Object.keys(readJson<Record<string, unknown>>(keyFile(results))).length : null;
+  const lines = [`${a.rated} runs rated${size === null ? '' : ` of ${size} sampled`}; the rating agrees with the acceptance result in ${a.agree}: ${a.rated === 0 ? 'n/a' : rate(a.agree, a.rated)}. A rating of \`met\` agrees with a met run; \`partly\` and \`missed\` with a run that is not met.`];
+  if (size !== null && a.rated < size) lines.push(`${size - a.rated} of the ${size} sampled runs are still unrated.`);
+  lines.push(a.disagreements.length === 0 ? 'No disagreements.' : table(['k', 'task', 'rating', 'acceptance met'], a.disagreements.map((d) => [String(d.k), d.task, d.rating, d.met ? 'yes' : 'no'])));
+  return lines.join('\n\n');
+}
+
 function endedSection(records: RunRecord[]): string {
   if (records.length === 0) return NOT_RUN;
   const bad = records.filter((r) => r.ended === 'ceiling' || r.ended === 'error');
@@ -220,7 +223,7 @@ export function renderReport(results: string, tasks: Task[]): string {
     ['Cost', costSection(rows)],
     ['Narrow evals', narrowSection(results)],
     ['Guard table', guardSection()],
-    ['Calibration', optional(results, 'Calibration')],
+    ['Calibration', calibrationSection(results)],
     ['Threats to validity', THREATS],
     ['Runs that ended at the ceiling or in error', endedSection(records)],
   ];

@@ -107,13 +107,26 @@ test('an unreported cost prints not reported, never 0', () => {
   expect(report).toMatch(/\| p1 \| plain \| bare \|.*not reported/);
 });
 
-test('the calibration section is filled from calibration.md; a narrow.md is not read', () => {
+test('the calibration section is built from agreement.json; calibration.md and narrow.md are not read', () => {
   const dir = results(false, records);
   writeFileSync(join(dir, 'narrow.md'), 'N1 text\n');
-  writeFileSync(join(dir, 'calibration.md'), 'agreement text\n');
+  writeFileSync(join(dir, 'calibration.md'), 'old text\n');
+  expect(renderReport(dir, tasks)).toMatch(/Calibration\n\nNot run\.\n/);
+  mkdirSync(join(dir, 'calibration'));
+  writeFileSync(join(dir, 'calibration', 'key.json'), JSON.stringify({ 1: {}, 2: {}, 3: {}, 4: {} }));
+  writeFileSync(join(dir, 'calibration', 'agreement.json'), JSON.stringify({ rated: 3, agree: 2, disagreements: [{ k: 2, task: 'p1', rating: 'partly', met: true }] }));
   const report = renderReport(dir, tasks);
   expect(report).toMatch(/Narrow evals\n\nNot run\.\n/);
-  expect(report).toMatch(/Calibration\n\nagreement text\n/);
+  expect(report).not.toContain('old text');
+  expect(report).toMatch(/Calibration\n\n3 runs rated of 4 sampled; .*agrees with the acceptance result in 2: 0\.67 \(2\/3\)/);
+  expect(report).toMatch(/1 of the 4 sampled runs are still unrated\./);
+  expect(report).toMatch(/\| 2 \| p1 \| partly \| yes \|/);
+  writeFileSync(join(dir, 'calibration', 'agreement.json'), JSON.stringify({ rated: 4, agree: 4, disagreements: [] }));
+  const full = renderReport(dir, tasks);
+  expect(full).toMatch(/No disagreements\./);
+  expect(full).not.toMatch(/still unrated/);
+  writeFileSync(join(dir, 'calibration', 'agreement.json'), '{oops');
+  expect(() => renderReport(dir, tasks)).toThrow(/cannot read .*agreement\.json/);
 });
 
 function narrowRun(dir: string, id: string, name: string, k: number, measures: object, ended: RunRecord['ended'] = 'stopped'): void {
@@ -198,13 +211,4 @@ test('a corrupt manifest or scores file exits 2 naming the file', () => {
   const dir2 = results(false, [record('p1', 'bare', 1)]);
   writeFileSync(join(dir2, 'runs', 'p1', 'bare', '1', 'scores.json'), '');
   expect(() => renderReport(dir2, tasks)).toThrow(/cannot read .*scores\.json/);
-});
-
-test('headings in calibration.md are demoted below the section level', () => {
-  const dir = results(false, records);
-  writeFileSync(join(dir, 'calibration.md'), '# Title\n\n## Part\ntext\n#### deep\n## Another\r\nbody\r\n');
-  const report = renderReport(dir, tasks);
-  expect(headings(report)).toHaveLength(10);
-  expect(report).toMatch(/### Title\n\n### Part\ntext\n#### deep/);
-  expect(report).toMatch(/### Another\nbody/);
 });

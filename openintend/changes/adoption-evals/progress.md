@@ -12,3 +12,4 @@ Tasks done (see tasks.md):
 - 8. Tasks, part one — plain and silent
 - 9. Tasks, part two — constraint, regression and conflict
 - 10. Narrow evals
+- 11. Calibration

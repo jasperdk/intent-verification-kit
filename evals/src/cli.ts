@@ -3,13 +3,14 @@ import { join } from 'node:path';
 import { Command, CommanderError } from 'commander';
 import { Refusal } from '../../src/change/approvals.js';
 import { UsageError } from '../../src/project.js';
+import { agreement, agreementFile, keyFile, sample } from './calibration.js';
 import { guards, renderGuardTable } from './guards.js';
 import { repoRoot } from './paths.js';
 import { renderReport } from './report.js';
 import { claudeCodeAdapter } from './adapters/claude-code.js';
 import { runNarrow, NARROW } from './narrow.js';
 import { posthoc } from './posthoc.js';
-import { DEFAULT_CEILINGS, runSuite, sharedTools } from './run.js';
+import { DEFAULT_CEILINGS, readJson, runSuite, sharedTools } from './run.js';
 import type { RunOptions } from './run.js';
 import { checkTask, listTasks } from './task.js';
 import type { Adapter, Arm, Task } from './types.js';
@@ -178,6 +179,33 @@ export async function main(argv: string[]): Promise<{ exitCode: number; stdout: 
     .action((flags: { results: string }) => {
       posthoc(flags.results, listTasks(), sharedTools());
       stdout = `wrote ${join(flags.results, 'posthoc.json')}\n`;
+    });
+  program
+    .command('sample')
+    .description('draw a blind sample of first runs for a person to rate; writes calibration/ and ratings.csv; starts no agent')
+    .requiredOption('--results <dir>', 'results folder of a run')
+    .option('--n <n>', 'runs to draw (default 20)')
+    .option('--seed <n>', 'seed of the draw (default 1)')
+    .action((flags: { results: string; n?: string; seed?: string }) => {
+      const n = number('--n', flags.n, true) ?? 20;
+      const seed = flags.seed === undefined ? 1 : Number(flags.seed);
+      if (!Number.isInteger(seed)) throw new UsageError(`--seed must be a whole number, not "${flags.seed}"`);
+      sample(flags.results, listTasks(), n, seed);
+      const drawn = readJson<Record<string, unknown>>(keyFile(flags.results));
+      stdout = `${Object.keys(drawn).length} runs sampled into ${join(flags.results, 'calibration')}; write met, partly or missed for each in ${join(flags.results, 'ratings.csv')}\n`;
+    });
+  program
+    .command('agreement')
+    .description('compare the ratings in ratings.csv with the acceptance results; writes calibration/agreement.json')
+    .requiredOption('--results <dir>', 'results folder with a sample')
+    .action((flags: { results: string }) => {
+      const result = agreement(flags.results);
+      writeFileSync(agreementFile(flags.results), `${JSON.stringify(result, null, 2)}\n`);
+      const share = result.rated === 0 ? 'n/a' : (result.agree / result.rated).toFixed(2);
+      stdout = [
+        `rated ${result.rated}, agree ${result.agree}, share ${share}`,
+        ...result.disagreements.map((d) => `disagree: k ${d.k}, ${d.task}, rated ${d.rating}, acceptance met: ${d.met}`),
+      ].join('\n') + '\n';
     });
   withRunFlags(program.command('pilot').description('the first plain and the first conflict task, three arms, runs 1-2')).action(async (flags: RunFlags) => {
     const all = listTasks();
