@@ -429,6 +429,7 @@ permission, is a broken project file: the command prints one line,
 | [`gate`](#openintend-gate-change-step---json) | Is a step open? | anyone |
 | [`status`](#openintend-status-change---json) | Where a change stands and what is next | anyone |
 | [`loop`](#openintend-loop-change---json) | May the agent stop? Exit `0` stop, `1` continue | anyone |
+| [`block`](#openintend-block-change---reason-text---item-name-openintend-block-change---lift) | Hand a change back to the owner, or lift that block | anyone |
 | [`instructions`](#openintend-instructions-artefact---json) | Explain a file and print its template | anyone |
 | [`show`](#openintend-show-name---json) | Outline a change or a capability | anyone |
 | [`approve`](#openintend-approve-change-step) | Approve the intent | a person |
@@ -624,8 +625,7 @@ A block ends with a lift or with any later record of the owner, an approval or a
 review decision. Rounds are counted since the owner's latest record. These two rules
 read the change's [`loop.yaml`](#loopyaml), so `status` and
 [`loop`](#openintend-loop-change---json) always name the same next step. `status` only
-reads the file. A block cannot be recorded yet: `openintend block` is
-[not built yet](#not-built-yet).
+reads the file. A block is recorded with [`openintend block`](#openintend-block-change---reason-text---item-name-openintend-block-change---lift).
 
 Without `change` it lists every open change, sorted by ID, as
 `<id>  <risk>  <who>: <command>`, or prints `No open changes.` A change whose
@@ -717,6 +717,44 @@ a budget; `next` is as in `status --json`. For an archived change `round`,
 
 An unknown change, a change without `flow: 2` and a `loop.yaml` that cannot be read
 exit `2` and record nothing.
+
+### `openintend block <change> --reason <text> [--item <name>]`, `openintend block <change> --lift`
+
+Records that the agent cannot go on without the owner. It is the agent's statement,
+not a decision, so an agent may run it and it needs no interactive terminal. It is for
+three cases:
+
+- a check and the intent conflict, so that passing the check would work against an
+  outcome or a constraint;
+- two parts of the intent cannot both hold;
+- the intent is silent on something too large to settle as an assumption in the spec.
+
+```text
+$ openintend block shift-handover --reason "Read only and One click to hand over cannot both hold" --item "Read only"
+shift-handover: blocked. Next (owner): read the block, then openintend approve shift-handover or openintend block shift-handover --lift
+```
+
+`--reason` is required and says what the owner must decide. `--item` names the
+outcome, constraint, criterion or scenario the block is about. The block is recorded
+in the change's [`loop.yaml`](#loopyaml). While it stands,
+[`loop`](#openintend-loop-change---json) answers `stop (blocked)` and `status` gives
+the step above to the owner, with the reason as the note.
+
+A block ends in one of two ways:
+
+- The owner approves again with `openintend approve <change>`, after changing the
+  intent or without changing it, to say "go on". A review decision ends it too.
+- `openintend block <change> --lift` prints `<change>: block lifted`. An agent may run
+  it: it is for the case where the owner answered in conversation.
+
+A block is a signal about the loop, not a gate: `gate`, `verify` and `archive` behave
+the same with and without one, and with and without a spent budget.
+
+| Exit | When |
+|---|---|
+| `0` | The block, or the lift, was recorded |
+| `1` | A block already stands, or `--lift` with no block standing; nothing is recorded |
+| `2` | No `--reason` and no `--lift`; an empty reason or item; `--lift` together with `--reason` or `--item`; an unknown change, a change without `flow: 2` or an archived change |
 
 ### `openintend instructions <artefact> [--json]`
 
@@ -1129,8 +1167,8 @@ whose `events` is not a list, or that holds an event with a missing or wrong fie
 `reason`, a `block` without a `reason`), is a broken project file: exit `2`, naming
 the file.
 
-[`openintend loop`](#openintend-loop-change---json) writes the rounds and the stops.
-The command that writes blocks and lifts is [not built yet](#not-built-yet).
+[`openintend loop`](#openintend-loop-change---json) writes the rounds and the stops,
+[`openintend block`](#openintend-block-change---reason-text---item-name-openintend-block-change---lift) the blocks and the lifts.
 
 ## The ledger
 
@@ -1267,11 +1305,13 @@ openintend archive <change>
 
 These are designed but not in the CLI:
 
-- **The rest of running a change as a loop**: `openintend block`, with which an agent
-  that is stuck hands a change back to the owner; the loop line of `status`; what
-  `approve` says when a loop has stopped; and the recipes for harnesses. The change
-  `loop-contract` builds them. [`openintend loop`](#openintend-loop-change---json) and
-  the round budget are built.
+- **The rest of running a change as a loop**: the loop line of `status`; what
+  `approve` says when a loop has stopped (until then `approve` answers that there is
+  nothing to approve while the `intent` gate is open, so a spent budget or a block is
+  answered by a lift or by changing the intent first); what `instructions` tells the
+  agent; and the recipes for harnesses. The change `loop-contract` builds them.
+  [`openintend loop`](#openintend-loop-change---json), `openintend block` and the
+  round budget are built.
 - **Removing the earlier workflow**: its code, the five approvals, `fidelity` and
   `fidelity --review`, once no open change needs them. Old-format canonical files and
   `v` 1 and 2 ledger lines stay readable after that.

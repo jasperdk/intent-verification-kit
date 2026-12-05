@@ -7,3 +7,4 @@ Tasks done (see tasks.md):
 - 3. The budget key
 - 4. Loop state and the two next-step rules
 - 5. The loop command
+- 6. The block command
