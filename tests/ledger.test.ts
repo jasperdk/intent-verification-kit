@@ -10,6 +10,7 @@ import {
   formatLine,
   type LedgerEvent,
   readLedger,
+  summarise,
   type VerdictEvent,
 } from '../src/ledger.js';
 import { UsageError } from '../src/project.js';
@@ -118,4 +119,31 @@ test('appendLine appends v 3 lines without touching earlier bytes', () => {
   appendLine(file, JSON.parse(ARCHIVE3) as ArchiveEvent3);
   appendLine(file, JSON.parse(VERDICT) as VerdictEvent);
   expect(readFileSync(file, 'utf8')).toBe(`${LEGACY}\n${ARCHIVE3}\n${VERDICT}\n`);
+});
+
+const LOOP_KEYS = '"failed_runs":2,"rounds":3,"approvals":2,"blocks":1,"spec_versions":2,"review":null';
+const ARCHIVE3_LOOP = ARCHIVE3.replace('"failed_runs":2,"review":null', LOOP_KEYS);
+
+test('an archive line without the loop keys still reads', () => {
+  const entries = readLedger(`${ARCHIVE3}\n${ARCHIVE3_LOOP.replace('"id":"shift-handover"', '"id":"looped"')}\n`);
+  expect(entries.map((e) => e.kind)).toEqual(['event', 'event']);
+  expect(findEntry(entries, 'shift-handover')).toMatchObject({ kind: 'event', line: 1 });
+  const { rows } = summarise(entries);
+  // Unknown, never 0: the line was written before rounds were counted.
+  expect(rows[0]).toMatchObject({ id: 'shift-handover', checks: 2, failedRuns: 2, rounds: null });
+  expect(rows[1]).toMatchObject({ id: 'looped', rounds: 3 });
+  expect(summarise(readLedger(`${LEGACY}\n${formatEvent(event)}\n`)).rows.map((r) => r.rounds)).toEqual([null, null]);
+});
+
+test('a line with the loop keys and a line without round-trip', () => {
+  expect(ARCHIVE3_LOOP).toContain(LOOP_KEYS);
+  for (const line of [ARCHIVE3, ARCHIVE3_LOOP]) {
+    const [entry] = readLedger(`${line}\n`);
+    expect(formatLine(entry.data as unknown as ArchiveEvent3)).toBe(line);
+  }
+  // Keys out of order are put in place: the four directly after failed_runs.
+  const shuffled = { spec_versions: 2, blocks: 1, approvals: 2, rounds: 3, ...(JSON.parse(ARCHIVE3) as ArchiveEvent3) };
+  expect(formatLine(shuffled)).toBe(ARCHIVE3_LOOP);
+  // A key that is zero is written; a key that is absent is not.
+  expect(formatLine({ ...(JSON.parse(ARCHIVE3) as ArchiveEvent3), rounds: 0, blocks: 0 })).toContain('"failed_runs":2,"rounds":0,"blocks":0,"review"');
 });

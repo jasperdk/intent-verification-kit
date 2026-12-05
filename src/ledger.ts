@@ -39,6 +39,15 @@ export interface ArchiveEvent3 {
   /** Every recorded verify run, the one `archive` made included. */
   verify_runs: number;
   failed_runs: number;
+  /**
+   * What the loop cost: every round recorded, the approvals of the change, every block
+   * recorded, and the distinct spec hashes among the verify runs. Absent on lines
+   * written before the loop was recorded; absent is unknown, never 0.
+   */
+  rounds?: number;
+  approvals?: number;
+  blocks?: number;
+  spec_versions?: number;
   /** The latest decision and the number of decisions at `high`; `null` below. */
   review: { decision: 'accept' | 'accept-deviation'; revisions: number } | null;
   corrects: string[];
@@ -154,6 +163,10 @@ export function formatLine(event: LedgerLine): string {
     assumptions: event.assumptions,
     verify_runs: event.verify_runs,
     failed_runs: event.failed_runs,
+    ...(event.rounds === undefined ? {} : { rounds: event.rounds }),
+    ...(event.approvals === undefined ? {} : { approvals: event.approvals }),
+    ...(event.blocks === undefined ? {} : { blocks: event.blocks }),
+    ...(event.spec_versions === undefined ? {} : { spec_versions: event.spec_versions }),
     review: event.review === null ? null : { decision: event.review.decision, revisions: event.review.revisions },
     corrects: event.corrects,
   };
@@ -184,6 +197,8 @@ export interface LedgerRow {
   unchecked: number | null;
   assumptions: number | null;
   failedRuns: number | null;
+  /** The rounds of the loop; `null` on a line without the key, which is unknown and not 0. */
+  rounds: number | null;
   /** The old overall score of a `v` 1 or 2 line; `null` on `v` 3. */
   overall: number | null;
   verdict: 'met' | 'partly' | 'missed' | null;
@@ -228,6 +243,7 @@ export function summarise(entries: LedgerEntry[]): { rows: LedgerRow[]; totals: 
       unchecked: v3 ? num(data.unchecked) : null,
       assumptions: v3 ? num(data.assumptions) : null,
       failedRuns: v3 ? num(data.failed_runs) : null,
+      rounds: v3 ? num(data.rounds) : null,
       overall: v3 ? null : num(data.overall),
       verdict: null,
       verdictNote: null,
