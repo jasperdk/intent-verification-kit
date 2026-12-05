@@ -1,7 +1,12 @@
 # Changes to the tasks
 
-A task that is fixed after a run is logged here, with the date, the task and what
-changed, and is then run again in every arm. A fix that only one arm saw would
-favour that arm.
+Every change to a task, a prompt or a measure after the freeze is logged here, with
+the date, what changed and why. A task that is fixed after a run is then run again in
+every arm: a fix that only one arm saw would favour that arm. A change that was not
+logged is not part of the results; the manifest of a results folder names the task-set
+commit it ran on.
+
+Task set frozen at: not yet set. The first results pull request fills this in with the
+hash of the commit that merged the archive of the change `adoption-evals`.
 
 No task has changed after a run yet.

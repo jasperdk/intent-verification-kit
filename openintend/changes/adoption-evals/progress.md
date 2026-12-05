@@ -13,3 +13,4 @@ Tasks done (see tasks.md):
 - 9. Tasks, part two — constraint, regression and conflict
 - 10. Narrow evals
 - 11. Calibration
+- 12. Freeze, documents and closing the change

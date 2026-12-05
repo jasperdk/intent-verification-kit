@@ -1173,10 +1173,15 @@ Rules for people and agents working on OpenIntend itself are in
 
 ### Evals
 
-`evals/` holds an experiment that compares an agent working with OpenIntend, with
-only a test suite, and with neither, on small tasks. So far it has the task format,
-the scoring, the runner with a scripted fake agent, and `npm run eval -- check-tasks`;
-no real agent is connected yet. See [evals/README.md](evals/README.md).
+`evals/` holds an experiment that asks whether an agent does better work with
+OpenIntend than with only a test suite, or with neither, on small tasks scored by
+held-out tests, and what that costs. It also holds the narrow evals, the calibration
+against a person's ratings and the guard table. Running the agent needs the owner's
+own model access and a spending limit, so no model run is part of `npm test` or CI;
+`npm run eval -- check-tasks` and the guard suite need no model. How to run it, the
+hypotheses written down beforehand and the limits are in
+[evals/README.md](evals/README.md). Which failures the CLI, the hook and the CI guard
+catch, and which they miss, is in [evals/GUARDS.md](evals/GUARDS.md).
 
 ## License
 

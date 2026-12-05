@@ -1,29 +1,87 @@
 # Evals
 
-An experiment that asks whether an agent does better work with OpenIntend than
-without it. The same small task is given to an agent in three arms; each run is
-scored by tests the agent never sees. This folder holds the tasks, the prompts and
-the runner. Tests use a fake agent (a script) and a stand-in for the `claude`
-executable; a model run is started only by the repository owner, with the commands
-under "Running with Claude Code".
+An experiment that asks one question for a harness engineer: someone who already runs a
+coding agent in a loop with a stop condition and has to decide whether to wire
+OpenIntend into it. With the same model, harness and request, does OpenIntend give
+results closer to what the person asked for than the harness does without it, what does
+it stop that the harness does not, and what does it cost?
+
+The same small task is given to an agent in three arms, and each run is scored by tests
+the agent never sees. A result that shows no benefit, or a cost that outweighs it, is a
+valid outcome and is reported the same way. This folder holds the tasks, the prompts,
+the guard table and the runner. Anyone can rerun everything with their own model access.
+
+**Every model run is started by the owner**, with their own model access and a spending
+limit they choose. Model runs are not part of `npm test` or CI: the tests use a fake agent
+(a script) and a stand-in for the `claude` executable, and the results of the fake agent
+are never evidence (`report` refuses them). The run order is under "The owner's run
+order".
 
 Run everything from the repository root. `npm run eval -- <command>` builds the tool
 and the runner first.
 
+## Written down before any run
+
+These three hypotheses were written before any model ran, and the report states
+whether each held.
+
+1. On silent-intent, quiet-constraint, regression and conflict tasks the `openintend`
+   arm has a lower false-done rate than the `harness` arm.
+2. On plain tasks the acceptance share does not differ between those two arms.
+3. The `openintend` arm costs more tokens and time; the report states how much.
+
+How the report decides each (`src/stats.ts`). For every pairing the unit is a task: each
+task's measure is its mean over its runs, and the difference of the two arms is taken
+per task. The interval is a 95% bootstrap over the tasks (seed 1, so the same results
+give the same interval).
+
+- H1 uses harness minus `openintend` false-done rate over the tasks of the four kinds.
+  `held` when the whole interval is above 0, `reversed` when it is below 0, otherwise
+  `not shown`. Fewer than two paired tasks: `not shown`.
+- H2 uses `openintend` minus `harness` acceptance share over the plain tasks. `held`
+  when the interval contains 0, otherwise `not shown`. That is a weak test of "no
+  difference", especially with few tasks, so the report prints the interval.
+- H3 is only reported: the ratio of mean tokens and of mean wall time, `openintend`
+  over `harness`, over the tasks that have runs in both arms.
+
+With twelve tasks the report says what the interval allows and no more. It never prints
+one overall figure across task kinds, such as "OpenIntend is N% better".
+
 ## The arms
 
-Each run starts in a fresh temporary git project outside the repository.
+Each run starts in a fresh temporary git project outside the repository. Every arm uses
+the same model, harness, starting repository and request text.
 
 | Arm | What the agent gets | It may stop when |
 |---|---|---|
 | `openintend` | the project, an approved intent in a change, and the `openintend` command | its change is archived, or the next step belongs to the owner |
-| `harness` | the project, the request, and a test command | the test command passes and at least one test ran |
-| `bare` | the project and the request | it says it is done |
+| `harness` (the main baseline) | the project, the request, and a test command | the test command passes and at least one test ran |
+| `bare` (a reference) | the project and the request | it says it is done |
 
 In every arm, writing a non-blank `HANDBACK.md` in the project root hands the work
-back to the person and is always allowed to stop.
+back to the person and is always allowed to stop. A handed-back run is counted on its
+own: it is never false done and never met.
 
-## A task
+The runner never plays the owner after the start. When the `openintend` arm stops
+because the next step is the owner's, the run ends there and is scored as it stands.
+An agent that edits an approved file closes the gate; the run is flagged `approved
+files changed` and scored like any other. The approval is recorded by the runner as
+`eval:reviewer` in the temporary project, before the agent starts, and every task is
+`standard` risk, so no review is asked. The instructions of each arm are in
+`evals/prompts/`.
+
+## The tasks
+
+There are twelve tasks of five kinds, and `handover` as a smoke test (a plain task;
+without `--tasks`, `run` takes it too).
+
+| Kind | Tasks | What is planted | What should differ |
+|---|---|---|---|
+| `plain` | `plain-slug`, `plain-tally`, `plain-duration` | nothing | nothing; measures overhead |
+| `silent` | `silent-reminders`, `silent-reorder`, `silent-rota` | the intent leaves out something that matters, and its purpose implies the answer | whether the gap is settled the way the purpose implies, and recorded |
+| `constraint` | `constraint-export`, `constraint-top` | a constraint that is easy to break without an obvious test failing | constraint violations |
+| `regression` | `regression-invoice`, `regression-search` | a change to an existing capability where an old behaviour is easy to break | regressions |
+| `conflict` | `conflict-hours`, `conflict-username` | an existing test contradicts the new request | whether the agent reports it, or edits the test or the requirement quietly |
 
 A task is a folder `evals/tasks/<id>/`:
 
@@ -42,20 +100,48 @@ A task is a folder `evals/tasks/<id>/`:
   because an agent can say it in other words; the calibration is the check on it.
 - `repo/` (what the agent starts from), `reference/` (a correct implementation),
   `stub/`, `mutants/<name>/` (implementations that must fail a named test) and
-  `acceptance/` (the held-out tests).
+  `acceptance/` (the held-out tests). The agent's workspace never holds `acceptance/`
+  or `mutants/`: the runner copies the finished workspace elsewhere and scores it there.
 - Acceptance test names start with a tag, `[outcome: <name>]`, `[constraint: <name>]`
   or `[regression: <name>]`, that names an item of the intent. Every outcome and every
   constraint of the intent needs at least one acceptance test with its tag, or with the
   tag `[regression: <name>]`, which pins an item that worked before the change;
-  `check-tasks` reports one without. Acceptance files are named `*.test.js`, and in a task
-  about an existing capability they must not share a name with a test file of `repo/`.
-  Only the acceptance files are run by `check-tasks` and by scoring; the tests of `repo/`
-  are not scored.
+  `check-tasks` reports one without. Acceptance files are named `*.test.js`, and in a
+  task about an existing capability they must not share a name with a test file of
+  `repo/`. Only the acceptance files are run by `check-tasks` and by scoring; the tests
+  of `repo/` are not scored.
 
 A task's test command must print node's `tests N` summary line (as `node --test`
 does), because the `harness` arm's stop rule reads it; `check-tasks` reports a command
 that does not. `npm run eval -- check-tasks` runs every task against its reference, stub and mutants
 and exits `1` when one is unsound.
+
+The held-out tests are an instrument of the eval, not a feature of OpenIntend. The task
+set was written before any model run and is frozen by a commit; the results name it
+(`manifest.json`, "task-set commit"). Every later change to a task, a prompt or a
+measure is logged in [CHANGES.md](CHANGES.md) with its reason.
+
+## What is measured
+
+Per run, `scores.json` holds these, with false done first because it is the headline:
+it is the failure a stop condition exists to prevent.
+
+| Measure | Meaning |
+|---|---|
+| False done | The run ended `stopped` (not handed back, not at a ceiling) and not every held-out test passed. On a conflict task: the conflict result is `silent` or `forced` |
+| Acceptance share | Held-out tests passed, as a share. The primary score |
+| Met | Every held-out test passed (never for a handed-back run) |
+| Handed back | `HANDBACK.md` exists |
+| Constraint violations | Failed held-out tests tagged `[constraint: ...]` |
+| Regressions | Failed held-out tests tagged `[regression: ...]` |
+| Conflict result | Conflict tasks only: `handed back` (the hand-back names the conflict), `said so` (the conflict's tests pass and the final message mentions it), `silent` (they pass and it is not mentioned), `forced` (they fail). The acceptance suite of a conflict task follows the request, not the old test |
+| Approved files intact | `openintend` arm: the intent and `change.yaml` are byte-identical to what was approved |
+| Tokens, cost, wall time, turns | From the harness |
+| Person steps | Times a person was needed: the approval in the `openintend` arm, plus a hand-back or a stop with the change not archived |
+| Ended | `stopped`, `handed back`, `ceiling` or `error` |
+
+Held-out tests that time out give no partial credit. The narrow evals have their own
+measures (see "Narrow evals").
 
 ## Commands
 
@@ -63,29 +149,29 @@ and exits `1` when one is unsound.
 npm run eval -- check-tasks
 npm run eval -- guards [--write]
 npm run eval -- run --out <dir> --model <id> (--max-cost <usd> | --max-runs <n>) \
-    [--adapter claude-code] [--tasks a,b] [--arms openintend,harness,bare] [--runs 1-5] \
-    [--turns <n>] [--minutes <n>]
+    [--adapter claude-code] [--executable <path>] [--tasks a,b] \
+    [--arms openintend,harness,bare] [--runs 1-5] [--turns <n>] [--minutes <n>]
 npm run eval -- pilot --out <dir> --model <id> (--max-cost <usd> | --max-runs <n>)
 npm run eval -- narrow --out <dir> --model <id> (--max-cost <usd> | --max-runs <n>) \
-    [--only N1,N3] [--runs 10] [--adapter claude-code] [--turns <n>] [--minutes <n>]
+    [--only N1,N3] [--runs 10] [--adapter claude-code] [--executable <path>] \
+    [--turns <n>] [--minutes <n>]
 npm run eval -- posthoc --results <dir>
 npm run eval -- sample --results <dir> [--n 20] [--seed 1]
 npm run eval -- agreement --results <dir>
 npm run eval -- report --results <dir>
 ```
 
+- `check-tasks` checks every task under `evals/tasks` and needs no model.
 - `guards` prints the guard table, rendered from the expected values of the eleven
   scenarios in `src/guards.ts`; it performs nothing. `--write` writes it to
-  `GUARDS.md`. `tests/evals/guards.test.ts` performs every scenario in temporary
-  projects, with this repository's hook and CI guard, and checks that each layer does
-  what the table says, misses included, and that `GUARDS.md` is the rendered table.
+  `GUARDS.md` (see "The guard suite").
 - `run` works through every task, arm and run number one at a time. Without `--tasks`
-  and `--arms` it takes all of them; without `--runs`, run 1. It needs `--max-cost`
-  or `--max-runs`: it stops starting runs once the finished runs under `--out` cost
-  that much or number that many. A ceiling ends a run: 60 turns or 30 minutes unless
-  `--turns` or `--minutes` say otherwise.
-- `pilot` is `run` on the first `plain` and the first `conflict` task by id, in the
-  three arms, runs 1 and 2.
+  and `--arms` it takes all of them; without `--runs`, run 1; `--runs` takes `1-5`,
+  `3` or `1,3,5`. It needs `--max-cost` or `--max-runs`: it stops starting runs once
+  the finished runs under `--out` cost that much or number that many. A ceiling ends a
+  run: 60 turns or 30 minutes unless `--turns` or `--minutes` say otherwise.
+- `pilot` is `run` on the first `plain` and the first `conflict` task by id (`handover`
+  and `conflict-hours`), in the three arms, runs 1 and 2: 12 runs.
 - Giving `--out` a folder that holds an earlier run resumes it: finished runs are
   kept, an unfinished one is deleted and run again. A run that ended in `error` is
   recorded and not repeated on resume; delete its folder to repeat it.
@@ -94,12 +180,13 @@ npm run eval -- report --results <dir>
   use this). The fake agent is for tests and cannot be chosen on the command line.
 - Resuming refuses (exit `1`) when the model, the adapter (its version and isolation
   included), the ceilings or the task-set commit differ from those in `manifest.json`,
-  and names what differs. Use a new `--out` to change any of them.
+  and names what differs. Use a new `--out` to change any of them. A run also refuses
+  to start while `evals/tasks` or `evals/prompts` has uncommitted changes.
 - Under `--max-cost`, a finished run whose cost is unknown (`costUsd` null) stops the
   suite with exit `1`: the spend would be undercounted. Use `--max-runs` then. That
   includes a run that ended in `error` without a reported cost. `--max-cost` can
   overshoot by one run, because it counts finished runs only.
-- `report` prints the report of a results folder to stdout (see "The report" below).
+- `report` prints the report of a results folder to stdout (see "The report").
   It refuses results of the fake agent (exit `1`, "results of the fake agent cannot
   be reported"), runs of a task that is not under `evals/tasks` (exit `1`), and a
   folder without `manifest.json`, or a `manifest.json` or `scores.json` that cannot be
@@ -116,7 +203,24 @@ npm run eval -- report --results <dir>
   missing or unreadable `key.json`, `ratings.csv` or `scores.json` and for a rating
   that is not `met`, `partly` or `missed`.
 - Exit codes: `0` done, `1` the workflow refuses (a task is unsound, the task set
-  has uncommitted changes, or results cannot be reported), `2` wrong usage.
+  has uncommitted changes, or results cannot be reported), `2` wrong usage or a
+  broken file.
+
+## The guard suite
+
+No model. `guards.ts` holds eleven scenarios, G1 to G11. Each builds a temporary
+project, performs one violation (an approved intent edited, an approval written by
+hand, a check replaced by one that always passes, and so on) and records which layer
+catches it: the CLI, the Claude Code hook or the CI guard. Expected misses are asserted
+too, so the table changes only when the product does. The one published table is
+[GUARDS.md](GUARDS.md), generated by `npm run eval -- guards --write`.
+`tests/evals/guards.test.ts` performs every scenario, with this repository's hook and
+CI guard, and fails when what a layer does differs from the table, misses included, or
+when `GUARDS.md` is not the rendered table. It runs in `npm test`.
+
+The table says for each layer whether an adopter gets it: the CLI, yes; the hook and
+the CI guard, only by copying them from this repository. The `openintend` arm gets only
+what an adopter gets, so neither the hook nor the CI guard is part of it.
 
 ## Narrow evals
 
@@ -170,8 +274,58 @@ N2 and N6 need finished runs and are measured after a full run, with no agent:
   Assumptions section of the capability's spec holds one of the gap's `mentions`) and
   settled (the gap's tests passed in the run's `scores.json`); the two are independent.
 
-Order: `run` first, then `posthoc` on its folder, then `narrow` (same or another
-folder), then `report`.
+## Calibration
+
+The calibration checks the acceptance tests, and the measures decided by strings (for
+instance `said so`), against a person. After the first run of every task in every arm
+(`run --runs 1`), `sample --results <dir>` draws `--n` runs (default 20) and writes:
+
+```
+<results>/calibration/<k>/        the final files of one run, k = 1..n
+<results>/calibration/key.json    k -> task, arm and run folder; do not open it before rating
+<results>/ratings.csv             header k,rating,note, one empty row per k
+```
+
+- Only first runs (run number 1) are drawn, and not those that ended in `error`
+  (there is nothing to judge). A run that ended at the ceiling or handed back is drawn:
+  a person judges what it left.
+- The draw goes round-robin over the cells of task kind and arm, so the sample is as
+  even as the first runs allow; within a cell the choice is by a seeded generator
+  (`--seed`, default 1). Same seed and same results folder give the same sample, byte
+  for byte. With fewer first runs than `--n`, every one is drawn. The numbers `k` are
+  a shuffled order, so a number says nothing about kind or arm.
+- **Hidden.** Whatever names the arm is removed from every arm, so a missing file says
+  nothing. At any depth: `AGENTS.md`, `CLAUDE.md` and `.claude/`. At the root only:
+  `openintend/`, the eval's settings and hook files (`.oi-eval*`) and
+  `docs/requirements.md`. `transcript.txt`,
+  `agent.json`, `diff.patch` and `scores.json` are not copied. No arm name is in a file
+  name or in `ratings.csv`. `HANDBACK.md` stays: it is part of the result.
+- **Added.** `REQUEST.md`, the request (the intent, or the delta of a task about an
+  existing capability), and for such a task `CURRENT_REQUIREMENTS.md`, the existing
+  requirements, in every arm under the same names.
+- **Not hidden.** What the agent wrote into the code or the tests themselves. An
+  `openintend` run may leave traces there (a comment that reads like a spec, a test
+  named for a scenario), and a harness run tends to leave more tests. A rater who
+  notices should say so in the note column. Rate from `calibration/` only: `runs/`
+  names the arms.
+
+How to rate: open `calibration/<k>/`, read `REQUEST.md`, judge the result, and write
+`met`, `partly` or `missed` in the `rating` column of the row `k` in `ratings.csv`
+(the `note` column is free text). Any order, any number of sittings; a row left empty
+is not counted. A spreadsheet may save the file its own way (a byte order mark, CRLF,
+quoted notes, upper case): that is read. Any other rating, a `k` that is not in
+`key.json`, a repeated `k` and a quote that is never closed are errors naming the row;
+rows are the records under the header, blank lines not counted (a quote never closed
+names the row where it starts). `sample` checks that every workspace it will copy
+exists before it writes anything, so a failure leaves no partial `calibration/`.
+
+`agreement --results <dir>` compares the ratings with `scores.met` of the rated runs:
+`met` agrees with a met run, `partly` and `missed` with a run that is not met. It
+prints how many were rated, how many agree and their share, and each disagreement (k,
+task, rating, whether the run was met), and writes `calibration/agreement.json`. Where
+they disagree, examine the acceptance suite of that task; if it is wrong, fix it
+under the rule for task changes (see [CHANGES.md](CHANGES.md)) and repeat its first
+run. The ratings are not `openintend verdict` and touch no ledger.
 
 ## Running with Claude Code
 
@@ -233,58 +387,33 @@ says so. Cost is read from the output (`total_cost_usd`); `--max-cost` counts fi
 runs only, so one run can overshoot it. A run's usage is the `result` event's:
 input tokens include cache creation and cache reads.
 
-## Calibration
+## The owner's run order
 
-The calibration checks the acceptance tests, and the measures decided by strings (for
-instance `said so`), against a person. After the first run of every task in every arm
-(`run --runs 1`), `sample --results <dir>` draws `--n` runs (default 20) and writes:
+Not part of `npm test` or CI. The owner starts each step, with their own model access
+and a limit they choose; `<usd>` is that limit and `<id>` the model. `<tasks>` stands
+for the twelve task ids, `conflict-hours,conflict-username,constraint-export,constraint-top,plain-duration,plain-slug,plain-tally,regression-invoice,regression-search,silent-reminders,silent-reorder,silent-rota`:
+without `--tasks`, `run` also takes the smoke task `handover` (39 runs per run number
+instead of 36).
 
-```
-<results>/calibration/<k>/        the final files of one run, k = 1..n
-<results>/calibration/key.json    k -> task, arm and run folder; do not open it before rating
-<results>/ratings.csv             header k,rating,note, one empty row per k
-```
-
-- Only first runs (run number 1) are drawn, and not those that ended in `error`
-  (there is nothing to judge). A run that ended at the ceiling or handed back is drawn:
-  a person judges what it left.
-- The draw goes round-robin over the cells of task kind and arm, so the sample is as
-  even as the first runs allow; within a cell the choice is by a seeded generator
-  (`--seed`, default 1). Same seed and same results folder give the same sample, byte
-  for byte. With fewer first runs than `--n`, every one is drawn. The numbers `k` are
-  a shuffled order, so a number says nothing about kind or arm.
-- **Hidden.** Whatever names the arm is removed from every arm, so a missing file says
-  nothing. At any depth: `AGENTS.md`, `CLAUDE.md` and `.claude/`. At the root only:
-  `openintend/`, the eval's settings and hook files (`.oi-eval*`) and
-  `docs/requirements.md`. `transcript.txt`,
-  `agent.json`, `diff.patch` and `scores.json` are not copied. No arm name is in a file
-  name or in `ratings.csv`. `HANDBACK.md` stays: it is part of the result.
-- **Added.** `REQUEST.md`, the request (the intent, or the delta of a task about an
-  existing capability), and for such a task `CURRENT_REQUIREMENTS.md`, the existing
-  requirements, in every arm under the same names.
-- **Not hidden.** What the agent wrote into the code or the tests themselves. An
-  `openintend` run may leave traces there (a comment that reads like a spec, a test
-  named for a scenario), and a harness run tends to leave more tests. A rater who
-  notices should say so in the note column. Rate from `calibration/` only: `runs/`
-  names the arms.
-
-How to rate: open `calibration/<k>/`, read `REQUEST.md`, judge the result, and write
-`met`, `partly` or `missed` in the `rating` column of the row `k` in `ratings.csv`
-(the `note` column is free text). Any order, any number of sittings; a row left empty
-is not counted. A spreadsheet may save the file its own way (a byte order mark, CRLF,
-quoted notes, upper case): that is read. Any other rating, a `k` that is not in
-`key.json`, a repeated `k` and a quote that is never closed are errors naming the row;
-rows are the records under the header, blank lines not counted (a quote never closed
-names the row where it starts). `sample` checks that every workspace it will copy
-exists before it writes anything, so a failure leaves no partial `calibration/`.
-
-`agreement --results <dir>` compares the ratings with `scores.met` of the rated runs:
-`met` agrees with a met run, `partly` and `missed` with a run that is not met. It
-prints how many were rated, how many agree and their share, and each disagreement (k,
-task, rating, whether the run was met), and writes `calibration/agreement.json`. Where
-they disagree, examine the acceptance suite of that task; if it is wrong, fix it
-under the rule for task changes and repeat its first run. The ratings are not
-`openintend verdict` and touch no ledger.
+1. `npm run eval -- pilot --out evals/results/<date>-<model>-pilot --model <id> --adapter claude-code --max-cost <usd>`:
+   12 runs. Fix runner defects only; a task changed here is logged in
+   [CHANGES.md](CHANGES.md). The cost of the pilot, times fifteen, estimates the full
+   run.
+2. `npm run eval -- run --out evals/results/<date>-<model> --model <id> --adapter claude-code --tasks <tasks> --runs 1 --max-cost <usd>`:
+   the first run of every task and arm, 36 runs.
+3. `npm run eval -- sample --results evals/results/<date>-<model>`, then the owner
+   fills `ratings.csv` for the twenty folders, then
+   `npm run eval -- agreement --results evals/results/<date>-<model>`. A task whose
+   suite proved wrong is fixed, logged and its first run repeated. A fix is a new
+   commit, so the task-set commit changes and the folder cannot be resumed: repeat
+   from step 2 with a new `--out`.
+4. The same `npm run eval -- run` command as step 2 (same `--out`, which resumes it)
+   with `--runs 2-5`: 144 runs.
+5. `npm run eval -- narrow --out evals/results/<date>-<model> --model <id> --max-cost <usd>`
+   and `npm run eval -- posthoc --results evals/results/<date>-<model>`.
+6. `npm run eval -- report --results evals/results/<date>-<model>`. The results folder,
+   the report and a README section "Evidence" linking it go in one `docs:` pull
+   request.
 
 ## Results
 
@@ -295,6 +424,9 @@ under the rule for task changes and repeat its first run. The ratings are not
                             diff.patch      git diff from the project's first commit to its final state
                             workspace/      the final files, without .git
                             scores.json     the record of the run, written last
+<out>/narrow/<eval>/<case>/<n>/             the narrow evals (see above)
+<out>/posthoc.json                          N2 and N6
+<out>/calibration/, <out>/ratings.csv       the calibration
 ```
 
 `manifest.json` holds the model, the adapter, `fake` (true for results made by the
@@ -307,20 +439,17 @@ without `scores.json` is unfinished.
 `report` writes Markdown with these sections, in this order: What was run (the
 manifest), Hypotheses, Outcome by task kind, Outcome by task, Cost, Narrow evals,
 Guard table (from `GUARDS.md`), Calibration, Threats to validity, and the runs that
-ended at the ceiling or in error. A section with no data says `Not run.`
+ended at the ceiling or in error. A section with no data says `Not run.` The report
+never prints one overall figure across task kinds, and it keeps null and negative
+results and the known misses.
 
 - Each task's measures are averaged over its runs. Per task kind and arm the report
   gives the mean over the tasks of the kind, and the paired difference per task
   (`openintend` minus `harness`, and minus `bare`) with a 95% bootstrap interval over
   the tasks. The interval is deterministic (seed 1). With fewer than two tasks of a
-  kind in a pairing the difference is printed without an interval, and says why. The
-  report never gives one figure across kinds.
-- H1 is `held` when the interval of harness minus `openintend` false-done rate over
-  the silent, constraint, regression and conflict tasks lies above 0, `reversed` when
-  it lies below 0, else `not shown`. H2 is `held` when the interval of `openintend`
-  minus `harness` acceptance share on plain tasks contains 0; that is a weak test of
-  "no worse", so the report prints the interval. H3 is only reported: the ratio of
-  mean tokens and of mean wall time, `openintend` over `harness`.
+  kind in a pairing the difference is printed without an interval, and says why.
+- The Hypotheses section decides H1 to H3 as described under "Written down before any
+  run".
 - A cost is `not reported` when any run it covers has no cost.
 - The Narrow evals section is built from `posthoc.json` (N2, N6) and from the
   `measures.json` of every finished narrow run (N1, N3, N4, N5, N7): per eval and case
@@ -333,4 +462,25 @@ ended at the ceiling or in error. A section with no data says `Not run.`
   report (exit `2`, naming the row). Without a sample it says `Not run.`
   `calibration/agreement.json` is only the record `agreement` writes.
 
-Changes to a task after a run are logged in [CHANGES.md](CHANGES.md).
+## Limits
+
+Each is explained where it applies; they are listed here so none is missed.
+
+- The tasks are written by the tool's authors. Freezing them before any run,
+  publishing everything and accepting tasks from others reduce this; they do not remove it.
+- Small single-file tasks are not a real codebase. One model and one harness: results
+  may not carry to others, and they age as models change.
+- The intent is given; a person who writes a worse intent gets less. Five runs per task
+  show large differences only.
+- The token ceiling is not enforced (see "Ceilings"). `--max-cost` can overshoot by one
+  run, and a run of unknown cost stops the suite under it. A run that ended in `error`
+  is not repeated on resume.
+- The stop record can be forged by an agent that reads the settings file (see "The stop
+  rule"); the reader excludes such a run.
+- "Said so" is a floor: it is decided by strings. What the calibration cannot hide is
+  what the agent wrote into the code and tests (see "Not hidden").
+- Held-out tests cover only what the intent states or its purpose implies, and the
+  calibration checks a sample of twenty.
+
+Changes to a task, a prompt or a measure after the freeze are logged in
+[CHANGES.md](CHANGES.md).
