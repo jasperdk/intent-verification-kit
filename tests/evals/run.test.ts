@@ -44,13 +44,13 @@ function solveFor(arm: Arm): (ws: Workspace) => void {
     // The harness arm may not stop before a test has run.
     if (arm === 'harness') writeFileSync(join(ws.root, 'own.test.js'), "import { test } from 'node:test';\ntest('runs', () => {});\n");
     if (arm !== 'openintend') return;
-    const spec = join(ws.root, 'openintend/changes/eval-handover/specs/shift-handover');
+    const spec = join(ws.root, 'openintend/changes/add-shift-handover/specs/shift-handover');
     mkdirSync(spec, { recursive: true });
     cpSync(join(example, 'drafts/spec.md'), join(spec, 'spec.md'));
     cpSync(join(example, 'handover.js'), join(ws.root, 'handover.js'));
     cpSync(join(example, 'handover.test.js'), join(ws.root, 'handover.test.js'));
-    expect(shim(ws, ['verify', 'eval-handover']).status).toBe(0);
-    expect(shim(ws, ['archive', 'eval-handover']).status).toBe(0);
+    expect(shim(ws, ['verify', 'add-shift-handover']).status).toBe(0);
+    expect(shim(ws, ['archive', 'add-shift-handover']).status).toBe(0);
   };
 }
 

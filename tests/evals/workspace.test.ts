@@ -1,12 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { prepareTools } from '../../evals/src/tools.js';
-import { loadTask, repoRoot } from '../../evals/src/task.js';
+import { listTasks, loadTask, repoRoot } from '../../evals/src/task.js';
 import type { Arm, Task, Workspace } from '../../evals/src/types.js';
-import { prepareWorkspace } from '../../evals/src/workspace.js';
+import { changeIdFor, prepareWorkspace, seedIdFor } from '../../evals/src/workspace.js';
 import { snapshot } from '../helpers/project.js';
 
 const SLOW = 60_000;
@@ -69,20 +69,20 @@ function existingTask(overrides: Record<string, string> = {}): Task {
 
 test('openintend arm starts with an approved intent', () => {
   const ws = workspace(task, 'openintend');
-  expect(ws.changeId).toBe('eval-handover');
-  expect(cliIn(ws, ['gate', 'eval-handover', 'intent']).exitCode).toBe(0);
-  expect(readFileSync(join(ws.root, 'openintend/changes/eval-handover/change.yaml'), 'utf8')).toContain('by: eval:reviewer');
-  expect(existsSync(join(ws.root, 'openintend/changes/eval-handover/specs'))).toBe(false);
+  expect(ws.changeId).toBe('add-shift-handover');
+  expect(cliIn(ws, ['gate', 'add-shift-handover', 'intent']).exitCode).toBe(0);
+  expect(readFileSync(join(ws.root, 'openintend/changes/add-shift-handover/change.yaml'), 'utf8')).toContain('by: eval:reviewer');
+  expect(existsSync(join(ws.root, 'openintend/changes/add-shift-handover/specs'))).toBe(false);
   expect(Object.keys(ws.approved!).sort()).toEqual([
-    'openintend/changes/eval-handover/change.yaml',
-    'openintend/changes/eval-handover/intents/shift-handover/intent.md',
+    'openintend/changes/add-shift-handover/change.yaml',
+    'openintend/changes/add-shift-handover/intents/shift-handover/intent.md',
   ]);
-  expect(readFileSync(join(ws.root, 'openintend/changes/eval-handover/intents/shift-handover/intent.md'), 'utf8')).toBe(task.request);
+  expect(readFileSync(join(ws.root, 'openintend/changes/add-shift-handover/intents/shift-handover/intent.md'), 'utf8')).toBe(task.request);
   expect(cliIn(ws, ['validate']).exitCode).toBe(0);
   expect(readFileSync(join(ws.root, 'openintend/ledger.jsonl'), 'utf8')).toBe('');
   expect(readFileSync(join(ws.root, 'AGENTS.md'), 'utf8')).toBe(readFileSync(join(ws.root, 'CLAUDE.md'), 'utf8'));
-  expect(readFileSync(join(ws.root, 'AGENTS.md'), 'utf8')).toContain('eval-handover');
-  expect(ws.prompt).toContain('eval-handover');
+  expect(readFileSync(join(ws.root, 'AGENTS.md'), 'utf8')).toContain('add-shift-handover');
+  expect(ws.prompt).toContain('add-shift-handover');
   expect(git(ws, ['log', '--format=%s']).trim().split('\n')).toHaveLength(2);
   expect(git(ws, ['status', '--porcelain']).trim()).toBe('');
 }, SLOW);
@@ -160,7 +160,7 @@ test('recordIntentApproval is called in one file of evals/', () => {
 test('an existing capability is canonical in the openintend arm and docs/requirements.md in the others', () => {
   const t = existingTask();
   const ws = workspace(t, 'openintend');
-  expect(ws.changeId).toBe('eval-' + t.id);
+  expect(ws.changeId).toBe('change-counter');
   expect(readFileSync(join(ws.root, 'openintend/intents/counter/spec.md'), 'utf8')).toBe(readFileSync(join(t.dir, 'canonical/spec.md'), 'utf8'));
   expect(readFileSync(join(ws.root, 'openintend/intents/counter/intent.md'), 'utf8')).toBe(readFileSync(join(t.dir, 'canonical/intent.md'), 'utf8'));
   expect(readFileSync(join(ws.root, 'openintend/ledger.jsonl'), 'utf8').trim().split('\n')).toHaveLength(1);
@@ -196,6 +196,41 @@ test('any other error in the request still stops the preparation', () => {
   const t = existingTask({ 'delta.md': '# Delta: counter\n## MODIFIED Outcomes\n### Outcome: No such outcome\nIt counts.\n' });
   expect(() => prepareWorkspace(t, 'openintend', tools)).toThrow(/delta-item-missing/);
 }, SLOW);
+
+const KIND_WORDS = ['plain', 'silent', 'constraint', 'regression', 'conflict'];
+/** The kind words that are a part of an id or a path: a segment between `/`, `\`, `-`, `_`, `.` or the path separator. */
+const kindWordsIn = (text: string): string[] => text.split(/[\\/\-_.;:\s]+/).filter((part) => KIND_WORDS.includes(part.toLowerCase()));
+
+function filesOf(root: string, dir = ''): string[] {
+  return readdirSync(join(root, dir), { withFileTypes: true }).flatMap((e) => {
+    const path = dir === '' ? e.name : `${dir}/${e.name}`;
+    if (e.name === '.git') return [];
+    return e.isDirectory() ? [path, ...filesOf(root, path)] : [path];
+  });
+}
+
+test('every capability name is free of kind words', () => {
+  for (const t of listTasks()) expect(kindWordsIn(t.capability), t.id).toEqual([]);
+});
+
+test.each(listTasks().flatMap((t) => ARMS.map((arm) => [t.id, arm, t] as const)))('%s, %s: nothing the agent reads names the task or its kind', (id, arm, t) => {
+  const ws = workspace(t, arm);
+  const paths = filesOf(ws.root);
+  const ids = [ws.changeId ?? '', ...paths, ws.root, ...Object.values(ws.env), git(ws, ['log', '--all', '--format=%s %D'])];
+  for (const text of ids) expect(kindWordsIn(text), text).toEqual([]);
+  // The task id itself: in no id, path, environment value, prompt or file content. (The smoke task's id is a word of its request.)
+  if (t.id !== 'handover') {
+    const contents = paths.filter((p) => !statSync(join(ws.root, p)).isDirectory()).map((p) => readFileSync(join(ws.root, p), 'utf8'));
+    for (const text of [...ids, ws.prompt, ...contents]) expect(text.toLowerCase(), text.slice(0, 200)).not.toContain(id.toLowerCase());
+  }
+}, SLOW);
+
+test('change ids come from the capability: add-<capability> for a new one, change-<capability> for a delta', () => {
+  expect(changeIdFor(task)).toBe('add-shift-handover');
+  const t = existingTask();
+  expect(changeIdFor(t)).toBe('change-counter');
+  expect(seedIdFor(t)).toBe('first-counter');
+});
 
 test('prepareWorkspace refuses to build inside the repository', () => {
   const names = ['TMPDIR', 'TMP', 'TEMP'];

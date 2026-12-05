@@ -106,7 +106,7 @@ function workspace(): Workspace {
     const value = process.env[name];
     if (value !== undefined) env[name] = value;
   }
-  return { root, arm: 'openintend', changeId: 'eval-x', testCommand: '', prompt: 'Do the thing.\n', env, approved: null };
+  return { root, arm: 'openintend', changeId: 'add-x', testCommand: '', prompt: 'Do the thing.\n', env, approved: null };
 }
 
 const CEILINGS: Ceilings = { turns: 7, minutes: 5, tokens: null };
@@ -156,7 +156,7 @@ test('the hook settings carry the change and the test command and survive quotes
   const hook = JSON.parse(recorded(s).settings).hooks.Stop[0].hooks[0];
   const ran = spawnSync(hook.command, hook.args, { cwd: ws.root, encoding: 'utf8', env: { ...ws.env } });
   expect(ran.status).toBe(0);
-  expect(JSON.parse(readFileSync(s.hookRecord, 'utf8'))).toMatchObject({ arm: 'openintend', change: 'eval-x', test: testCommand });
+  expect(JSON.parse(readFileSync(s.hookRecord, 'utf8'))).toMatchObject({ arm: 'openintend', change: 'add-x', test: testCommand });
 });
 
 test('the hook settings are not part of the scored diff', async () => {

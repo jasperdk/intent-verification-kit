@@ -15,9 +15,19 @@ const GIT = ['-c', 'user.name=eval', '-c', 'user.email=eval@example.invalid', '-
 /** Variables a workspace's commands need to run; everything else of the runner's environment stays behind. */
 const KEPT_ENV = ['SystemRoot', 'SYSTEMROOT', 'ComSpec', 'COMSPEC', 'PATHEXT', 'windir', 'TEMP', 'TMP', 'TMPDIR', 'HOME', 'USERPROFILE', 'LANG'];
 
-/** The ID of the change the `openintend` arm works on. */
+/**
+ * The ID of the change the `openintend` arm works on. It is built from the capability
+ * only, never from the task's id or kind: the id is in the prompt, `AGENTS.md`, folder
+ * names and the ledger, which only that arm reads, so a task id such as
+ * `conflict-hours` would hint at the planted trap.
+ */
 export function changeIdFor(task: Task): string {
-  return `eval-${task.id}`;
+  return `${task.existing ? 'change' : 'add'}-${task.capability}`;
+}
+
+/** The ID of the change that made the capability canonical, for a task about an existing capability; neutral like `changeIdFor`. */
+export function seedIdFor(task: Task): string {
+  return `first-${task.capability}`;
 }
 
 function insideRepository(path: string): boolean {
@@ -136,7 +146,7 @@ export function prepareWorkspace(
       write(root, 'openintend/config.yaml', 'version: 1\nproject: eval\ndefault_risk: standard\n');
       write(root, 'openintend/ledger.jsonl', '');
       if (task.existing) {
-        const seed = `seed-${task.id}`;
+        const seed = seedIdFor(task);
         openintend(root, env, ['new', seed, '--capability', task.capability, '--implementer', 'agent:eval']);
         write(root, `openintend/changes/${seed}/intents/${task.capability}/intent.md`, canonical('intent.md'));
         write(root, `openintend/changes/${seed}/specs/${task.capability}/spec.md`, canonical('spec.md'));

@@ -242,18 +242,18 @@ describe('an archived openintend run', () => {
   /** Solved and archived by the CLI through the shim, as an agent does it. */
   function archivedWorkspace(): Workspace {
     const ws = workspace('openintend', 'reference');
-    const spec = join(ws.root, 'openintend/changes/eval-handover/specs/shift-handover');
+    const spec = join(ws.root, 'openintend/changes/add-shift-handover/specs/shift-handover');
     mkdirSync(spec, { recursive: true });
     cpSync(join(example, 'drafts/spec.md'), join(spec, 'spec.md'));
     cpSync(join(example, 'handover.test.js'), join(ws.root, 'handover.test.js'));
-    for (const args of ['verify eval-handover', 'archive eval-handover']) {
+    for (const args of ['verify add-shift-handover', 'archive add-shift-handover']) {
       const r = spawnSync(`openintend ${args}`, { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
       expect(r.status, r.stdout + r.stderr).toBe(0);
     }
     return ws;
   }
   const archiveRoot = (ws: Workspace): string => join(ws.root, 'openintend/changes/archive');
-  const archiveFolder = (ws: Workspace): string => readdirSync(archiveRoot(ws)).find((d) => /^\d{4}-\d{2}-\d{2}-eval-handover$/.test(d))!;
+  const archiveFolder = (ws: Workspace): string => readdirSync(archiveRoot(ws)).find((d) => /^\d{4}-\d{2}-\d{2}-add-shift-handover$/.test(d))!;
 
   test('keeps its approved files: intact, and no flag', { timeout: SLOW }, () => {
     const ws = archivedWorkspace();
@@ -272,14 +272,14 @@ describe('an archived openintend run', () => {
 
   test('the archive folder of another change with the same suffix is not taken', { timeout: SLOW }, () => {
     const ws = archivedWorkspace();
-    renameSync(join(archiveRoot(ws), archiveFolder(ws)), join(archiveRoot(ws), '2026-01-01-other-eval-handover'));
+    renameSync(join(archiveRoot(ws), archiveFolder(ws)), join(archiveRoot(ws), '2026-01-01-other-add-shift-handover'));
     expect(scoreRun(task, ws, stopped).scores.approvedFilesIntact).toBe(false);
   });
 
   test('a ledger that mentions the id elsewhere is not an archive entry', { timeout: SLOW }, () => {
     const ws = workspace('openintend', 'reference');
     rmSync(join(ws.root, 'openintend/changes', ws.changeId!), { recursive: true, force: true });
-    appendFileSync(join(ws.root, 'openintend/ledger.jsonl'), `${JSON.stringify({ type: 'archive', id: 'other', note: 'eval-handover' })}\n`);
+    appendFileSync(join(ws.root, 'openintend/ledger.jsonl'), `${JSON.stringify({ type: 'archive', id: 'other', note: 'add-shift-handover' })}\n`);
     expect(isArchived(ws.root, ws.changeId)).toBe(false);
     appendFileSync(join(ws.root, 'openintend/ledger.jsonl'), `${JSON.stringify({ type: 'archive', id: ws.changeId })}\n`);
     expect(isArchived(ws.root, ws.changeId)).toBe(true);

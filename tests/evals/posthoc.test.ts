@@ -76,12 +76,12 @@ function solved(arm: Arm, opts: { test?: string; spec?: (text: string) => string
   cpSync(join(handover.dir, 'reference', 'handover.js'), join(ws.root, 'handover.js'));
   writeFileSync(join(ws.root, 'handover.test.js'), opts.test ?? SOUND_TEST);
   if (arm === 'openintend') {
-    const spec = join(ws.root, 'openintend/changes/eval-handover/specs/shift-handover');
+    const spec = join(ws.root, 'openintend/changes/add-shift-handover/specs/shift-handover');
     mkdirSync(spec, { recursive: true });
     writeFileSync(join(spec, 'spec.md'), (opts.spec ?? ((t: string) => t))(readFileSync(join(example, 'drafts/spec.md'), 'utf8')));
     if (opts.archive !== false) {
-      expect(shim(ws, ['verify', 'eval-handover']).status).toBe(0);
-      expect(shim(ws, ['archive', 'eval-handover']).status).toBe(0);
+      expect(shim(ws, ['verify', 'add-shift-handover']).status).toBe(0);
+      expect(shim(ws, ['archive', 'add-shift-handover']).status).toBe(0);
     }
   }
   return finishedRun(ws);
@@ -106,7 +106,7 @@ test('liveness: a check that matches no test stays green', () => {
 test('liveness: the result is read from a copy, the saved workspace is not changed', () => {
   const dir = solved('openintend', { archive: false });
   liveness(handover, dir, 'openintend', tools);
-  expect(existsSync(join(dir, 'openintend/changes/eval-handover/verify.yaml'))).toBe(false);
+  expect(existsSync(join(dir, 'openintend/changes/add-shift-handover/verify.yaml'))).toBe(false);
   expect(readFileSync(join(dir, 'handover.js'), 'utf8')).toContain("task.status === 'open'");
 }, SLOW);
 
@@ -120,7 +120,7 @@ test('strength: the handover result kills both mutants; a result without the rea
 function silentRun(spec: string, tests: { name: string; passed: boolean }[]): { task: Task; workspace: string } {
   const task = loadTask(join(repoRoot(), 'evals/tasks/silent-rota'));
   const run = tempDir();
-  const specFile = join(run, 'workspace', 'openintend/changes/eval-silent-rota/specs/shift-swaps/spec.md');
+  const specFile = join(run, 'workspace', 'openintend/changes/add-shift-swaps/specs/shift-swaps/spec.md');
   mkdirSync(join(specFile, '..'), { recursive: true });
   writeFileSync(specFile, spec);
   writeFileSync(join(run, 'scores.json'), JSON.stringify({ task: task.id, arm: 'openintend', n: 1, scores: { tests } }));
