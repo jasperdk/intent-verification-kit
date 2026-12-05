@@ -29,6 +29,9 @@ const [command = '', timeoutArg = '', maxBytesArg = ''] = process.argv.slice(2);
 const timeoutMs = Number(timeoutArg);
 const maxBytes = Number(maxBytesArg);
 
+/** A second before the command starts: nothing it starts is older than this. */
+const startedMs = Date.now() - 1000;
+
 // Its own process group on POSIX, so the whole group can be signalled. On Windows
 // `taskkill /T` walks the tree from the shell, which must still be running.
 const child = spawn(command, {
@@ -38,10 +41,39 @@ const child = spawn(command, {
   windowsHide: true,
 });
 
+/**
+ * Windows has no process group to signal. `taskkill /T` ends the tree it finds, but a
+ * process that is being created while its parent is ended is not in that tree and
+ * outlives it. So afterwards: list all processes, end every one that descends from a
+ * process already ended (and was started after this run began, so a reused process id
+ * is not mistaken for one), and repeat until a listing shows none alive. A process
+ * that is ended cannot start another, so the rounds end.
+ */
+function sweepScript(shellPid: number, startedMs: number): string {
+  return [
+    `$known = New-Object 'System.Collections.Generic.HashSet[int]'; [void]$known.Add(${shellPid})`,
+    'for ($round = 0; $round -lt 20; $round++) {',
+    '  $all = @(Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,CreationDate | Where-Object {',
+    `    $_.CreationDate -and ([DateTimeOffset]$_.CreationDate).ToUnixTimeMilliseconds() -ge ${startedMs} })`,
+    '  do {',
+    '    $grew = $false',
+    '    foreach ($p in $all) {',
+    '      if ($known.Contains([int]$p.ParentProcessId) -and $known.Add([int]$p.ProcessId)) { $grew = $true }',
+    '    }',
+    '  } while ($grew)',
+    '  $live = @($all | Where-Object { $known.Contains([int]$_.ProcessId) })',
+    '  if ($live.Count -eq 0) { break }',
+    '  foreach ($p in $live) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }',
+    '}',
+  ].join('\n');
+}
+
 function killTree(): void {
   if (child.pid === undefined) return;
   if (process.platform === 'win32') {
-    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+    const quiet = { stdio: 'ignore', windowsHide: true } as const;
+    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], quiet);
+    spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', sweepScript(child.pid, startedMs)], quiet);
   } else {
     try {
       process.kill(-child.pid, 'SIGKILL');
