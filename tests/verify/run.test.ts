@@ -25,6 +25,57 @@ test('shellRunner: pass, fail, timeout and large output', () => {
   expect(lines.at(-1)).toBe('line 100000');
 });
 
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    // EPERM: it exists but is not ours to signal.
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+async function goneWithin(pid: number, ms: number): Promise<boolean> {
+  const deadline = Date.now() + ms;
+  while (isRunning(pid)) {
+    if (Date.now() > deadline) return false;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return true;
+}
+
+// `&& echo done` keeps the shell waiting on a child of its own on every platform: a
+// shell given one plain command may replace itself with it, which hides the leak.
+const IDLE = 'node -e "console.log(process.pid); setInterval(()=>{},1000)" && echo done';
+
+test('shellRunner: a check stopped at the time limit leaves no process running', async () => {
+  const hung = shellRunner(IDLE, tmpdir(), 2_000);
+  expect(hung.status).toBe('timed out');
+  const pid = Number(hung.tail.trim());
+  expect(pid).toBeGreaterThan(0);
+  try {
+    expect(await goneWithin(pid, 5_000)).toBe(true);
+  } finally {
+    if (isRunning(pid)) process.kill(pid, 'SIGKILL');
+  }
+}, 30_000);
+
+test('shellRunner: a check stopped for printing too much leaves no process running', async () => {
+  const flood =
+    'node -e "console.log(process.pid); process.stdout.on(\'error\', () => {}); const s =\'x\'.repeat(65536); setInterval(() => process.stdout.write(s), 1)" && echo done';
+  const started = Date.now();
+  const loud = shellRunner(flood, tmpdir(), 60_000, 256 * 1024);
+  expect(loud.status).toBe('timed out');
+  expect(Date.now() - started).toBeLessThan(30_000);
+  const pid = Number(loud.tail.split('\n')[0]);
+  expect(pid).toBeGreaterThan(0);
+  try {
+    expect(await goneWithin(pid, 5_000)).toBe(true);
+  } finally {
+    if (isRunning(pid)) process.kill(pid, 'SIGKILL');
+  }
+}, 30_000);
+
 test('tailOf keeps the last 20 lines of stdout then stderr', () => {
   const out = Array.from({ length: 30 }, (_, i) => `o${i}`).join('\n') + '\n';
   expect(tailOf(out, 'e1\ne2\n').split('\n')).toEqual([...Array.from({ length: 18 }, (_, i) => `o${i + 12}`), 'e1', 'e2']);
