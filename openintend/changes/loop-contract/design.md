@@ -107,7 +107,8 @@ The table of the design document, in the code's terms:
   `budget` or `blocked` when `stop` says so, continue otherwise.
 - Rounds are counted since the latest approval or review decision. Times compare as ISO
   strings; a round at the same instant as an approval counts as before it. A block
-  stands when no lift and no approval is later than it.
+  stands when no lift follows it in the file and no record of the owner, approval or
+  review decision, is later than it.
 
 ## The commands
 

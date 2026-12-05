@@ -1,6 +1,7 @@
 import { type GateStatus, isAcceptance } from './change/approvals.js';
 import type { Gate2, Step2, VerifyRun } from './change/gates.js';
 import type { Decision2, ReviewRecord, Step } from './change/load.js';
+import type { LoopState } from './loop/state.js';
 
 /** Whose a step is. Approvals and reviews are always the owner's. */
 export type Who = 'implementer' | 'owner';
@@ -10,6 +11,8 @@ export interface Next {
   who: Who;
   then?: { command: string; who: Who };
   note?: string;
+  /** Flow 2: the step is the owner's because the loop is blocked, or its budget is spent with work left. */
+  stop?: 'blocked' | 'budget';
 }
 
 export interface StatusReport {
@@ -95,6 +98,8 @@ export interface VerifiedInput {
   runCurrent: boolean;
   /** The latest review decision. */
   decision: Decision2 | undefined;
+  /** Where the change's loop stands: its rounds, its budget and a standing block. */
+  loop: LoopState;
 }
 
 /** A run is newer than a decision when its number is higher, or, for a decision without one, its time is later. */
@@ -103,8 +108,20 @@ function newerThan(run: VerifyRun | null, decision: Decision2): boolean {
   return decision.run !== undefined ? run.n > decision.run : run.at > decision.at;
 }
 
-/** The single next step for a `flow: 2` change: the first rule of the plan's table that applies. */
+/**
+ * The single next step for a `flow: 2` change: the first rule of the plan's table that
+ * applies, and then the budget. A spent budget hands the change to the owner only
+ * while there is work left: when the step would be the implementer's, with no owner's
+ * step after it, and is not the archive. A change whose latest run passed and is
+ * current therefore goes on to the review or the archive whatever the round count.
+ */
 export function nextStepVerified(input: VerifiedInput): Next {
+  const next = stepOf(input);
+  const workLeft = next.who === 'implementer' && next.then === undefined && next.command !== `openintend archive ${input.id}`;
+  return input.loop.budgetSpent && workLeft ? { command: `openintend approve ${input.id}`, who: 'owner', stop: 'budget' } : next;
+}
+
+function stepOf(input: VerifiedInput): Next {
   const { id, gates, decision, lastRun } = input;
 
   if (input.validationErrors > 0) return { command: 'openintend validate', who: 'implementer' };
@@ -121,6 +138,16 @@ export function nextStepVerified(input: VerifiedInput): Next {
   }
 
   if (!gates.intent.open) return { command: `openintend approve ${id}`, who: 'owner' };
+
+  // A block is a signal, not a gate: with the intent gate closed, the approval that opens it also answers the block.
+  if (input.loop.blocked) {
+    return {
+      command: `read the block, then openintend approve ${id} or openintend block ${id} --lift`,
+      who: 'owner',
+      stop: 'blocked',
+      note: input.loop.blocked.reason,
+    };
+  }
 
   if (!input.hasSpec || input.uncovered.length > 0) {
     return {

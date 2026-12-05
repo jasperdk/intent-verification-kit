@@ -5,3 +5,4 @@ Tasks done (see tasks.md):
 - 1. Open the change and draft its intent
 - 2. The loop record
 - 3. The budget key
+- 4. Loop state and the two next-step rules
