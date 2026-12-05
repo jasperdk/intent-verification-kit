@@ -768,7 +768,7 @@ the same with and without one, and with and without a spent budget.
 
 Prints what an artefact is for, what a good one contains, the rules `validate` and the
 gates apply to it, and its template. `artefact` is `intent`, `delta`, `spec`,
-`design`, `tasks` or `fidelity`. The `intent`, `delta` and `design` templates are the
+`design`, `tasks`, `fidelity` or `loop`. The `intent`, `delta` and `design` templates are the
 ones `openintend new` writes, `spec` is the one the agent fills in after the intent is
 approved, and `tasks` is the one it fills in if it splits the work, with
 `<capability>` or `<id>` in place of the name. `fidelity`
@@ -793,12 +793,34 @@ Template:
 ```
 
 The `spec` rules explain `Serves:`, `CHECK:` lines, `CHECK: none (<reason>)` under
-Constraint Checks (a scenario may not use `none`) and Assumptions. The `delta` rules
+Constraint Checks (a scenario may not use `none`) and Assumptions, and say not to
+remove or weaken a check to get a pass. The `delta` rules
 name every operation, for intent and spec deltas, and every `delta-*` issue code
 `validate` reports. An unknown artefact, or running outside a project, exits `2`.
 
+`loop` is not a file: `openintend instructions loop` prints the contract for an agent
+that works on a change in a loop, the same text for every harness. It has no
+template, and its list is headed `Each round:`.
+
+```
+$ openintend instructions loop
+The contract for an agent that works on a change in a loop, whatever runs the loop. ...
+
+Each round:
+- Read progress.md, if the change has one, and fidelity.md: ...
+- Do one piece of work.
+- Run "openintend verify <change>".
+- Note what you did in progress.md, when the change has one.
+
+Rules:
+- The spec is yours and may change, but a check exists to show that an outcome or a constraint holds. Do not remove or weaken a check to get a pass.
+- When you think you are done, or want to stop, run "openintend loop <change>". Exit 1 means keep working: ...
+- Run "openintend block <change> --reason <text>" ... and stop, when a check and the intent conflict, ...
+...
+```
+
 `--json` prints `{ "artefact", "purpose", "contains", "rules", "template" }` in that
-order; `contains` and `rules` are lists of strings.
+order; `contains` and `rules` are lists of strings, and `template` is `""` for `loop`.
 
 ### `openintend show <name> [--json]`
 
@@ -1181,7 +1203,7 @@ against other merged files than the current ones does not count.
 ### `loop.yaml`
 
 `loop.yaml` keeps what happened in a change's loop, in order. It is written only by
-the CLI, is not covered by any approval, and is committed with the change like
+the CLI and never edited by hand, is not covered by any approval, and is committed with the change like
 `verify.yaml`. A change has one loop, so the file has one writer at a time.
 
 ```yaml
@@ -1348,10 +1370,10 @@ openintend archive <change>
 
 These are designed but not in the CLI:
 
-- **The rest of running a change as a loop**: what `instructions` tells the agent
-  about the loop, and the recipes for harnesses. The change `loop-contract` builds
-  them. [`openintend loop`](#openintend-loop-change---json), `openintend block`, the
-  round budget and `approve` on a stopped loop are built.
+- **Recipes for running a change as a loop** in particular harnesses. The change
+  `loop-contract` adds them. [`openintend loop`](#openintend-loop-change---json),
+  `openintend block`, the round budget, `approve` on a stopped loop and
+  `openintend instructions loop` are built.
 - **Removing the earlier workflow**: its code, the five approvals, `fidelity` and
   `fidelity --review`, once no open change needs them. Old-format canonical files and
   `v` 1 and 2 ledger lines stay readable after that.
@@ -1388,7 +1410,9 @@ fails or takes longer than 120 seconds.
 CI runs these on every pull request and on `main`. On pull requests it also runs
 `node scripts/ci-guard.mjs origin/main`, which fails a pull request that closes an
 open gate, changes a change's approvals or reviews (review decisions, for a `flow: 2`
-change), adds a verdict line to the ledger, or edits the ledger, a canonical intent or
+change), adds a verdict line to the ledger, removes or alters an event in the
+[`loop.yaml`](#loopyaml) of an open change (appending events, as `openintend loop`
+and `openintend block` do, passes), or edits the ledger, a canonical intent or
 spec, or the archive other than through `openintend archive`. For a `flow: 2` change
 only the `intent` gate counts: its spec, `design.md` and `tasks.md` may change. A pull
 request that carries the owner's own approval, review or verdict gets the label
@@ -1397,10 +1421,12 @@ request that carries the owner's own approval, review or verdict gets the label
 For Claude Code, the checked-in `.claude/settings.json` runs
 `scripts/claude-hook.mjs` before each shell command and file edit. It refuses
 `openintend approve`, `openintend fidelity --review`, `openintend review` and
-`openintend verdict`, and edits to the ledger, canonical intents, the archive and the
+`openintend verdict`, and edits to the ledger, canonical intents, the archive, the
+`loop.yaml` of any open change and the
 approved files of a change that has an approval (`change.yaml` and `intents/`, and
 for a change without `flow: 2` also `design.md` and `tasks.md`), so an agent learns
-about a broken rule before a pull request exists.
+about a broken rule before a pull request exists. `openintend loop` and
+`openintend block` pass: an agent runs them.
 
 ### Task issues
 

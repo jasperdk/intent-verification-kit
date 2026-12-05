@@ -114,8 +114,8 @@ export function buildProgram(): Command {
 
   program
     .command('instructions')
-    .description('Explain an artefact and print its template: intent, delta, spec, design, tasks or fidelity')
-    .argument('<artefact>', 'intent, delta, spec, design, tasks or fidelity')
+    .description('Explain an artefact and print its template: intent, delta, spec, design, tasks, fidelity or loop')
+    .argument('<artefact>', 'intent, delta, spec, design, tasks, fidelity or loop')
     .option('--json', 'print the instructions as JSON')
     .action((artefact: string, options: { json?: boolean }) => {
       finish(runInstructions({ cwd: process.cwd(), artefact, json: options.json }));

@@ -290,3 +290,48 @@ test('without the yaml package a change counts as old-flow, which protects more 
   expect(isFlow2('id: x\n')).toBe(false);
   expect(isFlow2('id: x\nflow: 2\n', null)).toBe(false);
 });
+
+test('loop.yaml is not edited by hand', () => {
+  const root = project({ ...flow2Files(ID), ...flow2Files('fresh') });
+  approveIntentAs(root, ID);
+  // With an approval and without one: the loop record is the CLI's from the first event.
+  for (const id of [ID, 'fresh', 'not-there-yet']) {
+    const file_path = join(root, 'openintend/changes', id, 'loop.yaml');
+    for (const tool_name of ['Edit', 'Write', 'MultiEdit']) {
+      const refusal = check({ tool_name, tool_input: { file_path } }, root);
+      expect(refusal, `${tool_name} ${id}`).toContain('Rule 4');
+      expect(refusal).toContain(`openintend/changes/${id}/loop.yaml`);
+      expect(refusal).toContain('openintend loop');
+    }
+  }
+  // A relative path is the same file.
+  expect(check({ tool_name: 'Write', tool_input: { file_path: `${DIR}/loop.yaml` } }, root)).toContain('Rule 4');
+  // Other files of the change that the agent writes stay writable.
+  for (const name of ['specs/cap/spec.md', 'design.md', 'progress.md', 'notes/loop.yaml.md']) {
+    expect(check({ tool_name: 'Write', tool_input: { file_path: join(root, DIR, name) } }, root)).toBeNull();
+  }
+  const r = hook(root, 'Write', { file_path: join(root, DIR, 'loop.yaml'), content: 'events: []\n' });
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr).toContain('Rule 4');
+});
+
+test('the loop and block commands are allowed', () => {
+  for (const command of [
+    'openintend loop demo',
+    'node bin/openintend.js loop demo --json',
+    'npx openintend loop demo',
+    'openintend block demo --reason "A and B conflict" --item "Read only"',
+    'node bin/openintend.js block demo --lift',
+    'node bin/openintend.js verify demo && node bin/openintend.js loop demo',
+    'if ! node bin/openintend.js loop demo; then echo continue; fi',
+  ]) {
+    expect(bash(command), command).toBeNull();
+  }
+  // A reason that quotes an owner command is text, not a command.
+  expect(bash('openintend block demo --reason "the owner must run openintend approve demo"')).toBeNull();
+  // The owner's commands are still refused next to them.
+  expect(bash('openintend loop demo; openintend approve demo')).toContain('Rule 1');
+  const root = project(flow2Files(ID));
+  expect(hook(root, 'Bash', { command: 'node bin/openintend.js loop demo' }).exitCode).toBe(0);
+  expect(hook(root, 'Bash', { command: 'node bin/openintend.js block demo --reason stuck' }).exitCode).toBe(0);
+});

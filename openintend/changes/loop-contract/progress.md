@@ -10,3 +10,4 @@ Tasks done (see tasks.md):
 - 6. The block command
 - 7. status shows the loop
 - 8. approve on a stopped loop
+- 10. Instructions, hook, guard and CLAUDE.md
