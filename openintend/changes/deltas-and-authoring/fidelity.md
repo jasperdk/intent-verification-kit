@@ -4,7 +4,7 @@ Implementation: commit 5385336 on main
 
 | Capability | Kind | Item | Status | Evidence |
 |---|---|---|---|---|
-| change-authoring | criterion | A change can be started with one command | met | tests/commands/new.test.ts "A change can be started with one command" (5 tests), "capabilities" (2 tests); src/commands/new.ts |
+| change-authoring | criterion | A change can be started with one command | partial | tests/commands/new.test.ts "A change can be started with one command" (5 tests), "capabilities" (2 tests); src/commands/new.ts. Partial since commit 60c241d (#159, the archived change optional-tasks): `new` creates `change.yaml`, `design.md` and the intent or delta templates, and no longer `tasks.md` or `progress.md`, which this criterion requires. The three scenarios still hold. See Deviations |
 | change-authoring | scenario | A change can be started with one command › A new capability | met | tests/commands/new.test.ts "a new capability gets an intent template with the six element headings" |
 | change-authoring | scenario | A change can be started with one command › An existing capability | met | tests/commands/new.test.ts "an existing capability gets a delta template with every operation commented" |
 | change-authoring | scenario | A change can be started with one command › Risk and implementer | met | tests/commands/new.test.ts "risk and implementer are recorded with an empty approvals list" |
@@ -525,5 +525,16 @@ scratch projects with the built CLI, or with throwaway tests using the test help
   `openintend/changes` with no `archive` folder, each make `archive` exit `1` with
   nothing written (at 0ced93c both wrote all four canonical files and then threw). A
   dangling canonical `intent.md` link makes `validate` exit `2` naming the file.
+
+**Changed on `main` after the implementation reference**
+
+- Commit 60c241d (#159, the archived change `optional-tasks`, capability
+  `task-planning`): `new` no longer creates `tasks.md` and `progress.md`. The criterion
+  "A change can be started with one command" says it SHALL, so its row is `partial`.
+  The criterion's text is an approved file and is left as it is; once this change is
+  archived, the canonical `change-authoring` intent will state something the tool no
+  longer does until a later change corrects it. Accepting this needs
+  `accept-deviation`. The other rows were not checked again against `main` after the
+  implementation reference above.
 
 Not verified: `approve` and `fidelity --review` in a real terminal (owner's steps).
