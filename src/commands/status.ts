@@ -29,6 +29,7 @@ import {
   type StatusReport,
   type VerifiedInput,
 } from '../status.js';
+import { NO_LOOP } from '../loop/state.js';
 import { readRuns } from '../verify/record.js';
 import { changeFiles } from '../verify/verify.js';
 import { validateFiles } from './validate.js';
@@ -117,6 +118,8 @@ function verifiedStatusOf(change: Change): VerifiedStatus {
     lastRun,
     runCurrent: lastRun !== null && lastRun.intent === hashes.intent && lastRun.spec === hashes.spec,
     decision: change.decisions.reduce<VerifiedInput['decision']>((best, d) => (!best || d.seq > best.seq ? d : best), undefined),
+    // Not read yet: `status` shows the loop once `openintend loop` records it.
+    loop: NO_LOOP,
   };
   return { change, input, effectiveRisk: risk, progress: readProgress(change), next: nextStepVerified(input) };
 }
@@ -146,6 +149,7 @@ function nextJson(next: Next) {
     who: next.who,
     ...(next.then ? { then: { command: next.then.command, who: next.then.who } } : {}),
     ...(next.note !== undefined ? { note: next.note } : {}),
+    ...(next.stop !== undefined ? { stop: next.stop } : {}),
   };
 }
 

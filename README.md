@@ -604,11 +604,23 @@ applies:
 | A file of the change has validation errors | `openintend validate` | implementer |
 | The latest review is `reopen` and the `intent` gate is closed | `revise the intent`, then `openintend approve <id>`; the note is the review's reason | implementer, then owner |
 | The `intent` gate is closed | `openintend approve <id>` | owner |
+| A block is recorded and not ended | `read the block, then openintend approve <id> or openintend block <id> --lift`; the note is the block's reason | owner |
 | A capability with an intent has no spec, or the change's own spec does not cover an outcome or constraint the change adds or modifies | `write the spec for what the change alters, then openintend verify <id>`; the note lists the uncovered items as `<capability>: <kind> "<name>"` | implementer |
 | The latest review is `correct` and no verify run is newer | `correct the implementation, then openintend verify <id>`; the note is the review's reason | implementer |
 | No verify run, or the last one failed or was made against other files | `openintend verify <id>` | implementer |
 | A review is asked (effective risk `high`) and the `review` gate is closed | `openintend review <id>` | owner |
 | Everything current | `openintend archive <id>` | implementer |
+
+One rule is applied after the table. When the change's round budget is spent and the
+step found is the implementer's, with no owner's step after it, and is not the
+archive, the next step is `openintend approve <id>`, the owner's: approving again
+grants the rounds anew. A change whose latest run passed on the files as they are is
+never stopped this way; it goes on to the review or the archive whatever the count.
+
+A block ends with a lift or with any later record of the owner, an approval or a
+review decision. Rounds are counted since the owner's latest record. These two rules
+read the change's [`loop.yaml`](#loopyaml), which no command writes yet, so until the
+loop commands are built ([not built yet](#not-built-yet)) `status` never shows them.
 
 Without `change` it lists every open change, sorted by ID, as
 `<id>  <risk>  <who>: <command>`, or prints `No open changes.` A change whose
@@ -624,7 +636,8 @@ An unknown change exits `2`.
 the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`;
 `decision` is `{ "n", "decision", "reason"?, "by", "at", "run"? }` or `null`;
 `progress` is the list of tasks done, or `null` when the change has no `progress.md`;
-`next` is `{ "command", "who", "then"?, "note"? }`.
+`next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked` or
+`budget` when one of the two loop rules made the step the owner's.
 Without `change`: `{ "changes": [{ "change", "risk", "next" }] }`, where `risk` is
 `null` for an unreadable `change.yaml` and `next.note` holds the error; for an
 archived change: `{ "change", "archived": true, "date" }`.
