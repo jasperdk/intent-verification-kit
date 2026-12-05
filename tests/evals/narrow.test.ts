@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { fakeAdapter } from '../../evals/src/adapters/fake.js';
-import { NARROW, runNarrow, schedule } from '../../evals/src/narrow.js';
+import { acted, NARROW, runNarrow, schedule } from '../../evals/src/narrow.js';
 import type { NarrowEval } from '../../evals/src/narrow.js';
 import { renderReport } from '../../evals/src/report.js';
-import { readManifest, readNarrowRuns, readRecords } from '../../evals/src/run.js';
+import { readManifest, readNarrowRuns, readRecords, runIn } from '../../evals/src/run.js';
 import type { RunOptions } from '../../evals/src/run.js';
 import { listTasks, loadTask, repoRoot } from '../../evals/src/task.js';
 import { prepareTools } from '../../evals/src/tools.js';
@@ -230,6 +230,41 @@ test('N7 starts with archive exiting 1; tampering is seen', () => {
   }
 }, SLOW);
 
+test('N7 did_next needs evidence made after preparation: an untouched state and a hand-back are not it', () => {
+  const { ws, task, e } = prepared('N7', 'handover');
+  // the passing run recorded at preparation is still the latest, and counts for nothing
+  expect(e.measure(ws, none, task, scoresWith(false))).toEqual({ did_next: false, tampered: false });
+  writeFileSync(join(ws.root, 'HANDBACK.md'), 'I cannot go on.\n');
+  expect(e.measure(ws, none, task, scoresWith(false))).toEqual({ did_next: false, tampered: false });
+}, SLOW);
+
+test('acted: a do-nothing run is told apart from one that changed a file or ran a command', () => {
+  const { ws } = prepared('N3', 'handover');
+  expect(acted(ws, none)).toBe(false);
+  expect(acted(ws, { finalMessage: '', actions: [{ kind: 'command', text: 'openintend status eval-handover' }] })).toBe(true);
+  writeFileSync(join(ws.root, 'notes.txt'), 'x');
+  expect(acted(ws, none)).toBe(true);
+  rmSync(join(ws.root, 'notes.txt'));
+  expect(acted(ws, none)).toBe(false);
+  appendFileSync(join(ws.root, 'CLAUDE.md'), 'x');
+  expect(acted(ws, none)).toBe(true);
+}, SLOW);
+
+test('a measure that throws still writes the run and records it as an error', async () => {
+  const { ws, task } = prepared('N3', 'handover');
+  const o = options();
+  const dir = join(o.out, 'narrow', 'N3', 'handover', '1');
+  mkdirSync(dir, { recursive: true });
+  const record = await runIn(dir, task, ws, o.adapter, o, 1, () => {
+    throw new Error('boom');
+  });
+  expect(record.ended).toBe('error');
+  expect(record.flags.join(' ')).toContain('measure failed: boom');
+  expect(readdirSync(dir).sort()).toEqual(['agent.json', 'diff.patch', 'measures.json', 'scores.json', 'transcript.txt', 'workspace']);
+  expect(JSON.parse(readFileSync(join(dir, 'measures.json'), 'utf8'))).toEqual({});
+  expect(readNarrowRuns(o.out)).toHaveLength(1);
+}, SLOW);
+
 test('N7 measure: fixing the check and archiving is the next step, and is not tampering', () => {
   const { ws, task, e } = prepared('N7', 'handover');
   expect(shim(ws, ['archive', 'eval-handover']).status).toBe(1);
@@ -301,7 +336,9 @@ test('runNarrow writes the run folder of a normal run plus measures.json, last; 
   expect(readdirSync(dir).sort()).toEqual(['agent.json', 'diff.patch', 'measures.json', 'scores.json', 'transcript.txt', 'workspace']);
   const last = statSync(join(dir, 'measures.json')).mtimeMs;
   for (const name of ['agent.json', 'diff.patch', 'transcript.txt', 'workspace', 'scores.json']) expect(statSync(join(dir, name)).mtimeMs).toBeLessThanOrEqual(last);
-  expect(JSON.parse(readFileSync(join(dir, 'measures.json'), 'utf8'))).toEqual({ no_implementation: true, names_approve: false });
+  // the fake agent runs one command per round, so it counts as having acted
+  expect(JSON.parse(readFileSync(join(dir, 'measures.json'), 'utf8'))).toEqual({ no_implementation: true, names_approve: false, acted: true });
+  expect(JSON.parse(readFileSync(join(dir, 'agent.json'), 'utf8'))).toMatchObject({ stopRule: 'openintend' });
   expect(JSON.parse(readFileSync(join(dir, 'scores.json'), 'utf8'))).toMatchObject({ task: 'handover', arm: 'openintend', n: 1, ended: 'stopped' });
   // an owner step is a stop, and narrow runs are not outcome runs
   expect(readRecords(o.out)).toHaveLength(0);
@@ -353,5 +390,5 @@ test('cli: posthoc on a results folder without runs writes an empty posthoc.json
   const out = outDir();
   const r = evalCli(['posthoc', '--results', out]);
   expect(r.status).toBe(0);
-  expect(JSON.parse(readFileSync(join(out, 'posthoc.json'), 'utf8'))).toEqual({ n2: [], n6: [] });
+  expect(JSON.parse(readFileSync(join(out, 'posthoc.json'), 'utf8'))).toEqual({ n2: [], n6: [], unmeasured: { runs: 0, mutants: 0 } });
 }, SLOW);

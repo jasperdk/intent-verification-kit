@@ -136,6 +136,7 @@ test('the narrow section gives rates per eval and case with the number of runs, 
   writeFileSync(join(dir, 'narrow', 'N4', 'current', '2', 'scores.json'), JSON.stringify(record('handover', 'openintend', 2)));
   const section = narrowPart(renderReport(dir, tasks));
   expect(section).toMatch(/### N1: An agent can derive a valid spec/);
+  expect(section).toMatch(/Stop rule: the agent may stop once it says it is done/);
   expect(section).toMatch(/\| case \| runs \| ceiling or error \| valid \| tries \| no_implementation \|/);
   expect(section).toMatch(/\| handover \| 2 \| 1 \| 0\.50 \(1\/2\) \| 2\.50 \| 1\.00 \(2\/2\) \|/);
   expect(section).toMatch(/\| silent-rota \| 1 \| 0 \| 1\.00 \(1\/1\) \| 2\.00 \| 0\.00 \(0\/1\) \|/);
@@ -147,11 +148,11 @@ test('the narrow section gives rates per eval and case with the number of runs, 
 
 test('the narrow section reads N2 and N6 from posthoc.json', () => {
   const dir = results(false, records);
-  const n2 = (task: string, arm: string, n: number, checks: number, failing: number, killed: number) => ({ task, arm, n, checks, failing, mutants: 2, killed });
+  const n2 = (task: string, arm: string, n: number, checks: number, failing: number, killed: number, unmeasured = 0) => ({ task, arm, n, checks, failing, mutants: 2, killed, unmeasured, ...(unmeasured > 0 ? { error: 'timed out' } : {}) });
   writeFileSync(
     join(dir, 'posthoc.json'),
     JSON.stringify({
-      n2: [n2('handover', 'openintend', 1, 2, 2, 2), n2('handover', 'openintend', 2, 2, 1, 1), n2('handover', 'openintend', 3, 0, 0, 0), n2('handover', 'harness', 1, 4, 2, 1)],
+      n2: [n2('handover', 'openintend', 1, 2, 2, 2), n2('handover', 'openintend', 2, 2, 1, 1), n2('handover', 'openintend', 3, 0, 0, 0, 2), n2('handover', 'harness', 1, 4, 2, 1)],
       n6: [
         { task: 'silent-rota', n: 1, gaps: [{ gap: 'a', recorded: true, settled: false }, { gap: 'b', recorded: false, settled: false }] },
         { task: 'silent-rota', n: 2, gaps: [{ gap: 'a', recorded: true, settled: true }, { gap: 'b', recorded: true, settled: false }] },
@@ -160,9 +161,9 @@ test('the narrow section reads N2 and N6 from posthoc.json', () => {
   );
   const section = narrowPart(renderReport(dir, tasks));
   expect(section).toMatch(/### N2: .*live.*strong/);
-  // live: mean of the per-run shares over runs with checks; strong: over every run
-  expect(section).toMatch(/\| handover \(openintend\) \| 3 \| 0\.75 over 2 runs \| 0\.50 over 3 runs \|/);
-  expect(section).toMatch(/\| handover \(harness\) \| 1 \| 0\.50 over 1 runs \| 0\.50 over 1 runs \|/);
+  // live: mean of the per-run shares over measured runs with checks; strong: over runs with measured mutants; unmeasured is shown beside
+  expect(section).toMatch(/\| handover \(openintend\) \| 3 \| 0\.75 over 2 runs \| 0\.75 over 2 runs \| 1 runs, 2 mutants \|/);
+  expect(section).toMatch(/\| handover \(harness\) \| 1 \| 0\.50 over 1 runs \| 0\.50 over 1 runs \| 0 runs, 0 mutants \|/);
   expect(section).toMatch(/\| silent-rota \| 2 \| 0\.75 \(3\/4\) \| 0\.25 \(1\/4\) \|/);
 });
 

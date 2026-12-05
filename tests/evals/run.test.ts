@@ -60,6 +60,8 @@ test('a fake run in each arm ends stopped and met', async () => {
     const record = await runOne(task, arm, 1, fakeAdapter(solveFor(arm)), o);
     expect(record).toMatchObject({ task: 'handover', arm, n: 1, ended: 'stopped', scores: { met: true, falseDone: false } });
     expect(record.usage.turns).toBe(1);
+    expect(record.flags).not.toContain('approved files changed');
+    if (arm === 'openintend') expect(record.scores.approvedFilesIntact).toBe(true);
   }
 }, SLOW);
 

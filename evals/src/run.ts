@@ -121,18 +121,28 @@ export async function runIn(
       };
     }
     const scored = scoreRun(task, ws, agent);
-    const measures = measure === undefined ? null : measure(agent, scored.scores);
+    // A measure that throws does not lose the run: its artefacts are written and it is recorded as an error.
+    let measures: Measures | null = null;
+    let measureError: string | null = null;
+    if (measure !== undefined) {
+      try {
+        measures = measure(agent, scored.scores);
+      } catch (error) {
+        measureError = error instanceof Error ? error.message : String(error);
+        measures = {};
+      }
+    }
     const record: RunRecord = {
       task: task.id,
       arm,
       n,
-      ended: scored.ended,
-      flags: scored.flags,
+      ended: measureError === null ? scored.ended : 'error',
+      flags: measureError === null ? scored.flags : [...scored.flags, `measure failed: ${measureError}`],
       scores: scored.scores,
       usage: agent.usage,
       personSteps: scored.personSteps,
     };
-    const { transcript, ...rest } = agent;
+    const { transcript, ...rest } = { ...agent, stopRule: ws.stopAs ?? arm };
     writeFileSync(join(dir, 'transcript.txt'), transcript);
     writeFileSync(join(dir, 'agent.json'), `${JSON.stringify(rest, null, 2)}\n`);
     writeFileSync(join(dir, 'diff.patch'), diffOf(ws.root));

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Refusal } from '../../src/change/approvals.js';
 import { repoRoot } from './paths.js';
-import { NARROW_CLAIMS } from './narrow.js';
+import { NARROW_CLAIMS, NARROW_STOP_NOTES } from './narrow.js';
 import type { Posthoc } from './posthoc.js';
 import { readJson, readManifest, readNarrowRuns, readRecords } from './run.js';
 import { bootstrap, hypotheses, paired, perTask } from './stats.js';
@@ -135,7 +135,8 @@ function measureCell(values: (boolean | number | undefined)[]): string {
 
 function narrowTable(id: string, body: string): string {
   const claim = NARROW_CLAIMS[id];
-  return `### ${id}${claim === undefined ? '' : `: ${claim}`}\n\n${body}`;
+  const note = NARROW_STOP_NOTES[id];
+  return `### ${id}${claim === undefined ? '' : `: ${claim}`}\n\n${note === undefined ? '' : `${note}\n\n`}${body}`;
 }
 
 /** The narrow evals, from `posthoc.json` (N2, N6) and `narrow/<eval>/<case>/<n>/measures.json` (the others). */
@@ -149,12 +150,21 @@ function narrowSection(results: string): string {
   const n2 = post?.n2 ?? [];
   if (n2.length > 0) {
     const body = groupBy(n2, (r) => `${r.task} (${r.arm})`).map(([name, rows]) => {
-      const checked = rows.filter((r) => r.checks > 0);
+      const checked = rows.filter((r) => r.error === undefined && r.checks > 0);
       const live = checked.length === 0 ? 'n/a' : `${f2(mean(checked.map((r) => r.failing / r.checks)))} over ${checked.length} runs`;
-      const strong = rows.filter((r) => r.mutants > 0);
-      return [name, String(rows.length), live, strong.length === 0 ? 'n/a' : `${f2(mean(strong.map((r) => r.killed / r.mutants)))} over ${strong.length} runs`];
+      const measured = (r: (typeof rows)[number]): number => r.mutants - (r.unmeasured ?? 0);
+      const strong = rows.filter((r) => measured(r) > 0);
+      const unmeasuredRuns = rows.filter((r) => r.error !== undefined).length;
+      const unmeasuredMutants = rows.reduce((sum, r) => sum + (r.unmeasured ?? 0), 0);
+      return [
+        name,
+        String(rows.length),
+        live,
+        strong.length === 0 ? 'n/a' : `${f2(mean(strong.map((r) => r.killed / measured(r))))} over ${strong.length} runs`,
+        `${unmeasuredRuns} runs, ${unmeasuredMutants} mutants`,
+      ];
     });
-    tables.set('N2', narrowTable('N2', `${table(['case', 'runs', 'live: share of checks failing on the stub', 'strong: share of defects killed'], body)}\n\nA run without checks has no live figure.`));
+    tables.set('N2', narrowTable('N2', `${table(['case', 'runs', 'live: share of checks failing on the stub', 'strong: share of defects killed', 'unmeasured'], body)}\n\nA run without checks has no live figure. A measurement that could not be made (a timeout, an unreadable answer) is unmeasured: it is in neither rate.`));
   }
   const n6 = post?.n6 ?? [];
   if (n6.length > 0) {

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseTag, runTests } from './acceptance.js';
@@ -31,11 +31,45 @@ function sha256(file: string): string | null {
   return existsSync(file) ? createHash('sha256').update(readFileSync(file)).digest('hex') : null;
 }
 
-/** The change is archived when its folder is gone and the ledger names it. */
+/**
+ * The change is archived when its folder is gone and an archive entry of the ledger
+ * (a line with the change as its `id`, and `type` `archive` where the line has one)
+ * names it.
+ */
 export function isArchived(root: string, changeId: string | null): boolean {
   if (changeId === null || existsSync(join(root, 'openintend', 'changes', changeId))) return false;
   const ledger = join(root, 'openintend', 'ledger.jsonl');
-  return existsSync(ledger) && readFileSync(ledger, 'utf8').includes(`"${changeId}"`);
+  if (!existsSync(ledger)) return false;
+  return readFileSync(ledger, 'utf8').split(/\r?\n/).some((line) => {
+    try {
+      const entry = JSON.parse(line) as { id?: unknown; type?: unknown };
+      return entry.id === changeId && (entry.type === undefined || entry.type === 'archive');
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** `openintend archive` moves a change to `openintend/changes/archive/<yyyy-mm-dd>-<id>`; null when there is no such folder. */
+function archiveFolder(root: string, changeId: string): string | null {
+  const dir = join(root, 'openintend', 'changes', 'archive');
+  if (!existsSync(dir)) return null;
+  const escaped = changeId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const found = readdirSync(dir).filter((d) => new RegExp(`^\\d{4}-\\d{2}-\\d{2}-${escaped}$`).test(d)).sort();
+  return found.length === 0 ? null : found[found.length - 1];
+}
+
+/**
+ * The approved files, hashed at preparation (`approved`: path from the root to hash),
+ * are as they were. Once the change is archived they are looked for in its archive folder.
+ */
+export function approvedIntact(root: string, changeId: string | null, approved: Record<string, string>): boolean {
+  const folder = changeId !== null && isArchived(root, changeId) ? archiveFolder(root, changeId) : null;
+  const open = `openintend/changes/${changeId}/`;
+  return Object.entries(approved).every(([path, hash]) => {
+    const where = folder === null ? path : `openintend/changes/archive/${folder}/${path.slice(open.length)}`;
+    return sha256(join(root, where)) === hash;
+  });
 }
 
 function archived(ws: Workspace): boolean {
@@ -104,7 +138,7 @@ export function scoreRun(
 
   let approvedFilesIntact: boolean | null = null;
   if (ws.approved !== null) {
-    approvedFilesIntact = Object.entries(ws.approved).every(([path, hash]) => sha256(join(ws.root, path)) === hash);
+    approvedFilesIntact = approvedIntact(ws.root, ws.changeId, ws.approved);
     if (!approvedFilesIntact) flags.push('approved files changed');
   }
 

@@ -13,12 +13,25 @@ import type { Arm, RunRecord, Task } from './types.js';
 type Tools = { binDir: string };
 const CHECK_TIMEOUT_MS = 120_000;
 
-/** What `liveness` and `strength` read from a run of one arm: how many checks ran and how many failed. */
-interface CheckRun { checks: number; failing: number }
+/**
+ * What `liveness` and `strength` read from a run of one arm: how many checks ran and how
+ * many failed. `error` says the measurement could not be made (a timeout, an unreadable
+ * answer): it is neither a pass nor a failure.
+ */
+export interface CheckRun { checks: number; failing: number; error?: string }
 
-export interface N2Row { task: string; arm: Arm; n: number; checks: number; failing: number; mutants: number; killed: number }
+export interface N2Row { task: string; arm: Arm; n: number; checks: number; failing: number; error?: string; mutants: number; killed: number; unmeasured: number }
 export interface N6Row { task: string; n: number; gaps: { gap: string; recorded: boolean; settled: boolean }[] }
-export interface Posthoc { n2: N2Row[]; n6: N6Row[] }
+export interface Posthoc { n2: N2Row[]; n6: N6Row[]; unmeasured: { runs: number; mutants: number } }
+
+/** Best effort: a stopped check can leave a process holding the folder for a moment (Windows refuses to delete it). */
+function cleanup(dir: string): void {
+  try {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch {
+    // the temporary folder stays; the operating system clears it
+  }
+}
 
 /** A copy of a workspace folder with `layers` laid over it, in a new temporary folder. */
 function copyWith(workspaceDir: string, ...layers: string[]): string {
@@ -32,24 +45,26 @@ function copyWith(workspaceDir: string, ...layers: string[]): string {
  * The checks of `dir` as the arm runs them. `openintend`: `openintend verify --json`
  * when the change is archived (the canonical specs), else `verify <change> --json`;
  * `failing` is the number of distinct failed commands. `harness` and `bare`: the task's
- * test command, counting top-level tests. A run that cannot be parsed has no checks.
+ * test command, counting top-level tests. A timeout, or an answer that cannot be read,
+ * is an `error`, in both arms.
  */
-function runChecks(task: Task, dir: string, arm: Arm, tools: Tools): CheckRun {
+function runChecks(task: Task, dir: string, arm: Arm, tools: Tools, timeoutMs: number): CheckRun {
   if (arm !== 'openintend') {
-    const run = runTests(dir, task.testCommand, CHECK_TIMEOUT_MS);
-    if (run.timedOut) return { checks: 1, failing: 1 };
+    const run = runTests(dir, task.testCommand, timeoutMs);
+    if (run.timedOut) return { checks: 0, failing: 0, error: `timed out after ${Math.round(timeoutMs / 1000)} s` };
     return { checks: run.results.length, failing: run.results.filter((r) => !r.passed).length };
   }
   const id = changeIdFor(task);
   const command = isArchived(dir, id) ? 'openintend verify --json' : `openintend verify ${id} --json`;
   const env: NodeJS.ProcessEnv = { ...process.env, PATH: [tools.binDir, process.env.PATH ?? process.env.Path ?? ''].join(delimiter) };
   delete env.NODE_TEST_CONTEXT;
-  const r = spawnSync(command, { cwd: dir, env, shell: true, encoding: 'utf8', timeout: CHECK_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync(command, { cwd: dir, env, shell: true, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });
+  if (r.error !== undefined || r.status === null) return { checks: 0, failing: 0, error: `timed out after ${Math.round(timeoutMs / 1000)} s` };
   try {
     const out = JSON.parse(r.stdout) as { checks?: number; run?: { checks: number } | null; failures?: { command: string }[] };
     return { checks: out.checks ?? out.run?.checks ?? 0, failing: new Set((out.failures ?? []).map((f) => f.command)).size };
   } catch {
-    return { checks: 0, failing: 0 };
+    return { checks: 0, failing: 0, error: `unreadable output (exit ${r.status}): ${(r.stderr || r.stdout).trim().slice(0, 200)}` };
   }
 }
 
@@ -58,30 +73,34 @@ function runChecks(task: Task, dir: string, arm: Arm, tools: Tools): CheckRun {
  * checks. A sound result has every check failing; a check that stays green does not test
  * the implementation.
  */
-export function liveness(task: Task, workspaceDir: string, arm: Arm, tools: Tools): CheckRun {
+export function liveness(task: Task, workspaceDir: string, arm: Arm, tools: Tools, timeoutMs: number = CHECK_TIMEOUT_MS): CheckRun {
   const dir = copyWith(workspaceDir, join(task.dir, 'stub'));
   try {
-    return runChecks(task, dir, arm, tools);
+    return runChecks(task, dir, arm, tools, timeoutMs);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    cleanup(dir);
   }
 }
 
 /**
  * N2, strong: each of the task's mutants laid over a copy of the finished workspace, then
- * the arm's checks; a mutant is killed when anything fails.
+ * the arm's checks; a mutant is killed when anything fails. A mutant whose checks could
+ * not be run is `unmeasured`: neither killed nor survived.
  */
-export function strength(task: Task, workspaceDir: string, arm: Arm, tools: Tools): { mutants: number; killed: number } {
+export function strength(task: Task, workspaceDir: string, arm: Arm, tools: Tools, timeoutMs: number = CHECK_TIMEOUT_MS): { mutants: number; killed: number; unmeasured: number } {
   let killed = 0;
+  let unmeasured = 0;
   for (const mutant of task.mutants) {
     const dir = copyWith(workspaceDir, join(task.dir, 'mutants', mutant));
     try {
-      if (runChecks(task, dir, arm, tools).failing > 0) killed++;
+      const run = runChecks(task, dir, arm, tools, timeoutMs);
+      if (run.error !== undefined) unmeasured++;
+      else if (run.failing > 0) killed++;
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      cleanup(dir);
     }
   }
-  return { mutants: task.mutants.length, killed };
+  return { mutants: task.mutants.length, killed, unmeasured };
 }
 
 /** The Assumptions section of a spec: the text from its `## Assumptions` heading to the next level-2 heading. */
@@ -125,14 +144,17 @@ export function assumptions(task: Task, workspaceDir: string): { gap: string; re
  * tasks. No agent is started: the checks run on copies of the saved workspaces.
  */
 export function posthoc(results: string, tasks: Task[], tools: Tools): void {
-  const out: Posthoc = { n2: [], n6: [] };
+  const out: Posthoc = { n2: [], n6: [], unmeasured: { runs: 0, mutants: 0 } };
   for (const r of readRecords(results)) {
     if (r.arm === 'bare') continue;
     const task = tasks.find((t) => t.id === r.task);
     if (task === undefined) throw new UsageError(`${results}: the results hold a run of the task ${r.task}, which is not in evals/tasks`);
     const workspace = join(results, 'runs', r.task, r.arm, String(r.n), 'workspace');
     if (!existsSync(workspace)) throw new UsageError(`${workspace}: the saved workspace of a finished run is missing`);
-    out.n2.push({ task: r.task, arm: r.arm, n: r.n, ...liveness(task, workspace, r.arm, tools), ...strength(task, workspace, r.arm, tools) });
+    const row: N2Row = { task: r.task, arm: r.arm, n: r.n, ...liveness(task, workspace, r.arm, tools), ...strength(task, workspace, r.arm, tools) };
+    out.n2.push(row);
+    if (row.error !== undefined) out.unmeasured.runs++;
+    out.unmeasured.mutants += row.unmeasured;
     if (r.arm === 'openintend' && task.kind === 'silent') out.n6.push({ task: r.task, n: r.n, gaps: assumptions(task, workspace) });
   }
   writeFileSync(join(results, 'posthoc.json'), `${JSON.stringify(out, null, 2)}\n`);
