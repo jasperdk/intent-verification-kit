@@ -88,6 +88,8 @@ export interface VerifiedInput {
   reviewAsked: boolean;
   /** Every capability with an intent has a spec. */
   hasSpec: boolean;
+  /** The changed outcomes and constraints the change's own spec does not cover, as `<capability>: <kind> "<name>"`. */
+  uncovered: string[];
   lastRun: VerifyRun | null;
   /** The last run checked the merged intent and spec as they are now. */
   runCurrent: boolean;
@@ -120,8 +122,15 @@ export function nextStepVerified(input: VerifiedInput): Next {
 
   if (!gates.intent.open) return { command: `openintend approve ${id}`, who: 'owner' };
 
-  if (!input.hasSpec) {
-    return { command: `openintend verify ${id}`, who: 'implementer', note: 'derive the spec and implement it first' };
+  if (!input.hasSpec || input.uncovered.length > 0) {
+    return {
+      command: `write the spec for what the change alters, then openintend verify ${id}`,
+      who: 'implementer',
+      note:
+        input.uncovered.length > 0
+          ? `not covered by the change's own spec: ${input.uncovered.join('; ')}`
+          : 'derive the spec and implement it first',
+    };
   }
 
   if (decision?.decision === 'correct' && !newerThan(lastRun, decision)) {

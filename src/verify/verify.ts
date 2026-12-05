@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { canonicalCapabilities, mergedCapabilities, touchedCapabilities } from '../change/capabilities.js';
+import { coverageRefusals } from '../change/coverage.js';
 import { flowGates } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
 import { canonicalDir, type Change, changesDir, loadChange, readIfExists } from '../change/load.js';
@@ -52,13 +53,12 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   }
   const timeoutMs = verifyTimeoutMs(change.root);
   const merged = mergedCapabilities(change);
-  for (const m of merged) {
-    if (m.intent.source !== 'none' && m.spec.source === 'none') {
-      return refused(
-        `${m.capability} has an intent but no spec: write openintend/changes/${change.id}/specs/${m.capability}/spec.md`,
-      );
-    }
-  }
+  const missing = merged
+    .filter((m) => m.intent.source !== 'none' && m.spec.source === 'none')
+    .map((m) => `${m.capability} has an intent but no spec: write openintend/changes/${change.id}/specs/${m.capability}/spec.md`);
+  // A changed outcome or constraint is checked by the change's own spec, never by the canonical one alone.
+  const refusals = [...missing, ...coverageRefusals(change, merged)];
+  if (refusals.length > 0) return refused(refusals.join('\n'));
 
   const { reports, errors } = validateFiles(change.root, changeFiles(change));
   const issues = reports.flatMap((report) => report.issues.map((issue) => ({ file: report.path, issue })));

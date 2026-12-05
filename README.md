@@ -255,6 +255,29 @@ The intent does not mention them; nobody has to act on them.
 A missing spec is not an error for `validate`; `verify` and `archive` refuse a
 capability that has an intent and no spec.
 
+### Change coverage
+
+A change that alters what a capability must do has to bring the spec for it. `verify`
+and `archive` refuse a `flow: 2` change, before any check runs and without writing
+anything, while an outcome or a constraint it adds or modifies is not covered by the
+change's own spec:
+
+- **What counts as changed:** every outcome and constraint of a complete `intent.md`
+  in the change, and the items under `ADDED` and `MODIFIED` of an intent delta.
+  Removed items and `REPLACED` elements do not count.
+- **The change's own spec:** a complete `specs/<capability>/spec.md` in the change, or
+  the criteria and constraint checks under `ADDED` and `MODIFIED` of its
+  `specs/<capability>/delta.md`. The canonical spec is not the change's own.
+- **Covered:** an outcome is covered when a criterion of the change's own spec names
+  it in `Serves:`; a constraint when such a criterion serves it or the change's own
+  spec has a constraint check for it. Names compare without regard to case.
+
+Where the old criterion still fits a modified outcome, restate it under `MODIFIED
+Criteria`: that puts the judgement on record. The rule holds at every risk class. It
+does not judge whether the criterion is a good test of the outcome. A change that adds
+and modifies no outcome and no constraint is unaffected, and unchanged items are still
+checked through the canonical spec.
+
 ## Deltas
 
 For a capability that already has a canonical intent, a change may hold a `delta.md`
@@ -562,7 +585,7 @@ applies:
 | A file of the change has validation errors | `openintend validate` | implementer |
 | The latest review is `reopen` and the `intent` gate is closed | `revise the intent`, then `openintend approve <id>`; the note is the review's reason | implementer, then owner |
 | The `intent` gate is closed | `openintend approve <id>` | owner |
-| A capability with an intent has no spec | `openintend verify <id>` (derive the spec and implement it first) | implementer |
+| A capability with an intent has no spec, or the change's own spec does not cover an outcome or constraint the change adds or modifies | `write the spec for what the change alters, then openintend verify <id>`; the note lists the uncovered items as `<capability>: <kind> "<name>"` | implementer |
 | The latest review is `correct` and no verify run is newer | `correct the implementation, then openintend verify <id>`; the note is the review's reason | implementer |
 | No verify run, or the last one failed or was made against other files | `openintend verify <id>` | implementer |
 | A review is asked (effective risk `high`) and the `review` gate is closed | `openintend review <id>` | owner |
@@ -705,6 +728,12 @@ Runs the checks of a change. In order:
    "openintend fidelity <id>"`), exit `1`.
 2. A capability with an intent but no spec is refused (`<capability> has an intent but
    no spec: write openintend/changes/<id>/specs/<capability>/spec.md`), exit `1`.
+   So is an outcome or a constraint that the change adds or modifies and that the
+   change's own spec does not cover, one line per item: `<capability>: outcome
+   "<name>" is changed by <id> but no criterion of the change's own spec serves it`
+   or `<capability>: constraint "<name>" is changed by <id> but the change's own spec
+   has no criterion that serves it and no constraint check for it`, each followed by where the spec belongs. No
+   command is run and nothing is written. See [Change coverage](#change-coverage).
 3. The change's intents and specs are validated as `validate` does. An error exits `1`
    with the issues listed; **no command is run** and nothing is written.
 4. Every distinct `CHECK` command of the merged spec of every capability the change

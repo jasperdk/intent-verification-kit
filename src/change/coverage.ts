@@ -1,0 +1,102 @@
+import { join } from 'node:path';
+import { INTENT_SCHEMA, parseIntentFile } from '../intent/intent-file.js';
+import { parseSectionDelta } from '../intent/section-delta.js';
+import type { Schema } from '../intent/sections.js';
+import { parseSpec, SPEC_SCHEMA } from '../intent/spec-file.js';
+import { type MergedCapability, type MergedFile, mergedCapabilities } from './capabilities.js';
+import { type Change, readIfExists } from './load.js';
+
+/** An outcome or a constraint that a change adds or modifies and its own spec does not cover. */
+export interface Uncovered {
+  capability: string;
+  kind: 'outcome' | 'constraint';
+  name: string;
+}
+
+const key = (name: string) => name.trim().toLowerCase();
+
+/** The names a delta adds or modifies in one item section. */
+function deltaNames(root: string, file: MergedFile, schema: Schema, section: string): string[] {
+  const text = file.file === null ? null : readIfExists(join(root, ...file.file.split('/')));
+  if (text === null) return [];
+  return parseSectionDelta(text, schema).operations.flatMap((op) =>
+    op.kind === 'items' && op.section === section && op.action !== 'REMOVED' ? op.items.map((item) => item.name) : [],
+  );
+}
+
+/** What the change's intent adds or modifies in a capability: every item of a complete `intent.md`. */
+function changedItems(root: string, m: MergedCapability): { outcomes: string[]; constraints: string[] } {
+  if (m.intent.source === 'file') {
+    const intent = parseIntentFile(m.intent.text ?? '');
+    return { outcomes: intent.outcomes.map((o) => o.name), constraints: intent.constraints.map((c) => c.name) };
+  }
+  if (m.intent.source === 'delta') {
+    return {
+      outcomes: deltaNames(root, m.intent, INTENT_SCHEMA, 'Outcomes'),
+      constraints: deltaNames(root, m.intent, INTENT_SCHEMA, 'Constraints'),
+    };
+  }
+  return { outcomes: [], constraints: [] };
+}
+
+/**
+ * What the change's own spec covers in a capability: the outcomes its criteria serve
+ * and the constraints it has a check for. Of a spec delta only the added and modified
+ * criteria and constraint checks count; a canonical spec covers nothing.
+ */
+function ownCoverage(root: string, m: MergedCapability): { served: Set<string>; checked: Set<string> } {
+  const served = new Set<string>();
+  const checked = new Set<string>();
+  if (m.spec.source !== 'file' && m.spec.source !== 'delta') return { served, checked };
+  const spec = parseSpec(m.spec.text ?? '');
+  const all = m.spec.source === 'file';
+  const criteria = new Set(all ? [] : deltaNames(root, m.spec, SPEC_SCHEMA, 'Criteria').map(key));
+  const checks = new Set(all ? [] : deltaNames(root, m.spec, SPEC_SCHEMA, 'Constraint Checks').map(key));
+  for (const criterion of spec.criteria) {
+    if (all || criteria.has(key(criterion.name))) for (const outcome of criterion.serves) served.add(key(outcome));
+  }
+  for (const check of spec.constraintChecks) {
+    if (all || checks.has(key(check.name))) checked.add(key(check.name));
+  }
+  return { served, checked };
+}
+
+/**
+ * Every outcome and constraint a `flow: 2` change adds or modifies that its own spec
+ * does not cover: an outcome needs a criterion of the change's spec that serves it, a
+ * constraint such a criterion or a constraint check there. Reads only.
+ */
+export function uncoveredItems(change: Change, merged: MergedCapability[] = mergedCapabilities(change)): Uncovered[] {
+  return merged.flatMap((m) => {
+    const changed = changedItems(change.root, m);
+    if (changed.outcomes.length === 0 && changed.constraints.length === 0) return [];
+    const own = ownCoverage(change.root, m);
+    return [
+      ...changed.outcomes
+        .filter((name) => !own.served.has(key(name)))
+        .map((name): Uncovered => ({ capability: m.capability, kind: 'outcome', name })),
+      ...changed.constraints
+        .filter((name) => !own.checked.has(key(name)) && !own.served.has(key(name)))
+        .map((name): Uncovered => ({ capability: m.capability, kind: 'constraint', name })),
+    ];
+  });
+}
+
+/** `<capability>: <kind> "<name>"`, as `status` lists an uncovered item. */
+export const describeUncovered = (item: Uncovered) => `${item.capability}: ${item.kind} "${item.name}"`;
+
+/** One refusal per uncovered changed item, saying where the spec for it belongs. */
+export function coverageRefusals(change: Change, merged: MergedCapability[] = mergedCapabilities(change)): string[] {
+  const complete = new Map(merged.map((m) => [m.capability, !m.exists || m.oldFormat]));
+  return uncoveredItems(change, merged).map((item) => {
+    const folder = `openintend/changes/${change.id}/specs/${item.capability}`;
+    const missing =
+      item.kind === 'outcome'
+        ? "no criterion of the change's own spec serves it"
+        : "the change's own spec has no criterion that serves it and no constraint check for it";
+    const where = complete.get(item.capability)
+      ? `write ${folder}/spec.md`
+      : `add or modify one in ${folder}/delta.md (or a complete spec.md)`;
+    return `${describeUncovered(item)} is changed by ${change.id} but ${missing}: ${where}`;
+  });
+}
