@@ -72,19 +72,26 @@ does not see files written by a shell command or other harnesses; CI still runs
 ## How work is organised
 
 - A change lives in `openintend/changes/<id>/` on `main`: `intents/` (what must be
-  true), `design.md`, `tasks.md`, `progress.md`, later `fidelity.md`. A change with
+  true), `design.md`, later `fidelity.md`. A change with
   `flow: 2` also has `specs/` (the criteria, scenarios and checks you derive from the
   intent) and, once verified, `verify.yaml`. Read the intents and the design before
   writing code.
-- Each task in `tasks.md` is a GitHub issue, written by `scripts/task-issues.mjs`
+- A task list is optional for a change with `flow: 2`. Working on a change alone,
+  plan however you like and write none. Write `tasks.md` only to split the change
+  across several pull requests, or across workers that run in parallel and must not
+  touch the same files; `openintend new` does not create it
+  (`openintend instructions tasks` prints the template). A change without `flow: 2`
+  always has a `tasks.md`, which is approved.
+- When a change has a `tasks.md`, each task in it is a GitHub issue, written by `scripts/task-issues.mjs`
   from `tasks.md` and the change's optional `issues.yaml` (see `README.md`). Work on a branch cut from `main` and open
   the pull request against `main`. There is no long-lived `change/<id>` branch: the
   gates, not a branch, keep unapproved work out. A change that is only partly built
   on `main` is normal; `README.md` lists what is not built yet.
 - An issue lists the files its task owns. Other tasks run in parallel, so keep changes
   outside those files to the minimum the task needs.
-- When a task is done, append `- <n>. <task title>` to
-  `openintend/changes/<id>/progress.md` in the same pull request. `progress.md` is not
+- When a task of a task list is done, append `- <n>. <task title>` to
+  `openintend/changes/<id>/progress.md` in the same pull request, creating the file
+  for the first task. A change without a task list has no `progress.md`. `progress.md` is not
   an approved file. `.gitattributes` merges it by union, so a local merge or rebase
   keeps both sides' lines without a conflict; check that no line is doubled.
 - The pull request description lists anything done differently from the task or the

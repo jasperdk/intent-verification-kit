@@ -50,7 +50,8 @@ interface VerifiedStatus {
   change: Change;
   input: VerifiedInput;
   effectiveRisk: Risk;
-  progress: string[];
+  /** The tasks done, or `null` when the change has no `progress.md`: it was never split into tasks. */
+  progress: string[] | null;
   next: Next;
 }
 
@@ -87,8 +88,10 @@ function readReport(change: Change): StatusReport | null {
   };
 }
 
-function readProgress(change: Change): string[] {
-  const text = readIfExists(join(change.dir, 'progress.md')) ?? '';
+/** The `- ` lines of `progress.md`, or `null` when the change has none. */
+function readProgress(change: Change): string[] | null {
+  const text = readIfExists(join(change.dir, 'progress.md'));
+  if (text === null) return null;
   return text
     .split(/\r?\n/)
     .filter((line) => line.startsWith('- '))
@@ -131,7 +134,8 @@ function statusOf(root: string, id: string, loaded?: Change): ChangeStatus | Ver
     review: latestReview(change),
     report: readReport(change),
   };
-  return { change, input, progress: readProgress(change), next: nextStep(input) };
+  // Without `flow: 2` the task list is part of the approved plan, so the count is always shown.
+  return { change, input, progress: readProgress(change) ?? [], next: nextStep(input) };
 }
 
 function nextJson(next: Next) {
@@ -237,7 +241,7 @@ function verifiedHuman({ change, input, effectiveRisk: risk, progress, next }: V
           (input.runCurrent ? '' : '; made against other files')
       : 'Run: none',
   );
-  lines.push(`Tasks done: ${progress.length}`);
+  if (progress !== null) lines.push(`Tasks done: ${progress.length}`);
   lines.push(...nextLines(next));
   return lines.join('\n');
 }

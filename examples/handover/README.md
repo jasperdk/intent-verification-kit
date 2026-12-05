@@ -41,8 +41,7 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
    ```
 
    It writes `change.yaml` (with `flow: 2`), a template for the intent, and
-   `design.md`, `tasks.md` and `progress.md` for the agent. The untouched template is
-   not a valid intent yet:
+   `design.md` for the agent. The untouched template is not a valid intent yet:
 
    ```bash
    openintend validate   # exits 1: the intent's elements are empty

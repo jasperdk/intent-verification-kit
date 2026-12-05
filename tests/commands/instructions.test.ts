@@ -34,6 +34,20 @@ describe('instructions prints guidance and the template for an artefact', () => 
     expect(instructionsFor('delta').template).toBe(deltaTemplate('<capability>'));
   });
 
+  test('tasks says a task list is optional and when one is worth writing', () => {
+    const i = instructionsFor('tasks');
+    const text = [i.purpose, ...i.contains, ...i.rules].join('\n');
+    expect(text).toMatch(/optional/);
+    expect(text).toMatch(/several pull requests/);
+    expect(text).toMatch(/in parallel/);
+    expect(text).toMatch(/"openintend new" does not write/);
+    expect(text).toContain('progress.md');
+    expect(i.template).toContain('## 1. <task title>');
+    const r = runInstructions({ cwd: project(), artefact: 'tasks' });
+    expect(r.exitCode).toBe(0);
+    expect(r.stdout).toMatch(/optional/);
+  });
+
   test('the artefacts include spec', () => {
     expect([...ARTEFACTS]).toEqual(['intent', 'delta', 'spec', 'design', 'tasks', 'fidelity']);
   });

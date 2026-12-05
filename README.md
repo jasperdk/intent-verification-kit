@@ -74,7 +74,7 @@ spec, a passing verify, an archive, a `partly` verdict and a correcting change.
 |---|---|---|
 | Open | `openintend new <change> --capability <name>`; the intent, or a delta of it | A person, or an agent as a draft |
 | Approve | `openintend approve <change>`: the intent and `change.yaml` | A person, once |
-| Derive and build | The spec, `design.md`, `tasks.md`, the code and its tests. Not approved | The agent |
+| Derive and build | The spec, `design.md`, the code and its tests; a task list when the work is split. Not approved | The agent |
 | Verify | `openintend verify <change>` runs every check and writes `fidelity.md` | The agent |
 | Review (`high` risk only) | `openintend review <change>` after a passing verify | A person |
 | Archive | `openintend archive <change>` runs the checks again and publishes if they pass | The agent |
@@ -95,9 +95,17 @@ Who owns which file:
 | File | Written by | Approved by a person |
 |---|---|---|
 | `intent.md` (or its delta) and `change.yaml` | a person, or an agent as a draft | yes, once |
-| `spec.md` (or its delta), `design.md`, `tasks.md` | the agent | no |
+| `spec.md` (or its delta), `design.md` | the agent | no |
 | `verify.yaml`, `fidelity.md` | the CLI | no |
-| `progress.md` | the agent | no |
+| `tasks.md`, `progress.md` (optional) | the agent, when it splits the work | no |
+
+A task list is optional. An agent that works on a change alone plans however it
+likes. It writes `tasks.md` only to split a change across several pull requests, or
+across workers that run in parallel and must not touch the same files, and then
+records each task done as a line in `progress.md`. `openintend new` writes neither
+file, and no gate, check or archive reads them, so a change without them is missing
+nothing. Tasks are not a step of the workflow. `openintend instructions tasks` prints
+the template, and [task issues](#task-issues) are made from a task list.
 
 An agent can run `new`, `validate`, `gate`, `status`, `instructions`, `show`,
 `verify`, `archive` and `ledger`. It cannot run `approve`, `review` or `verdict`: those
@@ -121,8 +129,9 @@ openintend/
       intents/<capability>/delta.md    what changes in an existing capability's intent
       specs/<capability>/spec.md       the spec as this change wants it, or
       specs/<capability>/delta.md      what changes in an existing capability's spec
-      design.md, tasks.md           the agent's plan; not approved
-      progress.md                   which tasks are done; not approved
+      design.md                     the agent's plan; not approved
+      tasks.md                      optional: the tasks of a change that is split; not approved
+      progress.md                   optional: which of those tasks are done; not approved
       issues.yaml                   optional: per-task issue data; not approved
       verify.yaml                   every verify run, written by verify and archive
       fidelity.md                   the report written by the last verify run
@@ -399,7 +408,8 @@ line. Every change it creates has `flow: 2`.
   never a person's name), `created` (today's date), `corrects` when given, and
   `approvals: []`. Every value is written quoted, so an ID such as `123` or `true`
   stays a string.
-- `design.md`, `tasks.md` and `progress.md`.
+- `design.md`. It writes no `tasks.md` and no `progress.md`: a task list is optional,
+  and the agent creates both itself when it splits the work.
 - For each `--capability`: `intents/<capability>/delta.md` when the capability has a
   canonical intent in the intent-first format, otherwise a complete
   `intents/<capability>/intent.md`: for a new capability, and for one whose canonical
@@ -538,7 +548,8 @@ Next (owner): openintend review shift-handover
 
 The output is the three gates, the last verify run, the number of `- ` lines in
 `progress.md`, then `Next (<who>): <command>`, sometimes with `Then (<who>): …` and a
-`Note:` line. `who` is `owner` or `implementer`; approvals, reviews and verdicts are
+`Note:` line. The `Tasks done:` line is shown only when the change has a
+`progress.md`: a change that was never split into tasks says nothing about tasks. `who` is `owner` or `implementer`; approvals, reviews and verdicts are
 always the owner's. The first line adds `effective <risk>` when a capability the
 change touches is stored at a higher risk than the change's. The run line ends with
 `; made against other files` when the merged intent or spec has changed since the run,
@@ -569,7 +580,8 @@ An unknown change exits `2`.
 `{ "open": true, "by"?, "at"?, "note"? }` or `{ "open": false, "reason" }`; `run` is
 the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`;
 `decision` is `{ "n", "decision", "reason"?, "by", "at", "run"? }` or `null`;
-`progress` is the list of tasks done; `next` is `{ "command", "who", "then"?, "note"? }`.
+`progress` is the list of tasks done, or `null` when the change has no `progress.md`;
+`next` is `{ "command", "who", "then"?, "note"? }`.
 Without `change`: `{ "changes": [{ "change", "risk", "next" }] }`, where `risk` is
 `null` for an unreadable `change.yaml` and `next.note` holds the error; for an
 archived change: `{ "change", "archived": true, "date" }`.
@@ -578,9 +590,10 @@ archived change: `{ "change", "archived": true, "date" }`.
 
 Prints what an artefact is for, what a good one contains, the rules `validate` and the
 gates apply to it, and its template. `artefact` is `intent`, `delta`, `spec`,
-`design`, `tasks` or `fidelity`. The `intent`, `delta`, `design` and `tasks` templates
-are the ones `openintend new` writes and `spec` is the one the agent fills in after
-the intent is approved, with `<capability>` or `<id>` in place of the name. `fidelity`
+`design`, `tasks` or `fidelity`. The `intent`, `delta` and `design` templates are the
+ones `openintend new` writes, `spec` is the one the agent fills in after the intent is
+approved, and `tasks` is the one it fills in if it splits the work, with
+`<capability>` or `<id>` in place of the name. `fidelity`
 shows the report `openintend verify` writes. It writes nothing.
 
 ```
@@ -1130,7 +1143,7 @@ about a broken rule before a pull request exists.
 
 ### Task issues
 
-Each task of a change can be tracked as a GitHub issue.
+Each task of a change that has a task list can be tracked as a GitHub issue.
 `node scripts/task-issues.mjs <change> [--repo <owner/name>] [--dry-run]` creates or
 updates one issue per `## <n>. <title>` section of the change's `tasks.md`, using the
 GitHub CLI (`gh`). Run it from the project root; `--repo` defaults to the current
@@ -1151,7 +1164,8 @@ repository and `--dry-run` prints what it would create or change and writes noth
   missing ones are created, so a second run changes nothing. It never assigns an issue.
 - Exit codes: `0` done, `1` a `gh` call failed or two issues claim one task, `2` wrong
   usage or a broken `tasks.md` or `issues.yaml`: a change that is not a folder directly
-  under `openintend/changes/` (archived changes are refused), two tasks with one
+  under `openintend/changes/` (archived changes are refused), a change without a
+  `tasks.md` (the message says the change has no task list), two tasks with one
   number, invalid YAML, an empty `issues.yaml`, or a value of the wrong type. A key
   that is present must hold a valid value: `tasks:` or `owns: null` is refused, not
   read as empty. These are checked before any `gh` call.
