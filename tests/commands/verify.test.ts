@@ -355,8 +355,9 @@ test('project: through the built binary, with the real runner', () => {
   expect(b.stderr).toContain('failed (exit 3)');
 });
 
+// The canonical `evals` spec has fifteen checks, each a vitest run: a few minutes on a slow machine.
 test('project: this repository verifies', () => {
   const r = cli(REPO, ['verify']);
   expect(r.stderr).toBe('');
   expect(r.exitCode).toBe(0);
-});
+}, 600_000);
