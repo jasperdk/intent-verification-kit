@@ -417,3 +417,17 @@ test('an intent without a spec is refused before anything runs', () => {
   approveIntentAs(root, 'c1');
   refusedBeforeRunning(root, /cap has an intent but no spec/);
 });
+
+test('a modified outcome that only the canonical spec serves is refused before anything runs', () => {
+  const files = flow2Files('c1', { spec: null });
+  delete files[`${C}/intents/cap/intent.md`];
+  const root = project({
+    ...files,
+    [`${C}/intents/cap/delta.md`]: '# Delta: cap\n## MODIFIED Outcomes\n### Outcome: O\nSomething else is true.\n',
+    'openintend/intents/cap/intent.md': INTENT_OK,
+    'openintend/intents/cap/spec.md': SPEC_OK,
+  });
+  approveIntentAs(root, 'c1');
+  refusedBeforeRunning(root, /cap: outcome "O" is changed by c1 but no criterion of the change's own spec serves it/);
+  expect(read(root, 'openintend/intents/cap/intent.md')).toBe(INTENT_OK);
+});

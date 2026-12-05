@@ -122,8 +122,10 @@ test('a constraint with CHECK: none is unchecked and does not fail the run', () 
 });
 
 test('a spec whose only check is none: no check ran, exit 1', () => {
+  // An intent with a constraint only: a changed outcome would need a criterion, and a scenario may not use `none`.
+  const intent = '# T\n## Intent\nwhy\n## Constraints\n### Constraint: A\nx\n';
   const spec = '# Spec: cap\n## Criteria\n## Constraint Checks\n### Constraint: A\n- CHECK: none (by hand)\n';
-  const root = project(flow2Files('c1', { risk: 'low', spec }));
+  const root = project(flow2Files('c1', { risk: 'low', intent, spec }));
   const { calls, runner } = fake();
   const r = verify(root, runner);
   expect(calls).toEqual([]);
@@ -152,10 +154,50 @@ test('a capability with an intent and no spec is refused', () => {
   expect(r).toEqual({
     exitCode: 1,
     stdout: '',
-    stderr: `cap has an intent but no spec: write ${C}/specs/cap/spec.md`,
+    stderr:
+      `cap has an intent but no spec: write ${C}/specs/cap/spec.md\n` +
+      `cap: outcome "O" is changed by c1 but no criterion of the change's own spec serves it: write ${C}/specs/cap/spec.md\n` +
+      `cap: constraint "A" is changed by c1 but the change's own spec has no criterion that serves it and no constraint check for it: write ${C}/specs/cap/spec.md`,
   });
   expect(calls).toEqual([]);
   expect(existsSync(join(root, C, 'verify.yaml'))).toBe(false);
+});
+
+test('a modified outcome that only the canonical spec serves is refused: nothing runs, nothing is written', () => {
+  const files = flow2Files('c1', { spec: null });
+  delete files[`${C}/intents/cap/intent.md`];
+  const root = project({
+    ...files,
+    [`${C}/intents/cap/delta.md`]: '# Delta: cap\n## MODIFIED Outcomes\n### Outcome: O\nSomething else is true.\n',
+    'openintend/intents/cap/intent.md': INTENT_OK,
+    'openintend/intents/cap/spec.md': SPEC_OK,
+  });
+  const before = snapshot(root);
+  const { calls, runner } = fake();
+  const r = verify(root, runner);
+  expect(r).toEqual({
+    exitCode: 1,
+    stdout: '',
+    stderr:
+      `cap: outcome "O" is changed by c1 but no criterion of the change's own spec serves it: ` +
+      `add or modify one in ${C}/specs/cap/delta.md (or a complete spec.md)`,
+  });
+  expect(calls).toEqual([]);
+  expect(snapshot(root)).toEqual(before);
+});
+
+test('a change that only changes the spec of an existing capability still verifies', () => {
+  const files = flow2Files('c1', { spec: null });
+  delete files[`${C}/intents/cap/intent.md`];
+  const root = project({
+    ...files,
+    [`${C}/specs/cap/delta.md`]:
+      '# Spec delta: cap\n## ADDED Criteria\n### Criterion: D\nServes: O\nIt SHALL also work.\n' +
+      '#### Scenario: T\n- WHEN d\n- THEN e\n- CHECK: `check-t`\n',
+    'openintend/intents/cap/intent.md': INTENT_OK,
+    'openintend/intents/cap/spec.md': SPEC_OK,
+  });
+  expect(verify(root, fake().runner).exitCode).toBe(0);
 });
 
 test('an old-flow change is refused', () => {

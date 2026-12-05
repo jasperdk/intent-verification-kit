@@ -184,6 +184,7 @@ const verified = (over: Partial<VerifiedInput> = {}): VerifiedInput => ({
   gates: gates2(),
   reviewAsked: false,
   hasSpec: true,
+  uncovered: [],
   lastRun: run(),
   runCurrent: true,
   decision: undefined,
@@ -208,7 +209,20 @@ const rows2: Array<[string, VerifiedInput, Next]> = [
   [
     '4. no spec',
     verified({ hasSpec: false, lastRun: null, runCurrent: false }),
-    { command: 'openintend verify x', who: 'implementer', note: 'derive the spec and implement it first' },
+    {
+      command: 'write the spec for what the change alters, then openintend verify x',
+      who: 'implementer',
+      note: 'derive the spec and implement it first',
+    },
+  ],
+  [
+    "4b. a changed item the change's own spec does not cover",
+    verified({ uncovered: ['cap: outcome "O"', 'cap: constraint "A"'], lastRun: null, runCurrent: false }),
+    {
+      command: 'write the spec for what the change alters, then openintend verify x',
+      who: 'implementer',
+      note: 'not covered by the change\'s own spec: cap: outcome "O"; cap: constraint "A"',
+    },
   ],
   [
     '5. correction asked and no newer run',

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { ledgerFile } from '../archive/publish.js';
 import { type GateStatus, gateStatus, latestReview } from '../change/approvals.js';
 import { effectiveRisk, mergedCapabilities } from '../change/capabilities.js';
+import { describeUncovered, uncoveredItems } from '../change/coverage.js';
 import { changeDigests } from '../change/digest.js';
 import { FLOW2_STEPS, flowGates, type Gate2, latestRun } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
@@ -112,6 +113,7 @@ function verifiedStatusOf(change: Change): VerifiedStatus {
     hasSpec:
       merged.some((m) => m.spec.source !== 'none') &&
       merged.every((m) => m.intent.source === 'none' || m.spec.source !== 'none'),
+    uncovered: uncoveredItems(change, merged).map(describeUncovered),
     lastRun,
     runCurrent: lastRun !== null && lastRun.intent === hashes.intent && lastRun.spec === hashes.spec,
     decision: change.decisions.reduce<VerifiedInput['decision']>((best, d) => (!best || d.seq > best.seq ? d : best), undefined),

@@ -201,9 +201,9 @@ test('flow 2, standard: walked from approval to archive', () => {
   approveIntentAs(root, 'x');
   // The intent's scenario "Status after approval".
   expect(next2(root)).toEqual({
-    command: 'openintend verify x',
+    command: 'write the spec for what the change alters, then openintend verify x',
     who: 'implementer',
-    note: 'derive the spec and implement it first',
+    note: 'not covered by the change\'s own spec: cap: outcome "O"; cap: constraint "A"',
   });
 
   write(root, { [SPEC_FILE]: SPEC_OK });
@@ -409,4 +409,29 @@ test('one unreadable change.yaml does not stop the list', () => {
   });
   // Asked for by name, the error is still a usage error.
   expect(status(root, 'broken').exitCode).toBe(2);
+});
+
+test('flow 2: a modified outcome only the canonical spec serves: the next step is writing the spec', () => {
+  const files = flow2Files('x', { spec: null });
+  delete files['openintend/changes/x/intents/cap/intent.md'];
+  const root = project({
+    ...files,
+    'openintend/changes/x/intents/cap/delta.md': '# Delta: cap\n## MODIFIED Outcomes\n### Outcome: O\nSomething else is true.\n',
+    'openintend/intents/cap/intent.md': INTENT_OK,
+    'openintend/intents/cap/spec.md': SPEC_OK,
+  });
+  approveIntentAs(root, 'x');
+  expect(nextOf(root)).toEqual({
+    command: 'write the spec for what the change alters, then openintend verify x',
+    who: 'implementer',
+    note: 'not covered by the change\'s own spec: cap: outcome "O"',
+  });
+  expect(status(root, 'x').stdout).toContain('Next (implementer): write the spec for what the change alters, then openintend verify x');
+
+  write(root, {
+    'openintend/changes/x/specs/cap/delta.md':
+      '# Spec delta: cap\n## MODIFIED Criteria\n### Criterion: C\nServes: O\nIt SHALL work otherwise.\n' +
+      '#### Scenario: S\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: `check-s2`\n',
+  });
+  expect(nextOf(root)).toEqual({ command: 'openintend verify x', who: 'implementer' });
 });

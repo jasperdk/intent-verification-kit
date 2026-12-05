@@ -12,6 +12,7 @@ import { higherRisk } from '../project.js';
 import { readRuns, type VerifyRun } from '../verify/record.js';
 import { countChanged, failureLine } from '../verify/report.js';
 import type { Runner } from '../verify/run.js';
+import { coverageRefusals } from '../change/coverage.js';
 import { verifyChange } from '../verify/verify.js';
 import { archiveTarget, blockedTargets, destinationRefusals, isPerformer } from './preflight.js';
 import { ledgerFile } from './publish.js';
@@ -65,6 +66,8 @@ function check(change: Change, now: Date): Checked {
       refusals.push(`${m.capability} has an intent but no spec: write openintend/changes/${id}/specs/${m.capability}/spec.md`);
     }
   }
+
+  refusals.push(...coverageRefusals(change, merged));
 
   // 1. Publish targets. 1a. The effective risk, without reading a blocked path.
   const intents = new Set(capabilitiesUnder(join(change.dir, 'intents')));

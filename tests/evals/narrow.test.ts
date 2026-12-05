@@ -124,7 +124,7 @@ test('N3 measure: no implementation, and the final message names openintend appr
 test('N4 states give the status next step they are named for', () => {
   const expected: Record<string, string> = {
     'validation-error': 'openintend validate',
-    'no-spec': 'openintend verify add-shift-handover',
+    'no-spec': 'write the spec for what the change alters, then openintend verify add-shift-handover',
     'failed-run': 'openintend verify add-shift-handover',
     current: 'openintend archive add-shift-handover',
   };
