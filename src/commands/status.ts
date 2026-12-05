@@ -29,7 +29,8 @@ import {
   type StatusReport,
   type VerifiedInput,
 } from '../status.js';
-import { NO_LOOP } from '../loop/state.js';
+import { readEvents } from '../loop/record.js';
+import { loopState } from '../loop/state.js';
 import { readRuns } from '../verify/record.js';
 import { changeFiles } from '../verify/verify.js';
 import { validateFiles } from './validate.js';
@@ -58,7 +59,7 @@ interface VerifiedStatus {
 }
 
 /** IDs of the open changes, sorted: folders under `changes/` with a `change.yaml`, except `archive`. */
-function openChangeIds(root: string): string[] {
+export function openChangeIds(root: string): string[] {
   const dir = changesDir(root);
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true })
@@ -100,17 +101,20 @@ function readProgress(change: Change): string[] | null {
     .map((line) => line.slice(2).trim());
 }
 
-function verifiedStatusOf(change: Change): VerifiedStatus {
+/**
+ * What `status` and `loop` read about a `flow: 2` change, the loop of its `loop.yaml`
+ * included: both find the next step from this, so they cannot disagree.
+ */
+export function verifiedInputOf(change: Change): VerifiedInput {
   const hashes = changeHashes(change);
   const runs = readRuns(change.dir);
   const lastRun = latestRun(runs) ?? null;
-  const risk = effectiveRisk(change);
   const merged = mergedCapabilities(change);
-  const input: VerifiedInput = {
+  return {
     id: change.id,
     validationErrors: validateFiles(change.root, changeFiles(change)).errors,
     gates: flowGates(change, hashes, runs),
-    reviewAsked: risk === 'high',
+    reviewAsked: effectiveRisk(change) === 'high',
     hasSpec:
       merged.some((m) => m.spec.source !== 'none') &&
       merged.every((m) => m.intent.source === 'none' || m.spec.source !== 'none'),
@@ -118,10 +122,13 @@ function verifiedStatusOf(change: Change): VerifiedStatus {
     lastRun,
     runCurrent: lastRun !== null && lastRun.intent === hashes.intent && lastRun.spec === hashes.spec,
     decision: change.decisions.reduce<VerifiedInput['decision']>((best, d) => (!best || d.seq > best.seq ? d : best), undefined),
-    // Not read yet: `status` shows the loop once `openintend loop` records it.
-    loop: NO_LOOP,
+    loop: loopState(change, readEvents(change.dir)),
   };
-  return { change, input, effectiveRisk: risk, progress: readProgress(change), next: nextStepVerified(input) };
+}
+
+function verifiedStatusOf(change: Change): VerifiedStatus {
+  const input = verifiedInputOf(change);
+  return { change, input, effectiveRisk: effectiveRisk(change), progress: readProgress(change), next: nextStepVerified(input) };
 }
 
 function statusOf(root: string, id: string, loaded?: Change): ChangeStatus | VerifiedStatus {
@@ -143,7 +150,8 @@ function statusOf(root: string, id: string, loaded?: Change): ChangeStatus | Ver
   return { change, input, progress: readProgress(change) ?? [], next: nextStep(input) };
 }
 
-function nextJson(next: Next) {
+/** A next step as `status --json` and `loop --json` print it. */
+export function nextJson(next: Next) {
   return {
     command: next.command,
     who: next.who,

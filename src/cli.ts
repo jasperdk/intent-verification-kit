@@ -14,6 +14,7 @@ import { runReview } from './commands/review.js';
 import { runVerify } from './commands/verify.js';
 import { runVerdict } from './commands/verdict.js';
 import { runLedger } from './commands/ledger.js';
+import { runLoop } from './commands/loop.js';
 import type { CommandResult } from './project.js';
 import { findProjectRoot } from './project.js';
 import { createTerminal } from './prompt.js';
@@ -166,6 +167,15 @@ export function buildProgram(): Command {
     .action(async (change: string, verdict: string) => {
       const terminal = createTerminal(process.stdin, process.stdout);
       finish(await runVerdict({ cwd: process.cwd(), change, verdict, terminal }));
+    });
+
+  program
+    .command('loop')
+    .description('Say whether the agent working on a change may stop: exit 0 stop, exit 1 continue')
+    .argument('<change>', 'the change ID')
+    .option('--json', 'print the answer as JSON')
+    .action((change: string, options: { json?: boolean }) => {
+      finish(runLoop({ cwd: process.cwd(), change, json: options.json }));
     });
 
   program

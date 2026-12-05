@@ -1,0 +1,84 @@
+import { ledgerFile } from '../archive/publish.js';
+import { latestRun } from '../change/gates.js';
+import { loadChange } from '../change/load.js';
+import { findEntry, readLedgerFile } from '../ledger.js';
+import { appendEvent, readEvents } from '../loop/record.js';
+import { loopAnswer } from '../loop/state.js';
+import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
+import { type Next, nextStepVerified } from '../status.js';
+import { readRuns } from '../verify/record.js';
+import { nextJson, openChangeIds, verifiedInputOf } from './status.js';
+
+export interface LoopOptions {
+  cwd: string;
+  change: string;
+  json?: boolean;
+  now?: Date;
+}
+
+/** `Next (<who>): <command>`, and the step after it when there is one. */
+function nextPart(next: Next): string {
+  const then = next.then ? `. Then (${next.then.who}): ${next.then.command}` : '';
+  return `Next (${next.who}): ${next.command}${then}`;
+}
+
+/**
+ * Whether the agent working on a `flow: 2` change may stop. The answer follows from
+ * the change's files and the ledger alone, and is the exit code: `0` stop, with the
+ * line on stdout; `1` continue, with the line on stderr, which is where a harness
+ * shows a refusal to the agent. Each answer is recorded in the change's `loop.yaml`
+ * before it is given: a round on continue, a stop on stop unless the previous event
+ * is the same stop. An archived change stops and writes nothing.
+ */
+export function runLoop(opts: LoopOptions): CommandResult {
+  return usageGuard(() => {
+    const root = requireProjectRoot(opts.cwd);
+    const id = opts.change;
+    const json = (value: Record<string, unknown>) => JSON.stringify(value, null, 2);
+
+    if (!openChangeIds(root).includes(id) && findEntry(readLedgerFile(ledgerFile(root)), id)) {
+      const answer = { change: id, answer: 'stop', reason: 'archived', round: null, max_rounds: null, next: null };
+      return { exitCode: 0, stdout: opts.json ? json(answer) : `${id}: stop (archived)`, stderr: '' };
+    }
+
+    // Not open and not in the ledger: loadChange reports it as unknown.
+    const change = loadChange(root, id);
+    if (change.flow !== 2) {
+      throw new UsageError(`"${id}" is not an intent-first change: openintend loop is for changes with flow: 2`);
+    }
+
+    // Everything is read before anything is written: a broken file is never an answer.
+    const events = readEvents(change.dir);
+    const input = verifiedInputOf(change);
+    const next = nextStepVerified(input);
+    const answer = loopAnswer(next);
+    const { round, maxRounds } = input.loop;
+    const at = (opts.now ?? new Date()).toISOString();
+
+    if (answer.answer === 'continue') {
+      appendEvent(change.dir, { at, type: 'round', run: latestRun(readRuns(change.dir))?.n ?? null });
+      const now = round + 1;
+      const line = `${id}: continue (round ${now}${maxRounds === null ? '' : ` of ${maxRounds}`}). ${nextPart(next)}`;
+      return opts.json
+        ? {
+            exitCode: 1,
+            stdout: json({ change: id, answer: 'continue', reason: null, round: now, max_rounds: maxRounds, next: nextJson(next) }),
+            stderr: '',
+          }
+        : { exitCode: 1, stdout: '', stderr: line };
+    }
+
+    const last = events.at(-1);
+    if (!(last?.type === 'stop' && last.reason === answer.reason)) {
+      appendEvent(change.dir, { at, type: 'stop', reason: answer.reason });
+    }
+    const why = answer.reason === 'budget' ? `budget: ${round} of ${maxRounds} rounds used` : answer.reason;
+    return {
+      exitCode: 0,
+      stdout: opts.json
+        ? json({ change: id, answer: 'stop', reason: answer.reason, round, max_rounds: maxRounds, next: nextJson(next) })
+        : `${id}: stop (${why}). ${nextPart(next)}`,
+      stderr: '',
+    };
+  });
+}
