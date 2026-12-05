@@ -69,6 +69,8 @@ export interface Change {
   capabilities: string[];
   /** Flow 2: the entries of `reviews:`. Always empty for flow 1, whose `reviews` stay as before. */
   decisions: Decision2[];
+  /** Flow 2: the round budget of the change's loop, from `loop.max_rounds`; null when the key is absent. */
+  maxRounds: number | null;
   doc: Document;
 }
 
@@ -137,6 +139,7 @@ export function loadChange(root: string, id: string): Change {
     corrects: flow === 2 ? readList(data.corrects, 'corrects', label, isChangeId) : [],
     capabilities: flow === 2 ? readList(data.capabilities, 'capabilities', label, isCapabilityPath) : [],
     decisions: flow === 2 ? readDecisions(data.reviews, label) : [],
+    maxRounds: flow === 2 ? readMaxRounds(data.loop, label) : null,
     doc,
   };
 }
@@ -159,6 +162,23 @@ function readList(value: unknown, key: string, label: string, valid: (item: stri
     Array.isArray(value)
       ? `Invalid entry "${asText(bad)}" under ${key}: in ${label}`
       : `${key}: in ${label} must be a list`,
+  );
+}
+
+/**
+ * The round budget under `loop:`. No `loop:` key, or a `loop:` map without
+ * `max_rounds`, is no budget; any other value is a broken project file.
+ */
+function readMaxRounds(value: unknown, label: string): number | null {
+  if (value === undefined || value === null) return null;
+  const isMapping = typeof value === 'object' && !Array.isArray(value);
+  if (isMapping && !('max_rounds' in value)) return null;
+  const rounds = isMapping ? (value as Record<string, unknown>).max_rounds : undefined;
+  if (typeof rounds === 'number' && Number.isInteger(rounds) && rounds > 0) return rounds;
+  throw new UsageError(
+    isMapping
+      ? `Invalid loop.max_rounds "${asText(rounds)}" in ${label}: use a whole number above zero`
+      : `loop: in ${label} must be a map with loop.max_rounds, a whole number above zero`,
   );
 }
 

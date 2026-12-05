@@ -18,11 +18,14 @@ export function changeYaml(o: {
   implementer: string;
   created: string;
   corrects?: string[];
+  /** The round budget of the change's loop; no `loop:` key without it. */
+  maxRounds?: number;
 }): string {
   return [
     `id: ${quote(o.id)}`,
     `risk: ${quote(o.risk)}`,
     'flow: 2',
+    ...(o.maxRounds === undefined ? [] : ['loop:', `  max_rounds: ${o.maxRounds}`]),
     `implementer: ${quote(o.implementer)}`,
     `created: ${quote(o.created)}`,
     ...(o.corrects && o.corrects.length > 0 ? [`corrects: [${o.corrects.map(quote).join(', ')}]`] : []),

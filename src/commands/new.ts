@@ -8,6 +8,7 @@ import type { Risk } from '../intent/types.js';
 import {
   type CommandResult,
   defaultRisk,
+  loopMaxRounds,
   requireProjectRoot,
   RISKS,
   usageGuard,
@@ -28,6 +29,8 @@ export interface NewOptions {
   capabilities?: string[];
   /** Archived changes this change corrects. */
   corrects?: string[];
+  /** `--max-rounds`: the round budget, as typed. Without it the project's `loop.max_rounds`, or 20. */
+  maxRounds?: string;
   now?: Date;
 }
 
@@ -93,6 +96,10 @@ export function runNew(opts: NewOptions): CommandResult {
         `Invalid implementer "${implementer}": use "human" or "agent:<name>", never a person's name`,
       );
     }
+    if (opts.maxRounds !== undefined && !/^[1-9][0-9]*$/.test(opts.maxRounds)) {
+      throw new UsageError(`Invalid --max-rounds "${opts.maxRounds}": use a whole number above zero`);
+    }
+    const maxRounds = opts.maxRounds === undefined ? loopMaxRounds(root) : Number(opts.maxRounds);
     const capabilities = [...new Set((opts.capabilities ?? []).map(requireCapability))];
     const corrects = [...new Set(opts.corrects ?? [])];
     for (const id of corrects) {
@@ -115,6 +122,7 @@ export function runNew(opts: NewOptions): CommandResult {
           implementer,
           created: (opts.now ?? new Date()).toISOString().slice(0, 10),
           corrects,
+          maxRounds,
         }),
       ],
       ...capabilities.map((capability) => capabilityFile(root, capability)),

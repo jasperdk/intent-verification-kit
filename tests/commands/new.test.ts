@@ -380,6 +380,54 @@ describe('reserved capability names', () => {
   });
 });
 
+describe('the round budget of a new change', () => {
+  const yamlOf = (root: string, id: string) => readFileSync(changePath(root, id, 'change.yaml'), 'utf8');
+
+  test('new writes the budget from the config or the default', () => {
+    const plain = project();
+    expect(runNew({ cwd: plain, id: 'x', capabilities: ['c'], now: NOW }).exitCode).toBe(0);
+    expect(yamlOf(plain, 'x')).toContain('flow: 2\nloop:\n  max_rounds: 20\n');
+    expect(loadChange(plain, 'x').maxRounds).toBe(20);
+
+    const configured = project({}, 'version: 1\ndefault_risk: standard\nloop:\n  max_rounds: 5\n');
+    expect(runNew({ cwd: configured, id: 'x', capabilities: ['c'], now: NOW }).exitCode).toBe(0);
+    expect(yamlOf(configured, 'x')).toContain('loop:\n  max_rounds: 5\n');
+    expect(loadChange(configured, 'x').maxRounds).toBe(5);
+  });
+
+  test('new --max-rounds sets the budget', () => {
+    const root = project({}, 'version: 1\nloop:\n  max_rounds: 5\n');
+    expect(runNew({ cwd: root, id: 'x', maxRounds: '3', now: NOW }).exitCode).toBe(0);
+    expect(yamlOf(root, 'x')).toContain('loop:\n  max_rounds: 3\n');
+    const r = cli(root, ['new', 'y', '--max-rounds', '12']);
+    expect(r.exitCode).toBe(0);
+    expect(loadChange(root, 'y').maxRounds).toBe(12);
+  });
+
+  test('a budget that is not a positive integer creates nothing', () => {
+    for (const maxRounds of ['0', 'x', '-1', '2.5', '', ' 3', '1e2']) {
+      const root = project();
+      const before = snapshot(root);
+      const r = runNew({ cwd: root, id: 'x', maxRounds, now: NOW });
+      expect(r.exitCode).toBe(2);
+      expect(r.stderr).toContain('--max-rounds');
+      expect(snapshot(root)).toEqual(before);
+    }
+    for (const value of ['0', 'many', '-4', '1.5', '[3]']) {
+      const root = project({}, `version: 1\nloop:\n  max_rounds: ${value}\n`);
+      const before = snapshot(root);
+      const r = runNew({ cwd: root, id: 'x', now: NOW });
+      expect(r.exitCode).toBe(2);
+      expect(r.stderr).toContain('loop.max_rounds');
+      expect(r.stderr).toContain('openintend/config.yaml');
+      expect(snapshot(root)).toEqual(before);
+    }
+    // The option wins, so a bad config value is not read when it is given.
+    const root = project({}, 'version: 1\nloop:\n  max_rounds: 0\n');
+    expect(runNew({ cwd: root, id: 'x', maxRounds: '4', now: NOW }).exitCode).toBe(0);
+  });
+});
+
 describe('the built binary', () => {
   test('new creates a change', () => {
     const root = project();

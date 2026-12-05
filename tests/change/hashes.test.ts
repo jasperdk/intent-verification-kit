@@ -127,3 +127,20 @@ test('a spec file that is not valid UTF-8 is hashed by its bytes', () => {
   writeFileSync(file, Buffer.from([0x23, 0x20, 0xfe, 0x0a]));
   expect(hashes(root).spec).not.toBe(first);
 });
+
+/** The approval hash of `flow2Files('c1')`, computed on `main` before `loop.max_rounds` existed. */
+const APPROVAL_BEFORE_THE_BUDGET = 'acdb8686a65cc9ffe76d8b374dfce10a631fad73009e4e726a0b45634754bdb3';
+
+test('a change without a budget hashes as before', () => {
+  const change = loadChange(project(flow2Files('c1')), 'c1');
+  expect(change.maxRounds).toBeNull();
+  expect(changeHashes(change).approval).toBe(APPROVAL_BEFORE_THE_BUDGET);
+});
+
+test('the budget is part of the approval', () => {
+  const none = hashes(setup());
+  const seven = hashes(setup('corrects:\n  - old\ncapabilities:\n  - cap\nloop:\n  max_rounds: 7\n'));
+  const eight = hashes(setup('corrects:\n  - old\ncapabilities:\n  - cap\nloop:\n  max_rounds: 8\n'));
+  expect(changed(seven, eight)).toEqual(['approval']);
+  expect(changed(none, seven)).toEqual(['approval']);
+});

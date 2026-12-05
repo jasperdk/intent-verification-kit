@@ -156,7 +156,12 @@ version: 1
 default_risk: standard    # low, standard or high; standard when omitted
 verify:
   timeout_seconds: 600    # time limit per check command for verify and archive; 600 when omitted
+loop:
+  max_rounds: 20          # the round budget `new` gives a change; 20 when omitted
 ```
+
+`loop.max_rounds` must be a whole number above zero; anything else is a broken project
+file when `new` reads it.
 
 `capability.yaml` holds one key, `risk`, and is written by `archive`. Do not edit
 `intents/`, `ledger.jsonl` or `changes/archive/` by hand.
@@ -348,6 +353,8 @@ higher than the change's.
 id: shift-handover            # must equal the folder name
 risk: standard
 flow: 2                       # every change new writes has it
+loop:
+  max_rounds: 20              # optional: how many rounds the change's loop gets
 implementer: agent:claude     # "human" or "agent:<name>", never a person's name
 created: 2026-12-01
 corrects: [shift-handover-old] # optional: archived changes this change corrects
@@ -366,6 +373,11 @@ reviews: []                   # written by `openintend review`
   before or after it, and no space or line break in the name. People are never named
   here or in the ledger; approvals and reviews record a name, because accountability
   is their purpose.
+- `loop.max_rounds` is the round budget of the change's loop: a whole number above
+  zero. A change without the key has no budget. Any other value, or a `loop:` that is
+  not a map, is a broken project file (exit `2`). It is read only for a change with
+  `flow: 2`. The key is approved with the intent today; the command that counts
+  rounds against it is [not built yet](#not-built-yet).
 - `flow` may only be `1` or `2`; a change without `flow: 2` follows
   [the earlier workflow](#changes-opened-before-the-intent-first-workflow).
   `corrects` must be a list of change IDs, `capabilities` a list of capability paths,
@@ -390,6 +402,9 @@ A change has three gates:
 - The approval covers `change.yaml` (its `id`, `risk`, `corrects` and `capabilities`,
   not `implementer` or `performers`) and every file under the change's `intents/`, by
   hash. An edit to either closes the `intent` gate (`stale`).
+- It also covers the round budget, `loop.max_rounds`, of a change that has one. So the
+  budget is the owner's: an agent that changes it closes the gate. A change without
+  the key hashes as it did before the key existed, so approvals recorded earlier hold.
 - The approval also records the hash of each canonical intent the change touches, as
   it was when approved. If one changes since, the gate is closed
   (`canonical changed`) and the person approves again, so nothing is published that
@@ -407,7 +422,7 @@ permission, is a broken project file: the command prints one line,
 
 | Command | What it does | Who |
 |---|---|---|
-| [`new`](#openintend-new-id---risk-class---implementer-who---capability-path---corrects-change) | Start a change | anyone |
+| [`new`](#openintend-new-id---risk-class---implementer-who---capability-path---corrects-change---max-rounds-n) | Start a change | anyone |
 | [`validate`](#openintend-validate-path---risk-class---json) | Check intents, specs and deltas | anyone |
 | [`gate`](#openintend-gate-change-step---json) | Is a step open? | anyone |
 | [`status`](#openintend-status-change---json) | Where a change stands and what is next | anyone |
@@ -422,12 +437,14 @@ permission, is a broken project file: the command prints one line,
 
 `fidelity` belongs to [the earlier workflow](#changes-opened-before-the-intent-first-workflow).
 
-### `openintend new <id> [--risk <class>] [--implementer <who>] [--capability <path>]... [--corrects <change>]...`
+### `openintend new <id> [--risk <class>] [--implementer <who>] [--capability <path>]... [--corrects <change>]... [--max-rounds <n>]`
 
 Starts a change in `openintend/changes/<id>/` and prints the files it created, one per
 line. Every change it creates has `flow: 2`.
 
 - `change.yaml` with `id`, `risk` (default: the project's `default_risk`), `flow: 2`,
+  `loop.max_rounds` (the round budget: `--max-rounds <n>`, otherwise `loop.max_rounds`
+  in `config.yaml`, otherwise `20`),
   `implementer` (default `human`; otherwise `agent:<name>` with no space in the name,
   never a person's name), `created` (today's date), `corrects` when given, and
   `approvals: []`. Every value is written quoted, so an ID such as `123` or `true`
@@ -456,7 +473,9 @@ the change holds a complete `specs/<capability>/spec.md`.
 `new` only creates a folder that did not exist. It exits `1` and writes nothing when
 the ID is already an open change, has an archive line in the ledger, or has an archive
 folder `openintend/changes/archive/<date>-<id>`. An invalid ID, risk, implementer,
-capability path or `--corrects` ID exits `2` and writes nothing. It records no
+capability path or `--corrects` ID exits `2` and writes nothing, and so does a
+`--max-rounds`, or a `loop.max_rounds` in `config.yaml`, that is not a whole number
+above zero. It records no
 approval.
 
 ### `openintend validate [path] [--risk <class>] [--json]`
