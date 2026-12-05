@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { repoRoot } from '../../evals/src/paths.js';
@@ -156,4 +156,24 @@ describe('what the owner must know before a model run', () => {
     expect(text).toMatch(/approved intent file is the request/);
     expect(text).toMatch(/docs\/requirements\.md/);
   });
+});
+
+// A check narrowed with `-t "a|b"` passes when only some alternatives match, so a renamed test would
+// silently drop out of `openintend verify`. Every alternative must be found in the file it names.
+test('every narrowed check of the evals spec still names a test of its file', () => {
+  const spec = ['openintend/intents/evals/spec.md', 'openintend/changes/adoption-evals/specs/evals/spec.md'].find((p) => existsSync(join(root, p)));
+  expect(spec).toBeDefined();
+  const checks = [...read(spec!).matchAll(/^- CHECK: `npx vitest run (tests\/evals\/[a-z-]+\.test\.ts)(?: -t "([^"`]+)")?`$/gm)];
+  expect(checks.length).toBe(15);
+  const missing: string[] = [];
+  for (const [, file, pattern] of checks) {
+    const source = read(file);
+    for (const part of (pattern ?? '').split('|').filter((p) => p !== '')) {
+      // A title made by test.each starts with a placeholder: `$id is sound` runs as `handover is sound`.
+      const tail = part.slice(part.indexOf(' ') + 1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const found = source.includes(part) || new RegExp(`['"\`](\\$\\w+|%s)[,:]? ${tail}`).test(source);
+      if (!found) missing.push(`${file}: ${part}`);
+    }
+  }
+  expect(missing).toEqual([]);
 });
