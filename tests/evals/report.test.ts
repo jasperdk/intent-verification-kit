@@ -362,3 +362,20 @@ test('a corrupt manifest or scores file exits 2 naming the file', () => {
   writeFileSync(join(dir2, 'runs', 'p1', 'bare', '1', 'scores.json'), '');
   expect(() => renderReport(dir2, tasks)).toThrow(/cannot read .*scores\.json/);
 });
+
+test('error runs that a resume repeated are still counted per arm and listed', () => {
+  const dir = results(false, records);
+  const gone = [
+    { dir: 'runs/s1/openintend/1', task: 's1', arm: 'openintend', n: 1, error: 'the harness reported success but recorded no stop decision', flags: [], at: '2026-12-05T00:00:00.000Z' },
+    { dir: 'runs/s1/openintend/1', task: 's1', arm: 'openintend', n: 1, error: 'error_during_execution', flags: [], at: '2026-12-05T00:01:00.000Z' },
+    { dir: 'runs/p1/bare/2', task: 'p1', arm: 'bare', n: 2, error: 'rate limited', flags: [], at: '2026-12-05T00:02:00.000Z' },
+    { dir: 'narrow/N1/handover/1', task: 'p1', arm: 'harness', n: 1, error: 'a narrow run, not counted here', flags: [], at: '2026-12-05T00:03:00.000Z' },
+  ];
+  writeFileSync(join(dir, 'errors.jsonl'), gone.map((e) => JSON.stringify(e)).join('\n') + '\n');
+  const ended = renderReport(dir, tasks).split('## Runs that ended at the ceiling or in error')[1];
+  expect(ended).toMatch(/Error runs repeated on resume[^\n]*: openintend 2, harness 0, bare 1\./);
+  expect(ended).toContain('| s1 | openintend | 1 | error_during_execution |');
+  expect(ended).toContain('| p1 | bare | 2 | rate limited |');
+  const clean = renderReport(results(false, records), tasks).split('## Runs that ended at the ceiling or in error')[1];
+  expect(clean).toMatch(/Error runs repeated on resume[^\n]*: openintend 0, harness 0, bare 0\./);
+});

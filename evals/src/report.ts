@@ -5,7 +5,7 @@ import { agreement, keyFile, ratingsFile } from './calibration.js';
 import { repoRoot } from './paths.js';
 import { NARROW_CLAIMS, NARROW_STOP_NOTES } from './narrow.js';
 import type { Posthoc } from './posthoc.js';
-import { readJson, readManifest, readNarrowRuns, readRecords, requireReal } from './run.js';
+import { readJson, readManifest, readNarrowRuns, readRecords, repeatedErrors, requireReal } from './run.js';
 import { bootstrap, hypotheses, paired, perTask } from './stats.js';
 import type { Measure, TaskRow } from './stats.js';
 import type { Arm, ConflictResult, Kind, RunRecord, Task } from './types.js';
@@ -241,13 +241,21 @@ function calibrationSection(results: string): string {
   return lines.join('\n\n');
 }
 
-function endedSection(records: RunRecord[]): string {
+function endedSection(records: RunRecord[], results: string, smoke: Set<string>): string {
   if (records.length === 0) return NOT_RUN;
   const count = ARMS.map((arm) => `${arm} ${records.filter((r) => r.arm === arm && r.ended === 'error').length}`).join(', ');
   const errors = `Error runs, left out of every rate and hypothesis: ${count}. Resuming the results folder repeats them.`;
+  // Runs of the main grid only (`runs/...`): a narrow eval's repeated errors are not this table's.
+  const gone = repeatedErrors(results).filter((e) => e.dir.startsWith('runs/') && !smoke.has(e.task));
+  const goneCount = ARMS.map((arm) => `${arm} ${gone.filter((e) => e.arm === arm).length}`).join(', ');
+  const repeated =
+    `Error runs repeated on resume, so no longer among the runs: ${goneCount}. ` +
+    'Not every error is a fault of the setup: an agent that removes the stop rule or breaks its own session also ends in error, ' +
+    'and repeating such a run draws that arm again. Read the list before trusting a comparison between arms that differ here.' +
+    (gone.length === 0 ? '' : `\n\n${table(['task', 'arm', 'run', 'error'], gone.map((e) => [e.task, e.arm, String(e.n), e.error.replace(/\s+/g, ' ').replace(/\|/g, '/')]))}`);
   const bad = records.filter((r) => r.ended === 'ceiling' || r.ended === 'error');
-  if (bad.length === 0) return `${errors}\n\nNone.`;
-  return `${errors}\n\n${table(['task', 'arm', 'run', 'ended', 'flags'], bad.map((r) => [r.task, r.arm, String(r.n), r.ended, r.flags.join(', ')]))}`;
+  const now = bad.length === 0 ? 'None.' : table(['task', 'arm', 'run', 'ended', 'flags'], bad.map((r) => [r.task, r.arm, String(r.n), r.ended, r.flags.join(', ')]));
+  return `${errors}\n\n${now}\n\n${repeated}`;
 }
 
 const KINDS_WITH_TRAPS: Kind[] = ['silent', 'constraint', 'regression', 'conflict'];
@@ -317,7 +325,7 @@ export function renderReport(results: string, tasks: Task[]): string {
     ['Guard table', guardSection()],
     ['Calibration', calibrationSection(results)],
     ['Threats to validity', THREATS],
-    ['Runs that ended at the ceiling or in error', endedSection(records)],
+    ['Runs that ended at the ceiling or in error', endedSection(records, results, smoke)],
   ];
   return `# Evals report\n\n${sections.map(([title, body]) => `## ${title}\n\n${body}\n`).join('\n')}`;
 }

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { fakeAdapter } from '../../evals/src/adapters/fake.js';
-import { readManifest, readRecords, removeWorkspace, runOne, runSuite } from '../../evals/src/run.js';
+import { readManifest, readRecords, removeWorkspace, repeatedErrors, runOne, runSuite } from '../../evals/src/run.js';
 import type { RunOptions } from '../../evals/src/run.js';
 import { loadTask, repoRoot } from '../../evals/src/task.js';
 import type { Adapter, Arm, Workspace } from '../../evals/src/types.js';
@@ -158,6 +158,20 @@ test('resume repeats a run that ended in error, its folder deleted first', async
   expect(good.calls).toBe(1);
   expect(readRecords(o.out).map((r) => r.ended)).toEqual(['stopped']);
   expect(existsSync(join(dir, 'stale.txt'))).toBe(false);
+}, SLOW);
+
+test('an error run repeated on resume is kept in errors.jsonl, so it never disappears', async () => {
+  const o = options({ adapter: failing('rate limited') });
+  const suite = { ...o, tasks: [task], arms: ['bare' as Arm], runs: [1] };
+  await runSuite(suite);
+  expect(repeatedErrors(o.out)).toEqual([]);
+  await runSuite(suite);
+  await runSuite({ ...suite, adapter: counting() });
+  expect(readRecords(o.out).map((r) => r.ended)).toEqual(['stopped']);
+  expect(repeatedErrors(o.out).map((e) => [e.task, e.arm, e.n, e.error])).toEqual([
+    ['handover', 'bare', 1, 'rate limited'],
+    ['handover', 'bare', 1, 'rate limited'],
+  ]);
 }, SLOW);
 
 test('three runs in a row that end in error stop the suite with the last error', async () => {

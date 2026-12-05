@@ -201,9 +201,14 @@ on stderr).
   task left out (`plain-duration` and `conflict-hours`), in the three arms, runs 1 and
   2: 12 runs.
 - Giving `--out` a folder that holds an earlier run resumes it: finished runs are
-  kept, an unfinished one is deleted and run again. A run that ended in `error` (a
-  missing key, a rate limit, a bad flag: it says nothing about the agent) is deleted
-  and run again too, and it is in no rate of the report. Three runs in a row that end
+  kept, an unfinished one is deleted and run again. A run that ended in `error` (most
+  often a missing key, a rate limit or a bad flag, which say nothing about the agent)
+  is deleted and run again too, and it is in no rate of the report. Before it is
+  deleted, one line about it (its folder, task, arm, run number and error) is appended
+  to `errors.jsonl` in the results folder, and the report counts those lines per arm
+  and lists them: an agent can also cause an error (by removing the stop rule, or by
+  breaking its own session), and repeating such a run draws that arm again, so the
+  count must stay in view. Three runs in a row that end
   in `error` stop the suite (exit `1`) with the last error's message, so a broken setup
   does not use up the grid. The `claude-code` adapter refuses (exit `1`) before the
   first run when `ANTHROPIC_API_KEY` is not set.
@@ -240,7 +245,8 @@ on stderr).
   that is not `met`, `partly` or `missed`.
 - Exit codes: `0` done, `1` the workflow refuses (a task is unsound, the task set
   or the runner has uncommitted changes, or results cannot be reported), `2` wrong
-  usage or a broken file.
+  usage or a broken file, `70` a fault in the runner itself (the message and the stack
+  are printed).
 
 ## The guard suite
 

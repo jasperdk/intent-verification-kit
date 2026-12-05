@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 import { Refusal } from '../../src/change/approvals.js';
 import { UsageError } from '../../src/project.js';
 import { repoRoot } from './paths.js';
@@ -193,6 +193,30 @@ function folders(path: string): string[] {
 }
 
 /** Every finished run under `out` (those with a `scores.json`), by task, arm and run number. */
+/** An error run that a resume deleted and ran again: what is left of it. */
+export interface RepeatedError { dir: string; task: string; arm: Arm; n: number; error: string; flags: string[]; at: string }
+
+const errorsFile = (out: string): string => join(out, 'errors.jsonl');
+
+/**
+ * The error runs under `out` that a resume repeated, oldest first. Some errors are the
+ * agent's own doing, so a repeated one must stay visible: the report counts them per arm.
+ */
+export function repeatedErrors(out: string): RepeatedError[] {
+  const file = errorsFile(out);
+  if (!existsSync(file)) return [];
+  return readFileSync(file, 'utf8')
+    .split(/\r?\n/)
+    .filter((line) => line.trim() !== '')
+    .map((line, i) => {
+      try {
+        return JSON.parse(line) as RepeatedError;
+      } catch {
+        throw new UsageError(`cannot read ${file}: line ${i + 1} is not JSON`);
+      }
+    });
+}
+
 export function readRecords(out: string): RunRecord[] {
   const records: RunRecord[] = [];
   for (const task of folders(join(out, 'runs')).sort()) {
@@ -373,6 +397,12 @@ export async function execute(opts: RunOptions, jobs: Job[]): Promise<RunRecord[
     }
     stoppedBy = limitReached(false);
     if (stoppedBy !== null) break;
+    // The error run about to be deleted is written down first: it is not a result, but it happened.
+    if (existsSync(job.finishedFile)) {
+      const old = readJson<RunRecord>(join(job.dir, 'scores.json'));
+      const entry: RepeatedError = { dir: relative(opts.out, job.dir).split(sep).join('/'), task: old.task, arm: old.arm, n: old.n, error: errorOf(job.dir, old), flags: old.flags, at: new Date().toISOString() };
+      appendFileSync(errorsFile(opts.out), `${JSON.stringify(entry)}\n`);
+    }
     const record = await job.start();
     wanted.push(record);
     const all = finishedRecords(opts.out);
