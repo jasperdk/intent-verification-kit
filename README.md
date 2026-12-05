@@ -96,7 +96,7 @@ Who owns which file:
 |---|---|---|
 | `intent.md` (or its delta) and `change.yaml` | a person, or an agent as a draft | yes, once |
 | `spec.md` (or its delta), `design.md` | the agent | no |
-| `verify.yaml`, `fidelity.md` | the CLI | no |
+| `verify.yaml`, `fidelity.md`, `loop.yaml` | the CLI | no |
 | `tasks.md`, `progress.md` (optional) | the agent, when it splits the work | no |
 
 A task list is optional. An agent that works on a change alone plans however it
@@ -134,6 +134,7 @@ openintend/
       progress.md                   optional: which of those tasks are done; not approved
       issues.yaml                   optional: per-task issue data; not approved
       verify.yaml                   every verify run, written by verify and archive
+      loop.yaml                     the rounds, stops and blocks of the change's loop
       fidelity.md                   the report written by the last verify run
       reviews/01/, 02/, ...         what was reviewed, per review (high risk)
     archive/YYYY-MM-DD-<change>/    finished changes, moved here whole
@@ -959,6 +960,40 @@ runs:
 `gate <change> archive`, `status` and `review` read the latest run. A run made
 against other merged files than the current ones does not count.
 
+### `loop.yaml`
+
+`loop.yaml` keeps what happened in a change's loop, in order. It is written only by
+the CLI, is not covered by any approval, and is committed with the change like
+`verify.yaml`. A change has one loop, so the file has one writer at a time.
+
+```yaml
+events:
+  - n: 1
+    at: 2026-12-04T10:00:00.000Z
+    type: round          # the loop was asked and told to continue
+    run: 3               # the latest verify run when asked, or null
+  - n: 2
+    at: 2026-12-04T10:20:00.000Z
+    type: stop           # the loop was asked and told it may stop
+    reason: budget       # archived, owner, budget or blocked
+  - n: 3
+    at: 2026-12-04T10:25:00.000Z
+    type: block          # the agent cannot go on without the owner
+    reason: "The check for Read only fails because the intent also asks for…"
+    item: "Read only"    # optional: the outcome, constraint, criterion or scenario it is about
+  - n: 4
+    at: 2026-12-04T11:00:00.000Z
+    type: lift           # the block was ended without a new approval
+```
+
+Events are numbered from `1`. A file that is missing or empty holds no events. A file
+whose `events` is not a list, or that holds an event with a missing or wrong field (no
+`n` or `at`, an unknown `type`, a `round` without `run`, a `stop` with another
+`reason`, a `block` without a `reason`), is a broken project file: exit `2`, naming
+the file.
+
+The commands that write and read this file are [not built yet](#not-built-yet).
+
 ## The ledger
 
 `openintend/ledger.jsonl` gets one JSON line per archived change and one per verdict.
@@ -1094,6 +1129,10 @@ openintend archive <change>
 
 These are designed but not in the CLI:
 
+- **Running a change as a loop**: `openintend loop <change>`, which tells a harness
+  whether the agent may stop, a round budget in `change.yaml`, and `openintend block`,
+  which hands a change back to the owner. The change `loop-contract` builds them; so
+  far only the format of [`loop.yaml`](#loopyaml) exists, and no command writes it.
 - **Removing the earlier workflow**: its code, the five approvals, `fidelity` and
   `fidelity --review`, once no open change needs them. Old-format canonical files and
   `v` 1 and 2 ledger lines stay readable after that.
