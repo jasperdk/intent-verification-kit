@@ -1,0 +1,38 @@
+labels: [enhancement]
+tasks:
+  1:
+    note: Done by pull request 158, which opens the change.
+  2:
+    owns: [src/loop/record.ts, tests/loop/record.test.ts, README.md]
+  3:
+    owns: [src/change/load.ts, src/change/hashes.ts, src/project.ts, src/commands/new.ts, src/templates.ts, src/cli.ts, tests/change/load.test.ts, tests/change/hashes.test.ts, tests/commands/new.test.ts, README.md]
+  4:
+    depends_on: [2, 3]
+    owns: [src/loop/state.ts, src/status.ts, tests/loop/state.test.ts, tests/status.test.ts, README.md]
+    note: src/commands/status.ts changes only as far as passing a zero loop state.
+  5:
+    depends_on: [4]
+    owns: [src/commands/loop.ts, src/commands/status.ts, src/cli.ts, tests/commands/loop.test.ts, README.md]
+  6:
+    depends_on: [5]
+    owns: [src/commands/block.ts, src/cli.ts, tests/commands/block.test.ts, tests/loop/not-gates.test.ts, README.md]
+  7:
+    depends_on: [5]
+    owns: [src/commands/status.ts, tests/commands/status.test.ts, README.md]
+  8:
+    depends_on: [5]
+    owns: [src/commands/approve.ts, tests/commands/approve.test.ts, README.md]
+  9:
+    depends_on: [2]
+    owns: [src/ledger.ts, src/archive/verified.ts, src/commands/ledger.ts, tests/ledger.test.ts, tests/archive/verified.test.ts, tests/commands/ledger.test.ts, README.md]
+  10:
+    depends_on: [6]
+    owns: [src/templates.ts, src/commands/instructions.ts, scripts/claude-hook.mjs, scripts/ci-guard.mjs, CLAUDE.md, tests/commands/instructions.test.ts, tests/claude-hook.test.ts, tests/ci-guard.test.ts, tests/loop/no-harness.test.ts, README.md]
+  11:
+    depends_on: [8, 9, 10]
+    owns: [README.md, examples/handover, tests/walkthrough.test.ts, tests/loop/readme.test.ts]
+    note: A recipe is printed only after it was run here with the harness version named.
+  12:
+    depends_on: [7, 11]
+    owns: [tests/invariants/loop-sequences.test.ts, tests/invariants/support/steps.ts, tests/invariants/support/model.ts, tests/invariants/INVARIANTS.md, tests/loop/spec-checks.test.ts]
+    note: The session that does this task closes the change, and is the only one that runs openintend loop on it.
