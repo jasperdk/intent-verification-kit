@@ -54,6 +54,31 @@ function sequences(observe: LoopObserve, before: () => void) {
   });
 }
 
+/**
+ * A block, a second block while it stands, its lift and a second lift with none
+ * standing, in a new change of its own, each step compared like a generated one.
+ * `walkTheLoop` never blocks twice or lifts twice in a row, and a seed's sequences may
+ * not either, so the two refusals are walked here and do not depend on the seed. The
+ * steps are the generator's own, taken from `loopSteps`.
+ */
+function walkTheRefusals(observe: LoopObserve): void {
+  const generated = loopSteps(observe).map((arbitrary) => fc.sample(arbitrary, 1)[0]!);
+  const step = (text: string) => {
+    const found = generated.find((command) => command.toString() === text);
+    if (found === undefined) throw new Error(`loopSteps has no step "${text}"`);
+    return found;
+  };
+  const block = step('block');
+  const lift = step('lift the block');
+  const p = newLoopProject('standard', 2);
+  const world = newLoopWorld('standard', 2);
+  try {
+    for (const command of [block, block, lift, lift]) command.run(world, p);
+  } finally {
+    rmSync(p.root, { recursive: true, force: true });
+  }
+}
+
 const show = ([[risk, maxRounds], commands]: [[model.Risk, number], unknown]) =>
   showSteps(risk, [`a budget of ${maxRounds} round(s)`], commands);
 
@@ -125,6 +150,8 @@ test('the loop says stop exactly when the rules say so after every step of a gen
   };
 
   walkTheLoop(observe);
+  fresh();
+  walkTheRefusals(observe);
   checkInvariant('loop-owner-until-answered', sequences(observe, fresh), { runs: 60, steps, reach, show });
 }, 120_000);
 
