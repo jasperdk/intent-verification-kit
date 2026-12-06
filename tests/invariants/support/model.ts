@@ -36,8 +36,14 @@ export interface Model {
   /** When a review last decided `reopen`. */
   reopenAt: number | null;
   files: Seen;
+  /**
+   * The last edit to a file a check could read that is neither the intent nor the
+   * spec: `design.md`, `tasks.md` or `progress.md`. With the intent and the spec it is the
+   * checked state of the sequences: they edit no file outside the change.
+   */
+  other: number;
   /** The last verify run: what it saw, whether every check passed, and when. */
-  run: (Seen & { passed: boolean; at: number }) | null;
+  run: (Seen & { other: number; passed: boolean; at: number }) | null;
   /** The last review decision: which, what it saw, and when. */
   decision: (Seen & { kind: Decision; at: number }) | null;
   ledgerLines: number;
@@ -52,6 +58,7 @@ export function start(risk: Risk, stored: Risk | null = null, ledgerLines = 0): 
     approval: null,
     reopenAt: null,
     files: { intent: 0, spec: 0 },
+    other: 0,
     run: null,
     decision: null,
     ledgerLines,
@@ -114,8 +121,18 @@ export function editSpec(m: Model): Model {
   return { ...n, files: { ...n.files, spec: n.tick } };
 }
 
-/** An edit to `design.md`, `tasks.md`, `progress.md`, the implementer or a performer: covered by nothing. */
+/** An edit to the implementer or a performer in `change.yaml`: covered by nothing, and no check reads it as a file of its own. */
 export const editOther = (m: Model): Model => next(m);
+
+/**
+ * An edit to `design.md`, `tasks.md` or `progress.md`: it closes no gate, and it is a
+ * file "a check command could read", so a run made before it is not a run of the
+ * files as they are.
+ */
+export function editFile(m: Model): Model {
+  const n = next(m);
+  return { ...n, other: n.tick };
+}
 
 /** Setting `risk` in `change.yaml`, which the approval covers. */
 export const setRisk = (m: Model, risk: Risk): Model => ({ ...next(m), risk });
@@ -128,8 +145,15 @@ export function approve(m: Model): Model {
 /** `verify` asks for no gate: it records what the checks did on the files as they are. */
 export function verify(m: Model, passed: boolean): Model {
   const n = next(m);
-  return { ...n, run: { ...n.files, passed, at: n.tick } };
+  return { ...n, run: { ...n.files, other: n.other, passed, at: n.tick } };
 }
+
+/**
+ * "When the latest run in `verify.yaml` passed ... and no file has changed since, it
+ * runs no check": the last run passed, on the intent and the spec as they are, and no
+ * other file was edited since.
+ */
+export const reusable = (m: Model): boolean => runCurrent(m) && m.run!.other === m.other;
 
 /**
  * A review is asked at `high` only, of a change whose intent gate is open and whose
@@ -154,14 +178,16 @@ export type ArchiveOutcome = 'archived' | 'refused-gate' | 'refused-check';
 
 /**
  * "Archive publishes only what was approved, verified and reviewed." It asks for the
- * intent gate and, at high risk, the review gate; then it runs the checks itself, so
- * an earlier run opens nothing. A refusal before the checks writes nothing; a failing
- * check leaves the run it recorded.
+ * intent gate and, at high risk, the review gate. Then it publishes on the last run
+ * when that run can be reused, whatever the checks would do now: it does not run
+ * them. Otherwise it runs the checks itself, so a run of other files opens nothing. A
+ * refusal before the checks writes nothing; a failing check leaves the run it recorded.
  */
 export function archive(m: Model, checksPass: boolean): { model: Model; outcome: ArchiveOutcome } {
   if (!intentOpen(m) || !reviewOpen(m)) return { model: next(m), outcome: 'refused-gate' };
-  const ran = verify(m, checksPass);
-  if (!checksPass) return { model: ran, outcome: 'refused-check' };
+  const reused = reusable(m);
+  const ran = reused ? next(m) : verify(m, checksPass);
+  if (!reused && !checksPass) return { model: ran, outcome: 'refused-check' };
   return {
     outcome: 'archived',
     // "Archiving a later change never lowers it: the stored risk becomes the higher of the two."

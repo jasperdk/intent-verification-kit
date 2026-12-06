@@ -86,7 +86,7 @@ spec, a passing verify, an archive, a `partly` verdict and a correcting change.
 | Loop | `openintend loop <change>` says whether the agent may stop; `openintend block <change>` hands back to the owner | The agent, or the harness that runs it |
 | Verify | `openintend verify <change>` runs every check and writes `fidelity.md` | The agent |
 | Review (`high` risk only) | `openintend review <change>` after a passing verify | A person |
-| Archive | `openintend archive <change>` runs the checks again and publishes if they pass | The agent |
+| Archive | `openintend archive <change>` publishes on the latest passing run when no file has changed since; otherwise it runs the checks again and publishes if they pass | The agent |
 | Verdict | `openintend verdict <change> <met\|partly\|missed>` some time later | A person |
 
 ```sh
@@ -94,7 +94,7 @@ openintend new shift-handover --capability shift-handover   # then write the int
 openintend approve shift-handover        # you: the intent is right
 # the agent writes the spec and the code, then:
 openintend verify shift-handover         # every check passes
-openintend archive shift-handover        # checks run again; intent and spec published
+openintend archive shift-handover        # intent and spec published on that run
 openintend verdict shift-handover partly # you, later: how well it met the intent
 openintend new shift-handover-fix --capability shift-handover --corrects shift-handover
 ```
@@ -407,7 +407,7 @@ A change has three gates:
 | `intent` | `openintend approve <change>` by a person | asked | asked | asked |
 | (derive and implement) | the `intent` gate being open | | | |
 | `review` | `openintend review <change>` by a person, after a passing verify | | | asked |
-| `archive` | every check passes when `archive` runs them | | | |
+| `archive` | the latest run passed and no file has changed since, or every check passes when `archive` runs them | | | |
 
 - The approval covers `change.yaml` (its `id`, `risk`, `corrects` and `capabilities`,
   not `implementer` or `performers`) and every file under the change's `intents/`, by
@@ -445,7 +445,7 @@ permission, is a broken project file: the command prints one line,
 | [`approve`](#openintend-approve-change-step) | Approve the intent | a person |
 | [`verify`](#openintend-verify-change---json) | Run the checks | anyone |
 | [`review`](#openintend-review-change) | Review a verified `high` change | a person |
-| [`archive`](#openintend-archive-change---json) | Run the checks again and publish | anyone |
+| [`archive`](#openintend-archive-change---fresh---json) | Publish on the latest passing run, or run the checks again first | anyone |
 | [`verdict`](#openintend-verdict-change-metpartlymissed) | Judge an archived change | a person |
 | [`ledger`](#openintend-ledger---json) | List archived changes, verdicts and corrections | anyone |
 
@@ -581,7 +581,8 @@ shift-handover intent: closed (no approval)
 
 An open gate prints what opened it. An edit that changes the merged spec makes an
 earlier `high` review `stale`, and `archive` needs a new passing run on it.
-`gate <change> archive` reports the last recorded run; `archive` runs the checks again
+`gate <change> archive` reports the last recorded run; `archive` publishes on that run
+only when no file has changed since it was made, and otherwise runs the checks again
 itself.
 
 `--json` prints `{ "change", "step", "open": true, "by", "at", "note"? }` or
@@ -1048,7 +1049,7 @@ latest run was made on. Whether that run passed, its number and its time are rea
 `verify.yaml`, and the failures section from `fidelity.md`: both are written by
 `verify`, and anyone who can write to the repository can edit them.
 
-### `openintend archive <change> [--json]`
+### `openintend archive <change> [--fresh] [--json]`
 
 Publishes a change on passing checks; there is no archive approval. Before running
 anything, it collects every reason it cannot go ahead:
@@ -1085,13 +1086,20 @@ anything, it collects every reason it cannot go ahead:
 - every ID under `corrects:` is an archived change in the ledger.
 
 If any of these fails it exits `1`, lists every reason, runs nothing and writes
-nothing. Otherwise it runs every check of the merged spec, as `verify` does, and
-records the run in `verify.yaml` and `fidelity.md` with `by: archive`. A stale
-`verify.yaml` therefore never opens the archive. If a check fails, or validation finds
-an error, it exits `1` and lists the failures; the run it recorded is the only thing it
-writes.
+nothing.
 
-When every check passes, it makes the checks above again. Archive publishes only what
+Then it decides whether the checks must run. When the latest run in `verify.yaml`
+passed on the current merged intent and spec and no file has changed since, it runs no
+check and publishes on that run. "No file has changed" means the run's
+[checked state](#the-checked-state) is the checked state now. In every other case it
+runs every check of the merged spec, as `verify` does, and records the run in
+`verify.yaml` and `fidelity.md` with `by: archive`: the latest run failed, a file was
+added, removed or changed, or the run records no checked state. A stale `verify.yaml`
+therefore never opens the archive. If a check fails, or validation finds an error, it
+exits `1` and lists the failures; the run it recorded is the only thing it writes.
+`--fresh` runs the checks whatever the earlier runs say.
+
+On a passing run, reused or its own, it makes the checks above again. Archive publishes only what
 was approved, verified and reviewed: if `change.yaml`, the change's intent or spec,
 the canonical files or a stored risk changed while the checks ran, it exits `1`
 (`the change or its canonical files changed while the checks ran`) and publishes
@@ -1100,18 +1108,32 @@ nothing. Otherwise it:
 1. writes each capability's merged `intent.md` (only when the change supplies its
    intent; a spec-only change leaves the canonical `intent.md` as it is), its merged
    `spec.md`, and `capability.yaml` with the risk it is stored with;
-2. moves the change folder, with its `verify.yaml`, to
+2. writes the number of the run it publishes on as `published:` in `verify.yaml`, and
+   moves the change folder, with its `verify.yaml`, to
    `openintend/changes/archive/YYYY-MM-DD-<change>/` (the archived folder keeps the
    deltas, not the merged text);
-3. appends one `v` 3 archive line to `openintend/ledger.jsonl`.
+3. appends one `v` 3 archive line to `openintend/ledger.jsonl`, with that run as `run`
+   and who made it as `run_by`.
+
+The output says which of the two happened. After a passing `verify` with nothing
+changed:
 
 ```
 $ openintend archive shift-handover
-shift-handover: archived 1 capability(ies) (shift-handover); verify run 2 passed; one ledger line written
+shift-handover: archived 1 capability(ies) (shift-handover); verify run 2 passed earlier and no file has changed since, so no check was run again; one ledger line written
+```
+
+When archive ran the checks itself:
+
+```
+$ openintend archive shift-handover --fresh
+shift-handover: archived 1 capability(ies) (shift-handover); verify run 3 passed; one ledger line written
 ```
 
 Running it again for an archived change does nothing and exits `0`. `--json` prints
-`{ "change", "archived", "capabilities", "event" }`, or on a refusal
+`{ "change", "archived", "capabilities", "event", "run", "reused" }`, where `run` is
+the number of the run the change was published on and `reused` is `true` when no
+check was run again, or on a refusal
 `{ "change", "archived": false, "refusals", "run" }`, where `run` is the run archive
 recorded or `null`.
 
@@ -1299,7 +1321,7 @@ does not hold the hook.
 
 ## The fidelity report and `verify.yaml`
 
-Every `verify` run, and the run `archive` makes, rewrites
+Every `verify` run, and the run `archive` makes when it runs the checks, rewrites
 `openintend/changes/<change>/fidelity.md`:
 
 ```markdown
@@ -1341,15 +1363,34 @@ runs:
     by: verify                # or archive
     intent: f504ee0e…         # hash of the merged intent it ran against
     spec: 1b33486c…           # hash of the merged spec it ran against
+    state: 9c41d0aa…          # the checked state it was made of; see below
     checks: 2
     passed: 2
     failed: 0
     unchecked: 0
     ok: true
+published: 1                  # written by archive: the run the change was published on
 ```
 
 `gate <change> archive`, `status` and `review` read the latest run. A run made
 against other merged files than the current ones does not count.
+
+### The checked state
+
+A run's `state` is one hash of everything a check command could read when the run was
+made: every file under the project root, by path and content. Left out are `.git` and
+`node_modules` at any depth, and what the workflow itself writes in the change's own
+folder: `change.yaml`, `verify.yaml`, `fidelity.md`, `loop.yaml` and `reviews/`. An
+approval or a review recorded after a run therefore leaves its state as it was; an
+edit to any other file, `design.md` and `tasks.md` of the change included, gives
+another state.
+
+`archive` publishes on the latest run without running a check only when that run
+passed and its `state` is the state of the files now. A run has no `state` when a
+file changed while its checks ran, when a file could not be read, and when it was
+recorded before runs had one. Such a run opens the gates as before and is never
+reused: `archive` runs the checks. Build output that a check rewrites with other
+bytes on every run, in a folder other than `node_modules`, has the same effect.
 
 ### `loop.yaml`
 
@@ -1392,7 +1433,7 @@ the file.
 Lines are only ever appended.
 
 ```json
-{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[]}
+{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[],"run":3,"run_by":"verify"}
 {"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-09","verdict":"partly","note":"Cancelled tasks should have been listed."}
 ```
 
@@ -1400,8 +1441,12 @@ Lines are only ever appended.
   capability it touches.
 - `outcomes`, `criteria`, `checks`, `unchecked` and `assumptions` count only what the
   change added or modified.
-- `verify_runs` counts every recorded verify run, the one `archive` made included;
-  `failed_runs` those that did not pass.
+- `verify_runs` counts every recorded verify run, the one `archive` made when it ran
+  the checks included; `failed_runs` those that did not pass.
+- `run` is the number of the verify run the change was published on, and `run_by` who
+  made it: `verify` when `archive` reused a passing run and ran no check, `archive`
+  when it ran the checks itself. An archive line written before these keys existed has
+  neither; `archive` ran the checks for it.
 - `rounds`, `approvals`, `blocks` and `spec_versions` say what the change's loop cost:
   every round recorded in [`loop.yaml`](#loopyaml), the approvals of the change, every
   block recorded, and the number of different versions of the spec among the verify

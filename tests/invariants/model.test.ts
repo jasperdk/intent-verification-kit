@@ -4,12 +4,14 @@ import {
   archive,
   canDecide,
   decide,
+  editFile,
   editIntent,
   editOther,
   editSpec,
   effectiveRisk,
   gates,
   type Model,
+  reusable,
   setRisk,
   start,
   verify,
@@ -116,6 +118,35 @@ test('archive: refused at a closed gate, refused by a failing check, otherwise o
 
   expect(archive(through(start('high'), approve, pass), true).outcome).toBe('refused-gate');
   expect(archive(through(start('high'), approve, pass, accept), true).outcome).toBe('archived');
+});
+
+test('archive: it publishes on the last run when that run passed on the files as they are, and runs no check', () => {
+  const verified = through(start('standard'), approve, pass);
+  expect(reusable(verified)).toBe(true);
+  // Whatever the checks would do now: they are not run.
+  const reused = archive(verified, false);
+  expect(reused.outcome).toBe('archived');
+  expect(reused.model.run).toEqual(verified.run);
+  expect(reused.model.ledgerLines).toBe(1);
+
+  // An approval, a review or the implementer written after the run changes no file a check reads.
+  expect(reusable(through(start('standard'), pass, approve, editOther))).toBe(true);
+  expect(reusable(through(start('high'), approve, pass, accept))).toBe(true);
+});
+
+test('archive: it runs the checks when the last run failed or is not of the files as they are', () => {
+  for (const edit of [editSpec, editFile]) {
+    const edited = through(start('standard'), approve, pass, edit);
+    expect(reusable(edited)).toBe(false);
+    expect(archive(edited, false).outcome).toBe('refused-check');
+    expect(archive(edited, true).outcome).toBe('archived');
+    expect(archive(edited, true).model.run?.at).toBeGreaterThan(edited.run!.at);
+  }
+  // A failed run is not reused, and neither is the passing run before it.
+  const failed = through(start('standard'), approve, pass, fail);
+  expect(reusable(failed)).toBe(false);
+  expect(archive(failed, false).outcome).toBe('refused-check');
+  expect(reusable(approve(start('standard')))).toBe(false);
 });
 
 test('archive: the stored risk becomes the higher of the two and never falls', () => {
