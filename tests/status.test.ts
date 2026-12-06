@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { GateStatus } from '../src/change/approvals.js';
 import type { Gate2, Step2, VerifyRun } from '../src/change/gates.js';
 import type { Decision, Decision2, ReviewRecord, Step } from '../src/change/load.js';
+import { NO_LOOP } from '../src/loop/state.js';
 import { type Next, nextStep, nextStepVerified, type StatusInput, type VerifiedInput } from '../src/status.js';
 
 const open: GateStatus = {
@@ -188,6 +189,7 @@ const verified = (over: Partial<VerifiedInput> = {}): VerifiedInput => ({
   lastRun: run(),
   runCurrent: true,
   decision: undefined,
+  loop: NO_LOOP,
   ...over,
 });
 /** A high change: the review is asked. */
@@ -287,6 +289,83 @@ describe('nextStepVerified, first rule that applies', () => {
 
   test('7. a review gate that is open at standard risk is not asked', () => {
     expect(nextStepVerified(verified({ gates: gates2({ review: shut('no review') }) })).command).toBe('openintend archive x');
+  });
+
+  const BLOCK = { reason: 'A and B conflict', item: 'Read only' };
+  const blocked = (over: Partial<VerifiedInput> = {}) => verified({ loop: { ...NO_LOOP, blocked: BLOCK }, ...over });
+  const spent = (over: Partial<VerifiedInput> = {}) =>
+    verified({ loop: { round: 2, maxRounds: 2, blocked: null, budgetSpent: true }, ...over });
+  const BUDGET_STOP: Next = { command: 'openintend approve x', who: 'owner', stop: 'budget' };
+
+  test('a standing block is the owner step', () => {
+    const expected: Next = {
+      command: 'read the block, then openintend approve x or openintend block x --lift',
+      who: 'owner',
+      stop: 'blocked',
+      note: 'A and B conflict',
+    };
+    // Whatever else is left to do, and also when the change would otherwise go on to the archive or the review.
+    expect(nextStepVerified(blocked())).toEqual(expected);
+    expect(nextStepVerified(blocked({ lastRun: null, runCurrent: false }))).toEqual(expected);
+    expect(nextStepVerified(blocked({ hasSpec: false, lastRun: null, runCurrent: false }))).toEqual(expected);
+    expect(nextStepVerified(blocked({ reviewAsked: true, gates: gates2({ review: shut('no review') }) }))).toEqual(expected);
+    // A block outranks a spent budget: the owner reads the reason first.
+    expect(nextStepVerified(blocked({ lastRun: null, runCurrent: false, loop: { round: 2, maxRounds: 2, blocked: BLOCK, budgetSpent: true } }))).toEqual(expected);
+  });
+
+  test('a block does not outrank a closed intent gate', () => {
+    expect(nextStepVerified(blocked({ gates: gates2({ intent: shut() }), lastRun: null }))).toEqual({
+      command: 'openintend approve x',
+      who: 'owner',
+    });
+    // After a reopen the revision of the intent still comes first.
+    const reopened = nextStepVerified(
+      blocked({ reviewAsked: true, decision: decision('reopen', 1, 'wrong goal'), gates: gates2({ intent: shut('superseded by reopen') }) }),
+    );
+    expect(reopened.command).toBe('revise the intent');
+    expect(reopened.stop).toBeUndefined();
+    // Validation errors come first too, as they do without a block.
+    expect(nextStepVerified(blocked({ validationErrors: 1 }))).toEqual({ command: 'openintend validate', who: 'implementer' });
+  });
+
+  test('a spent budget stops work', () => {
+    const workLeft: Array<[string, VerifiedInput]> = [
+      ['validation errors', spent({ validationErrors: 2 })],
+      ['no spec', spent({ hasSpec: false, lastRun: null, runCurrent: false })],
+      ['no run', spent({ lastRun: null, runCurrent: false })],
+      ['a failed last run', spent({ lastRun: run(1, false) })],
+      ['a run that is not current', spent({ runCurrent: false })],
+      [
+        'a correct decision with no newer run',
+        spent({ reviewAsked: true, decision: decision('correct', 1, 'missing test'), gates: gates2({ review: shut('decided correct') }) }),
+      ],
+    ];
+    for (const [name, input] of workLeft) expect(nextStepVerified(input), name).toEqual(BUDGET_STOP);
+  });
+
+  test('a spent budget never stops a passing change', () => {
+    expect(nextStepVerified(spent())).toEqual({ command: 'openintend archive x', who: 'implementer' });
+    expect(nextStepVerified(spent({ reviewAsked: true, gates: gates2({ review: shut('no review') }) }))).toEqual({
+      command: 'openintend review x',
+      who: 'owner',
+    });
+  });
+
+  test('a spent budget changes nothing while the step is already the owner step', () => {
+    expect(nextStepVerified(spent({ gates: gates2({ intent: shut() }), lastRun: null }))).toEqual({
+      command: 'openintend approve x',
+      who: 'owner',
+    });
+    const reopened = nextStepVerified(
+      spent({ reviewAsked: true, decision: decision('reopen', 1), gates: gates2({ intent: shut('superseded by reopen') }) }),
+    );
+    expect(reopened.command).toBe('revise the intent');
+    expect(reopened.stop).toBeUndefined();
+  });
+
+  test('rounds left stop nothing', () => {
+    const left = { round: 1, maxRounds: 2, blocked: null, budgetSpent: false };
+    for (const [name, input, expected] of rows2) expect(nextStepVerified({ ...input, loop: left }), name).toEqual(expected);
   });
 
   test("an owner's step is never reported as the implementer's, nor the reverse", () => {

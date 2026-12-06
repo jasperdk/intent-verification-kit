@@ -491,6 +491,13 @@ block. So the plain `openintend approve <change>` is shown, without the block wo
 After a reopen the implementer's revision still comes first, as it does without a
 block.
 
+### Assumption: A review decision also answers a block
+The intent says a block ends when the owner approves again or when it is lifted. A
+review decision is the owner's record too, and it can only be recorded after the owner
+has looked at the change. Leaving the block standing after it would send the owner
+back to approve a change they have just decided on. So a block ends with any later
+record of the owner, as the round count starts again with any.
+
 ### Assumption: Who may lift a block
 The intent says a block ends when the owner approves again or when it is lifted, and
 does not say who lifts. The approved design lets an agent run `--lift`, for the case

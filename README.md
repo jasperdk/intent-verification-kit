@@ -384,7 +384,8 @@ reviews: []                   # written by `openintend review`
   and every `reviews:` entry a complete review record (`seq`, `n`, `by`, `at`,
   `decision`, `intent`, `spec`, and optionally `reason` and `run`, a positive whole
   number). Anything else is a broken project file: every command that reads the change
-  exits `2`.
+  exits `2`. For a change without `flow: 2` a `reviews:` entry must at least be a map
+  with a numbered `seq`; one that is not is a broken project file too.
 - A change may hold only `specs/` and no `intents/`: the agent derives the spec again
   from an unchanged intent, for instance to correct an assumption. It still takes one
   approval, which covers `change.yaml`, and its `change.yaml` lists the capabilities it
@@ -604,11 +605,23 @@ applies:
 | A file of the change has validation errors | `openintend validate` | implementer |
 | The latest review is `reopen` and the `intent` gate is closed | `revise the intent`, then `openintend approve <id>`; the note is the review's reason | implementer, then owner |
 | The `intent` gate is closed | `openintend approve <id>` | owner |
+| A block is recorded and not ended | `read the block, then openintend approve <id> or openintend block <id> --lift`; the note is the block's reason | owner |
 | A capability with an intent has no spec, or the change's own spec does not cover an outcome or constraint the change adds or modifies | `write the spec for what the change alters, then openintend verify <id>`; the note lists the uncovered items as `<capability>: <kind> "<name>"` | implementer |
 | The latest review is `correct` and no verify run is newer | `correct the implementation, then openintend verify <id>`; the note is the review's reason | implementer |
 | No verify run, or the last one failed or was made against other files | `openintend verify <id>` | implementer |
 | A review is asked (effective risk `high`) and the `review` gate is closed | `openintend review <id>` | owner |
 | Everything current | `openintend archive <id>` | implementer |
+
+One rule is applied after the table. When the change's round budget is spent and the
+step found is the implementer's, with no owner's step after it, and is not the
+archive, the next step is `openintend approve <id>`, the owner's: approving again
+grants the rounds anew. A change whose latest run passed on the files as they are is
+never stopped this way; it goes on to the review or the archive whatever the count.
+
+A block ends with a lift or with any later record of the owner, an approval or a
+review decision. Rounds are counted since the owner's latest record. These two rules
+read the change's [`loop.yaml`](#loopyaml), which no command writes yet, so until the
+loop commands are built ([not built yet](#not-built-yet)) `status` never shows them.
 
 Without `change` it lists every open change, sorted by ID, as
 `<id>  <risk>  <who>: <command>`, or prints `No open changes.` A change whose
@@ -624,7 +637,8 @@ An unknown change exits `2`.
 the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`;
 `decision` is `{ "n", "decision", "reason"?, "by", "at", "run"? }` or `null`;
 `progress` is the list of tasks done, or `null` when the change has no `progress.md`;
-`next` is `{ "command", "who", "then"?, "note"? }`.
+`next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked` or
+`budget` when one of the two loop rules made the step the owner's.
 Without `change`: `{ "changes": [{ "change", "risk", "next" }] }`, where `risk` is
 `null` for an unreadable `change.yaml` and `next.note` holds the error; for an
 archived change: `{ "change", "archived": true, "date" }`.
@@ -939,14 +953,17 @@ To fix what a verdict found, open a correcting change with
 Prints one row per archived change, in ledger order, then the totals:
 
 ```text
-streamlined-approval  2026-11-21  high  agent:claude  overall 98  -
-shift-handover  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  failed runs 2  partly  corrected by shift-handover-fix
-shift-handover-fix  2026-12-12  standard  agent:claude  checks 3  unchecked 0  assumptions 1  failed runs 0  -
+streamlined-approval  2026-11-21  high  agent:claude  overall 98  rounds -  -
+shift-handover  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  failed runs 2  rounds 7  partly  corrected by shift-handover-fix
+shift-handover-fix  2026-12-12  standard  agent:claude  checks 3  unchecked 0  assumptions 1  failed runs 0  rounds 2  -
 met 0, partly 1, missed 0, no verdict 2, corrected 1
 ```
 
 A `v` 3 row shows its checks, unchecked items, assumptions and failed verify runs; a
-`v` 1 or 2 row its old `overall` score; an unversioned row neither. Then the latest
+`v` 1 or 2 row its old `overall` score; an unversioned row neither. Every row then
+shows `rounds`, the rounds of the change's [loop](#loopyaml): `-` when the line was
+written before rounds were counted, which is unknown and not `0`. With `--json` each
+row has `rounds`, a number or `null`. Then the latest
 verdict or `-`, and the archived changes whose `corrects` names it. A verdict for an ID
 with no archive line and lines of an unknown type are not shown. An empty ledger prints
 `No archived changes.` `--json` prints `{ "rows": [...], "totals": {...} }`, each row
@@ -1048,7 +1065,7 @@ The commands that write and read this file are [not built yet](#not-built-yet).
 Lines are only ever appended.
 
 ```json
-{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"verify_runs":3,"failed_runs":2,"review":null,"corrects":[]}
+{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[]}
 {"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-09","verdict":"partly","note":"Cancelled tasks should have been listed."}
 ```
 
@@ -1058,6 +1075,12 @@ Lines are only ever appended.
   change added or modified.
 - `verify_runs` counts every recorded verify run, the one `archive` made included;
   `failed_runs` those that did not pass.
+- `rounds`, `approvals`, `blocks` and `spec_versions` say what the change's loop cost:
+  every round recorded in [`loop.yaml`](#loopyaml), the approvals of the change, every
+  block recorded, and the number of different versions of the spec among the verify
+  runs. A change that never ran as a loop has `0` rounds and blocks. An archive line
+  written before these keys existed has none of them: its rounds are unknown, and
+  `ledger` shows `-`, not `0`.
 - `review` is `null` below `high`; at `high` it holds the latest decision and the
   number of decisions: `{"decision":"accept","revisions":1}`.
 - `corrects` lists the archived changes this change corrects.
