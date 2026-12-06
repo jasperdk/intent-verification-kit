@@ -376,8 +376,8 @@ reviews: []                   # written by `openintend review`
 - `loop.max_rounds` is the round budget of the change's loop: a whole number above
   zero. A change without the key has no budget. Any other value, or a `loop:` that is
   not a map, is a broken project file (exit `2`). It is read only for a change with
-  `flow: 2`. The key is approved with the intent today; the command that counts
-  rounds against it is [not built yet](#not-built-yet).
+  `flow: 2`. The key is approved with the intent, and
+  [`openintend loop`](#openintend-loop-change---json) counts the rounds against it.
 - `flow` may only be `1` or `2`; a change without `flow: 2` follows
   [the earlier workflow](#changes-opened-before-the-intent-first-workflow).
   `corrects` must be a list of change IDs, `capabilities` a list of capability paths,
@@ -416,7 +416,9 @@ A change has three gates:
 ## Commands
 
 Every command exits `0` on success, `1` when the workflow refuses or a check fails,
-and `2` for wrong usage, a broken project file, or when no project is found. A project
+and `2` for wrong usage, a broken project file, or when no project is found. For
+[`loop`](#openintend-loop-change---json) the exit code is the answer: `0` stop, `1`
+continue. A project
 file that is there but cannot be read, such as a canonical `intent.md` without read
 permission, is a broken project file: the command prints one line,
 `Cannot read <path>: <reason>`, and writes nothing.
@@ -427,6 +429,7 @@ permission, is a broken project file: the command prints one line,
 | [`validate`](#openintend-validate-path---risk-class---json) | Check intents, specs and deltas | anyone |
 | [`gate`](#openintend-gate-change-step---json) | Is a step open? | anyone |
 | [`status`](#openintend-status-change---json) | Where a change stands and what is next | anyone |
+| [`loop`](#openintend-loop-change---json) | May the agent stop? Exit `0` stop, `1` continue | anyone |
 | [`instructions`](#openintend-instructions-artefact---json) | Explain a file and print its template | anyone |
 | [`show`](#openintend-show-name---json) | Outline a change or a capability | anyone |
 | [`approve`](#openintend-approve-change-step) | Approve the intent | a person |
@@ -620,8 +623,10 @@ never stopped this way; it goes on to the review or the archive whatever the cou
 
 A block ends with a lift or with any later record of the owner, an approval or a
 review decision. Rounds are counted since the owner's latest record. These two rules
-read the change's [`loop.yaml`](#loopyaml), which no command writes yet, so until the
-loop commands are built ([not built yet](#not-built-yet)) `status` never shows them.
+read the change's [`loop.yaml`](#loopyaml), so `status` and
+[`loop`](#openintend-loop-change---json) always name the same next step. `status` only
+reads the file. A block cannot be recorded yet: `openintend block` is
+[not built yet](#not-built-yet).
 
 Without `change` it lists every open change, sorted by ID, as
 `<id>  <risk>  <who>: <command>`, or prints `No open changes.` A change whose
@@ -642,6 +647,77 @@ the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`;
 Without `change`: `{ "changes": [{ "change", "risk", "next" }] }`, where `risk` is
 `null` for an unreadable `change.yaml` and `next.note` holds the error; for an
 archived change: `{ "change", "archived": true, "date" }`.
+
+### `openintend loop <change> [--json]`
+
+Says whether the agent working on a `flow: 2` change may stop. It is made for a
+harness that keeps an agent working until a condition holds: the answer is the exit
+code.
+
+| Exit | Answer | Printed |
+|---|---|---|
+| `0` | stop | one line on stdout, with the reason and the owner's command |
+| `1` | continue | one line on stderr, with the round and the next step |
+| `2` | no answer | wrong usage or a broken project file |
+
+```text
+$ openintend loop shift-handover
+shift-handover: continue (round 4 of 20). Next (implementer): openintend verify shift-handover
+$ echo $?
+1
+
+$ openintend loop shift-handover
+shift-handover: stop (budget: 20 of 20 rounds used). Next (owner): openintend approve shift-handover
+$ echo $?
+0
+```
+
+The answer follows from the change's files and the ledger, with the same next step as
+[`status`](#openintend-status-change---json); nothing on the command line changes it.
+The agent may stop for one of four reasons, and at no other time:
+
+| Reason | When | Line |
+|---|---|---|
+| `archived` | the change is in the ledger | `<id>: stop (archived)` |
+| `owner` | the next step, or the step after it, is the owner's | `<id>: stop (owner). Next (owner): <command>` |
+| `budget` | the round budget is spent and there is work left | `<id>: stop (budget: <n> of <n> rounds used). Next (owner): openintend approve <id>` |
+| `blocked` | a block stands | `<id>: stop (blocked). Next (owner): …` |
+
+Otherwise the answer is `<id>: continue (round <n> of <max>). Next (implementer): <command>`,
+without `of <max>` for a change with no budget. When the step is followed by another,
+as after a `reopen`, the line ends with `. Then (<who>): <command>`: the agent revises
+the intent and then waits for the approval. A change whose latest run passed on the
+files as they are is never stopped for its budget: the answer is `continue` with
+`openintend archive <id>`, or `stop (owner)` with the review.
+
+Each answer is recorded in the change's [`loop.yaml`](#loopyaml) before it is given: a
+`round` on continue, with the number of the latest verify run, and a `stop` on stop. A
+stop that repeats the previous event is not recorded again, so the file does not grow
+while a harness waits for the owner. For an archived change nothing is written. Rounds
+are counted since the owner's latest approval or review decision, so approving again
+grants the rounds anew. An edit of `loop.max_rounds` closes the `intent` gate like any
+other edit of `change.yaml`: an agent that raises its own budget gets `stop (owner)`.
+
+`--json` prints the answer on stdout for both exit codes:
+
+```json
+{
+  "change": "shift-handover",
+  "answer": "continue",
+  "reason": null,
+  "round": 4,
+  "max_rounds": 20,
+  "next": { "command": "openintend verify shift-handover", "who": "implementer" }
+}
+```
+
+`answer` is `continue` or `stop`; `reason` is `null` when continuing; `round` is the
+round just recorded, or the rounds used when stopping; `max_rounds` is `null` without
+a budget; `next` is as in `status --json`. For an archived change `round`,
+`max_rounds` and `next` are `null`.
+
+An unknown change, a change without `flow: 2` and a `loop.yaml` that cannot be read
+exit `2` and record nothing.
 
 ### `openintend instructions <artefact> [--json]`
 
@@ -1057,7 +1133,8 @@ whose `events` is not a list, or that holds an event with a missing or wrong fie
 `reason`, a `block` without a `reason`), is a broken project file: exit `2`, naming
 the file.
 
-The commands that write and read this file are [not built yet](#not-built-yet).
+[`openintend loop`](#openintend-loop-change---json) writes the rounds and the stops.
+The command that writes blocks and lifts is [not built yet](#not-built-yet).
 
 ## The ledger
 
@@ -1200,10 +1277,11 @@ openintend archive <change>
 
 These are designed but not in the CLI:
 
-- **Running a change as a loop**: `openintend loop <change>`, which tells a harness
-  whether the agent may stop, a round budget in `change.yaml`, and `openintend block`,
-  which hands a change back to the owner. The change `loop-contract` builds them; so
-  far only the format of [`loop.yaml`](#loopyaml) exists, and no command writes it.
+- **The rest of running a change as a loop**: `openintend block`, with which an agent
+  that is stuck hands a change back to the owner; the loop line of `status`; what
+  `approve` says when a loop has stopped; and the recipes for harnesses. The change
+  `loop-contract` builds them. [`openintend loop`](#openintend-loop-change---json) and
+  the round budget are built.
 - **Removing the earlier workflow**: its code, the five approvals, `fidelity` and
   `fidelity --review`, once no open change needs them. Old-format canonical files and
   `v` 1 and 2 ledger lines stay readable after that.

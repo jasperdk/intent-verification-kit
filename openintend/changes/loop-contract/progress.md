@@ -6,4 +6,5 @@ Tasks done (see tasks.md):
 - 2. The loop record
 - 3. The budget key
 - 4. Loop state and the two next-step rules
+- 5. The loop command
 - 9. The ledger keys
