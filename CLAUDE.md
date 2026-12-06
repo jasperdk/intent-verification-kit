@@ -57,8 +57,8 @@ findings into notices; only the repository owner adds it.
 4. **Never edit by hand:** `openintend/ledger.jsonl`, `openintend/intents/**` (canonical
    intents and specs are written only by `openintend archive`) and
    `openintend/changes/archive/**`.
-5. **Where a task description and the approved `design.md` differ, the design wins.**
-   Do it the design's way and list the difference in the pull request.
+5. **Where a change has a `design.md` and a task description differs from it, the
+   design wins.** Do it the design's way and list the difference in the pull request.
 
 Claude Code enforces rules 1, 2 and 4 locally: `.claude/settings.json` runs
 `scripts/claude-hook.mjs` before every shell command and file edit. It refuses
@@ -72,10 +72,18 @@ does not see files written by a shell command or other harnesses; CI still runs
 ## How work is organised
 
 - A change lives in `openintend/changes/<id>/` on `main`: `intents/` (what must be
-  true), `design.md`, later `fidelity.md`. A change with
+  true), later `fidelity.md`. A change with
   `flow: 2` also has `specs/` (the criteria, scenarios and checks you derive from the
-  intent) and, once verified, `verify.yaml`. Read the intents and the design before
-  writing code.
+  intent) and, once verified, `verify.yaml`. Read the intents, and the design where
+  there is one, before writing code.
+- A design is optional for a change with `flow: 2`; `openintend new` does not create
+  it (`openintend instructions design` prints the template). What decides it is the
+  size of the change and its risk: write `design.md` when the change touches several
+  modules, adds an interface, a file format or an exit code, or carries decisions a
+  reader would otherwise have to guess, and at `high` risk unless the change is
+  trivial. A small change needs none; a change without a design is built from its
+  intent and spec. A change without `flow: 2` always has a `design.md`, which is
+  approved.
 - A task list is optional for a change with `flow: 2`. Working on a change alone,
   plan however you like and write none. Write `tasks.md` only to split the change
   across several pull requests, or across workers that run in parallel and must not

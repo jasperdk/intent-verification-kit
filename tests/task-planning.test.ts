@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { runArchive } from '../src/commands/archive.js';
@@ -14,13 +14,14 @@ import { approveIntentAs, fakeTerminal } from './helpers/cli.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK, write } from './helpers/project.js';
 import { passingRunner } from './helpers/workflow.js';
 
-// The capability `task-planning`: a task list and a progress file are the agent's
-// choice in a `flow: 2` change. Nothing here writes either file.
+// The capability `task-planning`: a task list, a progress file and a design are the
+// agent's choice in a `flow: 2` change. Nothing here writes them unless a test says so.
 
 const ID = 'x';
 const DIR = `openintend/changes/${ID}`;
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 const ABOUT_TASKS = /tasks\.md|progress\.md|tasks done|task list/i;
+const ABOUT_DESIGN = /design/i;
 
 /** A command that succeeded and said nothing about a task list or a progress file. */
 function quiet(result: CommandResult, exitCode = 0): CommandResult {
@@ -115,5 +116,91 @@ describe('the documentation presents tasks as a choice', () => {
 
   test('the walkthrough does not say `new` writes a task list', () => {
     expect(flat('examples/handover/README.md')).not.toMatch(/`tasks\.md`/);
+  });
+});
+
+/** A command that succeeded and said nothing about a design. */
+function quietOnDesign(result: CommandResult): CommandResult {
+  expect(result.exitCode, result.stderr).toBe(0);
+  expect(result.stdout).not.toMatch(ABOUT_DESIGN);
+  expect(result.stderr).not.toMatch(ABOUT_DESIGN);
+  return result;
+}
+
+const hasDesign = (root: string, dir = DIR) => existsSync(join(root, dir, 'design.md'));
+
+describe('a flow 2 change without a design', () => {
+  test('goes from new to archive with no design and nothing reported as missing', () => {
+    const root = project();
+    quietOnDesign(runNew({ cwd: root, id: ID, capabilities: ['cap'], implementer: 'agent:test' }));
+    expect(hasDesign(root)).toBe(false);
+    write(root, { [`${DIR}/intents/cap/intent.md`]: INTENT_OK, [`${DIR}/specs/cap/spec.md`]: SPEC_OK });
+
+    quietOnDesign(runValidate({ cwd: root }));
+    quietOnDesign(runStatus({ cwd: root, change: ID }));
+    approveIntentAs(root, ID);
+    quietOnDesign(runGate({ cwd: root, change: ID, step: 'intent' }));
+    quietOnDesign(runVerify({ cwd: root, change: ID, runner: passingRunner }));
+    quietOnDesign(runStatus({ cwd: root, change: ID }));
+    quietOnDesign(runStatus({ cwd: root }));
+    quietOnDesign(runArchive({ cwd: root, change: ID, runner: passingRunner }));
+
+    expect(hasDesign(root, archived(root))).toBe(false);
+    expect(existsSync(join(root, 'openintend/intents/cap/spec.md'))).toBe(true);
+  });
+
+  test.each(['low', 'high'])('at %s risk it is approved, verified, reviewed where needed and archived', async (risk) => {
+    const intent = risk === 'high' ? HIGH_INTENT : INTENT_OK;
+    const root = project(flow2Files(ID, { risk, intent }));
+    rmSync(join(root, DIR, 'design.md'));
+    approveIntentAs(root, ID);
+    quietOnDesign(runGate({ cwd: root, change: ID, step: 'intent' }));
+    quietOnDesign(runVerify({ cwd: root, change: ID, runner: passingRunner }));
+    if (risk === 'high') {
+      const terminal = fakeTerminal(['Ada', 'accept']);
+      quietOnDesign(await runReview({ cwd: root, change: ID, terminal, defaultName: () => null }));
+      expect(terminal.output()).not.toMatch(ABOUT_DESIGN);
+    }
+    quietOnDesign(runStatus({ cwd: root, change: ID }));
+    quietOnDesign(runArchive({ cwd: root, change: ID, runner: passingRunner }));
+    expect(hasDesign(root, archived(root))).toBe(false);
+  });
+});
+
+describe('a flow 2 change that has a design', () => {
+  test('keeps its gate open when the design is edited, and is archived with it', () => {
+    const root = project(flow2Files(ID));
+    approveIntentAs(root, ID);
+    writeFileSync(join(root, DIR, 'design.md'), '# Design: x\n\nA different approach.\n');
+    expect(runGate({ cwd: root, change: ID, step: 'intent' }).exitCode).toBe(0);
+    expect(runVerify({ cwd: root, change: ID, runner: passingRunner }).exitCode).toBe(0);
+    expect(runArchive({ cwd: root, change: ID, runner: passingRunner }).exitCode).toBe(0);
+    expect(readFileSync(join(root, archived(root), 'design.md'), 'utf8')).toContain('A different approach.');
+  });
+});
+
+describe('the documentation presents the design as a choice', () => {
+  const flat = (path: string) => readFileSync(join(REPO, path), 'utf8').replaceAll('\r\n', '\n').replace(/\s+/g, ' ');
+
+  test('the README says a design is optional, what decides it, and what wins', () => {
+    const readme = flat('README.md');
+    expect(readme).toContain('A design is optional');
+    expect(readme).toMatch(/size of the change and its risk/);
+    expect(readme).toMatch(/high risk/);
+    expect(readme).toMatch(/built from its intent and spec/);
+    expect(readme).toMatch(/task description differs from it, the design wins/);
+    expect(readme).not.toContain('- `design.md`. It writes no');
+  });
+
+  test("this repository's agent instructions say the same", () => {
+    const claude = flat('CLAUDE.md');
+    expect(claude).toContain('A design is optional');
+    expect(claude).toMatch(/size of the change and its risk/);
+    expect(claude).toMatch(/built from its intent and spec/);
+    expect(claude).toMatch(/the design wins/);
+  });
+
+  test('the walkthrough does not say `new` writes a design', () => {
+    expect(flat('examples/handover/README.md')).not.toMatch(/`design\.md`/);
   });
 });

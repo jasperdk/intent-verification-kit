@@ -48,6 +48,22 @@ describe('instructions prints guidance and the template for an artefact', () => 
     expect(r.stdout).toMatch(/optional/);
   });
 
+  test('design says a design is optional and what decides whether to write one', () => {
+    const i = instructionsFor('design');
+    const text = [i.purpose, ...i.contains, ...i.rules].join('\n').replace(/\s+/g, ' ');
+    expect(text).toMatch(/optional/);
+    expect(text).toMatch(/size of the change and its risk/);
+    expect(text).toMatch(/several modules/);
+    expect(text).toMatch(/high risk/);
+    expect(text).toMatch(/"openintend new" does not write/);
+    expect(text).toMatch(/built from its intent and spec/);
+    expect(text).toMatch(/task description differs from it, the design wins/);
+    expect(i.template).toContain('# Design: <id>');
+    const r = runInstructions({ cwd: project(), artefact: 'design' });
+    expect(r.exitCode).toBe(0);
+    expect(r.stdout).toMatch(/optional/);
+  });
+
   test('the artefacts include spec', () => {
     expect([...ARTEFACTS]).toEqual(['intent', 'delta', 'spec', 'design', 'tasks', 'fidelity']);
   });
