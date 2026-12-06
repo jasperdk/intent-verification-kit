@@ -40,11 +40,9 @@ describe('A change can be started with one command', () => {
     expect(text).toContain('## Out of Scope');
     expect(isOldFormat(text)).toBe(false);
     expect(doc.title).toBe('reports');
-    for (const name of ['change.yaml', 'design.md']) {
-      expect(existsSync(changePath(root, 'monthly-report', name))).toBe(true);
-    }
-    // A task list is the agent's choice: `new` writes neither it nor a progress file.
-    for (const name of ['tasks.md', 'progress.md']) {
+    expect(existsSync(changePath(root, 'monthly-report', 'change.yaml'))).toBe(true);
+    // A task list and a design are the agent's choice: `new` writes neither, nor a progress file.
+    for (const name of ['design.md', 'tasks.md', 'progress.md']) {
       expect(existsSync(changePath(root, 'monthly-report', name))).toBe(false);
     }
     expect(existsSync(changePath(root, 'monthly-report', 'specs'))).toBe(false);
@@ -127,7 +125,6 @@ describe('A change can be started with one command', () => {
     expect(r.stdout.split('\n')).toEqual([
       'openintend/changes/x/change.yaml',
       'openintend/changes/x/intents/reports/intent.md',
-      'openintend/changes/x/design.md',
     ]);
   });
 });
