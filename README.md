@@ -393,7 +393,8 @@ reviews: []                   # written by `openintend review`
   and every `reviews:` entry a complete review record (`seq`, `n`, `by`, `at`,
   `decision`, `intent`, `spec`, and optionally `reason` and `run`, a positive whole
   number). Anything else is a broken project file: every command that reads the change
-  exits `2`.
+  exits `2`. For a change without `flow: 2` a `reviews:` entry must at least be a map
+  with a numbered `seq`; one that is not is a broken project file too.
 - A change may hold only `specs/` and no `intents/`: the agent derives the spec again
   from an unchanged intent, for instance to correct an assumption. It still takes one
   approval, which covers `change.yaml`, and its `change.yaml` lists the capabilities it
