@@ -5,11 +5,16 @@ import { expect, test } from 'vitest';
 import { loadChange, saveChange } from '../../src/change/load.js';
 import { runApprove } from '../../src/commands/approve.js';
 import { runArchive } from '../../src/commands/archive.js';
+import { runBlock } from '../../src/commands/block.js';
 import { runGate } from '../../src/commands/gate.js';
+import { runLoop } from '../../src/commands/loop.js';
+import { runStatus } from '../../src/commands/status.js';
+import { runVerify } from '../../src/commands/verify.js';
+import type { Runner } from '../../src/verify/run.js';
 import { REPO } from '../helpers/build.js';
 import { approveAs, approveIntentAs, cli, fakeTerminal } from '../helpers/cli.js';
-import { changeFiles, flow2Files, HIGH_OK, INTENT_OK, project, STANDARD_OK, write } from '../helpers/project.js';
-import { fillReport, reviewAs } from '../helpers/workflow.js';
+import { changeFiles, flow2Files, HIGH_OK, INTENT_OK, project, snapshot, STANDARD_OK, write } from '../helpers/project.js';
+import { fillReport, passingRunner, reviewAs } from '../helpers/workflow.js';
 
 const yaml = (root: string) => readFileSync(join(root, 'openintend/changes/c1/change.yaml'), 'utf8');
 const GIT_NAME = 'Ada Lovelace';
@@ -512,4 +517,162 @@ test('flow 2: a malformed verify.yaml does not stop the intent approval', async 
   expect(approvals(root)).toMatchObject([{ step: 'intent', by: GIT_NAME }]);
   expect((await approve(root, undefined, ['', '1'])).stdout).toBe('c1: nothing to approve');
   expect(runGate({ cwd: root, change: 'c1', step: 'archive' }).exitCode).toBe(2);
+});
+
+// The loop: a budget the owner approves, and an approval that answers a stopped loop.
+const LOOP_T = (n: number) => new Date(`2026-12-04T10:${String(n).padStart(2, '0')}:00.000Z`);
+const failingRunner: Runner = (command) => ({ command, status: 'failed', exitCode: 1, durationMs: 1, tail: 'boom' });
+const askLoop = (root: string, minute?: number) =>
+  runLoop({ cwd: root, change: 'c1', ...(minute === undefined ? {} : { now: LOOP_T(minute) }) });
+
+/** An approved `flow: 2` change `c1` with a budget, or with none. */
+function loopChange(maxRounds: number | null): string {
+  const root = project(flow2Files('c1', maxRounds === null ? {} : { extra: `loop:\n  max_rounds: ${maxRounds}\n` }));
+  approveIntentAs(root, 'c1', 'test:reviewer', LOOP_T(0));
+  return root;
+}
+
+/** A change whose budget of two rounds is spent on a failing run. */
+function spentChange(): string {
+  const root = loopChange(2);
+  expect(runVerify({ cwd: root, change: 'c1', runner: failingRunner }).exitCode).toBe(1);
+  expect(askLoop(root, 1).exitCode).toBe(1);
+  expect(askLoop(root, 2).exitCode).toBe(1);
+  expect(askLoop(root, 3).stdout).toContain('stop (budget: 2 of 2 rounds used)');
+  return root;
+}
+
+/** A change with rounds left on which the agent recorded a block. */
+function blockedChange(): string {
+  const root = loopChange(20);
+  expect(
+    runBlock({ cwd: root, change: 'c1', reason: 'O and A cannot both hold', item: 'A', now: LOOP_T(1) }).exitCode,
+  ).toBe(0);
+  return root;
+}
+
+test('the prompt states the budget', async () => {
+  const root = project(flow2Files('c1', { extra: 'loop:\n  max_rounds: 20\n' }));
+  const r = await approve(root, undefined, ['', '1']);
+  expect(r.exitCode).toBe(0);
+  expect(r.shown).toContain('The agent may loop for up to 20 rounds.\n');
+  expect(r.shown).not.toContain('The loop stopped');
+
+  const one = await approve(project(flow2Files('c1', { extra: 'loop:\n  max_rounds: 1\n' })), undefined, ['', '1']);
+  expect(one.shown).toContain('The agent may loop for up to 1 round.\n');
+
+  const none = await approve(project(flow2Files('c1')), undefined, ['', '1']);
+  expect(none.exitCode).toBe(0);
+  expect(none.shown).not.toContain('The agent may loop');
+});
+
+test('nothing to approve while the loop runs', async () => {
+  const root = loopChange(2);
+  expect(askLoop(root, 1).exitCode).toBe(1);
+  const before = snapshot(root);
+  const r = await approve(root, undefined, ['', '1']);
+  expect(r).toMatchObject({ exitCode: 0, stdout: 'c1: nothing to approve', stderr: '', shown: '' });
+  expect(snapshot(root)).toEqual(before);
+});
+
+test('approving again grants rounds', async () => {
+  const root = spentChange();
+  const r = await approve(root, undefined, ['', '1']);
+  expect(r.exitCode).toBe(0);
+  expect(r.stdout).toMatch(/^c1 intent: approved by Ada Lovelace at /);
+  expect(r.shown).toContain('The agent may loop for up to 2 rounds.\n');
+  expect(r.shown).toContain('The loop stopped: budget (2 of 2 rounds used).\n');
+  // The latest run, as status prints it.
+  const runLine = runStatus({ cwd: root, change: 'c1' }).stdout.split('\n').find((line) => line.startsWith('Run '));
+  expect(runLine).toMatch(/^Run 1: failed at .+ \(2 check\(s\): 0 passed, 2 failed, 0 unchecked\)$/);
+  expect(r.shown).toContain(`${runLine}\n`);
+  expect(r.shown).toContain('Approving again grants the rounds anew.\n');
+
+  const [first, second] = approvals(root);
+  expect(approvals(root)).toHaveLength(2);
+  expect(second.digest).toBe(first.digest);
+  expect(second.seq).toBeGreaterThan(first.seq);
+  expect(second.by).toBe('Ada Lovelace');
+  const next = askLoop(root);
+  expect(next.exitCode).toBe(1);
+  expect(next.stderr).toBe('c1: continue (round 1 of 2). Next (implementer): openintend verify c1');
+  expect((await approve(root, undefined, ['', '1'])).stdout).toBe('c1: nothing to approve');
+});
+
+test('approving again answers a block', async () => {
+  const root = blockedChange();
+  const r = await approve(root, undefined, ['', '1']);
+  expect(r.exitCode).toBe(0);
+  expect(r.shown).toContain('The loop stopped: blocked.\n');
+  expect(r.shown).toContain('  Reason: O and A cannot both hold\n');
+  expect(r.shown).toContain('  About: A\n');
+  expect(r.shown).toContain('Run: none\n');
+  expect(r.shown).toContain('Approving again tells the agent to go on with the intent as it is.\n');
+  expect(approvals(root).map((a) => a.seq)).toEqual([1, 2]);
+
+  expect(JSON.parse(runStatus({ cwd: root, change: 'c1', json: true }).stdout).loop.blocked).toBe(false);
+  expect(askLoop(root).exitCode).toBe(1);
+  expect(runBlock({ cwd: root, change: 'c1', lift: true }).exitCode).toBe(1);
+});
+
+test('a block is shown when the approval that opens the gate also answers it', async () => {
+  const root = blockedChange();
+  write(root, { 'openintend/changes/c1/intents/cap/intent.md': `${INTENT_OK}more\n` });
+  expect(gate(root, 'intent')).toBe(false);
+  // verify.yaml is not read while the gate is closed: no run line, and a broken file is no obstacle.
+  write(root, { 'openintend/changes/c1/verify.yaml': 'runs: [' });
+  const r = await approve(root, undefined, ['', '1']);
+  expect(r.exitCode).toBe(0);
+  expect(r.shown).toContain('The loop stopped: blocked.\n  Reason: O and A cannot both hold\n  About: A\n');
+  expect(r.shown).not.toContain('Run');
+  expect(r.shown).not.toContain('Approving again');
+  expect(gate(root, 'intent')).toBe(true);
+});
+
+test('a spent budget on a passing change is not a reason to approve', async () => {
+  const root = loopChange(1);
+  expect(askLoop(root, 1).exitCode).toBe(1);
+  expect(runVerify({ cwd: root, change: 'c1', runner: passingRunner }).exitCode).toBe(0);
+  expect(JSON.parse(runStatus({ cwd: root, change: 'c1', json: true }).stdout).loop.budget_spent).toBe(true);
+  const before = snapshot(root);
+  const r = await approve(root, undefined, ['', '1']);
+  expect(r).toMatchObject({ exitCode: 0, stdout: 'c1: nothing to approve', stderr: '', shown: '' });
+  expect(snapshot(root)).toEqual(before);
+});
+
+test('a stopped loop is not approved without choosing to approve', async () => {
+  const refused: [string[], string][] = [
+    [['2'], 'No approval recorded: not approved'],
+    [['n', '', 'sure'], 'No approval recorded: no choice was made'],
+  ];
+  for (const root of [spentChange(), blockedChange()]) {
+    const before = snapshot(root);
+    for (const [answers, message] of refused) {
+      const r = await approve(root, undefined, ['', ...answers]);
+      expect(r.exitCode).toBe(1);
+      expect(r.stderr).toBe(message);
+    }
+    expect(snapshot(root)).toEqual(before);
+    expect(approvals(root)).toHaveLength(1);
+  }
+});
+
+test('a stopped loop still needs an interactive terminal', async () => {
+  const fresh = project(flow2Files('c1', { extra: 'loop:\n  max_rounds: 20\n' }));
+  const running = loopChange(2);
+  for (const root of [fresh, running, spentChange(), blockedChange()]) {
+    const before = snapshot(root);
+    const r = await approve(root, undefined, ['', 'y'], { isTTY: false });
+    expect(r.exitCode).toBe(2);
+    expect(r.stderr).toMatch(/interactive terminal/);
+    expect(r.shown).toBe('');
+    expect(snapshot(root)).toEqual(before);
+  }
+});
+
+test('a block lifted while the owner is asked is not approved', async () => {
+  const root = blockedChange();
+  const r = await approveWhileEditing(root, () => runBlock({ cwd: root, change: 'c1', lift: true }));
+  expect(r).toMatchObject({ exitCode: 1, stdout: '', stderr: CHANGED_WHILE_ASKED });
+  expect(approvals(root)).toHaveLength(1);
 });

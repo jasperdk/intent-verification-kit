@@ -46,7 +46,8 @@ test('openintend: blocked until archived', () => {
   const spec = join(ws.root, 'openintend/changes/add-shift-handover/specs/shift-handover');
   mkdirSync(spec, { recursive: true });
   cpSync(join(example, 'drafts/spec.md'), join(spec, 'spec.md'));
-  cpSync(join(example, 'handover.js'), join(ws.root, 'handover.js'));
+  // The example starts from a first attempt that fails a check; the working code is its draft.
+  cpSync(join(example, 'drafts/handover.js'), join(ws.root, 'handover.js'));
   cpSync(join(example, 'handover.test.js'), join(ws.root, 'handover.test.js'));
   expect(stopDecision(ws.root, 'openintend', o).allow).toBe(false);
   expect(shim(ws, ['verify', 'add-shift-handover']).status).toBe(0);

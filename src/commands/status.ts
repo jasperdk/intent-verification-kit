@@ -29,7 +29,8 @@ import {
   type StatusReport,
   type VerifiedInput,
 } from '../status.js';
-import { NO_LOOP } from '../loop/state.js';
+import { readEvents } from '../loop/record.js';
+import { loopState } from '../loop/state.js';
 import { readRuns } from '../verify/record.js';
 import { changeFiles } from '../verify/verify.js';
 import { validateFiles } from './validate.js';
@@ -74,7 +75,7 @@ function reviewLine(change: Change, risk: Risk, hasSpec: boolean): string | null
 }
 
 /** IDs of the open changes, sorted: folders under `changes/` with a `change.yaml`, except `archive`. */
-function openChangeIds(root: string): string[] {
+export function openChangeIds(root: string): string[] {
   const dir = changesDir(root);
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true })
@@ -116,17 +117,20 @@ function readProgress(change: Change): string[] | null {
     .map((line) => line.slice(2).trim());
 }
 
-function verifiedStatusOf(change: Change): VerifiedStatus {
+/**
+ * What `status` and `loop` read about a `flow: 2` change, the loop of its `loop.yaml`
+ * included: both find the next step from this, so they cannot disagree.
+ */
+export function verifiedInputOf(change: Change): VerifiedInput {
   const hashes = changeHashes(change);
   const runs = readRuns(change.dir);
   const lastRun = latestRun(runs) ?? null;
-  const risk = effectiveRisk(change);
   const merged = mergedCapabilities(change);
-  const input: VerifiedInput = {
+  return {
     id: change.id,
     validationErrors: validateFiles(change.root, changeFiles(change)).errors,
     gates: flowGates(change, hashes, runs),
-    reviewAsked: risk === 'high',
+    reviewAsked: effectiveRisk(change) === 'high',
     hasSpec:
       merged.some((m) => m.spec.source !== 'none') &&
       merged.every((m) => m.intent.source === 'none' || m.spec.source !== 'none'),
@@ -134,9 +138,13 @@ function verifiedStatusOf(change: Change): VerifiedStatus {
     lastRun,
     runCurrent: lastRun !== null && lastRun.intent === hashes.intent && lastRun.spec === hashes.spec,
     decision: change.decisions.reduce<VerifiedInput['decision']>((best, d) => (!best || d.seq > best.seq ? d : best), undefined),
-    // Not read yet: `status` shows the loop once `openintend loop` records it.
-    loop: NO_LOOP,
+    loop: loopState(change, readEvents(change.dir)),
   };
+}
+
+function verifiedStatusOf(change: Change): VerifiedStatus {
+  const input = verifiedInputOf(change);
+  const risk = effectiveRisk(change);
   return {
     change,
     input,
@@ -166,7 +174,8 @@ function statusOf(root: string, id: string, loaded?: Change): ChangeStatus | Ver
   return { change, input, progress: readProgress(change) ?? [], next: nextStep(input) };
 }
 
-function nextJson(next: Next) {
+/** A next step as `status --json` and `loop --json` print it. */
+export function nextJson(next: Next) {
   return {
     command: next.command,
     who: next.who,
@@ -238,9 +247,34 @@ function verifiedJson({ change, input, progress, next }: VerifiedStatus) {
           ...(decision.run !== undefined ? { run: decision.run } : {}),
         }
       : null,
+    loop: {
+      round: input.loop.round,
+      max_rounds: input.loop.maxRounds,
+      blocked: input.loop.blocked !== null,
+      budget_spent: input.loop.budgetSpent,
+    },
     progress,
     next: nextJson(next),
   };
+}
+
+/** The latest verify run as `status` prints it, and `approve` on a stopped loop. */
+export function runLine(input: VerifiedInput): string {
+  const run = input.lastRun;
+  return run
+    ? `Run ${run.n}: ${run.ok ? 'passed' : 'failed'} at ${run.at} ` +
+        `(${run.checks} check(s): ${run.passed} passed, ${run.failed} failed, ${run.unchecked} unchecked)` +
+        (input.runCurrent ? '' : '; made against other files')
+    : 'Run: none';
+}
+
+/** `Loop: round 4 of 20`, without `of` for a change with no budget; a standing block and a spent budget are named. */
+function loopLine({ round, maxRounds, blocked, budgetSpent }: VerifiedInput['loop']): string {
+  return (
+    `Loop: round ${round}${maxRounds === null ? '' : ` of ${maxRounds}`}` +
+    (blocked ? '; blocked' : '') +
+    (budgetSpent ? '; budget spent' : '')
+  );
 }
 
 function nextLines(next: Next): string[] {
@@ -262,15 +296,9 @@ function verifiedHuman({ change, input, effectiveRisk: risk, progress, review, n
         : `  ${step}: closed (${gate.reason})`,
     );
   }
-  const run = input.lastRun;
-  lines.push(
-    run
-      ? `Run ${run.n}: ${run.ok ? 'passed' : 'failed'} at ${run.at} ` +
-          `(${run.checks} check(s): ${run.passed} passed, ${run.failed} failed, ${run.unchecked} unchecked)` +
-          (input.runCurrent ? '' : '; made against other files')
-      : 'Run: none',
-  );
+  lines.push(runLine(input));
   if (review !== null) lines.push(`Review: ${review}`);
+  lines.push(loopLine(input.loop));
   if (progress !== null) lines.push(`Tasks done: ${progress.length}`);
   lines.push(...nextLines(next));
   return lines.join('\n');

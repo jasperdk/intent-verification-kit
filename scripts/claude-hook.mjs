@@ -8,6 +8,8 @@
 //   - an edit or write to the ledger, a canonical intent or the archive (rule 4), or
 //     to the approved files of a change that has an approval (rule 2): change.yaml
 //     and intents/**, and for a change without `flow: 2` also design.md and tasks.md.
+// The `loop.yaml` of an open change is never edited either (rule 4), approved or not:
+// `openintend loop` and `openintend block` write it, and an agent may run both.
 // `openintend new` and `openintend archive` write those paths themselves; they are
 // shell commands, not edits, and pass. The hook only sees Claude Code's own tool
 // calls: other harnesses, and files written by a shell command, are left to
@@ -35,6 +37,8 @@ const COMMANDS = [
   'verdict',
   'ledger',
   'archive',
+  'loop',
+  'block',
 ];
 const WRAPPERS = ['sudo', 'exec', 'time', 'env', 'command', 'nohup', 'xargs'];
 /** Shell keywords that can stand before a command: `then openintend approve` still runs it. */
@@ -296,6 +300,9 @@ function checkProjectPath(root, path) {
   if (path.startsWith(`${CHANGES}/archive/`)) return rule4('in the archive', 'only "openintend archive" writes it');
 
   const m = path.match(/^openintend\/changes\/([^/]+)\/(.+)$/);
+  if (m && m[2] === 'loop.yaml') {
+    return rule4('the record of a loop', 'only "openintend loop" and "openintend block" write it');
+  }
   if (m && protectedFiles(root, m[1])?.test(m[2])) {
     return (
       `Refused by Rule 2 in CLAUDE.md: ${path} is an approved file of the open change "${m[1]}", which has ` +

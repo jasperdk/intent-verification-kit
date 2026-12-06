@@ -30,3 +30,20 @@ test('the reference model names no function of the gate code', () => {
     expect(model).not.toContain(name);
   }
 });
+
+// The model of the loop, held to the same: it may read the model of the gates, and
+// nothing else.
+const loopModel = read('./support/loop-model.ts');
+
+test('the reference model of the loop imports only the model of the gates', () => {
+  const imports = [...loopModel.matchAll(/^\s*import\s[^;]*?from\s+'([^']+)';/gm)].map((m) => m[1]);
+  expect(imports.length).toBeGreaterThan(0);
+  expect(new Set(imports)).toEqual(new Set(['./model.js']));
+  expect(loopModel).not.toMatch(/\brequire\s*\(|\bimport\s*\(/);
+});
+
+test('the reference model of the loop names no function of the next-step code and none of its commands', () => {
+  for (const name of ['nextStepVerified', 'stepOf', 'loopState', 'loopAnswer', 'budgetSpent:', 'verifiedInputOf', 'openintend approve', 'openintend verify']) {
+    expect(loopModel).not.toContain(name);
+  }
+});

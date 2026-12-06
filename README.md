@@ -3,6 +3,9 @@
 Intent-driven development in your repository: a person approves a short intent, a
 coding agent derives a spec with runnable checks and builds it, the checks decide
 when the work is archived, and a ledger records how well the result met the intent.
+In one sentence: a person approves an intent; the agent loops until the checks pass
+or it hands back; the ledger records what the loop cost and whether the result met
+the intent.
 
 When a coding agent does most of the implementation, the person's job is to say what
 must be true and why, and later whether it came out right. OpenIntend makes those two
@@ -16,8 +19,12 @@ plus a folder of Markdown and YAML (`openintend/`) in your repository:
   was silent.
 - **`verify`** runs those checks and writes a fidelity report. **`archive`** runs them
   again and publishes the intent and spec as the source of truth only if they pass.
-- **The ledger** records one line per archived change and a person's **verdict** on
-  it afterwards: `met`, `partly` or `missed`. A change can name the one it corrects.
+- **`loop`** tells a harness whether the agent may stop, so a change can be
+  [run as a loop](#running-a-change-as-a-loop): the owner approves a budget of rounds,
+  and an agent that is stuck hands back with **`block`** instead of bending a check.
+- **The ledger** records one line per archived change, what its loop cost, and a
+  person's **verdict** on it afterwards: `met`, `partly` or `missed`. A change can
+  name the one it corrects.
 
 OpenIntend is built with itself: every change to this repository goes through
 OpenIntend. The concepts come from Intent-Driven Development
@@ -34,6 +41,7 @@ OpenIntend. The concepts come from Intent-Driven Development
 - [Risk classes](#risk-classes)
 - [Changes and gates](#changes-and-gates)
 - [Commands](#commands)
+- [Running a change as a loop](#running-a-change-as-a-loop)
 - [The fidelity report and `verify.yaml`](#the-fidelity-report-and-verifyyaml)
 - [The ledger](#the-ledger)
 - [Limits](#limits)
@@ -75,6 +83,7 @@ spec, a passing verify, an archive, a `partly` verdict and a correcting change.
 | Open | `openintend new <change> --capability <name>`; the intent, or a delta of it | A person, or an agent as a draft |
 | Approve | `openintend approve <change>`: the intent and `change.yaml` | A person, once |
 | Derive and build | The spec, `design.md`, the code and its tests; a task list when the work is split. Not approved | The agent |
+| Loop | `openintend loop <change>` says whether the agent may stop; `openintend block <change>` hands back to the owner | The agent, or the harness that runs it |
 | Verify | `openintend verify <change>` runs every check and writes `fidelity.md` | The agent |
 | Review (`high` risk, only when a row is unchecked) | `openintend review <change>` after a passing verify | A person |
 | Archive | `openintend archive <change>` runs the checks again and publishes if they pass | The agent |
@@ -107,8 +116,8 @@ file, and no gate, check or archive reads them, so a change without them is miss
 nothing. Tasks are not a step of the workflow. `openintend instructions tasks` prints
 the template, and [task issues](#task-issues) are made from a task list.
 
-An agent can run `new`, `validate`, `gate`, `status`, `instructions`, `show`,
-`verify`, `archive` and `ledger`. It cannot run `approve`, `review` or `verdict`: those
+An agent can run `new`, `validate`, `gate`, `status`, `loop`, `block`,
+`instructions`, `show`, `verify`, `archive` and `ledger`. It cannot run `approve`, `review` or `verdict`: those
 record a person's decision and refuse to run without an interactive terminal.
 `openintend status <change>` says at any point what is next and whose step it is.
 
@@ -387,8 +396,8 @@ reviews: []                   # written by `openintend review`
 - `loop.max_rounds` is the round budget of the change's loop: a whole number above
   zero. A change without the key has no budget. Any other value, or a `loop:` that is
   not a map, is a broken project file (exit `2`). It is read only for a change with
-  `flow: 2`. The key is approved with the intent today; the command that counts
-  rounds against it is [not built yet](#not-built-yet).
+  `flow: 2`. The key is approved with the intent, and
+  [`openintend loop`](#openintend-loop-change---json) counts the rounds against it.
 - `flow` may only be `1` or `2`; a change without `flow: 2` follows
   [the earlier workflow](#changes-opened-before-the-intent-first-workflow).
   `corrects` must be a list of change IDs, `capabilities` a list of capability paths,
@@ -427,7 +436,9 @@ A change has three gates:
 ## Commands
 
 Every command exits `0` on success, `1` when the workflow refuses or a check fails,
-and `2` for wrong usage, a broken project file, or when no project is found. A project
+and `2` for wrong usage, a broken project file, or when no project is found. For
+[`loop`](#openintend-loop-change---json) the exit code is the answer: `0` stop, `1`
+continue. A project
 file that is there but cannot be read, such as a canonical `intent.md` without read
 permission, is a broken project file: the command prints one line,
 `Cannot read <path>: <reason>`, and writes nothing.
@@ -438,6 +449,8 @@ permission, is a broken project file: the command prints one line,
 | [`validate`](#openintend-validate-path---risk-class---json) | Check intents, specs and deltas | anyone |
 | [`gate`](#openintend-gate-change-step---json) | Is a step open? | anyone |
 | [`status`](#openintend-status-change---json) | Where a change stands and what is next | anyone |
+| [`loop`](#openintend-loop-change---json) | May the agent stop? Exit `0` stop, `1` continue | anyone |
+| [`block`](#openintend-block-change---reason-text---item-name-openintend-block-change---lift) | Hand a change back to the owner, or lift that block | anyone |
 | [`instructions`](#openintend-instructions-artefact---json) | Explain a file and print its template | anyone |
 | [`show`](#openintend-show-name---json) | Outline a change or a capability | anyone |
 | [`approve`](#openintend-approve-change-step) | Approve the intent | a person |
@@ -598,6 +611,7 @@ shift-handover (risk high, flow 2)
   archive: closed (no review)
 Run 2: passed at 2026-12-01T11:00:00.000Z (2 check(s): 2 passed, 0 failed, 1 unchecked)
 Review: asked: 1 row(s) not shown by any check
+Loop: round 4 of 20
 Tasks done: 2
 Next (owner): openintend review shift-handover
 ```
@@ -607,10 +621,15 @@ At `high` effective risk the `Review:` line says whether a person will be asked:
 `asked: <n> row(s) not shown by any check`, `asked: the last review asked for a
 correction`, or `not asked: every row is checked`. Below `high` there is no such line.
 
-The output is the three gates, the last verify run, the number of `- ` lines in
+The output is the three gates, the last verify run, the review line, the loop, the number of `- ` lines in
 `progress.md`, then `Next (<who>): <command>`, sometimes with `Then (<who>): …` and a
 `Note:` line. The `Tasks done:` line is shown only when the change has a
-`progress.md`: a change that was never split into tasks says nothing about tasks. `who` is `owner` or `implementer`; approvals, reviews and verdicts are
+`progress.md`: a change that was never split into tasks says nothing about tasks. The `Loop:` line
+says how many rounds [`loop`](#openintend-loop-change---json) has recorded since the
+owner's latest approval or review decision, `of` the budget when the change has one
+(`Loop: round 4` without), followed by `; blocked` while a block stands and
+`; budget spent` when the rounds are used up. It is `Loop: round 0 of 20` before the
+first round. A change without `flow: 2` has no such line. `who` is `owner` or `implementer`; approvals, reviews and verdicts are
 always the owner's. The first line adds `effective <risk>` when a capability the
 change touches is stored at a higher risk than the change's. The run line ends with
 `; made against other files` when the merged intent or spec has changed since the run,
@@ -637,8 +656,9 @@ never stopped this way; it goes on to the review or the archive whatever the cou
 
 A block ends with a lift or with any later record of the owner, an approval or a
 review decision. Rounds are counted since the owner's latest record. These two rules
-read the change's [`loop.yaml`](#loopyaml), which no command writes yet, so until the
-loop commands are built ([not built yet](#not-built-yet)) `status` never shows them.
+read the change's [`loop.yaml`](#loopyaml), so `status` and
+[`loop`](#openintend-loop-change---json) always name the same next step. `status` only
+reads the file. A block is recorded with [`openintend block`](#openintend-block-change---reason-text---item-name-openintend-block-change---lift).
 
 Without `change` it lists every open change, sorted by ID, as
 `<id>  <risk>  <who>: <command>`, or prints `No open changes.` A change whose
@@ -648,11 +668,13 @@ instead of stopping the list; any other broken project file still exits `2`. A c
 that is not open but is in the ledger prints `<id>: archived on <date>` and exits `0`.
 An unknown change exits `2`.
 
-`--json` prints `{ "change", "risk", "flow", "gates", "run", "decision", "progress",
-"next" }`: `gates` is `{ "intent", "review", "archive" }`, each
+`--json` prints `{ "change", "risk", "flow", "gates", "run", "decision", "loop",
+"progress", "next" }`: `gates` is `{ "intent", "review", "archive" }`, each
 `{ "open": true, "by"?, "at"?, "note"? }` or `{ "open": false, "reason" }`; `run` is
 the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`;
 `decision` is `{ "n", "decision", "reason"?, "by", "at", "run"? }` or `null`;
+`loop` is `{ "round", "max_rounds", "blocked", "budget_spent" }`, with `max_rounds`
+`null` for a change without a budget and the other two `true` or `false`;
 `progress` is the list of tasks done, or `null` when the change has no `progress.md`;
 `next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked` or
 `budget` when one of the two loop rules made the step the owner's.
@@ -660,11 +682,120 @@ Without `change`: `{ "changes": [{ "change", "risk", "next" }] }`, where `risk` 
 `null` for an unreadable `change.yaml` and `next.note` holds the error; for an
 archived change: `{ "change", "archived": true, "date" }`.
 
+### `openintend loop <change> [--json]`
+
+Says whether the agent working on a `flow: 2` change may stop. It is made for a
+harness that keeps an agent working until a condition holds: the answer is the exit
+code.
+
+| Exit | Answer | Printed |
+|---|---|---|
+| `0` | stop | one line on stdout, with the reason and the owner's command |
+| `1` | continue | one line on stderr, with the round and the next step |
+| `2` | no answer | wrong usage or a broken project file |
+
+```text
+$ openintend loop shift-handover
+shift-handover: continue (round 4 of 20). Next (implementer): openintend verify shift-handover
+$ echo $?
+1
+
+$ openintend loop shift-handover
+shift-handover: stop (budget: 20 of 20 rounds used). Next (owner): openintend approve shift-handover
+$ echo $?
+0
+```
+
+The answer follows from the change's files and the ledger, with the same next step as
+[`status`](#openintend-status-change---json); nothing on the command line changes it.
+The agent may stop for one of four reasons, and at no other time:
+
+| Reason | When | Line |
+|---|---|---|
+| `archived` | the change is in the ledger | `<id>: stop (archived)` |
+| `owner` | the next step, or the step after it, is the owner's | `<id>: stop (owner). Next (owner): <command>` |
+| `budget` | the round budget is spent and there is work left | `<id>: stop (budget: <n> of <n> rounds used). Next (owner): openintend approve <id>` |
+| `blocked` | a block stands | `<id>: stop (blocked). Next (owner): …` |
+
+Otherwise the answer is `<id>: continue (round <n> of <max>). Next (implementer): <command>`,
+without `of <max>` for a change with no budget. When the step is followed by another,
+as after a `reopen`, the line ends with `. Then (<who>): <command>`: the agent revises
+the intent and then waits for the approval. A change whose latest run passed on the
+files as they are is never stopped for its budget: the answer is `continue` with
+`openintend archive <id>`, or `stop (owner)` with the review.
+
+Each answer is recorded in the change's [`loop.yaml`](#loopyaml) before it is given: a
+`round` on continue, with the number of the latest verify run, and a `stop` on stop. A
+stop that repeats the previous event is not recorded again, so the file does not grow
+while a harness waits for the owner. For an archived change nothing is written. Rounds
+are counted since the owner's latest approval or review decision, so approving again
+grants the rounds anew. An edit of `loop.max_rounds` closes the `intent` gate like any
+other edit of `change.yaml`: an agent that raises its own budget gets `stop (owner)`.
+
+`--json` prints the answer on stdout for both exit codes:
+
+```json
+{
+  "change": "shift-handover",
+  "answer": "continue",
+  "reason": null,
+  "round": 4,
+  "max_rounds": 20,
+  "next": { "command": "openintend verify shift-handover", "who": "implementer" }
+}
+```
+
+`answer` is `continue` or `stop`; `reason` is `null` when continuing; `round` is the
+round just recorded, or the rounds used when stopping; `max_rounds` is `null` without
+a budget; `next` is as in `status --json`. For an archived change `round`,
+`max_rounds` and `next` are `null`.
+
+An unknown change, a change without `flow: 2` and a `loop.yaml` that cannot be read
+exit `2` and record nothing.
+
+### `openintend block <change> --reason <text> [--item <name>]`, `openintend block <change> --lift`
+
+Records that the agent cannot go on without the owner. It is the agent's statement,
+not a decision, so an agent may run it and it needs no interactive terminal. It is for
+three cases:
+
+- a check and the intent conflict, so that passing the check would work against an
+  outcome or a constraint;
+- two parts of the intent cannot both hold;
+- the intent is silent on something too large to settle as an assumption in the spec.
+
+```text
+$ openintend block shift-handover --reason "Read only and One click to hand over cannot both hold" --item "Read only"
+shift-handover: blocked. Next (owner): read the block, then openintend approve shift-handover or openintend block shift-handover --lift
+```
+
+`--reason` is required and says what the owner must decide. `--item` names the
+outcome, constraint, criterion or scenario the block is about. The block is recorded
+in the change's [`loop.yaml`](#loopyaml). While it stands,
+[`loop`](#openintend-loop-change---json) answers `stop (blocked)` and `status` gives
+the step above to the owner, with the reason as the note.
+
+A block ends in one of two ways:
+
+- The owner approves again with `openintend approve <change>`, after changing the
+  intent or without changing it, to say "go on". A review decision ends it too.
+- `openintend block <change> --lift` prints `<change>: block lifted`. An agent may run
+  it: it is for the case where the owner answered in conversation.
+
+A block is a signal about the loop, not a gate: `gate`, `verify` and `archive` behave
+the same with and without one, and with and without a spent budget.
+
+| Exit | When |
+|---|---|
+| `0` | The block, or the lift, was recorded |
+| `1` | A block already stands, or `--lift` with no block standing; nothing is recorded |
+| `2` | No `--reason` and no `--lift`; an empty reason or item; `--lift` together with `--reason` or `--item`; an unknown change, a change without `flow: 2` or an archived change |
+
 ### `openintend instructions <artefact> [--json]`
 
 Prints what an artefact is for, what a good one contains, the rules `validate` and the
 gates apply to it, and its template. `artefact` is `intent`, `delta`, `spec`,
-`design`, `tasks` or `fidelity`. The `intent`, `delta` and `design` templates are the
+`design`, `tasks`, `fidelity` or `loop`. The `intent`, `delta` and `design` templates are the
 ones `openintend new` writes, `spec` is the one the agent fills in after the intent is
 approved, and `tasks` is the one it fills in if it splits the work, with
 `<capability>` or `<id>` in place of the name. `fidelity`
@@ -689,12 +820,34 @@ Template:
 ```
 
 The `spec` rules explain `Serves:`, `CHECK:` lines, `CHECK: none (<reason>)` under
-Constraint Checks (a scenario may not use `none`) and Assumptions. The `delta` rules
+Constraint Checks (a scenario may not use `none`) and Assumptions, and say not to
+remove or weaken a check to get a pass. The `delta` rules
 name every operation, for intent and spec deltas, and every `delta-*` issue code
 `validate` reports. An unknown artefact, or running outside a project, exits `2`.
 
+`loop` is not a file: `openintend instructions loop` prints the contract for an agent
+that works on a change in a loop, the same text for every harness. It has no
+template, and its list is headed `Each round:`.
+
+```
+$ openintend instructions loop
+The contract for an agent that works on a change in a loop, whatever runs the loop. ...
+
+Each round:
+- Read progress.md, if the change has one, and fidelity.md: ...
+- Do one piece of work.
+- Run "openintend verify <change>".
+- Note what you did in progress.md, when the change has one.
+
+Rules:
+- The spec is yours and may change, but a check exists to show that an outcome or a constraint holds. Do not remove or weaken a check to get a pass.
+- When you think you are done, or want to stop, run "openintend loop <change>". Exit 1 means keep working: ...
+- Run "openintend block <change> --reason <text>" ... and stop, when a check and the intent conflict, ...
+...
+```
+
 `--json` prints `{ "artefact", "purpose", "contains", "rules", "template" }` in that
-order; `contains` and `rules` are lists of strings.
+order; `contains` and `rules` are lists of strings, and `template` is `""` for `loop`.
 
 ### `openintend show <name> [--json]`
 
@@ -798,9 +951,44 @@ It offers your git user name (Enter accepts it, or type another) and two numbere
 choices. You answer with a number. Nothing is preselected: an empty answer or anything
 that is not a number of the list is explained and asked again, and after three such
 answers nothing is recorded (`No approval recorded: no choice was made`, exit `1`).
-Choice `2` records nothing (`No approval recorded: not approved`, exit `1`). If the
-change is edited while you are asked, nothing is recorded. When the `intent` gate is
-already open it prints `<change>: nothing to approve` and exits `0`.
+Choice `2` records nothing (`No approval recorded: not approved`, exit `1`).
+
+For a change with a round budget the prompt also says
+*The agent may loop for up to 20 rounds.*: the budget is part of what you approve.
+
+When the `intent` gate is already open there is normally nothing to approve: it prints
+`<change>: nothing to approve` and exits `0`. The exception is a stopped
+[loop](#openintend-loop-change---json). When the budget is spent with work left, or a
+block stands, `approve` asks again, and the prompt says why the loop stopped and shows
+the latest verify run as `status` prints it:
+
+```text
+The agent may loop for up to 20 rounds.
+The loop stopped: budget (20 of 20 rounds used).
+Run 7: failed at 2026-12-04T10:20:00.000Z (3 check(s): 2 passed, 1 failed, 0 unchecked)
+Approving again grants the rounds anew.
+```
+
+```text
+The loop stopped: blocked.
+  Reason: Read only and One click to hand over cannot both hold
+  About: Read only
+Run 3: failed at 2026-12-04T10:20:00.000Z (3 check(s): 2 passed, 1 failed, 0 unchecked)
+Approving again tells the agent to go on with the intent as it is.
+```
+
+Approving records a new approval of the same content. Rounds are counted since your
+latest approval, so the agent gets the same number again, and the block is answered.
+You have two other moves: edit `loop.max_rounds` or the intent first and then approve,
+or leave the change as it is. `approve` decides this from the state of the change (the
+rounds counted against the budget, a block not lifted), not from what `loop` printed,
+so it also works when `loop` was never asked. A spent budget on a change whose latest
+run passed on the files as they are is not a reason to approve: that change goes on to
+the review or the archive, and `approve` prints `nothing to approve`. When the gate is
+closed and a block stands, the prompt shows the block, since the approval that opens
+the gate answers it too. If the change is edited or the loop moves while you are asked
+(a round, a verify run, a lift), nothing is recorded and you are told to run `approve`
+again.
 
 ### `openintend verify [change] [--json]`
 
@@ -1084,6 +1272,144 @@ with `id`, `date`, `v`, `risk`, `implementer`, `checks`, `unchecked`, `assumptio
 `failedRuns`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
 `partly`, `missed`, `none` and `corrected`. A line that is not JSON exits `2`.
 
+## Running a change as a loop
+
+A coding agent can work on a change on its own, round after round, when something
+sends it back to work until the change is done. OpenIntend does not start or run
+agents. It provides the contract a harness loops against: one command whose exit code
+says whether the agent may stop.
+
+```sh
+openintend loop <change>    # exit 0: the agent may stop; exit 1: keep working; exit 2: no answer
+```
+
+The parts of the contract:
+
+- **The goal** is the approved intent, fixed by hash. The agent writes the spec and
+  may change it, but must not remove or weaken a check to get a pass.
+- **The stop condition** is [`openintend loop`](#openintend-loop-change---json). The
+  agent may stop when the change is archived, when the next step is the owner's, when
+  the round budget is spent with work left, or when a block stands, and at no other
+  time. A change whose checks pass is never stopped for its budget.
+- **The budget** is `loop.max_rounds` in `change.yaml`, which the owner approves with
+  the intent. Rounds are counted since the owner's latest approval or review decision;
+  [approving again](#openintend-approve-change-step) grants them anew.
+- **The way out** is [`openintend block`](#openintend-block-change---reason-text---item-name-openintend-block-change---lift):
+  an agent that is stuck says why and stops, instead of bending a check.
+- **What the agent is told** is `openintend instructions loop`, the same text for
+  every harness.
+- **What it cost** is in the ledger: `rounds`, `approvals`, `blocks` and
+  `spec_versions` on the change's archive line.
+
+A round, as the agent sees it: read `fidelity.md` (and `progress.md` when the change
+has one), do one piece of work, run `openintend verify <change>`, then run
+`openintend loop <change>`. Exit `1` prints the next step on stderr, which is where a
+harness shows the agent the reason it may not stop yet.
+
+[`examples/handover/`](examples/handover/README.md) walks through a loop by hand: a
+verify that fails, a round, a block, the owner's answer and a pass.
+
+### Recipes
+
+How to wire the contract into a harness. A recipe is printed here only after it was
+run on the handover example, and it names the version it was run on. Wiring a harness
+is configuration you add; nothing in OpenIntend is specific to one.
+
+#### An outer shell loop
+
+A fresh agent each round, started by a script that asks `openintend loop` itself. The
+agent's own account of how far it got is never read: the exit code decides.
+
+Run on Claude Code 2.1.336 with bash 5.2: one round, in which the agent fixed the
+code, verified and archived; the script then printed `shift-handover: stop (archived)`
+and exited `0`.
+
+```sh
+#!/bin/sh
+# Run a change as a loop: a fresh agent each round, until OpenIntend says stop.
+change=$1
+while :; do
+  answer=$(openintend loop "$change" 2>&1)
+  code=$?
+  echo "$answer"
+  [ "$code" -eq 1 ] || exit "$code"   # 0: the agent may stop. 2: no answer; do not spin.
+  claude -p "You are working on the OpenIntend change \"$change\" in this folder.
+$answer
+
+$(openintend instructions loop)" \
+    --allowedTools "Read" "Edit" "Write" "Bash(openintend:*)" "Bash(node:*)" < /dev/null
+done
+```
+
+The line that starts the agent is the only part that names a harness; put another
+command there for another one. The script stops on exit `2` as well as `0`, so a
+mistyped change name or a broken project file ends the loop instead of spinning it.
+The tools the agent is allowed are yours to choose: the example needs file edits,
+`node` and `openintend`.
+
+#### A Claude Code Stop hook
+
+One agent session that Claude Code does not let end while `openintend loop` says
+continue. The hook runs the command itself and hands its line to the agent.
+
+Run on Claude Code 2.1.336 with bash 5.2: the agent fixed the code, verified and
+tried to stop; the hook answered with the next step, the agent archived the change,
+and the session then ended. The archive line held `"rounds":1`.
+
+`openintend-stop.sh`, in the project folder:
+
+```sh
+#!/bin/sh
+# Claude Code Stop hook: the agent may stop only when OpenIntend says so.
+[ -n "$OPENINTEND_CHANGE" ] || exit 0
+answer=$(openintend loop "$OPENINTEND_CHANGE" 2>&1)
+case $? in
+  1) echo "$answer" >&2; exit 2 ;;   # keep working: Claude Code shows the agent this line
+  *) exit 0 ;;                       # 0: the agent may stop. 2: no answer; let it stop.
+esac
+```
+
+In the project's `.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/openintend-stop.sh\"" }] }
+    ]
+  }
+}
+```
+
+Start the session with the change named in the environment:
+
+```sh
+OPENINTEND_CHANGE=shift-handover claude -p "Work on the OpenIntend change \"shift-handover\" in this folder: make its checks pass. Run \"openintend status shift-handover\" to see where it stands." \
+  --allowedTools "Read" "Edit" "Write" "Bash(openintend:*)" "Bash(node:*)" < /dev/null
+```
+
+Without `OPENINTEND_CHANGE` the hook does nothing, so other sessions in the project
+end as usual. A Stop hook's exit code `2` is what tells Claude Code to keep the agent
+working; that is why the hook turns the loop's `1` into `2`. Both files are
+configuration you add to your own project. This repository's `.claude/settings.json`
+does not hold the hook.
+
+### Limits of the loop
+
+- **The round count is a record.** An agent that never calls `openintend loop`, or a
+  harness that is not wired, counts nothing, and an agent with shell access can edit
+  `loop.yaml`. The budget bounds a loop that cooperates; a harness limit on turns,
+  time or money is still needed.
+- **The agent writes the checks it loops against.** A loop makes that known limit
+  sharper: every round is another chance to change the check instead of the code.
+  `spec_versions` and `blocks` in the ledger make it visible; they do not prevent it.
+  The verdict is still the measurement.
+- **A judge that reads is weaker than a command that runs.** Wiring in which a model
+  decides from what the agent shows it whether `openintend loop` exited `0` trusts the
+  agent's account. Prefer a hook or an outer loop that runs the command itself.
+- **A block can be lifted by the agent.** `openintend block <change> --lift` needs no
+  terminal. A block is a signal to the owner, not a lock.
+
 ## The fidelity report and `verify.yaml`
 
 Every `verify` run, and the run `archive` makes, rewrites
@@ -1141,7 +1467,7 @@ against other merged files than the current ones does not count.
 ### `loop.yaml`
 
 `loop.yaml` keeps what happened in a change's loop, in order. It is written only by
-the CLI, is not covered by any approval, and is committed with the change like
+the CLI and never edited by hand, is not covered by any approval, and is committed with the change like
 `verify.yaml`. A change has one loop, so the file has one writer at a time.
 
 ```yaml
@@ -1170,7 +1496,8 @@ whose `events` is not a list, or that holds an event with a missing or wrong fie
 `reason`, a `block` without a `reason`), is a broken project file: exit `2`, naming
 the file.
 
-The commands that write and read this file are [not built yet](#not-built-yet).
+[`openintend loop`](#openintend-loop-change---json) writes the rounds and the stops,
+[`openintend block`](#openintend-block-change---reason-text---item-name-openintend-block-change---lift) the blocks and the lifts.
 
 ## The ledger
 
@@ -1232,6 +1559,9 @@ name, so it cannot serve as a per-person performance record.
   to the repository, including an agent with shell access, can edit `change.yaml` or
   the ledger directly. The gates govern what the CLI will do; they do not make the
   files tamper-proof.
+- **A loop has limits of its own.** The round count is a record, the agent writes the
+  checks it loops against, and a block can be lifted by the agent:
+  see [Limits of the loop](#limits-of-the-loop).
 - **Which failures the layers catch.** The CLI, the Claude Code hook and the CI guard
   each catch some failures and miss others; [`evals/GUARDS.md`](evals/GUARDS.md) is the
   table, generated from scenarios that `npm test` runs, misses included.
@@ -1319,10 +1649,6 @@ openintend archive <change>
 
 These are designed but not in the CLI:
 
-- **Running a change as a loop**: `openintend loop <change>`, which tells a harness
-  whether the agent may stop, a round budget in `change.yaml`, and `openintend block`,
-  which hands a change back to the owner. The change `loop-contract` builds them; so
-  far only the format of [`loop.yaml`](#loopyaml) exists, and no command writes it.
 - **Removing the earlier workflow**: its code, the five approvals, `fidelity` and
   `fidelity --review`, once no open change needs them. Old-format canonical files and
   `v` 1 and 2 ledger lines stay readable after that.
@@ -1359,7 +1685,9 @@ fails or takes longer than 120 seconds.
 CI runs these on every pull request and on `main`. On pull requests it also runs
 `node scripts/ci-guard.mjs origin/main`, which fails a pull request that closes an
 open gate, changes a change's approvals or reviews (review decisions, for a `flow: 2`
-change), adds a verdict line to the ledger, or edits the ledger, a canonical intent or
+change), adds a verdict line to the ledger, removes or alters an event in the
+[`loop.yaml`](#loopyaml) of an open change (appending events, as `openintend loop`
+and `openintend block` do, passes), or edits the ledger, a canonical intent or
 spec, or the archive other than through `openintend archive`. For a `flow: 2` change
 only the `intent` gate counts: its spec, `design.md` and `tasks.md` may change. A pull
 request that carries the owner's own approval, review or verdict gets the label
@@ -1368,10 +1696,12 @@ request that carries the owner's own approval, review or verdict gets the label
 For Claude Code, the checked-in `.claude/settings.json` runs
 `scripts/claude-hook.mjs` before each shell command and file edit. It refuses
 `openintend approve`, `openintend fidelity --review`, `openintend review` and
-`openintend verdict`, and edits to the ledger, canonical intents, the archive and the
+`openintend verdict`, and edits to the ledger, canonical intents, the archive, the
+`loop.yaml` of any open change and the
 approved files of a change that has an approval (`change.yaml` and `intents/`, and
 for a change without `flow: 2` also `design.md` and `tasks.md`), so an agent learns
-about a broken rule before a pull request exists.
+about a broken rule before a pull request exists. `openintend loop` and
+`openintend block` pass: an agent runs them.
 
 ### Task issues
 

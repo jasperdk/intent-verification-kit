@@ -10,7 +10,9 @@
 //      open change, or
 //   C. changes the ledger, a canonical intent or spec, or the archive other than by
 //      `openintend archive`. A verdict line in the ledger is always a finding: only
-//      the owner records one, with `openintend verdict`.
+//      the owner records one, with `openintend verdict`; or
+//   D. removes or alters an event in the `loop.yaml` of an open change. Appending
+//      events is what `openintend loop` and `openintend block` do, and passes.
 //
 // Usage: node scripts/ci-guard.mjs <base-ref>     (after `npm run build`)
 // GUARD_ALLOW_OWNER_STEP=1 reports the findings as notices and exits 0: for a
@@ -99,6 +101,19 @@ function isFlow2(root, id) {
   }
 }
 
+/** The events of a loop.yaml, each as comparable text: [] without the file, null when it does not read. */
+function loopEvents(root, path) {
+  const text = read(root, path);
+  if (!text.trim()) return [];
+  try {
+    const events = parse(text)?.events;
+    if (events == null) return [];
+    return Array.isArray(events) ? events.map((event) => JSON.stringify(event)) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The change ID of a ledger line and whether it is a verdict. */
 function ledgerLine(line) {
   try {
@@ -147,6 +162,22 @@ export function guard({ base, head, bin, allowOwnerStep = false }) {
     for (const path of changed(files(base, dir), files(head, dir))) {
       const by = isFlow2(head, id) ? 'openintend review' : 'openintend fidelity --review';
       found.push(`${path}: review records are written only by "${by}".`);
+    }
+  }
+
+  // D. The loop record of an open change only grows: the events it had stay as they were.
+  for (const id of baseOpen.filter((c) => headOpen.includes(c))) {
+    const path = `${CHANGES}/${id}/loop.yaml`;
+    const was = loopEvents(base, path);
+    // A base file that does not read is not this pull request's doing.
+    if (was === null || was.length === 0) continue;
+    const now = loopEvents(head, path);
+    const kept = now !== null && was.every((event, i) => now[i] === event);
+    if (!kept) {
+      found.push(
+        `${path}: an event recorded earlier was removed or changed. The loop record is written only by ` +
+          '"openintend loop" and "openintend block", which append to it.',
+      );
     }
   }
 

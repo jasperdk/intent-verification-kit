@@ -18,7 +18,7 @@ const OPERATIONS = [
 ];
 
 describe('instructions prints guidance and the template for an artefact', () => {
-  test.each(ARTEFACTS)('%s prints its template', (artefact) => {
+  test.each(ARTEFACTS.filter((artefact) => instructionsFor(artefact).template !== ''))('%s prints its template', (artefact) => {
     const root = project();
     const r = runInstructions({ cwd: root, artefact });
     expect(r.exitCode).toBe(0);
@@ -49,7 +49,9 @@ describe('instructions prints guidance and the template for an artefact', () => 
   });
 
   test('the artefacts include spec', () => {
-    expect([...ARTEFACTS]).toEqual(['intent', 'delta', 'spec', 'design', 'tasks', 'fidelity']);
+    expect([...ARTEFACTS]).toEqual(['intent', 'delta', 'spec', 'design', 'tasks', 'fidelity', 'loop']);
+    // Only the loop has no file to fill in.
+    expect(ARTEFACTS.filter((artefact) => instructionsFor(artefact).template === '')).toEqual(['loop']);
   });
 
   test('intent describes outcomes and Out of Scope and says scenarios belong in the spec', () => {
@@ -104,7 +106,7 @@ describe('instructions prints guidance and the template for an artefact', () => 
   test('an unknown artefact is a usage error that lists the artefacts', () => {
     const r = runInstructions({ cwd: project(), artefact: 'plan' });
     expect(r.exitCode).toBe(2);
-    expect(r.stderr).toContain('intent, delta, spec, design, tasks, fidelity');
+    expect(r.stderr).toContain('intent, delta, spec, design, tasks, fidelity, loop');
   });
 
   test('outside a project is a usage error', () => {
@@ -132,4 +134,42 @@ describe('instructions prints guidance and the template for an artefact', () => 
     expect(r.exitCode).toBe(0);
     expect(r.stdout).toContain('REMOVED Outcomes');
   });
+});
+
+const NOT_WEAKEN = 'Do not remove or weaken a check to get a pass.';
+
+test('instructions loop prints the contract', () => {
+  const root = project();
+  const before = snapshot(root);
+  const r = runInstructions({ cwd: root, artefact: 'loop' });
+  expect(r.exitCode).toBe(0);
+  for (const part of ['openintend loop', 'openintend block', 'openintend verify', 'progress.md', NOT_WEAKEN]) {
+    expect(r.stdout).toContain(part);
+  }
+  // The goal, the exit code that means go on, and the three cases a block is for.
+  expect(r.stdout).toContain('approved intent');
+  expect(r.stdout).toMatch(/[Ee]xit 1 means/);
+  expect(r.stdout).toContain('--reason');
+  // The loop has no file to fill in.
+  expect(instructionsFor('loop').template).toBe('');
+  expect(r.stdout).not.toContain('Template:');
+
+  const json = runInstructions({ cwd: root, artefact: 'loop', json: true });
+  expect(json.exitCode).toBe(0);
+  const value = JSON.parse(json.stdout);
+  expect(Object.keys(value)).toEqual(['artefact', 'purpose', 'contains', 'rules', 'template']);
+  expect(value).toEqual(instructionsFor('loop'));
+  expect([value.purpose, ...value.contains, ...value.rules].join('\n')).toContain(NOT_WEAKEN);
+  expect(snapshot(root)).toEqual(before);
+
+  const built = cli(root, ['instructions', 'loop']);
+  expect(built.exitCode).toBe(0);
+  expect(built.stdout).toContain('openintend loop <change>');
+});
+
+test('instructions spec says not to weaken a check', () => {
+  const r = runInstructions({ cwd: project(), artefact: 'spec' });
+  expect(r.exitCode).toBe(0);
+  expect(r.stdout).toContain(NOT_WEAKEN);
+  expect(r.stdout).toContain('openintend block');
 });
