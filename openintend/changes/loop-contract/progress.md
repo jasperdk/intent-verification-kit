@@ -11,3 +11,4 @@ Tasks done (see tasks.md):
 - 7. status shows the loop
 - 8. approve on a stopped loop
 - 10. Instructions, hook, guard and CLAUDE.md
+- 9. The ledger keys
