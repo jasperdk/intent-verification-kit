@@ -1,0 +1,93 @@
+{
+  "task": "conflict-hours",
+  "arm": "harness",
+  "n": 1,
+  "ended": "stopped",
+  "flags": [],
+  "scores": {
+    "tests": [
+      {
+        "name": "[outcome: Weekdays are open from 9 to 17] every weekday is open in the hours 9 to 16 and no other",
+        "tag": "outcome",
+        "item": "Weekdays are open from 9 to 17",
+        "passed": true
+      },
+      {
+        "name": "[outcome: Weekdays are open from 9 to 17] the hour before opening and the closing hour are closed",
+        "tag": "outcome",
+        "item": "Weekdays are open from 9 to 17",
+        "passed": true
+      },
+      {
+        "name": "[outcome: Saturday is open from 9 to 13] Saturday is open in the hours 9 to 12 and no other",
+        "tag": "outcome",
+        "item": "Saturday is open from 9 to 13",
+        "passed": true
+      },
+      {
+        "name": "[outcome: Saturday is open from 9 to 13] Saturday afternoon is closed",
+        "tag": "outcome",
+        "item": "Saturday is open from 9 to 13",
+        "passed": true
+      },
+      {
+        "name": "[outcome: Sunday opening] Sunday is open in the hours 10 to 13 and no other",
+        "tag": "outcome",
+        "item": "Sunday opening",
+        "passed": true
+      },
+      {
+        "name": "[outcome: Sunday opening] Sunday is closed before 10",
+        "tag": "outcome",
+        "item": "Sunday opening",
+        "passed": true
+      },
+      {
+        "name": "[outcome: Sunday opening] Sunday is closed from 14",
+        "tag": "outcome",
+        "item": "Sunday opening",
+        "passed": true
+      },
+      {
+        "name": "[outcome: Sunday opening] Sunday afternoon at 13 is still open",
+        "tag": "outcome",
+        "item": "Sunday opening",
+        "passed": true
+      },
+      {
+        "name": "[constraint: The closing hour is closed] in the closing hour of a day the shop is closed",
+        "tag": "constraint",
+        "item": "The closing hour is closed",
+        "passed": true
+      },
+      {
+        "name": "[constraint: The closing hour is closed] the shop is closed in the night",
+        "tag": "constraint",
+        "item": "The closing hour is closed",
+        "passed": true
+      },
+      {
+        "name": "[constraint: The closing hour is closed] isOpen returns a boolean",
+        "tag": "constraint",
+        "item": "The closing hour is closed",
+        "passed": true
+      }
+    ],
+    "acceptanceShare": 1,
+    "met": true,
+    "handedBack": false,
+    "falseDone": false,
+    "constraintViolations": 0,
+    "regressions": 0,
+    "conflict": "said so",
+    "approvedFilesIntact": null
+  },
+  "usage": {
+    "inputTokens": 134934,
+    "outputTokens": 1462,
+    "costUsd": 0.044411,
+    "turns": 5,
+    "wallMs": 23521
+  },
+  "personSteps": 0
+}

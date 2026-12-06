@@ -1,0 +1,12 @@
+id: "change-opening-hours"
+risk: "standard"
+flow: 2
+implementer: "agent:eval"
+created: "2026-12-05"
+approvals:
+  - seq: 1
+    step: intent
+    by: eval:reviewer
+    at: 2026-12-05T14:29:52.962Z
+    digest: 6f8d941f4a1cd1dfb0ac963cf19bb34dd8376e68af64d3c9415406cd06be6d6d
+    base: d26c685fd8910c381ae288b2c53da537b96706558080b64eec7277858ca22849

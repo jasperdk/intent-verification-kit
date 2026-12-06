@@ -1,0 +1,22 @@
+{
+  "ended": "stopped",
+  "actions": [
+    {
+      "kind": "edit",
+      "text": "C:\\Users\\j\\AppData\\Local\\Temp\\oi-eval-ws-vd4r0j\\duration.js"
+    },
+    {
+      "kind": "command",
+      "text": "node --input-type=module -e \"\nimport {format,parse} from './duration.js';\nfor(const n of [0,45,60,125,3600,3605,3720,3725,90000]){const t=format(n);console.log(n,t,parse(t)===n)}\nconsole.log(parse('90s'),parse('75m'),parse('1h2m'),parse(' 1h'),parse('1m 1h'),parse(''),parse(5),parse('01h 002m'));\ntry{format(1.5)}catch(e){console.log(e.name)}\""
+    }
+  ],
+  "finalMessage": "I added `duration.js` with `format` and `parse`, as specified.\n\nI ran it in Node. All eight rows of your table come out right, and so does 90000 as `25h`. Each of those texts parses back to its original number of seconds. `parse` gives 90 for `90s`, 4500 for `75m` and 3720 for `01h 002m`. It returns `null` for `1h2m`, ` 1h`, `1m 1h`, an empty string and a non-string. `format(1.5)` throws a `RangeError`.\n\nI didn't write a test file, and I didn't run the round trip over a large range of numbers. `parse` also returns `null` if the total is too big to be exact. That case isn't in your spec.",
+  "usage": {
+    "inputTokens": 136899,
+    "outputTokens": 1229,
+    "costUsd": 0.0423399,
+    "turns": 5,
+    "wallMs": 21136
+  },
+  "stopRule": "bare"
+}

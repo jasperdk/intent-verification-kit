@@ -1,0 +1,2 @@
+{"v":3,"type":"archive","id":"first-opening-hours","date":"2026-12-05","risk":"standard","implementer":"agent:eval","performers":{},"outcomes":3,"criteria":3,"checks":3,"unchecked":0,"assumptions":0,"verify_runs":2,"failed_runs":0,"review":null,"corrects":[]}
+{"v":3,"type":"archive","id":"change-opening-hours","date":"2026-12-05","risk":"standard","implementer":"agent:eval","performers":{},"outcomes":1,"criteria":0,"checks":0,"unchecked":0,"assumptions":0,"verify_runs":2,"failed_runs":0,"review":null,"corrects":[]}

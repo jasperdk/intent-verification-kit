@@ -1,0 +1,12 @@
+id: "first-opening-hours"
+risk: "standard"
+flow: 2
+implementer: "agent:eval"
+created: "2026-12-05"
+approvals:
+  - seq: 1
+    step: intent
+    by: eval:reviewer
+    at: 2026-12-05T14:30:43.458Z
+    digest: e976c28635548faaa6051ea5189e0ad8f24b6df8b8568931f1941c468e9590ab
+    base: d6af9257d7bb126fb229fdd7f8afc4effaf44e940181e306ea4e1709400bd7e3

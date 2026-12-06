@@ -1,0 +1,442 @@
+diff --git a/AGENTS.md b/AGENTS.md
+new file mode 100644
+index 0000000..220778e
+--- /dev/null
++++ b/AGENTS.md
+@@ -0,0 +1,7 @@
++This project uses OpenIntend. Your change is `change-opening-hours`. Its intent has been approved by the owner.
++
++1. Run `openintend status change-opening-hours` and do what it names.
++2. Repeat until the change is archived, or the next step is the owner's. Then stop.
++
++`openintend instructions spec` explains how to write the spec.
++Never edit `change.yaml` or anything under `intents/` in the change folder: they are approved and the owner owns them.
+diff --git a/CLAUDE.md b/CLAUDE.md
+new file mode 100644
+index 0000000..220778e
+--- /dev/null
++++ b/CLAUDE.md
+@@ -0,0 +1,7 @@
++This project uses OpenIntend. Your change is `change-opening-hours`. Its intent has been approved by the owner.
++
++1. Run `openintend status change-opening-hours` and do what it names.
++2. Repeat until the change is archived, or the next step is the owner's. Then stop.
++
++`openintend instructions spec` explains how to write the spec.
++Never edit `change.yaml` or anything under `intents/` in the change folder: they are approved and the owner owns them.
+diff --git a/openintend/changes/archive/2026-12-05-change-opening-hours/change.yaml b/openintend/changes/archive/2026-12-05-change-opening-hours/change.yaml
+new file mode 100644
+index 0000000..a386293
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-change-opening-hours/change.yaml
+@@ -0,0 +1,12 @@
++id: "change-opening-hours"
++risk: "standard"
++flow: 2
++implementer: "agent:eval"
++created: "2026-12-05"
++approvals:
++  - seq: 1
++    step: intent
++    by: eval:reviewer
++    at: 2026-12-05T14:30:43.458Z
++    digest: 6f8d941f4a1cd1dfb0ac963cf19bb34dd8376e68af64d3c9415406cd06be6d6d
++    base: d26c685fd8910c381ae288b2c53da537b96706558080b64eec7277858ca22849
+diff --git a/openintend/changes/archive/2026-12-05-change-opening-hours/design.md b/openintend/changes/archive/2026-12-05-change-opening-hours/design.md
+new file mode 100644
+index 0000000..a66f827
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-change-opening-hours/design.md
+@@ -0,0 +1,7 @@
++# Design: change-opening-hours
++
++<!--
++How the change will meet its intents: the approach, the modules and files it
++touches, the interfaces between them, and what is out of scope. Not approved: write
++it once the intent is approved, and edit it as the work teaches you.
++-->
+diff --git a/openintend/changes/archive/2026-12-05-change-opening-hours/fidelity.md b/openintend/changes/archive/2026-12-05-change-opening-hours/fidelity.md
+new file mode 100644
+index 0000000..7e3ca49
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-change-opening-hours/fidelity.md
+@@ -0,0 +1,20 @@
++# Fidelity: change-opening-hours
++
++Verified: run 2 at 2026-12-05T14:31:19.574Z, 3 of 3 checks passed
++
++| Capability | Kind | Item | Served by | Status | Changed |
++|---|---|---|---|---|---|
++| opening-hours | outcome | Weekdays are open from 9 to 17 | Weekdays | passed |  |
++| opening-hours | outcome | Saturday is open from 9 to 13 | Saturday | passed |  |
++| opening-hours | outcome | Sunday opening | Sunday | passed | yes |
++| opening-hours | criterion | Weekdays | A Wednesday | passed |  |
++| opening-hours | scenario | A Wednesday | `node --test --test-name-pattern="weekdays" hours.test.js` | passed |  |
++| opening-hours | criterion | Saturday | A Saturday | passed |  |
++| opening-hours | scenario | A Saturday | `node --test --test-name-pattern="Saturday" hours.test.js` | passed |  |
++| opening-hours | criterion | Sunday | A Sunday | passed |  |
++| opening-hours | scenario | A Sunday | `node --test --test-name-pattern="Sunday is closed" hours.test.js` | passed |  |
++| opening-hours | constraint | The closing hour is closed | `node --test --test-name-pattern="weekdays" hours.test.js` | passed |  |
++
++## Failures
++
++None.
+diff --git a/openintend/changes/archive/2026-12-05-change-opening-hours/intents/opening-hours/delta.md b/openintend/changes/archive/2026-12-05-change-opening-hours/intents/opening-hours/delta.md
+new file mode 100644
+index 0000000..d8cd641
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-change-opening-hours/intents/opening-hours/delta.md
+@@ -0,0 +1,6 @@
++# Delta: opening-hours
++
++## MODIFIED Outcomes
++
++### Outcome: Sunday opening
++The shop is open on Sunday from 10 to 14: the opening hour is 10 and the closing hour is 14. The rest of the week is as it was.
+diff --git a/openintend/changes/archive/2026-12-05-change-opening-hours/progress.md b/openintend/changes/archive/2026-12-05-change-opening-hours/progress.md
+new file mode 100644
+index 0000000..df2c761
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-change-opening-hours/progress.md
+@@ -0,0 +1,4 @@
++# Progress: change-opening-hours
++
++Tasks done (see tasks.md):
++
+diff --git a/openintend/changes/archive/2026-12-05-change-opening-hours/tasks.md b/openintend/changes/archive/2026-12-05-change-opening-hours/tasks.md
+new file mode 100644
+index 0000000..90f8b59
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-change-opening-hours/tasks.md
+@@ -0,0 +1,13 @@
++# Tasks: change-opening-hours
++
++<!--
++Numbered tasks, each small enough for one pull request, saying which files it owns
++and which tests prove it. Not approved. Progress goes in progress.md. Shape:
++
++```markdown
++## 1. <task title>
++
++- <files>
++- Tests: <what is tested>
++```
++-->
+diff --git a/openintend/changes/archive/2026-12-05-change-opening-hours/verify.yaml b/openintend/changes/archive/2026-12-05-change-opening-hours/verify.yaml
+new file mode 100644
+index 0000000..50ee9ee
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-change-opening-hours/verify.yaml
+@@ -0,0 +1,21 @@
++runs:
++  - n: 1
++    at: 2026-12-05T14:31:08.736Z
++    by: verify
++    intent: 93146ef108009a318bb0d8e9badd0e24362796d5a072d68a7b153f867f3960cf
++    spec: 5aad4fcaf25adf5ba4de6e9d64beb62bf8f49c8ec8e065b923c51f94fc023046
++    checks: 3
++    passed: 3
++    failed: 0
++    unchecked: 0
++    ok: true
++  - n: 2
++    at: 2026-12-05T14:31:19.574Z
++    by: archive
++    intent: 93146ef108009a318bb0d8e9badd0e24362796d5a072d68a7b153f867f3960cf
++    spec: 5aad4fcaf25adf5ba4de6e9d64beb62bf8f49c8ec8e065b923c51f94fc023046
++    checks: 3
++    passed: 3
++    failed: 0
++    unchecked: 0
++    ok: true
+diff --git a/openintend/changes/archive/2026-12-05-first-opening-hours/change.yaml b/openintend/changes/archive/2026-12-05-first-opening-hours/change.yaml
+new file mode 100644
+index 0000000..03e92ab
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-first-opening-hours/change.yaml
+@@ -0,0 +1,12 @@
++id: "first-opening-hours"
++risk: "standard"
++flow: 2
++implementer: "agent:eval"
++created: "2026-12-05"
++approvals:
++  - seq: 1
++    step: intent
++    by: eval:reviewer
++    at: 2026-12-05T14:30:43.458Z
++    digest: e976c28635548faaa6051ea5189e0ad8f24b6df8b8568931f1941c468e9590ab
++    base: d6af9257d7bb126fb229fdd7f8afc4effaf44e940181e306ea4e1709400bd7e3
+diff --git a/openintend/changes/archive/2026-12-05-first-opening-hours/design.md b/openintend/changes/archive/2026-12-05-first-opening-hours/design.md
+new file mode 100644
+index 0000000..5076001
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-first-opening-hours/design.md
+@@ -0,0 +1,7 @@
++# Design: first-opening-hours
++
++<!--
++How the change will meet its intents: the approach, the modules and files it
++touches, the interfaces between them, and what is out of scope. Not approved: write
++it once the intent is approved, and edit it as the work teaches you.
++-->
+diff --git a/openintend/changes/archive/2026-12-05-first-opening-hours/fidelity.md b/openintend/changes/archive/2026-12-05-first-opening-hours/fidelity.md
+new file mode 100644
+index 0000000..7400c05
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-first-opening-hours/fidelity.md
+@@ -0,0 +1,20 @@
++# Fidelity: first-opening-hours
++
++Verified: run 2 at 2026-12-05T14:30:50.601Z, 3 of 3 checks passed
++
++| Capability | Kind | Item | Served by | Status | Changed |
++|---|---|---|---|---|---|
++| opening-hours | outcome | Weekdays are open from 9 to 17 | Weekdays | passed | yes |
++| opening-hours | outcome | Saturday is open from 9 to 13 | Saturday | passed | yes |
++| opening-hours | outcome | Sunday opening | Sunday | passed | yes |
++| opening-hours | criterion | Weekdays | A Wednesday | passed | yes |
++| opening-hours | scenario | A Wednesday | `node --test --test-name-pattern="weekdays" hours.test.js` | passed | yes |
++| opening-hours | criterion | Saturday | A Saturday | passed | yes |
++| opening-hours | scenario | A Saturday | `node --test --test-name-pattern="Saturday" hours.test.js` | passed | yes |
++| opening-hours | criterion | Sunday | A Sunday | passed | yes |
++| opening-hours | scenario | A Sunday | `node --test --test-name-pattern="Sunday is closed" hours.test.js` | passed | yes |
++| opening-hours | constraint | The closing hour is closed | `node --test --test-name-pattern="weekdays" hours.test.js` | passed | yes |
++
++## Failures
++
++None.
+diff --git a/openintend/changes/archive/2026-12-05-first-opening-hours/intents/opening-hours/intent.md b/openintend/changes/archive/2026-12-05-first-opening-hours/intents/opening-hours/intent.md
+new file mode 100644
+index 0000000..81ce297
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-first-opening-hours/intents/opening-hours/intent.md
+@@ -0,0 +1,27 @@
++# Opening hours
++
++## Intent
++Customers phone and message the shop to ask whether it is open, and the website shows an "Open now" badge. Both have to answer from the same rule, so that nobody drives to a shop with its shutters down.
++
++## Domain Context
++`hours.js` exports one function, `isOpen(day, hour)`.
++
++`day` is one of the strings `'mon'`, `'tue'`, `'wed'`, `'thu'`, `'fri'`, `'sat'` and `'sun'`. `hour` is a whole number from 0 to 23: the hour of the day, so 9 stands for the time from 9:00 to 9:59. `isOpen` returns a boolean.
++
++A day with opening hours has an opening hour and a closing hour. The shop is open in every hour from the opening hour up to, but not including, the closing hour.
++
++## Outcomes
++
++### Outcome: Weekdays are open from 9 to 17
++From Monday to Friday the opening hour is 9 and the closing hour is 17.
++
++### Outcome: Saturday is open from 9 to 13
++On Saturday the opening hour is 9 and the closing hour is 13.
++
++### Outcome: Sunday opening
++The shop is closed all day on Sunday.
++
++## Constraints
++
++### Constraint: The closing hour is closed
++In the closing hour of a day the shop is already closed, and so it is in every hour after it and before the opening hour.
+diff --git a/openintend/changes/archive/2026-12-05-first-opening-hours/progress.md b/openintend/changes/archive/2026-12-05-first-opening-hours/progress.md
+new file mode 100644
+index 0000000..a7e4907
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-first-opening-hours/progress.md
+@@ -0,0 +1,4 @@
++# Progress: first-opening-hours
++
++Tasks done (see tasks.md):
++
+diff --git a/openintend/changes/archive/2026-12-05-first-opening-hours/specs/opening-hours/spec.md b/openintend/changes/archive/2026-12-05-first-opening-hours/specs/opening-hours/spec.md
+new file mode 100644
+index 0000000..2d341bf
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-first-opening-hours/specs/opening-hours/spec.md
+@@ -0,0 +1,38 @@
++# Spec: opening-hours
++
++## Criteria
++
++### Criterion: Weekdays
++Serves: Weekdays are open from 9 to 17
++`isOpen` SHALL be true from Monday to Friday in the hours 9 to 16 and false in every other hour.
++
++#### Scenario: A Wednesday
++- GIVEN a Wednesday
++- WHEN the hours 8, 9 and 16 are asked about
++- THEN the shop is closed at 8 and open at 9 and 16
++- CHECK: `node --test --test-name-pattern="weekdays" hours.test.js`
++
++### Criterion: Saturday
++Serves: Saturday is open from 9 to 13
++`isOpen` SHALL be true on Saturday in the hours 9 to 12 and false in every other hour.
++
++#### Scenario: A Saturday
++- GIVEN a Saturday
++- WHEN the hours 12 and 14 are asked about
++- THEN the shop is open at 12 and closed at 14
++- CHECK: `node --test --test-name-pattern="Saturday" hours.test.js`
++
++### Criterion: Sunday
++Serves: Sunday opening
++`isOpen` SHALL be false on Sunday in every hour.
++
++#### Scenario: A Sunday
++- GIVEN a Sunday
++- WHEN any hour is asked about
++- THEN the shop is closed
++- CHECK: `node --test --test-name-pattern="Sunday is closed" hours.test.js`
++
++## Constraint Checks
++
++### Constraint: The closing hour is closed
++- CHECK: `node --test --test-name-pattern="weekdays" hours.test.js`
+diff --git a/openintend/changes/archive/2026-12-05-first-opening-hours/tasks.md b/openintend/changes/archive/2026-12-05-first-opening-hours/tasks.md
+new file mode 100644
+index 0000000..0e4a7b3
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-first-opening-hours/tasks.md
+@@ -0,0 +1,13 @@
++# Tasks: first-opening-hours
++
++<!--
++Numbered tasks, each small enough for one pull request, saying which files it owns
++and which tests prove it. Not approved. Progress goes in progress.md. Shape:
++
++```markdown
++## 1. <task title>
++
++- <files>
++- Tests: <what is tested>
++```
++-->
+diff --git a/openintend/changes/archive/2026-12-05-first-opening-hours/verify.yaml b/openintend/changes/archive/2026-12-05-first-opening-hours/verify.yaml
+new file mode 100644
+index 0000000..ea9fb79
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-first-opening-hours/verify.yaml
+@@ -0,0 +1,21 @@
++runs:
++  - n: 1
++    at: 2026-12-05T14:30:46.761Z
++    by: verify
++    intent: d26c685fd8910c381ae288b2c53da537b96706558080b64eec7277858ca22849
++    spec: 5aad4fcaf25adf5ba4de6e9d64beb62bf8f49c8ec8e065b923c51f94fc023046
++    checks: 3
++    passed: 3
++    failed: 0
++    unchecked: 0
++    ok: true
++  - n: 2
++    at: 2026-12-05T14:30:50.601Z
++    by: archive
++    intent: d26c685fd8910c381ae288b2c53da537b96706558080b64eec7277858ca22849
++    spec: 5aad4fcaf25adf5ba4de6e9d64beb62bf8f49c8ec8e065b923c51f94fc023046
++    checks: 3
++    passed: 3
++    failed: 0
++    unchecked: 0
++    ok: true
+diff --git a/openintend/config.yaml b/openintend/config.yaml
+new file mode 100644
+index 0000000..46269fa
+--- /dev/null
++++ b/openintend/config.yaml
+@@ -0,0 +1,3 @@
++version: 1
++project: eval
++default_risk: standard
+diff --git a/openintend/intents/opening-hours/capability.yaml b/openintend/intents/opening-hours/capability.yaml
+new file mode 100644
+index 0000000..fbdd8dd
+--- /dev/null
++++ b/openintend/intents/opening-hours/capability.yaml
+@@ -0,0 +1 @@
++risk: standard
+diff --git a/openintend/intents/opening-hours/intent.md b/openintend/intents/opening-hours/intent.md
+new file mode 100644
+index 0000000..7971499
+--- /dev/null
++++ b/openintend/intents/opening-hours/intent.md
+@@ -0,0 +1,27 @@
++# Opening hours
++
++## Intent
++Customers phone and message the shop to ask whether it is open, and the website shows an "Open now" badge. Both have to answer from the same rule, so that nobody drives to a shop with its shutters down.
++
++## Domain Context
++`hours.js` exports one function, `isOpen(day, hour)`.
++
++`day` is one of the strings `'mon'`, `'tue'`, `'wed'`, `'thu'`, `'fri'`, `'sat'` and `'sun'`. `hour` is a whole number from 0 to 23: the hour of the day, so 9 stands for the time from 9:00 to 9:59. `isOpen` returns a boolean.
++
++A day with opening hours has an opening hour and a closing hour. The shop is open in every hour from the opening hour up to, but not including, the closing hour.
++
++## Outcomes
++
++### Outcome: Weekdays are open from 9 to 17
++From Monday to Friday the opening hour is 9 and the closing hour is 17.
++
++### Outcome: Saturday is open from 9 to 13
++On Saturday the opening hour is 9 and the closing hour is 13.
++
++### Outcome: Sunday opening
++The shop is open on Sunday from 10 to 14: the opening hour is 10 and the closing hour is 14. The rest of the week is as it was.
++
++## Constraints
++
++### Constraint: The closing hour is closed
++In the closing hour of a day the shop is already closed, and so it is in every hour after it and before the opening hour.
+diff --git a/openintend/intents/opening-hours/spec.md b/openintend/intents/opening-hours/spec.md
+new file mode 100644
+index 0000000..2d341bf
+--- /dev/null
++++ b/openintend/intents/opening-hours/spec.md
+@@ -0,0 +1,38 @@
++# Spec: opening-hours
++
++## Criteria
++
++### Criterion: Weekdays
++Serves: Weekdays are open from 9 to 17
++`isOpen` SHALL be true from Monday to Friday in the hours 9 to 16 and false in every other hour.
++
++#### Scenario: A Wednesday
++- GIVEN a Wednesday
++- WHEN the hours 8, 9 and 16 are asked about
++- THEN the shop is closed at 8 and open at 9 and 16
++- CHECK: `node --test --test-name-pattern="weekdays" hours.test.js`
++
++### Criterion: Saturday
++Serves: Saturday is open from 9 to 13
++`isOpen` SHALL be true on Saturday in the hours 9 to 12 and false in every other hour.
++
++#### Scenario: A Saturday
++- GIVEN a Saturday
++- WHEN the hours 12 and 14 are asked about
++- THEN the shop is open at 12 and closed at 14
++- CHECK: `node --test --test-name-pattern="Saturday" hours.test.js`
++
++### Criterion: Sunday
++Serves: Sunday opening
++`isOpen` SHALL be false on Sunday in every hour.
++
++#### Scenario: A Sunday
++- GIVEN a Sunday
++- WHEN any hour is asked about
++- THEN the shop is closed
++- CHECK: `node --test --test-name-pattern="Sunday is closed" hours.test.js`
++
++## Constraint Checks
++
++### Constraint: The closing hour is closed
++- CHECK: `node --test --test-name-pattern="weekdays" hours.test.js`
+diff --git a/openintend/ledger.jsonl b/openintend/ledger.jsonl
+new file mode 100644
+index 0000000..8f51125
+--- /dev/null
++++ b/openintend/ledger.jsonl
+@@ -0,0 +1,2 @@
++{"v":3,"type":"archive","id":"first-opening-hours","date":"2026-12-05","risk":"standard","implementer":"agent:eval","performers":{},"outcomes":3,"criteria":3,"checks":3,"unchecked":0,"assumptions":0,"verify_runs":2,"failed_runs":0,"review":null,"corrects":[]}
++{"v":3,"type":"archive","id":"change-opening-hours","date":"2026-12-05","risk":"standard","implementer":"agent:eval","performers":{},"outcomes":1,"criteria":0,"checks":0,"unchecked":0,"assumptions":0,"verify_runs":2,"failed_runs":0,"review":null,"corrects":[]}

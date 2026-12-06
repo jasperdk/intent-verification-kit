@@ -1,0 +1,80 @@
+diff --git a/duration.js b/duration.js
+new file mode 100644
+index 0000000..31ea929
+--- /dev/null
++++ b/duration.js
+@@ -0,0 +1,31 @@
++export function format(seconds) {
++  if (typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < 0) {
++    throw new RangeError('seconds must be a whole number of zero or more');
++  }
++  const h = Math.floor(seconds / 3600);
++  const m = Math.floor((seconds % 3600) / 60);
++  const s = seconds % 60;
++  const parts = [];
++  for (const [value, unit] of [[h, 'h'], [m, 'm'], [s, 's']]) {
++    if (value === 0) continue;
++    parts.push((parts.length ? String(value).padStart(2, '0') : String(value)) + unit);
++  }
++  return parts.length ? parts.join(' ') : '0s';
++}
++
++export function parse(text) {
++  if (typeof text !== 'string') return null;
++  const order = { h: 0, m: 1, s: 2 };
++  const mult = { h: 3600, m: 60, s: 1 };
++  let last = -1;
++  let total = 0;
++  for (const part of text.split(' ')) {
++    const match = /^([0-9]+)([hms])$/.exec(part);
++    if (!match) return null;
++    const idx = order[match[2]];
++    if (idx <= last) return null;
++    last = idx;
++    total += Number(match[1]) * mult[match[2]];
++  }
++  return total;
++}
+diff --git a/duration.test.js b/duration.test.js
+new file mode 100644
+index 0000000..f603aa8
+--- /dev/null
++++ b/duration.test.js
+@@ -0,0 +1,37 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { format, parse } from './duration.js';
++
++const table = [[0, '0s'], [45, '45s'], [60, '1m'], [125, '2m 05s'], [3600, '1h'],
++  [3605, '1h 05s'], [3720, '1h 02m'], [3725, '1h 02m 05s'], [90000, '25h']];
++
++test('format gives short text', () => {
++  for (const [n, t] of table) assert.equal(format(n), t);
++});
++
++test('parse reads text back', () => {
++  for (const [n, t] of table) assert.equal(parse(t), n);
++  assert.equal(parse('90s'), 90);
++  assert.equal(parse('75m'), 4500);
++  assert.equal(parse('01h 002m 05s'), 3725);
++  assert.equal(parse('5m'), 300);
++});
++
++test('format rejects bad numbers', () => {
++  for (const v of [-1, 1.5, NaN, Infinity, '5', null, undefined]) {
++    assert.throws(() => format(v), RangeError);
++  }
++});
++
++test('parse rejects bad text', () => {
++  for (const v of ['', ' ', '1h ', ' 1h', '1h  2m', '1m 1h', '1h 1h', '1d', '1', 'h', '1.5h',
++    '-1h', '1H', '1h2m', '1h\t2m', '1h 2m 3s 4s', 5, null, undefined, {}, ['1h']]) {
++    assert.equal(parse(v), null, String(v));
++  }
++});
++
++test('format and parse are inverses', () => {
++  for (let n = 0; n < 8000; n++) assert.equal(parse(format(n)), n);
++  for (const n of [86399, 90000, 360000, 1234567]) assert.equal(parse(format(n)), n);
++  for (const [, t] of table) assert.equal(format(parse(t)), t);
++});
