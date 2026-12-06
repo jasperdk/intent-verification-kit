@@ -6,6 +6,8 @@ import { expect, test } from 'vitest';
 import { guard } from '../scripts/ci-guard.mjs';
 import { BIN } from './helpers/build.js';
 import { runArchive } from '../src/commands/archive.js';
+import { runBlock } from '../src/commands/block.js';
+import { runLoop } from '../src/commands/loop.js';
 import { runVerify } from '../src/commands/verify.js';
 import { approveAs, approveIntentAs, cli } from './helpers/cli.js';
 import { changeFiles, flow2Files, INTENT_OK, project, SPEC_OK, write } from './helpers/project.js';
@@ -276,3 +278,78 @@ test('a verdict line is refused even alongside the archive of the same change', 
 function read(root: string, path: string): string {
   return readFileSync(join(root, path), 'utf8');
 }
+
+const LOOP = `${DIR}/loop.yaml`;
+const T = (n: number) => new Date(`2026-12-04T10:${String(n).padStart(2, '0')}:00.000Z`);
+
+/** An approved flow 2 change whose loop was asked twice and blocked once. */
+function loopedProject(): string {
+  const head = project(flow2Files(ID));
+  approveIntentAs(head, ID, 'test:reviewer', T(0));
+  expect(runLoop({ cwd: head, change: ID, now: T(1) }).exitCode).toBe(1);
+  expect(runLoop({ cwd: head, change: ID, now: T(2) }).exitCode).toBe(1);
+  expect(runBlock({ cwd: head, change: ID, reason: 'A and B conflict', now: T(3) }).exitCode).toBe(0);
+  return head;
+}
+
+test('removing or altering a loop event is a finding', () => {
+  const edits: Array<[string, (text: string) => string]> = [
+    ['a round removed', (text) => text.replace(/ {2}- n: 2\n(?: {4}.*\n)+/, '')],
+    ['a block reworded', (text) => text.replace('A and B conflict', 'nothing much')],
+    ['a round turned into a lift', (text) => text.replace('type: round', 'type: lift')],
+    ['every event removed', () => 'events: []\n'],
+    ['a file that no longer reads', () => 'events: [\n'],
+    ['events put in another order', (text) => text.replace('n: 1', 'n: 9')],
+  ];
+  for (const [name, edit] of edits) {
+    const head = loopedProject();
+    const base = baseOf(head);
+    const before = read(head, LOOP);
+    const after = edit(before);
+    expect(after, name).not.toBe(before);
+    writeFileSync(join(head, LOOP), after);
+    const violations = run(base, head);
+    expect(violations, name).toHaveLength(1);
+    expect(violations[0]).toContain(`${LOOP}: `);
+    expect(violations[0]).toContain('openintend loop');
+  }
+
+  // Deleting the file removes every event.
+  const head = loopedProject();
+  const base = baseOf(head);
+  rmSync(join(head, LOOP));
+  expect(run(base, head)).toEqual([expect.stringContaining(`${LOOP}: `)]);
+  // The owner-step label turns it into a notice, as for every finding.
+  expect(guard({ base, head, bin: BIN, allowOwnerStep: true })).toMatchObject({ violations: [], notices: [expect.stringContaining(LOOP)] });
+  // Seven projects, each compared through the built binary.
+}, 60_000);
+
+test('appending loop events is not a finding', () => {
+  const head = loopedProject();
+  const base = baseOf(head);
+  expect(runBlock({ cwd: head, change: ID, lift: true, now: T(4) }).exitCode).toBe(0);
+  expect(runLoop({ cwd: head, change: ID, now: T(5) }).exitCode).toBe(1);
+  expect(run(base, head)).toEqual([]);
+
+  // The first events of a change, and a change opened in the pull request with its loop.
+  const fresh = project(flow2Files(ID));
+  approveIntentAs(fresh, ID, 'test:reviewer', T(0));
+  const freshBase = baseOf(fresh);
+  expect(runLoop({ cwd: fresh, change: ID, now: T(1) }).exitCode).toBe(1);
+  write(fresh, flow2Files('other'));
+  expect(runLoop({ cwd: fresh, change: 'other', now: T(1) }).exitCode).toBe(0);
+  expect(run(freshBase, fresh)).toEqual([]);
+});
+
+test('an archived loop.yaml is not a finding', () => {
+  const head = loopedProject();
+  const base = baseOf(head);
+  expect(runArchive({ cwd: head, change: ID, runner: passingRunner }).exitCode).toBe(0);
+  expect(run(base, head)).toEqual([]);
+  // Once archived it is in the archive, where every hand edit is a finding already.
+  const later = baseOf(head);
+  const archived = cli(head, ['status', ID]).stdout.match(/archived on (\S+)/)?.[1];
+  const file = `openintend/changes/archive/${archived}-${ID}/loop.yaml`;
+  writeFileSync(join(head, file), read(head, file).replace('A and B conflict', 'nothing much'));
+  expect(run(later, head)).toEqual([expect.stringContaining('changed outside an archive')]);
+});

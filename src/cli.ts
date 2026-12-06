@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { Command } from 'commander';
 import type { Risk } from './intent/types.js';
 import { runApprove } from './commands/approve.js';
+import { runBlock } from './commands/block.js';
 import { runArchive } from './commands/archive.js';
 import { runFidelity } from './commands/fidelity.js';
 import { runGate } from './commands/gate.js';
@@ -113,8 +114,8 @@ export function buildProgram(): Command {
 
   program
     .command('instructions')
-    .description('Explain an artefact and print its template: intent, delta, spec, design, tasks or fidelity')
-    .argument('<artefact>', 'intent, delta, spec, design, tasks or fidelity')
+    .description('Explain an artefact and print its template: intent, delta, spec, design, tasks, fidelity or loop')
+    .argument('<artefact>', 'intent, delta, spec, design, tasks, fidelity or loop')
     .option('--json', 'print the instructions as JSON')
     .action((artefact: string, options: { json?: boolean }) => {
       finish(runInstructions({ cwd: process.cwd(), artefact, json: options.json }));
@@ -176,6 +177,17 @@ export function buildProgram(): Command {
     .option('--json', 'print the answer as JSON')
     .action((change: string, options: { json?: boolean }) => {
       finish(runLoop({ cwd: process.cwd(), change, json: options.json }));
+    });
+
+  program
+    .command('block')
+    .description('Record that the agent cannot go on without the owner, or lift that block')
+    .argument('<change>', 'the change ID')
+    .option('--reason <text>', 'why the agent cannot go on')
+    .option('--item <name>', 'the outcome, constraint, criterion or scenario the block is about')
+    .option('--lift', 'end the standing block without a new approval')
+    .action((change: string, options: { reason?: string; item?: string; lift?: boolean }) => {
+      finish(runBlock({ cwd: process.cwd(), change, reason: options.reason, item: options.item, lift: options.lift }));
     });
 
   program

@@ -1,9 +1,11 @@
-import { mkdtempSync, realpathSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { runStatus } from '../../src/commands/status.js';
 import { runArchive } from '../../src/commands/archive.js';
+import { runBlock } from '../../src/commands/block.js';
+import { runLoop } from '../../src/commands/loop.js';
 import { runVerify } from '../../src/commands/verify.js';
 import type { Runner } from '../../src/verify/run.js';
 import { approveAs, approveIntentAs, cli } from '../helpers/cli.js';
@@ -300,7 +302,7 @@ test('flow 2: --json has change, risk, flow, gates, run, decision, progress and 
   expect(verifyX(root).exitCode).toBe(0);
   decideAs(root, 'x', 'correct', 'missing test');
   const out = JSON.parse(status(root, 'x', true).stdout);
-  expect(Object.keys(out)).toEqual(['change', 'risk', 'flow', 'gates', 'run', 'decision', 'progress', 'next']);
+  expect(Object.keys(out)).toEqual(['change', 'risk', 'flow', 'gates', 'run', 'decision', 'loop', 'progress', 'next']);
   expect(out).toMatchObject({ change: 'x', risk: 'high', flow: 2, progress: ['1. do it'] });
   expect(Object.keys(out.gates)).toEqual(['intent', 'review', 'archive']);
   expect(out.gates.intent).toMatchObject({ open: true, by: 'test:reviewer' });
@@ -322,6 +324,7 @@ test('flow 2: a change without progress.md says nothing about tasks done', () =>
     '  review: open (not asked at this risk)',
     '  archive: closed (no approval)',
     'Run: none',
+    'Loop: round 0',
     'Next (owner): openintend approve x',
   ]);
   expect(JSON.parse(status(root, 'x', true).stdout).progress).toBeNull();
@@ -343,6 +346,7 @@ test('flow 2: human output shows the three gates, the last run, tasks done and t
     '  review: open (not asked at this risk)',
     '  archive: closed (no approval)',
     'Run: none',
+    'Loop: round 0',
     'Tasks done: 2',
     'Next (owner): openintend approve x',
   ]);
@@ -434,4 +438,110 @@ test('flow 2: a modified outcome only the canonical spec serves: the next step i
       '#### Scenario: S\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: `check-s2`\n',
   });
   expect(nextOf(root)).toEqual({ command: 'openintend verify x', who: 'implementer' });
+});
+
+const LOOP_T = (n: number) => new Date(`2026-12-04T10:${String(n).padStart(2, '0')}:00.000Z`);
+const LIFT_OR_APPROVE = 'read the block, then openintend approve x or openintend block x --lift';
+const loopLineOf = (root: string) => status(root, 'x').stdout.split('\n').find((line) => line.startsWith('Loop:'));
+
+/** An approved `flow: 2` change `x` with a budget, or with none. */
+function loopProject(maxRounds: number | null): string {
+  const root = project(flow2Files('x', maxRounds === null ? {} : { extra: `loop:\n  max_rounds: ${maxRounds}\n` }));
+  approveIntentAs(root, 'x', 'test:reviewer', LOOP_T(0));
+  return root;
+}
+const askLoop = (root: string, minute: number) => runLoop({ cwd: root, change: 'x', now: LOOP_T(minute) });
+const blockX = (root: string, minute: number, reason = 'A and B conflict') =>
+  runBlock({ cwd: root, change: 'x', reason, now: LOOP_T(minute) });
+
+test('status shows the loop line', () => {
+  const root = loopProject(20);
+  write(root, { 'openintend/changes/x/progress.md': '- 1. do it\n' });
+  expect(loopLineOf(root)).toBe('Loop: round 0 of 20');
+  for (const minute of [1, 2, 3, 4]) expect(askLoop(root, minute).exitCode).toBe(1);
+  const lines = status(root, 'x').stdout.split('\n');
+  // Between the run line and the tasks done.
+  expect(lines.slice(4)).toEqual(['Run: none', 'Loop: round 4 of 20', 'Tasks done: 1', 'Next (implementer): openintend verify x']);
+
+  const unlimited = loopProject(null);
+  expect(loopLineOf(unlimited)).toBe('Loop: round 0');
+  askLoop(unlimited, 1);
+  expect(loopLineOf(unlimited)).toBe('Loop: round 1');
+
+  const spent = loopProject(2);
+  askLoop(spent, 1);
+  expect(loopLineOf(spent)).toBe('Loop: round 1 of 2');
+  askLoop(spent, 2);
+  expect(loopLineOf(spent)).toBe('Loop: round 2 of 2; budget spent');
+  expect(status(spent, 'x').stdout.split('\n').at(-1)).toBe('Next (owner): openintend approve x');
+  blockX(spent, 3);
+  expect(loopLineOf(spent)).toBe('Loop: round 2 of 2; blocked; budget spent');
+
+  const blocked = loopProject(20);
+  blockX(blocked, 1);
+  expect(status(blocked, 'x').stdout.split('\n').slice(-3)).toEqual([
+    'Loop: round 0 of 20; blocked',
+    `Next (owner): ${LIFT_OR_APPROVE}`,
+    'Note: A and B conflict',
+  ]);
+  // An approval answers the block and starts the count again.
+  askLoop(blocked, 2);
+  approveIntentAs(blocked, 'x', 'test:reviewer', LOOP_T(3));
+  expect(loopLineOf(blocked)).toBe('Loop: round 0 of 20');
+});
+
+test('status --json has the loop state', () => {
+  const root = loopProject(20);
+  for (const minute of [1, 2, 3, 4]) askLoop(root, minute);
+  const out = JSON.parse(status(root, 'x', true).stdout);
+  expect(out.loop).toEqual({ round: 4, max_rounds: 20, blocked: false, budget_spent: false });
+  expect(out.next).toEqual({ command: 'openintend verify x', who: 'implementer' });
+
+  const unlimited = loopProject(null);
+  expect(JSON.parse(status(unlimited, 'x', true).stdout).loop).toEqual({ round: 0, max_rounds: null, blocked: false, budget_spent: false });
+
+  const spent = loopProject(1);
+  askLoop(spent, 1);
+  blockX(spent, 2);
+  const stopped = JSON.parse(status(spent, 'x', true).stdout);
+  expect(stopped.loop).toEqual({ round: 1, max_rounds: 1, blocked: true, budget_spent: true });
+  // The block outranks the spent budget, as in `loop`.
+  expect(stopped.next).toEqual({ command: LIFT_OR_APPROVE, who: 'owner', note: 'A and B conflict', stop: 'blocked' });
+  expect(askLoop(spent, 3).stdout).toBe(`x: stop (blocked). Next (owner): ${LIFT_OR_APPROVE}`);
+});
+
+test('a change without flow 2 has no loop line', () => {
+  const root = project(changeFiles('x'));
+  expect(status(root, 'x').stdout).not.toContain('Loop:');
+  expect(JSON.parse(status(root, 'x', true).stdout)).not.toHaveProperty('loop');
+});
+
+test('the list shows a blocked change as the owner step', () => {
+  const root = project({ ...flow2Files('x'), ...flow2Files('y') });
+  approveIntentAs(root, 'x', 'test:reviewer', LOOP_T(0));
+  approveIntentAs(root, 'y', 'test:reviewer', LOOP_T(0));
+  blockX(root, 1);
+  expect(status(root).stdout.split('\n')).toEqual([
+    `x  standard  owner: ${LIFT_OR_APPROVE}`,
+    'y  standard  implementer: openintend verify y',
+  ]);
+  expect(JSON.parse(status(root, undefined, true).stdout).changes[0]).toEqual({
+    change: 'x',
+    risk: 'standard',
+    next: { command: LIFT_OR_APPROVE, who: 'owner', note: 'A and B conflict', stop: 'blocked' },
+  });
+});
+
+test('status writes nothing while a block stands', () => {
+  const root = loopProject(1);
+  askLoop(root, 1);
+  blockX(root, 2);
+  const before = snapshot(root);
+  for (const json of [false, true]) {
+    expect(runStatus({ cwd: root, change: 'x', json }).exitCode).toBe(0);
+    expect(runStatus({ cwd: root, json }).exitCode).toBe(0);
+  }
+  expect(snapshot(root)).toEqual(before);
+  // No stop was recorded by asking status: only the round and the block are there.
+  expect(readFileSync(join(root, 'openintend/changes/x/loop.yaml'), 'utf8').match(/type: /g)).toHaveLength(2);
 });

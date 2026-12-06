@@ -223,9 +223,34 @@ function verifiedJson({ change, input, progress, next }: VerifiedStatus) {
           ...(decision.run !== undefined ? { run: decision.run } : {}),
         }
       : null,
+    loop: {
+      round: input.loop.round,
+      max_rounds: input.loop.maxRounds,
+      blocked: input.loop.blocked !== null,
+      budget_spent: input.loop.budgetSpent,
+    },
     progress,
     next: nextJson(next),
   };
+}
+
+/** The latest verify run as `status` prints it, and `approve` on a stopped loop. */
+export function runLine(input: VerifiedInput): string {
+  const run = input.lastRun;
+  return run
+    ? `Run ${run.n}: ${run.ok ? 'passed' : 'failed'} at ${run.at} ` +
+        `(${run.checks} check(s): ${run.passed} passed, ${run.failed} failed, ${run.unchecked} unchecked)` +
+        (input.runCurrent ? '' : '; made against other files')
+    : 'Run: none';
+}
+
+/** `Loop: round 4 of 20`, without `of` for a change with no budget; a standing block and a spent budget are named. */
+function loopLine({ round, maxRounds, blocked, budgetSpent }: VerifiedInput['loop']): string {
+  return (
+    `Loop: round ${round}${maxRounds === null ? '' : ` of ${maxRounds}`}` +
+    (blocked ? '; blocked' : '') +
+    (budgetSpent ? '; budget spent' : '')
+  );
 }
 
 function nextLines(next: Next): string[] {
@@ -247,14 +272,8 @@ function verifiedHuman({ change, input, effectiveRisk: risk, progress, next }: V
         : `  ${step}: closed (${gate.reason})`,
     );
   }
-  const run = input.lastRun;
-  lines.push(
-    run
-      ? `Run ${run.n}: ${run.ok ? 'passed' : 'failed'} at ${run.at} ` +
-          `(${run.checks} check(s): ${run.passed} passed, ${run.failed} failed, ${run.unchecked} unchecked)` +
-          (input.runCurrent ? '' : '; made against other files')
-      : 'Run: none',
-  );
+  lines.push(runLine(input));
+  lines.push(loopLine(input.loop));
   if (progress !== null) lines.push(`Tasks done: ${progress.length}`);
   lines.push(...nextLines(next));
   return lines.join('\n');
