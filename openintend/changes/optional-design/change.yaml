@@ -1,0 +1,14 @@
+id: "optional-design"
+risk: "standard"
+flow: 2
+loop:
+  max_rounds: 20
+implementer: "agent:claude"
+created: "2026-12-05"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-06T11:54:54.858Z
+    digest: 9884338cc853b0a20ce9b0208504937cf1119211f16086c8dabc077fb6b5ca06
+    base: bca272418198ec04e55f4f80b6970a6e566fff5aabdd005e8679e389006c15c5
