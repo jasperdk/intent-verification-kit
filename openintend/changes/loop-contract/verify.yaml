@@ -9,3 +9,23 @@ runs:
     failed: 0
     unchecked: 0
     ok: true
+  - n: 2
+    at: 2026-12-06T11:58:48.983Z
+    by: archive
+    intent: 72c6f6b514ad3e2d10fc0ca125e9788b05eac0a0260b13d02b0f7c153fc58c32
+    spec: 9d1c05c4ba9fe444b3cb2587452b47d45b334d3a3a3727c93f695f0c7100bcb4
+    checks: 18
+    passed: 14
+    failed: 4
+    unchecked: 0
+    ok: false
+  - n: 3
+    at: 2026-12-06T12:24:03.418Z
+    by: archive
+    intent: 72c6f6b514ad3e2d10fc0ca125e9788b05eac0a0260b13d02b0f7c153fc58c32
+    spec: 9d1c05c4ba9fe444b3cb2587452b47d45b334d3a3a3727c93f695f0c7100bcb4
+    checks: 18
+    passed: 14
+    failed: 4
+    unchecked: 0
+    ok: false
