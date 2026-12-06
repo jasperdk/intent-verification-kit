@@ -1201,7 +1201,84 @@ How to wire the contract into a harness. A recipe is printed here only after it 
 run on the handover example, and it names the version it was run on. Wiring a harness
 is configuration you add; nothing in OpenIntend is specific to one.
 
-<!-- recipes -->
+#### An outer shell loop
+
+A fresh agent each round, started by a script that asks `openintend loop` itself. The
+agent's own account of how far it got is never read: the exit code decides.
+
+Run on Claude Code 2.1.336 with bash 5.2: one round, in which the agent fixed the
+code, verified and archived; the script then printed `shift-handover: stop (archived)`
+and exited `0`.
+
+```sh
+#!/bin/sh
+# Run a change as a loop: a fresh agent each round, until OpenIntend says stop.
+change=$1
+while :; do
+  answer=$(openintend loop "$change" 2>&1)
+  code=$?
+  echo "$answer"
+  [ "$code" -eq 1 ] || exit "$code"   # 0: the agent may stop. 2: no answer; do not spin.
+  claude -p "You are working on the OpenIntend change \"$change\" in this folder.
+$answer
+
+$(openintend instructions loop)" \
+    --allowedTools "Read" "Edit" "Write" "Bash(openintend:*)" "Bash(node:*)" < /dev/null
+done
+```
+
+The line that starts the agent is the only part that names a harness; put another
+command there for another one. The script stops on exit `2` as well as `0`, so a
+mistyped change name or a broken project file ends the loop instead of spinning it.
+The tools the agent is allowed are yours to choose: the example needs file edits,
+`node` and `openintend`.
+
+#### A Claude Code Stop hook
+
+One agent session that Claude Code does not let end while `openintend loop` says
+continue. The hook runs the command itself and hands its line to the agent.
+
+Run on Claude Code 2.1.336 with bash 5.2: the agent fixed the code, verified and
+tried to stop; the hook answered with the next step, the agent archived the change,
+and the session then ended. The archive line held `"rounds":1`.
+
+`openintend-stop.sh`, in the project folder:
+
+```sh
+#!/bin/sh
+# Claude Code Stop hook: the agent may stop only when OpenIntend says so.
+[ -n "$OPENINTEND_CHANGE" ] || exit 0
+answer=$(openintend loop "$OPENINTEND_CHANGE" 2>&1)
+case $? in
+  1) echo "$answer" >&2; exit 2 ;;   # keep working: Claude Code shows the agent this line
+  *) exit 0 ;;                       # 0: the agent may stop. 2: no answer; let it stop.
+esac
+```
+
+In the project's `.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/openintend-stop.sh\"" }] }
+    ]
+  }
+}
+```
+
+Start the session with the change named in the environment:
+
+```sh
+OPENINTEND_CHANGE=shift-handover claude -p "Work on the OpenIntend change \"shift-handover\" in this folder: make its checks pass. Run \"openintend status shift-handover\" to see where it stands." \
+  --allowedTools "Read" "Edit" "Write" "Bash(openintend:*)" "Bash(node:*)" < /dev/null
+```
+
+Without `OPENINTEND_CHANGE` the hook does nothing, so other sessions in the project
+end as usual. A Stop hook's exit code `2` is what tells Claude Code to keep the agent
+working; that is why the hook turns the loop's `1` into `2`. Both files are
+configuration you add to your own project. This repository's `.claude/settings.json`
+does not hold the hook.
 
 ### Limits of the loop
 

@@ -12,3 +12,4 @@ Tasks done (see tasks.md):
 - 8. approve on a stopped loop
 - 10. Instructions, hook, guard and CLAUDE.md
 - 9. The ledger keys
+- 11. README vision, recipes and the walkthrough
