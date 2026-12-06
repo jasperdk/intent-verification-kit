@@ -1,12 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-/** The handover note for the next shift: one line per open task. */
+/** The handover note for the next shift. A first attempt: it lists every task. */
 export function handover(tasks) {
-  return tasks
-    .filter((task) => task.status === 'open')
-    .map((task) => `- ${task.title}`)
-    .join('\n');
+  return tasks.map((task) => `- ${task.title}`).join('\n');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

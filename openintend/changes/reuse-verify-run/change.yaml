@@ -1,0 +1,8 @@
+id: "reuse-verify-run"
+risk: "standard"
+flow: 2
+loop:
+  max_rounds: 20
+implementer: "agent:claude"
+created: "2026-12-06"
+approvals: []

@@ -19,6 +19,8 @@ function formatRow(row: LedgerRow): string {
           `failed runs ${count(row.failedRuns)}`,
         ]
       : [`overall ${count(row.overall)}`];
+  // Every row has the column: "-" is a line written before rounds were counted.
+  counts.push(`rounds ${count(row.rounds)}`);
   const fields = [row.id, row.date, row.risk, row.implementer, ...counts, row.verdict ?? '-'];
   if (row.correctedBy.length > 0) fields.push(`corrected by ${row.correctedBy.join(', ')}`);
   return fields.join('  ');

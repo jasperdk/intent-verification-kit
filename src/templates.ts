@@ -224,7 +224,7 @@ goes in progress.md, one line per task done: "- <n>. <task title>". Shape:
  * the guidance and the files `new` writes cannot drift apart.
  */
 
-export const ARTEFACTS = ['intent', 'delta', 'spec', 'design', 'tasks', 'fidelity'] as const;
+export const ARTEFACTS = ['intent', 'delta', 'spec', 'design', 'tasks', 'fidelity', 'loop'] as const;
 export type Artefact = (typeof ARTEFACTS)[number];
 
 export interface Instructions {
@@ -329,6 +329,9 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         '(constraint-not-covered).',
       'Names are unique, compared case-insensitively.',
       'A spec runs as a script: its checks run with the permissions of whoever runs verify or archive.',
+      'The spec is yours and may change, but a check exists to show that an outcome or a constraint ' +
+        'holds. Do not remove or weaken a check to get a pass. When a check and the intent conflict, ' +
+        'record it with "openintend block <id> --reason <text>" and stop.',
     ],
   },
   design: {
@@ -389,10 +392,42 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'At risk high the owner records a review of it with "openintend review <id>"; an agent never does.',
     ],
   },
+  loop: {
+    purpose:
+      'The contract for an agent that works on a change in a loop, whatever runs the loop. The goal ' +
+      'is the approved intent of the change. "openintend loop <change>" says whether you may stop: ' +
+      'exit 0 means stop, exit 1 means keep working.',
+    contains: [
+      'Read progress.md, if the change has one, and fidelity.md: what was done, and what the last check run found.',
+      'Do one piece of work.',
+      'Run "openintend verify <change>".',
+      'Note what you did in progress.md, when the change has one.',
+    ],
+    rules: [
+      'The spec is yours and may change, but a check exists to show that an outcome or a constraint ' +
+        'holds. Do not remove or weaken a check to get a pass.',
+      'When you think you are done, or want to stop, run "openintend loop <change>". Exit 1 means ' +
+        'keep working: the line it prints names the next step. Exit 0 means you may stop: the change ' +
+        'is archived, the next step is the owner\'s, the round budget is spent, or a block stands.',
+      'Run "openintend block <change> --reason <text>", with "--item <name>" for the outcome, ' +
+        'constraint, criterion or scenario it is about, and stop, when a check and the intent ' +
+        'conflict, when two parts of the intent cannot both hold, or when the intent is silent on ' +
+        'something too large to settle as an assumption in the spec. That is a correct way to end a round.',
+      'The owner answers a block by approving again; "openintend block <change> --lift" is for when ' +
+        'the owner answered in conversation.',
+      'The round budget is in change.yaml, which the owner approved: an edit closes the intent gate, ' +
+        'and "openintend loop" then says stop. Never edit loop.yaml: the CLI writes it.',
+      'Approvals, reviews and verdicts are the owner\'s. When one is next, stop and say which command ' +
+        'the owner needs to run.',
+    ],
+  },
 };
 
 function templateFor(artefact: Artefact): string {
   switch (artefact) {
+    case 'loop':
+      // The loop has no file to fill in: the CLI writes loop.yaml.
+      return '';
     case 'intent':
       return intentTemplate('<capability>');
     case 'delta':

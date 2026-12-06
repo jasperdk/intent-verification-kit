@@ -7,7 +7,11 @@ import { changeDigests } from '../change/digest.js';
 import { capabilitiesUnder, capabilityFilesIn, type Change, loadChange, type Step } from '../change/load.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askName, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { readEvents } from '../loop/record.js';
+import { loopState } from '../loop/state.js';
+import { nextStepVerified } from '../status.js';
 import { requireStep } from './gate.js';
+import { runLine, verifiedInputOf } from './status.js';
 
 export interface ApproveOptions {
   cwd: string;
@@ -78,11 +82,45 @@ export function askedNext(change: Change): string {
     : 'You will not be asked again: the change is archived when its checks pass.';
 }
 
+/**
+ * What the approval says about the change's loop: the budget it grants, and why the
+ * loop stopped. With the `intent` gate open (`regrant`) the loop is stopped for its
+ * budget or a block, as the next step says, and the latest verify run is shown; with
+ * the gate closed only a standing block is shown, and `verify.yaml` is not read.
+ */
+function loopLines(change: Change, regrant: boolean): string[] {
+  const lines: string[] = [];
+  const { maxRounds, round, blocked } = loopState(change, readEvents(change.dir));
+  if (maxRounds !== null) lines.push(`The agent may loop for up to ${maxRounds} round${maxRounds === 1 ? '' : 's'}.`);
+  const block = blocked
+    ? ['The loop stopped: blocked.', `  Reason: ${blocked.reason}`, ...(blocked.item === undefined ? [] : [`  About: ${blocked.item}`])]
+    : [];
+  if (!regrant) return [...lines, ...block];
+
+  const input = verifiedInputOf(change);
+  const stop = nextStepVerified(input).stop;
+  if (stop === 'blocked') {
+    lines.push(...block, runLine(input), 'Approving again tells the agent to go on with the intent as it is.');
+  } else if (stop === 'budget') {
+    lines.push(`The loop stopped: budget (${round} of ${maxRounds} rounds used).`, runLine(input), 'Approving again grants the rounds anew.');
+  }
+  return lines;
+}
+
+/** Whether the loop of a change whose `intent` gate is open is stopped for its budget or a block. */
+function loopStopped(change: Change): boolean {
+  // Read the loop alone first: a change that never looped is answered without reading verify.yaml, as before.
+  const { blocked, budgetSpent } = loopState(change, readEvents(change.dir));
+  if (!blocked && !budgetSpent) return false;
+  return nextStepVerified(verifiedInputOf(change)).stop !== undefined;
+}
+
 /** What the approval of a `flow: 2` change shows before the name and the confirmation. */
-function intentPrompt(change: Change): string {
+function intentPrompt(change: Change, regrant: boolean): string {
   return [
     `Approving the intent of "${change.id}". This approval covers:\n`,
     ...coveredIntent(change).map((item) => `  - ${item}\n`),
+    ...loopLines(change, regrant).map((line) => `${line}\n`),
     `${askedNext(change)}\n`,
   ].join('');
 }
@@ -100,13 +138,17 @@ async function approveIntent(
     );
   }
   // The intent gate does not read verify runs, so verify.yaml is not read here.
-  if (flowGates(change, changeHashes(change), []).intent.open) {
+  const open = (c: Change) => flowGates(c, changeHashes(c), []).intent.open;
+  // With the gate open there is something to approve only when the loop is stopped for
+  // its budget or a block: the state as computed, never a recorded stop event.
+  const regrant = open(change);
+  if (regrant && !loopStopped(change)) {
     return { exitCode: 0, stdout: `${change.id}: nothing to approve`, stderr: '' };
   }
 
   // The approval is bound to what is shown here: the hashes and the listed facts.
   const shown = changeHashes(change);
-  const prompt = intentPrompt(change);
+  const prompt = intentPrompt(change, regrant);
   terminal.write(prompt);
 
   const name = await askName(terminal, opts.defaultName?.() ?? null);
@@ -119,7 +161,10 @@ async function approveIntent(
   // Reload, so neither an edit made while the person was asked is approved unseen
   // nor a concurrent edit of change.yaml overwritten by the copy loaded earlier.
   const current = loadChange(change.root, change.id);
-  if (current.flow !== 2 || intentPrompt(current) !== prompt) return refuse(changedWhileAsked(change.id));
+  // The stop lines are part of the prompt, so a lift, a round or a run made meanwhile is caught too.
+  if (current.flow !== 2 || open(current) !== regrant || (regrant && !loopStopped(current)) || intentPrompt(current, regrant) !== prompt) {
+    return refuse(changedWhileAsked(change.id));
+  }
   const approval = recordIntentApproval(current, name, opts.now ?? new Date(), shown);
   return { exitCode: 0, stdout: `${change.id} intent: approved by ${approval.by} at ${approval.at}`, stderr: '' };
 }

@@ -6,7 +6,8 @@ passes every check the agent wrote and still falls short of what the person want
 The verdict records that, and a correcting change fixes it.
 
 You play the person in charge. You are asked for two things: to approve an intent
-before anything is built, and afterwards to say whether the result met it. Steps
+before anything is built, and afterwards to say whether the result met it. In between
+the agent works in a loop, and comes back to you once, when it is stuck. Steps
 marked **You** need a real terminal, because they record those decisions. Steps
 marked **Agent** can be done by a coding agent or by you.
 
@@ -26,7 +27,8 @@ cp -R examples/handover ~/handover-walkthrough && cd ~/handover-walkthrough
 
 The copy has its own `openintend/` folder and an empty ledger. Nothing you do here is
 written to OpenIntend's own ledger. The application is `handover.js`: it prints a
-handover note from `tasks.json` for the next shift. `drafts/` holds the files the
+handover note from `tasks.json` for the next shift. It starts as a first attempt that
+is not right yet. `drafts/` holds the files the
 walkthrough has you or the agent write, so you can copy them instead of typing.
 
 `tests/walkthrough.test.ts` in the OpenIntend repository replays every command in the
@@ -101,7 +103,8 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
    It shows what the approval covers (`change.yaml` and the intent), the risk, and what
    else you will be asked for at that risk: at `standard`, nothing until the verdict.
    It offers your git name (press Enter to accept it) and asks you to confirm with
-   `y`. This is the only approval the change needs.
+   `y`. A change needs this one approval; in this walkthrough you give a second one,
+   to answer the agent when it is stuck.
 
 ## The spec and the code
 
@@ -127,85 +130,170 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
 
    ### Constraint: Read only
    - CHECK: `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js`
-
-   ## Assumptions
-
-   ### Assumption: Cancelled tasks are left off
-   The intent does not mention cancelled tasks. They are left off the note, because nobody on the next shift has to act on them.
    ```
 
-   The intent says nothing about cancelled tasks, so the agent decided, and recorded
-   the decision as an assumption instead of guessing unseen.
+   It is in `drafts/spec-first.md`:
 
    ```bash
    mkdir -p openintend/changes/shift-handover/specs/shift-handover
-   cp drafts/spec.md openintend/changes/shift-handover/specs/shift-handover/spec.md
+   cp drafts/spec-first.md openintend/changes/shift-handover/specs/shift-handover/spec.md
    openintend validate
    ```
 
-6. **Agent** implements it. The code and its tests are already in this folder:
+6. **Agent** runs the spec's checks against its first attempt, `handover.js` as it is in
+   this folder:
 
    ```bash
    node handover.js
+   openintend verify shift-handover   # exits 1: the note lists a task that is done
    ```
 
    ```
-   - Restock gloves
-   ```
-
-7. **Agent** runs the spec's checks:
-
-   ```bash
-   openintend verify shift-handover
-   ```
-
-   ```
-   shift-handover: run 1, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
+   - Count stock
+   shift-handover: run 1, 1 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
+   `node --test --test-name-pattern="open tasks" handover.test.js`: failed (exit 1)
    ```
 
    Every `CHECK:` command runs once from the project root. `verify` writes
    `openintend/changes/shift-handover/fidelity.md`, a row for the outcome, the
-   criterion, its scenario, the constraint and the assumption, and appends the run to
-   `verify.yaml`.
+   criterion, its scenario and the constraint, and appends the run to `verify.yaml`.
 
-8. **Agent** archives. At `standard` risk nobody reviews the result first; `archive`
-   runs every check again itself and publishes only if they pass:
+## The loop: may the agent stop?
+
+An agent that works on its own needs to know when it is done. It does not decide that
+itself; it asks:
+
+7. **Agent** asks whether it may stop:
 
    ```bash
-   openintend archive shift-handover
-   openintend show shift-handover
+   openintend loop shift-handover   # exits 1: keep working
    ```
 
    ```
-   shift-handover: archived 1 capability(ies) (shift-handover); verify run 2 passed; one ledger line written
-   Criterion: The note lists open tasks → The next shift knows what is left
+   shift-handover: continue (round 1 of 20). Next (implementer): openintend verify shift-handover
    ```
 
-   `openintend/intents/shift-handover/` now holds the intent and the spec as the
-   source of truth, and `openintend/ledger.jsonl` has one `archive` line with what was
-   checked: one outcome, one criterion, two checks, one assumption.
+   Exit `1` means there is work left. A harness that runs the agent in a loop uses
+   this exit code to send it back to work. The round is recorded in the change's
+   `loop.yaml`, and `20` is the round budget `openintend new` wrote into `change.yaml`,
+   which you approved with the intent.
+
+8. **Agent** gets stuck. Fixing the note, it sees a cancelled task and cannot tell from
+   the intent whether that is "left to do". It does not guess and it does not bend the
+   check: it hands the question to you and stops.
+
+   ```bash
+   openintend block shift-handover --reason "The intent does not say whether a cancelled task belongs on the note" --item "The next shift knows what is left"
+   openintend loop shift-handover
+   ```
+
+   ```
+   shift-handover: blocked. Next (owner): read the block, then openintend approve shift-handover or openintend block shift-handover --lift
+   shift-handover: stop (blocked). Next (owner): read the block, then openintend approve shift-handover or openintend block shift-handover --lift
+   ```
+
+   Now `loop` exits `0`: the agent may stop, because the next step is yours.
+
+9. **You** read the block and answer it:
+
+   ```bash
+   openintend status shift-handover
+   ```
+
+   ```
+   Loop: round 1 of 20; blocked
+   Next (owner): read the block, then openintend approve shift-handover or openintend block shift-handover --lift
+   Note: The intent does not say whether a cancelled task belongs on the note
+   ```
+
+   You could change the intent to settle it. You are busy, the intent looks fine to
+   you, and you approve it again as it is, which tells the agent to go on:
+
+   ```bash
+   openintend approve shift-handover
+   ```
+
+   This time `approve` shows why the loop stopped (`The loop stopped: blocked.`, with
+   the reason) before it asks you to confirm.
+
+10. **Agent** asks again, and goes on:
+
+    ```bash
+    openintend loop shift-handover   # exits 1: keep working
+    ```
+
+    ```
+    shift-handover: continue (round 1 of 20). Next (implementer): openintend verify shift-handover
+    ```
+
+    The count starts again with your approval. Told to go on with the intent as it is,
+    the agent decides about cancelled tasks itself and records the decision in the
+    spec as an assumption, so it is not a guess made unseen:
+
+    ```markdown
+    ## Assumptions
+
+    ### Assumption: Cancelled tasks are left off
+    The intent does not mention cancelled tasks. They are left off the note, because nobody on the next shift has to act on them.
+    ```
+
+    The spec with the assumption is `drafts/spec.md` and the corrected code
+    `drafts/handover.js`:
+
+    ```bash
+    cp drafts/spec.md openintend/changes/shift-handover/specs/shift-handover/spec.md
+    cp drafts/handover.js handover.js
+    node handover.js
+    openintend verify shift-handover
+    ```
+
+    ```
+    - Restock gloves
+    shift-handover: run 2, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
+    ```
+
+11. **Agent** archives. At `standard` risk nobody reviews the result first; `archive`
+    runs every check again itself and publishes only if they pass:
+
+    ```bash
+    openintend archive shift-handover
+    openintend show shift-handover
+    openintend loop shift-handover
+    ```
+
+    ```
+    shift-handover: archived 1 capability(ies) (shift-handover); verify run 3 passed; one ledger line written
+    Criterion: The note lists open tasks → The next shift knows what is left
+    shift-handover: stop (archived)
+    ```
+
+    `openintend/intents/shift-handover/` now holds the intent and the spec as the
+    source of truth, and `openintend/ledger.jsonl` has one `archive` line with what was
+    checked (one outcome, one criterion, two checks, one assumption) and what the loop
+    cost: two rounds, two approvals, one block. `loop` now exits `0` for good.
 
 ## The verdict: passing is not the same as right
 
-9. **You** read the note as the incoming shift would. "Order masks" was cancelled, and
-   nothing tells the next shift so: someone orders the masks anyway. Every check
-   passed, because the agent checked what it assumed. The intent was met only in part:
+12. **You** read the note as the incoming shift would. "Order masks" was cancelled, and
+    nothing tells the next shift so: someone orders the masks anyway. Every check
+    passed, because the agent checked what it assumed, and when it asked, you waved
+    the question through. The intent was met only in part:
 
-   ```bash
-   openintend verdict shift-handover partly
-   ```
+    ```bash
+    openintend verdict shift-handover partly
+    ```
 
-   ```
-   shift-handover: verdict partly recorded
-   ```
+    ```
+    shift-handover: verdict partly recorded
+    ```
 
-   It shows the ledger entry and asks for a one-line note, required for `partly` and
-   `missed`. Type `Cancelled tasks should have been listed.` and confirm with `y`. The
-   verdict is appended to the ledger. It blocks nothing; it is the measurement.
+    It shows the ledger entry and asks for a one-line note, required for `partly` and
+    `missed`. Type `Cancelled tasks should have been listed.` and confirm with `y`. The
+    verdict is appended to the ledger. It blocks nothing; it is the measurement.
 
 ## A correcting change
 
-10. **You** open a change that corrects the archived one:
+13. **You** open a change that corrects the archived one:
 
     ```bash
     openintend new handover-cancelled --capability shift-handover --corrects shift-handover --implementer agent:example
@@ -228,13 +316,13 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
     openintend validate
     ```
 
-11. **You** approve it, as before:
+14. **You** approve it, as before:
 
     ```bash
     openintend approve handover-cancelled
     ```
 
-12. **Agent** adds a criterion for cancelled tasks and removes the assumption, as a
+15. **Agent** adds a criterion for cancelled tasks and removes the assumption, as a
     spec delta (`drafts/correction/spec-delta.md`), and writes the test first:
 
     ```bash
@@ -266,7 +354,7 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
     - Order masks
     ```
 
-13. **Agent** verifies and archives:
+16. **Agent** verifies and archives:
 
     ```bash
     openintend verify handover-cancelled
@@ -283,30 +371,34 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
 
 ## The ledger
 
-14. Anyone can read what happened:
+17. Anyone can read what happened:
 
     ```bash
     openintend ledger
     ```
 
     ```
-    shift-handover  <date>  standard  agent:example  checks 2  unchecked 0  assumptions 1  failed runs 0  partly  corrected by handover-cancelled
-    handover-cancelled  <date>  standard  agent:example  checks 1  unchecked 0  assumptions 0  failed runs 1  -
+    shift-handover  <date>  standard  agent:example  checks 2  unchecked 0  assumptions 1  failed runs 1  rounds 2  partly  corrected by handover-cancelled
+    handover-cancelled  <date>  standard  agent:example  checks 1  unchecked 0  assumptions 0  failed runs 1  rounds 0  -
     met 0, partly 1, missed 0, no verdict 1, corrected 1
     ```
 
     One row per archived change: what it added or modified that was checked, its
-    assumptions, how many verify runs failed, the verdict, and what corrected it. The first change shows `partly` and
+    assumptions, how many verify runs failed, the rounds of its loop, the verdict, and what corrected it. The first change shows `partly` and
     `corrected by handover-cancelled`; the totals count one `partly` and one corrected.
     You can give the correcting change a verdict of its own later.
 
 ## Limits you should know about
 
 - **A passing check proves only what the command tests.** The agent wrote both the
-  scenarios and the checks, so `verify` cannot show that the intent was met. Step 9 is
+  scenarios and the checks, so `verify` cannot show that the intent was met. Step 12 is
   the case in point; the verdict is the measurement.
 - **A spec is a script.** `verify` and `archive` run its `CHECK:` commands with your
   permissions. Read a spec before you run it, as you would a script.
+- **The loop is a signal, not a lock.** `loop` counts the rounds it is asked about,
+  and the budget bounds an agent that asks. An agent that never asks counts nothing,
+  and a block can be lifted by the agent that recorded it. A harness limit on turns,
+  time or money is still needed.
 - **An approval and a verdict are records, not proof.** `approve` and `verdict` refuse
   to run without an interactive terminal. But anyone who can write to the repository
   can edit `change.yaml` or the ledger directly.

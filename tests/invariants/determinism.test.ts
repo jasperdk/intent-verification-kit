@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import fc from 'fast-check';
 import { expect, test } from 'vitest';
 import { countingClock } from './support/clock.js';
+import { loopSteps } from './support/loop-steps.js';
 import * as model from './support/model.js';
 import * as records from './support/records.js';
 import {
@@ -55,6 +56,7 @@ const BUILT: [string, fc.Arbitrary<unknown>, Show?][] = [
   ['steps.ts: starts() with an archived change', starts([...STARTS, 'archived'])],
   ['steps.ts: gateSteps()', fc.commands(gateSteps(unobserved), { maxCommands: 25 }), showCommands],
   ['steps.ts: archiveSteps()', fc.commands(archiveSteps(unobserved), { maxCommands: 20 }), showCommands],
+  ['loop-steps.ts: loopSteps()', fc.commands(loopSteps(unobserved), { maxCommands: 25 }), showCommands],
 ];
 
 /** The exported functions of the generator files that are accounted for above; a new one must be added here. */

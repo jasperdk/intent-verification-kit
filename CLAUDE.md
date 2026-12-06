@@ -18,6 +18,8 @@ node bin/openintend.js validate          # must exit 0 in this repository
 node bin/openintend.js verify            # checks of every canonical spec; must exit 0
 node bin/openintend.js gate <change> <step>   # is a step approved? exit 0 = open
 node bin/openintend.js verify <change>   # run a flow 2 change's checks; writes fidelity.md
+node bin/openintend.js loop <change>     # may I stop? exit 0 = stop, exit 1 = keep working
+node bin/openintend.js block <change> --reason "<text>"   # hand the change back to the owner
 npm run eval -- check-tasks              # the adoption evals' tasks are sound; no model is started
 ```
 
@@ -27,7 +29,8 @@ Before saying a task is done: `npm run build`, `npm test`,
 CI (`.github/workflows/ci.yml`) runs the same four on every pull request and on
 `main`. On pull requests it also runs `node scripts/ci-guard.mjs origin/main`, which
 fails when the pull request closes an open gate, changes `approvals:` or `reviews:`,
-adds a verdict line to the ledger, or touches the ledger, a canonical intent or spec,
+adds a verdict line to the ledger, removes or alters an event in a change's
+`loop.yaml`, or touches the ledger, a canonical intent or spec,
 or the archive other than through `openintend archive`. For a change with `flow: 2`
 only its `intent` gate counts; its `specs/`, `design.md` and `tasks.md` may change.
 Run it locally before opening a pull request. The label `owner-step` turns its
@@ -55,8 +58,9 @@ findings into notices; only the repository owner adds it.
    `node bin/openintend.js gate <change> intent` must exit `0`; for changes without
    `flow: 2`, `node bin/openintend.js gate <change> tasks`. If it does not, stop.
 4. **Never edit by hand:** `openintend/ledger.jsonl`, `openintend/intents/**` (canonical
-   intents and specs are written only by `openintend archive`) and
-   `openintend/changes/archive/**`.
+   intents and specs are written only by `openintend archive`),
+   `openintend/changes/archive/**` and `openintend/changes/<id>/loop.yaml` (the record
+   of a change's loop, written only by `openintend loop` and `openintend block`).
 5. **Where a change has a `design.md` and a task description differs from it, the
    design wins.** Do it the design's way and list the difference in the pull request.
 
@@ -64,7 +68,8 @@ Claude Code enforces rules 1, 2 and 4 locally: `.claude/settings.json` runs
 `scripts/claude-hook.mjs` before every shell command and file edit. It refuses
 `openintend approve`, `openintend review`, `openintend verdict`,
 `openintend fidelity --review`, and edits or writes to the ledger, canonical intents,
-the archive and the approved files (rule 2) of a change that has an approval. A
+the archive, a change's `loop.yaml` and the approved files (rule 2) of a change that
+has an approval. `openintend loop` and `openintend block` are yours to run. A
 refusal names the rule: stop and report, do not work around it. The hook
 does not see files written by a shell command or other harnesses; CI still runs
 `scripts/ci-guard.mjs` (see Commands).
@@ -107,6 +112,13 @@ does not see files written by a shell command or other harnesses; CI still runs
 - Issue comments titled "Implementation notes for this task" carry decisions the
   design leaves open. Follow them; lines marked *My call* are the planner's choices
   and count as deviations to list.
+- Working on a change with `flow: 2` in a loop: before you stop, run
+  `openintend loop <id>`. Exit `1` means keep working, and the line it prints names the
+  next step; exit `0` means you may stop. Do not remove or weaken a check to get a
+  pass. When a check and the intent conflict, two parts of the intent cannot both
+  hold, or the intent is silent on something too large for an assumption, run
+  `openintend block <id> --reason "<text>"` and stop: that is a correct way to end.
+  `openintend instructions loop` prints this contract.
 - Closing a change with `flow: 2`: the agent runs `openintend verify <id>` until it
   passes, then `openintend archive <id>`. At `high` risk the agent stops after a
   passing `verify` and says the owner needs to run `openintend review <id>`; only
@@ -141,6 +153,7 @@ session for an issue.
 | `src/change/` | Load a change, step digests, approvals and gates |
 | `src/fidelity/` | Report rows and scores, review records |
 | `src/verify/` | Run a spec's checks and record verify runs (`flow: 2`) |
+| `src/loop/` | The loop record (`loop.yaml`) and the loop state: rounds, budget, block (`flow: 2`) |
 | `src/archive/` | Preflight (reads only) and publish; `verified.ts` archives a `flow: 2` change |
 | `tests/` | Mirrors `src/`; helpers in `tests/helpers/` |
 | `examples/handover/` | The walkthrough, replayed by `tests/walkthrough.test.ts` |
