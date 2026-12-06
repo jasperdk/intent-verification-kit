@@ -8,6 +8,7 @@ import { canonicalDir, capabilitiesUnder, type Change, readBytesIfExists, reserv
 import { storedRisk } from '../change/merged.js';
 import type { Risk } from '../intent/types.js';
 import { type ArchiveEvent3, appendLine, findEntry, readLedgerFile } from '../ledger.js';
+import { readEvents } from '../loop/record.js';
 import { higherRisk } from '../project.js';
 import { readRuns, type VerifyRun } from '../verify/record.js';
 import { countChanged, failureLine } from '../verify/report.js';
@@ -180,6 +181,8 @@ export function archiveVerified(change: Change, now: Date, runner: Runner): Veri
   }
 
   const runs = readRuns(change.dir);
+  // Read before the folder moves. Only counted: a block or a spent budget is no gate.
+  const loop = readEvents(change.dir);
   const counts = countChanged(after.merged);
   // A review is on the ledger line only when a person's decision opened the gate.
   const decision = acceptingDecision(change, after.hashes);
@@ -194,6 +197,10 @@ export function archiveVerified(change: Change, now: Date, runner: Runner): Veri
     ...counts,
     verify_runs: runs.length,
     failed_runs: runs.filter((r) => !r.ok).length,
+    rounds: loop.filter((e) => e.type === 'round').length,
+    approvals: change.approvals.length,
+    blocks: loop.filter((e) => e.type === 'block').length,
+    spec_versions: new Set(runs.map((r) => r.spec)).size,
     review:
       after.risk === 'high' && decision
         ? { decision: decision.decision as 'accept' | 'accept-deviation', revisions: change.decisions.length }

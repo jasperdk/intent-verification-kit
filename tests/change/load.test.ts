@@ -186,6 +186,29 @@ test.each([
   expect(() => loadChange(root, 'c1')).toThrow(message);
 });
 
+test.each([
+  ['null', 'reviews:\n  - null\n'],
+  ['text', 'reviews:\n  - accepted\n'],
+  ['a list', 'reviews:\n  - [1]\n'],
+  ['a record without seq', 'reviews:\n  - n: 1\n    decision: accept\n'],
+  ['a record whose seq is not a number', 'reviews:\n  - seq: first\n    n: 1\n'],
+])('without flow 2, a review record that is %s is a usage error and status exits 2', (_name, extra) => {
+  const root = project(changeFiles('c1', { extra }));
+  expect(() => loadChange(root, 'c1')).toThrow(UsageError);
+  expect(() => loadChange(root, 'c1')).toThrow(/reviews: entry 1 in openintend\/changes\/c1\/change\.yaml/);
+  // Asked for by name the change is a broken project file; in the list it is shown as unreadable.
+  expect(runStatus({ cwd: root, change: 'c1' }).exitCode).toBe(2);
+  const list = runStatus({ cwd: root });
+  expect(list.exitCode).toBe(0);
+  expect(list.stdout).toContain('c1  unreadable');
+});
+
+test('without flow 2, a review record with a seq still loads whatever else it holds', () => {
+  const root = project(changeFiles('c1', { extra: 'reviews:\n  - seq: 4\n    n: 1\n    decision: accept\n' }));
+  expect(loadChange(root, 'c1').reviews).toEqual([{ seq: 4, n: 1, decision: 'accept' }]);
+  expect(runStatus({ cwd: root, change: 'c1' }).exitCode).toBe(0);
+});
+
 test('reviews: that is not a list is a usage error for flow 2', () => {
   const root = project(flow2Files('c1', { extra: 'reviews: yes\n' }));
   expect(() => loadChange(root, 'c1')).toThrow(/reviews: in .* must be a list/);

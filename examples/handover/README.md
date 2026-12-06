@@ -294,8 +294,8 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
     ```
 
     ```
-    shift-handover  <date>  standard  agent:example  checks 2  unchecked 0  assumptions 1  failed runs 0  partly  corrected by handover-cancelled
-    handover-cancelled  <date>  standard  agent:example  checks 1  unchecked 0  assumptions 0  failed runs 1  -
+    shift-handover  <date>  standard  agent:example  checks 2  unchecked 0  assumptions 1  failed runs 0  rounds 0  partly  corrected by handover-cancelled
+    handover-cancelled  <date>  standard  agent:example  checks 1  unchecked 0  assumptions 0  failed runs 1  rounds 0  -
     met 0, partly 1, missed 0, no verdict 1, corrected 1
     ```
 
