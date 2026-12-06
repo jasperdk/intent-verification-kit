@@ -1,6 +1,6 @@
 # Fidelity: verify-changed-outcomes
 
-Verified: run 2 at 2026-12-05T15:27:49.519Z, 13 of 13 checks passed
+Verified: run 3 at 2026-12-05T17:05:58.647Z, 13 of 13 checks passed
 
 | Capability | Kind | Item | Served by | Status | Changed |
 |---|---|---|---|---|---|
