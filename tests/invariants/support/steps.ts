@@ -143,7 +143,7 @@ abstract class Step implements fc.Command<World, Project> {
   }
 }
 
-class Edit extends Step {
+export class Edit extends Step {
   constructor(
     observe: Observe,
     private readonly kind: Extract<StepKind, `edit ${string}`>,
@@ -180,7 +180,7 @@ class Edit extends Step {
   }
 }
 
-class SetRisk extends Step {
+export class SetRisk extends Step {
   constructor(
     observe: Observe,
     private readonly risk: model.Risk,
@@ -211,7 +211,7 @@ class RestoreRisk extends Step {
   }
 }
 
-class SetImplementer extends Step {
+export class SetImplementer extends Step {
   readonly text = 'set the implementer and a performer';
   run(world: World, p: Project): void {
     const who = `agent:other${++p.edits}`;
@@ -222,7 +222,7 @@ class SetImplementer extends Step {
   }
 }
 
-class Approve extends Step {
+export class Approve extends Step {
   readonly text = 'approve';
   run(world: World, p: Project): void {
     approveIntentAs(p.root, p.id, undefined, p.now());
@@ -232,7 +232,7 @@ class Approve extends Step {
   }
 }
 
-class Verify extends Step {
+export class Verify extends Step {
   constructor(
     observe: Observe,
     private readonly passes: boolean,
@@ -253,7 +253,7 @@ class Verify extends Step {
   }
 }
 
-class Decide extends Step {
+export class Decide extends Step {
   constructor(
     observe: Observe,
     private readonly decision: model.Decision,
