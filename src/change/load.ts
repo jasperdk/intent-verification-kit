@@ -132,7 +132,7 @@ export function loadChange(root: string, id: string): Change {
     implementer: typeof data.implementer === 'string' ? data.implementer : '',
     performers,
     approvals,
-    reviews: (flow === 2 || !Array.isArray(data.reviews) ? [] : data.reviews) as ReviewRecord[],
+    reviews: flow === 2 ? [] : readReviews(data.reviews, label),
     bootstrapApprovals,
     flow,
     // A change without `flow: 2` never used these keys: whatever they hold is left alone.
@@ -199,6 +199,20 @@ function isDecision2(entry: unknown): entry is Decision2 {
     isText(d.spec) &&
     (d.run === undefined || isCount(d.run))
   );
+}
+
+/**
+ * The `reviews:` entries of a change without `flow: 2`. Anything but a list is read as
+ * no reviews, as before. An entry must be a map with a numbered `seq`, which is what
+ * every reader orders by; what else it holds is left alone.
+ */
+function readReviews(value: unknown, label: string): ReviewRecord[] {
+  if (!Array.isArray(value)) return [];
+  const isRecord = (entry: unknown) =>
+    typeof entry === 'object' && entry !== null && !Array.isArray(entry) && typeof (entry as { seq?: unknown }).seq === 'number';
+  const bad = value.findIndex((entry) => !isRecord(entry));
+  if (bad >= 0) throw new UsageError(`Invalid reviews: entry ${bad + 1} in ${label}: a review is a map with a seq`);
+  return value as ReviewRecord[];
 }
 
 /** The `reviews:` entries of a `flow: 2` change; a malformed one is a broken project file. */
