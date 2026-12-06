@@ -54,7 +54,7 @@ export function start(risk: Risk, stored: Risk | null = null, ledgerLines = 0, u
     tick: 0,
     approval: null,
     reopenAt: null,
-    files: { intent: 0, spec: 0 },
+    files: { intent: 0, spec: specContent(0, unchecked) },
     run: null,
     decision: null,
     ledgerLines,
@@ -121,19 +121,27 @@ export function editIntent(m: Model): Model {
   return { ...n, files: { ...n.files, intent: n.tick } };
 }
 
+/**
+ * The spec's content as a number: its other text (the tick of its last edit) and whether
+ * its constraint is unchecked. Content is compared by hash, so a check given and taken
+ * away again is the spec it was before.
+ */
+const specContent = (text: number, unchecked: boolean) => text * 2 + (unchecked ? 1 : 0);
+
 /** "Edits to the spec, `design.md` or `tasks.md` close nothing." The spec is still what runs and reviews saw. */
 export function editSpec(m: Model): Model {
   const n = next(m);
-  return { ...n, files: { ...n.files, spec: n.tick } };
+  return { ...n, files: { ...n.files, spec: specContent(n.tick, n.unchecked) } };
 }
 
 /**
- * The spec gives the constraint a check, or declares it `CHECK: none`. An edit of the
- * spec like any other, unless the spec already says so.
+ * The spec gives the constraint a check, or declares it `CHECK: none`: an edit of the
+ * spec, which leaves the rest of its text as it was.
  */
 export function setChecked(m: Model, checked: boolean): Model {
-  if (m.unchecked === !checked) return next(m);
-  return { ...editSpec(m), unchecked: !checked };
+  const n = next(m);
+  const text = Math.floor(n.files.spec / 2);
+  return { ...n, unchecked: !checked, files: { ...n.files, spec: specContent(text, !checked) } };
 }
 
 /** An edit to `design.md`, `tasks.md`, `progress.md`, the implementer or a performer: covered by nothing. */

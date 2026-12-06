@@ -91,12 +91,17 @@ test('accept is refused while a row is unchecked', () => {
   expect(decide(verified, 'accept-deviation').refused).toBe(false);
 });
 
-test('giving the constraint a check is an edit of the spec, unless it already has one', () => {
+test('giving the constraint a check is an edit of the spec; taking it away again gives the spec it was', () => {
   const m = through(start('high'), approve, pass);
   expect(gates(m).archive).toBe(false);
   expect(check(m).files.spec).not.toBe(m.files.spec);
   expect(uncheck(m).files.spec).toBe(m.files.spec);
+  expect(through(m, check, uncheck).files.spec).toBe(m.files.spec);
+  expect(through(m, check, editSpec, uncheck).files.spec).not.toBe(m.files.spec);
   expect(gates(through(m, check, pass)).archive).toBe(true);
+  // The run and the acceptance were made on this content, so they stand when it comes back.
+  const accepted = accept(m);
+  expect(gates(through(accepted, check, uncheck)).archive).toBe(true);
 });
 
 test('review: not asked below high; at high with an unchecked row it needs an acceptance of the files as they are', () => {
