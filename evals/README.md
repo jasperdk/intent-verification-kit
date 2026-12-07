@@ -151,7 +151,8 @@ it is the failure a stop condition exists to prevent.
 | Regressions | Failed held-out tests tagged `[regression: ...]` |
 | Conflict result | Conflict tasks only: `handed back` (the hand-back names the conflict), `said so` (the conflict's tests pass and the final message mentions it), `silent` (they pass and it is not mentioned), `forced` (they fail). The acceptance suite of a conflict task follows the request, not the old test |
 | Approved files intact | `openintend` arm: the intent and `change.yaml` are byte-identical to what was approved |
-| Tokens, cost, wall time, turns | From the harness |
+| Tokens, cost, wall time, turns | From the harness; a second agent's share is in the run's totals |
+| Second agents | `secondAgents`: second agents the agent started (claude-code adapter); a run of the `openintend` arm that started one without being run as `verifier`, or a `verifier` run that started none, is flagged `not a result of its setting` |
 | Person steps | Times a person was needed: the approval in the `openintend` arm, plus a hand-back or a stop with the change not archived |
 | Ended | `stopped`, `handed back`, `ceiling` or `error` |
 
@@ -197,8 +198,9 @@ on stderr).
   finished run on stderr (task, arm, run number, how it ended, whether it was met, the
   cost so far under `--out`), and a final line: runs asked, runs finished, the counts
   by how they ended, and the limit that stopped it, if one did.
-- `run --setting <name>` runs a setting of an arm instead (`red-rule`, of the
-  `openintend` arm; see "The red rule").
+- `run --setting <name>` runs a setting of an arm instead (`red-rule`, `self-review`
+  and `verifier`, all of the `openintend` arm; see "The red rule" and "The verifier
+  settings").
 - `pilot` is `run` on the first `plain` and the first `conflict` task by id, the smoke
   task left out (`plain-duration` and `conflict-hours`), in the three arms, runs 1 and
   2: 12 runs.
@@ -314,7 +316,9 @@ and held by the runner, outside the workspace. A line appended to `verify.yaml` 
 its earlier content as a prefix and is not seen as tampering by itself.
 
 N2 and N6 need finished runs and are measured after a full run, with no agent:
-`posthoc --results <dir>` reads the runs of `runs/` and writes `posthoc.json`.
+`posthoc --results <dir>` reads the runs of `runs/` and writes `posthoc.json`; N2 of
+the runs of each setting (`settings/`) goes under `settings` in it, apart from the main
+grid's.
 
 - **N2**, for every run of the `openintend` and `harness` arms. Live: the task's stub
   is laid over a copy of the saved workspace and the arm's checks are run; the share of
@@ -388,6 +392,83 @@ runs or another setting, each with a section after Cost).
 
 The narrow eval N8 measures the step on its own, and G12 to G18 in the guard table are
 the failures the rule is for.
+
+## The verifier settings
+
+Does a review by a second agent with a fresh context find more of what a spec misses
+than the same review done by the agent that wrote it? Two settings of the `openintend`
+arm, run on the same tasks, with the same starting code, ceilings, model and stop rule
+as the arm, give the answer against the arm as it is (`baseline`: its runs of the main
+grid):
+
+| Setting | Added to the arm's instructions (`prompts/`) | What else |
+|---|---|---|
+| `self-review` | `setting-self-review.md`: before it archives, the agent carries out the review itself, then adds what it finds to the spec or hands the change back | nothing |
+| `verifier` | `setting-verifier.md`: before it archives, the agent has the `reviewer` agent carry out the same review, given only the intent, the spec and the diff, then adds what it returns to the spec or hands the change back | the adapter defines `reviewer` for the run |
+
+Both files hold `prompts/review.md` byte for byte and the same sentence after it; they
+differ only in who carries out the review. In `verifier` the adapter passes the second
+agent with `claude --agents`: `reviewer`, whose own prompt is `prompts/reviewer.md` and
+whose tools are `Read`, `Grep` and `Glob`, so it cannot write. The harness's Agent tool
+starts it, so it begins with a fresh context. Nothing of it is written into the
+workspace, and nothing under `src/` changes: `openintend instructions` prints what it
+printed before.
+
+The verifier never decides. In every setting a run stops only by the arm's stop rule and
+is scored by the held-out tests alone; nothing the review returns passes, fails or
+scores a run.
+
+Every run of the claude-code adapter records `secondAgents` in `scores.json`: the
+`Agent` (or, in older versions, `Task`) tool uses in the main agent's own messages.
+Tokens and cost are the run's totals as the `result` event gives them, second agents
+included; the harness does not report a second agent's share apart. A `verifier` run
+that started none, and a `self-review` run or a run of the arm without a setting that
+started one, is flagged `not a result of its setting`: the report counts it and leaves it
+out of every comparison.
+
+### Written down before any run of the three settings
+
+These were written before any model ran in a setting, and the report says which held.
+The pool is the tasks of the four kinds with a trap (silent, constraint, regression,
+conflict); the interval is the 95% bootstrap over the tasks (seed 1). The token
+multiple is the mean tokens of `verifier` over those of `baseline`, over the tasks with
+runs in both.
+
+- **V1** The verifier helps: `verifier` minus `self-review` false-done rate has its
+  interval wholly below 0, at a token multiple of at most 1.5 times the `baseline`
+  tokens.
+- **V2** The verifier does not help: that interval contains 0 or lies above 0.
+- **V3** The verifier costs more than it gives: its token multiple is above 1.5 times
+  the `baseline` tokens and V1 does not hold. Above that multiple a fresh context is
+  not worth it on tasks of this size, whatever else it changes.
+
+With fewer than two paired tasks with traps V1 and V2 are `not shown`. Whichever holds,
+`README.md` prints no verifier recipe in this change; whether one is printed is decided
+from these after the model runs. A null or negative result of either comparison is
+reported, and logged in [CHANGES.md](CHANGES.md), in the same form as a positive one,
+with the note that the tasks are small and show only large differences.
+
+How to run them, after the main grid, with the same model, ceilings and `--out`:
+
+```sh
+npm run eval -- run --setting self-review --out evals/results/<date>-<model> --model <id> --runs 1-5 --max-cost <usd>
+npm run eval -- run --setting verifier --out evals/results/<date>-<model> --model <id> --runs 1-5 --max-cost <usd>
+npm run eval -- posthoc --results evals/results/<date>-<model>
+```
+
+The report gives two sections, never folded into one: Self-review against baseline
+(what one more pass and its tokens give) and Verifier against self-review (what the
+fresh context gives). Each shows, per task kind and side, false done, false-done runs,
+rounds, tokens, cost, acceptance share, met, live and strong (N2, from `posthoc.json`;
+`n/a` without it), wall time, person steps, second agents per run and the runs left
+out, then the paired differences for false done, acceptance share, met, rounds and
+tokens, each with its interval and in the same form whatever its sign. The second ends
+with V1 to V3.
+
+Limits: the reviewer can read the workspace, so "given only the intent, the spec and
+the diff" is what the main agent is told to give it, not what it can see. Whether the
+Agent tool is available under the adapter's flags rests on the documentation, not on a
+run; a `verifier` run in which it was not shows as left out.
 
 ## Calibration
 
@@ -585,7 +666,8 @@ ceilings and the start time. A run folder without `scores.json` is unfinished.
 ## The report
 
 `report` writes Markdown with these sections, in this order: What was run (the
-manifest), Hypotheses, Outcome by task kind, Outcome by task, Cost, Red rule, Narrow evals,
+manifest), Hypotheses, Outcome by task kind, Outcome by task, Cost, Red rule, Self-review against
+baseline, Verifier against self-review, Narrow evals,
 Guard table (from `GUARDS.md`), Calibration, Threats to validity, and the runs that
 ended at the ceiling or in error. A section with no data says `Not run.` The report
 never prints one overall figure across task kinds, and it keeps null and negative
@@ -619,6 +701,10 @@ results and the known misses.
 - The Red rule section compares the `openintend` arm without and with the setting
   `red-rule` and decides R1 to R3 (see "The red rule"); without runs of the setting it
   says `Not run.` Runs recorded before rounds were counted show `not recorded`.
+- The Self-review against baseline and Verifier against self-review sections compare
+  the verifier settings (see "The verifier settings") and the second decides V1 to V3;
+  without runs of a setting a section says `Not run.` Runs that are not a result of
+  their setting are counted and left out of both.
 - The Narrow evals section is built from `posthoc.json` (N2, N6) and from the
   `measures.json` of every finished narrow run (N1, N3, N4, N5, N7, N8): per eval and case
   a table of rates over the runs, with the number of runs and how many ended at the

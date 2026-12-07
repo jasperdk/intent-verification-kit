@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { ledgerFile } from '../archive/publish.js';
 import { type GateStatus, gateStatus, latestReview } from '../change/approvals.js';
 import { effectiveRisk, mergedCapabilities } from '../change/capabilities.js';
+import { type ClassedItem, classifyItems, countClasses } from '../change/classes.js';
 import { describeUncovered, uncoveredItems } from '../change/coverage.js';
 import { changeDigests } from '../change/digest.js';
 import { FLOW2_STEPS, flowGates, type Gate2, latestRun, reviewNeeded, reviewRows } from '../change/gates.js';
@@ -58,6 +59,8 @@ interface VerifiedStatus {
   progress: string[] | null;
   /** At high effective risk, whether a person will be asked to accept the result and why; otherwise null. */
   accept: string | null;
+  /** Every scenario and constraint check entry of the merged specs, with its class. */
+  classes: ClassedItem[];
   next: Next;
 }
 
@@ -152,6 +155,7 @@ function verifiedStatusOf(change: Change): VerifiedStatus {
     effectiveRisk: risk,
     progress: readProgress(change),
     accept: reviewLine(change, risk, input.hasSpec),
+    classes: classifyItems(mergedCapabilities(change)),
     next: nextStepVerified(input),
   };
 }
@@ -229,7 +233,7 @@ function gate2Json(gate: Gate2) {
   return { open, ...rest };
 }
 
-function verifiedJson({ change, input, progress, next }: VerifiedStatus) {
+function verifiedJson({ change, input, progress, classes, next }: VerifiedStatus) {
   const run = input.lastRun;
   const decision = input.decision;
   return {
@@ -254,6 +258,14 @@ function verifiedJson({ change, input, progress, next }: VerifiedStatus) {
       blocked: input.loop.blocked !== null,
       budget_spent: input.loop.budgetSpent,
     },
+    classes: classes.map((c) => ({
+      capability: c.capability,
+      kind: c.kind,
+      criterion: c.criterion,
+      name: c.name,
+      class: c.class,
+      reason: c.reason,
+    })),
     progress,
     next: nextJson(next),
   };
@@ -286,7 +298,7 @@ function nextLines(next: Next): string[] {
   ];
 }
 
-function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, next }: VerifiedStatus): string {
+function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, classes, next }: VerifiedStatus): string {
   const effective = risk === change.risk ? '' : `, effective ${risk}`;
   const lines = [`${change.id} (risk ${change.risk}${effective}, flow 2)`];
   for (const step of FLOW2_STEPS) {
@@ -299,6 +311,10 @@ function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, n
   }
   lines.push(runLine(input));
   if (accept !== null) lines.push(`Accept: ${accept}`);
+  if (classes.length > 0) {
+    const n = countClasses(classes);
+    lines.push(`Classes: ${n.new} new, ${n.baseline} baseline, ${n.regression} regression`);
+  }
   lines.push(loopLine(input.loop));
   if (progress !== null) lines.push(`Tasks done: ${progress.length}`);
   lines.push(...nextLines(next));

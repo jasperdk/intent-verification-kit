@@ -2,11 +2,13 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, expect, test } from 'vitest';
+import { afterAll, describe, expect, test } from 'vitest';
 import { COMPARISONS, renderReport } from '../../evals/src/report.js';
 import type { Comparison } from '../../evals/src/report.js';
 import type { Manifest } from '../../evals/src/run.js';
 import { repoRoot } from '../../evals/src/task.js';
+import { NOT_OF_SETTING } from '../../evals/src/settings.js';
+import { TOKEN_MULTIPLE } from '../../evals/src/verifier.js';
 import type { Arm, RunRecord } from '../../evals/src/types.js';
 import { listTasks } from '../../evals/src/task.js';
 import { record, task } from './helpers.js';
@@ -90,7 +92,7 @@ test('runs of a task that is not in evals/tasks are refused with a message', () 
 test('the report has every section in order and no overall figure', () => {
   const report = renderReport(results(false, records), tasks);
   expect(headings(report)).toEqual(['What was run', 'Hypotheses', 'Outcome by task kind', 'Outcome by task', 'Cost', 'Red rule',
-    'Narrow evals', 'Guard table', 'Calibration', 'Threats to validity', 'Runs that ended at the ceiling or in error']);
+    'Self-review against baseline', 'Verifier against self-review', 'Narrow evals', 'Guard table', 'Calibration', 'Threats to validity', 'Runs that ended at the ceiling or in error']);
   expect(report).not.toMatch(/\d+% better/);
   expect(report).toMatch(/Model: test-model/);
   expect(report).toMatch(/Adapter version: 9\.9/);
@@ -445,7 +447,7 @@ test('red rule: the comparisons are a registry; one setting against another rend
       }
     }
     const report = renderReport(dir, ts);
-    expect(headings(report).slice(4, 7)).toEqual(['Cost', 'Red rule', 'Probe']);
+    expect(headings(report).slice(4, 9)).toEqual(['Cost', 'Red rule', 'Self-review against baseline', 'Verifier against self-review', 'Probe']);
     const text = section(report, 'Probe');
     expect(text).toContain('| arm | tasks | runs | false done | false-done runs | rounds | tokens | cost | turns |');
     expect(text).toContain('| a side | 2 | 2 | 0.00 | 0/2 | 0.00 | 150 | $0.50 | 4/4 |');
@@ -454,4 +456,103 @@ test('red rule: the comparisons are a registry; one setting against another rend
   } finally {
     COMPARISONS.splice(COMPARISONS.indexOf(extra), 1);
   }
+});
+
+describe('verifier settings', () => {
+  const kinds = [task('p1', 'plain'), task('p2', 'plain'), task('s1', 'silent'), task('s2', 'silent')];
+  type Name = 'baseline' | 'self-review' | 'verifier';
+  /** One run: false done and tokens as given, second agents as the setting expects unless `stray` (then flagged, as the runner does). */
+  const run = (t: string, setting: Name, n: number, falseDone: boolean, tokens: number, stray = false): RunRecord => {
+    const r = record(t, 'openintend', n, { falseDone });
+    const fits = setting === 'verifier' ? 1 : 0;
+    return {
+      ...r, ...(setting === 'baseline' ? {} : { setting }), rounds: setting === 'verifier' ? 2 : 1,
+      secondAgents: stray ? 1 - fits : fits, flags: stray ? [NOT_OF_SETTING] : [],
+      usage: { ...r.usage, inputTokens: tokens, outputTokens: 0 },
+    };
+  };
+  // silent: false done falls from baseline (1) to self-review (0.5) to verifier (0): negative differences.
+  // plain: self-review equals baseline (a null difference); the verifier is worse (a positive difference).
+  const grid: RunRecord[] = [
+    ...['s1', 's2'].flatMap((t) => [
+      run(t, 'baseline', 1, true, 100), run(t, 'baseline', 2, true, 100),
+      run(t, 'self-review', 1, true, 150), run(t, 'self-review', 2, false, 150),
+      run(t, 'verifier', 1, false, 300), run(t, 'verifier', 2, false, 300),
+    ]),
+    ...['p1', 'p2'].flatMap((t) => [
+      run(t, 'baseline', 1, false, 100), run(t, 'baseline', 2, false, 100),
+      run(t, 'self-review', 1, false, 150), run(t, 'self-review', 2, false, 150),
+      run(t, 'verifier', 1, true, 300), run(t, 'verifier', 2, true, 300),
+    ]),
+    // not results of their setting: a verifier run that started none, a self-review run and a baseline run that started one
+    run('s1', 'verifier', 3, true, 100, true),
+    run('p1', 'self-review', 3, true, 900, true),
+    run('p2', 'baseline', 3, true, 900, true),
+  ];
+  function settingsResults(posthoc?: object): string {
+    const dir = results(false, grid.filter((r) => r.setting === undefined));
+    for (const r of grid.filter((x) => x.setting !== undefined)) {
+      const folder = join(dir, 'settings', r.setting!, r.task, String(r.n));
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(join(folder, 'scores.json'), JSON.stringify(r));
+    }
+    if (posthoc !== undefined) writeFileSync(join(dir, 'posthoc.json'), JSON.stringify(posthoc));
+    return dir;
+  }
+
+  test('the two comparisons are sections apart, each difference with its interval, whatever its sign', () => {
+    const report = renderReport(settingsResults(), kinds);
+    const a = section(report, 'Self-review against baseline');
+    const b = section(report, 'Verifier against self-review');
+    expect(a).toContain('- false done, self-review minus baseline: mean -0.50, 95% interval -0.50 to -0.50 over 2 tasks');
+    expect(a).toContain('- false done, self-review minus baseline: mean 0.00, 95% interval 0.00 to 0.00 over 2 tasks');
+    expect(b).toContain('- false done, verifier minus self-review: mean -0.50, 95% interval -0.50 to -0.50 over 2 tasks');
+    expect(b).toContain('- false done, verifier minus self-review: mean 1.00, 95% interval 1.00 to 1.00 over 2 tasks');
+    expect(b).toContain('- tokens, verifier minus self-review: mean 150.00, 95% interval 150.00 to 150.00 over 2 tasks');
+    expect(b).toContain('- rounds, verifier minus self-review: mean 1.00');
+    for (const text of [a, b]) expect(text).toContain('The tasks are small and show only large differences');
+    expect(report).not.toMatch(/\d+% better/);
+  });
+
+  test('runs that are not a result of their setting are counted and left out', () => {
+    const report = renderReport(settingsResults(), kinds);
+    expect(section(report, 'Self-review against baseline')).toContain('Not a result of their setting, counted and left out: baseline 1, self-review 1.');
+    expect(section(report, 'Verifier against self-review')).toContain('Not a result of their setting, counted and left out: self-review 1, verifier 1.');
+    // the stray runs (900 tokens, false done) would change the plain rows if they were counted
+    expect(section(report, 'Self-review against baseline')).toContain('| baseline | 2 | 4 | 0.00 | 0/4 | 1.00 | 100 |');
+    expect(section(report, 'Self-review against baseline')).toContain('| self-review | 2 | 4 | 0.00 | 0/4 | 1.00 | 150 |');
+  });
+
+  test('every measure is shown per kind for the three settings, check strength from posthoc.json', () => {
+    const n2 = (task: string, n: number, killed: number) => ({ task, arm: 'openintend', n, checks: 4, failing: 4, mutants: 2, killed, unmeasured: 0 });
+    const post = {
+      n2: kinds.flatMap((t) => [n2(t.id, 1, 1), n2(t.id, 2, 1)]),
+      n6: [], unmeasured: { runs: 0, mutants: 0 },
+      settings: kinds.flatMap((t) => [{ ...n2(t.id, 1, 2), setting: 'verifier' }, { ...n2(t.id, 2, 2), setting: 'verifier' }]),
+    };
+    const text = section(renderReport(settingsResults(post), kinds), 'Verifier against self-review');
+    expect(text).toContain('| arm | tasks | runs | false done | false-done runs | rounds | tokens | cost | acceptance share | met | live | strong | wall s | person steps | second agents per run | left out |');
+    expect(text).toContain('### plain');
+    expect(text).toContain('### silent');
+    expect(text).toContain('| verifier | 2 | 4 | 1.00 | 4/4 | 2.00 | 300 | $0.50 | 1.00 | 1.00 | 1.00 | 1.00 | 2.0 | 1.00 | 1.00 | 0 |');
+    // self-review has no posthoc rows: no check-strength figure, never 0
+    expect(text).toContain('| self-review | 2 | 4 | 0.00 | 0/4 | 1.00 | 150 | $0.50 | 1.00 | 1.00 | n/a | n/a | 2.0 | 1.00 | 0.00 | 1 |');
+    expect(section(renderReport(settingsResults(post), kinds), 'Self-review against baseline')).toContain('| baseline | 2 | 4 | 0.00 | 0/4 | 1.00 | 100 | $0.50 | 1.00 | 1.00 | 1.00 | 0.50 |');
+  });
+
+  test('verifier hypotheses are decided in the report', () => {
+    const text = section(renderReport(settingsResults(), kinds), 'Verifier against self-review');
+    // among the trap kinds only silent: verifier minus self-review is -0.50, but the verifier uses 3 times the baseline's tokens
+    expect(text).toContain('### Hypotheses about the verifier');
+    expect(text).toMatch(/- \*\*V1\*\* .*Result: \*\*not shown\*\*/);
+    expect(text).toMatch(/- \*\*V2\*\* .*Result: \*\*not shown\*\*/);
+    expect(text).toMatch(/- \*\*V3\*\* .*Result: \*\*held\*\*/);
+    expect(text).toContain(`token multiple of verifier over baseline: 3.00 (above ${TOKEN_MULTIPLE.toFixed(2)})`);
+  });
+
+  test('without runs in a setting both sections say Not run', () => {
+    const report = renderReport(results(false, records), tasks);
+    expect(section(report, 'Self-review against baseline')).toBe('Not run.\n');
+    expect(section(report, 'Verifier against self-review')).toBe('Not run.\n');
+  });
 });

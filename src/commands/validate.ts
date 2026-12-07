@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { effectiveRisk, type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
+import { baselineIssues, canonicalSpecOf, deltaBaselineIssues, plainIssue } from '../change/classes.js';
 import { type Change, loadChange, readIfExists, reservedSegment } from '../change/load.js';
 import { mergedIntent, storedRisk } from '../change/merged.js';
 import { isOldFormat, parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
@@ -512,6 +513,12 @@ function flow2Report(
     } else if (spec.text !== null && !hasErrors(fileIssues)) {
       issues.push(...merged(validateSpec(parseSpec(spec.text), intentFile, fileRisk), MERGED_SPEC));
     }
+  }
+  // The BASELINE lines need no intent: they are judged against the canonical spec.
+  if (place.name === SPEC_FILE) {
+    issues.push(...baselineIssues(parseSpec(text), canonicalSpecOf(capability)).map(plainIssue));
+  } else if (spec.text !== null && !hasErrors(fileIssues)) {
+    issues.push(...deltaBaselineIssues(capability, text, MERGED_SPEC));
   }
   return { path, risk: fileRisk, issues };
 }

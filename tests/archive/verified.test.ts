@@ -78,7 +78,7 @@ test('a standard change archives: merged files published, folder moved, one v 3 
       data: {
         v: 3, type: 'archive', id: 'c1', date: '2026-12-02', risk: 'standard', implementer: 'agent:test',
         performers: { intent: 'human', spec: 'agent:test', implement: 'agent:test' },
-        outcomes: 1, criteria: 1, checks: 2, unchecked: 0, assumptions: 0,
+        outcomes: 1, criteria: 1, checks: 2, unchecked: 0, assumptions: 0, baselines: 0,
         verify_runs: 2, failed_runs: 0, rounds: 0, approvals: 1, blocks: 0, spec_versions: 1, review: null, corrects: [],
         run: 2, run_by: 'archive',
       },
@@ -492,4 +492,53 @@ test('a change that never asked the loop has zero rounds and blocks', () => {
   expect(archive(root, passingRunner).exitCode).toBe(0);
   expect(read(root, 'openintend/ledger.jsonl')).toContain('"failed_runs":0,"rounds":0,"approvals":1,"blocks":0,"spec_versions":1,"review":null');
   expect(ledger(root)[0].data).toMatchObject({ rounds: 0, approvals: 1, blocks: 0, spec_versions: 1 });
+});
+
+// --- scenario classes ---------------------------------------------------------
+
+const BASELINE_SPEC = SPEC_OK.replace('- CHECK: `check-s`\n', '- CHECK: `check-s`\n- BASELINE: an existing test shows it already\n');
+
+test('archive line counts the baselines', () => {
+  const root = project(flow2Files('c1', { spec: BASELINE_SPEC }));
+  makeVerified(root, 'c1');
+  expect(archive(root, passingRunner).exitCode).toBe(0);
+  expect(ledger(root)[0].data).toMatchObject({ assumptions: 0, baselines: 1 });
+  expect(read(root, 'openintend/ledger.jsonl')).toContain('"assumptions":0,"baselines":1,"verify_runs"');
+});
+
+test('a first archive adopts a passing test as a baseline', () => {
+  const root = project(flow2Files('c1', { spec: BASELINE_SPEC }));
+  approveIntentAs(root, 'c1');
+  const verified = runVerify({ cwd: root, change: 'c1', runner: passingRunner });
+  expect(verified.exitCode).toBe(0);
+  expect(read(root, `${C}/fidelity.md`)).toContain('| cap | scenario | S | `check-s` | passed | yes | baseline |');
+  expect(archive(root, passingRunner).exitCode).toBe(0);
+  expect(read(root, 'openintend/intents/cap/spec.md')).toContain('- BASELINE: an existing test shows it already\n');
+});
+
+test('any mix of classes verifies and archives', () => {
+  // On the canonical capability: S kept (regression), A's check changed with a BASELINE line, T added (new).
+  const files = flow2Files('c1', { spec: null });
+  delete files[`${C}/intents/cap/intent.md`];
+  const delta =
+    '# Spec delta: cap\n## MODIFIED Criteria\n### Criterion: C\nServes: O\nIt SHALL work.\n' +
+    '#### Scenario: S\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: `check-s`\n' +
+    '#### Scenario: T\n- WHEN d\n- THEN e\n- CHECK: `check-t`\n' +
+    '## MODIFIED Constraint Checks\n### Constraint: A\n- CHECK: `check-a2`\n- BASELINE: already held\n';
+  const root = project({
+    ...files,
+    'openintend/intents/cap/intent.md': INTENT_OK,
+    'openintend/intents/cap/spec.md': SPEC_OK,
+    'openintend/intents/cap/capability.yaml': 'risk: standard\n',
+    [`${C}/specs/cap/delta.md`]: delta,
+  });
+  makeVerified(root, 'c1');
+  const fidelity = read(root, `${C}/fidelity.md`);
+  expect(fidelity).toContain('| regression |');
+  expect(fidelity).toContain('| new |');
+  expect(fidelity).toContain('| baseline |');
+  const { calls, runner } = fake();
+  expect(archiveFresh(root, runner).exitCode).toBe(0);
+  expect(calls.sort()).toEqual(['check-a2', 'check-s', 'check-t']);
+  expect(ledger(root)[0].data).toMatchObject({ baselines: 1, review: null });
 });

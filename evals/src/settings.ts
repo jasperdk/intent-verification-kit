@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { UsageError } from '../../src/project.js';
-import type { AgentResult, Arm, Workspace } from './types.js';
+import { repoRoot } from './paths.js';
+import type { AgentDefinition, AgentResult, Arm, Workspace } from './types.js';
 
 /**
  * A setting of an arm: the arm run with one thing changed: an instruction added after
@@ -23,12 +26,61 @@ export interface Setting {
   flags?: (agent: AgentResult) => string[];
 }
 
+/**
+ * The flag of a run whose use of second agents does not fit what it was run as: a
+ * `verifier` run that started none, or a `self-review` run, or a run of the `openintend`
+ * arm without a setting, that started one. The report counts such a run and leaves it
+ * out of every comparison.
+ */
+export const NOT_OF_SETTING = 'not a result of its setting';
+
+const secondAgents = (agent: AgentResult): number => agent.secondAgents ?? 0;
+const startedOne = (agent: AgentResult): string[] => (secondAgents(agent) > 0 ? [NOT_OF_SETTING] : []);
+
+/**
+ * Flags a run of an arm without a setting (the arm as it is, the other side of a
+ * comparison) gets from the agent's result, like a setting's `flags`.
+ */
+export const ARM_FLAGS: Partial<Record<Arm, (agent: AgentResult) => string[]>> = {
+  openintend: startedOne,
+};
+
+/**
+ * The `verifier` setting's second agent: `reviewer`, with its own prompt and no tool
+ * that writes, passed to the harness for that run only (`claude --agents`).
+ */
+export function verifierAgents(): Record<string, AgentDefinition> {
+  return {
+    reviewer: {
+      description: 'Reviews a change against its intent and returns the missing scenarios and weak checks. Cannot change files.',
+      prompt: readFileSync(join(repoRoot(), 'evals', 'prompts', 'reviewer.md'), 'utf8').trim(),
+      tools: ['Read', 'Grep', 'Glob'],
+    },
+  };
+}
+
 export const SETTINGS: Setting[] = [
   {
     name: 'red-rule',
     arm: 'openintend',
     instruction: 'setting-red-rule.md',
     description: 'the openintend arm with the red rule: a failing verify run before any product code',
+  },
+  // The two verifier settings carry `review.md` word for word and differ only in who carries it out.
+  {
+    name: 'self-review',
+    arm: 'openintend',
+    instruction: 'setting-self-review.md',
+    description: 'the openintend arm reviewing its own spec against the intent and the diff before it archives',
+    flags: startedOne,
+  },
+  {
+    name: 'verifier',
+    arm: 'openintend',
+    instruction: 'setting-verifier.md',
+    description: 'the openintend arm with the same review done by a second agent with a fresh context that cannot write',
+    workspace: (ws: Workspace): Workspace => ({ ...ws, agents: verifierAgents() }),
+    flags: (agent: AgentResult): string[] => (secondAgents(agent) === 0 ? [NOT_OF_SETTING] : []),
   },
 ];
 
