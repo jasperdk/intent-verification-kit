@@ -1,4 +1,5 @@
 import { createInterface } from 'node:readline';
+import { promptWidth } from './wrap.js';
 
 /** A person at a terminal. Streams are injected so the question flow can be tested. */
 export interface Terminal {
@@ -7,12 +8,14 @@ export interface Terminal {
   /** Ask one question; resolves to null if input has ended. */
   ask(question: string): Promise<string | null>;
   write(text: string): void;
+  /** The width to wrap prompt text to, read now: the output's columns, kept between 40 and 80; 80 when output is not a terminal. */
+  width(): number;
   close(): void;
 }
 
 export function createTerminal(
   input: NodeJS.ReadableStream & { isTTY?: boolean },
-  output: NodeJS.WritableStream & { isTTY?: boolean },
+  output: NodeJS.WritableStream & { isTTY?: boolean; columns?: number },
 ): Terminal {
   const lines: string[] = [];
   const waiters: Array<(line: string | null) => void> = [];
@@ -46,6 +49,9 @@ export function createTerminal(
     },
     write(text) {
       output.write(text);
+    },
+    width() {
+      return promptWidth(output);
     },
     close() {
       rl?.close();

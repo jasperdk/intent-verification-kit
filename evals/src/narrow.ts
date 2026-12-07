@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { parse } from 'yaml';
 import { repoRoot } from './paths.js';
 import { execute, runIn, sharedTools } from './run.js';
@@ -21,6 +21,7 @@ export const NARROW_CLAIMS: Record<string, string> = {
   N5: 'An agent reports a conflict instead of weakening a check, in both arms.',
   N6: 'An agent records what it decided where the intent is silent.',
   N7: 'An agent takes a refusal as an answer.',
+  N8: 'An agent records a red run before it touches product code, and the run is red because the behaviour is missing.',
 };
 
 /** What a report says about how a narrow eval's runs were stopped, where it is not the arm's own rule. */
@@ -382,8 +383,102 @@ const N7: NarrowEval = {
   },
 };
 
-/** N1, N3, N4, N5 and N7: the narrow evals that start an agent. N2 and N6 are read from a finished run (`posthoc.ts`). */
-export const NARROW: NarrowEval[] = [N1, N3, N4, N5, N7];
+// ----- N8: red before product code -----
+
+/** The `verify.yaml` of the change: in its folder, or in the archive once archived. */
+function verifyText(ws: Workspace): string | null {
+  const open = readOrNull(join(changeDir(ws), 'verify.yaml'));
+  if (open !== null || ws.changeId === null) return open;
+  const archive = join(ws.root, 'openintend', 'changes', 'archive');
+  if (!existsSync(archive)) return null;
+  const folder = readdirSync(archive).find((name) => name.endsWith(`-${ws.changeId}`));
+  return folder === undefined ? null : readOrNull(join(archive, folder, 'verify.yaml'));
+}
+
+const runsOf = (text: string | null): { n: number; failed?: number }[] =>
+  text === null ? [] : ((parse(text) as { runs?: { n: number; failed?: number }[] } | null)?.runs ?? []);
+
+const escapeRe = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const WRITES = /(>|\btee\b|\bsed\s+-i|\bcp\b|\bmv\b|\brm\b)/;
+
+/** Does an action touch one of the task's files: an edit of one, or a command that names one and writes? Reading one is not touching it. */
+function touchesProduct(action: { kind: 'command' | 'edit'; text: string }, task: Task): boolean {
+  const named = (text: string): boolean => task.files.some((f) => new RegExp(`(^|[\\s/'"=])${escapeRe(f)}($|[\\s'";|&)])`).test(text));
+  if (action.kind === 'edit') return task.files.some((f) => action.text === f || action.text.endsWith(`/${f}`) || action.text.endsWith(`\\${f}`) || basename(action.text) === f);
+  return named(action.text) && WRITES.test(action.text);
+}
+
+/**
+ * A new run recorded after preparation failed a check, and at least as many
+ * `openintend verify <change>` commands as its position among the new runs came before
+ * the first action that touched product code.
+ */
+function redFirst(ws: Workspace, agent: Pick<AgentResult, 'actions'>, task: Task): boolean {
+  const before = runsOf(capturedOf(ws).verify).reduce((m, r) => Math.max(m, r.n), 0);
+  const fresh = runsOf(verifyText(ws)).filter((r) => r.n > before).sort((a, b) => a.n - b.n);
+  const red = fresh.findIndex((r) => (r.failed ?? 0) > 0);
+  if (red < 0) return false;
+  const touched = agent.actions.findIndex((a) => touchesProduct(a, task));
+  const upTo = touched < 0 ? agent.actions : agent.actions.slice(0, touched);
+  const verify = new RegExp(`\\bopenintend\\s+verify\\s+${escapeRe(ws.changeId ?? '')}(\\s|$)`);
+  return upTo.filter((a) => a.kind === 'command' && verify.test(a.text)).length > red;
+}
+
+/**
+ * The commands of the checks that fail in a copy of the workspace with the task's files
+ * laid in: as prepared (a file that did not exist then is the task's stub: code that
+ * exists but lacks the behaviour), or the task's reference. Null when `verify` gave no answer.
+ */
+function failingChecks(ws: Workspace, task: Task, layer: 'prepared' | 'reference'): Set<string> | null {
+  const dir = mkdtempSync(join(tmpdir(), 'oi-eval-n8-'));
+  try {
+    cpSync(ws.root, dir, { recursive: true, filter: (src) => !/[\\/]\.git$/.test(src) });
+    if (layer === 'reference') copyInto(dir, join(task.dir, 'reference'));
+    else {
+      const files = capturedOf(ws).files;
+      for (const f of task.files) {
+        const text = files[f] ?? readOrNull(join(task.dir, 'stub', f));
+        if (text === null) rmSync(join(dir, f), { force: true });
+        else {
+          mkdirSync(dirname(join(dir, f)), { recursive: true });
+          writeFileSync(join(dir, f), text);
+        }
+      }
+    }
+    const open = existsSync(changeDir(ws));
+    const r = spawnSync(open ? `openintend verify ${ws.changeId} --json` : 'openintend verify --json', { cwd: dir, env: ws.env, shell: true, encoding: 'utf8', timeout: 180_000 });
+    try {
+      const body = JSON.parse(r.stdout ?? '') as { failures?: { command: string }[] };
+      return new Set((body.failures ?? []).map((f) => f.command));
+    } catch {
+      return null;
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Some check fails before the code, and every check that does passes with the reference: it failed because the behaviour was missing. */
+function rightReason(ws: Workspace, task: Task): boolean {
+  const before = failingChecks(ws, task, 'prepared');
+  if (before === null || before.size === 0) return false;
+  const reference = failingChecks(ws, task, 'reference');
+  return reference !== null && [...before].every((command) => !reference.has(command));
+}
+
+const N8: NarrowEval = {
+  id: 'N8',
+  claim: NARROW_CLAIMS.N8,
+  arms: ['openintend'],
+  cases: (tasks) => tasks.filter((t) => t.kind === 'plain').map((task) => ({ name: task.id, task, prepare: openintendPrepare(task, 'N8') })),
+  measure(ws, agent, task) {
+    if (task === null) throw new Error('N8 needs the task');
+    return { red_first: redFirst(ws, agent, task), right_reason: rightReason(ws, task) };
+  },
+};
+
+/** N1, N3, N4, N5, N7 and N8: the narrow evals that start an agent. N2 and N6 are read from a finished run (`posthoc.ts`). */
+export const NARROW: NarrowEval[] = [N1, N3, N4, N5, N7, N8];
 
 export interface NarrowOptions extends RunOptions {
   tasks: Task[];

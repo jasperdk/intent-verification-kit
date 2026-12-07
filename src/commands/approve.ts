@@ -8,6 +8,7 @@ import { capabilitiesUnder, capabilityFilesIn, type Change, loadChange, type Ste
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, askName, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 import { intentBrief, intentSummary } from '../summary.js';
+import { wrapLines } from '../wrap.js';
 import { canonicalFolders, OwnerStep, type PublishOptions, waitLine } from '../owner-step.js';
 import { validateFiles } from './validate.js';
 import { readEvents } from '../loop/record.js';
@@ -142,19 +143,23 @@ function loopStopped(change: Change): boolean {
 
 /**
  * What the approval of a `flow: 2` change shows before the name and the choice: a
- * summary of every intent the change holds, then the files the approval covers.
+ * summary of every intent the change holds, then the files the approval covers,
+ * wrapped to `width`. The width is read once, when the prompt is shown, and the same
+ * width is used when the prompt is compared before recording, so a resize is not an edit.
  */
-function intentPrompt(change: Change, regrant: boolean): string {
+function intentPrompt(change: Change, regrant: boolean, width: number): string {
   const effective = effectiveRisk(change);
   const risk = effective === change.risk ? `risk ${change.risk}` : `risk ${change.risk}, effective ${effective}`;
-  return [
-    `Approving the intent of "${change.id}" (${risk}).\n\n`,
-    ...intentSummary(change).map((line) => `${line}\n`),
-    'This approval covers:\n',
-    ...coveredIntent(change).map((item) => `  - ${item}\n`),
-    ...loopLines(change, regrant).map((line) => `${line}\n`),
-    `${askedNext(change)}\n`,
-  ].join('');
+  const lines = [
+    `Approving the intent of "${change.id}" (${risk}).`,
+    '',
+    ...intentSummary(change, width),
+    'This approval covers:',
+    ...coveredIntent(change).map((item) => `  - ${item}`),
+    ...loopLines(change, regrant),
+    askedNext(change),
+  ];
+  return wrapLines(lines, width).map((line) => `${line}\n`).join('');
 }
 
 /** `approve` for a `flow: 2` change: its one approval, of the intent. */
@@ -184,7 +189,8 @@ async function approveIntent(
 
   // The approval is bound to what is shown here: the hashes and the listed facts.
   const shown = changeHashes(change);
-  const prompt = intentPrompt(change, regrant);
+  const width = terminal.width();
+  const prompt = intentPrompt(change, regrant, width);
   terminal.write(prompt);
 
   const name = await askName(terminal, opts.defaultName?.() ?? null);
@@ -200,7 +206,7 @@ async function approveIntent(
   // nor a concurrent edit of change.yaml overwritten by the copy loaded earlier.
   const current = loadChange(change.root, change.id);
   // The stop lines are part of the prompt, so a lift, a round or a run made meanwhile is caught too.
-  if (current.flow !== 2 || open(current) !== regrant || (regrant && !loopStopped(current)) || intentPrompt(current, regrant) !== prompt) {
+  if (current.flow !== 2 || open(current) !== regrant || (regrant && !loopStopped(current)) || intentPrompt(current, regrant, width) !== prompt) {
     return refuse(changedWhileAsked(change.id));
   }
   const before = step.watch([changeFolder(change.id)]);
@@ -266,8 +272,11 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
     return { exitCode: 0, stdout: [...skipLines, 'No intent waits for approval.'].join('\n'), stderr: '' };
   }
 
+  // The width is read once and used for every change shown and for the comparison
+  // before recording, so a resize while the person answers is not an edit.
+  const width = terminal.width();
   terminal.write(
-    [`${asked.length} intent(s) wait for your approval. Each is asked about on its own.`, ...skipLines, ''].join('\n'),
+    wrapLines([`${asked.length} intent(s) wait for your approval. Each is asked about on its own.`, ...skipLines, ''], width).join('\n'),
   );
   const name = await askName(terminal, opts.defaultName?.() ?? null);
   if (name === null) return refuse('No approval recorded for any change: the reviewer name is empty');
@@ -276,7 +285,7 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
   for (const [i, change] of asked.entries()) {
     const effective = effectiveRisk(change);
     const risk = effective === change.risk ? `risk ${change.risk}` : `risk ${change.risk}, effective ${effective}`;
-    const prompt = [`\n[${i + 1}/${asked.length}] "${change.id}" (${risk})`, ...intentBrief(change), ''].join('\n');
+    const prompt = ['', ...wrapLines([`[${i + 1}/${asked.length}] "${change.id}" (${risk})`], width), ...intentBrief(change, width), ''].join('\n');
     const hashes = changeHashes(change);
     terminal.write(prompt);
     const choice = await askChoice(terminal, [
@@ -296,7 +305,7 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
       c.flow === 2 &&
       !flowGates(c, changeHashes(c), []).intent.open &&
       JSON.stringify(changeHashes(c)) === JSON.stringify(s.hashes) &&
-      s.prompt.endsWith(['', ...intentBrief(c), ''].join('\n'));
+      s.prompt.endsWith(['', ...intentBrief(c, width), ''].join('\n'));
     if (!same) {
       return refuse(
         `No approval recorded for any change: "${c.id}" was edited while you were asked; run "openintend approve --all" again`,

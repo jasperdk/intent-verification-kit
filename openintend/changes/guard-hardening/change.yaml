@@ -1,0 +1,8 @@
+id: "guard-hardening"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+implementer: "agent:claude"
+created: "2026-12-07"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-07T17:28:23.321Z, digest: 9743806a26d47698c836ef3efa1185dc3ae9a6fa24c4d5f8f4f6dd47c289d9db, base: 4ba0306024e8cb479ec6795ff0dc8a78164e17b29688ac61429405d243346ffa } ]

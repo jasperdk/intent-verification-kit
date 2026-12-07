@@ -225,3 +225,74 @@ describe('elicit', () => {
     expect(json.contains.join('\n')).toContain(GUIDE[0].question);
   });
 });
+
+describe('scenario discovery in the spec instructions', () => {
+  const text = () => {
+    const r = runInstructions({ cwd: project(), artefact: 'spec' });
+    expect(r.exitCode).toBe(0);
+    return r.stdout.replace(/\s+/g, ' ');
+  };
+  const json = () => {
+    const r = runInstructions({ cwd: project(), artefact: 'spec', json: true });
+    expect(r.exitCode).toBe(0);
+    const i = JSON.parse(r.stdout) as { purpose: string; contains: string[]; rules: string[]; template: string };
+    return [i.purpose, ...i.contains, ...i.rules].join(' ').replace(/\s+/g, ' ');
+  };
+  const AREAS = [
+    'boundaries (exactly at a limit, the first value outside it)',
+    'time (time zone, clock, the edges of a day)',
+    'state (already done, a repeated request)',
+    'errors (what the user observes, what is stored)',
+    'quantities (rounding, units, zero, negative)',
+    'identity and permission',
+    'quality attributes, which need a number and a unit',
+  ];
+
+  test('spec carries the discovery list', () => {
+    for (const out of [text(), json()]) {
+      for (const area of AREAS) expect(out, area).toContain(area);
+      expect(out).toMatch(/for every criterion, walk the discovery list/i);
+      expect(out).toContain('where the intent answers it, write a scenario');
+      expect(out).toContain('where the intent is silent and its purpose decides it, write an "### Assumption:"');
+      expect(out).toContain('where it is too large to assume, run "openintend block <id> --reason <text>"');
+    }
+  });
+
+  test('an area that does not apply needs nothing', () => {
+    expect(text()).toContain('An area the criterion does not leave open needs nothing written');
+  });
+
+  test('spec asks for both sides of a limit', () => {
+    const out = text();
+    expect(out).toContain('A limit is a number or a time in a criterion that separates accepted from refused, or one behaviour from another');
+    expect(out).toContain('one scenario exactly at the limit and one just outside it');
+  });
+
+  test('spec says scenarios describe what can be observed', () => {
+    const out = text();
+    expect(out).toContain('A scenario describes an observable outcome');
+    expect(out).toContain("what a person or another system can see or receive, in the domain's own words");
+    expect(out).toContain('then-names-code');
+    expect(out).toMatch(/a warning, never an error/);
+  });
+
+  test('spec is one text for every harness', () => {
+    const r = runInstructions({ cwd: project(), artefact: 'spec', json: true });
+    const i = JSON.parse(r.stdout) as { rules: string[]; contains: string[] };
+    const out = runInstructions({ cwd: project(), artefact: 'spec' }).stdout;
+    for (const line of [...i.contains, ...i.rules]) expect(out).toContain(line);
+    expect(out).not.toMatch(/\b(claude|codex|cursor|copilot|gemini|harness)\b/i);
+  });
+
+  test('discovery adds no file and no step', () => {
+    expect([...ARTEFACTS]).toEqual(['intent', 'delta', 'spec', 'design', 'tasks', 'fidelity', 'loop', 'elicit']);
+    expect(instructionsFor('spec').template).toBe(specTemplate('<capability>'));
+    const discovery = instructionsFor('spec').rules.filter((r) => /discovery list|a limit is|observable outcome|then-names-code/i.test(r));
+    expect(discovery.length).toBeGreaterThanOrEqual(3);
+    for (const rule of discovery) expect(rule).not.toMatch(/\b(approve|accept|tick|owner)\b/i);
+    const root = project();
+    const before = snapshot(root);
+    runInstructions({ cwd: root, artefact: 'spec' });
+    expect(snapshot(root)).toEqual(before);
+  });
+});
