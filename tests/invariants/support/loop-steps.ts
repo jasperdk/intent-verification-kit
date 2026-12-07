@@ -215,7 +215,7 @@ export function walkTheLoop(observe: LoopObserve): void {
     ask, // round 2
     passes,
     ask, // stop: the review is the owner's, whatever the budget
-    new Decide(gates, 'correct'), // a review decision: rounds anew, and work left
+    new Decide(gates, 'fix'), // a review decision: rounds anew, and work left
     ask, // round 1
     block,
     passes,
@@ -228,7 +228,7 @@ export function walkTheLoop(observe: LoopObserve): void {
     ask, // stop: work left with the budget spent
     approve,
     passes,
-    new Decide(gates, 'reopen'), // closes the intent gate: revise the intent, then the owner approves
+    new Decide(gates, 'revise-intent'), // closes the intent gate: revise the intent, then the owner approves
     ask, // stop: the step after the next is the owner's
   ];
   try {

@@ -86,27 +86,27 @@ test('flow 2: fidelity is not a step, and an unknown step names the flow 2 steps
   expect(gate2(root, 'fidelity')).toEqual({
     exitCode: 2,
     stdout: '',
-    stderr: '"fidelity" is not a step of this change: use intent, review or archive',
+    stderr: '"fidelity" is not a step of this change: use intent, accept or archive',
   });
   const r = gate2(root, 'implement');
   expect(r.exitCode).toBe(2);
-  expect(r.stderr).toBe('Unknown step "implement": use intent, review or archive');
+  expect(r.stderr).toBe('Unknown step "implement": use intent, accept or archive');
 });
 
-test('flow 2: review below high risk is open and says it is not asked', () => {
+test('flow 2: accept below high risk is open and says it is not asked', () => {
   const root = project(flow2Files('c1'));
-  expect(gate2(root, 'review')).toEqual({ exitCode: 0, stdout: 'c1 review: open (not asked at this risk)', stderr: '' });
-  expect(JSON.parse(gate2(root, 'review', true).stdout)).toEqual({
+  expect(gate2(root, 'accept')).toEqual({ exitCode: 0, stdout: 'c1 accept: open (not asked at this risk)', stderr: '' });
+  expect(JSON.parse(gate2(root, 'accept', true).stdout)).toEqual({
     change: 'c1',
-    step: 'review',
+    step: 'accept',
     open: true,
     note: 'not asked at this risk',
   });
 });
 
-test('flow 2: review at high risk without an approval', () => {
+test('flow 2: accept at high risk without an approval', () => {
   const root = project(flow2Files('c1', { risk: 'high' }));
-  expect(gate2(root, 'review').stdout).toBe('c1 review: closed (intent closed)');
+  expect(gate2(root, 'accept').stdout).toBe('c1 accept: closed (intent closed)');
 });
 
 /** Write verify.yaml with one run against the current hashes. */
@@ -170,7 +170,7 @@ test('flow 2: a malformed verify.yaml affects only the archive gate', () => {
   approveIntentAs(root, 'c1');
   write(root, { 'openintend/changes/c1/verify.yaml': 'runs: [\n' });
   for (const step of ['intent', 'design', 'tasks']) expect(gate2(root, step).exitCode).toBe(0);
-  expect(gate2(root, 'review')).toEqual({ exitCode: 1, stdout: 'c1 review: closed (no review)', stderr: '' });
+  expect(gate2(root, 'accept')).toEqual({ exitCode: 1, stdout: 'c1 accept: closed (no acceptance)', stderr: '' });
   const r = gate2(root, 'archive');
   expect(r.exitCode).toBe(2);
   expect(r.stderr).toContain('openintend/changes/c1/verify.yaml');

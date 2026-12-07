@@ -25,8 +25,8 @@ import {
 const through = (m: Model, ...steps: Array<(m: Model) => Model>) => steps.reduce((state, step) => step(state), m);
 const pass = (m: Model) => verify(m, true);
 const fail = (m: Model) => verify(m, false);
-// A new model leaves a row unchecked, so the accepting decision is `accept-deviation`.
-const accept = (m: Model) => decide(m, 'accept-deviation').model;
+// A new model leaves a row unchecked, so the accepting decision is `accept-with-gaps`.
+const accept = (m: Model) => decide(m, 'accept-with-gaps').model;
 const check = (m: Model) => setChecked(m, true);
 const uncheck = (m: Model) => setChecked(m, false);
 
@@ -51,7 +51,7 @@ test('intent: changing the risk closes it; the approved risk again is the approv
 });
 
 test('intent: a reopen closes it until a later approval', () => {
-  const reopened = decide(through(start('high'), approve, pass), 'reopen');
+  const reopened = decide(through(start('high'), approve, pass), 'revise-intent');
   expect(reopened.refused).toBe(false);
   expect(gates(reopened.model).intent).toBe(false);
   expect(gates(through(reopened.model, editSpec, pass)).intent).toBe(false);
@@ -69,10 +69,10 @@ test('review: at high it is asked only while a row is unchecked or the last revi
 
   // Nobody is asked, so nothing is recorded.
   expect(decide(pass(checked), 'accept').refused).toBe(true);
-  expect(decide(pass(checked), 'correct').refused).toBe(true);
+  expect(decide(pass(checked), 'fix').refused).toBe(true);
 
   // After a correct, a person says whether it is right now, although every row is checked.
-  const corrected = through(decide(through(start('high'), approve, pass), 'correct').model, check, pass);
+  const corrected = through(decide(through(start('high'), approve, pass), 'fix').model, check, pass);
   expect(reviewNeeded(corrected)).toBe(true);
   expect(gates(corrected).review).toBe(false);
   const accepted = decide(corrected, 'accept');
@@ -82,7 +82,7 @@ test('review: at high it is asked only while a row is unchecked or the last revi
   expect(gates(editSpec(accepted.model)).review).toBe(true);
 
   // A reopen is answered by the new approval.
-  const reopened = through(decide(through(start('high'), approve, pass), 'reopen').model, check, approve);
+  const reopened = through(decide(through(start('high'), approve, pass), 'revise-intent').model, check, approve);
   expect(gates(reopened).review).toBe(true);
   expect(gates(uncheck(reopened)).review).toBe(false);
 });
@@ -90,7 +90,7 @@ test('review: at high it is asked only while a row is unchecked or the last revi
 test('accept is refused while a row is unchecked', () => {
   const verified = through(start('high'), approve, pass);
   expect(decide(verified, 'accept').refused).toBe(true);
-  expect(decide(verified, 'accept-deviation').refused).toBe(false);
+  expect(decide(verified, 'accept-with-gaps').refused).toBe(false);
 });
 
 test('giving the constraint a check is an edit of the spec; taking it away again gives the spec it was', () => {
@@ -112,7 +112,7 @@ test('review: not asked below high; at high with an unchecked row it needs an ac
   const verified = through(start('high'), approve, pass);
   expect(gates(verified).review).toBe(false);
   expect(gates(accept(verified)).review).toBe(true);
-  expect(gates(decide(verified, 'correct').model).review).toBe(false);
+  expect(gates(decide(verified, 'fix').model).review).toBe(false);
   expect(gates(editSpec(accept(verified))).review).toBe(false);
   expect(gates(editIntent(accept(verified))).review).toBe(false);
 });
@@ -131,13 +131,13 @@ test('a decision is refused without high risk, an open intent gate and a passing
   expect(canDecide(through(start('high'), approve, fail))).toBe(false);
   expect(canDecide(through(start('high'), approve, pass, editSpec))).toBe(false);
   expect(canDecide(through(start('high'), approve, pass))).toBe(true);
-  const refused = decide(start('high'), 'accept-deviation');
+  const refused = decide(start('high'), 'accept-with-gaps');
   expect(refused.refused).toBe(true);
   expect(refused.model.decision).toBeNull();
 });
 
 test('after a correct decision a newer run is needed before the next decision', () => {
-  const corrected = decide(through(start('high'), approve, pass), 'correct').model;
+  const corrected = decide(through(start('high'), approve, pass), 'fix').model;
   expect(canDecide(corrected)).toBe(false);
   expect(canDecide(pass(corrected))).toBe(true);
 });

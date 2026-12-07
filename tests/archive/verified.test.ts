@@ -151,7 +151,7 @@ test('a high change with an unchecked row archives with its review', () => {
   const root = project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
   makeVerified(root, 'c1');
   expect(archive(root, passingRunner).exitCode).toBe(0);
-  expect(ledger(root)[0].data).toMatchObject({ risk: 'high', review: { decision: 'accept-deviation', revisions: 1 } });
+  expect(ledger(root)[0].data).toMatchObject({ risk: 'high', review: { decision: 'accept-with-gaps', revisions: 1 } });
   expect(read(root, 'openintend/intents/cap/capability.yaml')).toBe('risk: high\n');
 });
 
@@ -164,10 +164,10 @@ test('a standard change on a capability stored high is a high change', () => {
   });
   approveIntentAs(root, 'c1');
   expect(runVerify({ cwd: root, change: 'c1', runner: passingRunner }).exitCode).toBe(0);
-  refusedBeforeRunning(root, /review: no review/);
-  decideAs(root, 'c1', 'accept-deviation');
+  refusedBeforeRunning(root, /accept: no acceptance/);
+  decideAs(root, 'c1', 'accept-with-gaps');
   expect(archive(root, passingRunner).exitCode).toBe(0);
-  expect(ledger(root)[0].data).toMatchObject({ risk: 'high', review: { decision: 'accept-deviation', revisions: 1 } });
+  expect(ledger(root)[0].data).toMatchObject({ risk: 'high', review: { decision: 'accept-with-gaps', revisions: 1 } });
   expect(read(root, 'openintend/intents/cap/capability.yaml')).toBe('risk: high\n');
 });
 
@@ -175,14 +175,14 @@ test('high with an unchecked row and no decision is refused before anything runs
   const root = project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
   approveIntentAs(root, 'c1');
   expect(runVerify({ cwd: root, change: 'c1', runner: passingRunner }).exitCode).toBe(0);
-  refusedBeforeRunning(root, /review: no review/);
+  refusedBeforeRunning(root, /accept: no acceptance/);
 });
 
 test('a decision that is not an acceptance is refused', () => {
   const root = project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
   makeVerified(root, 'c1');
-  decideAs(root, 'c1', 'correct');
-  refusedBeforeRunning(root, /review: decided correct/);
+  decideAs(root, 'c1', 'fix');
+  refusedBeforeRunning(root, /accept: answered fix/);
 });
 
 test('without an approval is refused before anything runs', () => {
@@ -379,7 +379,7 @@ test('a folder at capability.yaml and a missing decision on a high change are bo
     'openintend/intents/cap/capability.yaml/x': 'x\n',
   });
   approveIntentAs(root, 'c1');
-  refusedBeforeRunning(root, /capability\.yaml is a folder/, /review: no review/);
+  refusedBeforeRunning(root, /capability\.yaml is a folder/, /accept: no acceptance/);
 });
 
 test('a folder at capability.yaml on a standard change touching a capability stored high: both reported', () => {
@@ -395,7 +395,7 @@ test('a folder at capability.yaml on a standard change touching a capability sto
     'openintend/intents/other/capability.yaml': 'risk: high\n',
   });
   approveIntentAs(root, 'c1');
-  refusedBeforeRunning(root, /cap\/capability\.yaml is a folder/, /review: no review/);
+  refusedBeforeRunning(root, /cap\/capability\.yaml is a folder/, /accept: no acceptance/);
 });
 
 test('a folder at capability.yaml on a standard change: the review is reported as not checked', () => {
@@ -409,7 +409,7 @@ test('a folder at capability.yaml on a standard change: the review is reported a
   const r = refusedBeforeRunning(
     root,
     /cap\/capability\.yaml is a folder/,
-    /review not checked: the risk stored for cap cannot be read/,
+    /accept not checked: the risk stored for cap cannot be read/,
   );
   expect(r.stderr).not.toMatch(/no review/);
 });
@@ -417,7 +417,7 @@ test('a folder at capability.yaml on a standard change: the review is reported a
 test('a capability folder that is a file is refused and its risk is not read', () => {
   const root = project({ ...flow2Files('c1'), 'openintend/intents/cap': 'x\n' });
   approveIntentAs(root, 'c1');
-  refusedBeforeRunning(root, /cap: openintend\/intents\/cap is a file, not a folder/, /review not checked: the risk stored for cap cannot be read/);
+  refusedBeforeRunning(root, /cap: openintend\/intents\/cap is a file, not a folder/, /accept not checked: the risk stored for cap cannot be read/);
 });
 
 test.skipIf(isRoot)('an unwritable openintend/changes is refused with the old message', () => {

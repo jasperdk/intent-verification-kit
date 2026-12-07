@@ -4,7 +4,7 @@ import type { LoopEvent, StopReason } from './record.js';
 
 /** Where a change's loop stands, from the change and the events of its `loop.yaml`. */
 export interface LoopState {
-  /** Rounds since the owner's latest approval or review decision. */
+  /** Rounds since the owner's latest approval or acceptance. */
   round: number;
   /** The round budget of the change, or null when it has none. */
   maxRounds: number | null;
