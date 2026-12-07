@@ -158,7 +158,7 @@ no questions.
 - GIVEN `openintend new --no-guide`
 - WHEN it finishes
 - THEN it writes today's template
-- CHECK: `npx vitest run tests/commands/new.test.ts -t "--no-guide writes today's template"`
+- CHECK: `npx vitest run tests/commands/new.test.ts -t "the --no-guide option writes today's template"`
 
 #### Scenario: A delta
 - GIVEN a capability whose canonical intent is in the intent-first format
