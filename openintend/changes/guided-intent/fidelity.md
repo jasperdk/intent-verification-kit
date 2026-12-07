@@ -1,6 +1,6 @@
 # Fidelity: guided-intent
 
-Verified: run 2 at 2026-12-07T14:51:26.440Z, 26 of 26 checks passed
+Verified: run 3 at 2026-12-07T15:06:57.614Z, 26 of 26 checks passed
 
 | Capability | Kind | Item | Served by | Status | Changed |
 |---|---|---|---|---|---|
@@ -32,7 +32,7 @@ Verified: run 2 at 2026-12-07T14:51:26.440Z, 26 of 26 checks passed
 | guided-intent | scenario | Required and empty | `npx vitest run tests/guide.test.ts -t "names the required elements still empty"`, `npx vitest run tests/commands/new.test.ts -t "guided: says which required elements are still empty"` | passed | yes |
 | guided-intent | criterion | An interrupted dialogue writes nothing | End of input, Ctrl+C, Refused before asking | passed | yes |
 | guided-intent | scenario | End of input | `npx vitest run tests/commands/new.test.ts -t "guided: end of input writes nothing and exits 1"` | passed | yes |
-| guided-intent | scenario | Ctrl+C | `npx vitest run tests/guide.test.ts -t "Ctrl+C closes the terminal"` | passed | yes |
+| guided-intent | scenario | Ctrl+C | `npx vitest run tests/guide.test.ts -t "an interrupt closes the terminal"` | passed | yes |
 | guided-intent | scenario | Refused before asking | `npx vitest run tests/commands/new.test.ts -t "guided: a refusal comes before the first question"` | passed | yes |
 | guided-intent | criterion | Without a terminal nothing changes | When to guide, A script runs new, --no-guide, A delta | passed | yes |
 | guided-intent | scenario | When to guide | `npx vitest run tests/guide.test.ts -t "only stdin and stdout both a terminal, without --no-guide, guide"` | passed | yes |
