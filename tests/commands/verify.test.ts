@@ -6,6 +6,7 @@ import { changeHashes } from '../../src/change/hashes.js';
 import { loadChange } from '../../src/change/load.js';
 import { runVerify } from '../../src/commands/verify.js';
 import type { CheckResult, CheckStatus, Runner } from '../../src/verify/run.js';
+import { checkedState } from '../../src/verify/state.js';
 import { approveAs, approveIntentAs, cli } from '../helpers/cli.js';
 import { REPO } from '../helpers/build.js';
 import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, STANDARD_OK, write } from '../helpers/project.js';
@@ -58,6 +59,7 @@ test('all checks pass: exit 0, fidelity.md and run 1 in verify.yaml', () => {
       by: 'verify',
       intent: hashes.intent,
       spec: hashes.spec,
+      state: checkedState(root, 'c1'),
       checks: 2,
       passed: 2,
       failed: 0,

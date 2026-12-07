@@ -71,6 +71,8 @@ export interface Done {
   decision?: model.Decision;
   /** For an archive: what came of it. */
   outcome?: model.ArchiveOutcome;
+  /** For an archive: whether the rules let it publish on the last run without running a check. */
+  reused?: boolean;
 }
 
 export type Observe = (done: Done, world: World, project: Project) => void;
@@ -166,15 +168,15 @@ export class Edit extends Step {
         break;
       case 'edit design':
         append(p, 'design.md', (n) => `Note ${n}.`);
-        world.model = model.editOther(world.model);
+        world.model = model.editFile(world.model);
         break;
       case 'edit tasks':
         append(p, 'tasks.md', (n) => `${n}. more`);
-        world.model = model.editOther(world.model);
+        world.model = model.editFile(world.model);
         break;
       case 'edit progress':
         append(p, 'progress.md', (n) => `- ${n}. done`);
-        world.model = model.editOther(world.model);
+        world.model = model.editFile(world.model);
         break;
     }
     this.observe({ kind: this.kind, text: this.text }, world, p);
@@ -347,6 +349,7 @@ class Archive extends Step {
     const result = runArchive({ cwd: p.root, change: p.id, now: p.now(), runner: this.passes ? passingRunner : failingRunner() });
     const after = snapshot(p.root);
     const { model: expected, outcome } = model.archive(world.model, this.passes);
+    const reused = outcome === 'archived' && model.reusable(world.model);
 
     const exit = outcome === 'archived' ? 0 : 1;
     if (result.exitCode !== exit) {
@@ -361,6 +364,13 @@ class Archive extends Step {
       if (!changed.includes(`${own}verify.yaml`)) fail('refused by a failing check without recording the run');
     }
     if (outcome === 'archived') {
+      // A reused run: no check ran, so no run was recorded; otherwise archive recorded its own.
+      const ranBefore = (before[`${own}verify.yaml`] ?? '').split('\n').filter((line) => /^ +- n: /.test(line)).length;
+      const archived = Object.keys(after).find((path) => path.startsWith('openintend/changes/archive/') && path.endsWith(`-${p.id}/verify.yaml`));
+      const ranAfter = (archived === undefined ? '' : after[archived]).split('\n').filter((line) => /^ +- n: /.test(line)).length;
+      if (ranAfter !== ranBefore + (reused ? 0 : 1)) {
+        fail(`${ranBefore} run(s) before and ${ranAfter} after; the rules say archive ${reused ? 'reuses the last run' : 'runs the checks'}`);
+      }
       if (p.approvedIntent === null) fail('archived a change that was never approved');
       if (after[`${CANONICAL}/intent.md`] !== p.approvedIntent) fail('the published intent is not the intent that was approved');
       if (after[`${CANONICAL}/intent.md`] !== before[`${own}intents/${CAPABILITY}/intent.md`]) {
@@ -384,7 +394,7 @@ class Archive extends Step {
       if (outside.length > 0) fail(`archived, and also changed ${outside.join(', ')}`);
     }
     world.model = expected;
-    this.observe({ kind: 'archive', text: this.text, outcome }, world, p);
+    this.observe({ kind: 'archive', text: this.text, outcome, reused }, world, p);
   }
 }
 
@@ -406,18 +416,20 @@ export function finishSteps(observe: Observe): fc.Command<World, Project>[] {
 /**
  * One step of every kind, none of which archives the change: the edits, the risk set
  * to what it is, approve, verify, accept (refused below high risk) and an archive with
- * a failing check. A test that reports its steps per kind runs these in every case, so
- * that no kind depends on what was generated.
+ * a failing check. The edit to the design comes after the run, so that the archive
+ * cannot reuse it and runs the failing check. A test that reports its steps per kind
+ * runs these in every case, so that no kind depends on what was generated.
  */
 export function oneOfEach(observe: Observe, risk: model.Risk): fc.Command<World, Project>[] {
   return [
-    ...(['edit intent', 'edit spec', 'edit design', 'edit tasks', 'edit progress'] as const).map((kind) => new Edit(observe, kind)),
+    ...(['edit intent', 'edit spec', 'edit tasks', 'edit progress'] as const).map((kind) => new Edit(observe, kind)),
     new SetRisk(observe, risk),
     new SetImplementer(observe),
     new SetCheck(observe, false),
     new Approve(observe),
     new Verify(observe, true),
     new Decide(observe, 'accepting'),
+    new Edit(observe, 'edit design'),
     new Archive(observe, false),
   ];
 }
@@ -517,11 +529,19 @@ export const STARTS = ['new', 'approved', 'verified', 'accepted', 'reopened', 'r
 export type Start = (typeof STARTS)[number] | (typeof ARCHIVE_STARTS)[number];
 
 /**
- * Starts that end in an archive, for the tests about archiving: one that succeeds, one
- * refused at the review gate with the intent gate open and a passing run, and one
- * refused because a check fails when archive runs it.
+ * Starts that end in an archive, for the tests about archiving: one that succeeds on
+ * the accepted run, one that succeeds on that run although a check would fail now, one
+ * that runs the checks because a file was edited after the run, one refused at the
+ * review gate with the intent gate open and a passing run, and one refused because a
+ * check fails when archive runs it.
  */
-export const ARCHIVE_STARTS = ['archived', 'archive refused at the review gate', 'archive refused by a check'] as const;
+export const ARCHIVE_STARTS = [
+  'archived',
+  'archived on the last run although a check would fail',
+  'archived after an edit, on the checks archive ran',
+  'archive refused at the review gate',
+  'archive refused by a check',
+] as const;
 
 /** Starts that only exist at high risk: nobody is asked for a review below it. */
 const AT_HIGH: Start[] = ['accepted', 'reopened', ...ARCHIVE_STARTS];
@@ -554,10 +574,15 @@ export function startSteps(risk: model.Risk, start: Start, observe: Observe): fc
       return [approve, new SetRisk(observe, risk === 'low' ? 'standard' : 'low'), new RestoreRisk(observe)];
     case 'archived':
       return [...accepted, new Archive(observe, true)];
+    case 'archived on the last run although a check would fail':
+      return [...accepted, new Archive(observe, false)];
+    case 'archived after an edit, on the checks archive ran':
+      return [...accepted, new Edit(observe, 'edit design'), new Archive(observe, true)];
     case 'archive refused at the review gate':
       return [...verified, new Archive(observe, true)];
     case 'archive refused by a check':
-      return [...accepted, new Archive(observe, false)];
+      // An edit after the accepted run: the run is of other files, so archive runs the checks.
+      return [...accepted, new Edit(observe, 'edit design'), new Archive(observe, false)];
   }
 }
 

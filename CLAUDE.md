@@ -27,7 +27,7 @@ Before saying a task is done: `npm run build`, `npm test`,
 `node bin/openintend.js validate` and `node bin/openintend.js verify` all exit `0`.
 
 CI (`.github/workflows/ci.yml`) runs the same four on every pull request and on
-`main`. On pull requests it also runs `node scripts/ci-guard.mjs origin/main`, which
+`main`. On pull requests `.github/workflows/guard.yml` runs `node scripts/ci-guard.mjs origin/main`, which
 fails when the pull request closes an open gate, changes `approvals:` or `reviews:`,
 adds a verdict line to the ledger, removes or alters an event in a change's
 `loop.yaml`, or touches the ledger, a canonical intent or spec,

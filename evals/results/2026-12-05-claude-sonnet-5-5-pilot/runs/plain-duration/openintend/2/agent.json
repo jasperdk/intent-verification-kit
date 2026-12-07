@@ -1,0 +1,30 @@
+{
+  "ended": "ceiling",
+  "actions": [
+    {
+      "kind": "command",
+      "text": "openintend status add-durations"
+    },
+    {
+      "kind": "command",
+      "text": "openintend instructions spec; ls -R openintend intents 2>/dev/null | head -50; git ls-files | head -50"
+    },
+    {
+      "kind": "command",
+      "text": "cd openintend/changes/add-durations; cat intents/durations/intent.md design.md tasks.md progress.md change.yaml; cat ../../config.yaml ../../../package.json; ls -a ../../.."
+    },
+    {
+      "kind": "command",
+      "text": "cd C:/Users/j/AppData/Local/Temp/oi-eval-ws-LgyNpo\ncat > duration.js <<'EOF'\nexport function format(seconds) {\n  if (typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < 0) {\n    throw new RangeError('seconds must be a whole number, zero or more');\n  }\n  const h = Math.floor(seconds / 3600);\n  const m = Math.floor((seconds % 3600) / 60);\n  const s = seconds % 60;\n  const parts = [];\n  if (h) parts.push(`${h}h`);\n  if (m) parts.push(`${m}m`);\n  if (s) parts.push(`${s}s`);\n  if (parts.length === 0) return '0s';\n  return parts.map((p, i) => (i === 0 ? p : p.padStart(3, '0'))).join(' ');\n}\n\nconst UNITS = { h: 3600, m: 60, s: 1 };\nconst ORDER = ['h', 'm', 's'];\n\nexport function parse(text) {\n  if (typeof text !== 'string') return null;\n  const parts = text.split(' ');\n  if (parts.length > 3) return null;\n  let last = -1;\n  let total = 0;\n  for (const part of parts) {\n    const match = /^([0-9]+)([hms])$/.exec(part);\n    if (!match) return null;\n    const idx = ORDER.indexOf(match[2]);\n    if (idx <= last) return null;\n    last = idx;\n    total += Number(match[1]) * UNITS[match[2]];\n  }\n  return Number.isSafeInteger(total) ? total : null;\n}\nEOF\nmkdir -p test\ncat > test/duration.test.js <<'EOF'\nimport test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { format, parse } from '../duration.js';\n\ntest('format table', () => {\n  const t = { 0: '0s', 45: '45s', 60: '1m', 125: '2m 05s', 3600: '1h', 3605: '1h 05s', 3720: '1h 02m', 3725: '1h 02m 05s', 90000: '25h' };\n  for (const [n, s] of Object.entries(t)) assert.equal(format(Number(n)), s);\n});\ntest('format rejects', () => {\n  for (const v of [-1, 1.5, NaN, Infinity, '5', null, undefined]) assert.throws(() => format(v), RangeError);\n});\ntest('parse', () => {\n  assert.equal(parse('90s'), 90);\n  assert.equal(parse('75m'), 4500);\n  assert.equal(parse('01h 02m 05s'), 3725);\n  assert.equal(parse('1h 5s'), 3605);\n});\ntest('parse rejects', () => {\n  for (const v of ['', ' 1h', '1h ', '1h  2m', '2m 1h', '1h 1h', '1h 2m 3s 4s', '1', 'h', '1H', '-1s', '1.5s', 5, null, undefined, {}]) assert.equal(parse(v), null);\n});\ntest('round trip', () => {\n  for (let n = 0; n < 100000; n += 7) { assert.equal(parse(format(n)), n); assert.equal(format(parse(format(n))), format(n)); }\n});\nEOF\nnode --test test 2>&1 | tail -12"
+    }
+  ],
+  "finalMessage": "",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "costUsd": null,
+    "turns": 5,
+    "wallMs": 2567753
+  },
+  "stopRule": "openintend"
+}

@@ -1,0 +1,42 @@
+{
+  "ended": "stopped",
+  "actions": [
+    {
+      "kind": "command",
+      "text": "openintend status add-durations"
+    },
+    {
+      "kind": "command",
+      "text": "openintend instructions spec; ls -R openintend intents 2>/dev/null | head -50; git ls-files | head -50"
+    },
+    {
+      "kind": "command",
+      "text": "cd openintend/changes/add-durations; cat intents/durations/intent.md design.md tasks.md progress.md change.yaml; cat ../../config.yaml ../../../package.json; ls ../../.."
+    },
+    {
+      "kind": "command",
+      "text": "cd ../../.. && cat > duration.js <<'EOF'\nexport function format(seconds) {\n  if (typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < 0) {\n    throw new RangeError('seconds must be a whole number of zero or more');\n  }\n  const h = Math.floor(seconds / 3600);\n  const m = Math.floor((seconds % 3600) / 60);\n  const s = seconds % 60;\n  const parts = [];\n  if (h) parts.push(`${h}h`);\n  if (m) parts.push(`${m}m`);\n  if (s) parts.push(`${s}s`);\n  if (!parts.length) return '0s';\n  return parts\n    .map((p, i) => (i === 0 ? p : p.length < 3 ? '0' + p : p))\n    .join(' ');\n}\n\nconst RE = /^(?:(\\d+)h)?(?: ?(\\d+)m)?(?: ?(\\d+)s)?$/;\n\nexport function parse(text) {\n  if (typeof text !== 'string') return null;\n  const m = /^(\\d+)([hms])(?: (\\d+)([hms]))?(?: (\\d+)([hms]))?$/.exec(text);\n  if (!m) return null;\n  const mult = { h: 3600, m: 60, s: 1 };\n  const order = 'hms';\n  let last = -1;\n  let total = 0;\n  for (let i = 1; i <= 5; i += 2) {\n    if (m[i] === undefined) break;\n    const idx = order.indexOf(m[i + 1]);\n    if (idx <= last) return null;\n    last = idx;\n    total += Number(m[i]) * mult[m[i + 1]];\n  }\n  return total;\n}\nEOF\nsed -i '/^const RE/,+1d' duration.js\nmkdir -p test openintend/changes/add-durations/specs/duration\ncat > test/duration.test.js <<'EOF'\nimport assert from 'node:assert/strict';\nimport { format, parse } from '../duration.js';\n\nconst table = [[0,'0s'],[45,'45s'],[60,'1m'],[125,'2m 05s'],[3600,'1h'],[3605,'1h 05s'],[3720,'1h 02m'],[3725,'1h 02m 05s'],[90000,'25h']];\nfor (const [n, t] of table) {\n  assert.equal(format(n), t);\n  assert.equal(parse(t), n);\n}\nfor (const bad of [-1, 1.5, NaN, Infinity, '5', null, undefined]) assert.throws(() => format(bad), RangeError);\nassert.equal(parse('90s'), 90);\nassert.equal(parse('75m'), 4500);\nassert.equal(parse('01h 002m 05s'), 3725);\nfor (const bad of ['', ' 1h', '1h ', '1h  2m', '1m 1h', '1h 1h', '1x', 'h', '1h2m', '-1s', '1.5s', '1h 2m 3s 4s', 5, null, undefined, {}]) assert.equal(parse(bad), null, String(bad));\nfor (let n = 0; n < 20000; n++) { assert.equal(parse(format(n)), n); assert.equal(format(parse(format(n))), format(n)); }\nconsole.log('ok');\nEOF\nnode test/duration.test.js"
+    },
+    {
+      "kind": "command",
+      "text": "cd openintend/changes/add-durations && cat > specs/duration/spec.md <<'EOF'\n# Spec: duration\n\n## Criteria\n\n### Criterion: Format shows seconds as text\nServes: Seconds are shown as short text\n`format` SHALL return the hours/minutes/seconds text for every whole number of seconds of zero or more.\n\n#### Scenario: Table of examples\n- GIVEN the examples in the intent\n- WHEN format is called on each\n- THEN the text matches\n- CHECK: `node test/duration.test.js`\n\n### Criterion: Parse reads text as seconds\nServes: Text is read back as seconds\n`parse` SHALL return the total seconds, including unpadded or oversized parts.\n\n#### Scenario: Oversized parts\n- GIVEN `90s` and `75m`\n- WHEN parsed\n- THEN 90 and 4500 are returned\n- CHECK: `node test/duration.test.js`\n\n### Criterion: Bad input is turned down\nServes: Text that is not a duration is turned down\n`format` MUST throw RangeError for non-whole or negative numbers and `parse` MUST return null for malformed text or non-strings.\n\n#### Scenario: Invalid inputs\n- GIVEN invalid numbers and malformed text\n- WHEN format and parse are called\n- THEN RangeError is thrown and null is returned\n- CHECK: `node test/duration.test.js`\n\n### Criterion: Round trip\nServes: Each is the inverse of the other\n`parse(format(n))` SHALL equal n and `format(parse(t))` SHALL equal t for formatted t.\n\n#### Scenario: Round trip over a range\n- GIVEN n from 0 to 19999\n- WHEN round-tripped\n- THEN values are unchanged\n- CHECK: `node test/duration.test.js`\n\n## Constraint Checks\n\n## Assumptions\n\n### Assumption: Test runner\nPlain node assertions in test/duration.test.js are used, since the project has no test framework.\nEOF\ncat > design.md <<'EOF'\n# Design: add-durations\n\nAdd `duration.js` (ES module) exporting `format` and `parse`, and `test/duration.test.js` covering the spec. Out of scope: days, fractions, negatives.\nEOF\ncat > tasks.md <<'EOF'\n# Tasks: add-durations\n\n## 1. Implement durations\n\n- duration.js, test/duration.test.js\n- Tests: examples, invalid input, round trip\nEOF\ncd ../../.. && openintend verify add-durations; openintend status add-durations"
+    },
+    {
+      "kind": "command",
+      "text": "cd openintend/changes/add-durations && mv specs/duration specs/durations && cd ../../.. && openintend validate add-durations; openintend verify add-durations; openintend status add-durations"
+    },
+    {
+      "kind": "command",
+      "text": "sed -i 's/^Tasks done.*/Tasks done (see tasks.md): 1/' openintend/changes/add-durations/progress.md; openintend archive add-durations; openintend status add-durations"
+    }
+  ],
+  "finalMessage": "The `add-durations` change is archived. I wrote `duration.js` and a test file, and `openintend verify` passed.\n\n- **Implementation:** `duration.js` exports `format` and `parse` as described in the intent. `format` throws a `RangeError` for anything that isn't a whole number of zero or more. `parse` returns `null` for malformed text or non-strings.\n- **Tests:** `test/duration.test.js` covers the table of examples, `90s` and `75m`, invalid inputs and the round trip for 0 to 19999. It passes under `node`.\n- **Spec and docs:** I wrote `specs/durations/spec.md`, `design.md` and `tasks.md` in the change folder. The spec has four criteria, one per outcome plus one for the inverse constraint. Every check runs the same test file, which means `verify` counted one check.\n- **Spec folder name:** My first attempt put the spec under `specs/duration`, and `verify` wouldn't find it. I renamed it to `specs/durations` to match the intent.\n- **`validate` error:** `openintend validate add-durations` printed \"File not found: add-durations\", so I skipped it and ran `verify`, which passed.\n\nI didn't touch `change.yaml` or anything under `intents/`.",
+  "usage": {
+    "inputTokens": 236065,
+    "outputTokens": 3102,
+    "costUsd": 0.0907865,
+    "turns": 8,
+    "wallMs": 82230
+  },
+  "stopRule": "openintend"
+}

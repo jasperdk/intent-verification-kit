@@ -220,8 +220,9 @@ export function buildProgram(): Command {
     .description('Publish a reviewed change: canonical intents, archived history, one ledger event')
     .argument('<change>', 'the change ID')
     .option('--json', 'print the result as JSON')
-    .action((change: string, options: { json?: boolean }) => {
-      finish(runArchive({ cwd: process.cwd(), change, json: options.json }));
+    .option('--fresh', 'run the checks again, even when the latest verify run passed on the files as they are')
+    .action((change: string, options: { json?: boolean; fresh?: boolean }) => {
+      finish(runArchive({ cwd: process.cwd(), change, json: options.json, fresh: options.fresh }));
     });
 
   return program;

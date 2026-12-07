@@ -34,7 +34,10 @@ function fake(statuses: Record<string, CheckStatus> = {}, during?: () => void) {
   return { calls, runner };
 }
 
-const archive = (root: string, runner: Runner, json = false) => runArchive({ cwd: root, change: 'c1', now: NOW, runner, json });
+const archive = (root: string, runner: Runner, json = false, fresh = false) =>
+  runArchive({ cwd: root, change: 'c1', now: NOW, runner, json, fresh });
+/** Archive with `--fresh`: the checks run whatever the earlier runs say. */
+const archiveFresh = (root: string, runner: Runner) => archive(root, runner, false, true);
 const read = (root: string, path: string) => readFileSync(join(root, path), 'utf8');
 const ledger = (root: string) => readLedger(read(root, 'openintend/ledger.jsonl'));
 const runs = (root: string, dir = C) => parse(read(root, `${dir}/verify.yaml`)).runs as Array<{ ok: boolean; by: string }>;
@@ -57,9 +60,9 @@ test('a standard change archives: merged files published, folder moved, one v 3 
   makeVerified(root, 'c1');
   const merged = mergedCapabilities(loadChange(root, 'c1'));
   const { calls, runner } = fake();
-  const r = archive(root, runner);
+  const r = archiveFresh(root, runner);
   expect(r.exitCode).toBe(0);
-  expect(r.stdout).toContain('c1: archived 1 capability(ies) (cap)');
+  expect(r.stdout).toContain('c1: archived 1 capability(ies) (cap); verify run 2 passed; one ledger line written');
   expect(calls.sort()).toEqual(['check-a', 'check-s']);
   expect(read(root, 'openintend/intents/cap/intent.md')).toBe(merged[0].intent.text);
   expect(read(root, 'openintend/intents/cap/spec.md')).toBe(merged[0].spec.text);
@@ -77,6 +80,7 @@ test('a standard change archives: merged files published, folder moved, one v 3 
         performers: { intent: 'human', spec: 'agent:test', implement: 'agent:test' },
         outcomes: 1, criteria: 1, checks: 2, unchecked: 0, assumptions: 0,
         verify_runs: 2, failed_runs: 0, rounds: 0, approvals: 1, blocks: 0, spec_versions: 1, review: null, corrects: [],
+        run: 2, run_by: 'archive',
       },
     }),
   ]);
@@ -96,14 +100,14 @@ test('a failed earlier run is counted', () => {
   approveIntentAs(root, 'c1');
   expect(runVerify({ cwd: root, change: 'c1', runner: fake({ 'check-s': 'failed' }).runner }).exitCode).toBe(1);
   makeVerified(root, 'c1');
-  expect(archive(root, passingRunner).exitCode).toBe(0);
+  expect(archiveFresh(root, passingRunner).exitCode).toBe(0);
   expect(ledger(root)[0].data).toMatchObject({ verify_runs: 3, failed_runs: 1 });
 });
 
 test('a check failing at archive time: exit 1, the run recorded, canonical files and ledger untouched', () => {
   const root = project(flow2Files('c1'));
   makeVerified(root, 'c1');
-  const r = archive(root, fake({ 'check-a': 'failed' }).runner);
+  const r = archiveFresh(root, fake({ 'check-a': 'failed' }).runner);
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toMatch(/c1: archive refused; verify run 2 is recorded in verify\.yaml and fidelity\.md, nothing else written/);
   expect(r.stderr).toMatch(/check-a.*failed/);
@@ -136,7 +140,7 @@ test('a high change whose checks fail is not archived, review or not', () => {
   for (const spec of [SPEC_OK, SPEC_UNCHECKED]) {
     const root = project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec }));
     makeVerified(root, 'c1');
-    const r = archive(root, failing);
+    const r = archiveFresh(root, failing);
     expect(r.exitCode).toBe(1);
     expect(existsSync(join(root, C))).toBe(true);
     expect(read(root, 'openintend/ledger.jsonl')).toBe('');
@@ -293,7 +297,7 @@ test('a spec edited while the checks run is refused and nothing is published', (
     edited = true;
     appendFileSync(join(root, C, 'specs/cap/spec.md'), '## Assumptions\n### Assumption: Z\nWhy.\n');
   });
-  const r = archive(root, runner);
+  const r = archiveFresh(root, runner);
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toMatch(/changed while the checks ran/);
   expect(existsSync(join(root, 'openintend/intents/cap'))).toBe(false);
@@ -306,7 +310,7 @@ test('change.yaml edited while the checks run is refused', () => {
   makeVerified(root, 'c1');
   const file = join(root, C, 'change.yaml');
   const { runner } = fake({}, () => writeFileSync(file, read(root, `${C}/change.yaml`).replace('implementer: agent:test', 'implementer: agent:other')));
-  const r = archive(root, runner);
+  const r = archiveFresh(root, runner);
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toMatch(/changed while the checks ran/);
   expect(read(root, 'openintend/ledger.jsonl')).toBe('');
@@ -316,7 +320,7 @@ test('a publish target blocked while the checks run is refused', () => {
   const root = project(flow2Files('c1'));
   makeVerified(root, 'c1');
   const { runner } = fake({}, () => mkdirSync(join(root, 'openintend/intents/cap/spec.md'), { recursive: true }));
-  const r = archive(root, runner);
+  const r = archiveFresh(root, runner);
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toMatch(/openintend\/intents\/cap\/spec\.md is a folder/);
   expect(read(root, 'openintend/ledger.jsonl')).toBe('');
@@ -472,7 +476,7 @@ test('the archive line records what the loop cost', () => {
   // Every round is counted, those before the second approval too.
   appendEvent(dir, { at: at(5), type: 'round', run: 2 });
 
-  expect(archive(root, passingRunner).exitCode).toBe(0);
+  expect(archiveFresh(root, passingRunner).exitCode).toBe(0);
   const line = read(root, 'openintend/ledger.jsonl').trimEnd();
   // The archive's own run is on the second version of the spec: still two versions.
   expect(line).toContain('"verify_runs":3,"failed_runs":0,"rounds":3,"approvals":2,"blocks":1,"spec_versions":2,"review":null');

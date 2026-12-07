@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { effectiveRisk, type MergedCapability, mergedCapabilities, touchedCapabilities } from '../change/capabilities.js';
-import { acceptingDecision, flowGates } from '../change/gates.js';
+import { acceptingDecision, flowGates, latestRun } from '../change/gates.js';
 import { changeHashes, type Hashes } from '../change/hashes.js';
 import { canonicalDir, capabilitiesUnder, type Change, readBytesIfExists, reservedNameMessage } from '../change/load.js';
 import { storedRisk } from '../change/merged.js';
@@ -10,7 +10,8 @@ import type { Risk } from '../intent/types.js';
 import { type ArchiveEvent3, appendLine, findEntry, readLedgerFile } from '../ledger.js';
 import { readEvents } from '../loop/record.js';
 import { higherRisk } from '../project.js';
-import { readRuns, type VerifyRun } from '../verify/record.js';
+import { readRuns, recordPublished, type VerifyRun } from '../verify/record.js';
+import { checkedState } from '../verify/state.js';
 import { countChanged, failureLine } from '../verify/report.js';
 import type { Runner } from '../verify/run.js';
 import { coverageRefusals } from '../change/coverage.js';
@@ -22,8 +23,10 @@ export interface VerifiedArchive {
   refusals: string[];
   event?: ArchiveEvent3;
   capabilities: string[];
-  /** The run `archive` recorded in `verify.yaml`, when it got as far as running the checks. */
+  /** The run the change was published on, or the failed run `archive` recorded. */
   run?: VerifyRun;
+  /** True when `archive` ran no check and published on an earlier passing run. */
+  reused?: boolean;
 }
 
 const PERFORMED_STEPS = ['intent', 'spec', 'implement'];
@@ -140,29 +143,35 @@ function check(change: Change, now: Date): Checked {
  * `intent.md` and `spec.md` and `capability.yaml` of each capability, the change
  * folder into the archive, and the ledger line last.
  */
-export function archiveVerified(change: Change, now: Date, runner: Runner): VerifiedArchive {
+export function archiveVerified(change: Change, now: Date, runner: Runner, fresh = false): VerifiedArchive {
   const before = check(change, now);
   const capabilities = before.merged.map((m) => m.capability);
   if (before.refusals.length > 0) return { refusals: before.refusals, capabilities };
 
-  const v = verifyChange(change, 'archive', now, runner);
-  if (v.refusal !== undefined) return { refusals: [v.refusal], capabilities };
-  if (v.run === null) {
-    const problems = v.issues
-      .filter(({ issue }) => issue.level === 'error')
-      .map(({ file, issue }) => `${issue.line === undefined ? file : `${file}:${issue.line}`} ${issue.code} ${issue.message}`);
-    return { refusals: [...problems, 'validation failed; no check was run'], capabilities };
-  }
-  const run = v.run;
-  if (!v.ok) {
-    return {
-      refusals: [
-        ...v.failures.map(failureLine),
-        ...(run.checks === 0 ? ['no check ran; at least one check must run'] : []),
-      ],
-      capabilities,
-      run,
-    };
+  const reusable = fresh ? undefined : reusableRun(change, before.hashes);
+  let run: VerifyRun;
+  if (reusable) {
+    run = reusable;
+  } else {
+    const v = verifyChange(change, 'archive', now, runner);
+    if (v.refusal !== undefined) return { refusals: [v.refusal], capabilities };
+    if (v.run === null) {
+      const problems = v.issues
+        .filter(({ issue }) => issue.level === 'error')
+        .map(({ file, issue }) => `${issue.line === undefined ? file : `${file}:${issue.line}`} ${issue.code} ${issue.message}`);
+      return { refusals: [...problems, 'validation failed; no check was run'], capabilities };
+    }
+    run = v.run;
+    if (!v.ok) {
+      return {
+        refusals: [
+          ...v.failures.map(failureLine),
+          ...(run.checks === 0 ? ['no check ran; at least one check must run'] : []),
+        ],
+        capabilities,
+        run,
+      };
+    }
   }
 
   const after = check(change, now);
@@ -201,6 +210,8 @@ export function archiveVerified(change: Change, now: Date, runner: Runner): Veri
     approvals: change.approvals.length,
     blocks: loop.filter((e) => e.type === 'block').length,
     spec_versions: new Set(runs.map((r) => r.spec)).size,
+    run: run.n,
+    run_by: run.by,
     review:
       after.risk === 'high' && decision
         ? { decision: decision.decision as 'accept' | 'accept-deviation', revisions: change.decisions.length }
@@ -215,9 +226,23 @@ export function archiveVerified(change: Change, now: Date, runner: Runner): Veri
     writeFileSync(join(dir, 'spec.md'), m.spec.text ?? '');
     writeFileSync(join(dir, 'capability.yaml'), `risk: ${after.stored.get(m.capability)}\n`);
   }
+  recordPublished(change.dir, run.n);
   const target = archiveTarget(change.root, change.id, now);
   mkdirSync(dirname(target), { recursive: true });
   renameSync(change.dir, target);
   appendLine(ledgerFile(change.root), event);
-  return { refusals: [], event, capabilities, run };
+  return { refusals: [], event, capabilities, run, reused: reusable !== undefined };
+}
+
+/**
+ * The run `archive` may publish on without running a check: the latest run, when it
+ * passed with at least one check, on the intent and spec as they are now, and the
+ * checked state it recorded is the checked state now. A run that recorded no state
+ * (made before runs recorded one, or of files that changed under it) is never reused.
+ */
+function reusableRun(change: Change, hashes: Hashes): VerifyRun | undefined {
+  const run = latestRun(readRuns(change.dir));
+  if (!run || !run.ok || run.checks === 0 || run.state === undefined) return undefined;
+  if (run.intent !== hashes.intent || run.spec !== hashes.spec) return undefined;
+  return checkedState(change.root, change.id) === run.state ? run : undefined;
 }

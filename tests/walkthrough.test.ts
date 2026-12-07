@@ -143,7 +143,9 @@ test(
     // What the loop of the first change cost: it was asked twice while there was work,
     // blocked once, and the owner approved twice. The correcting change never asked.
     const [first, , second] = read('openintend/ledger.jsonl').trimEnd().split('\n');
-    expect(first).toContain('"verify_runs":3,"failed_runs":1,"rounds":2,"approvals":2,"blocks":1,"spec_versions":2,');
+    // The archive published on the passing run: it ran no check and recorded no run of its own.
+    expect(first).toContain('"verify_runs":2,"failed_runs":1,"rounds":2,"approvals":2,"blocks":1,"spec_versions":2,');
+    expect(first).toContain('"run":2,"run_by":"verify"}');
     expect(second).toContain('"rounds":0,"approvals":1,"blocks":0,');
     // The loop record went into the archive with the change, in the order it happened.
     const loopYaml = read(`openintend/changes/archive/${archived.find((name) => name.slice(11) === ID)}/loop.yaml`);

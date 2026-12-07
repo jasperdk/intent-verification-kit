@@ -1,0 +1,12 @@
+id: "add-durations"
+risk: "standard"
+flow: 2
+implementer: "agent:eval"
+created: "2026-12-05"
+approvals:
+  - seq: 1
+    step: intent
+    by: eval:reviewer
+    at: 2026-12-05T13:40:09.653Z
+    digest: f4e959fc75a6b017daf996dfc04d08ea52a759db239c3ef7d85d3ff16d88781c
+    base: f6c77a906b9ffb6311b2000e94be3cd26f5f2a3670c34d2ce27032c9d51e9499

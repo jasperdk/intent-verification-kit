@@ -13,6 +13,8 @@ export interface ArchiveOptions {
   now?: Date;
   /** Runs the checks of a `flow: 2` change; tests pass a fake. */
   runner?: Runner;
+  /** Run the checks of a `flow: 2` change again, whatever the earlier runs say. */
+  fresh?: boolean;
 }
 
 /**
@@ -39,8 +41,9 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
 
     const change = loadChange(root, opts.change);
     if (change.flow === 2) {
-      const result = archiveVerified(change, opts.now ?? new Date(), opts.runner ?? shellRunner);
+      const result = archiveVerified(change, opts.now ?? new Date(), opts.runner ?? shellRunner, opts.fresh === true);
       const { capabilities, event, run } = result;
+      const reused = result.reused === true;
       if (!event) {
         const written = run
           ? `verify run ${run.n} is recorded in verify.yaml and fidelity.md, nothing else written`
@@ -53,8 +56,12 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
       }
       return out(
         0,
-        { change: change.id, archived: true, capabilities, event },
-        `${change.id}: archived ${capabilities.length} capability(ies) (${capabilities.join(', ')}); verify run ${run?.n} passed; one ledger line written`,
+        { change: change.id, archived: true, capabilities, event, run: run?.n ?? null, reused },
+        `${change.id}: archived ${capabilities.length} capability(ies) (${capabilities.join(', ')}); ${
+          reused
+            ? `verify run ${run?.n} passed earlier and no file has changed since, so no check was run again`
+            : `verify run ${run?.n} passed`
+        }; one ledger line written`,
       );
     }
 
