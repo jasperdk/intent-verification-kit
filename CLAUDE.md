@@ -16,6 +16,7 @@ npm test                                 # vitest; builds first (tests run the b
 npx vitest run tests/intent/parse.test.ts   # one file
 node bin/openintend.js validate          # must exit 0 in this repository
 node bin/openintend.js verify            # checks of every canonical spec; must exit 0
+node bin/openintend.js verify --results <dir>   # CI: answer test selections from test reports
 node bin/openintend.js gate <change> <step>   # is a step approved? exit 0 = open
 node bin/openintend.js verify <change>   # run a flow 2 change's checks; writes fidelity.md
 node bin/openintend.js loop <change>     # may I stop? exit 0 = stop, exit 1 = keep working
@@ -27,7 +28,11 @@ Before saying a task is done: `npm run build`, `npm test`,
 `node bin/openintend.js validate` and `node bin/openintend.js verify` all exit `0`.
 
 CI (`.github/workflows/ci.yml`) runs the same four on every pull request and on
-`main`. On pull requests `.github/workflows/guard.yml` runs `node scripts/ci-guard.mjs origin/main`, which
+`main`, each test once: with `OPENINTEND_TEST_RESULTS` set every vitest run writes a
+JSON report, the test step is `npm test -- --exclude 'tests/invariants/**'`, and the
+last step, `node bin/openintend.js verify --results "$OPENINTEND_TEST_RESULTS"`, runs
+the invariant-tests budget check (which runs those tests) and answers every other
+canonical check from the reports (see `README.md`, Development). On pull requests `.github/workflows/guard.yml` runs `node scripts/ci-guard.mjs origin/main`, which
 fails when the pull request closes an open gate, changes `approvals:` or `reviews:`,
 adds a verdict line to the ledger, removes or alters an event in a change's
 `loop.yaml`, or touches the ledger, a canonical intent or spec,
