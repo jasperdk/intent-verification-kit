@@ -66,19 +66,19 @@ The text `approve`, `approve --all`, `accept` and `verdict` take from the files 
 
 ### Criterion: A resize is not an edit
 Serves: A resize does not void a decision, an edit still does
-`approve` SHALL compare what it showed with what it would show now at the width it showed it, so a change in the terminal's width between showing the prompt and recording the decision SHALL not refuse it, and an edit to a shown file SHALL still refuse it.
+Every decision prompt (`approve`, `approve --all`, `accept`, `verdict`) that binds its decision by comparing what it showed with what it would show now SHALL make that comparison at the width it showed it, and one that binds it by hashes of the files SHALL not include the width in them. A change in the terminal's width between showing the prompt and recording the decision SHALL not refuse it, and an edit to a shown file SHALL still refuse it.
 
 #### Scenario: The terminal is resized while the person answers
-- GIVEN an approval prompt shown at 100 columns
-- WHEN the terminal reports 50 columns before the approval is recorded
-- THEN the approval is recorded
-- CHECK: `npx vitest run tests/commands/approve.test.ts -t "readable-approve: a resize does not refuse"`
+- GIVEN an `approve` prompt, an `approve --all` run over two changes, an `accept` prompt and a `verdict` prompt, each shown at 100 columns
+- WHEN the terminal reports 50 columns before the decision is recorded
+- THEN each decision is recorded
+- CHECK: `npx vitest run tests/commands/approve.test.ts tests/commands/review.test.ts tests/commands/verdict.test.ts -t "readable-approve: a resize does not refuse"`
 
 #### Scenario: An edit is still refused
-- GIVEN an approval prompt being answered
-- WHEN an outcome of the shown intent is edited before the approval is recorded
+- GIVEN an `approve` prompt, an `approve --all` run, an `accept` prompt and a `verdict` prompt being answered
+- WHEN a file shown in it (the intent, the spec or `fidelity.md`, or the ledger entry or archived intent) is edited before the decision is recorded
 - THEN nothing is recorded and the command exits `1`
-- CHECK: `npx vitest run tests/commands/approve.test.ts -t "edited during confirmation is not approved"`
+- CHECK: `npx vitest run tests/commands/approve.test.ts tests/commands/review.test.ts tests/commands/verdict.test.ts -t "edited during confirmation is not approved|while the person was asked: refused|readable-approve: an edit is still refused"`
 
 ## MODIFIED Assumptions
 
