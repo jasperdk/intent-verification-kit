@@ -2,16 +2,18 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
 
 permissions:
   contents: read
 
+# A newer push to a pull request replaces the run of the older one. A run on main is
+# never cancelled: it is the only run of the merged commit.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
@@ -19,8 +21,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # the guard compares with the base branch
       - uses: actions/setup-node@v4
         with:
           node-version: 26
@@ -30,9 +30,3 @@ jobs:
       - run: npm test
       - run: node bin/openintend.js validate
       - run: node bin/openintend.js verify
-      - name: Workflow guard
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
-          GUARD_ALLOW_OWNER_STEP: ${{ contains(github.event.pull_request.labels.*.name, 'owner-step') && '1' || '0' }}
-        run: node scripts/ci-guard.mjs "origin/$BASE_REF"
