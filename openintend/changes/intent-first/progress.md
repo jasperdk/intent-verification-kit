@@ -17,3 +17,4 @@ Tasks done (see tasks.md):
 - 8. Project-wide `verify` and CI
 - 14. Guard, hook and `CLAUDE.md`
 - 15. README and walkthrough
+- 16. Close this change
