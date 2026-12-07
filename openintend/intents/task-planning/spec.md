@@ -4,7 +4,7 @@
 
 ### Criterion: Every step works without a task list
 Serves: A change needs no task list
-An intent-first change with neither `tasks.md` nor `progress.md` SHALL be validated, approved, verified, reviewed at `high` risk and archived with exit code `0` at each step, and no output of `new`, `validate`, `gate`, `status`, `verify`, `review` or `archive` SHALL mention a task list, a progress file or tasks done.
+An intent-first change with neither `tasks.md` nor `progress.md` SHALL be validated, approved, verified, accepted where an acceptance is asked and archived with exit code `0` at each step, and no output of `new`, `validate`, `gate`, `status`, `verify`, `accept` or `archive` SHALL mention a task list, a progress file or tasks done.
 
 #### Scenario: From new to archive at standard risk
 - GIVEN a change made by `new`, with its intent and spec filled in and no `tasks.md` or `progress.md`
@@ -12,11 +12,11 @@ An intent-first change with neither `tasks.md` nor `progress.md` SHALL be valida
 - THEN every command exits `0`, none of them mentions tasks, and the archived folder holds neither file
 - CHECK: `npx vitest run tests/task-planning.test.ts -t "goes from new to archive with nothing reported as missing"`
 
-#### Scenario: Reviewed at high risk
-- GIVEN a high-risk change with no `tasks.md` or `progress.md` and a passing verify run
-- WHEN a person accepts it with `review` and it is archived
-- THEN `review`, `status` and `archive` exit `0` and none of them, nor the review prompt, mentions tasks
-- CHECK: `npx vitest run tests/task-planning.test.ts -t "at high risk it is reviewed and archived the same way"`
+#### Scenario: Accepted at high risk
+- GIVEN a high-risk change with an unchecked row, no `tasks.md` or `progress.md` and a passing verify run
+- WHEN a person accepts it with `accept` and it is archived
+- THEN `accept`, `status` and `archive` exit `0` and none of them, nor the acceptance prompt, mentions tasks
+- CHECK: `npx vitest run tests/task-planning.test.ts -t "at high risk it is accepted and archived the same way"`
 
 ### Criterion: New writes no task list
 Serves: A new change starts without one, A new change starts without a design
@@ -124,7 +124,7 @@ The README, `instructions tasks`, `CLAUDE.md` and the walkthrough SHALL say that
 
 ### Criterion: Every step works without a design
 Serves: A change needs no design
-An intent-first change without `design.md` SHALL be validated, approved, verified, reviewed at `high` risk and archived with exit code `0` at each step, at `low`, `standard` and `high` risk, and no output of `new`, `validate`, `gate`, `status`, `verify`, `review` or `archive` SHALL mention a design.
+An intent-first change without `design.md` SHALL be validated, approved, verified, accepted where an acceptance is asked and archived with exit code `0` at each step, at `low`, `standard` and `high` risk, and no output of `new`, `validate`, `gate`, `status`, `verify`, `accept` or `archive` SHALL mention a design.
 
 #### Scenario: From new to archive at standard risk
 - GIVEN a change made by `new`, with its intent and spec filled in and no `design.md`
@@ -133,10 +133,10 @@ An intent-first change without `design.md` SHALL be validated, approved, verifie
 - CHECK: `npx vitest run tests/task-planning.test.ts -t "goes from new to archive with no design and nothing reported as missing"`
 
 #### Scenario: At low and at high risk
-- GIVEN a change at `low` risk and one at `high` risk, each without `design.md`
-- WHEN each is approved, verified, reviewed where its risk needs it, and archived
-- THEN every command exits `0` and none of them, nor the review prompt, mentions a design
-- CHECK: `npx vitest run tests/task-planning.test.ts -t "risk it is approved, verified, reviewed where needed and archived"`
+- GIVEN a change at `low` risk and one at `high` risk with an unchecked row, each without `design.md`
+- WHEN each is approved, verified, accepted where an acceptance is asked, and archived
+- THEN every command exits `0` and none of them, nor the acceptance prompt, mentions a design
+- CHECK: `npx vitest run tests/task-planning.test.ts -t "risk it is approved, verified, accepted where needed and archived"`
 
 ### Criterion: The design template is given on request
 Serves: A new change starts without a design
