@@ -295,6 +295,26 @@ The intent does not mention them; nobody has to act on them.
   the intent's purpose to decide instead of guessing unseen.
 - Names are unique, compared without regard to case.
 
+Before writing a criterion's scenarios the agent walks the same discovery list for
+every criterion: boundaries (exactly at a limit, the first value outside it), time
+(time zone, clock, the edges of a day), state (already done, a repeated request),
+errors (what the user observes, what is stored), quantities (rounding, units, zero,
+negative), identity and permission, and quality attributes, which need a number and a
+unit. Each area the criterion leaves open is decided on record: a scenario where the
+intent answers it, an `### Assumption:` where the intent is silent and its purpose
+decides it, and `openintend block` where it is too large to assume. An area that is
+not left open needs nothing. For each limit in a criterion (a number or a time that
+separates accepted from refused, or one behaviour from another) there is one scenario
+exactly at the limit and one just outside it. A scenario describes what a person or
+another system can observe, in the domain's words: `validate` warns
+(`then-names-code`) about a `THEN` line that names a source file (a name ending in a
+programming-language extension such as `.ts` or `.py`; a one-letter one such as `.c`
+only after a stem of two or more characters, so `9 a.m.` is not one) or a code-shaped call
+(`saveInvoice()`, `store.save(order)`, `send_reminder(user)`, but not `row(s)`).
+Data and document files such as `change.yaml` are not flagged, and the warning never
+changes the exit code. All of this is in `openintend instructions spec`, the same
+text for every harness; nothing enforces that the scenarios at a limit exist.
+
 A missing spec is not an error for `validate`; `verify` and `archive` refuse a
 capability that has an intent and no spec.
 
@@ -631,6 +651,7 @@ if there is any error; warnings do not fail. `--json` prints
 | `scenario-without-check`, `constraint-without-check` | error | A scenario, or a Constraint Checks item, without a `CHECK:` line |
 | `check-malformed`, `scenario-check-none` | error | A `CHECK:` line that is neither one command in backticks nor `none (reason)`; `none` in a scenario |
 | `criterion-not-normative` | warning | A criterion says neither `SHALL` nor `MUST` |
+| `then-names-code` | warning | A scenario's `THEN` line names a source file or a code-shaped call instead of what can be observed |
 | `spec-without-intent` | error | A spec, or a capability under `capabilities:`, with no intent in the change or under `openintend/intents`; a capability with no file in the change is reported against `change.yaml` |
 | `delta-item-exists` | error | ADDED names an item the canonical file already has |
 | `delta-item-missing` | error | MODIFIED or REMOVED names an item the canonical file lacks |
