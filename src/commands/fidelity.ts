@@ -1,14 +1,8 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { gateStatus, isAcceptance, Refusal } from '../change/approvals.js';
+import { gateStatus, isAcceptance, recordApproval, Refusal } from '../change/approvals.js';
 import { changeDigests } from '../change/digest.js';
-import {
-  type Change,
-  type Decision,
-  DECISIONS,
-  loadChange,
-  readIfExists,
-} from '../change/load.js';
+import { type Change, type Decision, loadChange, readIfExists } from '../change/load.js';
 import { mergedIntents } from '../change/merged.js';
 import {
   changedRows,
@@ -19,10 +13,10 @@ import {
   renderReport,
   scoreRows,
 } from '../fidelity/report.js';
-import { ACCEPT_NEEDS_MET, loadReport, recordReview } from '../fidelity/review.js';
+import { findingRows, loadReport, recordReview } from '../fidelity/review.js';
 import { parseIntent } from '../intent/parse.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
-import { askName, askValid, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { askChoice, askName, askReasons, type Choice, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 
 export interface FidelityOptions {
   cwd: string;
@@ -80,28 +74,28 @@ function prepare(opts: FidelityOptions): CommandResult {
   });
 }
 
-const SCORE_NEEDED = 'A whole number from 0 to 100 is needed.';
-const parseScore = (answer: string) => {
-  const text = answer.trim();
-  return /^\d+$/.test(text) && Number(text) <= 100 ? Number(text) : { invalid: SCORE_NEEDED };
-};
-const parseText = (answer: string) =>
-  answer.trim() === '' ? { invalid: 'A short reason is needed: it is kept with the decision.' } : answer.trim();
-const decisionParser = (everyRowMet: boolean) => (answer: string) => {
-  const decision = answer.trim();
-  if (!(DECISIONS as readonly string[]).includes(decision)) {
-    return { invalid: `Type one of: ${DECISIONS.join(', ')}.` };
+/** What happens after a decision on a change without `flow: 2`. */
+function closeLines(change: Change, decision: Decision, archived: boolean): string[] {
+  if (!isAcceptance(decision)) {
+    return decision === 'correct'
+      ? [`Next: correct the work, update fidelity.md, then "openintend fidelity ${change.id} --review" again.`]
+      : [`The intent gate is closed: revise the plan, then "openintend approve ${change.id}".`];
   }
-  if (decision === 'accept' && !everyRowMet) {
-    return { invalid: `Not accepted: ${ACCEPT_NEEDS_MET}.` };
-  }
-  return decision as Decision;
-};
+  if (archived) return [`The fidelity and archive gates are open. Next: "openintend archive ${change.id}".`];
+  const digests = changeDigests(change);
+  const stale = (['intent', 'design', 'tasks'] as const).find((step) => !gateStatus(change, digests, step).ok);
+  return [
+    `The fidelity gate is still closed: the ${stale ?? 'plan'} step is not approved. ` +
+      `Run "openintend approve ${change.id}", then "openintend fidelity ${change.id} --review" again.`,
+  ];
+}
 
 /**
- * Ask a person for their scores and decision on the current implementation.
- * Refuses without an interactive terminal before doing anything else. Each
- * answer is checked as it is given.
+ * Ask a person for their decision on the current implementation of a change without
+ * `flow: 2`: their name and a numbered decision, and a reason only when it is not a
+ * plain accept. No score is asked. An accepting decision also approves the archive, so
+ * the next step is "openintend archive". Refuses without an interactive terminal
+ * before doing anything else.
  */
 async function review(opts: ReviewOptions): Promise<CommandResult> {
   const { terminal } = opts;
@@ -112,80 +106,97 @@ async function review(opts: ReviewOptions): Promise<CommandResult> {
     return await guardAsync(async () => {
       const change = loadChange(requireProjectRoot(opts.cwd), opts.change);
       const report = loadReport(change);
+      const text = readIfExists(join(change.dir, 'fidelity.md')) ?? '';
       const scores = scoreRows(report.rows);
+      const { findings, others } = findingRows(text);
+      const notMet = [...findings, ...others];
+      const notAddressed = report.rows.some((row) => row.status === 'not addressed');
 
-      terminal.write(
-        `Reviewing "${change.id}" (implementation: ${report.implementation || 'none recorded'})\n` +
-          `Completeness: ${scores.completeness}\nCorrectness: ${formatScore(scores.correctness)}\n`,
-      );
-      const notMet = report.rows.filter((row) => row.status !== 'met');
-      if (notMet.length === 0) {
-        terminal.write('Every row is met.\n');
-      } else {
-        terminal.write(`${notMet.length} row(s) not met:\n`);
-        for (const row of notMet) {
-          terminal.write(
-            `  ${row.capability} / ${row.kind} / ${row.item}: ${row.status} — ${row.evidence || 'no evidence'}\n`,
-          );
-        }
-      }
+      const lines = [
+        `Reviewing "${change.id}" (implementation: ${report.implementation || 'none recorded'})`,
+        `Completeness: ${scores.completeness}`,
+        `Correctness: ${formatScore(scores.correctness)}`,
+        ...(notMet.length === 0
+          ? ['Every row is met.']
+          : [
+              `${notMet.length} row(s) not met:`,
+              ...notMet.map(
+                (row) =>
+                  `  ${row.capability} / ${row.kind} / ${row.item}: ${row.status}${findings.includes(row) ? ' (recorded as a finding)' : ''} — ${row.evidence || 'no evidence'}`,
+              ),
+            ]),
+        `Every row: openintend/changes/${change.id}/fidelity.md`,
+      ];
+      terminal.write(`${lines.join('\n')}\n`);
 
       const abandoned: CommandResult = {
         exitCode: 1,
         stdout: '',
         stderr: 'No review recorded: the answers were incomplete',
       };
-      const consistency = await askValid(
-        terminal,
-        'Consistency, 0-100 (does it fit its constraints and surroundings?): ',
-        parseScore,
-      );
-      if (consistency === null) return abandoned;
-      const consistencyNote = await askValid(terminal, 'Why: ', parseText);
-      if (consistencyNote === null) return abandoned;
-      const alignment = await askValid(terminal, 'Alignment, 0-100 (does the result serve the purpose?): ', parseScore);
-      if (alignment === null) return abandoned;
-      const alignmentNote = await askValid(terminal, 'Why: ', parseText);
-      if (alignmentNote === null) return abandoned;
-      const decision = await askValid(
-        terminal,
-        `Decision (${DECISIONS.join(', ')}): `,
-        decisionParser(notMet.length === 0),
-      );
-      if (decision === null) return abandoned;
-      let reason: string | undefined;
-      if (decision !== 'accept') {
-        const answer = await askValid(terminal, 'Reason: ', parseText);
-        if (answer === null) return abandoned;
-        reason = answer;
-      }
       const by = await askName(terminal, opts.defaultName?.() ?? null);
       if (by === null) return abandoned;
 
-      const record = recordReview(
-        change,
-        { by, consistency, consistencyNote, alignment, alignmentNote, decision, reason },
-        new Date(),
+      // Accept is offered when nothing stands in its way: every row met, or every row
+      // not met recorded as a finding for later changes.
+      const choices: Array<Choice<Decision>> = [];
+      if (!notAddressed && others.length === 0) {
+        choices.push({
+          value: 'accept',
+          label: 'accept',
+          detail:
+            findings.length === 0
+              ? 'the work is done; the archive is approved with it'
+              : 'the work is done, the rows not met are recorded as findings for later changes; the archive is approved with it',
+        });
+      }
+      if (notMet.length > 0) {
+        choices.push({
+          value: 'accept-deviation',
+          label: 'accept-deviation',
+          detail: 'accept it with the rows not met, for a reason you give; the archive is approved with it',
+        });
+      }
+      choices.push(
+        { value: 'correct', label: 'correct', detail: 'send it back; the work is wrong or incomplete' },
+        { value: 'reopen', label: 'reopen', detail: 'the intent was wrong; the plan is revised and approved again' },
       );
+      const decision = await askChoice<Decision>(terminal, choices);
+      if (decision === null) return abandoned;
 
-      const lines = [
-        `${change.id}: review ${record.n} recorded (${record.decision}, overall ${formatScore(record.overall)})`,
-      ];
+      let reason: string | undefined;
+      if (decision !== 'accept') {
+        // Offered reasons name the rows not met; no file supplies their wording.
+        const row = (r: (typeof notMet)[number]) => `${r.kind} "${r.item}" (${r.status})`;
+        const offered =
+          decision === 'accept-deviation'
+            ? notMet.map((r) => `Accepted although not met: ${row(r)}`)
+            : decision === 'correct'
+              ? notMet.map((r) => `Needs work: ${row(r)}`)
+              : notMet.map((r) => `The intent is wrong for: ${row(r)}`);
+        const answer = await askReasons(terminal, offered);
+        if (answer === null) return abandoned;
+        reason = answer;
+      }
+
+      const now = new Date();
+      const record = recordReview(loadChange(change.root, change.id), { by, decision, reason }, now);
+
+      // The same person's acceptance of the same report also approves the archive.
+      let archived = false;
       if (isAcceptance(record.decision)) {
-        const digests = changeDigests(change);
-        if (gateStatus(change, digests, 'fidelity').ok) {
-          lines.push(`The fidelity gate is open. Next: "openintend approve ${change.id}" for the archive.`);
-        } else {
-          const stale = (['intent', 'design', 'tasks'] as const).find(
-            (step) => !gateStatus(change, digests, step).ok,
-          );
-          lines.push(
-            `The fidelity gate is still closed: the ${stale ?? 'plan'} step is not approved. ` +
-              `Run "openintend approve ${change.id}", then "openintend approve ${change.id} fidelity".`,
-          );
+        const current = loadChange(change.root, change.id);
+        if (gateStatus(current, changeDigests(current), 'fidelity').ok) {
+          recordApproval(current, 'archive', by, now);
+          archived = true;
         }
       }
-      return { exitCode: 0, stdout: lines.join('\n'), stderr: '' };
+      const result = [
+        `${change.id}: review ${record.n} recorded (${record.decision}, overall ${formatScore(record.overall)})`,
+        ...(record.decision !== decision ? [`Reason recorded: ${record.reason}`] : []),
+        ...closeLines(loadChange(change.root, change.id), record.decision, archived),
+      ];
+      return { exitCode: 0, stdout: result.join('\n'), stderr: '' };
     });
   } finally {
     terminal.close();

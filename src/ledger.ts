@@ -13,8 +13,9 @@ export interface LedgerEvent {
   performers: Record<string, string>;
   completeness: number;
   correctness: number | null;
-  consistency: number;
-  alignment: number;
+  /** `null`: not asked. */
+  consistency: number | null;
+  alignment: number | null;
   overall: number | null;
   decision: 'accept' | 'accept-deviation';
   revisions: number;

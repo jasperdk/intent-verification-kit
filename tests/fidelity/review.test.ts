@@ -142,23 +142,80 @@ test.each(['unmet', 'partial'] as const)('accept-deviation with a reason is reco
   expect(report(root)).toContain('- Decision: accept-deviation');
 });
 
-test('interactively, accept with a row not met is asked again and the corrected answer recorded', async () => {
+test('interactively, accept is not offered while a row is not met and not a finding', async () => {
   const root = prepared();
   markScenario(root, 'partial');
-  const r = await interactive(root, ['90', 'fits', '60', 'gap', 'accept', 'accept-deviation', 'out of scope', '']);
+  // 1 accept-deviation, 2 correct, 3 reopen; the reason offers the row (1) and "Write my own" (2).
+  const r = await interactive(root, ['', '1', '2', 'out of scope']);
   expect(r.exitCode).toBe(0);
-  expect(r.shown).toMatch(/Decision[^\n]*: [^\n]*accept-deviation[^\n]*\nDecision/);
+  expect(r.shown).toContain('1. accept-deviation:');
+  expect(r.shown).not.toMatch(/\d\. accept:/);
   expect(loadChange(root, 'c1').reviews[0]).toMatchObject({ decision: 'accept-deviation', reason: 'out of scope' });
 });
 
-test('interactively, three accepts with a row not met record nothing', async () => {
+test('interactively, three invalid choices record nothing', async () => {
   const root = prepared();
   markScenario(root, 'unmet');
   const before = snapshot(root);
-  const r = await interactive(root, ['90', 'fits', '60', 'gap', 'accept', 'accept', 'accept', 'accept-deviation', 'x', '']);
+  const r = await interactive(root, ['', 'accept', '', '7', '1', 'x']);
   expect(r.exitCode).toBe(1);
-  expect(r.shown.match(/accept-deviation is needed/g)).toHaveLength(3);
+  expect(r.shown.match(/Type a number from 1 to 3\./g)).toHaveLength(3);
   expect(snapshot(root)).toEqual(before);
+});
+
+/** Point the C › S row to the findings, and add a findings section with one entry. */
+const asFinding = (root: string, status: 'unmet' | 'partial' = 'partial', evidence = 'fails on empty input (see Findings)') =>
+  writeFileSync(
+    join(dir(root), 'fidelity.md'),
+    report(root).replace('| C › S | met | test |', `| C › S | ${status} | ${evidence} |`) +
+      '\n## Findings for later changes\n\n- **Empty input.** Fixed by the next change.\n',
+  );
+
+test('findings: accept on recorded findings is recorded as accept-deviation naming the rows', () => {
+  const root = prepared();
+  asFinding(root);
+  const record = review(root);
+  expect(record.decision).toBe('accept-deviation');
+  expect(record.reason).toBe('cap / scenario "C › S" (partial): recorded as a finding for later changes');
+  expect(record.reason).not.toContain('Empty input');
+  expect(loadChange(root, 'c1').reviews[0]).toMatchObject({ decision: 'accept-deviation', reason: record.reason });
+  expect(report(root)).toContain('- Decision: accept-deviation');
+  expect(report(root)).toContain('recorded as a finding for later changes');
+  expect(gate(root, 'fidelity').ok).toBe(true);
+});
+
+test('findings: a row not met without a finding still refuses accept', () => {
+  const root = prepared();
+  asFinding(root);
+  // A second row not met whose evidence does not point to the findings.
+  writeFileSync(join(dir(root), 'fidelity.md'), report(root).replace('| criterion | C | met | test |', '| criterion | C | partial | slow |'));
+  const before = snapshot(root);
+  expect(() => review(root)).toThrow(/accept-deviation is needed/);
+  expect(snapshot(root)).toEqual(before);
+  expect(review(root, { decision: 'accept-deviation', reason: 'slow is fine' })).toMatchObject({
+    decision: 'accept-deviation', reason: 'slow is fine',
+  });
+});
+
+test.each([
+  ['see finding R1', true],
+  ['SEE FINDINGS below', true],
+  ['see the findings', false],
+  ['findings', false],
+])('findings: evidence "%s" points to the findings: %s', (evidence, points) => {
+  const root = prepared();
+  asFinding(root, 'partial', evidence);
+  if (points) expect(review(root).decision).toBe('accept-deviation');
+  else expect(() => review(root)).toThrow(Refusal);
+});
+
+test('findings: a findings section without an entry covers nothing', () => {
+  const root = prepared();
+  writeFileSync(
+    join(dir(root), 'fidelity.md'),
+    report(root).replace('| C › S | met | test |', '| C › S | partial | see Findings |') + '\n## Findings for later changes\n\nNone yet.\n',
+  );
+  expect(() => review(root)).toThrow(/accept-deviation is needed/);
 });
 
 test('reopen closes the intent gate with no file edited and keeps the first intent', () => {
@@ -189,7 +246,7 @@ test('--review without a terminal exits 2 and writes nothing', async () => {
   const r = await runFidelity({ cwd: root, change: 'c1', review: true, terminal: fakeTerminal([], false) });
   expect(r.exitCode).toBe(2);
   expect(snapshot(root)).toEqual(before);
-  expect(cli(root, ['fidelity', 'c1', '--review'], '90\n').exitCode).toBe(2);
+  expect(cli(root, ['fidelity', 'c1', '--review'], '\n1\n').exitCode).toBe(2);
   expect(snapshot(root)).toEqual(before);
 });
 
@@ -200,54 +257,52 @@ const interactive = (root: string, answers: string[], gitName: string | null = '
   );
 };
 
-test('--review asks for scores, notes, decision, reason and name', async () => {
+test('--review asks the name first, then a numbered decision; correct offers the rows not met', async () => {
   const root = prepared();
-  const r = await interactive(root, ['85', 'mostly fits', '40', 'lists finished work', 'reopen', 'obscures open tasks', 'Ada']);
+  markScenario(root, 'partial');
+  // 1 accept-deviation, 2 correct, 3 reopen; reasons: 1 the row, 2 write my own.
+  const r = await interactive(root, ['Ada', '2', '1']);
   expect(r.exitCode).toBe(0);
-  expect(r.shown).toContain('Completeness: 100');
+  expect(r.shown.indexOf('Your name')).toBeLessThan(r.shown.indexOf('1. accept-deviation'));
+  expect(r.shown).toContain('  1. Needs work: scenario "C › S" (partial)\n  2. Write my own');
   expect(loadChange(root, 'c1').reviews[0]).toMatchObject({
-    by: 'Ada', consistency: 85, alignment: 40, decision: 'reopen', reason: 'obscures open tasks', overall: 40,
+    by: 'Ada', decision: 'correct', reason: 'Needs work: scenario "C › S" (partial)', consistency: null, alignment: null,
   });
 });
 
 test('--review offers the git name and skips the reason on accept', async () => {
   const root = prepared();
-  const r = await interactive(root, ['90', 'fits', '95', 'yes it does', 'accept', '']);
+  const r = await interactive(root, ['', '1']);
   expect(r.exitCode).toBe(0);
   expect(r.shown).toContain('Your name [Ada Lovelace]: ');
   expect(r.shown).not.toContain('Reason');
   expect(loadChange(root, 'c1').reviews[0]).toMatchObject({ by: 'Ada Lovelace', decision: 'accept' });
 });
 
-test('a word where a score belongs is explained and asked again at once', async () => {
+test('no score is asked: the record keeps its keys with null scores', async () => {
   const root = prepared();
-  const r = await interactive(root, ['yes', '90', 'fits', '95', 'serves it', 'accept', '']);
-  expect(r.exitCode).toBe(0);
-  expect(r.shown).toMatch(/Consistency[^\n]*: A whole number from 0 to 100 is needed\.\nConsistency/);
-  expect(loadChange(root, 'c1').reviews[0].consistency).toBe(90);
-});
-
-test('out-of-range scores and empty notes are asked again', async () => {
-  const root = prepared();
-  const r = await interactive(root, ['101', '90', '', 'fits', '-5', '95', '  ', 'serves it', 'accept', '']);
-  expect(r.exitCode).toBe(0);
-  expect(loadChange(root, 'c1').reviews[0]).toMatchObject({ consistency: 90, alignment: 95 });
-  expect(report(root)).toContain('- Consistency: 90 — fits');
+  const r = await interactive(root, ['', '1']);
+  expect(r.shown).not.toMatch(/Consistency, |Alignment, |Why: /);
+  expect(loadChange(root, 'c1').reviews[0]).toMatchObject({
+    completeness: 100, correctness: 100, consistency: null, alignment: null, overall: 100,
+  });
+  expect(report(root)).toContain('- Consistency: not asked');
+  expect(report(root)).toContain('- Alignment: not asked');
 });
 
 test('three invalid decisions exit 1 and leave the project unchanged', async () => {
   const root = prepared();
   const before = snapshot(root);
-  const r = await interactive(root, ['90', 'fits', '95', 'serves it', 'maybe', 'ok', 'approve', 'accept', '']);
+  const r = await interactive(root, ['', 'accept', 'maybe', '9', '1']);
   expect(r.exitCode).toBe(1);
-  expect(r.shown).toContain('accept, accept-deviation, correct, reopen');
+  expect(r.shown).toContain('1. accept: ');
   expect(snapshot(root)).toEqual(before);
 });
 
 test('input that ends mid-review records nothing', async () => {
   const root = prepared();
   const before = snapshot(root);
-  expect((await interactive(root, ['90', 'fits'])).exitCode).toBe(1);
+  expect((await interactive(root, [''])).exitCode).toBe(1);
   expect(snapshot(root)).toEqual(before);
 });
 
@@ -257,16 +312,16 @@ test('rows that are not met are shown before the first question', async () => {
     join(dir(root), 'fidelity.md'),
     report(root).replace('| C › S | met | test |', '| C › S | unmet | fails on empty input |'),
   );
-  const r = await interactive(root, ['90', 'fits', '60', 'gap', 'accept-deviation', 'out of scope', '']);
+  const r = await interactive(root, ['', '1', '1']);
   const row = r.shown.indexOf('cap / scenario / C › S: unmet — fails on empty input');
   expect(row).toBeGreaterThan(-1);
-  expect(row).toBeLessThan(r.shown.indexOf('Consistency'));
+  expect(row).toBeLessThan(r.shown.indexOf('Your name'));
   expect(r.shown).not.toContain('Every row is met.');
 });
 
 test('when every row is met the review says so', async () => {
-  const r = await interactive(prepared(), ['90', 'fits', '95', 'serves it', 'accept', '']);
-  expect(r.shown.indexOf('Every row is met.')).toBeLessThan(r.shown.indexOf('Consistency'));
+  const r = await interactive(prepared(), ['', '1']);
+  expect(r.shown.indexOf('Every row is met.')).toBeLessThan(r.shown.indexOf('Your name'));
 });
 
 test.each(['accept', 'accept-deviation'] as const)('%s opens the fidelity gate for the reviewer', (decision) => {
@@ -293,10 +348,11 @@ test('editing the report after an accepted review closes the fidelity gate', () 
 test('with a stale plan the review is kept, no fidelity approval is recorded and the step is named', async () => {
   const root = prepared();
   writeFileSync(join(dir(root), 'design.md'), '# Design\nedited after approval\n');
-  const r = await interactive(root, ['90', 'fits', '95', 'serves it', 'accept', '']);
+  const r = await interactive(root, ['', '1']);
   expect(r.exitCode).toBe(0);
   expect(loadChange(root, 'c1').reviews).toHaveLength(1);
   expect(gate(root, 'fidelity').ok).toBe(false);
+  expect(gate(root, 'archive').ok).toBe(false);
   expect(r.stdout).toContain('design');
 });
 
