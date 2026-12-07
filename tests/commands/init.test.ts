@@ -334,13 +334,38 @@ describe('damaged input is left alone', () => {
   });
 });
 
+/** Every command as it was registered before `init` was added: arguments, then option flags. */
+const BEFORE_INIT: Record<string, [string, string]> = {
+  validate: ['[path]', '--risk <class> | --json'],
+  new: ['<id>', '--risk <class> | --implementer <who> | --capability <path> | --corrects <change> | --max-rounds <n> | --no-guide'],
+  gate: ['<change> <step>', '--json'],
+  status: ['[change]', '--json'],
+  instructions: ['<artefact>', '--json'],
+  show: ['<name>', '--json'],
+  approve: ['[change] [step]', '--all | --no-pr'],
+  verify: ['[change]', '--json | --results <path>'],
+  accept: ['<change>', '--no-pr'],
+  review: ['<change>', ''],
+  verdict: ['<change> [verdict]', '--no-pr'],
+  loop: ['<change>', '--json'],
+  block: ['<change>', '--reason <text> | --item <name> | --lift'],
+  ledger: ['', '--json'],
+  fidelity: ['<change>', '--review | --no-pr'],
+  archive: ['<change>', '--json | --fresh'],
+};
+
+// Every command but init is registered with the arguments and options it had.
 test('existing commands are unchanged', () => {
-  const names = buildProgram().commands.map((c) => c.name());
-  for (const name of ['validate', 'new', 'gate', 'status', 'instructions', 'show', 'approve', 'verify', 'accept', 'review', 'verdict', 'loop', 'block', 'ledger', 'fidelity', 'archive']) {
-    expect(names).toContain(name);
+  const registered: Record<string, [string, string]> = {};
+  for (const command of buildProgram().commands) {
+    registered[command.name()] = [
+      command.registeredArguments.map((a) => (a.required ? `<${a.name()}>` : `[${a.name()}]`)).join(' '),
+      command.options.map((o) => o.flags).join(' | '),
+    ];
   }
-  const init = buildProgram().commands.find((c) => c.name() === 'init');
-  expect(init?.options.map((o) => o.long).sort()).toEqual(['--dry-run', '--json', '--risk']);
+  const { init, ...others } = registered;
+  expect(others).toEqual(BEFORE_INIT);
+  expect(init).toEqual(['', '--risk <class> | --dry-run | --json']);
 });
 
 test('readme documents init', () => {
