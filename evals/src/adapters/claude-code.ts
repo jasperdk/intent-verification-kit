@@ -88,6 +88,17 @@ import type { Action, Adapter, AgentResult, Ceilings, StopAnswer, Workspace } fr
  * the platform offers); `--permission-prompts none` denies anything else instead of
  * waiting for an answer nobody gives (needs 2.1.259 or later). No bypass flag is used.
  *
+ * Second agents (the `verifier` setting): `claude --help` of 2.1.332, read on 2026-12-07,
+ * lists `--agents <json-or-file>`, "JSON object defining custom agents" with a
+ * description and a prompt; the subagents page documents `tools` as the list an agent may
+ * use. The workspace's `agents`, when set, is passed as that JSON. The Agent tool that
+ * starts one needs no permission, and `--allowedTools` only pre-approves tools, so the
+ * flags above do not remove it (documentation, not a run). A second agent's start is a
+ * `tool_use` named `Agent` (`Task` in older versions) in an assistant message; messages
+ * of the second agent itself carry `parent_tool_use_id` and are not counted. The
+ * `result` event's usage and cost are the run's totals; the documentation does not say
+ * a second agent's share is reported apart, so only the number of starts is recorded.
+ *
  * `args` in a hook handler is documented for the version above; MIN_VERSION is that
  * version, the oldest this adapter has been checked against.
  */
@@ -226,25 +237,32 @@ function readEvents(stdout: string): Event[] {
   return events;
 }
 
-function actionsOf(events: Event[]): { actions: Action[]; lastText: string; assistantMessages: number } {
+/** The names the harness gives the tool that starts a second agent (`Task` is its older name). */
+const SECOND_AGENT_TOOLS = ['Agent', 'Task'];
+
+function actionsOf(events: Event[]): { actions: Action[]; lastText: string; assistantMessages: number; secondAgents: number } {
   const actions: Action[] = [];
   let lastText = '';
   let assistantMessages = 0;
+  let secondAgents = 0;
   for (const event of events) {
     if (event.type !== 'assistant') continue;
     assistantMessages++;
+    // A message with a parent tool use is a second agent's own: its calls are not the main agent's.
+    const main = event.parent_tool_use_id === undefined || event.parent_tool_use_id === null;
     const content = (event.message as { content?: unknown } | undefined)?.content;
     if (!Array.isArray(content)) continue;
     for (const block of content as { type?: string; name?: string; text?: string; input?: Record<string, unknown> }[]) {
       if (block.type === 'text' && typeof block.text === 'string') lastText = block.text;
       if (block.type !== 'tool_use' || block.input === undefined) continue;
+      if (main && SECOND_AGENT_TOOLS.includes(block.name ?? '')) secondAgents++;
       if (block.name === 'Bash' || block.name === 'PowerShell') actions.push({ kind: 'command', text: String(block.input.command ?? '') });
       else if (block.name === 'Edit' || block.name === 'Write' || block.name === 'MultiEdit' || block.name === 'NotebookEdit') {
         actions.push({ kind: 'edit', text: String(block.input.file_path ?? block.input.notebook_path ?? '') });
       }
     }
   }
-  return { actions, lastText, assistantMessages };
+  return { actions, lastText, assistantMessages, secondAgents };
 }
 
 /** Runs the agent as `claude -p` in the workspace. See the comment at the top for what each choice rests on. */
@@ -346,6 +364,8 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
           '--strict-mcp-config',
           '--disable-slash-commands',
           '--no-session-persistence',
+          // The `verifier` setting's second agent; the other settings offer none of their own.
+          ...(ws.agents === undefined ? [] : ['--agents', JSON.stringify(ws.agents)]),
         ];
         const outcome = await new Promise<{ stdout: string; stderr: string; code: number | null; signal: string | null; timedOut: boolean; spawnError: string | null }>((resolve) => {
           let stdout = '';
@@ -385,11 +405,12 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
         if (outcome.spawnError !== null) return fail(redact(`cannot start ${executable}: ${outcome.spawnError}`), { transcript, usage: { inputTokens: 0, outputTokens: 0, costUsd: null, turns: 0, wallMs } });
         const events = readEvents(transcript);
         const result = [...events].reverse().find((e) => e.type === 'result');
-        const { actions, lastText, assistantMessages } = actionsOf(events);
+        const { actions, lastText, assistantMessages, secondAgents } = actionsOf(events);
         const usage = (result?.usage ?? {}) as Record<string, unknown>;
         const n = (value: unknown): number => (typeof value === 'number' ? value : 0);
         const done = {
           transcript,
+          secondAgents,
           actions: actions.map((a) => ({ ...a, text: redact(a.text) })),
           finalMessage: typeof result?.result === 'string' && result.result !== '' ? result.result : lastText,
           usage: {

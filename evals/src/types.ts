@@ -1,4 +1,6 @@
 export type Arm = 'openintend' | 'harness' | 'bare';
+/** A second agent the harness can start, as `claude --agents` takes it. */
+export interface AgentDefinition { description: string; prompt: string; tools: string[] }
 export type Kind = 'plain' | 'silent' | 'constraint' | 'regression' | 'conflict';
 export interface Gap { name: string; mentions: string[]; tests: string[] }
 export interface Task {
@@ -18,6 +20,7 @@ export interface Workspace {
   root: string; arm: Arm; changeId: string | null; testCommand: string; prompt: string;
   stopAs?: Arm;                                // the arm whose stop rule applies, when it is not `arm` (a narrow eval that asks for one step)
   setting?: string;                            // the setting of the arm the workspace was prepared for (`settings.ts`)
+  agents?: Record<string, AgentDefinition>;    // second agents the harness offers (a setting's `workspace` adds them)
   env: Record<string, string>;                 // PATH with the shim folder first
   approved: Record<string, string> | null;     // path -> sha256 of change.yaml and intents/**
 }
@@ -32,6 +35,7 @@ export interface Usage { inputTokens: number; outputTokens: number; costUsd: num
 export interface AgentResult {
   ended: 'stopped' | 'ceiling' | 'error';
   finalMessage: string; transcript: string; actions: Action[]; usage: Usage; error?: string;
+  secondAgents?: number;                       // second agents the main agent started; absent when the adapter cannot start one
 }
 export interface Adapter {
   name: string; fake: boolean;
@@ -49,6 +53,7 @@ export interface RunRecord {
   task: string; arm: Arm; n: number;
   setting?: string;         // the setting of the arm (`settings.ts`); absent for the arm as it is
   rounds?: number;          // times the stop rule told the agent to continue; absent in runs recorded before it was counted
+  secondAgents?: number;    // second agents the agent started (usage holds the run's totals, theirs included); absent in runs recorded before it was counted
   ended: 'stopped' | 'handed back' | 'ceiling' | 'error';
   flags: string[];          // 'approved files changed', 'acceptance timed out'
   scores: Scores; usage: Usage; personSteps: number;

@@ -19,3 +19,10 @@ Added, before the freeze and before any run with them: `prompts/setting-red-rule
 `prompts/narrow-N8.md` (the narrow eval N8). No task and no existing prompt changed,
 so no earlier run is affected. Runs per task of the setting are the owner's choice at
 run time and are recorded in the results folder, not here.
+
+2026-12-07, before any model run: the settings `self-review` and `verifier` of the
+`openintend` arm (change `verifier-evals`). New prompts `review.md`, `reviewer.md`,
+`setting-self-review.md` and `setting-verifier.md`; the arm's own prompt is unchanged.
+The results of the two comparisons, `self-review` against `baseline` and `verifier`
+against `self-review`, go here once run, positive, null or negative alike, with the note
+that the tasks are small and show only large differences.

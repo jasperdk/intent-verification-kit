@@ -285,3 +285,22 @@ describe('an archived openintend run', () => {
     expect(isArchived(ws.root, ws.changeId)).toBe(true);
   });
 });
+
+describe('verifier settings', () => {
+  test('two runs with the same code score the same, with or without a verifier list', { timeout: SLOW }, () => {
+    const usage = { inputTokens: 1, outputTokens: 1, costUsd: 0.01, turns: 1, wallMs: 1 };
+    const plain = { ended: 'stopped' as const, finalMessage: 'Done.', transcript: '', actions: [], usage };
+    const reviewed = { ...plain, transcript: 'reviewer: nothing missing\n', secondAgents: 2 };
+    for (const layer of ['reference', `mutants/${task.mutants[0]}`]) {
+      const runs = (['baseline', 'verifier'] as const).map((setting) => {
+        const ws = prepareWorkspace(task, 'openintend', tools, new Date(), setting === 'baseline' ? {} : { setting });
+        temp.push(ws.root);
+        cpSync(join(task.dir, layer), ws.root, { recursive: true });
+        return scoreRun(task, ws, setting === 'verifier' ? reviewed : plain);
+      });
+      expect(runs[1].scores, layer).toEqual(runs[0].scores);
+      expect(runs[1].ended).toBe(runs[0].ended);
+      expect(runs[1].personSteps).toBe(runs[0].personSteps);
+    }
+  });
+});
