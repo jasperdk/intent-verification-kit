@@ -34,11 +34,49 @@ approvals:
     at: 2026-12-07T14:36:48.309Z
     digest: 0d02f89de1ba52a63f7e557c0f0b5ef9c7a14be15acbadd05272ac6895fa15bd
     base: e351298cfd950b9ea418ac0630d927033523e56911b733af792733221339e618
+  - seq: 7
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-07T15:35:14.818Z
+    digest: a365cbfb05306a320620f1aa21b8746051e74e030cd222a5bcc9fc4c16886282
+  - seq: 8
+    step: design
+    by: Jasper Arildslund
+    at: 2026-12-07T15:35:14.818Z
+    digest: c125a2a55d68291cf719ddb0f1eb38b875445daadda10d9599e8505853c3f0b3
+  - seq: 9
+    step: tasks
+    by: Jasper Arildslund
+    at: 2026-12-07T15:35:14.818Z
+    digest: c1ac876c82b3fd01d17089469b1a99ab4a8725cce11cd5065276b566108b7c06
+  - seq: 11
+    step: fidelity
+    by: Jasper Arildslund
+    at: 2026-12-07T15:35:18.170Z
+    digest: f2fbf90e6769eaf452335b59de2bd151f9275b14b35424766fcf29271a9c7340
+  - seq: 12
+    step: archive
+    by: Jasper Arildslund
+    at: 2026-12-07T15:35:18.170Z
+    digest: 60421823119443fae584f2633dcd552781d8820c4e8cc1cfc289a7e4252bdcbd
+    base: ba95954697ece5a112d0da74ddaf14fc4e28f1dc366f24cd2e1155bb7022afdf
 reviews:
   - seq: 4
     n: 1
     by: Jasper Arildslund
     at: 2026-12-07T14:36:48.309Z
+    implementation: commit 5385336 on main
+    decision: accept-deviation
+    reason: 'change-authoring / criterion "A change can be started with one command" (partial): recorded as a finding for later changes; change-authoring / criterion "A fresh change is not yet valid" (partial): recorded as a finding for later changes; governed-workflow / criterion "The fidelity report follows the intent" (partial): recorded as a finding for later changes'
+    completeness: 100
+    correctness: 100
+    consistency: null
+    alignment: null
+    overall: 100
+  - seq: 10
+    n: 2
+    by: Jasper Arildslund
+    at: 2026-12-07T15:35:18.170Z
     implementation: commit 5385336 on main
     decision: accept-deviation
     reason: 'change-authoring / criterion "A change can be started with one command" (partial): recorded as a finding for later changes; change-authoring / criterion "A fresh change is not yet valid" (partial): recorded as a finding for later changes; governed-workflow / criterion "The fidelity report follows the intent" (partial): recorded as a finding for later changes'
