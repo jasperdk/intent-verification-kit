@@ -34,6 +34,22 @@ the decision accepts the work, the same prompt also records the archive approval
 the agent can run `openintend archive <change>` next. This is how `intent-first` and
 `deltas-and-authoring` close.
 
+### Outcome: An owner step opens its own pull request
+After `approve` (with `--all` too), `review`, `verdict` or `fidelity --review` has
+recorded a decision, the tool publishes it: it commits the files that step wrote on a
+new branch cut from the remote's default branch, pushes the branch, opens a pull
+request against the default branch with the label `owner-step`, and prints its link.
+The owner no longer creates a branch, commits, pushes, opens a pull request or adds a
+label by hand, and a decision no longer sits uncommitted in a checkout. `approve
+--all` publishes every approval it recorded in one commit and one pull request; a run
+that records nothing publishes nothing. The tool never merges the pull request.
+*My call:* the remote is `origin` and the default branch is the one its `HEAD` names;
+the branch is `owner-step/<change>-<step>` (`owner-step/approve-all` for `--all`),
+with a number added when that name exists; the commit subject is
+`change: <step> <change>` as the commit conventions ask for workflow steps. *My call:*
+`--no-pr` records the decision and only prints the commands, for a project that does
+not want pull requests, such as the walkthrough's folder inside this repository.
+
 ## MODIFIED Outcomes
 
 ### Outcome: No ratings
@@ -47,7 +63,46 @@ without `flow: 2`. If a later change adds a rating, it is on a scale of at most 
 `approve --all` and the combined close need an interactive terminal like every other
 decision prompt. The Claude Code hook and the CI guard refuse them as they refuse
 `approve` and `fidelity --review`. No new option records a decision without a person
-answering at a terminal.
+answering at a terminal. Publishing happens only at the end of a run that recorded a
+person's decision; no command or option commits, pushes or opens a pull request on
+its own, so an agent cannot use the tool to publish anything.
+
+### Constraint: Only what the step wrote is committed
+The commit holds exactly the files the step wrote, as it wrote them, and nothing
+else. It is made without touching the owner's current branch, index or other files:
+unrelated changes, staged or not, stay where they are and are never committed,
+stashed or reset. *My call:* the commit is built on the default branch's tip, fetched
+first, never on the owner's current branch, so a stale branch does not matter. When
+a file the decision was made on or a file the step wrote was not, before the step,
+the same as on that tip (the checkout is behind, or holds other uncommitted edits
+to it), nothing is committed or pushed: the step names the file and prints the
+commands instead, because a record laid on other content would not be current on
+the default branch. For `approve --all` that holds for the whole run: one pull
+request with every approval, or none.
+
+### Constraint: Git and gh stay optional
+The files are written first and a recorded decision stands whatever happens after.
+When the project is not in a git repository the step says which files it wrote and
+nothing more. When git has no remote `origin`, `gh` is not installed or not logged
+in, or a git or `gh` command fails, the step makes no branch or commit it cannot
+finish, leaves the written files as they are, says what it could not do and prints the exact
+commands that remain, with the branch, the files, the commit subject and the label
+filled in. *My call:* every condition is checked before the first git command that
+writes, and a failure after a push says what already happened; the exit code is the
+decision's, as today. Git and `gh` are programs the tool runs when present, not
+runtime dependencies. This replaces, for owner steps, the sentence "Nothing else is
+read from git" of the canonical capability `governed-workflow`; that capability is
+in the earlier format, cannot take a delta, and is revised when it is next
+rewritten.
+
+### Constraint: The owner-step label still means the owner did it
+The label tells the CI guard that a pull request carries the owner's own decision.
+Added by the tool it means that and a little more: it is added only in the run in
+which the owner answered at a terminal, from the owner's own `gh` login, and only to
+a pull request holding nothing but the files that answer wrote. It proves no more
+than before that a person acted, since anyone with the owner's login can add it.
+*My call:* the Claude Code hook refuses a shell command that adds the label
+`owner-step`, so an agent cannot add it by hand either.
 
 ### Constraint: Each intent is still approved on its own
 `approve --all` asks about each change separately and records an approval only for a
@@ -89,7 +144,10 @@ open change still counts.
 - Summaries, recommendations or reasons written by a model for the person to accept.
 - Which decisions exist (`accept`, `accept-deviation`, `correct`, `reopen`; `met`,
   `partly`, `missed`) and what each one does to the gates.
-- The `owner-step` label and what CI asks of the owner.
+- What CI asks of the owner and what the `owner-step` label lets through. This
+  capability only adds the label to the pull request an owner step opens.
+- Merging that pull request, and `archive`, which is the agent's step and is
+  published by the agent's own pull request.
 - Findings for intent-first changes. Their `fidelity.md` is written by `verify` and
   has no findings section; an unchecked row there still needs `accept-deviation`.
 - The names of the commands and answers. The open change `decision-words` renames
@@ -137,6 +195,13 @@ its own and no answer covers more than one. Accepting on recorded findings lets 
 agent that wrote the findings shape what the person accepts, so the record names
 each row accepted that way and never reads as a plain `accept`, and a row no finding
 covers still needs a reason.
+
+Publishing by itself acts outward in the owner's name: it pushes a branch and opens a
+pull request from the owner's login, and the owner's name in the record becomes
+visible to whoever can read the repository, as it would once the owner pushed it by
+hand. So it publishes only the files the owner's own answer wrote, never merges, and
+can be turned off with `--no-pr`. The `owner-step` label it adds keeps its meaning
+because it is added only in a run where the owner answered at a terminal.
 
 The people affected are the owner, whose name is kept with each decision, and anyone
 who later relies on an approved intent or an archived change.
