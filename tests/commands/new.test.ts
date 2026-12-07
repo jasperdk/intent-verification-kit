@@ -550,7 +550,7 @@ describe('guided', () => {
     expect(snapshot(guided)).toEqual(snapshot(plain));
   });
 
-  test("--no-guide writes today's template", () => {
+  test("the --no-guide option writes today's template", () => {
     const root = project();
     const r = cli(root, ['new', 'x', '--capability', 'reports', '--no-guide']);
     expect(r.exitCode).toBe(0);
