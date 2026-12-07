@@ -1584,7 +1584,7 @@ seed and prints it; a failure gives the command that replays it, which sets
 `node tests/invariants/support/budget.mjs` runs them once and exits `1` when the run
 fails or takes longer than 120 seconds.
 
-CI runs these on every pull request and on `main`. On pull requests it also runs
+CI runs these on every pull request and on `main`. On pull requests a second workflow runs
 `node scripts/ci-guard.mjs origin/main`, which fails a pull request that closes an
 open gate, changes a change's approvals or reviews (review decisions, for a `flow: 2`
 change), adds a verdict line to the ledger, removes or alters an event in the
