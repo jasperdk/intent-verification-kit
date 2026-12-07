@@ -182,7 +182,7 @@ Exit codes: `0` success, `1` a refusal, `2` wrong usage or a file that cannot be
 on stderr).
 
 - `check-tasks` checks every task under `evals/tasks` and needs no model.
-- `guards` prints the guard table, rendered from the expected values of the eleven
+- `guards` prints the guard table, rendered from the expected values of the eighteen
   scenarios in `src/guards.ts`; it performs nothing. `--write` writes it to
   `GUARDS.md` (see "The guard suite").
 - `run` works through every task, arm and run number one at a time. Without `--tasks`
@@ -250,7 +250,7 @@ on stderr).
 
 ## The guard suite
 
-No model. `guards.ts` holds eleven scenarios, G1 to G11. Each builds a temporary
+No model. `guards.ts` holds eighteen scenarios, G1 to G18. Each builds a temporary
 project, performs one violation (an approved intent edited, an approval written by
 hand, a check replaced by one that always passes, and so on) and records which layer
 catches it: the CLI, the Claude Code hook or the CI guard. Expected misses are asserted
@@ -262,7 +262,18 @@ when `GUARDS.md` is not the rendered table. It runs in `npm test`.
 
 The table says for each layer whether an adopter gets it: the CLI, yes; the hook and
 the CI guard, only by copying them from this repository. The `openintend` arm gets only
-what an adopter gets, so neither the hook nor the CI guard is part of it.
+what an adopter gets, so neither the hook nor the CI guard is part of it. `nothing` in
+the last column means no layer catches the failure.
+
+G12 to G18 are the failures red-before-green is for: a check whose filter matches no
+test of an existing test file, the code written first and a check fitted to it, a
+check's command edited after it was seen failing, the test behind a check weakened
+after its red run, a baseline declared for behaviour the code does not have (written
+in words beside the check: the product has no scenario classes yet), a red run written
+into `verify.yaml` by hand, and a correcting change whose check passes on the faulty
+code too. Today nothing catches any of them; they are the "before" that the red rule
+(#213) is measured against, and a scenario's row changes in the pull request that
+makes a layer catch it.
 
 ## Narrow evals
 
