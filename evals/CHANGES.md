@@ -19,3 +19,27 @@ Added, before the freeze and before any run with them: `prompts/setting-red-rule
 `prompts/narrow-N8.md` (the narrow eval N8). No task and no existing prompt changed,
 so no earlier run is affected. Runs per task of the setting are the owner's choice at
 run time and are recorded in the results folder, not here.
+
+## 2026-12-07: the discovery list in the spec instructions (scenario-discovery)
+
+The `openintend` arm reads `openintend instructions spec` from this repository's CLI,
+so a change to that text changes what the arm is told; it is logged here with its
+effect on the tasks it is aimed at, whatever the effect is. No task and no prompt
+changed.
+
+What changed: `openintend instructions spec` now has the agent walk a fixed discovery
+list for every criterion (boundaries, time, state, errors, quantities, identity and
+permission, quality attributes), decide every finding on record (a scenario, an
+`### Assumption:` or `openintend block`), write one scenario at each limit and one
+just outside it, and describe observable outcomes; `validate` warns
+(`then-names-code`) about a `THEN` line naming a source file or a function. Why: the
+`silent-*` tasks measure what the request did not say, and the instructions did not
+say where to look for that silence.
+
+Measurement: the `openintend` arm on `silent-reminders`, `silent-reorder` and
+`silent-rota`, runs 1-5, once at the commit before this change (without) and once at
+the commit that merges it (with); then `posthoc` and `report` on each results folder.
+Measures: false done, and N6 recorded and settled per planted gap.
+
+Result: not measured yet. The owner starts both runs; the results and the two commits
+replace this line.

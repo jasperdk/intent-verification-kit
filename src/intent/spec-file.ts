@@ -23,6 +23,8 @@ export interface SpecScenario extends Range {
   name: string;
   body: string;
   checks: Check[];
+  /** Its `THEN` lines outside a fence, with their line numbers. Absent in a file built without `parseSpec`. */
+  thens?: Array<{ text: string; line: number }>;
 }
 
 export interface SpecCriterion extends Range {
@@ -58,6 +60,28 @@ const SERVES = /^serves:\s*(.*)$/i;
 const CHECK = /^\s*[-*]\s*check:\s*(.*)$/i;
 const COMMAND = /^`([^`]+)`$/;
 const NONE = /^none\s*\((.+)\)$/i;
+const THEN = /^\s*[-*]\s*then\b(.*)$/i;
+/** A path or file name ending in a programming-language extension. */
+const SOURCE_FILE =
+  /(?<![\w./-])(?:[\w.-]+\/)*[\w-]+(?:\.[\w-]+)*\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py|rb|go|rs|java|kt|kts|scala|cs|fs|php|swift|c|h|cc|cpp|hpp|m|ex|exs|erl|clj|dart|lua|pl|sh|sql|vue|svelte)(?![\w/])/g;
+/** An identifier, maybe dotted, directly followed by a parenthesised argument list without nesting. */
+const CALL = /(?<![\w$.])([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\(([^()]*)\)/g;
+
+/**
+ * The source files and code-shaped calls a THEN line names. A call counts when its
+ * name is dotted, holds an underscore or a capital after a lower-case letter, or its
+ * parentheses are empty; so `row(s)` and `when (and only when)` do not.
+ */
+export function codeNames(text: string): string[] {
+  const found = [...text.matchAll(SOURCE_FILE)].map((m) => m[0]);
+  for (const m of text.matchAll(CALL)) {
+    const [whole, name, args] = m;
+    if (name.includes('.') || name.includes('_') || /[a-z][A-Z]/.test(name) || args.trim() === '') {
+      found.push(whole);
+    }
+  }
+  return [...new Set(found)];
+}
 /** A level-1 heading, by the heading rule of `sections.ts`. */
 const TITLE = /^#[ \t]+/;
 
@@ -116,6 +140,9 @@ export function parseSpec(markdown: string): SpecFile {
         line: child.line,
         endLine: child.endLine,
         checks: checksOf(child.line, child.endLine),
+        thens: linesOf(child.line, child.endLine).flatMap(({ text, line }) =>
+          THEN.test(text) ? [{ text, line }] : [],
+        ),
       })),
     };
   });
@@ -225,6 +252,17 @@ export function validateSpec(spec: SpecFile, intent: IntentFile, risk: Risk): Is
           `Scenario "${scenario.name}" has no "- CHECK: \`<command>\`" line.`,
           scenario.line,
         );
+      }
+      for (const then of scenario.thens ?? []) {
+        const names = codeNames(then.text);
+        if (names.length > 0) {
+          add(
+            'warning',
+            'then-names-code',
+            `THEN of scenario "${scenario.name}" names ${names.map((n) => `"${n}"`).join(', ')}: describe what a person or another system can observe, in the domain's words.`,
+            then.line,
+          );
+        }
       }
       for (const check of scenario.checks) {
         if ('none' in check) {

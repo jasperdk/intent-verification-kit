@@ -568,3 +568,71 @@ describe('comma names on a Serves line', () => {
     ]);
   });
 });
+
+describe('then-names-code', () => {
+  const thenLine = (then: string, given = 'two tasks') =>
+    withScenario(`- GIVEN ${given}\n- WHEN the handover is printed\n- THEN ${then}\n- CHECK: \`npx vitest run\``);
+  const codeWarnings = (markdown: string) => only(validate(markdown), 'then-names-code');
+
+  test('then-names-code: a source file', () => {
+    const issues = codeWarnings(thenLine('`src/billing/invoice.ts` holds the total'));
+    expect(issues).toEqual([
+      expect.objectContaining({ level: 'warning', line: 12, message: expect.stringContaining('src/billing/invoice.ts') }),
+    ]);
+  });
+
+  test('then-names-code: a function', () => {
+    for (const call of ['saveInvoice()', 'store.save(order)', 'send_reminder(user)']) {
+      const issues = codeWarnings(thenLine(`${call} has been called once`));
+      expect(issues, call).toEqual([
+        expect.objectContaining({ level: 'warning', line: 12, message: expect.stringContaining(call) }),
+      ]);
+    }
+  });
+
+  test('then-names-code: not code', () => {
+    for (const then of [
+      '`change.yaml` holds the approval and `fidelity.md` lists it',
+      'it prints 1 row(s) not shown',
+      'the note says when (and only when) a task is late',
+      'the reminder (sent at 09:00) reaches the user',
+      'it exits `2` and prints `gh pr create … --label owner-step`',
+    ]) {
+      expect(codeWarnings(thenLine(then)), then).toEqual([]);
+    }
+    expect(codeWarnings(thenLine('the user sees the reminder', '`src/reminders.ts` with saveReminder() stubbed'))).toEqual([]);
+    expect(codeWarnings(withScenario('- GIVEN two tasks\n- WHEN `src/handover.ts` runs saveNote()\n- THEN the note lists one task\n- CHECK: `npx vitest run`'))).toEqual([]);
+  });
+
+  test('then-names-code never adds an error', () => {
+    const broken = `# Spec: x
+
+## Criteria
+
+### Criterion: Lists
+Serves: The next shift knows what is left, Nothing
+It SHALL list.
+
+#### Scenario: One
+- GIVEN two tasks
+- WHEN the handover is printed
+- THEN only the open task appears
+- CHECK: not a command
+
+#### Scenario: Two
+- GIVEN two tasks
+- WHEN the handover is printed
+- THEN both appear
+`;
+    const coded = broken
+      .replace('only the open task appears', 'renderNote() in `src/handover.py` returns the open task')
+      .replace('both appear', 'store.list(tasks) returns both');
+    const plain = validate(broken);
+    const withCode = validate(coded);
+    const errors = (issues: Issue[]) => issues.filter((i) => i.level === 'error');
+    expect(errors(withCode)).toEqual(errors(plain));
+    const added = withCode.filter((i) => !plain.some((p) => p.code === i.code && p.line === i.line));
+    expect(added.length).toBe(2);
+    for (const issue of added) expect(issue).toMatchObject({ level: 'warning', code: 'then-names-code' });
+  });
+});
