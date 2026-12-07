@@ -579,6 +579,11 @@ describe('then-names-code', () => {
     expect(issues).toEqual([
       expect.objectContaining({ level: 'warning', line: 12, message: expect.stringContaining('src/billing/invoice.ts') }),
     ]);
+    for (const file of ['util.c', 'src/rota.h', 'Reminder.m']) {
+      expect(codeWarnings(thenLine(`${file} holds the rota`)), file).toEqual([
+        expect.objectContaining({ level: 'warning', message: expect.stringContaining(file) }),
+      ]);
+    }
   });
 
   test('then-names-code: a function', () => {
@@ -597,6 +602,9 @@ describe('then-names-code', () => {
       'the note says when (and only when) a task is late',
       'the reminder (sent at 09:00) reaches the user',
       'it exits `2` and prints `gh pr create … --label owner-step`',
+      'the reminder is sent at 9 a.m. local time',
+      'the shop closes at 5 p.m. and opens at 8 a.m.',
+      'the rota starts at 6 A.M.',
     ]) {
       expect(codeWarnings(thenLine(then)), then).toEqual([]);
     }

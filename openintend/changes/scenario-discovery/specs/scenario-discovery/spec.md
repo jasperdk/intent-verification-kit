@@ -51,7 +51,7 @@ The spec instructions SHALL say that a scenario describes an observable outcome 
 - CHECK: `npx vitest run tests/intent/spec-file.test.ts -t "then-names-code: a function"`
 
 #### Scenario: Just outside the heuristic
-- GIVEN valid specs whose THEN lines name a data or document file (`change.yaml`, `fidelity.md`), a word with a plural in parentheses (`row(s)`), a sentence in parentheses, and whose GIVEN and WHEN lines name a source file
+- GIVEN valid specs whose THEN lines name a data or document file (`change.yaml`, `fidelity.md`), a word with a plural in parentheses (`row(s)`), a sentence in parentheses, a time of day (`9 a.m.`, `5 p.m.`), and whose GIVEN and WHEN lines name a source file
 - WHEN each is validated
 - THEN none of them has a `then-names-code` warning
 - CHECK: `npx vitest run tests/intent/spec-file.test.ts -t "then-names-code: not code"`
@@ -100,7 +100,7 @@ Serves: The effect is measured
 ## Assumptions
 
 ### Assumption: Of the project means source code
-The intent asks for a warning about a THEN line naming "a file path or a function of the project". For a tool like OpenIntend the files it writes (`change.yaml`, `fidelity.md`) are what its users observe, so a warning on every path would fire on most good scenarios and teach people to ignore it, which the intent's ethics name as the harm to avoid. The warning therefore covers source files (a name ending in a programming-language extension such as `.ts`, `.py` or `.go`) and code-shaped calls (an identifier directly followed by parentheses that is dotted, holds an underscore or a capital after a lower-case letter, or has empty parentheses). Data and document files are not flagged.
+The intent asks for a warning about a THEN line naming "a file path or a function of the project". For a tool like OpenIntend the files it writes (`change.yaml`, `fidelity.md`) are what its users observe, so a warning on every path would fire on most good scenarios and teach people to ignore it, which the intent's ethics name as the harm to avoid. The warning therefore covers source files (a name ending in a programming-language extension such as `.ts`, `.py` or `.go`; a one-letter extension such as `.c` only after a stem of two or more characters, so `9 a.m.` is a time) and code-shaped calls (an identifier directly followed by parentheses that is dotted, holds an underscore or a capital after a lower-case letter, or has empty parentheses). Data and document files are not flagged.
 
 ### Assumption: Only THEN lines are read
 The intent names the `THEN` line. GIVEN and WHEN lines may name code a test sets up, and an `AND` line is not recognised as part of a THEN; neither is read. One warning per THEN line, naming everything it found.

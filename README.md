@@ -308,7 +308,8 @@ separates accepted from refused, or one behaviour from another) there is one sce
 exactly at the limit and one just outside it. A scenario describes what a person or
 another system can observe, in the domain's words: `validate` warns
 (`then-names-code`) about a `THEN` line that names a source file (a name ending in a
-programming-language extension such as `.ts` or `.py`) or a code-shaped call
+programming-language extension such as `.ts` or `.py`; a one-letter one such as `.c`
+only after a stem of two or more characters, so `9 a.m.` is not one) or a code-shaped call
 (`saveInvoice()`, `store.save(order)`, `send_reminder(user)`, but not `row(s)`).
 Data and document files such as `change.yaml` are not flagged, and the warning never
 changes the exit code. All of this is in `openintend instructions spec`, the same

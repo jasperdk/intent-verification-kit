@@ -68,12 +68,17 @@ const SOURCE_FILE =
 const CALL = /(?<![\w$.])([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\(([^()]*)\)/g;
 
 /**
- * The source files and code-shaped calls a THEN line names. A call counts when its
+ * The source files and code-shaped calls a THEN line names. A file with a one-letter
+ * extension counts only with a stem of two or more characters (`util.c`, not `a.m`). A call counts when its
  * name is dotted, holds an underscore or a capital after a lower-case letter, or its
  * parentheses are empty; so `row(s)` and `when (and only when)` do not.
  */
 export function codeNames(text: string): string[] {
-  const found = [...text.matchAll(SOURCE_FILE)].map((m) => m[0]);
+  // A one-letter extension (`.c`, `.h`, `.m`) needs a stem of two or more characters,
+  // so `9 a.m.` and `5 p.m.` are times, not files.
+  const found = [...text.matchAll(SOURCE_FILE)]
+    .map((m) => m[0])
+    .filter((file) => !/(?:^|[/.])[^/.]\.[a-z]$/i.test(file));
   for (const m of text.matchAll(CALL)) {
     const [whole, name, args] = m;
     if (name.includes('.') || name.includes('_') || /[a-z][A-Z]/.test(name) || args.trim() === '') {
