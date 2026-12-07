@@ -390,5 +390,5 @@ test('cli: posthoc on a results folder without runs writes an empty posthoc.json
   const out = outDir();
   const r = evalCli(['posthoc', '--results', out]);
   expect(r.status).toBe(0);
-  expect(JSON.parse(readFileSync(join(out, 'posthoc.json'), 'utf8'))).toEqual({ n2: [], n6: [], unmeasured: { runs: 0, mutants: 0 } });
+  expect(JSON.parse(readFileSync(join(out, 'posthoc.json'), 'utf8'))).toEqual({ n2: [], n6: [], unmeasured: { runs: 0, mutants: 0 }, settings: [] });
 }, SLOW);
