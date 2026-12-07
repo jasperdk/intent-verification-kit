@@ -1,5 +1,17 @@
 # Spec delta: decision-prompts
 
+## MODIFIED Criteria
+
+### Criterion: The earlier workflow keeps its prompts
+Serves: The earlier workflow is unchanged
+For a change without `flow: 2`, the step digests, gates and records SHALL stay as before, and `approve` SHALL keep its questions and its `[y/N]` and typed-ID confirmations, the typed ID included when the archive of a `high` change is approved with `approve`. `fidelity --review` SHALL change only as the criteria *The earlier-workflow review asks no scores*, *Recorded findings let the person accept* and *The earlier-workflow close is one owner command* say: no scores, and an accepting decision also approves the archive, with no typed ID.
+
+#### Scenario: Approvals of a governed change
+- GIVEN changes without `flow: 2`
+- WHEN their plan and archive are approved with `approve`, and their step digests are computed and they are archived
+- THEN the prompts, answers, digests and records are as before
+- CHECK: `npx vitest run tests/commands/approve.test.ts tests/change/load.test.ts tests/archive/verified.test.ts -t "no step:|the archive of a high-risk change needs the change ID typed|other approvals accept y|a named step|Enter accepts the git name|the step digests of a change without flow: 2 are byte-identical to before|a change without flow: 2 archives as before"`
+
 ## ADDED Criteria
 
 ### Criterion: The earlier-workflow review asks no scores
