@@ -12,7 +12,9 @@ import type { Issue } from '../intent/types.js';
 import { verifyTimeoutMs } from '../project.js';
 import { appendRun, readRuns, type VerifyRun } from './record.js';
 import { buildRows, renderFidelity, type VRow } from './report.js';
+import { answerSelection, duplicateTests, failedTests, readReports } from './results.js';
 import { type CheckResult, type Runner, runChecks } from './run.js';
+import { placeCheck } from './selection.js';
 import { checkedState } from './state.js';
 
 export interface Verification {
@@ -102,8 +104,27 @@ export interface ProjectVerification {
   capabilities: Array<{ capability: string; state: CapabilityState; note?: string }>;
   /** Every command that did not pass, in the order it ran. */
   failures: CheckResult[];
-  /** How many distinct commands ran. */
+  /** How many distinct commands ran (or, with test results, were answered or could not be placed). */
   checks: number;
+  /** With test results only: what they answered and what they hold against the run. */
+  results?: ResultsSummary;
+}
+
+export interface ResultsSummary {
+  /** Report files read. */
+  reports: number;
+  /** Tests in them. */
+  tests: number;
+  /** Selections answered from them. */
+  answered: number;
+  /** Other checks run. */
+  run: number;
+  /** Commands that mention vitest but are no selection that can be read; never run. */
+  unplaceable: string[];
+  /** `<file> > <name>` of each test in more than one report. */
+  duplicates: string[];
+  /** Each failed test and each file that failed to load. */
+  failedTests: string[];
 }
 
 /** IDs of the open changes: folders under `changes/` with a `change.yaml`, except `archive`. */
@@ -138,7 +159,7 @@ function approvedTouches(root: string): Map<string, string[]> {
  * nothing. Old-format capabilities and those without a spec are skipped. A failure in
  * a capability that an approved open `flow: 2` change touches is `pending`.
  */
-export function verifyProject(root: string, runner: Runner): ProjectVerification {
+export function verifyProject(root: string, runner: Runner, resultsPath?: string): ProjectVerification {
   const timeoutMs = verifyTimeoutMs(root);
   // Read every spec before any command runs, so a check cannot change what is run.
   const plan = canonicalCapabilities(root).map((capability) => {
@@ -152,14 +173,66 @@ export function verifyProject(root: string, runner: Runner): ProjectVerification
     return found.length === 0 ? { capability, skip: 'no check', commands: found } : { capability, commands: found };
   });
 
-  const results = runChecks([...new Set(plan.flatMap((p) => p.commands))], root, timeoutMs, runner);
+  const distinct = [...new Set(plan.flatMap((p) => p.commands))];
+  const answered = resultsPath === undefined ? undefined : answerFromResults(root, distinct, resultsPath, timeoutMs, runner);
+  const results = answered?.results ?? runChecks(distinct, root, timeoutMs, runner);
+  const unplaceable = new Set(answered?.summary.unplaceable ?? []);
   const failures = [...results.values()].filter((r) => r.status !== 'passed');
   const touched = failures.length > 0 ? approvedTouches(root) : new Map<string, string[]>();
   const capabilities = plan.map(({ capability, skip, commands: own }) => {
     if (skip !== undefined) return { capability, state: 'skipped' as const, note: skip };
     if (own.every((c) => results.get(c)?.status === 'passed')) return { capability, state: 'passed' as const };
-    const by = touched.get(capability);
+    // A check that cannot be placed is never pending: no open change makes it answerable.
+    const by = own.some((c) => unplaceable.has(c)) ? undefined : touched.get(capability);
     return by ? { capability, state: 'pending' as const, note: by.join(', ') } : { capability, state: 'failed' as const };
   });
-  return { ok: capabilities.every((c) => c.state !== 'failed'), capabilities, failures, checks: results.size };
+  const ok = capabilities.every((c) => c.state !== 'failed');
+  if (answered === undefined) return { ok, capabilities, failures, checks: results.size };
+  const { summary } = answered;
+  const clean = summary.duplicates.length === 0 && summary.failedTests.length === 0;
+  return { ok: ok && clean, capabilities, failures, checks: results.size, results: summary };
+}
+
+/**
+ * Place each command: run the other checks, then read the test reports (a check may
+ * write one) and answer the selections from them. A command that mentions vitest but
+ * cannot be read as a selection is not run and fails.
+ */
+function answerFromResults(
+  root: string,
+  commands: string[],
+  resultsPath: string,
+  timeoutMs: number,
+  runner: Runner,
+): { results: Map<string, CheckResult>; summary: ResultsSummary } {
+  const placed = commands.map((command) => ({ command, placement: placeCheck(command) }));
+  const others = runChecks(
+    placed.filter((p) => p.placement.kind === 'other').map((p) => p.command),
+    root,
+    timeoutMs,
+    runner,
+  );
+  const reports = readReports(root, resultsPath);
+  const results = new Map<string, CheckResult>();
+  for (const { command, placement } of placed) {
+    if (placement.kind === 'other') results.set(command, others.get(command)!);
+    else if (placement.kind === 'selection') results.set(command, answerSelection(command, placement, reports));
+    else {
+      const tail = `cannot be placed: ${placement.reason}; it was not run`;
+      results.set(command, { command, status: 'failed', exitCode: null, durationMs: 0, tail });
+    }
+  }
+  const count = (kind: string) => placed.filter((p) => p.placement.kind === kind).length;
+  return {
+    results,
+    summary: {
+      reports: reports.reports.length,
+      tests: reports.tests.length,
+      answered: count('selection'),
+      run: count('other'),
+      unplaceable: placed.filter((p) => p.placement.kind === 'unplaceable').map((p) => p.command),
+      duplicates: duplicateTests(reports),
+      failedTests: failedTests(reports),
+    },
+  };
 }

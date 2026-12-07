@@ -483,7 +483,7 @@ permission, is a broken project file: the command prints one line,
 | [`instructions`](#openintend-instructions-artefact---json) | Explain a file and print its template | anyone |
 | [`show`](#openintend-show-name---json) | Outline a change or a capability | anyone |
 | [`approve`](#openintend-approve-change-step) | Approve the intent, before any work is built | a person |
-| [`verify`](#openintend-verify-change---json) | Run the checks | anyone |
+| [`verify`](#openintend-verify-change---json---results-path) | Run the checks | anyone |
 | [`accept`](#openintend-accept-change) | Accept the verified result of a `high` change, before it is archived, when a row is unchecked | a person |
 | [`archive`](#openintend-archive-change---fresh---json) | Publish on the latest passing run, or run the checks again first | anyone |
 | [`verdict`](#openintend-verdict-change-metpartlymissed) | Judge an archived result in use | a person |
@@ -1024,7 +1024,7 @@ the gate answers it too. If the change is edited or the loop moves while you are
 (a round, a verify run, a lift), nothing is recorded and you are told to run `approve`
 again.
 
-### `openintend verify [change] [--json]`
+### `openintend verify [change] [--json] [--results <path>]`
 
 Runs the checks of a change. In order:
 
@@ -1085,6 +1085,36 @@ It exits `1` only when a capability is `failed`. When nothing ran (a new project
 only skipped capabilities) it prints `Nothing to verify.` and exits `0`: the rule that
 at least one check must run applies to a change, not to the project. `--json` prints
 `{ "ok", "checks", "capabilities", "failures" }`.
+
+**`--results <path>`**, only without a change (with one it is exit `2`), answers the
+canonical checks that are test selections from test results the suite already
+produced, instead of running those tests again. `<path>` is a JSON test report, the
+file the `json` reporter of Vitest (or Jest) writes, or a folder of which every
+`*.json` file directly inside is read. A path that does not exist, a folder without a
+report, or a file that is not one is exit `2`. Each distinct command is placed first:
+
+- a **test selection**, `npx vitest run` followed only by file filters and at most one
+  `-t`/`--testNamePattern` pattern, in plain words, `'…'` or `"…"`, is answered from the
+  reports. It selects the tests Vitest would: files whose path, relative to the project
+  root, contains a filter (case-insensitively), and tests whose name (describe titles
+  and title joined by ` > `) matches the pattern. It passes when a selected test passed
+  and none failed. It fails when a selected test failed or a selected file failed to
+  load, and when no selected test passed: `selects no test of the suite` (a renamed test
+  or a removed file, which `vitest run` with `-t` would pass with exit `0`);
+- any other command that mentions `vitest` (another option, a `:line` filter, a pipe,
+  a variable, a glob, an invalid pattern) **cannot be placed**: it is not run, it fails
+  with `cannot be placed: <reason>; it was not run`, and its capability is `failed`
+  even when an open change touches it;
+- every other command is run as without the option.
+
+The reports are read after the other checks ran, so a check may write one. The run
+also fails, with one line each on stderr, when a test is `in more than one test
+report` (it ran twice) and when any test in the reports failed or a file failed to
+load, as the test run itself would. A failing selection of a pending capability is
+`pending`, as above. The summary line becomes `<passed> of <checks> checks passed,
+<a> answered from the test results, <r> run`, and `--json` adds `"results": {
+"reports", "tests", "answered", "run", "unplaceable", "duplicates", "failedTests" }`.
+This repository's CI uses it; see [Development](#development).
 
 `verify` runs commands taken from the spec with your permissions: treat a spec like a
 script.
@@ -1776,7 +1806,25 @@ seed and prints it; a failure gives the command that replays it, which sets
 `node tests/invariants/support/budget.mjs` runs them once and exits `1` when the run
 fails or takes longer than 120 seconds.
 
-CI runs these on every pull request and on `main`. On pull requests a second workflow runs
+CI (`.github/workflows/ci.yml`) runs on every pull request and on `main`, and runs
+each test once. It sets `OPENINTEND_TEST_RESULTS` to a folder, and with it set every
+vitest run writes a JSON report there (`vitest.config.ts`). After `npm ci` and
+`npm run build` it runs `npm test -- --exclude 'tests/invariants/**'`, then
+`validate`, then `node bin/openintend.js verify --results "$OPENINTEND_TEST_RESULTS"`.
+That last step runs the one canonical check that is not a test selection,
+`node tests/invariants/support/budget.mjs`, which runs and times the invariant tests
+the suite step left out, and answers every other canonical check from the reports.
+It also runs when the tests failed, so a failed check is named with its capability.
+With the variable set, the test `project: this repository verifies`, which runs the
+whole `verify` from inside the suite, is skipped: the verify step answers it. Locally
+nothing changes: `npm test` runs every test and `verify` runs every check.
+
+What this saved, measured on GitHub's runners (the whole `verify` job):
+
+- Before: 11 min 30 s (`npm test` 7 min 43 s, `verify` 3 min 40 s) ([run 47805192197](https://github.com/Simplicitdk/OpenIntend/actions/runs/47805192197))
+- After: 4 min 16 s (`npm test` without the invariant tests 3 min 51 s, `verify --results` 17 s) ([run 47814675559](https://github.com/Simplicitdk/OpenIntend/actions/runs/47814675559))
+
+On pull requests a second workflow runs
 `node scripts/ci-guard.mjs origin/main`, which fails a pull request that closes an
 open gate, changes a change's approvals or reviews (acceptances, for a `flow: 2`
 change), adds a verdict line to the ledger, removes or alters an event in the

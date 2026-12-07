@@ -1,0 +1,13 @@
+runs:
+  - n: 1
+    at: 2026-12-07T11:59:08.333Z
+    by: verify
+    intent: 871009f0e701feb5daec4fe2c7eb0704cc90221a87ed596a2eb459a06dec82ec
+    spec: e330299d913ded701868dbdb0bd312cc873a51add048011c69694732a28c9ae1
+    state: 209221745b87cb719d3983466e8f9e0302e298453af38fb2d3038593f01fb7dc
+    checks: 21
+    passed: 21
+    failed: 0
+    unchecked: 0
+    ok: true
+published: 1

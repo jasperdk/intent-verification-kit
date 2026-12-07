@@ -26,7 +26,21 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npm run build
-      - run: npm test
+      - id: build
+        run: npm run build
+      # Each test runs once. Every vitest run writes a JSON report to OPENINTEND_TEST_RESULTS
+      # (vitest.config.ts). The suite leaves out tests/invariants: the invariant-tests check
+      # node tests/invariants/support/budget.mjs runs and times them, in the verify step.
+      # With the variable set, the test that runs the whole verify from inside the suite is skipped.
+      - name: npm test, without the invariant tests
+        run: npm test -- --exclude 'tests/invariants/**'
+        env:
+          OPENINTEND_TEST_RESULTS: ${{ runner.temp }}/test-results
       - run: node bin/openintend.js validate
-      - run: node bin/openintend.js verify
+      # Every canonical check: test selections are answered from the reports, other checks
+      # run. It also runs when the tests failed, so a failed check is named.
+      - name: openintend verify, answered from the test results
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node bin/openintend.js verify --results "$OPENINTEND_TEST_RESULTS"
+        env:
+          OPENINTEND_TEST_RESULTS: ${{ runner.temp }}/test-results

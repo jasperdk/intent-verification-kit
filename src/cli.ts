@@ -147,8 +147,9 @@ export function buildProgram(): Command {
     .description("Run a change's checks, write fidelity.md and record the run in verify.yaml; without a change, run every canonical spec's checks")
     .argument('[change]', 'the change ID')
     .option('--json', 'print the result as JSON')
-    .action((change: string | undefined, options: { json?: boolean }) => {
-      finish(runVerify({ cwd: process.cwd(), change, json: options.json }));
+    .option('--results <path>', 'without a change: answer test selections from a JSON test report, or a folder of them, instead of running them')
+    .action((change: string | undefined, options: { json?: boolean; results?: string }) => {
+      finish(runVerify({ cwd: process.cwd(), change, json: options.json, results: options.results }));
     });
 
   program
