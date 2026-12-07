@@ -780,4 +780,66 @@ It SHALL work.
   const r = runValidate({ cwd: root });
   expect(r.exitCode, r.stdout).toBe(0);
   expect(r.stdout).toMatch(/openintend\/changes\/c\/specs\/a\/spec\.md:12 warning then-names-code .*src\/works\.ts/);
+
+// --- BASELINE lines (scenario-classes) --------------------------------------
+
+const BASE_C = 'openintend/changes/c1';
+const issuesOf = (root: string, suffix: string) =>
+  (JSON.parse(runValidate({ cwd: root, json: true }).stdout).files as Array<{ path: string; issues: Array<{ code: string; line?: number; level: string }> }>)
+    .find((f) => f.path.endsWith(suffix))!
+    .issues.map((i) => [i.code, i.line ?? null]);
+
+test('a baseline without a reason is an error with its line', () => {
+  const spec = SPEC_OK.replace('- CHECK: `check-s`\n', '- CHECK: `check-s`\n- BASELINE:   \n');
+  const root = helperProject(flow2Files('c1', { spec }));
+  expect(runValidate({ cwd: root }).exitCode).toBe(1);
+  expect(issuesOf(root, 'specs/cap/spec.md')).toEqual([['baseline-without-reason', 11]]);
+});
+
+test('misplaced and repeated baselines are errors with their lines', () => {
+  const spec = SPEC_OK.replace('It SHALL work.\n', 'It SHALL work.\n- BASELINE: here\n').replace(
+    '- CHECK: `check-a`\n',
+    '- CHECK: `check-a`\n- BASELINE: one\n- BASELINE: two\n',
+  );
+  const root = helperProject(flow2Files('c1', { spec }));
+  expect(runValidate({ cwd: root }).exitCode).toBe(1);
+  expect(issuesOf(root, 'specs/cap/spec.md')).toEqual([
+    ['baseline-misplaced', 6],
+    ['baseline-repeated', 16],
+  ]);
+});
+
+test('a baseline with a reason on a new item is valid', () => {
+  const spec = SPEC_OK.replace('- CHECK: `check-s`\n', '- CHECK: `check-s`\n- BASELINE: the code already does this\n');
+  const root = helperProject(flow2Files('c1', { spec }));
+  const r = runValidate({ cwd: root });
+  expect(r.stdout).not.toContain('baseline');
+  expect(r.exitCode).toBe(0);
+});
+
+test('a baseline on an unchanged item is an error at its line in the delta', () => {
+  const files = flow2Files('c1', { spec: null });
+  delete files[`${BASE_C}/intents/cap/intent.md`];
+  const delta =
+    '# Spec delta: cap\n## MODIFIED Criteria\n### Criterion: C\nServes: O\nIt SHALL work better.\n' +
+    '#### Scenario: S\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: `check-s`\n- BASELINE: it always did\n'; // 11
+  const root = helperProject({
+    ...files,
+    'openintend/intents/cap/intent.md': INTENT_OK,
+    'openintend/intents/cap/spec.md': SPEC_OK,
+    [`${BASE_C}/specs/cap/delta.md`]: delta,
+  });
+  expect(runValidate({ cwd: root }).exitCode).toBe(1);
+  expect(issuesOf(root, 'specs/cap/delta.md')).toEqual([['baseline-on-regression', 11]]);
+  // The same line on a changed scenario is a baseline, and valid.
+  write(root, { [`${BASE_C}/specs/cap/delta.md`]: delta.replace('- THEN c\n', '- THEN c and d\n') });
+  expect(runValidate({ cwd: root }).exitCode).toBe(0);
+});
+
+test('a change without flow 2 ignores BASELINE lines', () => {
+  const intent = STANDARD_OK.replace('WHEN a THEN b\n', 'WHEN a THEN b\n- BASELINE:\n');
+  const root = helperProject(changeFiles('old', { intent }));
+  const r = runValidate({ cwd: root });
+  expect(r.stdout).not.toContain('baseline');
+  expect(r.exitCode).toBe(0);
 });

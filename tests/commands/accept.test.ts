@@ -213,7 +213,7 @@ test('the summary is in the prompt: the run, what no check shows and why, the as
   const r = await ask(root, ACCEPT_WITH_GAPS);
   expect(r.shown).toContain('Accept "c1"? Verify run 1 passed');
   expect(words(r.shown)).toContain('1 of 1 checks passed');
-  expect(words(r.shown)).toContain('Changed by this change: 1 outcome(s), 1 criterion(s), 1 check(s), 1 unchecked, 1 assumption(s)');
+  expect(words(r.shown)).toContain('Changed by this change: 1 outcome(s), 1 criterion(s), 1 check(s), 1 unchecked, 1 assumption(s), 0 baseline(s)');
   expect(r.shown).toContain('Not shown by any check:\n  - cap / constraint / A: read by hand\n');
   expect(r.shown).toContain('The agent assumed:\n  - cap / Z: Zero counts as none.\n');
   expect(r.shown).toContain('Every row: openintend/changes/c1/fidelity.md\n');
