@@ -7,7 +7,7 @@ import { changeHashes, type Hashes } from '../change/hashes.js';
 import { canonicalDir, capabilitiesUnder, type Change, readBytesIfExists, reservedNameMessage } from '../change/load.js';
 import { storedRisk } from '../change/merged.js';
 import type { Risk } from '../intent/types.js';
-import { type ArchiveEvent3, appendLine, findEntry, readLedgerFile } from '../ledger.js';
+import { type AcceptingAnswer, type ArchiveEvent3, appendLine, findEntry, readLedgerFile } from '../ledger.js';
 import { readEvents } from '../loop/record.js';
 import { higherRisk } from '../project.js';
 import { readRuns, recordPublished, type VerifyRun } from '../verify/record.js';
@@ -102,10 +102,10 @@ function check(change: Change, now: Date): Checked {
   if (!gates.intent.open) refusals.push(`intent: ${gates.intent.reason}`);
   if (risk === null) {
     for (const capability of riskUnreadable) {
-      refusals.push(`review not checked: the risk stored for ${capability} cannot be read`);
+      refusals.push(`accept not checked: the risk stored for ${capability} cannot be read`);
     }
-  } else if (!gates.review.open) {
-    refusals.push(`review: ${gates.review.reason}`);
+  } else if (!gates.accept.open) {
+    refusals.push(`accept: ${gates.accept.reason}`);
   }
 
   // 4. Performers.
@@ -193,7 +193,7 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
   // Read before the folder moves. Only counted: a block or a spent budget is no gate.
   const loop = readEvents(change.dir);
   const counts = countChanged(after.merged);
-  // A review is on the ledger line only when a person's decision opened the gate.
+  // An acceptance is on the ledger line (key `review`) only when a person's decision opened the gate.
   const decision = acceptingDecision(change, after.hashes);
   const event: ArchiveEvent3 = {
     v: 3,
@@ -214,7 +214,7 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
     run_by: run.by,
     review:
       after.risk === 'high' && decision
-        ? { decision: decision.decision as 'accept' | 'accept-deviation', revisions: change.decisions.length }
+        ? { decision: decision.decision as AcceptingAnswer, revisions: change.decisions.length }
         : null,
     corrects: change.corrects,
   };

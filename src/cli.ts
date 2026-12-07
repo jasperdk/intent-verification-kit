@@ -11,6 +11,7 @@ import { runNew } from './commands/new.js';
 import { runShow } from './commands/show.js';
 import { runStatus } from './commands/status.js';
 import { runValidate } from './commands/validate.js';
+import { runAccept } from './commands/accept.js';
 import { runReview } from './commands/review.js';
 import { runVerify } from './commands/verify.js';
 import { runVerdict } from './commands/verdict.js';
@@ -132,7 +133,7 @@ export function buildProgram(): Command {
 
   program
     .command('approve')
-    .description('Record your approval: the plan, then the archive (interactive terminal only)')
+    .description('Approve the intent, before any work is built; earlier workflow: the plan, then the archive (interactive terminal only)')
     .argument('<change>', 'the change ID')
     .argument('[step]', 'approve one step only: intent, design, tasks, fidelity or archive')
     .action(async (change: string, step: string | undefined) => {
@@ -152,18 +153,26 @@ export function buildProgram(): Command {
     });
 
   program
-    .command('review')
-    .description('Record your review of a verified high-risk change (interactive terminal only)')
+    .command('accept')
+    .description('Accept the verified result of a high-risk change, before it is archived (interactive terminal only)')
     .argument('<change>', 'the change ID')
     .action(async (change: string) => {
       const cwd = process.cwd();
       const terminal = createTerminal(process.stdin, process.stdout);
-      finish(await runReview({ cwd, change, terminal, defaultName: () => defaultName(cwd) }));
+      finish(await runAccept({ cwd, change, terminal, defaultName: () => defaultName(cwd) }));
+    });
+
+  // The old name of `accept`: says so in one line and records nothing. Not listed.
+  program
+    .command('review', { hidden: true })
+    .argument('<change>', 'the change ID')
+    .action((change: string) => {
+      finish(runReview({ cwd: process.cwd(), change }));
     });
 
   program
     .command('verdict')
-    .description('Record your verdict on an archived change: met, partly or missed (interactive terminal only)')
+    .description('Give your verdict on an archived result in use: met, partly or missed (interactive terminal only)')
     .argument('<change>', 'the archived change ID')
     .argument('[verdict]', 'met, partly or missed; left out, you pick it from a list')
     .action(async (change: string, verdict: string | undefined) => {
@@ -218,7 +227,7 @@ export function buildProgram(): Command {
 
   program
     .command('archive')
-    .description('Publish a reviewed change: canonical intents, archived history, one ledger event')
+    .description('Publish a verified and, where asked, accepted change: canonical intents, archived history, one ledger event')
     .argument('<change>', 'the change ID')
     .option('--json', 'print the result as JSON')
     .option('--fresh', 'run the checks again, even when the latest verify run passed on the files as they are')

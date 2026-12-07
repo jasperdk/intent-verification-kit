@@ -13,13 +13,13 @@ test('a later gate is never open while an earlier one is closed, for any records
     const gates = flowGates(changeOf(r), r.hashes, r.runs, r.risk);
 
     if (gates.archive.open) reach['archive-open'] += 1;
-    if (r.risk === 'high' && gates.review.open) reach['review-open-at-high'] += 1;
+    if (r.risk === 'high' && gates.accept.open) reach['review-open-at-high'] += 1;
     if (!gates.intent.open) reach['intent-closed'] += 1;
     if (r.approvals.some((a) => r.decisions.some((d) => d.seq === a.seq))) reach['tied-sequence-numbers'] += 1;
 
-    if (gates.archive.open && !gates.review.open) throw new Error('archive is open while review is closed');
+    if (gates.archive.open && !gates.accept.open) throw new Error('archive is open while review is closed');
     if (gates.archive.open && !gates.intent.open) throw new Error('archive is open while intent is closed');
-    if (r.risk === 'high' && gates.review.open && !gates.intent.open) {
+    if (r.risk === 'high' && gates.accept.open && !gates.intent.open) {
       throw new Error('review is open at high risk while intent is closed');
     }
   });

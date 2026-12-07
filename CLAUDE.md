@@ -43,8 +43,8 @@ findings into notices; only the repository owner adds it.
 
 ## Rules that are never broken
 
-1. **Never record an approval, a review or a verdict.** `openintend approve`,
-   `openintend review`, `openintend verdict` and `openintend fidelity --review` belong
+1. **Never record an approval, an acceptance, a review or a verdict.** `openintend approve`,
+   `openintend accept`, `openintend verdict` and `openintend fidelity --review` belong
    to the repository owner and need an interactive terminal. Do not run them, script
    them, pipe answers into them, call `recordApproval`, `recordIntentApproval`,
    `recordDecision` or `recordReview` outside `tests/` (the one exception:
@@ -71,8 +71,8 @@ findings into notices; only the repository owner adds it.
 
 Claude Code enforces rules 1, 2 and 4 locally: `.claude/settings.json` runs
 `scripts/claude-hook.mjs` before every shell command and file edit. It refuses
-`openintend approve`, `openintend review`, `openintend verdict`,
-`openintend fidelity --review`, and edits or writes to the ledger, canonical intents,
+`openintend approve`, `openintend accept` (and its old name `openintend review`),
+`openintend verdict`, `openintend fidelity --review`, and edits or writes to the ledger, canonical intents,
 the archive, a change's `loop.yaml` and the approved files (rule 2) of a change that
 has an approval. `openintend loop` and `openintend block` are yours to run. A
 refusal names the rule: stop and report, do not work around it. The hook
@@ -125,9 +125,9 @@ does not see files written by a shell command or other harnesses; CI still runs
   `openintend block <id> --reason "<text>"` and stop: that is a correct way to end.
   `openintend instructions loop` prints this contract.
 - Closing a change with `flow: 2`: the agent runs `openintend verify <id>` until it
-  passes, then `openintend archive <id>`. At `high` risk a review is asked only when
-  a row is unchecked (or the last review decided `correct`): `openintend status <id>`
-  then names `openintend review <id>` as the owner's next step, and the agent stops
+  passes, then `openintend archive <id>`. At `high` risk an acceptance is asked only when
+  a row is unchecked (or the last acceptance answered `fix`): `openintend status <id>`
+  then names `openintend accept <id>` as the owner's next step, and the agent stops
   after a passing `verify` and says so; only after the owner accepts does it run
   `archive`. When every row is checked nobody is asked and the agent archives. The
   owner may later record `openintend verdict <id>`; the agent never does.

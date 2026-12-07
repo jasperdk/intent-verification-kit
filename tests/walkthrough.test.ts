@@ -164,7 +164,7 @@ test(
 );
 
 test('the README asks the person for an approval per change, an answer to a block and a verdict, and nothing else', () => {
-  const owner = commands.filter((line) => /^openintend (approve|review|verdict|fidelity)\b/.test(line));
+  const owner = commands.filter((line) => /^openintend (approve|accept|review|verdict|fidelity)\b/.test(line));
   expect(owner).toEqual([
     `openintend approve ${ID}`,
     // The second approval answers the block.

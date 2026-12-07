@@ -85,7 +85,7 @@ spec, a passing verify, an archive, a `partly` verdict and a correcting change.
 | Derive and build | The spec, the code and its tests; a design when the change calls for one, a task list when the work is split. Not approved | The agent |
 | Loop | `openintend loop <change>` says whether the agent may stop; `openintend block <change>` hands back to the owner | The agent, or the harness that runs it |
 | Verify | `openintend verify <change>` runs every check and writes `fidelity.md` | The agent |
-| Review (`high` risk, only when a row is unchecked) | `openintend review <change>` after a passing verify | A person |
+| Accept (`high` risk, only when a row is unchecked) | `openintend accept <change>` after a passing verify | A person |
 | Archive | `openintend archive <change>` publishes on the latest passing run when no file has changed since; otherwise it runs the checks again and publishes if they pass | The agent |
 | Verdict | `openintend verdict <change> <met\|partly\|missed>` some time later | A person |
 
@@ -136,8 +136,13 @@ a change without them was not planned or reviewed any less: the approved intent,
 spec and the checks that ran are the record.
 
 An agent can run `new`, `validate`, `gate`, `status`, `loop`, `block`,
-`instructions`, `show`, `verify`, `archive` and `ledger`. It cannot run `approve`, `review` or `verdict`: those
+`instructions`, `show`, `verify`, `archive` and `ledger`. It cannot run `approve`, `accept` or `verdict`: those
 record a person's decision and refuse to run without an interactive terminal.
+
+A person makes three decisions on a change, in this order: **approve** the intent,
+before any work is built; **accept** the verified result, before it is archived (only
+at `high` risk, and only when a check leaves something to judge); and give a
+**verdict** on the archived result once it is in use.
 `openintend status <change>` says at any point what is next and whose step it is.
 
 ## Project layout
@@ -152,7 +157,7 @@ openintend/
     <capability>/capability.yaml    the risk the capability is stored at
   changes/
     <change>/
-      change.yaml                   ID, risk, flow, implementer, corrects, approvals, reviews
+      change.yaml                   ID, risk, flow, implementer, corrects, approvals, acceptances (key reviews:)
       intents/<capability>/intent.md   the intent as this change wants it, or
       intents/<capability>/delta.md    what changes in an existing capability's intent
       specs/<capability>/spec.md       the spec as this change wants it, or
@@ -164,7 +169,7 @@ openintend/
       verify.yaml                   every verify run, written by verify and archive
       loop.yaml                     the rounds, stops and blocks of the change's loop
       fidelity.md                   the report written by the last verify run
-      reviews/01/, 02/, ...         what was reviewed, per review (high risk)
+      reviews/01/, 02/, ...         what was shown, per acceptance (high risk)
     archive/YYYY-MM-DD-<change>/    finished changes, moved here whole
 ```
 
@@ -360,16 +365,16 @@ change to it supplies a complete `intent.md` and a complete `spec.md`
 
 Every change declares `risk: low | standard | high` in `change.yaml` (the project's
 `default_risk` when omitted). Risk decides how much the intent must contain, and
-whether a person reviews the result before it is archived:
+whether a person accepts the result before it is archived:
 
 | Risk | Elements `validate` requires in an intent | Asked of a person |
 |---|---|---|
 | `low` | Intent, and at least one outcome or one constraint | approve the intent |
 | `standard` | plus Domain Context, at least one outcome | approve the intent |
-| `high` | all six; Ethical Considerations and Out of Scope must not be empty | approve the intent; review the verified result only when a row is unchecked |
+| `high` | all six; Ethical Considerations and Out of Scope must not be empty | approve the intent; accept the verified result only when a row is unchecked |
 
-A review is asked only when there is something for a person to decide: at `high`
-effective risk, when a row is `unchecked` or the latest review decided `correct`. A row
+An acceptance is asked only when there is something for a person to decide: at `high`
+effective risk, when a row is `unchecked` or the latest acceptance answered `fix`. A row
 is `unchecked` when nothing shows that it holds: a constraint whose only check is
 `CHECK: none (reason)`, or an outcome or constraint that nothing in the spec serves. A
 `high` change in which every row is checked is archived when its checks pass, with
@@ -380,7 +385,7 @@ anyone answers.
 A capability keeps the risk it was archived with in `capability.yaml`. Archiving a
 later change never lowers it: the stored risk becomes the higher of the two. A
 change's **effective risk** is the higher of its own risk and the stored risk of every
-capability it touches; it decides the elements `validate` requires, whether a review
+capability it touches; it decides the elements `validate` requires, whether an acceptance
 is asked, and the `risk` in the ledger. `approve` and `status` show it when it is
 higher than the change's.
 
@@ -403,14 +408,14 @@ performers:                   # optional; who did each step
   spec: agent:claude
   implement: agent:claude
 approvals: []                 # written by `openintend approve`
-reviews: []                   # written by `openintend review`
+reviews: []                   # acceptances, written by `openintend accept`
 ```
 
 - A change ID starts with a letter or digit and may contain letters, digits, `.`, `_`
   and `-`. `archive` is not allowed as an ID.
 - `implementer` and each performer is exactly `human` or `agent:<name>`: nothing
   before or after it, and no space or line break in the name. People are never named
-  here or in the ledger; approvals and reviews record a name, because accountability
+  here or in the ledger; approvals and acceptances record a name, because accountability
   is their purpose.
 - `loop.max_rounds` is the round budget of the change's loop: a whole number above
   zero. A change without the key has no budget. Any other value, or a `loop:` that is
@@ -420,9 +425,11 @@ reviews: []                   # written by `openintend review`
 - `flow` may only be `1` or `2`; a change without `flow: 2` follows
   [the earlier workflow](#changes-opened-before-the-intent-first-workflow).
   `corrects` must be a list of change IDs, `capabilities` a list of capability paths,
-  and every `reviews:` entry a complete review record (`seq`, `n`, `by`, `at`,
+  and every `reviews:` entry a complete acceptance record (`seq`, `n`, `by`, `at`,
   `decision`, `intent`, `spec`, and optionally `reason` and `run`, a positive whole
-  number). Anything else is a broken project file: every command that reads the change
+  number); `decision` is an answer, `accept`, `accept-with-gaps`, `fix` or
+  `revise-intent`, or one of the earlier words `accept-deviation`, `correct` and
+  `reopen`, read as before. Anything else is a broken project file: every command that reads the change
   exits `2`. For a change without `flow: 2` a `reviews:` entry must at least be a map
   with a numbered `seq`; one that is not is a broken project file too.
 - A change may hold only `specs/` and no `intents/`: the agent derives the spec again
@@ -436,7 +443,7 @@ A change has three gates:
 |---|---|---|---|---|
 | `intent` | `openintend approve <change>` by a person | asked | asked | asked |
 | (derive and implement) | the `intent` gate being open | | | |
-| `review` | `openintend review <change>` by a person, after a passing verify | | | asked when a row is unchecked |
+| `accept` | `openintend accept <change>` by a person, after a passing verify | | | asked when a row is unchecked |
 | `archive` | the latest run passed and no file has changed since, or every check passes when `archive` runs them | | | |
 
 - The approval covers `change.yaml` (its `id`, `risk`, `corrects` and `capabilities`,
@@ -472,11 +479,11 @@ permission, is a broken project file: the command prints one line,
 | [`block`](#openintend-block-change---reason-text---item-name-openintend-block-change---lift) | Hand a change back to the owner, or lift that block | anyone |
 | [`instructions`](#openintend-instructions-artefact---json) | Explain a file and print its template | anyone |
 | [`show`](#openintend-show-name---json) | Outline a change or a capability | anyone |
-| [`approve`](#openintend-approve-change-step) | Approve the intent | a person |
+| [`approve`](#openintend-approve-change-step) | Approve the intent, before any work is built | a person |
 | [`verify`](#openintend-verify-change---json---results-path) | Run the checks | anyone |
-| [`review`](#openintend-review-change) | Review a verified `high` change that leaves a row unchecked | a person |
+| [`accept`](#openintend-accept-change) | Accept the verified result of a `high` change, before it is archived, when a row is unchecked | a person |
 | [`archive`](#openintend-archive-change---fresh---json) | Publish on the latest passing run, or run the checks again first | anyone |
-| [`verdict`](#openintend-verdict-change-metpartlymissed) | Judge an archived change | a person |
+| [`verdict`](#openintend-verdict-change-metpartlymissed) | Judge an archived result in use | a person |
 | [`ledger`](#openintend-ledger---json) | List archived changes, verdicts and corrections | anyone |
 
 `fidelity` belongs to [the earlier workflow](#changes-opened-before-the-intent-first-workflow).
@@ -594,9 +601,10 @@ Old-format intents and changes without `flow: 2` also get the codes listed under
 
 ### `openintend gate <change> <step> [--json]`
 
-Reports whether a step is open. `step` is `intent`, `review` or `archive`; `design`
+Reports whether a step is open. `step` is `intent`, `accept` or `archive`; `design`
 and `tasks` answer as `intent`, so instructions that call them still hold, and
-`fidelity` exits `2`. Exit `0` when open, `1` when closed. Agents call it before
+`fidelity` exits `2`. `review`, the old name of `accept`, exits `2` with a line naming
+`accept`. Exit `0` when open, `1` when closed. Agents call it before
 starting work and stop when it exits `1`.
 
 ```
@@ -606,12 +614,12 @@ shift-handover intent: closed (no approval)
 
 | Step | Open when | Closed reasons |
 |---|---|---|
-| `intent` | The latest intent approval matches `change.yaml` and `intents/` as they are now, the canonical intents it was made against have not changed, and no later review decided `reopen` | `no approval`, `stale`, `canonical changed`, `superseded by reopen` |
-| `review` | Below `high` effective risk: always (`not asked at this risk`). At `high`: the latest review decided `accept` or `accept-deviation` on the current merged intent and spec, or no review is asked because no row is `unchecked` and the latest review did not decide `correct` (`not asked: every row is checked`) | `intent closed`, `no review`, `stale`, `decided <decision>` |
-| `archive` | `intent` and `review` are open and the latest run in `verify.yaml` passed on the current merged intent and spec | the first closed gate's reason, `no verify run`, `last verify run failed`, `verified against other files` |
+| `intent` | The latest intent approval matches `change.yaml` and `intents/` as they are now, the canonical intents it was made against have not changed, and no later acceptance answered `revise-intent` | `no approval`, `stale`, `canonical changed`, `superseded by revise-intent` |
+| `accept` | Below `high` effective risk: always (`not asked at this risk`). At `high`: the latest acceptance answered `accept` or `accept-with-gaps` on the current merged intent and spec, or no acceptance is asked because no row is `unchecked` and the latest acceptance did not answer `fix` (`not asked: every row is checked`) | `intent closed`, `no acceptance`, `stale`, `answered <answer>` |
+| `archive` | `intent` and `accept` are open and the latest run in `verify.yaml` passed on the current merged intent and spec | the first closed gate's reason, `no verify run`, `last verify run failed`, `verified against other files` |
 
 An open gate prints what opened it. An edit that changes the merged spec makes an
-earlier `high` review `stale`, and `archive` needs a new passing run on it.
+earlier `high` acceptance `stale`, and `archive` needs a new passing run on it.
 `gate <change> archive` reports the last recorded run; `archive` publishes on that run
 only when no file has changed since it was made, and otherwise runs the checks again
 itself.
@@ -628,29 +636,29 @@ it writes nothing and records nothing.
 $ openintend status shift-handover
 shift-handover (risk high, flow 2)
   intent: open (approved by A. Reviewer at 2026-12-01T09:00:00.000Z)
-  review: closed (no review)
-  archive: closed (no review)
+  accept: closed (no acceptance)
+  archive: closed (no acceptance)
 Run 2: passed at 2026-12-01T11:00:00.000Z (2 check(s): 2 passed, 0 failed, 1 unchecked)
-Review: asked: 1 row(s) not shown by any check
+Accept: asked: 1 row(s) not shown by any check
 Loop: round 4 of 20
 Tasks done: 2
-Next (owner): openintend review shift-handover
+Next (owner): openintend accept shift-handover
 ```
 
-At `high` effective risk the `Review:` line says whether a person will be asked:
-`asked only if the spec leaves a row unchecked` before there is a spec,
-`asked: <n> row(s) not shown by any check`, `asked: the last review asked for a
-correction`, or `not asked: every row is checked`. Below `high` there is no such line.
+At `high` effective risk the `Accept:` line says whether a person will be asked to
+accept: `asked only if the spec leaves a row unchecked` before there is a spec,
+`asked: <n> row(s) not shown by any check`, `asked: the last acceptance answered
+fix`, or `not asked: every row is checked`. Below `high` there is no such line.
 
-The output is the three gates, the last verify run, the review line, the loop, the number of `- ` lines in
+The output is the three gates, the last verify run, the accept line, the loop, the number of `- ` lines in
 `progress.md`, then `Next (<who>): <command>`, sometimes with `Then (<who>): …` and a
 `Note:` line. The `Tasks done:` line is shown only when the change has a
 `progress.md`: a change that was never split into tasks says nothing about tasks. The `Loop:` line
 says how many rounds [`loop`](#openintend-loop-change---json) has recorded since the
-owner's latest approval or review decision, `of` the budget when the change has one
+owner's latest approval or acceptance, `of` the budget when the change has one
 (`Loop: round 4` without), followed by `; blocked` while a block stands and
 `; budget spent` when the rounds are used up. It is `Loop: round 0 of 20` before the
-first round. A change without `flow: 2` has no such line. `who` is `owner` or `implementer`; approvals, reviews and verdicts are
+first round. A change without `flow: 2` has no such line. `who` is `owner` or `implementer`; approvals, acceptances and verdicts are
 always the owner's. The first line adds `effective <risk>` when a capability the
 change touches is stored at a higher risk than the change's. The run line ends with
 `; made against other files` when the merged intent or spec has changed since the run,
@@ -660,23 +668,23 @@ applies:
 | State | Next step | Whose |
 |---|---|---|
 | A file of the change has validation errors | `openintend validate` | implementer |
-| The latest review is `reopen` and the `intent` gate is closed | `revise the intent`, then `openintend approve <id>`; the note is the review's reason | implementer, then owner |
+| The latest acceptance answered `revise-intent` and the `intent` gate is closed | `revise the intent`, then `openintend approve <id>`; the note is the acceptance's reason | implementer, then owner |
 | The `intent` gate is closed | `openintend approve <id>` | owner |
 | A block is recorded and not ended | `read the block, then openintend approve <id> or openintend block <id> --lift`; the note is the block's reason | owner |
 | A capability with an intent has no spec, or the change's own spec does not cover an outcome or constraint the change adds or modifies | `write the spec for what the change alters, then openintend verify <id>`; the note lists the uncovered items as `<capability>: <kind> "<name>"` | implementer |
-| The latest review is `correct` and no verify run is newer | `correct the implementation, then openintend verify <id>`; the note is the review's reason | implementer |
+| The latest acceptance answered `fix` and no verify run is newer | `fix the implementation, then openintend verify <id>`; the note is the acceptance's reason | implementer |
 | No verify run, or the last one failed or was made against other files | `openintend verify <id>` | implementer |
-| The `review` gate is closed (effective risk `high`, and a row is unchecked or the latest review decided `correct`) | `openintend review <id>` | owner |
+| The `accept` gate is closed (effective risk `high`, and a row is unchecked or the latest acceptance answered `fix`) | `openintend accept <id>` | owner |
 | Everything current | `openintend archive <id>` | implementer |
 
 One rule is applied after the table. When the change's round budget is spent and the
 step found is the implementer's, with no owner's step after it, and is not the
 archive, the next step is `openintend approve <id>`, the owner's: approving again
 grants the rounds anew. A change whose latest run passed on the files as they are is
-never stopped this way; it goes on to the review or the archive whatever the count.
+never stopped this way; it goes on to the acceptance or the archive whatever the count.
 
-A block ends with a lift or with any later record of the owner, an approval or a
-review decision. Rounds are counted since the owner's latest record. These two rules
+A block ends with a lift or with any later record of the owner, an approval or an
+acceptance. Rounds are counted since the owner's latest record. These two rules
 read the change's [`loop.yaml`](#loopyaml), so `status` and
 [`loop`](#openintend-loop-change---json) always name the same next step. `status` only
 reads the file. A block is recorded with [`openintend block`](#openintend-block-change---reason-text---item-name-openintend-block-change---lift).
@@ -690,10 +698,11 @@ that is not open but is in the ledger prints `<id>: archived on <date>` and exit
 An unknown change exits `2`.
 
 `--json` prints `{ "change", "risk", "flow", "gates", "run", "decision", "loop",
-"progress", "next" }`: `gates` is `{ "intent", "review", "archive" }`, each
+"progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
 `{ "open": true, "by"?, "at"?, "note"? }` or `{ "open": false, "reason" }`; `run` is
 the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`;
-`decision` is `{ "n", "decision", "reason"?, "by", "at", "run"? }` or `null`;
+`decision` is the latest acceptance, `{ "n", "decision", "reason"?, "by", "at", "run"? }`
+with `decision` the answer in the current words (an earlier `correct` shows as `fix`), or `null`;
 `loop` is `{ "round", "max_rounds", "blocked", "budget_spent" }`, with `max_rounds`
 `null` for a change without a budget and the other two `true` or `false`;
 `progress` is the list of tasks done, or `null` when the change has no `progress.md`;
@@ -740,16 +749,16 @@ The agent may stop for one of four reasons, and at no other time:
 
 Otherwise the answer is `<id>: continue (round <n> of <max>). Next (implementer): <command>`,
 without `of <max>` for a change with no budget. When the step is followed by another,
-as after a `reopen`, the line ends with `. Then (<who>): <command>`: the agent revises
+as after a `revise-intent`, the line ends with `. Then (<who>): <command>`: the agent revises
 the intent and then waits for the approval. A change whose latest run passed on the
 files as they are is never stopped for its budget: the answer is `continue` with
-`openintend archive <id>`, or `stop (owner)` with the review.
+`openintend archive <id>`, or `stop (owner)` with the acceptance.
 
 Each answer is recorded in the change's [`loop.yaml`](#loopyaml) before it is given: a
 `round` on continue, with the number of the latest verify run, and a `stop` on stop. A
 stop that repeats the previous event is not recorded again, so the file does not grow
 while a harness waits for the owner. For an archived change nothing is written. Rounds
-are counted since the owner's latest approval or review decision, so approving again
+are counted since the owner's latest approval or acceptance, so approving again
 grants the rounds anew. An edit of `loop.max_rounds` closes the `intent` gate like any
 other edit of `change.yaml`: an agent that raises its own budget gets `stop (owner)`.
 
@@ -799,7 +808,7 @@ the step above to the owner, with the reason as the note.
 A block ends in one of two ways:
 
 - The owner approves again with `openintend approve <change>`, after changing the
-  intent or without changing it, to say "go on". A review decision ends it too.
+  intent or without changing it, to say "go on". An acceptance ends it too.
 - `openintend block <change> --lift` prints `<change>: block lifted`. An agent may run
   it: it is for the case where the owner answered in conversation.
 
@@ -1006,7 +1015,7 @@ or leave the change as it is. `approve` decides this from the state of the chang
 rounds counted against the budget, a block not lifted), not from what `loop` printed,
 so it also works when `loop` was never asked. A spent budget on a change whose latest
 run passed on the files as they are is not a reason to approve: that change goes on to
-the review or the archive, and `approve` prints `nothing to approve`. When the gate is
+the acceptance or the archive, and `approve` prints `nothing to approve`. When the gate is
 closed and a block stands, the prompt shows the block, since the approval that opens
 the gate answers it too. If the change is edited or the loop moves while you are asked
 (a round, a verify run, a lift), nothing is recorded and you are told to run `approve`
@@ -1107,24 +1116,25 @@ This repository's CI uses it; see [Development](#development).
 `verify` runs commands taken from the spec with your permissions: treat a spec like a
 script.
 
-### `openintend review <change>`
+### `openintend accept <change>`
 
-Records your review of a verified change at `high` effective risk that leaves
-something for a person to decide. Needs an interactive terminal. In order, it refuses:
+Records your acceptance of a verified change at `high` effective risk that leaves
+something for a person to decide: the second of the three decisions, about the result
+before it is archived. Needs an interactive terminal. In order, it refuses:
 
-1. without an interactive terminal (`review needs an interactive terminal: ...`),
+1. without an interactive terminal (`accept needs an interactive terminal: ...`),
    exit `2`, before anything is read;
 2. a change without `flow: 2` (`"<id>" is not an intent-first change: use "openintend
    fidelity <id> --review"`);
-3. a change whose effective risk is not `high` (`<id>: no review is asked at risk
+3. a change whose effective risk is not `high` (`<id>: no acceptance is asked at risk
    "<risk>"`);
 4. a closed `intent` gate (`<id>: the intent gate is closed (<reason>): run
    "openintend approve <id>" first`);
 5. no verify run, a latest run that failed, or a latest run made against other merged
    files than the current ones (`<id>: <why>: run "openintend verify <id>" first`);
-6. a latest review that decided `correct` with no verify run since;
+6. a latest acceptance that answered `fix` with no verify run since;
 7. a change in which nothing is left to decide: no row is `unchecked` and the latest
-   review did not decide `correct` (`<id>: no review is asked: every row is checked`).
+   acceptance did not answer `fix` (`<id>: no acceptance is asked: every row is checked`).
 
 Each of these exits `1`, and a broken `verify.yaml` exits `2`. It then shows a summary
 you can decide on without opening a file: the latest run, the counts of what the
@@ -1133,7 +1143,7 @@ the assumptions the change's spec adds or modifies, and the path to `fidelity.md
 every row.
 
 ```
-Reviewing "shift-handover": verify run 2 passed at 2026-12-01T11:00:00.000Z, 2 of 2 checks passed
+Accept "shift-handover"? Verify run 2 passed at 2026-12-01T11:00:00.000Z, 2 of 2 checks passed
 Changed by this change: 1 outcome(s), 1 criterion(s), 2 check(s), 1 unchecked, 1 assumption(s)
 
 Not shown by any check:
@@ -1142,9 +1152,9 @@ The agent assumed:
   - handover / Cancelled tasks: A cancelled task is not left to do.
 Every row: openintend/changes/shift-handover/fidelity.md
 Your name [A. Reviewer]:
-  1. accept-deviation: archive it, with the unchecked rows on record
-  2. correct: send it back; the work is wrong although its checks pass
-  3. reopen: the intent was wrong; it is revised and approved again
+  1. accept-with-gaps: the result may be archived, with the unchecked rows on record as accepted without a check
+  2. fix: the work is wrong although its checks pass: it goes back to be fixed and verified again
+  3. revise-intent: the intent was wrong: it is revised and approved again before more work
 Choice (1-3):
 Reasons:
   1. Accepted without a check: constraint "The note is plain text" (read by hand)
@@ -1152,16 +1162,17 @@ Reasons:
 Reason (numbers, separated by commas):
 ```
 
-It asks for your name, then offers three numbered choices; you answer with a number.
-The first is `accept-deviation` while a row is unchecked and `accept` when none is
-(after a `correct`). For anything but `accept` it then offers reasons to pick, one or
-more numbers separated by commas, with `Write my own` last:
+It asks for your name, then offers three numbered answers, each with what it leads
+to; you answer with a number. The first is `accept-with-gaps` while a row is
+unchecked and `accept` when none is (after a `fix`). For anything but `accept` it then
+offers reasons to pick, one or more numbers separated by commas, with `Write my own`
+last:
 
-| Decision | Offered reasons |
+| Answer | Offered reasons |
 |---|---|
-| `accept-deviation` | `Accepted without a check: <kind> "<item>" (<the spec's reason>)` per unchecked row |
-| `correct` | `Needs a check: <kind> "<item>"` per unchecked row, `Wrong assumption: "<name>"` per assumption, `Not met although its checks pass: outcome "<name>"` per outcome the change adds or modifies |
-| `reopen` | `Wrong or incomplete: <kind> "<name>"` per outcome and constraint the change adds or modifies |
+| `accept-with-gaps` | `Accepted without a check: <kind> "<item>" (<the spec's reason>)` per unchecked row |
+| `fix` | `Needs a check: <kind> "<item>"` per unchecked row, `Wrong assumption: "<name>"` per assumption, `Not met although its checks pass: outcome "<name>"` per outcome the change adds or modifies |
+| `revise-intent` | `Wrong or incomplete: <kind> "<name>"` per outcome and constraint the change adds or modifies |
 
 The offered reasons are worded by the tool from the intent and the spec; no file
 supplies the wording. The reason recorded is the text of what you picked, and what
@@ -1169,19 +1180,31 @@ you wrote, joined with `; `. Nothing is preselected: an empty answer or one that
 not a number of the list is explained and asked again; after three, nothing is
 recorded. No prompt asks for a number on a scale.
 
-| Decision | Meaning | What happens next |
+| Answer | Meaning | What happens next |
 |---|---|---|
-| `accept` | The result is right. Offered only when no row is `unchecked` | The `review` gate opens; next is `archive` |
-| `accept-deviation` | Accepted with known gaps; needs a reason | The `review` gate opens |
-| `correct` | The intent is right, the result is not; needs a reason | Correct it, run `verify`, review again |
-| `reopen` | The intent itself was wrong; needs a reason | The `intent` gate closes (`superseded by reopen`); revise the intent and approve it again |
+| `accept` | The result is right. Offered only when no row is `unchecked` | The `accept` gate opens; next is `archive` |
+| `accept-with-gaps` | The result is accepted with the unchecked rows as known gaps; needs a reason | The `accept` gate opens; next is `archive` |
+| `fix` | The intent is right, the result is not; needs a reason | Fix it, run `verify`, then `accept` again |
+| `revise-intent` | The intent itself was wrong; needs a reason | The `intent` gate closes (`superseded by revise-intent`); revise the intent and approve it again |
 
-The decision is written to `reviews:` in `change.yaml` with the hashes of the merged
-intent and spec and the number of the verify run it was made on, and `fidelity.md`
-and `verify.yaml` as reviewed are copied to `reviews/<nn>/`. A decision is tied to the
-merged intent and spec: another verify run leaves it current, and an edit to either
-makes it `stale`. If the change, its verify runs or `fidelity.md` change while you are
-being asked, nothing is recorded.
+The acceptance is written to `reviews:` in `change.yaml` (the key keeps its name, which
+the earlier workflow shares) with the hashes of the merged intent and spec and the
+number of the verify run it was made on, and `fidelity.md` and `verify.yaml` as shown
+are copied to `reviews/<nn>/`. An acceptance is tied to the merged intent and spec:
+another verify run leaves it current, and an edit to either makes it `stale`. If the
+change, its verify runs or `fidelity.md` change while you are being asked, nothing is
+recorded.
+
+Acceptances recorded before these words, under `openintend review`, keep their words
+and are read as before: `accept-deviation` as `accept-with-gaps`, `correct` as `fix`
+and `reopen` as `revise-intent`. They open and close the same gates, and `status` and
+`gate` show them in the new words. Nothing is rewritten.
+
+`openintend review <change>`, the old name of `accept`, is not listed. On an
+intent-first change it prints one line,
+`"openintend review" is now "openintend accept": run "openintend accept <id>"`,
+records nothing and exits `2`; on a change without `flow: 2` it says to use
+`fidelity --review` and exits `1`.
 
 The rows, their statuses and the counts are worked out again from the merged files the
 latest run was made on. Whether that run passed, its number and its time are read from
@@ -1214,13 +1237,13 @@ anything, it collects every reason it cannot go ahead:
 - `openintend/changes` can be written, `openintend/changes/archive` is missing or is a
   folder (a link to one counts) that can be written, and nothing, not even a link to
   nothing, stands at the archive folder for today;
-- the `intent` gate is open, and so is the `review` gate at `high` effective risk
-  (`intent: <reason>`, `review: <reason>`, as `gate` reports them); the `review` gate
-  is open without a review when none is asked. When a
+- the `intent` gate is open, and so is the `accept` gate at `high` effective risk
+  (`intent: <reason>`, `accept: <reason>`, as `gate` reports them); the `accept` gate
+  is open without an acceptance when none is asked. When a
   capability's `capability.yaml` cannot be read, it is not read: the effective risk
   is the higher of the change's risk and every stored risk that can be read. If that
-  is `high`, the review is checked; otherwise it is reported as
-  `review not checked: the risk stored for <capability> cannot be read`;
+  is `high`, the acceptance is checked; otherwise it is reported as
+  `accept not checked: the risk stored for <capability> cannot be read`;
 - `implementer` and the `intent`, `spec` and `implement` performers are exactly
   `human` or `agent:<name>`;
 - every ID under `corrects:` is an archived change in the ledger.
@@ -1240,7 +1263,7 @@ exits `1` and lists the failures; the run it recorded is the only thing it write
 `--fresh` runs the checks whatever the earlier runs say.
 
 On a passing run, reused or its own, it makes the checks above again. Archive publishes only what
-was approved, verified and, when a review was asked, reviewed: if `change.yaml`, the change's intent or spec,
+was approved, verified and, when an acceptance was asked, accepted: if `change.yaml`, the change's intent or spec,
 the canonical files or a stored risk changed while the checks ran, it exits `1`
 (`the change or its canonical files changed while the checks ran`) and publishes
 nothing. Otherwise it:
@@ -1365,7 +1388,7 @@ The parts of the contract:
   the round budget is spent with work left, or when a block stands, and at no other
   time. A change whose checks pass is never stopped for its budget.
 - **The budget** is `loop.max_rounds` in `change.yaml`, which the owner approves with
-  the intent. Rounds are counted since the owner's latest approval or review decision;
+  the intent. Rounds are counted since the owner's latest approval or acceptance;
   [approving again](#openintend-approve-change-step) grants them anew.
 - **The way out** is [`openintend block`](#openintend-block-change---reason-text---item-name-openintend-block-change---lift):
   an agent that is stuck says why and stops, instead of bending a check.
@@ -1536,7 +1559,7 @@ runs:
 published: 1                  # written by archive: the run the change was published on
 ```
 
-`gate <change> archive`, `status` and `review` read the latest run. A run made
+`gate <change> archive`, `status` and `accept` read the latest run. A run made
 against other merged files than the current ones does not count.
 
 ### The checked state
@@ -1545,7 +1568,7 @@ A run's `state` is one hash of everything a check command could read when the ru
 made: every file under the project root, by path and content. Left out are `.git` and
 `node_modules` at any depth, and what the workflow itself writes in the change's own
 folder: `change.yaml`, `verify.yaml`, `fidelity.md`, `loop.yaml` and `reviews/`. An
-approval or a review recorded after a run therefore leaves its state as it was; an
+approval or an acceptance recorded after a run therefore leaves its state as it was; an
 edit to any other file, `design.md` and `tasks.md` of the change included, gives
 another state.
 
@@ -1617,9 +1640,11 @@ Lines are only ever appended.
   runs. A change that never ran as a loop has `0` rounds and blocks. An archive line
   written before these keys existed has none of them: its rounds are unknown, and
   `ledger` shows `-`, not `0`.
-- `review` is `null` when no person reviewed the result: below `high`, and at
-  `high` when no review was asked. When a review opened the `review` gate it holds
-  that decision and the number of decisions: `{"decision":"accept-deviation","revisions":1}`.
+- `review` (the key keeps its earlier name) is `null` when no person accepted the
+  result: below `high`, and at `high` when no acceptance was asked. When an acceptance
+  opened the `accept` gate it holds that answer and the number of acceptances:
+  `{"decision":"accept-with-gaps","revisions":1}`. Lines written before these words
+  say `accept-deviation` and are read the same way.
 - `corrects` lists the archived changes this change corrects.
 - A verdict line is written by `openintend verdict`. The latest verdict for an ID is
   the one `openintend ledger` uses; earlier ones stay in the file. It records no name.
@@ -1639,18 +1664,18 @@ name, so it cannot serve as a per-person performance record.
 - **A spec is a script.** `verify` and `archive` run commands taken from files in the
   repository, with the permissions of whoever runs them. Read a spec before you run
   it, as you would a script.
-- **A review is tied to the intent and the spec, not to the code.** Code changed after
-  a review is caught only if a check fails when `archive` runs.
+- **An acceptance is tied to the intent and the spec, not to the code.** Code changed after
+  an acceptance is caught only if a check fails when `archive` runs.
 - **A `high` change whose checks all pass is archived with nobody looking.** The agent
   that did the work also wrote the checks, and a person is asked only about what the
   spec declares unchecked. Work that is wrong in a way its own checks do not see goes
   through; the verdict is where that is found out. A ledger line with `"review":null`
-  at `high` says nobody reviewed the result.
+  at `high` says nobody was asked to accept the result.
 - **A passing check proves only what the command tests.** The agent writes both the
   scenario and the check, so `verify` cannot show that the intent was met. A command
   that matches no test, such as a mistyped test name, can still exit `0` and pass. The
   verdict is the measurement.
-- **An approval, a review and a verdict are records, not proof.** The commands that
+- **An approval, an acceptance and a verdict are records, not proof.** The commands that
   record them refuse to run without an interactive terminal, but anyone who can write
   to the repository, including an agent with shell access, can edit `change.yaml` or
   the ledger directly. The gates govern what the CLI will do; they do not make the
@@ -1739,7 +1764,7 @@ openintend archive <change>
 {"v":2,"id":"streamlined-approval","date":"2026-11-21","risk":"high","implementer":"agent:claude","performers":{"intent":"agent:claude","design":"agent:claude","tasks":"agent:claude","implement":"agent:claude"},"completeness":100,"correctness":98,"consistency":100,"alignment":100,"overall":98,"decision":"accept","revisions":1}
 ```
 
-`verify` and `review` refuse a change without `flow: 2`; `verdict` takes any archived change.
+`verify` and `accept` refuse a change without `flow: 2`; `verdict` takes any archived change.
 
 ## Not built yet
 
@@ -1798,19 +1823,19 @@ What this saved, measured on GitHub's runners (the whole `verify` job):
 
 On pull requests a second workflow runs
 `node scripts/ci-guard.mjs origin/main`, which fails a pull request that closes an
-open gate, changes a change's approvals or reviews (review decisions, for a `flow: 2`
+open gate, changes a change's approvals or reviews (acceptances, for a `flow: 2`
 change), adds a verdict line to the ledger, removes or alters an event in the
 [`loop.yaml`](#loopyaml) of an open change (appending events, as `openintend loop`
 and `openintend block` do, passes), or edits the ledger, a canonical intent or
 spec, or the archive other than through `openintend archive`. For a `flow: 2` change
 only the `intent` gate counts: its spec, `design.md` and `tasks.md` may change. A pull
-request that carries the owner's own approval, review or verdict gets the label
+request that carries the owner's own approval, acceptance, review or verdict gets the label
 `owner-step` from the owner, which turns the findings into notices.
 
 For Claude Code, the checked-in `.claude/settings.json` runs
 `scripts/claude-hook.mjs` before each shell command and file edit. It refuses
-`openintend approve`, `openintend fidelity --review`, `openintend review` and
-`openintend verdict`, and edits to the ledger, canonical intents, the archive, the
+`openintend approve`, `openintend accept`, `openintend fidelity --review`,
+`openintend verdict` and `openintend review` (the old name of `accept`), and edits to the ledger, canonical intents, the archive, the
 `loop.yaml` of any open change and the
 approved files of a change that has an approval (`change.yaml` and `intents/`, and
 for a change without `flow: 2` also `design.md` and `tasks.md`), so an agent learns

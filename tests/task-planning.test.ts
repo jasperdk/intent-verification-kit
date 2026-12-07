@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { runArchive } from '../src/commands/archive.js';
 import { runGate } from '../src/commands/gate.js';
 import { runNew } from '../src/commands/new.js';
-import { runReview } from '../src/commands/review.js';
+import { runAccept } from '../src/commands/accept.js';
 import { runStatus } from '../src/commands/status.js';
 import { runValidate } from '../src/commands/validate.js';
 import { runVerify } from '../src/commands/verify.js';
@@ -66,7 +66,7 @@ describe('a flow 2 change without a task list', () => {
     approveIntentAs(root, ID);
     quiet(runVerify({ cwd: root, change: ID, runner: passingRunner }));
     const terminal = fakeTerminal(['Ada', '1', '1']);
-    quiet(await runReview({ cwd: root, change: ID, terminal, defaultName: () => null }));
+    quiet(await runAccept({ cwd: root, change: ID, terminal, defaultName: () => null }));
     expect(terminal.output()).not.toMatch(ABOUT_TASKS);
     quiet(runStatus({ cwd: root, change: ID }));
     quiet(runArchive({ cwd: root, change: ID, runner: passingRunner }));
@@ -158,7 +158,7 @@ describe('a flow 2 change without a design', () => {
     quietOnDesign(runVerify({ cwd: root, change: ID, runner: passingRunner }));
     if (high) {
       const terminal = fakeTerminal(['Ada', '1', '1']);
-      quietOnDesign(await runReview({ cwd: root, change: ID, terminal, defaultName: () => null }));
+      quietOnDesign(await runAccept({ cwd: root, change: ID, terminal, defaultName: () => null }));
       expect(terminal.output()).not.toMatch(ABOUT_DESIGN);
     }
     quietOnDesign(runStatus({ cwd: root, change: ID }));

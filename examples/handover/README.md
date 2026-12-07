@@ -253,7 +253,7 @@ itself; it asks:
     shift-handover: run 2, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
     ```
 
-11. **Agent** archives. At `standard` risk nobody reviews the result first. The run
+11. **Agent** archives. At `standard` risk nobody is asked to accept the result first. The run
     just made passed and no file has changed since, so `archive` publishes on it; had a
     file changed, it would run every check again itself and publish only if they pass:
 

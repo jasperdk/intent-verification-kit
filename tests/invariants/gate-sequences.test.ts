@@ -79,7 +79,7 @@ test('the gates are open or closed as the rules say after every step of a genera
     if (wasOpen && actual.intent && NOT_COVERED.includes(done.kind)) reach['intent still open after an edit it does not cover'] += 1;
     if (!wasOpen && actual.intent && done.kind === 'set risk') reach['risk set back to the approved risk'] += 1;
     if (done.kind === 'decide') reach[done.refused ? 'review refused' : 'review recorded'] += 1;
-    if (done.kind === 'decide' && !done.refused && done.decision === 'reopen') reach['reopened'] += 1;
+    if (done.kind === 'decide' && !done.refused && done.decision === 'revise-intent') reach['reopened'] += 1;
     if (m.reopenAt !== null && !actual.intent && m.approval !== null && m.approval.at < m.reopenAt && done.kind !== 'decide') {
       reach['intent closed after a reopen'] += 1;
     }

@@ -216,15 +216,15 @@ test('recording the intent approval of a flow 2 change is refused', () => {
   expect(run(base, head).join('\n')).toContain(`${DIR}/change.yaml: approvals changed`);
 });
 
-test('recording a review decision on a flow 2 change is refused', () => {
+test('recording an acceptance on a flow 2 change is refused', () => {
   const head = approvedFlow2('high');
   expect(runVerify({ cwd: head, change: ID, runner: passingRunner }).exitCode).toBe(0);
   const base = baseOf(head);
-  decideAs(head, ID, 'accept-deviation');
+  decideAs(head, ID, 'accept-with-gaps');
   const violations = run(base, head);
   const text = violations.join('\n');
   expect(text).toContain(`${DIR}/change.yaml: reviews changed`);
-  expect(text).toContain(`${DIR}/reviews/01/verify.yaml: review records are written only by "openintend review"`);
+  expect(text).toContain(`${DIR}/reviews/01/verify.yaml: acceptance records are written only by "openintend accept"`);
   expect(text).not.toContain('gate was open');
 });
 
