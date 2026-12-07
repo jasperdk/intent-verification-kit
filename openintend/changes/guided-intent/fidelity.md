@@ -1,6 +1,6 @@
 # Fidelity: guided-intent
 
-Verified: run 1 at 2026-12-07T14:45:05.337Z, 25 of 26 checks passed
+Verified: run 2 at 2026-12-07T14:51:26.440Z, 26 of 26 checks passed
 
 | Capability | Kind | Item | Served by | Status | Changed |
 |---|---|---|---|---|---|
@@ -8,8 +8,8 @@ Verified: run 1 at 2026-12-07T14:45:05.337Z, 25 of 26 checks passed
 | guided-intent | outcome | Answers are written as given | Answers are written as given | passed | yes |
 | guided-intent | outcome | An empty answer leaves the element to fill | An empty answer is skipped | passed | yes |
 | guided-intent | outcome | Ctrl+C writes nothing | An interrupted dialogue writes nothing | passed | yes |
-| guided-intent | outcome | Without a terminal nothing changes | Without a terminal nothing changes | failed | yes |
-| guided-intent | outcome | The dialogue can be skipped | Without a terminal nothing changes | failed | yes |
+| guided-intent | outcome | Without a terminal nothing changes | Without a terminal nothing changes | passed | yes |
+| guided-intent | outcome | The dialogue can be skipped | Without a terminal nothing changes | passed | yes |
 | guided-intent | outcome | An agent runs the same dialogue | The elicit guide | passed | yes |
 | guided-intent | outcome | The README says how | The README describes it | passed | yes |
 | guided-intent | criterion | The dialogue follows the template | Every element in order, Required elements are marked, Socratic follow-ups | passed | yes |
@@ -34,10 +34,10 @@ Verified: run 1 at 2026-12-07T14:45:05.337Z, 25 of 26 checks passed
 | guided-intent | scenario | End of input | `npx vitest run tests/commands/new.test.ts -t "guided: end of input writes nothing and exits 1"` | passed | yes |
 | guided-intent | scenario | Ctrl+C | `npx vitest run tests/guide.test.ts -t "Ctrl+C closes the terminal"` | passed | yes |
 | guided-intent | scenario | Refused before asking | `npx vitest run tests/commands/new.test.ts -t "guided: a refusal comes before the first question"` | passed | yes |
-| guided-intent | criterion | Without a terminal nothing changes | When to guide, A script runs new, --no-guide, A delta | failed | yes |
+| guided-intent | criterion | Without a terminal nothing changes | When to guide, A script runs new, --no-guide, A delta | passed | yes |
 | guided-intent | scenario | When to guide | `npx vitest run tests/guide.test.ts -t "only stdin and stdout both a terminal, without --no-guide, guide"` | passed | yes |
 | guided-intent | scenario | A script runs new | `npx vitest run tests/commands/new.test.ts -t "without a terminal new writes today's template and asks nothing"` | passed | yes |
-| guided-intent | scenario | --no-guide | `npx vitest run tests/commands/new.test.ts -t "--no-guide writes today's template"` | failed | yes |
+| guided-intent | scenario | --no-guide | `npx vitest run tests/commands/new.test.ts -t "the --no-guide option writes today's template"` | passed | yes |
 | guided-intent | scenario | A delta | `npx vitest run tests/commands/new.test.ts -t "guided: a capability that takes a delta is not asked about"` | passed | yes |
 | guided-intent | criterion | The elicit guide | What the guide says, Same questions, JSON | passed | yes |
 | guided-intent | scenario | What the guide says | `npx vitest run tests/commands/instructions.test.ts -t "elicit tells the agent to ask one question at a time and use --no-guide"` | passed | yes |
@@ -54,21 +54,4 @@ Verified: run 1 at 2026-12-07T14:45:05.337Z, 25 of 26 checks passed
 
 ## Failures
 
-### `npx vitest run tests/commands/new.test.ts -t "--no-guide writes today's template"`: failed (exit 1)
-
-```
-file:///Users/jasperai/.ao/data/worktrees/openintend/openintend-82/node_modules/vitest/dist/chunks/cac.BK306qhQ.js:405
-          throw new CACError(`Unknown option \`${name.length > 1 ? `--${name}` : `-${name}`}\``);
-                ^
-
-CACError: Unknown option `--guide writes today's template`
-    at Command.checkUnknownOptions (file:///Users/jasperai/.ao/data/worktrees/openintend/openintend-82/node_modules/vitest/dist/chunks/cac.BK306qhQ.js:405:17)
-    at CAC.runMatchedCommand (file:///Users/jasperai/.ao/data/worktrees/openintend/openintend-82/node_modules/vitest/dist/chunks/cac.BK306qhQ.js:605:13)
-    at CAC.parse (file:///Users/jasperai/.ao/data/worktrees/openintend/openintend-82/node_modules/vitest/dist/chunks/cac.BK306qhQ.js:546:12)
-    at file:///Users/jasperai/.ao/data/worktrees/openintend/openintend-82/node_modules/vitest/dist/cli.js:10:13
-    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
-    at async node:internal/modules/esm/loader:650:26
-    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
-
-Node.js v26.13.0
-```
+None.
