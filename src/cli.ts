@@ -62,7 +62,7 @@ export function buildProgram(): Command {
 
   program
     .command('new')
-    .description('Start an intent-first change: change.yaml, design and intent or delta templates')
+    .description('Start an intent-first change: change.yaml and intent or delta templates')
     .argument('<id>', 'the change ID')
     .option('--risk <class>', 'low, standard or high; defaults to the project default')
     .option('--implementer <who>', '"human" or "agent:<name>"', 'human')
