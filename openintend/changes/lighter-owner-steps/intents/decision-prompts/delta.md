@@ -36,7 +36,7 @@ the agent can run `openintend archive <change>` next. This is how `intent-first`
 
 ### Outcome: An owner step opens its own pull request
 After `approve` (with `--all` too), `review`, `verdict` or `fidelity --review` has
-recorded a decision, the tool publishes it: it commits the files that step wrote on a
+recorded a decision, the tool publishes it: it commits what that step recorded on a
 new branch cut from the remote's default branch, pushes the branch, opens a pull
 request against the default branch with the label `owner-step`, and prints its link.
 The owner no longer creates a branch, commits, pushes, opens a pull request or adds a
@@ -69,17 +69,30 @@ person's decision; no command or option commits, pushes or opens a pull request 
 its own, so an agent cannot use the tool to publish anything.
 
 ### Constraint: Only what the step wrote is committed
-The commit holds exactly the files the step wrote, as it wrote them, and nothing
-else. It is made without touching the owner's current branch, index or other files:
-unrelated changes, staged or not, stay where they are and are never committed,
-stashed or reset. *My call:* the commit is built on the default branch's tip, fetched
-first, never on the owner's current branch, so a stale branch does not matter. When
-a file the decision was made on or a file the step wrote was not, before the step,
-the same as on that tip (the checkout is behind, or holds other uncommitted edits
-to it), nothing is committed or pushed: the step names the file and prints the
-commands instead, because a record laid on other content would not be current on
-the default branch. For `approve --all` that holds for the whole run: one pull
-request with every approval, or none.
+The commit holds only what the step recorded, and nothing else. It is made without
+touching the owner's current branch, index or other files: unrelated changes, staged
+or not, stay where they are and are never committed, stashed or reset. The commit is
+built on the default branch's tip, fetched first, never on the owner's current
+branch, so a stale branch does not matter. The record is laid onto the tip's version
+of each file the step writes: the approval or review entry is added to the tip's
+`change.yaml`, the verdict line to the tip's ledger, and files the step creates are
+added. So a checkout that is behind, or a second decision on a change whose first is
+still in an open pull request, still publishes only its own record. *My call:* an
+entry is numbered after the tip's last one, and keeps its content otherwise. The
+files the decision was made on are different: when one of them is not the same on
+the tip as it was shown, or a file the step creates already exists there, nothing is
+committed or pushed. The step names the file and prints the commands instead,
+because an approval of text that is not on the default branch would not be current
+there. For `approve --all` that holds for the whole run: one pull request with every
+approval, or none.
+
+### Constraint: The checkout is left as it was once the pull request is open
+Once the pull request is open, the files the step wrote in the owner's checkout are
+put back as they were before the step, and files it created are removed, so that
+pulling the default branch after the merge does not trip over the same edit left
+uncommitted. The output says so and that the record arrives with the merge. Until
+then the decision is in the pull request, not in the checkout. When the pull request
+is not opened, for any reason, the written files stay as written.
 
 ### Constraint: Git and gh stay optional
 The files are written first and a recorded decision stands whatever happens after.

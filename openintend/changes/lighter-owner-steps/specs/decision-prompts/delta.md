@@ -107,19 +107,19 @@ Serves: Agents still never record a decision
 - CHECK: `npx vitest run tests/claude-hook.test.ts -t "approve --all is refused"`
 
 ### Criterion: An owner step opens its own pull request
-Serves: An owner step opens its own pull request, Only what the step wrote is committed
-After `approve`, `approve --all`, `review`, `verdict` or `fidelity --review` records a decision in a git repository with a remote `origin` and a logged-in `gh`, the command SHALL fetch `origin`, create the branch `owner-step/<change>-<step>` (`owner-step/approve-all` for `--all`, with `-2`, `-3` … added when the name exists) from the tip of the default branch named by `origin/HEAD`, commit on it exactly the files the step wrote with the subject `change: <step> <change>` (`change: approve <n> intents` for `--all`, the changes listed in the body), push it, open a pull request against the default branch with the label `owner-step`, and print the pull request's link. The owner's current branch, `HEAD`, index and every other file SHALL be as before. `approve --all` SHALL make one commit and one pull request for every approval it recorded, and none when it recorded none. No command SHALL merge the pull request.
+Serves: An owner step opens its own pull request, Only what the step wrote is committed, The checkout is left as it was once the pull request is open
+After `approve`, `approve --all`, `review`, `verdict` or `fidelity --review` records a decision in a git repository with a remote `origin` and a logged-in `gh`, the command SHALL fetch `origin`, create the branch `owner-step/<change>-<step>` (`owner-step/approve-all` for `--all`, with `-2`, `-3` … added when the name exists) from the tip of the default branch named by `origin/HEAD`, commit on it the step's record laid onto the tip's version of each file the step writes, and nothing else, with the subject `change: <step> <change>` (`change: approve <n> intents` for `--all`, the changes listed in the body), push it, open a pull request against the default branch with the label `owner-step`, and print the pull request's link. Once it is open, the files the step wrote in the checkout SHALL be put back as they were before the step and the files it created removed; the owner's current branch, `HEAD`, index and every other file SHALL be as before. `approve --all` SHALL make one commit and one pull request for every approval it recorded, and none when it recorded none. No command SHALL merge the pull request.
 
 #### Scenario: An approval is published
 - GIVEN a change waiting for approval in a clone of a bare repository, and a `gh` stub on `PATH` that records its arguments
 - WHEN the person approves it
-- THEN the bare repository has a branch `owner-step/<change>-intent` whose one commit on top of the default branch changes only `change.yaml`, `gh pr create` was called with the default branch as base and the label `owner-step`, the link is printed, and the clone's branch, `HEAD` and index are unchanged
+- THEN the bare repository has a branch `owner-step/<change>-intent` whose one commit on top of the default branch changes only `change.yaml`, `gh pr create` was called with the default branch as base and the label `owner-step`, the link is printed, and the clone's branch, `HEAD`, index and `change.yaml` are as before the approval
 - CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: an approval is committed on a new branch and opened as a labelled pull request"`
 
 #### Scenario: Every owner step publishes
 - GIVEN the same set-up for a review, a verdict and an earlier-workflow `fidelity --review`
 - WHEN each records its decision
-- THEN each opens a pull request whose commit holds exactly the files that step wrote: `change.yaml` and the review's files, the ledger for the verdict
+- THEN each opens a pull request whose commit holds only that step's record: in `change.yaml` and the review's files, in the ledger for the verdict
 - CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: review, verdict and fidelity --review each publish the files they wrote"`
 
 #### Scenario: Approve all is one pull request
@@ -134,15 +134,27 @@ After `approve`, `approve --all`, `review`, `verdict` or `fidelity --review` rec
 - THEN the commit holds only `change.yaml`, and the edited file, the staged file and the checked-out branch are as before
 - CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: unrelated edits, staged files and the current branch are untouched"`
 
-### Criterion: A checkout that differs from the default branch publishes nothing
+### Criterion: The record is laid onto the default branch's files
 Serves: Only what the step wrote is committed
-When a file the decision was made on or a file the step writes was not, before the step, identical to that file on the fetched tip of the default branch, the command SHALL record the decision, create no branch or commit, push nothing, name each such file and print the commands that would publish it. For `approve --all` one such file SHALL stop the publishing of every approval of the run.
+The commit SHALL hold the tip's version of each file the step writes with only the step's record added: the approval or review entry, numbered after the tip's last entry, in `change.yaml`, and the verdict line at the end of the ledger. Other content of the owner's copy of those files SHALL NOT be committed. When a file the decision was made on differs between the checkout and the tip, or a file the step creates already exists on the tip, the command SHALL record the decision, create no branch or commit, push nothing, name each such file and print the commands that would publish it. For `approve --all` one such file SHALL stop the publishing of every approval of the run.
 
-#### Scenario: A stale checkout
+#### Scenario: A checkout that is behind
+- GIVEN a clone whose default branch has since gained a commit that adds an approval of a different step to the change's `change.yaml` and a line to the ledger
+- WHEN the person approves the change in the clone, and gives a verdict on an archived change
+- THEN each pull request's commit holds the tip's file with only the new entry or line added, the tip's other content kept
+- CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: the record is laid onto the default branch's version of the file"`
+
+#### Scenario: A second decision before the first is merged
+- GIVEN an approval of a change already published in an open pull request, its `change.yaml` restored in the clone
+- WHEN the person records a second decision on the same change
+- THEN its pull request holds only the second entry, on the default branch's `change.yaml`
+- CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: a second decision publishes only its own record"`
+
+#### Scenario: The intent differs from the default branch
 - GIVEN a clone whose default branch has since gained a commit that edits the change's intent
 - WHEN the person approves the change in the clone
 - THEN the approval is written to the clone's `change.yaml`, no branch is pushed, `gh` is not called, and the output names the intent file
-- CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: a file that differs from the default branch stops the publishing"`
+- CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: a decision on files that differ from the default branch is not published"`
 
 ### Criterion: Without git, a remote or gh the commands are printed
 Serves: Git and gh stay optional
@@ -157,13 +169,13 @@ When the project is not in a git repository, the command SHALL record the decisi
 #### Scenario: No remote, no gh, or --no-pr
 - GIVEN a git repository without a remote; one with a remote but no `gh` on `PATH`; and one with both, run with `--no-pr`
 - WHEN the person approves a change in each
-- THEN the approval is recorded, no branch or commit is made, and the output prints `git switch`, `git add`, `git commit`, `git push` and `gh pr create … --label owner-step` with the values filled in
+- THEN the approval is recorded and stays in `change.yaml`, no branch or commit is made, and the output prints `git switch`, `git add`, `git commit`, `git push` and `gh pr create … --label owner-step` with the values filled in
 - CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: without a remote, without gh, or with --no-pr the commands are printed"`
 
 #### Scenario: The push is refused
 - GIVEN a remote that rejects the push
 - WHEN an approval is published
-- THEN the approval stays recorded, the output says the commit was made and the push failed, prints the push and `gh pr create` commands, and the exit code is `0`
+- THEN the approval stays recorded in `change.yaml`, the output says the commit was made and the push failed, prints the push and `gh pr create` commands, and the exit code is `0`
 - CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: a failed push says what was done and prints the rest"`
 
 ### Criterion: Only the owner's run publishes and labels
