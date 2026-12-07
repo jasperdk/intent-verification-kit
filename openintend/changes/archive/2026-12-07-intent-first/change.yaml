@@ -1,0 +1,49 @@
+id: intent-first
+risk: high
+implementer: agent:claude
+created: 2026-11-26
+performers:
+  intent: agent:claude
+  design: agent:claude
+  tasks: agent:claude
+  implement: agent:claude
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-11-26T19:51:40.787Z
+    digest: 90b2b98b0fc0834a88d5461602182cc479e96b8cbd667c4bf20ae4ead0ea3f7b
+  - seq: 2
+    step: design
+    by: Jasper Arildslund
+    at: 2026-11-26T19:51:40.787Z
+    digest: ec6d045e490c24c2c5f149b4ea5e0f6a3678e3b3506b4e4852cafaa3177ec2bb
+  - seq: 3
+    step: tasks
+    by: Jasper Arildslund
+    at: 2026-11-26T19:51:40.787Z
+    digest: c694a9e4474823aaff80f8af954b00ba178dba9bb8b763cfeb6e76c24e3ab062
+  - seq: 5
+    step: fidelity
+    by: Jasper Arildslund
+    at: 2026-12-07T14:05:29.729Z
+    digest: 66c1a2a19c99d210130b2d587b518b63a9c24327afa9b6aa83c5745a6e85c6d1
+  - seq: 6
+    step: archive
+    by: Jasper Arildslund
+    at: 2026-12-07T14:39:46.826Z
+    digest: c0096c80056f3b681f29db58004ccbb83a632645a1e1fbf87d66f55b4f9f1d71
+    base: ed6cd664a4157f3c1512a47d04808ab8cb8d8272b0fbee87ce000865e08f727f
+reviews:
+  - seq: 4
+    n: 1
+    by: Jasper Arildslund
+    at: 2026-12-07T14:05:29.729Z
+    implementation: "commit 079f80a on main (tasks 1-15: PRs #78, #84, #86, #90, #92, #91, #94, #95, #97, #99, #101, #100, #98, #102, #109)"
+    decision: accept-deviation
+    reason: asdf
+    completeness: 100
+    correctness: 100
+    consistency: 100
+    alignment: 100
+    overall: 100

@@ -164,6 +164,12 @@ Parsing is done in the project's own code. No dependency is added for it.
 This capability validates complete intent files. Delta files belong to the change
 workflow capability.
 
+### Constraint: The old format only
+This capability describes the intent format with Success Criteria and Validation. It
+is used by changes without `flow: 2` and by canonical intents that have not been
+converted. The format with Outcomes and Out of Scope, and the spec file, belong to the
+intent-first workflow capability.
+
 ## Ethical Considerations
 
 None specific to this capability. It reads local files chosen by the user, sends
