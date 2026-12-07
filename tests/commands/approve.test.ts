@@ -640,7 +640,7 @@ test('a spent budget on a passing change is not a reason to approve', async () =
   expect(snapshot(root)).toEqual(before);
 });
 
-test('a stopped loop is not approved without choosing to approve', async () => {
+test('a stopped loop is not approved without a confirmation', async () => {
   const refused: [string[], string][] = [
     [['2'], 'No approval recorded: not approved'],
     [['n', '', 'sure'], 'No approval recorded: no choice was made'],

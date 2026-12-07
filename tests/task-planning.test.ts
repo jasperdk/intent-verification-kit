@@ -150,14 +150,14 @@ describe('a flow 2 change without a design', () => {
   });
 
   test.each(['low', 'high'])('at %s risk it is approved, verified, reviewed where needed and archived', async (risk) => {
-    const intent = risk === 'high' ? HIGH_INTENT : INTENT_OK;
-    const root = project(flow2Files(ID, { risk, intent }));
+    const high = risk === 'high';
+    const root = project(flow2Files(ID, high ? { risk, intent: HIGH_INTENT, spec: SPEC_UNCHECKED } : { risk, intent: INTENT_OK }));
     rmSync(join(root, DIR, 'design.md'));
     approveIntentAs(root, ID);
     quietOnDesign(runGate({ cwd: root, change: ID, step: 'intent' }));
     quietOnDesign(runVerify({ cwd: root, change: ID, runner: passingRunner }));
-    if (risk === 'high') {
-      const terminal = fakeTerminal(['Ada', 'accept']);
+    if (high) {
+      const terminal = fakeTerminal(['Ada', '1', '1']);
       quietOnDesign(await runReview({ cwd: root, change: ID, terminal, defaultName: () => null }));
       expect(terminal.output()).not.toMatch(ABOUT_DESIGN);
     }
