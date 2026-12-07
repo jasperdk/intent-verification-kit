@@ -380,6 +380,12 @@ call `openintend loop`). The report's Red rule section shows, per task kind, fal
 done, false-done runs, rounds, tokens and cost without and with the rule, the paired
 differences "with minus without" for false done, rounds and tokens, and R1 to R3.
 
+Settings and comparisons are registries other changes extend: `SETTINGS` in
+`src/settings.ts` (a setting's instruction file, its arm, and optionally what it adds to
+the workspace for the adapter and the flags it reads from the agent's result) and
+`COMPARISONS` in `src/report.ts` (two sides, a setting and either the arm's main-grid
+runs or another setting, each with a section after Cost).
+
 The narrow eval N8 measures the step on its own, and G12 to G18 in the guard table are
 the failures the rule is for.
 

@@ -1,9 +1,12 @@
 import { UsageError } from '../../src/project.js';
-import type { Arm } from './types.js';
+import type { AgentResult, Arm, Workspace } from './types.js';
 
 /**
- * A setting of an arm: the arm run with one thing changed, here an instruction added
- * to its prompt and to the `AGENTS.md` and `CLAUDE.md` it writes. Tasks, starting code,
+ * A setting of an arm: the arm run with one thing changed: an instruction added after
+ * the arm's own (in its prompt and in the `AGENTS.md` and `CLAUDE.md` it writes; without
+ * a setting both are byte for byte the arm's), and what `workspace` adds for the adapter.
+ * Another change registers its settings in `SETTINGS` and its comparisons in
+ * `COMPARISONS` (`report.ts`). Tasks, starting code,
  * ceilings, model and stop rule stay the arm's. Runs of a setting are kept apart from
  * the arm's runs without it (`<out>/settings/<name>/<task>/<n>/`), which are the
  * other side of the comparison.
@@ -14,6 +17,10 @@ export interface Setting {
   /** The file under `evals/prompts` whose text is added to the arm's instructions; `{{change}}` is filled in. */
   instruction: string;
   description: string;
+  /** Adds what the setting needs to the prepared workspace, for the adapter to read (the instruction is already in). */
+  workspace?: (ws: Workspace) => Workspace;
+  /** Flags the setting adds to a run's record from the agent's result (for instance: a second agent expected but not started). */
+  flags?: (agent: AgentResult) => string[];
 }
 
 export const SETTINGS: Setting[] = [

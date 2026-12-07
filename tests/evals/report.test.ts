@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { renderReport } from '../../evals/src/report.js';
+import { COMPARISONS, renderReport } from '../../evals/src/report.js';
+import type { Comparison } from '../../evals/src/report.js';
 import type { Manifest } from '../../evals/src/run.js';
 import { repoRoot } from '../../evals/src/task.js';
 import type { Arm, RunRecord } from '../../evals/src/types.js';
@@ -424,4 +425,33 @@ test('red rule: without runs of the setting the section says Not run., and round
 test('red rule: runs of the setting for a task not in evals/tasks are refused', () => {
   const dir = withSetting(results(false, records), [record('zz', 'openintend', 1)]);
   expect(() => renderReport(dir, tasks)).toThrow(/not in evals\/tasks: zz/);
+});
+
+test('red rule: the comparisons are a registry; one setting against another renders with its own columns, in the same form', () => {
+  const extra: Comparison = {
+    title: 'Probe', a: 'probe-b', b: 'probe-a', aLabel: 'b side', bLabel: 'a side', difference: 'b minus a', intro: 'Two settings.',
+    diffs: [{ measure: 'falseDone', label: 'false done' }],
+    columns: [{ head: 'turns', cell: (rows) => rows.map((r) => r.turns).join('/') }],
+  };
+  COMPARISONS.push(extra);
+  try {
+    const ts = [task('s1', 'silent'), task('s2', 'silent')];
+    const dir = results(false, ts.flatMap((t) => [record(t.id, 'openintend', 1)]));
+    for (const [name, falseDone] of [['probe-a', false], ['probe-b', true]] as const) {
+      for (const t of ts) {
+        const run = join(dir, 'settings', name, t.id, '1');
+        mkdirSync(run, { recursive: true });
+        writeFileSync(join(run, 'scores.json'), JSON.stringify({ ...record(t.id, 'openintend', 1, { falseDone }), setting: name, rounds: 0 }));
+      }
+    }
+    const report = renderReport(dir, ts);
+    expect(headings(report).slice(4, 7)).toEqual(['Cost', 'Red rule', 'Probe']);
+    const text = section(report, 'Probe');
+    expect(text).toContain('| arm | tasks | runs | false done | false-done runs | rounds | tokens | cost | turns |');
+    expect(text).toContain('| a side | 2 | 2 | 0.00 | 0/2 | 0.00 | 150 | $0.50 | 4/4 |');
+    expect(text).toContain('- false done, b minus a: mean 1.00, 95% interval 1.00 to 1.00 over 2 tasks');
+    expect(section(report, 'Red rule')).toBe('Not run.\n');
+  } finally {
+    COMPARISONS.splice(COMPARISONS.indexOf(extra), 1);
+  }
 });

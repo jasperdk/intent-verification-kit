@@ -6,6 +6,7 @@ import { afterAll, expect, test } from 'vitest';
 import { fakeAdapter } from '../../evals/src/adapters/fake.js';
 import { readManifest, readRecords, readSettingRecords, removeWorkspace, repeatedErrors, runOne, runSuite } from '../../evals/src/run.js';
 import type { RunOptions } from '../../evals/src/run.js';
+import { SETTINGS } from '../../evals/src/settings.js';
 import { loadTask, repoRoot } from '../../evals/src/task.js';
 import type { Adapter, Arm, Workspace } from '../../evals/src/types.js';
 import { cleanRepo, cliCopy, gitIn } from './helpers.js';
@@ -456,4 +457,24 @@ test('red-rule setting: the spending limits count the runs of a setting', async 
   const o = options({ maxRuns: 1 });
   await runSuite({ ...o, adapter: fakeAdapter(solveFor('openintend')), tasks: [task], arms: ['openintend'], runs: [1], setting: 'red-rule' });
   await expect(runSuite({ ...o, adapter: fakeAdapter(solveFor('openintend')), tasks: [task], arms: ['openintend'], runs: [1] })).rejects.toThrow(/--max-runs 1 is used up/);
+}, SLOW);
+
+test('red-rule setting: another setting registers its own workspace data and flags; the arm without a setting is unchanged', async () => {
+  const probe = { name: 'probe', arm: 'openintend' as const, instruction: 'setting-red-rule.md', description: 'a test setting',
+    workspace: (ws: Workspace) => ({ ...ws, prompt: `${ws.prompt}\nprobe-extra\n` }),
+    flags: (agent: { usage: { turns: number } }) => [`probe saw ${agent.usage.turns} turns`] };
+  SETTINGS.push(probe);
+  try {
+    const o = options();
+    let prompt = '';
+    const [record] = await runSuite({ ...o, adapter: fakeAdapter((ws) => { prompt = ws.prompt; solveFor('openintend')(ws); }), tasks: [task], arms: ['openintend'], runs: [1], setting: 'probe' });
+    expect(prompt).toContain('probe-extra');
+    expect(record).toMatchObject({ setting: 'probe', ended: 'stopped' });
+    expect(record.flags).toContain('probe saw 1 turns');
+    expect(existsSync(join(o.out, 'settings', 'probe', 'handover', '1', 'scores.json'))).toBe(true);
+    const plain = await runOne(task, 'openintend', 1, fakeAdapter(solveFor('openintend')), options());
+    expect(plain.flags).toEqual([]);
+  } finally {
+    SETTINGS.splice(SETTINGS.indexOf(probe), 1);
+  }
 }, SLOW);

@@ -37,6 +37,15 @@ it is a *setting*:
   task set and runner commit are the same by construction.
 - The spending limits count setting runs; resume keeps finished ones.
 
+The framework is shared: verifier-evals registers its settings (`self-review`,
+`verifier`) and comparisons the same way. A setting may also give a `workspace` hook
+(data the adapter reads, such as extra agents) and a `flags` hook (flags from the
+agent's result added to the run's record). Without a setting, the arm's prompt and
+instruction files are byte for byte what they were. The report's comparisons are a
+registry (`COMPARISONS` in `report.ts`): each compares a setting with the arm's
+main-grid runs or with another setting, per task kind, with the paired difference and
+interval, columns of its own and hypotheses of its own; the red rule is the first.
+
 How many runs per task is the owner's call at run time (`--runs`); the README
 suggests the same `--runs 1-5` as the main grid, so every task pairs.
 

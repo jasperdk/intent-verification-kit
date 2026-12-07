@@ -139,6 +139,7 @@ export async function runIn(
       };
     }
     const scored = scoreRun(task, ws, agent);
+    const settingFlags = ws.setting === undefined ? [] : (settingFor(ws.setting).flags?.(agent) ?? []);
     // A measure that throws does not lose the run: its artefacts are written and it is recorded as an error.
     let measures: Measures | null = null;
     let measureError: string | null = null;
@@ -157,7 +158,7 @@ export async function runIn(
       n,
       rounds,
       ended: measureError === null ? scored.ended : 'error',
-      flags: measureError === null ? scored.flags : [...scored.flags, `measure failed: ${measureError}`],
+      flags: [...scored.flags, ...settingFlags, ...(measureError === null ? [] : [`measure failed: ${measureError}`])],
       scores: scored.scores,
       usage: agent.usage,
       personSteps: scored.personSteps,

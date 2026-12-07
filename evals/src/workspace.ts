@@ -192,7 +192,8 @@ export function prepareWorkspace(
       git(root, ['commit', '-q', '-m', 'the requirements and the task setup']);
     }
     const prompt = `${instructions}\n\n${read('handback.md').trim()}\n`;
-    return { root, arm, changeId, testCommand: task.testCommand, prompt, env, approved, ...(setting === null ? {} : { setting: setting.name }) };
+    const ws: Workspace = { root, arm, changeId, testCommand: task.testCommand, prompt, env, approved, ...(setting === null ? {} : { setting: setting.name }) };
+    return setting?.workspace === undefined ? ws : setting.workspace(ws);
   } catch (error) {
     rmSync(root, { recursive: true, force: true });
     throw error;
