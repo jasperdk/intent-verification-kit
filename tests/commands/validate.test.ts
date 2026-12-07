@@ -740,3 +740,44 @@ test('flow 2: a spec of a capability with a reserved segment is an error', () =>
   });
   expect(codesOf(root, 'openintend/changes/f/specs/cap/intent.md/spec.md')).toContain('reserved-capability-name');
 });
+
+test('then-names-code is a warning', () => {
+  const root = project({
+    'openintend/changes/c/change.yaml': 'name: c\nrisk: standard\nflow: 2\n',
+    'openintend/changes/c/intents/a/intent.md': `# A
+
+## Intent
+Why.
+
+## Domain Context
+Terms.
+
+## Outcomes
+
+### Outcome: It works
+It works.
+
+## Constraints
+
+### Constraint: Quiet
+No noise.
+`,
+    'openintend/changes/c/specs/a/spec.md': `# Spec: a
+
+## Criteria
+
+### Criterion: Works
+Serves: It works, Quiet
+It SHALL work.
+
+#### Scenario: Once
+- GIVEN a thing
+- WHEN it runs
+- THEN \`src/works.ts\` returns true
+- CHECK: \`true\`
+`,
+  });
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode, r.stdout).toBe(0);
+  expect(r.stdout).toMatch(/openintend\/changes\/c\/specs\/a\/spec\.md:12 warning then-names-code .*src\/works\.ts/);
+});
