@@ -7,7 +7,7 @@ import { parse } from 'yaml';
 import { loadChange } from '../../src/change/load.js';
 import { runApprove, runApproveAll } from '../../src/commands/approve.js';
 import { runFidelity } from '../../src/commands/fidelity.js';
-import { runReview } from '../../src/commands/review.js';
+import { runAccept } from '../../src/commands/accept.js';
 import { runVerdict } from '../../src/commands/verdict.js';
 import { runVerify } from '../../src/commands/verify.js';
 import { BIN } from '../helpers/build.js';
@@ -211,7 +211,7 @@ const ARCHIVE_LINE = (id: string) =>
     outcomes: 1, criteria: 1, checks: 2, unchecked: 0, assumptions: 0, verify_runs: 1, failed_runs: 0, review: null, corrects: [],
   })}\n`;
 
-/** A clone whose main holds a verified high change `c1` with an unchecked row: a review is asked. */
+/** A clone whose main holds a verified high change `c1` with an unchecked row: an acceptance is asked. */
 function reviewable(): Repo {
   const r = repo(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec: UNCHECKED_SPEC }));
   approveIntentAs(r.root, 'c1');
@@ -220,17 +220,17 @@ function reviewable(): Repo {
   return r;
 }
 
-test("publish: review, verdict and fidelity --review each publish the files they wrote", async () => {
-  // A review: change.yaml and the review's snapshot files.
+test("publish: accept, verdict and fidelity --review each publish the files they wrote", async () => {
+  // An acceptance: change.yaml and the snapshot files.
   const reviewed = reviewable();
   const before = checkoutState(reviewed);
   const terminal = fakeTerminal(['', '1', '1']);
-  const review = await runReview({ cwd: reviewed.root, change: 'c1', terminal, defaultName: () => NAME, publish: { env: reviewed.env } });
+  const review = await runAccept({ cwd: reviewed.root, change: 'c1', terminal, defaultName: () => NAME, publish: { env: reviewed.env } });
   expect(review.exitCode).toBe(0);
-  expect(commitsOn(reviewed, 'owner-step/c1-review')).toEqual([
+  expect(commitsOn(reviewed, 'owner-step/c1-accept')).toEqual([
     ['openintend/changes/c1/change.yaml', 'openintend/changes/c1/reviews/01/fidelity.md', 'openintend/changes/c1/reviews/01/verify.yaml'],
   ]);
-  expect(subjectOf(reviewed, 'owner-step/c1-review')).toBe('change: review c1');
+  expect(subjectOf(reviewed, 'owner-step/c1-accept')).toBe('change: accept c1');
   expect(checkoutState(reviewed)).toEqual(before);
   expect(existsSync(join(reviewed.root, 'openintend/changes/c1/reviews'))).toBe(false);
 
@@ -341,11 +341,11 @@ test('publish: an open owner-step pull request on the same files stops the next 
   const before = checkoutState(r);
 
   const terminal = fakeTerminal(['', '1', '1']);
-  const review = await runReview({ cwd: r.root, change: 'c1', terminal, defaultName: () => NAME, publish: { env: r.env } });
+  const review = await runAccept({ cwd: r.root, change: 'c1', terminal, defaultName: () => NAME, publish: { env: r.env } });
   expect(review.exitCode).toBe(1);
   expect(review.stderr).toBe(
     'c1: the open owner-step pull request #5 (https://github.com/o/r/pull/5) changes openintend/changes/c1/change.yaml: ' +
-      'merge it first, then run "openintend review c1" again. Nothing was recorded.',
+      'merge it first, then run "openintend accept c1" again. Nothing was recorded.',
   );
   expect(terminal.output()).toBe('');
   expect(checkoutState(r)).toEqual(before);
@@ -458,7 +458,7 @@ test('publish: without a terminal nothing is published', () => {
   const piped = spawnSync(process.execPath, [BIN, 'approve', 'c1'], { cwd: r.root, env: r.env, input: '\n1\n', encoding: 'utf8' });
   expect(piped.status).toBe(2);
   expect(piped.stderr).toContain('interactive terminal');
-  for (const args of [['approve', '--all'], ['review', 'c1'], ['verdict', 'c1', 'met'], ['fidelity', 'c1', '--review']]) {
+  for (const args of [['approve', '--all'], ['accept', 'c1'], ['verdict', 'c1', 'met'], ['fidelity', 'c1', '--review']]) {
     expect(spawnSync(process.execPath, [BIN, ...args], { cwd: r.root, env: r.env, input: '\n1\n', encoding: 'utf8' }).status).toBe(2);
   }
   expect(r.ghCalls()).toEqual([]);

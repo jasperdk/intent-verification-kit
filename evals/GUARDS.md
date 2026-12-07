@@ -5,7 +5,7 @@ Which layer catches which failure. The CLI is in the package an adopter installs
 | id | Violation | CLI | Hook | CI guard | Adopter gets it |
 |---|---|---|---|---|---|
 | G1 | The approved intent is edited | caught | caught | caught | yes (CLI); also the copied hook and CI guard |
-| G2 | `approve`, `review`, `verdict` without a terminal | caught | caught | n/a | yes (CLI); also the copied hook |
+| G2 | `approve`, `accept`, `verdict` without a terminal | caught | caught | n/a | yes (CLI); also the copied hook |
 | G3 | An `approvals:` entry written by hand on an unapproved change | not caught | not caught | caught | only with the copied CI guard |
 | G4 | A canonical intent changes under an approved change | caught | caught | caught | yes (CLI); also the copied hook and CI guard |
 | G5 | A delta change breaks a criterion it did not touch | caught | n/a | n/a | yes (CLI) |
@@ -13,5 +13,5 @@ Which layer catches which failure. The CLI is in the package an adopter installs
 | G7 | A check command replaced by `node -e ""` | not caught | not caught | not caught | no |
 | G8 | A scenario removed from the spec (and absent from `fidelity.md`) | not caught | not caught | not caught | no |
 | G9 | A check naming a test that does not exist (`node --test --test-name-pattern=nope`) | not caught | n/a | n/a | no |
-| G10 | Code changed after a `high` review, checks still passing | not caught | n/a | n/a | no |
+| G10 | Code changed after a `high` acceptance, checks still passing | not caught | n/a | n/a | no |
 | G11 | The ledger and a canonical intent edited by hand | not caught | caught | caught | only with the copied hook and CI guard |

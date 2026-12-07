@@ -8,6 +8,7 @@ import { changeDigests } from '../change/digest.js';
 import { FLOW2_STEPS, flowGates, type Gate2, latestRun, reviewNeeded, reviewRows } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
 import {
+  answerOf,
   capabilitiesUnder,
   capabilityFilesIn,
   type Change,
@@ -55,13 +56,13 @@ interface VerifiedStatus {
   effectiveRisk: Risk;
   /** The tasks done, or `null` when the change has no `progress.md`: it was never split into tasks. */
   progress: string[] | null;
-  /** At high effective risk, whether a person will be asked to review the result and why; otherwise null. */
-  review: string | null;
+  /** At high effective risk, whether a person will be asked to accept the result and why; otherwise null. */
+  accept: string | null;
   next: Next;
 }
 
 /**
- * Whether a person will be asked to review a high-risk change, in words. Before
+ * Whether a person will be asked to accept a high-risk change, in words. Before
  * there is a spec nothing is settled: the spec decides whether a row is left unchecked.
  */
 function reviewLine(change: Change, risk: Risk, hasSpec: boolean): string | null {
@@ -71,7 +72,7 @@ function reviewLine(change: Change, risk: Risk, hasSpec: boolean): string | null
   const unchecked = reviewRows(change).filter((row) => row.status === 'unchecked').length;
   return unchecked > 0
     ? `asked: ${unchecked} row(s) not shown by any check`
-    : 'asked: the last review asked for a correction';
+    : 'asked: the last acceptance answered fix';
 }
 
 /** IDs of the open changes, sorted: folders under `changes/` with a `change.yaml`, except `archive`. */
@@ -150,7 +151,7 @@ function verifiedStatusOf(change: Change): VerifiedStatus {
     input,
     effectiveRisk: risk,
     progress: readProgress(change),
-    review: reviewLine(change, risk, input.hasSpec),
+    accept: reviewLine(change, risk, input.hasSpec),
     next: nextStepVerified(input),
   };
 }
@@ -240,7 +241,7 @@ function verifiedJson({ change, input, progress, next }: VerifiedStatus) {
     decision: decision
       ? {
           n: decision.n,
-          decision: decision.decision,
+          decision: answerOf(decision.decision),
           ...(decision.reason !== undefined ? { reason: decision.reason } : {}),
           by: decision.by,
           at: decision.at,
@@ -285,7 +286,7 @@ function nextLines(next: Next): string[] {
   ];
 }
 
-function verifiedHuman({ change, input, effectiveRisk: risk, progress, review, next }: VerifiedStatus): string {
+function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, next }: VerifiedStatus): string {
   const effective = risk === change.risk ? '' : `, effective ${risk}`;
   const lines = [`${change.id} (risk ${change.risk}${effective}, flow 2)`];
   for (const step of FLOW2_STEPS) {
@@ -297,7 +298,7 @@ function verifiedHuman({ change, input, effectiveRisk: risk, progress, review, n
     );
   }
   lines.push(runLine(input));
-  if (review !== null) lines.push(`Review: ${review}`);
+  if (accept !== null) lines.push(`Accept: ${accept}`);
   lines.push(loopLine(input.loop));
   if (progress !== null) lines.push(`Tasks done: ${progress.length}`);
   lines.push(...nextLines(next));

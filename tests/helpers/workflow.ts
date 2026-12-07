@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { recordDecision, reviewNeeded, reviewRows } from '../../src/change/gates.js';
-import { loadChange, type Decision } from '../../src/change/load.js';
+import { type Answer, loadChange, type Decision } from '../../src/change/load.js';
 import { runFidelity } from '../../src/commands/fidelity.js';
 import { runVerify } from '../../src/commands/verify.js';
 import { recordReview } from '../../src/fidelity/review.js';
@@ -52,7 +52,7 @@ export function makeReady(root: string, id: string, upTo: 'fidelity' | 'archive'
 export const passingRunner: Runner = (command) => ({ command, status: 'passed', exitCode: 0, durationMs: 1, tail: '' });
 
 /** Test-only: record a `flow: 2` review decision as a labelled test reviewer. */
-export function decideAs(root: string, id: string, decision: Decision = 'accept', reason?: string, now: Date = new Date()) {
+export function decideAs(root: string, id: string, decision: Answer = 'accept', reason?: string, now: Date = new Date()) {
   return recordDecision(
     loadChange(root, id),
     { by: 'test:reviewer', decision, reason: reason ?? (decision === 'accept' ? undefined : 'because') },
@@ -62,7 +62,7 @@ export function decideAs(root: string, id: string, decision: Decision = 'accept'
 
 /**
  * Test-only: take an open `flow: 2` change to "ready to archive": approve the intent,
- * verify with a runner under which every check passes, and accept when a review is asked
+ * verify with a runner under which every check passes, and accept when an acceptance is asked
  * (high effective risk with an unchecked row).
  */
 export function makeVerified(root: string, id: string): void {
@@ -71,5 +71,5 @@ export function makeVerified(root: string, id: string): void {
   if (verified.exitCode !== 0) throw new Error(`makeVerified: verify failed: ${verified.stderr}`);
   const change = loadChange(root, id);
   if (!reviewNeeded(change)) return;
-  decideAs(root, id, reviewRows(change).some((row) => row.status === 'unchecked') ? 'accept-deviation' : 'accept');
+  decideAs(root, id, reviewRows(change).some((row) => row.status === 'unchecked') ? 'accept-with-gaps' : 'accept');
 }

@@ -154,7 +154,7 @@ test('after a reopen both steps are printed', () => {
   const root = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED, ...budget(20) }));
   approve(root, 0);
   expect(verify(root).exitCode).toBe(0);
-  decideAs(root, 'x', 'reopen', 'wrong goal', T(1));
+  decideAs(root, 'x', 'revise-intent', 'wrong goal', T(1));
   const r = loop(root, 2);
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toBe('x: stop (owner). Next (implementer): revise the intent. Then (owner): openintend approve x');

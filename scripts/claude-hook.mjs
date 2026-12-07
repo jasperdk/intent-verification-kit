@@ -4,8 +4,9 @@
 // Wired up in .claude/settings.json. Claude Code passes the tool call as JSON on
 // stdin; exit code 2 blocks the call and shows stderr to the agent. It refuses
 //   - a shell command that adds the label `owner-step` with `gh` (rule 1);
-//   - a shell command that runs `openintend approve`, `openintend fidelity --review`,
-//     `openintend review` or `openintend verdict` (rule 1), and
+//   - a shell command that runs `openintend approve`, `openintend accept`,
+//     `openintend fidelity --review`, `openintend verdict`, or `openintend review`
+//     (the old name of `accept`) (rule 1), and
 //   - an edit or write to the ledger, a canonical intent or the archive (rule 4), or
 //     to the approved files of a change that has an approval (rule 2): change.yaml
 //     and intents/**, and for a change without `flow: 2` also design.md and tasks.md.
@@ -34,6 +35,7 @@ const COMMANDS = [
   'approve',
   'fidelity',
   'verify',
+  'accept',
   'review',
   'verdict',
   'ledger',
@@ -216,9 +218,9 @@ function checkCommand(command, depth = 0) {
         `repository owner and needs an interactive terminal. ${STOP} Name the command the owner needs to run.`
       );
     }
-    if (call.command === 'review') {
+    if (call.command === 'accept' || call.command === 'review') {
       return (
-        'Refused by Rule 1 in CLAUDE.md: never record a review. "openintend review" belongs to the ' +
+        `Refused by Rule 1 in CLAUDE.md: never record an acceptance. "openintend ${call.command}" belongs to the ` +
         `repository owner and needs an interactive terminal. ${STOP} Name the command the owner needs to run.`
       );
     }

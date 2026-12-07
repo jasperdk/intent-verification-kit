@@ -64,7 +64,7 @@ function compare(high: boolean, steps: Array<(root: string) => number>): void {
 const verify = (runner: Runner) => (root: string) => runVerify({ cwd: root, change: 'x', runner }).exitCode;
 const archive = (root: string) => runArchive({ cwd: root, change: 'x', now: NOW, runner: passingRunner }).exitCode;
 const accept = (root: string) => {
-  decideAs(root, 'x', 'accept-deviation', undefined, T(40));
+  decideAs(root, 'x', 'accept-with-gaps', undefined, T(40));
   return 0;
 };
 

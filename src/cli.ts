@@ -11,6 +11,7 @@ import { runNew } from './commands/new.js';
 import { runShow } from './commands/show.js';
 import { runStatus } from './commands/status.js';
 import { runValidate } from './commands/validate.js';
+import { runAccept } from './commands/accept.js';
 import { runReview } from './commands/review.js';
 import { runVerify } from './commands/verify.js';
 import { runVerdict } from './commands/verdict.js';
@@ -132,7 +133,7 @@ export function buildProgram(): Command {
 
   program
     .command('approve')
-    .description('Record your approval: the plan, then the archive (interactive terminal only); opens a pull request labelled owner-step')
+    .description('Approve the intent, before any work is built; earlier workflow: the plan, then the archive (interactive terminal only); opens a pull request labelled owner-step')
     .argument('[change]', 'the change ID; leave it out with --all')
     .argument('[step]', 'approve one step only: intent, design, tasks, fidelity or archive')
     .option('--all', 'go through every intent-first change whose intent waits for approval, one after the other')
@@ -160,19 +161,27 @@ export function buildProgram(): Command {
     });
 
   program
-    .command('review')
-    .description('Record your review of a verified high-risk change (interactive terminal only); opens a pull request labelled owner-step')
+    .command('accept')
+    .description('Accept the verified result of a high-risk change, before it is archived (interactive terminal only); opens a pull request labelled owner-step')
     .argument('<change>', 'the change ID')
-    .option('--no-pr', 'record the review and print the commands that publish it, instead of opening a pull request')
+    .option('--no-pr', 'record the answer and print the commands that publish it, instead of opening a pull request')
     .action(async (change: string, options: { pr: boolean }) => {
       const cwd = process.cwd();
       const terminal = createTerminal(process.stdin, process.stdout);
-      finish(await runReview({ cwd, change, terminal, defaultName: () => defaultName(cwd), publish: { noPr: !options.pr } }));
+      finish(await runAccept({ cwd, change, terminal, defaultName: () => defaultName(cwd), publish: { noPr: !options.pr } }));
+    });
+
+  // The old name of `accept`: says so in one line and records nothing. Not listed.
+  program
+    .command('review', { hidden: true })
+    .argument('<change>', 'the change ID')
+    .action((change: string) => {
+      finish(runReview({ cwd: process.cwd(), change }));
     });
 
   program
     .command('verdict')
-    .description('Record your verdict on an archived change: met, partly or missed (interactive terminal only)')
+    .description('Give your verdict on an archived result in use: met, partly or missed (interactive terminal only)')
     .argument('<change>', 'the archived change ID')
     .argument('[verdict]', 'met, partly or missed; left out, you pick it from a list')
     .option('--no-pr', 'record the verdict and print the commands that publish it, instead of opening a pull request')
@@ -231,7 +240,7 @@ export function buildProgram(): Command {
 
   program
     .command('archive')
-    .description('Publish a reviewed change: canonical intents, archived history, one ledger event')
+    .description('Publish a verified and, where asked, accepted change: canonical intents, archived history, one ledger event')
     .argument('<change>', 'the change ID')
     .option('--json', 'print the result as JSON')
     .option('--fresh', 'run the checks again, even when the latest verify run passed on the files as they are')

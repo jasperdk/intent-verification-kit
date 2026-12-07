@@ -30,7 +30,8 @@ const decision: fc.Arbitrary<Decision2> = fc.record(
     n: fc.integer({ min: 1, max: 4 }),
     by,
     at,
-    decision: fc.constantFrom('accept', 'accept', 'accept-deviation', 'correct', 'reopen'),
+    // Old and new answers alike: an acceptance recorded before decision-words is read as before.
+    decision: fc.constantFrom('accept', 'accept', 'accept-with-gaps', 'fix', 'revise-intent', 'accept-deviation', 'correct', 'reopen'),
     reason: fc.constant('because'),
     intent: hash,
     spec: hash,
