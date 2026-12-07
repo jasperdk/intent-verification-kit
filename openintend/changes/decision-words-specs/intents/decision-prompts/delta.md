@@ -91,6 +91,10 @@ The entries in `change.yaml` and the ledger lines keep their keys and meaning. A
 score that was not asked is written as `null`, which means not asked. Records
 written before this capability read as before, and an acceptance already recorded
 on an open change still counts.
+*My call:* this constraint and the Out of Scope below take the approved text of the
+change `lighter-owner-steps` and change only its words. This change is archived
+after `lighter-owner-steps`. If that change is not archived first, or is abandoned,
+this change is blocked and its intent revised.
 
 ## ADDED Constraints
 
