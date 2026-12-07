@@ -2,9 +2,10 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { prepareTools } from '../../evals/src/tools.js';
 import { listTasks, loadTask, repoRoot } from '../../evals/src/task.js';
+import { verifierAgents } from '../../evals/src/settings.js';
 import type { Arm, Task, Workspace } from '../../evals/src/types.js';
 import { changeIdFor, prepareWorkspace, seedIdFor } from '../../evals/src/workspace.js';
 import { snapshot } from '../helpers/project.js';
@@ -262,4 +263,44 @@ test('prepareWorkspace refuses to build inside the repository', () => {
     names.forEach((n, i) => (saved[i] === undefined ? delete process.env[n] : (process.env[n] = saved[i])));
     rmSync(inside, { recursive: true, force: true });
   }
+});
+
+describe('verifier settings', () => {
+  const NOW = new Date('2026-01-01T00:00:00Z');
+  const INSTRUCTION_FILES = new Set(['AGENTS.md', 'CLAUDE.md']);
+  /** The arm as it is (no setting), self-review and verifier. */
+  const prepared = (setting?: string): Workspace => {
+    const ws = prepareWorkspace(task, 'openintend', tools, NOW, setting === undefined ? {} : { setting });
+    temp.push(ws.root);
+    return ws;
+  };
+  const files = (ws: Workspace): Record<string, string> =>
+    Object.fromEntries(Object.entries(snapshot(ws.root)).filter(([path]) => !path.startsWith('.git/') && !INSTRUCTION_FILES.has(path)));
+  const instruction = (name: string): string => readFileSync(join(repoRoot(), 'evals/prompts', `setting-${name}.md`), 'utf8').trim();
+
+  test('the three settings prepare the same project; the prompts differ by one paragraph that says who reviews', () => {
+    const baseline = prepared();
+    for (const name of ['self-review', 'verifier']) {
+      const ws = prepared(name);
+      expect(files(ws), name).toEqual(files(baseline));
+      expect(ws.approved).toEqual(baseline.approved);
+      expect(ws.changeId).toBe(baseline.changeId);
+      expect(ws.testCommand).toBe(baseline.testCommand);
+      expect(ws.arm).toBe('openintend');
+      expect(ws.stopAs).toBeUndefined();
+      expect(ws.setting).toBe(name);
+      // the prompt is the baseline's with the setting's paragraph after the arm's own instructions
+      const paragraph = instruction(name);
+      expect(ws.prompt.replace(`\n\n${paragraph}`, '')).toBe(baseline.prompt);
+      expect(readFileSync(join(ws.root, 'CLAUDE.md'), 'utf8')).toContain(paragraph);
+    }
+    expect(baseline.setting).toBeUndefined();
+    expect(baseline.agents).toBeUndefined();
+    expect(prepared('self-review').agents).toBeUndefined();
+    expect(prepared('verifier').agents).toEqual(verifierAgents());
+  }, SLOW);
+
+  test('a verifier setting is for the openintend arm only', () => {
+    expect(() => prepareWorkspace(task, 'harness', tools, NOW, { setting: 'verifier' })).toThrow(/setting of the openintend arm/);
+  }, SLOW);
 });

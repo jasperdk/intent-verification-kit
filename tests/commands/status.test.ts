@@ -233,7 +233,7 @@ test('flow 2, standard: walked from approval to archive', () => {
   archiveAndCheck(root);
 });
 
-test('flow 2, high with every row checked: no review is asked and status says so', () => {
+test('flow 2, high with every row checked: no acceptance is asked and status says so', () => {
   const root = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT }));
   approveIntentAs(root, 'x');
   expect(next2(root)).toEqual({ command: 'openintend verify x', who: 'implementer' });
@@ -245,7 +245,7 @@ test('flow 2, high with every row checked: no review is asked and status says so
   archiveAndCheck(root);
 });
 
-test('flow 2, high: status says whether a review will be asked', () => {
+test('flow 2, high: status says whether an acceptance will be asked', () => {
   const none = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT, spec: null }));
   expect(status(none, 'x').stdout.split('\n')).toContain('Accept: asked only if the spec leaves a row unchecked');
   const unchecked = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
@@ -256,7 +256,7 @@ test('flow 2, high: status says whether a review will be asked', () => {
   expect(status(standard, 'x').stdout).toContain('  accept: open (not asked at this risk)');
 });
 
-test('flow 2, high with an unchecked row: walked through the review, a correction and a reopen to archive', () => {
+test('flow 2, high with an unchecked row: walked through accept, fix and revise-intent to archive', () => {
   const root = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
   expect(next2(root)).toEqual({ command: 'openintend approve x', who: 'owner' });
   approveIntentAs(root, 'x');
@@ -290,7 +290,7 @@ test('flow 2, high with an unchecked row: walked through the review, a correctio
   decideAs(root, 'x', 'accept-with-gaps');
   expect(next2(root)).toEqual({ command: 'openintend archive x', who: 'implementer' });
 
-  // An accepted review goes stale with the spec: verify, then the owner reviews again, never approves.
+  // An acceptance goes stale with the spec: verify, then the owner accepts again, never approves.
   write(root, { [SPEC_FILE]: SPEC_UNCHECKED.replace('It SHALL work.', 'It SHALL work well.') });
   expect(next2(root)).toEqual({ command: 'openintend verify x', who: 'implementer' });
   expect(verifyX(root).exitCode).toBe(0);
@@ -300,7 +300,7 @@ test('flow 2, high with an unchecked row: walked through the review, a correctio
   archiveAndCheck(root);
 });
 
-test('flow 2: a standard change touching a high capability asks for the review when a row is unchecked', () => {
+test('flow 2: a standard change touching a high capability asks for an acceptance when a row is unchecked', () => {
   const root = project({
     'openintend/intents/cap/intent.md': HIGH_INTENT,
     'openintend/intents/cap/capability.yaml': 'risk: high\n',
