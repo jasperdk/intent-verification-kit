@@ -144,7 +144,7 @@ export function specTemplate(capability: string): string {
 <!--
 One criterion per behaviour that serves the intent. "Serves:" names one or more
 outcomes or constraints of the intent, separated by commas (a name that holds a comma
-goes in double quotes). Every scenario has at
+is written as the intent writes it). Every scenario has at
 least one CHECK line: one shell command in backticks, run from the project root;
 exit code 0 means it passed. Shape:
 

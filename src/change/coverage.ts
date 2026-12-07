@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { INTENT_SCHEMA, parseIntentFile } from '../intent/intent-file.js';
 import { parseSectionDelta } from '../intent/section-delta.js';
 import type { Schema } from '../intent/sections.js';
+import { servedNames } from '../intent/serves.js';
 import { parseSpec, SPEC_SCHEMA } from '../intent/spec-file.js';
 import { type MergedCapability, type MergedFile, mergedCapabilities } from './capabilities.js';
 import { type Change, readIfExists } from './load.js';
@@ -42,18 +43,21 @@ function changedItems(root: string, m: MergedCapability): { outcomes: string[]; 
 /**
  * What the change's own spec covers in a capability: the outcomes its criteria serve
  * and the constraints it has a check for. Of a spec delta only the added and modified
- * criteria and constraint checks count; a canonical spec covers nothing.
+ * criteria and constraint checks count; a canonical spec covers nothing. A `Serves:`
+ * line is read against the names of the merged intent.
  */
 function ownCoverage(root: string, m: MergedCapability): { served: Set<string>; checked: Set<string> } {
   const served = new Set<string>();
   const checked = new Set<string>();
   if (m.spec.source !== 'file' && m.spec.source !== 'delta') return { served, checked };
   const spec = parseSpec(m.spec.text ?? '');
+  const intent = parseIntentFile(m.intent.text ?? '');
+  const names = [...intent.outcomes, ...intent.constraints].map((item) => item.name);
   const all = m.spec.source === 'file';
   const criteria = new Set(all ? [] : deltaNames(root, m.spec, SPEC_SCHEMA, 'Criteria').map(key));
   const checks = new Set(all ? [] : deltaNames(root, m.spec, SPEC_SCHEMA, 'Constraint Checks').map(key));
   for (const criterion of spec.criteria) {
-    if (all || criteria.has(key(criterion.name))) for (const outcome of criterion.serves) served.add(key(outcome));
+    if (all || criteria.has(key(criterion.name))) for (const name of servedNames(criterion.servesText, names)) served.add(key(name));
   }
   for (const check of spec.constraintChecks) {
     if (all || checks.has(key(check.name))) checked.add(key(check.name));

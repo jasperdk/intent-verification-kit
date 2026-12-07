@@ -272,9 +272,12 @@ The intent does not mention them; nobody has to act on them.
 
 - The title starts `Spec:`.
 - A criterion has a `Serves:` line naming one or more outcomes or constraints of the
-  intent, separated by commas; a name that itself holds a comma is written in double
-  quotes (`Serves: "A reason is picked, not composed", No ratings`). Every name must
-  exist in the intent. A criterion
+  intent, separated by commas. A name that itself holds a comma is written as the
+  intent writes it: the line is matched against the intent's outcome and constraint
+  names before it is split, the longest name first, so
+  `Serves: A reason is picked, not composed, No ratings` names two outcomes. Double
+  quotes (`Serves: "A reason is picked, not composed", No ratings`) still mark one
+  name. Every name must exist in the intent. A criterion
   should say `SHALL` or `MUST` (a warning if not).
 - At `standard` and `high`, every outcome is served by at least one criterion.
 - Every criterion has a scenario with `WHEN` and `THEN`, and every scenario has at

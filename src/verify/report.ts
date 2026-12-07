@@ -2,6 +2,7 @@ import type { MergedCapability } from '../change/capabilities.js';
 import { sameText } from '../fidelity/report.js';
 import { parseIntentFile } from '../intent/intent-file.js';
 import { section, type SItem } from '../intent/sections.js';
+import { servedNames } from '../intent/serves.js';
 import { type Check, parseSpec } from '../intent/spec-file.js';
 import type { VerifyRun } from './record.js';
 import type { CheckResult, CheckStatus } from './run.js';
@@ -89,7 +90,9 @@ function analyse(m: MergedCapability, statusOf: (command: string) => RowStatus):
       scenarios,
     };
   });
-  const servedBy = (name: string) => criteria.filter((c) => c.criterion.serves.some((s) => key(s) === key(name)));
+  const names = [...intent.outcomes, ...intent.constraints].map((item) => item.name);
+  const serves = new Map(criteria.map((c) => [c, servedNames(c.criterion.servesText, names).map(key)]));
+  const servedBy = (name: string) => criteria.filter((c) => serves.get(c)!.includes(key(name)));
   const checkItems = index(section(spec.doc, 'Constraint Checks')?.items ?? []);
   const constraintChecks = index(spec.constraintChecks);
 

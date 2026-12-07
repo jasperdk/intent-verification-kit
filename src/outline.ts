@@ -1,5 +1,6 @@
 import { sameText } from './fidelity/report.js';
 import type { IntentFile } from './intent/intent-file.js';
+import { servedNames } from './intent/serves.js';
 import type { SpecFile } from './intent/spec-file.js';
 import type { IntentDoc } from './intent/types.js';
 
@@ -146,17 +147,20 @@ const intentEntries = (intent: IntentFile | null): Entry[] =>
         })),
       ];
 
-const specEntries = (spec: SpecFile | null): Entry[] =>
-  (spec?.criteria ?? []).map((c) => ({
+/** The criteria of a spec, each `Serves:` line read against the intent's names. */
+function specEntries(spec: SpecFile | null, intent: IntentFile | null): Entry[] {
+  const names = intent === null ? [] : [...intent.outcomes, ...intent.constraints].map((item) => item.name);
+  return (spec?.criteria ?? []).map((c) => ({
     kind: 'criterion' as const,
     name: c.name,
     body: c.body,
-    serves: c.serves,
+    serves: servedNames(c.servesText, names),
     scenarios: c.scenarios,
   }));
+}
 
 function entries({ intent, spec }: IntentAndSpec): Entry[] {
-  return [...intentEntries(intent), ...specEntries(spec)];
+  return [...intentEntries(intent), ...specEntries(spec, intent)];
 }
 
 const KINDS: Array<IntentOutlineItem['kind']> = ['outcome', 'constraint', 'criterion'];

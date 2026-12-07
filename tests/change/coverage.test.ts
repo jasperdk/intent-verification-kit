@@ -112,3 +112,11 @@ test('for a new capability the refusal points at spec.md', () => {
     `cap: outcome "O" is changed by c1 but no criterion of the change's own spec serves it: write ${C}/specs/cap/spec.md`,
   );
 });
+
+test('a comma name served as the intent writes it is covered', () => {
+  const delta = '# Delta: cap\n## ADDED Outcomes\n### Outcome: A loop ends, and is recorded\nTrue.\n';
+  expect(uncovered(onExisting(delta, { 'delta.md': criterion('ADDED', 'D', 'O, a loop ends ,and is recorded') }))).toEqual([]);
+  expect(uncovered(onExisting(delta, { 'delta.md': criterion('ADDED', 'D', 'A loop ends') }))).toEqual([
+    { capability: 'cap', kind: 'outcome', name: 'A loop ends, and is recorded' },
+  ]);
+});

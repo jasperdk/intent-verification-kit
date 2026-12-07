@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parseIntentFile } from '../../src/intent/intent-file.js';
+import { splitServes } from '../../src/intent/serves.js';
 import { commands, parseSpec, SPEC_SCHEMA, validateSpec } from '../../src/intent/spec-file.js';
 import type { Issue, Risk } from '../../src/intent/types.js';
 
@@ -83,7 +84,7 @@ describe('parseSpec', () => {
     expect(spec.criteria).toHaveLength(1);
     const [criterion] = spec.criteria;
     expect(criterion.name).toBe('The note lists outstanding tasks');
-    expect(criterion.serves).toEqual(['The next shift knows what is left']);
+    expect(splitServes(criterion.servesText)).toEqual(['The next shift knows what is left']);
     expect(criterion.servesLine).toBe(6);
     expect(criterion.line).toBe(5);
     expect(criterion.endLine).toBe(13);
@@ -112,21 +113,21 @@ describe('parseSpec', () => {
     const spec = parseSpec(
       `# Spec: x\n\n## Criteria\n\n### Criterion: A\nServes: "A reason is picked, not composed", b , "c, d",e\n`,
     );
-    expect(spec.criteria[0].serves).toEqual(['A reason is picked, not composed', 'b', 'c, d', 'e']);
+    expect(splitServes(spec.criteria[0].servesText)).toEqual(['A reason is picked, not composed', 'b', 'c, d', 'e']);
     // A quote that is never closed, or inside a name, is part of the name as before.
     const odd = parseSpec(`# Spec: x\n\n## Criteria\n\n### Criterion: A\nServes: say "hi", "open, b\n`);
-    expect(odd.criteria[0].serves).toEqual(['say "hi"', '"open', 'b']);
+    expect(splitServes(odd.criteria[0].servesText)).toEqual(['say "hi"', '"open', 'b']);
   });
 
   test('Serves: names are split on commas and trimmed', () => {
     const spec = parseSpec(`# Spec: x\n\n## Criteria\n\n### Criterion: A\nserves: a, B ,c\n`);
-    expect(spec.criteria[0].serves).toEqual(['a', 'B', 'c']);
+    expect(splitServes(spec.criteria[0].servesText)).toEqual(['a', 'B', 'c']);
     expect(spec.criteria[0].servesLine).toBe(6);
   });
 
   test('a criterion without Serves: has no names and no line', () => {
     const spec = parseSpec(`# Spec: x\n\n## Criteria\n\n### Criterion: A\nIt SHALL.\n`);
-    expect(spec.criteria[0].serves).toEqual([]);
+    expect(splitServes(spec.criteria[0].servesText)).toEqual([]);
     expect(spec.criteria[0].servesLine).toBeNull();
   });
 
@@ -516,6 +517,54 @@ It SHALL list.
     expect(commands(parseSpec(EXAMPLE))).toEqual([
       'npx vitest run tests/handover.test.ts -t "one done, one open"',
       'npx vitest run tests/handover.test.ts -t "does not write"',
+    ]);
+  });
+});
+
+describe('comma names on a Serves line', () => {
+  const LOOP = 'A loop ends in one of four ways, and each is recorded';
+  const intentWith = (outcome: string, constraint: string) =>
+    parseIntentFile(
+      `# T\n## Intent\nwhy\n## Domain Context\nd\n## Outcomes\n### Outcome: ${outcome}\nTrue.\n` +
+        `## Constraints\n### Constraint: ${constraint}\nx\n`,
+    );
+  const specServing = (serves: string) =>
+    parseSpec(
+      `# Spec: x\n## Criteria\n### Criterion: Probe\nServes: ${serves}\nIt SHALL work.\n` +
+        '#### Scenario: S\n- WHEN a\n- THEN b\n- CHECK: `c`\n',
+    );
+
+  test('the parser keeps the text of the Serves line', () => {
+    expect(specServing(`${LOOP}, Other`).criteria[0].servesText).toBe(`${LOOP}, Other`);
+  });
+
+  test('serves a comma name', () => {
+    const intent = intentWith(LOOP, 'Plain');
+    for (const risk of ['standard', 'high'] as const) {
+      expect(validateSpec(specServing(`${LOOP}, Plain`), intent, risk).filter((i) => i.level === 'error')).toEqual([]);
+    }
+    expect(validateSpec(specServing(LOOP), intent, 'standard').filter((i) => i.level === 'error').map((i) => i.code)).toEqual([
+      'constraint-not-covered',
+    ]);
+  });
+
+  test('serves a comma constraint', () => {
+    const intent = intentWith('O', 'Gates, verify and archive are unchanged');
+    const codes = validateSpec(specServing('O, gates, verify and archive are unchanged'), intent, 'standard').map((i) => i.code);
+    expect(codes).not.toContain('unknown-serves');
+    expect(codes).not.toContain('constraint-not-covered');
+    expect(codes).toEqual([]);
+  });
+
+  test('misspelt comma name', () => {
+    const intent = intentWith('A reason is picked, not composed', 'Plain');
+    const issues = validateSpec(specServing('A reason is picked, not chosen, Plain'), intent, 'standard');
+    expect(only(issues, 'unknown-serves').map((i) => i.message)).toEqual([
+      expect.stringContaining('"A reason is picked"'),
+      expect.stringContaining('"not chosen"'),
+    ]);
+    expect(only(issues, 'outcome-not-served')).toEqual([
+      expect.objectContaining({ message: expect.stringContaining('"A reason is picked, not composed"') }),
     ]);
   });
 });

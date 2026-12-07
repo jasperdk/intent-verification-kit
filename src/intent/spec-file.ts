@@ -1,6 +1,7 @@
 import { fenceTracker } from './fence.js';
 import type { IntentFile } from './intent-file.js';
 import { parseSections, section, type Schema, type SectionDoc, type SItem } from './sections.js';
+import { servedNames } from './serves.js';
 import type { Issue, Range, Risk } from './types.js';
 
 /** The spec an agent derives from an approved intent-first intent. */
@@ -27,8 +28,11 @@ export interface SpecScenario extends Range {
 export interface SpecCriterion extends Range {
   name: string;
   body: string;
-  /** The names on the criterion's `Serves:` line; empty without one. */
-  serves: string[];
+  /**
+   * The text of the criterion's `Serves:` line after `Serves:`; empty without one.
+   * Its names are read against the intent with `servedNames` (`serves.ts`).
+   */
+  servesText: string;
   servesLine: number | null;
   scenarios: SpecScenario[];
 }
@@ -56,30 +60,6 @@ const COMMAND = /^`([^`]+)`$/;
 const NONE = /^none\s*\((.+)\)$/i;
 /** A level-1 heading, by the heading rule of `sections.ts`. */
 const TITLE = /^#[ \t]+/;
-
-/** A name in double quotes, up to the next comma or the end: it may hold commas itself. */
-const QUOTED_NAME = /^\s*"([^"]+)"\s*(?:,|$)/;
-
-/**
- * The names on a `Serves:` line: separated by commas and trimmed. A name that holds a
- * comma is written in double quotes.
- */
-function servedNames(list: string): string[] {
-  const names: string[] = [];
-  let rest = list;
-  while (rest.trim() !== '') {
-    const quoted = QUOTED_NAME.exec(rest);
-    if (quoted) {
-      names.push(quoted[1].trim());
-      rest = rest.slice(quoted[0].length);
-      continue;
-    }
-    const comma = rest.indexOf(',');
-    names.push((comma < 0 ? rest : rest.slice(0, comma)).trim());
-    rest = comma < 0 ? '' : rest.slice(comma + 1);
-  }
-  return names.filter((name) => name !== '');
-}
 
 function toCheck(rest: string, line: number): Check {
   const text = rest.trim();
@@ -114,19 +94,19 @@ export function parseSpec(markdown: string): SpecFile {
 
   const criteria = (section(doc, 'Criteria')?.items ?? []).map((item): SpecCriterion => {
     const ownEnd = item.children.length > 0 ? item.children[0].line - 1 : item.endLine;
-    let serves: string[] = [];
+    let servesText = '';
     let servesLine: number | null = null;
     for (const { text, line } of linesOf(item.line, ownEnd)) {
       const m = SERVES.exec(text.trim());
       if (!m) continue;
-      serves = servedNames(m[1]);
+      servesText = m[1];
       servesLine = line;
       break;
     }
     return {
       name: item.name,
       body: item.body,
-      serves,
+      servesText,
       servesLine,
       line: item.line,
       endLine: item.endLine,
@@ -193,16 +173,18 @@ export function validateSpec(spec: SpecFile, intent: IntentFile, risk: Risk): Is
   const outcomes = new Map(intent.outcomes.map((o) => [key(o.name), o.name]));
   const constraints = new Map(intent.constraints.map((c) => [key(c.name), c.name]));
   const served = new Set<string>();
+  const names = [...intent.outcomes, ...intent.constraints].map((item) => item.name);
 
   for (const criterion of spec.criteria) {
-    if (criterion.serves.length === 0) {
+    const serves = servedNames(criterion.servesText, names);
+    if (serves.length === 0) {
       error(
         'criterion-without-serves',
         `Criterion "${criterion.name}" needs a "Serves: <outcome or constraint>" line.`,
         criterion.servesLine ?? criterion.line,
       );
     }
-    for (const name of criterion.serves) {
+    for (const name of serves) {
       const k = key(name);
       if (outcomes.has(k) || constraints.has(k)) {
         served.add(k);
