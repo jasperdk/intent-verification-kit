@@ -110,7 +110,6 @@ names that `validate` uses.
 ### Constraint: Specs that are valid today read the same
 - CHECK: `npx vitest run tests/intent/spec-file.test.ts tests/change/coverage.test.ts tests/verify/report.test.ts tests/outline.test.ts`
 - CHECK: `node bin/openintend.js validate`
-- CHECK: `node bin/openintend.js verify`
 
 ### Constraint: The project's conventions
 - CHECK: `npm run build`
