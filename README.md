@@ -1794,7 +1794,7 @@ nothing changes: `npm test` runs every test and `verify` runs every check.
 What this saved, measured on GitHub's runners (the whole `verify` job):
 
 - Before: 11 min 30 s (`npm test` 7 min 43 s, `verify` 3 min 40 s) ([run 47805192197](https://github.com/Simplicitdk/OpenIntend/actions/runs/47805192197))
-- After: AFTER_PENDING
+- After: 4 min 16 s (`npm test` without the invariant tests 3 min 51 s, `verify --results` 17 s) ([run 47814675559](https://github.com/Simplicitdk/OpenIntend/actions/runs/47814675559))
 
 On pull requests a second workflow runs
 `node scripts/ci-guard.mjs origin/main`, which fails a pull request that closes an
