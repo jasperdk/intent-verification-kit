@@ -1,0 +1,21 @@
+events:
+  - n: 1
+    at: 2026-12-07T17:25:00.174Z
+    type: round
+    run: 1
+  - n: 2
+    at: 2026-12-07T17:25:05.483Z
+    type: block
+    reason: Outcome 'The effect is measured' needs model runs of the adoption evals
+      (openintend arm, silent-reminders, silent-reorder, silent-rota, runs 1-5)
+      at the commit before this change and at its merge commit; every model run
+      is started by the owner. Outcomes 1-3 and the constraints are built and
+      their checks pass. The check for this outcome names a test that cannot be
+      written until the results exist, and a local verify counts it as passed
+      because vitest exits 0 when -t selects nothing, so the change is not
+      archived. evals/CHANGES.md holds the pending entry with what to run.
+    item: The effect is measured
+  - n: 3
+    at: 2026-12-07T17:25:05.650Z
+    type: stop
+    reason: blocked
