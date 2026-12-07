@@ -23,3 +23,27 @@ approvals:
     by: Jasper Arildslund
     at: 2026-11-21T18:22:29.283Z
     digest: 5cec84d72f969b3f65eee81f69d9ce6a335007cb4646bf9fba47bbdf6c65d81e
+  - seq: 5
+    step: fidelity
+    by: Jasper Arildslund
+    at: 2026-12-07T14:36:48.309Z
+    digest: 2ee26fdf5d02f28f66e13e71e293c5187e72107ef3e61178ad606625fdfb9860
+  - seq: 6
+    step: archive
+    by: Jasper Arildslund
+    at: 2026-12-07T14:36:48.309Z
+    digest: 0d02f89de1ba52a63f7e557c0f0b5ef9c7a14be15acbadd05272ac6895fa15bd
+    base: e351298cfd950b9ea418ac0630d927033523e56911b733af792733221339e618
+reviews:
+  - seq: 4
+    n: 1
+    by: Jasper Arildslund
+    at: 2026-12-07T14:36:48.309Z
+    implementation: commit 5385336 on main
+    decision: accept-deviation
+    reason: 'change-authoring / criterion "A change can be started with one command" (partial): recorded as a finding for later changes; change-authoring / criterion "A fresh change is not yet valid" (partial): recorded as a finding for later changes; governed-workflow / criterion "The fidelity report follows the intent" (partial): recorded as a finding for later changes'
+    completeness: 100
+    correctness: 100
+    consistency: null
+    alignment: null
+    overall: 100

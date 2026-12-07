@@ -66,7 +66,17 @@ Implementation: commit 5385336 on main
 
 ## Review
 
-Not reviewed.
+- Revision: 1
+- Reviewer: Jasper Arildslund
+- Date: 2026-12-07T14:36:48.309Z
+- Implementation: commit 5385336 on main
+- Completeness: 100
+- Correctness: 100
+- Consistency: not asked
+- Alignment: not asked
+- Overall: 100
+- Decision: accept-deviation
+- Reason: change-authoring / criterion "A change can be started with one command" (partial): recorded as a finding for later changes; change-authoring / criterion "A fresh change is not yet valid" (partial): recorded as a finding for later changes; governed-workflow / criterion "The fidelity report follows the intent" (partial): recorded as a finding for later changes
 
 ## Deviations
 
