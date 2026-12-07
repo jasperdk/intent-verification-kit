@@ -66,9 +66,9 @@ describe('instructions prints guidance and the template for an artefact', () => 
   });
 
   test('the artefacts include spec', () => {
-    expect([...ARTEFACTS]).toEqual(['intent', 'delta', 'spec', 'design', 'tasks', 'fidelity', 'loop']);
-    // Only the loop has no file to fill in.
-    expect(ARTEFACTS.filter((artefact) => instructionsFor(artefact).template === '')).toEqual(['loop']);
+    expect([...ARTEFACTS]).toEqual(['intent', 'delta', 'spec', 'design', 'tasks', 'fidelity', 'loop', 'elicit']);
+    // The loop and the elicit dialogue have no file to fill in.
+    expect(ARTEFACTS.filter((artefact) => instructionsFor(artefact).template === '')).toEqual(['loop', 'elicit']);
   });
 
   test('intent describes outcomes and Out of Scope and says scenarios belong in the spec', () => {
