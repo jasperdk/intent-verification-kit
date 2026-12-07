@@ -4,7 +4,7 @@ Implementation: commit 5385336 on main
 
 | Capability | Kind | Item | Status | Evidence |
 |---|---|---|---|---|
-| change-authoring | criterion | A change can be started with one command | partial | tests/commands/new.test.ts "A change can be started with one command" (5 tests), "capabilities" (2 tests); src/commands/new.ts. Partial since commit 60c241d (#159, the archived change optional-tasks): `new` creates `change.yaml`, `design.md` and the intent or delta templates, and no longer `tasks.md` or `progress.md`, which this criterion requires. The three scenarios still hold. See Deviations |
+| change-authoring | criterion | A change can be started with one command | partial | tests/commands/new.test.ts "A change can be started with one command" (5 tests), "capabilities" (2 tests); src/commands/new.ts. Partial since commit 60c241d (#159, the archived change optional-tasks) and commit 079f80a (#197, the archived change optional-design): `new` creates `change.yaml` and the intent or delta templates, and no longer `design.md`, `tasks.md` or `progress.md`, which this criterion requires. The three scenarios still hold. Covered: see Findings: "`new` no longer writes `design.md`, `tasks.md` or `progress.md`" |
 | change-authoring | scenario | A change can be started with one command › A new capability | met | tests/commands/new.test.ts "a new capability gets an intent template with the six element headings" |
 | change-authoring | scenario | A change can be started with one command › An existing capability | met | tests/commands/new.test.ts "an existing capability gets a delta template with every operation commented" |
 | change-authoring | scenario | A change can be started with one command › Risk and implementer | met | tests/commands/new.test.ts "risk and implementer are recorded with an empty approvals list" |
@@ -214,11 +214,8 @@ this change).
   checks only `approvalTargets` and `approvalBlocker`, and neither looks at validation
   errors. An owner who runs `openintend approve <id>` straight after `new` can approve
   intent, design and tasks on the untouched scaffold. Only `status`, which names
-  `openintend validate` first, steers away from it. The criterion row is `partial`, so a
-  plain `accept` is refused. The owner can choose `correct` (the intent is right, the
-  implementation is not: fix `approve`, update `Implementation:` and review again,
-  keeping the plan approvals), `accept-deviation` with a reason, or `reopen` (which
-  supersedes the plan approvals and is meant for an intent that is wrong). A fix would refuse a plan approval while the change's merged intents have
+  `openintend validate` first, steers away from it. The criterion row is `partial` and
+  points here, so a plain `accept` covers it and leaves the fix to a later change. A fix would refuse a plan approval while the change's merged intents have
   error-level issues.
 - **`status` sends the owner to approve a change with no intent files.** The intent's
   Validation lists "a change with no intent files" as an edge case but does not say what
@@ -323,6 +320,18 @@ this change).
   (left open by #77, #79 and #82).** The delta template puts an HTML comment there, which must
   stay allowed. The owner decides whether plain prose there is reported, or allowed and
   documented as never applied.
+- **`new` no longer writes `design.md`, `tasks.md` or `progress.md` (found when
+  re-checking this report after #159 and #197).** "A change can be started with one
+  command" says `new` SHALL create `change.yaml`, `design.md`, `tasks.md` and
+  `progress.md`. The archived changes optional-tasks (#159) and optional-design (#197)
+  made a task list and a design the agent's choice, so `new` now writes only
+  `change.yaml` and the intent or delta templates, as the canonical `task-planning`
+  spec requires ("New writes no task list"). The canonical `task-planning` intent
+  leaves "the intents of other open changes that say `new` creates a design, a task
+  list or a progress file" out of its scope: "they are approved files of those changes
+  and are revised there". The criterion is approved by hash in this change, so it is
+  not edited here. A later change revises the `change-authoring` criterion to match
+  `task-planning`; the code needs no fix.
 
 ## Verification
 
@@ -529,12 +538,14 @@ scratch projects with the built CLI, or with throwaway tests using the test help
 **Changed on `main` after the implementation reference**
 
 - Commit 60c241d (#159, the archived change `optional-tasks`, capability
-  `task-planning`): `new` no longer creates `tasks.md` and `progress.md`. The criterion
-  "A change can be started with one command" says it SHALL, so its row is `partial`.
+  `task-planning`): `new` no longer creates `tasks.md` and `progress.md`. Commit 079f80a
+  (#197, the archived change `optional-design`): `new` no longer creates `design.md`.
+  The criterion "A change can be started with one command" says it SHALL, so its row is
+  `partial`.
   The criterion's text is an approved file and is left as it is; once this change is
   archived, the canonical `change-authoring` intent will state something the tool no
-  longer does until a later change corrects it. Accepting this needs
-  `accept-deviation`. The other rows were not checked again against `main` after the
+  longer does until a later change corrects it. The gap is recorded under "Findings for
+  later changes", so a plain `accept` covers it. The other rows were not checked again against `main` after the
   implementation reference above.
 
 Not verified: `approve` and `fidelity --review` in a real terminal (owner's steps).
