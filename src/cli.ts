@@ -7,7 +7,8 @@ import { runArchive } from './commands/archive.js';
 import { runFidelity } from './commands/fidelity.js';
 import { runGate } from './commands/gate.js';
 import { runInstructions } from './commands/instructions.js';
-import { runNew } from './commands/new.js';
+import { runNew, runNewGuided } from './commands/new.js';
+import { interruptOnSigint, shouldGuide } from './guide.js';
 import { runShow } from './commands/show.js';
 import { runStatus } from './commands/status.js';
 import { runValidate } from './commands/validate.js';
@@ -63,7 +64,7 @@ export function buildProgram(): Command {
 
   program
     .command('new')
-    .description('Start an intent-first change: change.yaml and intent or delta templates')
+    .description('Start an intent-first change: change.yaml and intent or delta templates; at a terminal, asks the intent one question at a time')
     .argument('<id>', 'the change ID')
     .option('--risk <class>', 'low, standard or high; defaults to the project default')
     .option('--implementer <who>', '"human" or "agent:<name>"', 'human')
@@ -80,9 +81,13 @@ export function buildProgram(): Command {
       [] as string[],
     )
     .option('--max-rounds <n>', 'how many rounds the loop of the change gets; defaults to loop.max_rounds in config.yaml, or 20')
-    .action((id: string, options: { risk?: string; implementer: string; capability: string[]; corrects: string[]; maxRounds?: string }) => {
-      finish(
-        runNew({
+    .option('--no-guide', 'write the intent template without asking questions, even at a terminal')
+    .action(
+      async (
+        id: string,
+        options: { risk?: string; implementer: string; capability: string[]; corrects: string[]; maxRounds?: string; guide: boolean },
+      ) => {
+        const opts = {
           cwd: process.cwd(),
           id,
           risk: options.risk,
@@ -90,9 +95,20 @@ export function buildProgram(): Command {
           capabilities: options.capability,
           corrects: options.corrects,
           maxRounds: options.maxRounds,
-        }),
-      );
-    });
+        };
+        if (!shouldGuide({ guide: options.guide, stdinTTY: process.stdin.isTTY, stdoutTTY: process.stdout.isTTY })) {
+          finish(runNew(opts));
+          return;
+        }
+        const terminal = createTerminal(process.stdin, process.stdout);
+        const undo = interruptOnSigint(terminal, process);
+        try {
+          finish(await runNewGuided({ ...opts, terminal }));
+        } finally {
+          undo();
+        }
+      },
+    );
 
   program
     .command('gate')
