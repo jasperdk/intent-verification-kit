@@ -110,9 +110,9 @@ export function countClasses(items: ClassedItem[]): Record<ItemClass, number> {
   return counts;
 }
 
-/** An issue of a `BASELINE` line: the item it is in (`null`: in none) and which of the item's `BASELINE` lines it is. */
 const MISPLACED = 'A "BASELINE:" line belongs in a scenario or a constraint check entry, beside its CHECK lines.';
 
+/** An issue of a `BASELINE` line: the item it is in (`null`: in none) and which of the item's `BASELINE` lines it is. */
 export type BaselineIssue = Issue & { line: number; item: ItemRef | null; index: number };
 
 /**
