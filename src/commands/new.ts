@@ -14,12 +14,7 @@ import {
   usageGuard,
   UsageError,
 } from '../project.js';
-import {
-  changeYaml,
-  deltaTemplate,
-  designTemplate,
-  intentTemplate,
-} from '../templates.js';
+import { changeYaml, deltaTemplate, intentTemplate } from '../templates.js';
 
 export interface NewOptions {
   cwd: string;
@@ -73,9 +68,9 @@ function capabilityFile(root: string, capability: string): [string, string] {
 }
 
 /**
- * Start a `flow: 2` change: `change.yaml`, `design.md`, and an intent or delta template
- * per capability. It writes no `tasks.md` or `progress.md`: a task list is the agent's
- * choice. Writes nothing when it refuses.
+ * Start a `flow: 2` change: `change.yaml` and an intent or delta template per
+ * capability. It writes no `design.md`, `tasks.md` or `progress.md`: a design and a task
+ * list are the agent's choice. Writes nothing when it refuses.
  */
 export function runNew(opts: NewOptions): CommandResult {
   return usageGuard(() => {
@@ -126,7 +121,6 @@ export function runNew(opts: NewOptions): CommandResult {
         }),
       ],
       ...capabilities.map((capability) => capabilityFile(root, capability)),
-      ['design.md', designTemplate(opts.id)],
     ];
 
     const dir = join(root, ...rel.split('/'));

@@ -191,9 +191,12 @@ export function designTemplate(id: string): string {
   return `# Design: ${id}
 
 <!--
-How the change will meet its intents: the approach, the modules and files it
-touches, the interfaces between them, and what is out of scope. Not approved: write
-it once the intent is approved, and edit it as the work teaches you.
+Optional: write this file when the change touches several modules, adds an
+interface, a file format or an exit code, or carries decisions a reader would
+otherwise have to guess, and at high risk unless the change is trivial. It says how
+the change will meet its intents: the approach, the modules and files it touches, the
+interfaces between them, and what is out of scope. Not approved: write it once the
+intent is approved, and edit it as the work teaches you.
 -->
 `;
 }
@@ -335,15 +338,24 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
   },
   design: {
     purpose:
-      'design.md says how the change will meet its intents. The agent writes it after the intent ' +
-      'is approved. It is not approved, and editing it closes no gate.',
+      'design.md is optional. It says how the change will meet its intents. Whether one is worth ' +
+      'writing depends on the size of the change and its risk, and the agent decides. It is not ' +
+      'approved, and editing it closes no gate.',
     contains: [
       'The approach, and what is in and out of scope.',
       'The modules and files it touches, and the interfaces between them.',
       'Decisions a reader would otherwise have to guess, such as error codes, formats and names.',
     ],
     rules: [
-      'Where it and the approved intent differ, the intent wins.',
+      'Write one when the change touches several modules, adds an interface, a file format or an ' +
+        'exit code, or carries decisions a reader would otherwise have to guess.',
+      'Write one at high risk unless the change is trivial: a reviewer of a large or high-risk ' +
+        'change without one has nothing that explains the approach.',
+      'A small change needs none. A change without a design is built from its intent and spec, ' +
+        'and nothing is missing: no gate, check or archive reads design.md.',
+      '"openintend new" does not write it: create design.md from the template below when you decide to.',
+      'Where it and the approved intent differ, the intent wins. Where a task description differs ' +
+        'from it, the design wins.',
       'Keep it to what the change needs; later work goes under "out of scope".',
     ],
   },
