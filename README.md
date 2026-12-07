@@ -568,7 +568,9 @@ prints:
   line `openintend/** text eol=lf` and why: approvals are hashes of file bytes, so a
   checkout that converts line endings reads every approval as stale;
 - when a `CLAUDE.md` exists that does not mention `AGENTS.md`, the line `@AGENTS.md`
-  to add to it, since Claude Code reads `CLAUDE.md`;
+  to add to it, since Claude Code reads `CLAUDE.md`. This note comes from the
+  package's `adapters/claude-code/init.json` (`{ "file", "note", "line" }`): `init`
+  reads the `init.json` of every adapter, so nothing under `src/` names a harness;
 - after it has written, the next steps: open a first change with
   `openintend new <id>`, and install the hooks with `openintend hooks install` when
   this version of OpenIntend has that command (otherwise it says hooks are not in this
@@ -599,7 +601,7 @@ writes nothing. `--json`, with or without `--dry-run`, prints
 Exit codes: `0` when it wrote what was missing, or nothing needed doing; `1` when the
 current folder is inside another project (it names that project's folder: run `init`
 there); `2` for a `--risk` other than `low`, `standard` or `high`, a file it cannot
-read (`Cannot read <path>: <reason>`), an `AGENTS.md` whose markers are damaged (one
+read (`Cannot read <path>: <reason>`), an adapter's `init.json` it cannot parse, an `AGENTS.md` whose markers are damaged (one
 marker without the other, a marker twice, or the end before the begin), or an
 `openintend/config.yaml` that is not a file. Every problem is found before anything is
 written, so a run that exits `2` writes nothing.

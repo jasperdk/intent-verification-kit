@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { BLOCK_END, instructionsBlock } from '../process-rules.js';
 import { type CommandResult, CONFIG_PATH, findProjectRoot, RISKS, usageGuard, UsageError } from '../project.js';
 
@@ -10,6 +11,8 @@ export interface InitOptions {
   json?: boolean;
   /** The command that installs the hooks, when the CLI has one. */
   hooksCommand?: string;
+  /** Where the harness adapters are; the package's own `adapters/` by default. */
+  adaptersDir?: string;
 }
 
 export interface PlannedFile {
@@ -28,6 +31,42 @@ const AGENTS = 'AGENTS.md';
 const BEGIN_LINE = /^<!-- openintend:begin\b.*$/gm;
 const END_LINE = new RegExp(`^${BLOCK_END.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[ \\t\\r]*$`, 'gm');
 const LF_LINE = 'openintend/** text eol=lf';
+/** The package's `adapters/` folder: two levels up from both src/commands/ and dist/commands/. */
+const ADAPTERS = fileURLToPath(new URL('../../adapters', import.meta.url));
+
+/** A harness's instructions file, and what to print when it does not point to AGENTS.md. */
+interface InstructionFileNote {
+  file: string;
+  note: string;
+  line: string;
+}
+
+/**
+ * The `init.json` of every adapter in `dir`. What a harness reads, and the line that
+ * points it to AGENTS.md, is data of its adapter, outside src/: src/ names no harness.
+ */
+function instructionFileNotes(dir: string): InstructionFileNote[] {
+  if (!existsSync(dir)) return [];
+  const notes: InstructionFileNote[] = [];
+  for (const name of readdirSync(dir).sort()) {
+    const file = join(dir, name, 'init.json');
+    if (!existsSync(file)) continue;
+    const label = `adapters/${relative(dir, file).split('\\').join('/').replace(/^\.\//, '')}`;
+    let data: unknown;
+    try {
+      data = JSON.parse(readFileSync(file, 'utf8'));
+    } catch (cause) {
+      const reason = cause instanceof Error ? cause.message.split('\n')[0] : String(cause);
+      throw new UsageError(`Cannot read ${label}: ${reason}`);
+    }
+    const d = data as Record<string, unknown> | null;
+    if (!d || typeof d.file !== 'string' || typeof d.note !== 'string' || typeof d.line !== 'string') {
+      throw new UsageError(`Cannot read ${label}: it needs the strings "file", "note" and "line"`);
+    }
+    notes.push({ file: d.file, note: d.note, line: d.line });
+  }
+  return notes;
+}
 
 function readText(root: string, path: string): string {
   try {
@@ -109,11 +148,10 @@ function planInit(opts: InitOptions): Plan {
   const agents = agentsStep(root);
   if (agents) steps.push(agents);
 
-  if (exists('CLAUDE.md') && !readText(root, 'CLAUDE.md').includes('AGENTS.md')) {
-    notes.push(
-      'CLAUDE.md does not mention AGENTS.md, and Claude Code reads CLAUDE.md. To point it to the ' +
-        'OpenIntend instructions, add this line to CLAUDE.md:\n    @AGENTS.md',
-    );
+  for (const adapter of instructionFileNotes(opts.adaptersDir ?? ADAPTERS)) {
+    if (exists(adapter.file) && !readText(root, adapter.file).includes(AGENTS)) {
+      notes.push(`${adapter.note}\n    ${adapter.line}`);
+    }
   }
   const attributes = exists('.gitattributes') ? readText(root, '.gitattributes') : '';
   if (!attributes.split('\n').some(keepsLf)) {

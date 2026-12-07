@@ -53,6 +53,13 @@ repository.
 - THEN it prints the line `@AGENTS.md` and leaves CLAUDE.md byte for byte as it was; with a CLAUDE.md that mentions AGENTS.md it prints no such note
 - CHECK: `npx vitest run tests/commands/init.test.ts -t "a CLAUDE.md that does not point to AGENTS.md"`
 
+#### Scenario: Instruction-file notes come from the shipped adapters
+- GIVEN the package's `adapters/claude-code/init.json`, and a folder of adapters with another harness's `init.json`
+- WHEN `init` runs with each
+- THEN the note and line it prints come from the adapter's file, the package ships `adapters/`, a broken `init.json` ends the run with exit 2 and nothing written, and no file under `src/` names a harness
+- CHECK: `npx vitest run tests/commands/init.test.ts -t "instruction-file notes come from the shipped adapters"`
+- CHECK: `npx vitest run tests/loop/no-harness.test.ts`
+
 ### Criterion: init is safe to run again
 Serves: Running it again is safe, Nothing existing is lost
 In a folder that is already a project, `init` SHALL create only what is missing,
@@ -212,3 +219,12 @@ convention gives a workflow refusal exit 1.
 ### Assumption: A run writes all or nothing
 Every problem is found before anything is written, so a run that exits 2 has written
 nothing, and the person can fix the problem and run it again.
+
+### Assumption: Harness text ships outside src/
+A deviation, decided by the owner: the intent's note about a `CLAUDE.md` that does not
+point to `AGENTS.md` names a harness, which the loops constraint "No harness code in
+the product" forbids under `src/`. The text (the file, the note and the line
+`@AGENTS.md`) is data in `adapters/claude-code/init.json`, beside the place the
+`process-hooks` change ships its Claude Code adapter. `init` reads the `init.json` of
+every folder under the package's `adapters/` and names no harness itself. The output
+is what the intent asks for.

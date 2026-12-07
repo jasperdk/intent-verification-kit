@@ -21,6 +21,8 @@ whole plan or nothing.
 - `src/cli.ts`: registers `init`. It passes `hooksCommand` when the program has a
   `hooks` command (from `process-hooks`), so `init` names the hook installer only once
   the CLI has one.
+- `adapters/claude-code/init.json` (new) and `package.json` `files`: the harness's
+  instructions file and the note for it, shipped outside `src/`.
 - `README.md`: Install, the command entry, the command table, "Not built yet".
 
 Nothing else changes; no existing command's options, output or exit codes.
@@ -46,7 +48,12 @@ Nothing else changes; no existing command's options, output or exit codes.
   `2` bad `--risk`, a file it cannot read, damaged markers, or an existing
   `openintend/config.yaml` that is not a file.
 - **Notes.** When `CLAUDE.md` exists and does not contain `AGENTS.md`, `init` prints
-  the line `@AGENTS.md` (Claude Code's import) and does not edit `CLAUDE.md`. When no
+  the line `@AGENTS.md` (Claude Code's import) and does not edit `CLAUDE.md`. That text
+  lives outside `src/` (the loops constraint "No harness code in the product"), as
+  `adapters/claude-code/init.json`: `{ "file", "note", "line" }`. `init` reads the
+  `init.json` of every folder under the package's `adapters/` (shipped through
+  `package.json` `files`); one it cannot parse is exit `2`. The owner decided this in
+  conversation when the first build was blocked on the constraint. When no
   line of `.gitattributes` gives `openintend/**` (or `*`) `eol=lf`, it prints
   `openintend/** text eol=lf` and why: approvals are hashes of file bytes.
 - **Output.** One line per file (`Created ...`, `Updated AGENTS.md: ...`, or with

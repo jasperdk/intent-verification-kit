@@ -110,6 +110,30 @@ describe('init writes the instructions block', () => {
     writeFileSync(join(pointed, 'CLAUDE.md'), 'Read AGENTS.md first.\n');
     expect(runInit({ cwd: pointed }).stdout).not.toMatch(/CLAUDE\.md does not mention/);
   });
+
+  test('instruction-file notes come from the shipped adapters', () => {
+    const shipped = JSON.parse(readFileSync(new URL('../../adapters/claude-code/init.json', import.meta.url), 'utf8'));
+    expect(shipped).toEqual({ file: 'CLAUDE.md', note: expect.stringContaining('CLAUDE.md'), line: '@AGENTS.md' });
+    const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+    expect(pkg.files).toContain('adapters');
+
+    const adapters = emptyDir();
+    mkdirSync(join(adapters, 'other'));
+    writeFileSync(join(adapters, 'other/init.json'), JSON.stringify({ file: 'OTHER.md', note: 'OTHER.md misses it.', line: 'see AGENTS.md' }));
+    const root = emptyDir();
+    writeFileSync(join(root, 'OTHER.md'), 'x\n');
+    writeFileSync(join(root, 'CLAUDE.md'), 'x\n');
+    const r = runInit({ cwd: root, adaptersDir: adapters });
+    expect(r.stdout).toMatch(/^OTHER\.md misses it\.\n {4}see AGENTS\.md$/m);
+    expect(r.stdout).not.toContain('CLAUDE.md');
+
+    writeFileSync(join(adapters, 'other/init.json'), '{ not json');
+    const broken = emptyDir();
+    const b = runInit({ cwd: broken, adaptersDir: adapters });
+    expect(b.exitCode).toBe(2);
+    expect(b.stderr).toMatch(/other\/init\.json/);
+    expect(readdirSync(broken)).toEqual([]);
+  });
 });
 
 describe('init is safe to run again', () => {
