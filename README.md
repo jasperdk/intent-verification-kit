@@ -472,7 +472,7 @@ permission, is a broken project file: the command prints one line,
 | [`block`](#openintend-block-change---reason-text---item-name-openintend-block-change---lift) | Hand a change back to the owner, or lift that block | anyone |
 | [`instructions`](#openintend-instructions-artefact---json) | Explain a file and print its template | anyone |
 | [`show`](#openintend-show-name---json) | Outline a change or a capability | anyone |
-| [`approve`](#openintend-approve-change-step) | Approve the intent | a person |
+| [`approve`](#openintend-approve-change-step) | Approve the intent; [`--all`](#openintend-approve---all---no-pr) every intent that waits | a person |
 | [`verify`](#openintend-verify-change---json) | Run the checks | anyone |
 | [`review`](#openintend-review-change) | Review a verified `high` change that leaves a row unchecked | a person |
 | [`archive`](#openintend-archive-change---fresh---json) | Publish on the latest passing run, or run the checks again first | anyone |
@@ -480,6 +480,10 @@ permission, is a broken project file: the command prints one line,
 | [`ledger`](#openintend-ledger---json) | List archived changes, verdicts and corrections | anyone |
 
 `fidelity` belongs to [the earlier workflow](#changes-opened-before-the-intent-first-workflow).
+
+The commands a person runs, `approve`, `review`, `verdict` and `fidelity --review`,
+commit what they recorded and open a pull request for it: see
+[An owner step opens its own pull request](#an-owner-step-opens-its-own-pull-request).
 
 ### `openintend new <id> [--risk <class>] [--implementer <who>] [--capability <path>]... [--corrects <change>]... [--max-rounds <n>]`
 
@@ -974,6 +978,9 @@ choices. You answer with a number. Nothing is preselected: an empty answer or an
 that is not a number of the list is explained and asked again, and after three such
 answers nothing is recorded (`No approval recorded: no choice was made`, exit `1`).
 Choice `2` records nothing (`No approval recorded: not approved`, exit `1`).
+A recorded approval is
+[published in a pull request](#an-owner-step-opens-its-own-pull-request) labelled
+`owner-step`; with `--no-pr` the commands that publish it are printed instead.
 
 For a change with a round budget the prompt also says
 *The agent may loop for up to 20 rounds.*: the budget is part of what you approve.
@@ -1011,6 +1018,117 @@ closed and a block stands, the prompt shows the block, since the approval that o
 the gate answers it too. If the change is edited or the loop moves while you are asked
 (a round, a verify run, a lift), nothing is recorded and you are told to run `approve`
 again.
+
+### `openintend approve --all [--no-pr]`
+
+Goes through every open intent-first change whose `intent` gate is closed, one after
+the other, so that the approvals waiting for you are given in one sitting. Needs an
+interactive terminal: without one it exits `2` and writes nothing. It asks your name
+once, then for each change shows its ID, its risk, and per capability the purpose, the
+names of its outcomes and constraints, and the path to the full text, with two
+numbered choices:
+
+```
+2 intent(s) wait for your approval. Each is asked about on its own.
+Not asked about:
+  old-change: skipped, not an intent-first change: the archive step is approved with "openintend approve old-change"
+Your name [A. Reviewer]:
+
+[1/2] "shift-handover" (risk standard)
+  handover
+    Purpose: The outgoing shift leaves a note the incoming shift can act on.
+    Outcomes: The next shift knows what is left
+    Constraints: The note is plain text
+    Full text: openintend/changes/shift-handover/intents/handover/intent.md
+  1. Approve: the agent may derive the spec and build it
+  2. Skip: nothing is recorded for this change
+Choice (1-2):
+```
+
+There is no choice that approves every change: each is answered on its own. Nothing is
+preselected. After three invalid answers to any change, or when input ends, nothing is
+recorded for any change and it exits `1`. The approvals are recorded together after the
+last answer, for the changes answered `1`; if a change answered `1` was edited while
+you were asked, nothing is recorded for any change, the change is named, and it exits
+`1`.
+
+It does not ask about, and lists as skipped with why:
+
+- a change whose intent does not validate;
+- a change without `flow: 2` that has a step to approve, and a change whose
+  [loop](#openintend-loop-change---json) stopped: each with the
+  `openintend approve <change>` command that asks about it, so their own prompts, such
+  as the typed change ID for the archive of a `high` change, still apply;
+- a change whose `change.yaml` an open pull request labelled `owner-step` changes
+  (see below).
+
+Every approval of the run is published in one pull request, on the branch
+`owner-step/approve-all` with the subject `change: approve <n> intents`; a run that
+records nothing publishes nothing.
+
+### An owner step opens its own pull request
+
+After `approve` (with `--all` too), `review`, `verdict` or `fidelity --review` has
+recorded your decision, it publishes it, so that you no longer create a branch,
+commit, push, open a pull request or add a label by hand:
+
+1. It fetches `origin` and cuts the branch `owner-step/<change>-<step>` from the tip
+   of the default branch that `origin/HEAD` names, never from your current branch.
+   `<step>` is the approved step for `approve` (`intent`; for a change without
+   `flow: 2` `plan`, or the step), and `review`, `verdict` or `fidelity`. When the
+   name is taken, `-2`, `-3` … is added.
+2. It commits on that branch only what the step recorded, laid onto the default
+   branch's version of each file it writes: the approval or review entry is added to
+   that `change.yaml`, numbered after its last entry; the verdict line is appended to
+   that ledger; files the step creates, such as `reviews/<nn>/`, are added. The subject
+   is `change: approve <change>`, `change: review <change>`, `change: verdict <change>`
+   or `change: fidelity review <change>`. The commit is built in a separate index:
+   your branch, `HEAD`, index and every other file, staged or not, stay as they were.
+   Nothing is stashed or reset.
+3. It pushes the branch, opens a pull request against the default branch with the
+   label `owner-step`, and prints its link. It never merges it.
+4. It puts the files the step wrote in your checkout back as they were before the
+   step, and removes the files it created, so that pulling the default branch after
+   the merge does not trip over the same edit. A file changed since the step wrote it
+   is left as it is and named, with the `cp` command that puts it back. Until the
+   merge, the decision is in the pull request, not in your checkout.
+
+```text
+shift-handover intent: approved by A. Reviewer at 2026-12-07T12:00:00.000Z
+Written: openintend/changes/shift-handover/change.yaml
+Committed 3f2a9c1d0b7e on the branch owner-step/shift-handover-intent, cut from origin/main.
+Pushed owner-step/shift-handover-intent to origin.
+Opened the pull request https://github.com/acme/app/pull/42 (label owner-step). Merging it is yours.
+Your checkout is as it was before the step: the record arrives with the merge of the pull request.
+```
+
+It refuses, before asking anything and recording nothing (exit `1`), while an open
+pull request labelled `owner-step` changes a file the step would write, the change's
+`change.yaml` or, for `verdict`, the ledger: it names that pull request and says to
+merge it first and run the step again. Two such pull requests would otherwise number
+their entries the same.
+
+It publishes nothing, leaves the written files as written, says why and prints the
+`git switch`, `git add`, `git commit`, `git push` and `gh pr create … --label
+owner-step` commands with the branch, files, subject and label filled in, when:
+
+- `--no-pr` is given, for a project that does not want pull requests;
+- git has no remote `origin`, `gh` is not installed or not logged in, or `origin/HEAD`
+  names no default branch (`git remote set-head origin --auto` sets it);
+- a file the decision was made on is not the same on the default branch (the intent,
+  and for a review the spec, `fidelity.md` and `verify.yaml`; for a change without
+  `flow: 2` also `design.md` and `tasks.md`), or a file the step creates already
+  exists there: an approval of text that is not on the default branch would not be
+  current there. For `approve --all` one such file stops the whole run's pull request.
+
+Outside a git repository it only names the files it wrote. When a git or `gh` command
+fails part-way, such as a push the remote refuses, it says what was already done (a
+local commit on the branch may stay) and prints the commands that remain. In every
+case the exit code is the decision's: a decision that was recorded exits `0`.
+
+Publishing happens only at the end of a run in which a person answered at an
+interactive terminal; no command or option publishes on its own. Git and `gh` are
+programs OpenIntend runs when they are there, not dependencies.
 
 ### `openintend verify [change] [--json]`
 
@@ -1158,6 +1276,10 @@ latest run was made on. Whether that run passed, its number and its time are rea
 `verify.yaml`, and the failures section from `fidelity.md`: both are written by
 `verify`, and anyone who can write to the repository can edit them.
 
+A recorded review is [published in a pull request](#an-owner-step-opens-its-own-pull-request)
+labelled `owner-step`, holding `change.yaml` and `reviews/<nn>/`; with `--no-pr` the
+commands that publish it are printed instead.
+
 ### `openintend archive <change> [--fresh] [--json]`
 
 Publishes a change on passing checks; there is no archive approval. Before running
@@ -1285,7 +1407,8 @@ and, after the reasons, you confirm with `1. Record "<verdict>"` or
 number of the list is asked again, and after three nothing is recorded.
 
 It appends one `v` 3 verdict line to `openintend/ledger.jsonl` and records no
-name. If the change's ledger entry or its archived intent changes while you are being
+name, and [opens a pull request](#an-owner-step-opens-its-own-pull-request) with that
+line (`--no-pr` prints the commands instead). If the change's ledger entry or its archived intent changes while you are being
 asked, such as another verdict on it, nothing is recorded. Nothing waits for a verdict and it changes nothing
 else. A later verdict on the same change is appended too; `ledger` uses the latest.
 
@@ -1674,9 +1797,8 @@ was made against. `design.md` and `tasks.md` are approved files.
 ```sh
 openintend approve <change>             # 1. the plan: intent, design and tasks in one confirmation
 openintend fidelity <change>            # prepare the report; fill every row with status and evidence
-openintend fidelity <change> --review   # 2. the result serves its purpose: scores and a decision
-openintend approve <change>             # 3. it should become the source of truth
-openintend archive <change>
+openintend fidelity <change> --review   # 2. the owner's decision; an accept also approves the archive
+openintend archive <change>             # the agent, once the owner accepted
 ```
 
 - **`openintend gate <change> <step>`** takes `intent`, `design`, `tasks`, `fidelity`
@@ -1693,11 +1815,23 @@ openintend archive <change>
   `not addressed`) and its evidence. Statuses and evidence are kept across re-runs.
   Completeness (rows addressed) and correctness (scenario rows `met` with evidence)
   are computed.
-- **`openintend fidelity <change> --review`** needs an interactive terminal. It asks
-  for consistency and alignment scores (0–100, each with a reason), a decision
-  (`accept` only when every row is `met`; `accept-deviation`, `correct` or `reopen`
-  with a reason) and your name. Overall is the lowest of the four scores. A review is
-  written into the report and `change.yaml` and copied to `reviews/<nn>/`.
+- **`openintend fidelity <change> --review [--no-pr]`** is the owner's one command to
+  close such a change. It needs an interactive terminal. It shows the report's scores
+  and the rows not `met`, then asks your name and a decision from a numbered list, and
+  no score. `accept` asks nothing more. It is offered when every row is `met`, or when
+  every row not `met` is a recorded finding: the report has a section
+  `## Findings for later changes` with at least one entry, and the row's evidence says
+  "see Findings" or "see finding <label>" (in any case). Such an accept is recorded as
+  `accept-deviation`, with a reason the tool words that names each of those rows as
+  "recorded as a finding for later changes"; a ledger line never says `accept` for work
+  with a row not `met`. `accept-deviation`, `correct` and `reopen` ask a reason, picked
+  from one per row not `met` with `Write my own` last. An accepting decision also
+  records the `fidelity` and the `archive` approval, with no typed change ID, so the
+  next step is the agent's `openintend archive <change>`. Consistency and alignment are
+  no longer asked: they are recorded as `null` (not asked), and overall is the lower of
+  completeness and correctness. A review is written into the report and `change.yaml`,
+  copied to `reviews/<nn>/`, and
+  [published in a pull request](#an-owner-step-opens-its-own-pull-request).
 - **`openintend status <change>`** shows the five gates, the latest review, the
   report's scores and the next step, in the same `Next (<who>): …` form.
 - **`openintend archive <change>`** needs all five gates open and an accepting review,
@@ -1708,6 +1842,8 @@ openintend archive <change>
 ```json
 {"v":2,"id":"streamlined-approval","date":"2026-11-21","risk":"high","implementer":"agent:claude","performers":{"intent":"agent:claude","design":"agent:claude","tasks":"agent:claude","implement":"agent:claude"},"completeness":100,"correctness":98,"consistency":100,"alignment":100,"overall":98,"decision":"accept","revisions":1}
 ```
+
+A review recorded without scores writes `"consistency":null,"alignment":null` there.
 
 `verify` and `review` refuse a change without `flow: 2`; `verdict` takes any archived change.
 
@@ -1756,13 +1892,15 @@ change), adds a verdict line to the ledger, removes or alters an event in the
 and `openintend block` do, passes), or edits the ledger, a canonical intent or
 spec, or the archive other than through `openintend archive`. For a `flow: 2` change
 only the `intent` gate counts: its spec, `design.md` and `tasks.md` may change. A pull
-request that carries the owner's own approval, review or verdict gets the label
-`owner-step` from the owner, which turns the findings into notices.
+request that carries the owner's own approval, review or verdict has the label
+`owner-step`, which turns the findings into notices. The owner step that recorded it
+adds the label when it opens the pull request; only the owner adds it otherwise.
 
 For Claude Code, the checked-in `.claude/settings.json` runs
 `scripts/claude-hook.mjs` before each shell command and file edit. It refuses
 `openintend approve`, `openintend fidelity --review`, `openintend review` and
-`openintend verdict`, and edits to the ledger, canonical intents, the archive, the
+`openintend verdict` (`approve --all` included), shell commands that add the label
+`owner-step` with `gh` (`--label`, `--add-label` or a `labels` field), and edits to the ledger, canonical intents, the archive, the
 `loop.yaml` of any open change and the
 approved files of a change that has an approval (`change.yaml` and `intents/`, and
 for a change without `flow: 2` also `design.md` and `tasks.md`), so an agent learns
