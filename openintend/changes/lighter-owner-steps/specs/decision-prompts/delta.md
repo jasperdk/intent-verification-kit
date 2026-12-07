@@ -108,13 +108,19 @@ Serves: Agents still never record a decision
 
 ### Criterion: An owner step opens its own pull request
 Serves: An owner step opens its own pull request, Only what the step wrote is committed, The checkout is left as it was once the pull request is open
-After `approve`, `approve --all`, `review`, `verdict` or `fidelity --review` records a decision in a git repository with a remote `origin` and a logged-in `gh`, the command SHALL fetch `origin`, create the branch `owner-step/<change>-<step>` (`owner-step/approve-all` for `--all`, with `-2`, `-3` … added when the name exists) from the tip of the default branch named by `origin/HEAD`, commit on it the step's record laid onto the tip's version of each file the step writes, and nothing else, with the subject `change: <step> <change>` (`change: approve <n> intents` for `--all`, the changes listed in the body), push it, open a pull request against the default branch with the label `owner-step`, and print the pull request's link. Once it is open, the files the step wrote in the checkout SHALL be put back as they were before the step and the files it created removed; the owner's current branch, `HEAD`, index and every other file SHALL be as before. `approve --all` SHALL make one commit and one pull request for every approval it recorded, and none when it recorded none. No command SHALL merge the pull request.
+After `approve`, `approve --all`, `review`, `verdict` or `fidelity --review` records a decision in a git repository with a remote `origin` and a logged-in `gh`, the command SHALL fetch `origin`, create the branch `owner-step/<change>-<step>` (`owner-step/approve-all` for `--all`, with `-2`, `-3` … added when the name exists) from the tip of the default branch named by `origin/HEAD`, commit on it the step's record laid onto the tip's version of each file the step writes, and nothing else, with the subject `change: <step> <change>` (`change: approve <n> intents` for `--all`, the changes listed in the body), push it, open a pull request against the default branch with the label `owner-step`, and print the pull request's link. Once it is open, each file the step wrote in the checkout that still holds exactly what the step wrote SHALL be put back as it was before the step, and each file it created removed; a file changed since SHALL be left as it is and named with the command that restores it; the owner's current branch, `HEAD`, index and every other file SHALL be as before. `approve --all` SHALL make one commit and one pull request for every approval it recorded, and none when it recorded none. No command SHALL merge the pull request.
 
 #### Scenario: An approval is published
 - GIVEN a change waiting for approval in a clone of a bare repository, and a `gh` stub on `PATH` that records its arguments
 - WHEN the person approves it
 - THEN the bare repository has a branch `owner-step/<change>-intent` whose one commit on top of the default branch changes only `change.yaml`, `gh pr create` was called with the default branch as base and the label `owner-step`, the link is printed, and the clone's branch, `HEAD`, index and `change.yaml` are as before the approval
 - CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: an approval is committed on a new branch and opened as a labelled pull request"`
+
+#### Scenario: A file edited before the restore is kept
+- GIVEN an approval being published, and `change.yaml` in the clone edited again after the step wrote it and before the pull request opened
+- WHEN the pull request is open
+- THEN that `change.yaml` is left as it is, the output names it with the command that restores it, and no other file is touched
+- CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: a written file changed since is not restored"`
 
 #### Scenario: Every owner step publishes
 - GIVEN the same set-up for a review, a verdict and an earlier-workflow `fidelity --review`

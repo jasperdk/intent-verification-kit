@@ -40,7 +40,8 @@ recorded a decision, the tool publishes it: it commits what that step recorded o
 new branch cut from the remote's default branch, pushes the branch, opens a pull
 request against the default branch with the label `owner-step`, and prints its link.
 The owner no longer creates a branch, commits, pushes, opens a pull request or adds a
-label by hand, and a decision no longer sits uncommitted in a checkout. `approve
+label by hand, and a decision no longer sits uncommitted in a checkout: once the
+pull request is open, the checkout is put back as it was before the step. `approve
 --all` publishes every approval it recorded in one commit and one pull request; a run
 that records nothing publishes nothing. The tool never merges the pull request.
 *My call:* the remote is `origin` and the default branch is the one its `HEAD` names;
@@ -90,9 +91,11 @@ approval, or none.
 Once the pull request is open, the files the step wrote in the owner's checkout are
 put back as they were before the step, and files it created are removed, so that
 pulling the default branch after the merge does not trip over the same edit left
-uncommitted. The output says so and that the record arrives with the merge. Until
-then the decision is in the pull request, not in the checkout. When the pull request
-is not opened, for any reason, the written files stay as written.
+uncommitted. Only those files are touched, and each only while it still holds exactly
+what the step wrote; a file changed since is left as it is and named, with the
+command that restores it. The output says so and that the record arrives with the
+merge. Until then the decision is in the pull request, not in the checkout. When the
+pull request is not opened, for any reason, the written files stay as written.
 
 ### Constraint: Git and gh stay optional
 The files are written first and a recorded decision stands whatever happens after.
