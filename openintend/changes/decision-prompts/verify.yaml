@@ -1,0 +1,11 @@
+runs:
+  - n: 1
+    at: 2026-12-07T07:28:33.736Z
+    by: verify
+    intent: fb1a852e670a660c43652b0ce09923cb57d5e7c79e11d90cd6fd6b51983ab832
+    spec: fc9a22da8dfa1e777ce3ee5f40206e76dcbde3f96b1805e827c86fbc6970721e
+    checks: 31
+    passed: 31
+    failed: 0
+    unchecked: 0
+    ok: true
