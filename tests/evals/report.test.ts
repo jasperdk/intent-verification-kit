@@ -88,7 +88,7 @@ test('runs of a task that is not in evals/tasks are refused with a message', () 
 
 test('the report has every section in order and no overall figure', () => {
   const report = renderReport(results(false, records), tasks);
-  expect(headings(report)).toEqual(['What was run', 'Hypotheses', 'Outcome by task kind', 'Outcome by task', 'Cost',
+  expect(headings(report)).toEqual(['What was run', 'Hypotheses', 'Outcome by task kind', 'Outcome by task', 'Cost', 'Red rule',
     'Narrow evals', 'Guard table', 'Calibration', 'Threats to validity', 'Runs that ended at the ceiling or in error']);
   expect(report).not.toMatch(/\d+% better/);
   expect(report).toMatch(/Model: test-model/);
@@ -378,4 +378,50 @@ test('error runs that a resume repeated are still counted per arm and listed', (
   expect(ended).toContain('| p1 | bare | 2 | rate limited |');
   const clean = renderReport(results(false, records), tasks).split('## Runs that ended at the ceiling or in error')[1];
   expect(clean).toMatch(/Error runs repeated on resume[^\n]*: openintend 0, harness 0, bare 0\./);
+});
+
+// ----- the red rule against its absence -----
+
+function withSetting(dir: string, rs: RunRecord[]): string {
+  for (const r of rs) {
+    const run = join(dir, 'settings', 'red-rule', r.task, String(r.n));
+    mkdirSync(run, { recursive: true });
+    writeFileSync(join(run, 'scores.json'), JSON.stringify({ ...r, setting: 'red-rule' }));
+  }
+  return dir;
+}
+const section = (md: string, title: string): string => md.split(`\n## ${title}\n\n`)[1].split('\n## ')[0];
+
+test('red rule: a positive, a null and a negative difference are rendered in the same form, with false done, rounds, tokens and cost', () => {
+  // silent: the rule helps (false done 1 without, 0 with); plain: no difference; constraint: the rule hurts.
+  const ts = [task('s1', 'silent'), task('s2', 'silent'), task('p1', 'plain'), task('p2', 'plain'), task('c1', 'constraint'), task('c2', 'constraint')];
+  const fd = (kind: string, withRule: boolean): boolean => (kind === 'silent' ? !withRule : kind === 'constraint' ? withRule : false);
+  const main = ts.flatMap((t) => [1, 2].map((n) => ({ ...record(t.id, 'openintend', n, { falseDone: fd(t.kind, false) }), rounds: 1 })));
+  const rule = ts.flatMap((t) => [1, 2].map((n) => ({ ...record(t.id, 'openintend', n, { falseDone: fd(t.kind, true) }), rounds: 3 })));
+  const text = section(renderReport(withSetting(results(false, main), rule), ts), 'Red rule');
+  for (const [kind, sign] of [['silent', '-1.00'], ['plain', '0.00'], ['constraint', '1.00']]) {
+    const part = text.split(`### ${kind}\n`)[1].split('\n### ')[0];
+    expect(part, kind).toMatch(/\| without the red rule \| 2 \| 4 \|/);
+    expect(part, kind).toMatch(/\| with the red rule \| 2 \| 4 \|/);
+    expect(part, kind).toContain(`- false done, with minus without: mean ${sign}, 95% interval ${sign} to ${sign} over 2 tasks`);
+    expect(part, kind).toContain('- rounds, with minus without: mean 2.00, 95% interval 2.00 to 2.00 over 2 tasks');
+    expect(part, kind).toContain('- tokens, with minus without: mean 0.00, 95% interval 0.00 to 0.00 over 2 tasks');
+  }
+  expect(text).toMatch(/\| arm \| tasks \| runs \| false done \| false-done runs \| rounds \| tokens \| cost \|/);
+  // Every hypothesis is decided: R1 not held (silent helps, constraint hurts: the interval holds 0), R2 held, R3 not held (same tokens).
+  expect(text).toMatch(/- \*\*R1\*\* .* Result: \*\*not held\*\*\./);
+  expect(text).toMatch(/- \*\*R2\*\* .* Result: \*\*held\*\*\./);
+  expect(text).toMatch(/- \*\*R3\*\* .* Result: \*\*not held\*\*\./);
+});
+
+test('red rule: without runs of the setting the section says Not run., and rounds not recorded are said so', () => {
+  expect(section(renderReport(results(false, records), tasks), 'Red rule')).toBe('Not run.\n');
+  const text = section(renderReport(withSetting(results(false, records), records.filter((r) => r.arm === 'openintend')), tasks), 'Red rule');
+  expect(text).toContain('| with the red rule | 2 | 4 | 0.00 | 0/4 | not recorded |');
+  expect(text).toContain('- rounds, with minus without: no task has a rounds figure on both sides');
+});
+
+test('red rule: runs of the setting for a task not in evals/tasks are refused', () => {
+  const dir = withSetting(results(false, records), [record('zz', 'openintend', 1)]);
+  expect(() => renderReport(dir, tasks)).toThrow(/not in evals\/tasks: zz/);
 });

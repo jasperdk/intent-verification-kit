@@ -5,8 +5,8 @@ import { agreement, keyFile, ratingsFile } from './calibration.js';
 import { repoRoot } from './paths.js';
 import { NARROW_CLAIMS, NARROW_STOP_NOTES } from './narrow.js';
 import type { Posthoc } from './posthoc.js';
-import { readJson, readManifest, readNarrowRuns, readRecords, repeatedErrors, requireReal } from './run.js';
-import { bootstrap, hypotheses, paired, perTask } from './stats.js';
+import { readJson, readManifest, readNarrowRuns, readRecords, readSettingRecords, repeatedErrors, requireReal } from './run.js';
+import { bootstrap, hypotheses, paired, pairedSides, perTask, redRuleHypotheses } from './stats.js';
 import type { Measure, TaskRow } from './stats.js';
 import type { Arm, ConflictResult, Kind, RunRecord, Task } from './types.js';
 
@@ -149,6 +149,52 @@ function costSection(rows: TaskRow[]): string {
     return [[arm, String(mine.reduce((s, r) => s + r.runs, 0)), String(Math.round(mean(mine.map((r) => r.tokens)))), cost(costs.some((c) => c === null) ? null : mean(costs as number[])), cost(total), secs(mean(mine.map((r) => r.wallMs)))]];
   });
   return `${table(['arm', 'runs', 'mean tokens per task', 'mean cost per task', 'total cost', 'mean wall s per task'], body)}\n\nA cost is \`not reported\` when any run it covers has none. Runs that ended in \`error\` are not in these figures.`;
+}
+
+/** A paired difference as one line: the same form whatever its sign. */
+function differenceLine(label: string, d: number[], what: string): string {
+  if (d.length === 0) return `- ${label}, ${what}: no task has a ${label} figure on both sides`;
+  if (d.length < 2) return `- ${label}, ${what}: ${f2(d[0])} (one task: no interval, a resampled interval of one task has no width)`;
+  const i = bootstrap(d);
+  return `- ${label}, ${what}: mean ${f2(i.mean)}, 95% interval ${f2(i.lo)} to ${f2(i.hi)} over ${d.length} tasks`;
+}
+
+const RED_RULE = 'red-rule';
+const RED_RULE_DIFFS: { measure: Measure; label: string }[] = [
+  { measure: 'falseDone', label: 'false done' },
+  { measure: 'rounds', label: 'rounds' },
+  { measure: 'tokens', label: 'tokens' },
+];
+
+/** The `openintend` arm without the red rule (its runs under `runs/`) against the setting `red-rule`, per task kind, and R1 to R3. */
+function redRuleSection(without: TaskRow[], withRule: TaskRow[]): string {
+  if (withRule.length === 0) return NOT_RUN;
+  const cells = (rows: TaskRow[]): string[] => {
+    const costs = rows.map((r) => r.costUsd);
+    return [
+      String(rows.length), String(sum(rows, (r) => r.runs)),
+      f2(mean(rows.map((r) => r.falseDone))), `${sum(rows, (r) => r.falseDoneRuns)}/${sum(rows, (r) => r.runs)}`,
+      rows.some((r) => r.rounds === null) ? 'not recorded' : f2(mean(rows.map((r) => r.rounds ?? 0))),
+      String(Math.round(mean(rows.map((r) => r.tokens)))),
+      costs.some((c) => c === null) ? 'not reported' : cost(mean(costs as number[])),
+    ];
+  };
+  const parts: string[] = [
+    'The `openintend` arm without the red rule (its runs of the main grid) and with it (the setting `red-rule`, the rule added to its instructions), on the same tasks. ' +
+      'Means over the tasks of the kind, each task first averaged over its runs; differences are paired per task, with minus without, and have the same form whatever their sign. Rounds are the times the stop rule told the agent to continue.',
+  ];
+  for (const kind of KINDS) {
+    const a = without.filter((r) => r.kind === kind);
+    const b = withRule.filter((r) => r.kind === kind);
+    if (a.length === 0 && b.length === 0) continue;
+    const body = [...(a.length === 0 ? [] : [['without the red rule', ...cells(a)]]), ...(b.length === 0 ? [] : [['with the red rule', ...cells(b)]])];
+    const lines = [`### ${kind}`, '', table(['arm', 'tasks', 'runs', 'false done', 'false-done runs', 'rounds', 'tokens', 'cost'], body), ''];
+    for (const { measure, label } of RED_RULE_DIFFS) lines.push(differenceLine(label, pairedSides(withRule, without, measure, [kind]), 'with minus without'));
+    parts.push(lines.join('\n'));
+  }
+  const hyp = redRuleHypotheses(without, withRule).map((h) => `- **${h.id}** ${h.text} Result: **${h.result}**. ${h.detail}.`);
+  parts.push(`### Hypotheses about the red rule\n\n${hyp.join('\n')}`);
+  return parts.join('\n\n');
 }
 
 const rate = (k: number, n: number): string => (n === 0 ? 'n/a' : `${f2(k / n)} (${k}/${n})`);
@@ -298,8 +344,9 @@ function grid(records: RunRecord[], tasks: Task[]): { present: number; expected:
 export function renderReport(results: string, tasks: Task[]): string {
   requireReal(readManifest(results), 'reported');
   const all = readRecords(results);
+  const ruleRuns = readSettingRecords(results, RED_RULE);
   const known = new Set(tasks.map((t) => t.id));
-  const unknown = [...new Set(all.map((r) => r.task))].filter((id) => !known.has(id));
+  const unknown = [...new Set([...all, ...ruleRuns].map((r) => r.task))].filter((id) => !known.has(id));
   if (unknown.length > 0) throw new Refusal(`the results hold runs of tasks that are not in evals/tasks: ${unknown.join(', ')}`);
   // A smoke task is a plumbing check: its runs are listed apart and are in no table or hypothesis.
   const smoke = new Set(tasks.filter((t) => t.smoke).map((t) => t.id));
@@ -321,6 +368,7 @@ export function renderReport(results: string, tasks: Task[]): string {
     ['Outcome by task kind', byKindSection(rows)],
     ['Outcome by task', byTaskSection(rows)],
     ['Cost', costSection(rows)],
+    ['Red rule', redRuleSection(rows.filter((r) => r.arm === 'openintend'), perTask(ruleRuns.filter((r) => !smoke.has(r.task)), tasks.filter((t) => !t.smoke)))],
     ['Narrow evals', narrowSection(results, smoke)],
     ['Guard table', guardSection()],
     ['Calibration', calibrationSection(results)],

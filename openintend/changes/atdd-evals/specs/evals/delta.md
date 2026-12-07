@@ -46,11 +46,17 @@ The report SHALL show false done, rounds, tokens and cost per task kind for the 
 Serves: The hypotheses about the red rule are written first
 `evals/README.md` SHALL state what counts as the red rule helping, not helping, and costing more than it gives, and the report SHALL say of each whether it held.
 
-#### Scenario: Hypotheses written and decided
-- GIVEN the README and results with and without the red rule
-- WHEN they are compared
-- THEN each hypothesis about the red rule is written in the README and decided in the report as the README says
-- CHECK: `npx vitest run tests/evals/docs.test.ts tests/evals/stats.test.ts -t "red rule"`
+#### Scenario: Hypotheses written first
+- GIVEN `evals/README.md`
+- WHEN it is read
+- THEN it states what counts as the red rule helping, not helping and costing more than it gives, in the words the report decides, before the commands that run the setting
+- CHECK: `npx vitest run tests/evals/docs.test.ts -t "red rule"`
+
+#### Scenario: Hypotheses decided
+- GIVEN rows of the `openintend` arm with and without the red rule where the rule helps, makes no difference at a higher cost, does worse, and has too few tasks
+- WHEN the hypotheses are decided
+- THEN each is held, not held or not shown as the README says
+- CHECK: `npx vitest run tests/evals/stats.test.ts -t "red rule"`
 
 ## MODIFIED Criteria
 

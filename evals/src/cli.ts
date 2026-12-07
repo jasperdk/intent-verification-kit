@@ -12,6 +12,7 @@ import { runNarrow, NARROW } from './narrow.js';
 import { posthoc } from './posthoc.js';
 import { DEFAULT_CEILINGS, readJson, runSuite, sharedTools } from './run.js';
 import type { RunOptions } from './run.js';
+import { checkSettingArms, settingFor, SETTINGS } from './settings.js';
 import { checkTask, listTasks, pilotTasks, selectTasks } from './task.js';
 import type { Adapter, Arm, Task } from './types.js';
 
@@ -29,6 +30,7 @@ interface RunFlags {
   turns?: string;
   minutes?: string;
   executable?: string;
+  setting?: string;
 }
 
 function number(flag: string, text: string | undefined, whole: boolean): number | null {
@@ -84,8 +86,8 @@ function runOptions(flags: RunFlags): RunOptions {
   return { out: flags.out, model: flags.model, ceilings, maxCostUsd, maxRuns, adapter, progress };
 }
 
-async function start(flags: RunFlags, tasks: Task[], arms: Arm[], runs: number[]): Promise<string> {
-  const records = await runSuite({ ...runOptions(flags), tasks, arms, runs });
+async function start(flags: RunFlags, tasks: Task[], arms: Arm[], runs: number[], setting?: string): Promise<string> {
+  const records = await runSuite({ ...runOptions(flags), tasks, arms, runs, ...(setting === undefined ? {} : { setting }) });
   return `${records.length} runs finished in ${flags.out}\n`;
 }
 
@@ -152,8 +154,13 @@ export async function main(argv: string[]): Promise<{ exitCode: number; stdout: 
     .option('--tasks <ids>', 'comma-separated task ids (default: all but the smoke task)')
     .option('--arms <names>', `comma-separated arms (default: ${ARMS.join(',')})`)
     .option('--runs <range>', 'run numbers, 1-5 or 1,3 (default: 1)')
+    .option('--setting <name>', `run a setting of an arm (${SETTINGS.map((s) => s.name).join(', ')}); only that arm, its runs under settings/<name>/`)
     .action(async (flags: RunFlags) => {
-      stdout = await start(flags, selectTasks(listTasks(), flags.tasks), flags.arms === undefined ? ARMS : parseArms(flags.arms), flags.runs === undefined ? [1] : parseRuns(flags.runs));
+      // A setting is checked before the limits and the adapter: a run of the wrong arm is never started.
+      const setting = flags.setting === undefined ? undefined : settingFor(flags.setting);
+      const arms = flags.arms === undefined ? (setting === undefined ? ARMS : [setting.arm]) : parseArms(flags.arms);
+      if (setting !== undefined) checkSettingArms(setting, arms);
+      stdout = await start(flags, selectTasks(listTasks(), flags.tasks), arms, flags.runs === undefined ? [1] : parseRuns(flags.runs), setting?.name);
     });
   withRunFlags(program.command('narrow').description('run the narrow evals N1, N3, N4, N5, N7 and N8'))
     .option('--only <ids>', 'comma-separated eval ids (default: all)')

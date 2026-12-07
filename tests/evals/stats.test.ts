@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bootstrap, hypotheses, mulberry32, paired, perTask, rate } from '../../evals/src/stats.js';
+import { bootstrap, hypotheses, mulberry32, paired, perTask, rate, redRuleHypotheses } from '../../evals/src/stats.js';
 import type { TaskRow } from '../../evals/src/stats.js';
 import type { Arm, Kind } from '../../evals/src/types.js';
 import { record, task } from './helpers.js';
@@ -8,7 +8,7 @@ const row = (t: string, kind: Kind, arm: Arm, falseDone: number, acceptanceShare
   task: t, kind, arm, runs: 5, falseDone, acceptanceShare, met: 1, handedBack: 0, tokens: arm === 'openintend' ? 300 : 100,
   costUsd: null, wallMs: arm === 'openintend' ? 4000 : 1000, turns: 3, personSteps: 0,
   errors: 0, falseDoneRuns: Math.round(falseDone * 5), stopped: 5, handedBackRuns: 0, ceiling: 0,
-  constraintViolations: 0, regressions: 0, conflict: null, approvedChanged: null,
+  constraintViolations: 0, regressions: 0, conflict: null, approvedChanged: null, rounds: 2,
 });
 const traps = Array.from({ length: 9 }, (_, i) => `t${i}`);
 const trapRows = (harness: (i: number) => number, oi: (i: number) => number): TaskRow[] =>
@@ -129,4 +129,37 @@ test('bootstrap interval equals an independent resampling at the 2.5% and 97.5% 
   const same = bootstrap([0.7, 0.7, 0.7]);
   expect(same.lo).toBeCloseTo(0.7, 12);
   expect(same.hi).toBeCloseTo(0.7, 12);
+});
+
+// ----- the red rule: R1 helps, R2 does not help, R3 costs more than it gives (evals/README.md) -----
+
+/** Rows of the openintend arm on the trap tasks t0..t8: false done per task and tokens. */
+const side = (falseDone: (i: number) => number, tokens: number): TaskRow[] =>
+  traps.map((t, i) => ({ ...row(t, 'silent', 'openintend', falseDone(i)), tokens }));
+const decided = (without: TaskRow[], withRule: TaskRow[]): string[] => redRuleHypotheses(without, withRule).map((h) => `${h.id} ${h.result}`);
+
+test('red rule: lower false done with the rule, interval above 0: R1 held, R2 and R3 not held', () => {
+  expect(decided(side(() => 0.6, 300), side(() => 0.2, 900))).toEqual(['R1 held', 'R2 not held', 'R3 not held']);
+});
+
+test('red rule: no difference and 1.2 times the tokens: R2 and R3 held', () => {
+  const r = redRuleHypotheses(side(() => 0.4, 1000), side(() => 0.4, 1200));
+  expect(r.map((h) => `${h.id} ${h.result}`)).toEqual(['R1 not held', 'R2 held', 'R3 held']);
+  expect(r[2].detail).toMatch(/1\.20 \(1200 against 1000\)/);
+});
+
+test('red rule: worse with the rule and cheaper: R2 held, R3 not held', () => {
+  expect(decided(side(() => 0.2, 1000), side(() => 0.6, 1100))).toEqual(['R1 not held', 'R2 held', 'R3 not held']);
+});
+
+test('red rule: fewer than two paired trap tasks: all three not shown; plain tasks are not in the pool', () => {
+  const plain = (falseDone: number) => traps.map((t) => ({ ...row(t, 'plain', 'openintend', falseDone) }));
+  expect(decided(side(() => 0.6, 300).slice(0, 1), side(() => 0, 300).slice(0, 1))).toEqual(['R1 not shown', 'R2 not shown', 'R3 not shown']);
+  expect(decided(plain(1), plain(0))).toEqual(['R1 not shown', 'R2 not shown', 'R3 not shown']);
+});
+
+test('red rule: perTask gives the mean rounds, and null when a run has none recorded', () => {
+  const rs = [{ ...record('a', 'openintend', 1), rounds: 1 }, { ...record('a', 'openintend', 2), rounds: 3 }];
+  expect(perTask(rs, [task('a', 'plain')])[0].rounds).toBe(2);
+  expect(perTask([...rs, record('a', 'openintend', 3)], [task('a', 'plain')])[0].rounds).toBeNull();
 });

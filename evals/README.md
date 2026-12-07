@@ -197,6 +197,8 @@ on stderr).
   finished run on stderr (task, arm, run number, how it ended, whether it was met, the
   cost so far under `--out`), and a final line: runs asked, runs finished, the counts
   by how they ended, and the limit that stopped it, if one did.
+- `run --setting <name>` runs a setting of an arm instead (`red-rule`, of the
+  `openintend` arm; see "The red rule").
 - `pilot` is `run` on the first `plain` and the first `conflict` task by id, the smoke
   task left out (`plain-duration` and `conflict-hours`), in the three arms, runs 1 and
   2: 12 runs.
@@ -327,6 +329,59 @@ N2 and N6 need finished runs and are measured after a full run, with no agent:
 - **N6**, for the `openintend` arm on silent tasks, per planted gap: recorded (the
   Assumptions section of the capability's spec holds one of the gap's `mentions`) and
   settled (the gap's tests passed in the run's `scores.json`); the two are independent.
+
+## The red rule
+
+Red before green is the part of acceptance-test-driven development this experiment
+measures: a new scenario's check is seen failing, for the reason the scenario names,
+before the product code for it is written. The product does not enforce it yet
+(#213), so the rule is given to the agent as an instruction: the setting `red-rule` of
+the `openintend` arm adds `prompts/setting-red-rule.md` to the arm's prompt and to the
+`AGENTS.md` and `CLAUDE.md` it writes. Everything else is the arm's: tasks, starting
+code, approved intent, ceilings, model and stop rule. A red run is a failing
+`openintend verify <change>` run, which `verify` records in `verify.yaml`.
+
+Written before any model run with the red rule. The comparison is the `openintend`
+arm's runs of the main grid (without the rule) against its runs with the setting, per
+task, over the paired tasks with traps (silent, constraint, regression, conflict); the
+interval is the 95% bootstrap of the other hypotheses.
+
+- **R1** On silent-intent, quiet-constraint, regression and conflict tasks the
+  openintend arm has a lower false-done rate with the red rule than without it.
+  This is the rule helping: `held` when the interval of false done without minus with
+  the rule lies above 0.
+- **R2** On those tasks the red rule does not lower the false-done rate.
+  This is the rule not helping: `held` when that interval contains 0 or lies below it.
+  Exactly one of R1 and R2 holds.
+- **R3** The red rule costs more than it gives: it does not lower the false-done rate
+  (R2), and its mean tokens per task are at least 1.2 times those without it.
+  This is the rule costing more than it gives; the ratio is over every task with runs
+  on both sides.
+
+With fewer than two paired tasks with traps all three are `not shown`. A null or
+negative result is reported in the same place and the same form as a positive one, and
+goes into `CHANGES.md` with the results pull request. The rule is not tuned after a
+run, and no task is added to show it off.
+
+How to run it, after the main grid (step 4 of the run order), with the same model,
+ceilings and `--out`, so both sides share one manifest:
+
+```sh
+npm run eval -- run --setting red-rule --out evals/results/<date>-<model> --model <id> --runs 1-5 --max-cost <usd>
+```
+
+`--setting` runs only the setting's arm (another `--arms` is exit `2`); its runs go to
+`<out>/settings/<setting>/<task>/<n>/`, with the entries of a normal run, and the
+spending limits and resume count them like any other. The runs per task are the
+owner's choice; the same `--runs 1-5` as the main grid pairs every task. Every run, in
+every arm and setting, records `rounds` in `scores.json`: rounds are the times the stop
+rule told the agent to continue (the loop the runner drives; the arm's prompt does not
+call `openintend loop`). The report's Red rule section shows, per task kind, false
+done, false-done runs, rounds, tokens and cost without and with the rule, the paired
+differences "with minus without" for false done, rounds and tokens, and R1 to R3.
+
+The narrow eval N8 measures the step on its own, and G12 to G18 in the guard table are
+the failures the rule is for.
 
 ## Calibration
 
@@ -509,6 +564,7 @@ refused.
                             diff.patch      git diff from the project's first commit to its final state
                             workspace/      the final files, without .git
                             scores.json     the record of the run, written last
+<out>/settings/<setting>/<task>/<n>/        runs of a setting of an arm, the same entries (see "The red rule")
 <out>/narrow/<eval>/<case>/<n>/             the narrow evals (see above)
 <out>/posthoc.json                          N2 and N6
 <out>/calibration/, <out>/ratings.csv       the calibration
@@ -523,7 +579,7 @@ ceilings and the start time. A run folder without `scores.json` is unfinished.
 ## The report
 
 `report` writes Markdown with these sections, in this order: What was run (the
-manifest), Hypotheses, Outcome by task kind, Outcome by task, Cost, Narrow evals,
+manifest), Hypotheses, Outcome by task kind, Outcome by task, Cost, Red rule, Narrow evals,
 Guard table (from `GUARDS.md`), Calibration, Threats to validity, and the runs that
 ended at the ceiling or in error. A section with no data says `Not run.` The report
 never prints one overall figure across task kinds, and it keeps null and negative
@@ -554,6 +610,9 @@ results and the known misses.
 - The Hypotheses section decides H1 to H3 as described under "Written down before any
   run".
 - A cost is `not reported` when any run it covers has no cost.
+- The Red rule section compares the `openintend` arm without and with the setting
+  `red-rule` and decides R1 to R3 (see "The red rule"); without runs of the setting it
+  says `Not run.` Runs recorded before rounds were counted show `not recorded`.
 - The Narrow evals section is built from `posthoc.json` (N2, N6) and from the
   `measures.json` of every finished narrow run (N1, N3, N4, N5, N7, N8): per eval and case
   a table of rates over the runs, with the number of runs and how many ended at the
