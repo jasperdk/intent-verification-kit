@@ -127,7 +127,7 @@ that can refuse the command SHALL run before the first question.
 - GIVEN a dialogue waiting for an answer
 - WHEN SIGINT arrives
 - THEN the pending question resolves as interrupted
-- CHECK: `npx vitest run tests/guide.test.ts -t "Ctrl+C closes the terminal"`
+- CHECK: `npx vitest run tests/guide.test.ts -t "an interrupt closes the terminal"`
 
 #### Scenario: Refused before asking
 - GIVEN a change ID already in use
