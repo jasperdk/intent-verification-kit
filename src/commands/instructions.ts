@@ -10,10 +10,11 @@ export interface InstructionsOptions {
 function toHuman(i: Instructions): string {
   // An artefact without a template is not a file to fill in: its list is what to do.
   const isFile = i.template !== '';
+  const list = isFile ? 'A good one contains:' : i.artefact === 'elicit' ? 'The questions, in order:' : 'Each round:';
   return [
     i.purpose,
     '',
-    isFile ? 'A good one contains:' : 'Each round:',
+    list,
     ...i.contains.map((line) => `- ${line}`),
     '',
     'Rules:',

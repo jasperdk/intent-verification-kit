@@ -1,3 +1,4 @@
+import { elicitSteps } from './guide.js';
 import type { Risk } from './intent/types.js';
 import { renderFidelity } from './verify/report.js';
 
@@ -225,7 +226,7 @@ goes in progress.md, one line per task done: "- <n>. <task title>". Shape:
  * the guidance and the files `new` writes cannot drift apart.
  */
 
-export const ARTEFACTS = ['intent', 'delta', 'spec', 'design', 'tasks', 'fidelity', 'loop'] as const;
+export const ARTEFACTS = ['intent', 'delta', 'spec', 'design', 'tasks', 'fidelity', 'loop', 'elicit'] as const;
 export type Artefact = (typeof ARTEFACTS)[number];
 
 export interface Instructions {
@@ -267,6 +268,8 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'Approving the intent covers change.yaml and everything under the change\'s intents/: any edit ' +
         'afterwards closes the intent gate.',
       'Run "openintend validate" until it reports no errors.',
+      'When a person starts the change through you, lead them through its intent as ' +
+        '"openintend instructions elicit" says, and write it from their answers.',
     ],
   },
   delta: {
@@ -425,12 +428,40 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'the owner needs to run.',
     ],
   },
+  elicit: {
+    purpose:
+      'How to lead a person through the intent of a change they start through you: the same questions ' +
+      'and follow-ups that "openintend new" asks at a terminal, so that the intent they approve holds ' +
+      'their words, not yours.',
+    // Rendered from the guided dialogue by `instructionsFor`, so the two cannot drift apart.
+    contains: [],
+    rules: [
+      'Ask one question at a time and wait for the answer before you ask the next. Ask the follow-ups ' +
+        'of a question only after a non-empty answer.',
+      'Write intent.md only from the user\'s answers: put each answer, as given, under the element or ' +
+        'item it answers, and a follow-up\'s answer as its own paragraph after it. Add only headings and ' +
+        'the names the user gave. Do not reword, complete or summarise.',
+      'Where something seems missing, ask instead of filling the gap yourself. An empty answer skips ' +
+        'the question: leave that element as the template has it, and tell the user which elements ' +
+        'their risk class still requires.',
+      'Do not ask again what the user\'s own words in their request already answer; say which of ' +
+        'their words you used for it.',
+      'Create the change with "openintend new <id> --no-guide" (and "--capability <path>"), so the ' +
+        'command itself asks nothing, then write the answers into its intent.md and run ' +
+        '"openintend validate".',
+      'Approving the intent is the user\'s step: once it is written, tell them to run ' +
+        '"openintend approve <id>".',
+    ],
+  },
 };
 
 function templateFor(artefact: Artefact): string {
   switch (artefact) {
     case 'loop':
       // The loop has no file to fill in: the CLI writes loop.yaml.
+      return '';
+    case 'elicit':
+      // A dialogue, not a file: the agent writes the intent template "new --no-guide" gives.
       return '';
     case 'intent':
       return intentTemplate('<capability>');
@@ -454,5 +485,6 @@ function templateFor(artefact: Artefact): string {
 
 export function instructionsFor(artefact: Artefact): Instructions {
   const { purpose, contains, rules } = GUIDANCE[artefact];
-  return { artefact, purpose, contains, rules, template: templateFor(artefact) };
+  const steps = artefact === 'elicit' ? elicitSteps() : contains;
+  return { artefact, purpose, contains: steps, rules, template: templateFor(artefact) };
 }

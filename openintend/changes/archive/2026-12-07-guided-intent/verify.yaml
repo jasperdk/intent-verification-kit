@@ -1,0 +1,57 @@
+runs:
+  - n: 1
+    at: 2026-12-07T14:45:05.337Z
+    by: verify
+    intent: 8c43a4dcbff41ea54bcb084494139003211b1a1bade3e1575a299ddcd107946b
+    spec: 937509e1dd550ac82a23749127340f7782a0db76cf7cb858d277ba69eb5c37f6
+    state: a96eb05170903e7f56d58e4fc3ccc91d3f346dda8d5c2f318e6ba42a7e6fae69
+    checks: 26
+    passed: 25
+    failed: 1
+    unchecked: 0
+    ok: false
+  - n: 2
+    at: 2026-12-07T14:51:26.440Z
+    by: verify
+    intent: 8c43a4dcbff41ea54bcb084494139003211b1a1bade3e1575a299ddcd107946b
+    spec: aee8f01f0ab3f1e72cf3351d6bbece5bc0c6d68b1d4035a2a6d0abf7f4c6e20b
+    state: a7d288b5f958f6501f7271fd19e613cdb4ecabbe32c4bffdcf0c0a2a86a04fb3
+    checks: 26
+    passed: 26
+    failed: 0
+    unchecked: 0
+    ok: true
+  - n: 3
+    at: 2026-12-07T15:06:57.614Z
+    by: verify
+    intent: 8c43a4dcbff41ea54bcb084494139003211b1a1bade3e1575a299ddcd107946b
+    spec: 9f314943f50f488e1fdd3774dd61f414a423b7e6d47b96b92d05db2e7b65ba16
+    state: 2be5cd60ac8bb09e41605d4c07fcd06130d03fdba08fb624d2644688cf8179e3
+    checks: 26
+    passed: 26
+    failed: 0
+    unchecked: 0
+    ok: true
+  - n: 4
+    at: 2026-12-07T15:24:22.690Z
+    by: verify
+    intent: 8c43a4dcbff41ea54bcb084494139003211b1a1bade3e1575a299ddcd107946b
+    spec: 9f314943f50f488e1fdd3774dd61f414a423b7e6d47b96b92d05db2e7b65ba16
+    state: 5221e55a34e8a8423e4e403822fd632a95c8a2015c0d765cf81a67fc8dc6c1dc
+    checks: 26
+    passed: 26
+    failed: 0
+    unchecked: 0
+    ok: true
+  - n: 5
+    at: 2026-12-07T16:00:15.803Z
+    by: verify
+    intent: 8c43a4dcbff41ea54bcb084494139003211b1a1bade3e1575a299ddcd107946b
+    spec: 9f314943f50f488e1fdd3774dd61f414a423b7e6d47b96b92d05db2e7b65ba16
+    state: 64fbab24ae88b671fed5df7a1f88be8ea393dfc654969159b42a117d5a60ecea
+    checks: 26
+    passed: 26
+    failed: 0
+    unchecked: 0
+    ok: true
+published: 5

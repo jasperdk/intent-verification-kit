@@ -1,0 +1,14 @@
+id: "guided-intent"
+risk: "standard"
+flow: 2
+loop:
+  max_rounds: 20
+implementer: "agent:claude"
+created: "2026-12-07"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-07T14:34:27.677Z
+    digest: 018baee725d9b3dc816a3979f017d40c6c797ea7e19eb12ec3c93ed9a9b6f7a2
+    base: e1b07594b63461b00653f93b16baad00935525a0552971e256496d5bc4f32ee7

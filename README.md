@@ -80,7 +80,7 @@ spec, a passing verify, an archive, a `partly` verdict and a correcting change.
 
 | Step | What is written | Who |
 |---|---|---|
-| Open | `openintend new <change> --capability <name>`; the intent, or a delta of it | A person, or an agent as a draft |
+| Open | `openintend new <change> --capability <name>`; the intent, or a delta of it. At a terminal it asks the intent one question at a time | A person, or an agent as a draft |
 | Approve | `openintend approve <change>`: the intent and `change.yaml` | A person, once |
 | Derive and build | The spec, the code and its tests; a design when the change calls for one, a task list when the work is split. Not approved | The agent |
 | Loop | `openintend loop <change>` says whether the agent may stop; `openintend block <change>` hands back to the owner | The agent, or the harness that runs it |
@@ -90,7 +90,7 @@ spec, a passing verify, an archive, a `partly` verdict and a correcting change.
 | Verdict | `openintend verdict <change> <met\|partly\|missed>` some time later | A person |
 
 ```sh
-openintend new shift-handover --capability shift-handover   # then write the intent
+openintend new shift-handover --capability shift-handover   # at a terminal: answer its questions
 openintend approve shift-handover        # you: the intent is right
 # the agent writes the spec and the code, then:
 openintend verify shift-handover         # every check passes
@@ -495,7 +495,7 @@ The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --revie
 commit what they recorded and open a pull request for it: see
 [An owner step opens its own pull request](#an-owner-step-opens-its-own-pull-request).
 
-### `openintend new <id> [--risk <class>] [--implementer <who>] [--capability <path>]... [--corrects <change>]... [--max-rounds <n>]`
+### `openintend new <id> [--risk <class>] [--implementer <who>] [--capability <path>]... [--corrects <change>]... [--max-rounds <n>] [--no-guide]`
 
 Starts a change in `openintend/changes/<id>/` and prints the files it created, one per
 line. Every change it creates has `flow: 2`.
@@ -536,6 +536,50 @@ capability path or `--corrects` ID exits `2` and writes nothing, and so does a
 `--max-rounds`, or a `loop.max_rounds` in `config.yaml`, that is not a whole number
 above zero. It records no
 approval.
+
+#### The guided dialogue
+
+When standard input and standard output are both a terminal, `new` leads the person
+through each complete `intent.md` it writes, one question at a time. The questions
+are fixed text in OpenIntend: no model is asked and nothing goes over the network.
+
+1. **Capability.** Without `--capability`, the first question asks for the
+   capability's name.
+   - An invalid name is explained and asked again (at most three times).
+   - An empty name means no capability, as without the dialogue.
+2. **Elements.** Each element of the intent template is asked about in the template's
+   order. Each question names its element, says when the change's risk requires it,
+   and shows where you are (`3/6 Outcomes (required at risk standard)`).
+3. **Outcomes and constraints.** These are asked for one at a time: a name, then the
+   text. An empty name ends the list.
+4. **Follow-ups.** After a non-empty answer, fixed follow-up questions ask you to look
+   further: "How would we know this is met?" after an outcome, "What must never
+   happen?" after a constraint, and "Who is affected?" under Ethical Considerations.
+   They never suggest an answer.
+
+How answers become the file:
+
+| You type | What happens |
+|---|---|
+| An answer | Written as given, under the element or item it answers. A follow-up's answer becomes its own paragraph after it. The tool adds only headings and the names you gave; it does not reword or add content. |
+| Several lines | One answer. An empty line ends it; surrounding whitespace is trimmed. |
+| An empty answer | Skips the question. The element keeps the template's text. After the file paths, `new` prints `Still empty, required at risk <risk>: <elements>`, the required elements that got no answer. Rely on that line: `validate` reports an empty required element, but an unanswered Outcomes keeps the template's placeholder `### Outcome: <name>`, which `validate` counts as an outcome and does not report. |
+| Ctrl+C, or end of input | Stops the dialogue. Nothing is written and no change folder is created; `new` prints `Interrupted: nothing was written` and exits `1`. |
+
+Every check that can refuse `new` (the ID, the options, an ID already used) runs
+before the first question, so you never answer questions for a change that is then
+refused.
+
+The dialogue does not run:
+
+- when standard input or standard output is not a terminal (agents, scripts and CI);
+- with `--no-guide`;
+- for a capability that gets a `delta.md`.
+
+In those cases `new` asks nothing and writes the same files and output as before.
+
+An agent that starts a change for a person runs the same dialogue itself:
+`openintend instructions elicit` tells it how (see `instructions`).
 
 ### `openintend validate [path] [--risk <class>] [--json]`
 
@@ -832,7 +876,7 @@ the same with and without one, and with and without a spent budget.
 
 Prints what an artefact is for, what a good one contains, the rules `validate` and the
 gates apply to it, and its template. `artefact` is `intent`, `delta`, `spec`,
-`design`, `tasks`, `fidelity` or `loop`. The `intent` and `delta` templates are the ones
+`design`, `tasks`, `fidelity`, `loop` or `elicit`. The `intent` and `delta` templates are the ones
 `openintend new` writes, `spec` is the one the agent fills in after the intent is
 approved, `design` the one it fills in when the change calls for a design, and `tasks`
 the one it fills in if it splits the work, with
@@ -884,8 +928,23 @@ Rules:
 ...
 ```
 
+`elicit` is not a file either: `openintend instructions elicit` tells an agent how to
+lead a person through the intent of a change they start through it. Its list, headed
+`The questions, in order:`, is the guided dialogue of `new`, rendered from the same
+questions and follow-ups. Its rules tell the agent to:
+
+- ask one question at a time and wait for each answer;
+- write `intent.md` only from the user's answers, as given;
+- ask instead of filling a gap;
+- not ask again what the user's own words in the request already answer, and say
+  which words it used;
+- create the change with `openintend new <id> --no-guide`, so the command itself asks
+  nothing;
+- leave approving the intent to the user.
+
 `--json` prints `{ "artefact", "purpose", "contains", "rules", "template" }` in that
-order; `contains` and `rules` are lists of strings, and `template` is `""` for `loop`.
+order; `contains` and `rules` are lists of strings, and `template` is `""` for `loop`
+and `elicit`.
 
 ### `openintend show <name> [--json]`
 
