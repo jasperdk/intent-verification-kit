@@ -66,6 +66,10 @@ test('all checks pass: exit 0, fidelity.md and run 1 in verify.yaml', () => {
       failed: 0,
       unchecked: 0,
       ok: true,
+      results: [
+        { command: 'check-s', status: 'passed', exit_code: 0, duration_ms: 5, tests: null },
+        { command: 'check-a', status: 'passed', exit_code: 0, duration_ms: 5, tests: null },
+      ],
     },
   ]);
 });

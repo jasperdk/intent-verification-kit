@@ -4,10 +4,10 @@ import { fileURLToPath } from 'node:url';
 import type { ChildReport } from './child.js';
 
 /**
- * How one check command ended. A check passes on exit code 0 (the approved design);
- * a later status such as `no tests` would be added to this union.
+ * How one check command ended. A check passes on exit code 0; `no tests` is a test
+ * selection of a `flow: 2` change that exited 0 having run no test, and does not pass.
  */
-export type CheckStatus = 'passed' | 'failed' | 'timed out';
+export type CheckStatus = 'passed' | 'failed' | 'timed out' | 'no tests';
 
 export interface CheckResult {
   command: string;
@@ -15,8 +15,10 @@ export interface CheckResult {
   /** `null` when the command was stopped or never started. */
   exitCode: number | null;
   durationMs: number;
-  /** The last lines of what it printed: stdout, then stderr. */
+  /** The last lines of what it printed: stdout, then stderr. Never recorded. */
   tail: string;
+  /** For a test selection of a `flow: 2` change, how many tests it ran; `null` or absent: not known. */
+  tests?: number | null;
 }
 
 export type Runner = (command: string, cwd: string, timeoutMs: number) => CheckResult;
