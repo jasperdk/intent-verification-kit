@@ -12,7 +12,7 @@ import { runStatus } from '../../src/commands/status.js';
 import { runVerify } from '../../src/commands/verify.js';
 import type { Runner } from '../../src/verify/run.js';
 import { REPO } from '../helpers/build.js';
-import { approveAs, approveIntentAs, cli, fakeTerminal } from '../helpers/cli.js';
+import { approveAs, approveIntentAs, cli, fakeTerminal, words } from '../helpers/cli.js';
 import { changeFiles, flow2Files, HIGH_OK, INTENT_OK, project, snapshot, STANDARD_OK, write } from '../helpers/project.js';
 import { fillReport, passingRunner, reviewAs } from '../helpers/workflow.js';
 
@@ -300,12 +300,12 @@ test('flow 2: approve lists change.yaml and the intent files, then what is asked
   expect(r.stdout).toMatch(/^c1 intent: approved by Ada Lovelace at /);
   expect(r.shown).toContain('Approving the intent of "c1" (risk standard).\n');
   expect(r.shown).toContain('This approval covers:\n');
-  expect(r.shown).toContain(
-    '  - openintend/changes/c1/change.yaml (id "c1", risk "standard", corrects old, capabilities cap)\n',
+  expect(words(r.shown)).toContain(
+    words('  - openintend/changes/c1/change.yaml (id "c1", risk "standard", corrects old, capabilities cap)\n'),
   );
   expect(r.shown).toContain('  - openintend/changes/c1/intents/cap/intent.md\n');
   expect(r.shown).toContain(`${BELOW_HIGH_SENTENCE}\n`);
-  expect(r.shown).not.toContain(HIGH_SENTENCE);
+  expect(words(r.shown)).not.toContain(HIGH_SENTENCE);
   expect(r.shown).toContain(CHOICES);
   expect(r.shown).not.toContain('[y/N]');
   expect(gate(root, 'intent')).toBe(true);
@@ -320,7 +320,7 @@ test.each([
   const root = project(flow2Files('c1', { risk }));
   const r = await approve(root, 'intent', ['', '1']);
   expect(r.exitCode).toBe(0);
-  expect(r.shown).toContain(`${sentence}\n`);
+  expect(words(r.shown)).toContain(words(`${sentence}\n`));
   expect(r.shown).toContain(`(id "c1", risk "${risk}")`);
   expect(r.shown).toContain(CHOICES);
 });
@@ -333,9 +333,9 @@ test('flow 2: a low change on a high capability shows the effective risk and the
   });
   const r = await approve(root, undefined, ['', '1']);
   expect(r.exitCode).toBe(0);
-  expect(r.shown).toContain('(id "c1", risk "low", effective risk "high")');
+  expect(words(r.shown)).toContain('(id "c1", risk "low", effective risk "high")');
   expect(r.shown).toContain('Approving the intent of "c1" (risk low, effective high).\n');
-  expect(r.shown).toContain(`${HIGH_SENTENCE}\n`);
+  expect(words(r.shown)).toContain(words(`${HIGH_SENTENCE}\n`));
   expect(r.shown).not.toContain(BELOW_HIGH_SENTENCE);
 });
 
@@ -380,8 +380,8 @@ test('flow 2: the summary is in the prompt: purpose, outcomes and constraints in
   const root = project(flow2Files('c1'));
   const r = await approve(root, undefined, ['', '2']);
   expect(r.shown).toContain(
-    'cap (new)\n  Purpose: why\n  Outcomes:\n    - O: Something is true.\n' +
-      '  Constraints:\n    - A: x\n  Full text: openintend/changes/c1/intents/cap/intent.md\n',
+    'cap (new)\n\n  Purpose\n    why\n\n  Outcomes\n    1. O\n       Something is true.\n\n' +
+      '  Constraints\n    1. A\n       x\n\n  Full text: openintend/changes/c1/intents/cap/intent.md\n',
   );
   expect(r.shown.indexOf('cap (new)')).toBeLessThan(r.shown.indexOf('Your name'));
 });
@@ -397,8 +397,8 @@ test('flow 2: a change to a canonical intent marks what is new and changed and n
   });
   const r = await approve(root, undefined, ['', '2']);
   expect(r.shown).toContain('cap (changes the canonical intent)\n');
-  expect(r.shown).toContain('    - O [changed]: Something else is true.\n    - N [new]: A new thing.\n');
-  expect(r.shown).toContain('    - A: x\n');
+  expect(r.shown).toContain('    1. O [changed]\n       Something else is true.\n\n    2. N [new]\n       A new thing.\n');
+  expect(r.shown).toContain('  Constraints\n    1. A\n       x\n');
   expect(r.shown).toContain('  Removed: constraint "Old"\n');
 });
 
@@ -407,7 +407,7 @@ test('flow 2: a delta is summarised as the intent it results in', async () => {
   write(root, { 'openintend/changes/c1/intents/cap/delta.md': '# Delta: cap\n## ADDED Outcomes\n### Outcome: N\nA new thing.\n' });
   rmSync(join(root, 'openintend/changes/c1/intents/cap/intent.md'));
   const r = await approve(root, undefined, ['', '2']);
-  expect(r.shown).toContain('    - O: Something is true.\n    - N [new]: A new thing.\n');
+  expect(r.shown).toContain('    1. O\n       Something is true.\n\n    2. N [new]\n       A new thing.\n');
   expect(r.shown).toContain('  Full text: openintend/changes/c1/intents/cap/delta.md\n');
 });
 
@@ -585,7 +585,7 @@ test('approving again grants rounds', async () => {
   // The latest run, as status prints it.
   const runLine = runStatus({ cwd: root, change: 'c1' }).stdout.split('\n').find((line) => line.startsWith('Run '));
   expect(runLine).toMatch(/^Run 1: failed at .+ \(2 check\(s\): 0 passed, 2 failed, 0 unchecked\)$/);
-  expect(r.shown).toContain(`${runLine}\n`);
+  expect(words(r.shown)).toContain(words(`${runLine}\n`));
   expect(r.shown).toContain('Approving again grants the rounds anew.\n');
 
   const [first, second] = approvals(root);
@@ -721,9 +721,9 @@ test('approve --all: each change shows its purpose, the names of its outcomes an
   const r = await approveAll(root, ['', '2', '2']);
   expect(r.exitCode).toBe(0);
   const first = r.shown.slice(r.shown.indexOf('[1/2]'), r.shown.indexOf('[2/2]'));
-  expect(first).toContain('    Purpose: why\n');
-  expect(first).toContain('    Outcomes: O\n');
-  expect(first).toContain('    Constraints: A\n');
+  expect(first).toContain('    Purpose\n      why\n');
+  expect(first).toContain('    Outcomes\n      1. O\n');
+  expect(first).toContain('    Constraints\n      1. A\n');
   expect(first).toContain('    Full text: openintend/changes/a/intents/cap/intent.md\n');
   expect(first).not.toContain('Something is true.');
   expect(approvalsOf(root, 'a')).toEqual([]);
@@ -739,7 +739,7 @@ test('approve --all: a change without flow 2 is skipped with its approve command
   expect(r.exitCode).toBe(0);
   expect(r.shown).toContain('[1/1] "a"');
   expect(r.shown).not.toContain('"old" (risk');
-  expect(r.shown).toContain('old: skipped, not an intent-first change: the archive step is approved with "openintend approve old"');
+  expect(words(r.shown)).toContain('old: skipped, not an intent-first change: the archive step is approved with "openintend approve old"');
   expect(approvalsOf(root, 'old')).toEqual(before);
   expect(approvalsOf(root, 'old').some((a) => a.step === 'archive')).toBe(false);
   expect(approvalsOf(root, 'a')).toHaveLength(1);
@@ -758,10 +758,10 @@ test('approve --all: an intent that does not validate and a stopped loop are ski
   expect(askLoop(stopped, 3).exitCode).toBe(0);
 
   const r = await approveAll(root, ['', '2']);
-  expect(r.shown).toMatch(/bad: skipped, its intent does not validate \(openintend\/changes\/bad\/intents\/cap\/intent\.md: /);
+  expect(words(r.shown)).toMatch(/bad: skipped, its intent does not validate \(openintend\/changes\/bad\/intents\/cap\/intent\.md: /);
   expect(r.shown).not.toContain('"bad" (risk');
   const s = await approveAll(stopped, ['', '2']);
-  expect(s.shown).toContain('c1: skipped, its loop stopped: "openintend approve c1" asks about it');
+  expect(words(s.shown)).toContain('c1: skipped, its loop stopped: "openintend approve c1" asks about it');
   expect(s.shown).toContain('[1/1] "a"');
 });
 
@@ -820,4 +820,123 @@ test('approve --all takes no change, and approve without a change needs --all', 
   const root = twoWaiting();
   expect(cli(root, ['approve', 'a', '--all']).exitCode).toBe(2);
   expect(cli(root, ['approve']).stderr).toContain('approve needs a change ID, or --all');
+});
+
+// readable-approve: the summary set out in numbered sections and wrapped to the terminal.
+const LONG = 'A person at a terminal reads each outcome as wrapped text that never runs off the screen, however long the statement is, and every word of it is kept in order.';
+const longIntent = INTENT_OK.replace('Something is true.', LONG).replace(
+  '## Constraints\n',
+  '### Outcome: Second\nAnother thing is true.\n## Constraints\n',
+);
+
+test('readable-approve: a new capability is shown in numbered sections', async () => {
+  const root = project(flow2Files('c1'));
+  write(root, { 'openintend/changes/c1/intents/cap/intent.md': longIntent });
+  const r = await approve(root, undefined, ['', '2']);
+  const summary = r.shown.slice(r.shown.indexOf('cap (new)'), r.shown.indexOf('This approval covers:'));
+  expect(summary).toMatch(/\n {2}Purpose\n {4}why\n\n {2}Outcomes\n {4}1\. O\n {7}A person/);
+  expect(summary).toContain('\n\n    2. Second\n       Another thing is true.\n\n  Constraints\n    1. A\n       x\n\n');
+  expect(summary.trimEnd().endsWith('  Full text: openintend/changes/c1/intents/cap/intent.md')).toBe(true);
+  // The statement is wrapped, and its words are all there, in order.
+  const statement = summary.slice(summary.indexOf('1. O\n') + 5, summary.indexOf('\n\n    2. Second'));
+  expect(statement.split('\n').length).toBeGreaterThan(1);
+  expect(statement.split('\n').map((l) => l.trim()).join(' ')).toBe(LONG);
+});
+
+test('readable-approve: marks and removed items are kept', async () => {
+  const canonical = INTENT_OK.replace('### Constraint: A\nx\n', '### Constraint: A\nx\n### Constraint: Old\ngone\n');
+  const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': canonical });
+  write(root, {
+    'openintend/changes/c1/intents/cap/delta.md':
+      '# Delta: cap\n## ADDED Outcomes\n### Outcome: N\nA new thing.\n' +
+      '## MODIFIED Outcomes\n### Outcome: O\nSomething else is true.\n' +
+      '## REMOVED Constraints\n### Constraint: Old\nNo longer needed.\n',
+  });
+  rmSync(join(root, 'openintend/changes/c1/intents/cap/intent.md'));
+  const r = await approve(root, undefined, ['', '2']);
+  expect(r.shown).toContain('cap (changes the canonical intent)\n');
+  expect(r.shown).toContain('    1. O [changed]\n       Something else is true.\n\n    2. N [new]\n       A new thing.\n');
+  expect(r.shown).toContain('\n  Removed: constraint "Old"\n  Full text: openintend/changes/c1/intents/cap/delta.md\n');
+});
+
+test('readable-approve: no line wider than the width', async () => {
+  for (const screen of [undefined, { columns: 60 }, { columns: 200 }, { columns: 10 }]) {
+    const root = project(flow2Files('c1'));
+    write(root, { 'openintend/changes/c1/intents/cap/intent.md': longIntent });
+    const terminal = fakeTerminal(['', '2'], true, screen);
+    await runApprove({ cwd: root, change: 'c1', terminal, defaultName: () => GIT_NAME });
+    const width = screen === undefined ? 80 : Math.min(80, Math.max(40, screen.columns));
+    // Only the prompt above the name: the fake terminal does not echo answers, so a
+    // question and the next line run together in its output.
+    const shown = terminal.output();
+    // A word longer than the width, such as a path, stands alone on its line, unbroken.
+    const tooWide = shown
+      .slice(0, shown.indexOf('Your name'))
+      .split('\n')
+      .filter((l) => l.length > width && l.trim().replace(/^(- |\d+\. )/, '').includes(' '));
+    expect(tooWide).toEqual([]);
+  }
+});
+
+test('readable-approve: a resize does not refuse', async () => {
+  const root = project(flow2Files('c1'));
+  write(root, { 'openintend/changes/c1/intents/cap/intent.md': longIntent });
+  const terminal = fakeTerminal(['', '1'], true, { columns: 100, resizeTo: 50 });
+  const r = await runApprove({ cwd: root, change: 'c1', terminal, defaultName: () => GIT_NAME });
+  expect(r.stderr).toBe('');
+  expect(r.exitCode).toBe(0);
+  expect(approvals(root)).toHaveLength(1);
+});
+
+test('readable-approve: a resize does not refuse approve --all', async () => {
+  const root = project({ ...flow2Files('a'), ...flow2Files('b') });
+  write(root, { 'openintend/changes/a/intents/cap/intent.md': longIntent });
+  const terminal = fakeTerminal(['', '1', '1'], true, { columns: 100, resizeTo: 50 });
+  const r = await runApproveAll({ cwd: root, terminal, defaultName: () => GIT_NAME });
+  expect(r.stderr).toBe('');
+  expect(r.exitCode).toBe(0);
+  expect(approvalsOf(root, 'a')).toHaveLength(1);
+  expect(approvalsOf(root, 'b')).toHaveLength(1);
+});
+
+test('readable-approve: an edit is still refused by approve --all', async () => {
+  const root = project({ ...flow2Files('a'), ...flow2Files('b') });
+  const r = await approveAll(root, ['', '1', '1'], {
+    atChoice: 2,
+    run: () => write(root, { 'openintend/changes/a/intents/cap/intent.md': longIntent }),
+  });
+  expect(r.exitCode).toBe(1);
+  expect(approvalsOf(root, 'a')).toEqual([]);
+});
+
+test('readable-approve: approve --all shows numbered names', async () => {
+  const root = project({ ...flow2Files('a'), ...flow2Files('b') });
+  write(root, { 'openintend/changes/a/intents/cap/intent.md': longIntent });
+  const r = await approveAll(root, ['', '2', '2']);
+  const first = r.shown.slice(r.shown.indexOf('[1/2]'), r.shown.indexOf('[2/2]'));
+  expect(first).toContain('    Outcomes\n      1. O\n      2. Second\n    Constraints\n      1. A\n');
+  expect(first).not.toContain(LONG.slice(0, 30));
+});
+
+// readable-approve: the README's approve and approve --all examples are the prompts as they are.
+const HANDOVER_INTENT =
+  '# handover\n## Intent\nThe outgoing shift leaves a note the incoming shift can act on.\n## Domain Context\nd\n' +
+  '## Outcomes\n### Outcome: The next shift knows what is left\n' +
+  'Someone coming on shift sees what still has to be done without asking anyone.\n' +
+  '## Constraints\n### Constraint: The note is plain text\nIt can be read on any terminal.\n';
+
+test('readable-approve: the README shows the approve prompts as they are', async () => {
+  const readme = readFileSync(join(REPO, 'README.md'), 'utf8');
+  const files = flow2Files('shift-handover', { capability: 'handover', intent: HANDOVER_INTENT });
+  const one = fakeTerminal(['', '2']);
+  await runApprove({ cwd: project(files), change: 'shift-handover', terminal: one, defaultName: () => 'A. Reviewer' });
+  const prompt = one.output().slice(0, one.output().indexOf('Your name'));
+  expect(prompt).toContain('  Outcomes\n    1. The next shift knows what is left\n');
+  expect(readme).toContain(`\`\`\`\n${prompt}Your name [A. Reviewer]:\n`);
+
+  const all = fakeTerminal(['', '2']);
+  await runApproveAll({ cwd: project(files), terminal: all, defaultName: () => 'A. Reviewer' });
+  const shown = all.output();
+  const change = shown.slice(shown.indexOf('[1/1]'), shown.indexOf('  1. Approve'));
+  expect(readme).toContain(change.replace('[1/1]', '[1/2]'));
 });

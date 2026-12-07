@@ -1009,24 +1009,45 @@ option to skip that. `step` may be left out or be `intent`; any other step exits
 
 The prompt is a summary you can decide on without opening a file. For each capability
 whose intent the change holds it shows whether the capability is new or changes the
-canonical intent, the purpose (the first paragraph of the Intent element), every
-outcome and constraint with its statement (marked `[new]` or `[changed]` against the
-canonical intent, with what the change removes named), and the path to the full
-text. A delta is shown as the intent it results in.
+canonical intent, then under the headings `Purpose`, `Outcomes` and `Constraints`: the
+purpose (the first paragraph of the Intent element), and every outcome and constraint,
+numbered, with its name (marked `[new]` or `[changed]` against the canonical intent) on
+one line and its whole statement below it, a blank line between items. What the change
+removes is named after the sections, then the path to the full text. A delta is shown
+as the intent it results in.
+
+Every word of the summary is from the files; the tool adds only the headings, the
+numbers and the layout. Every decision prompt (`approve`, `approve --all`, `accept` and
+`verdict`) wraps the text it shows at spaces to the width of the terminal, never wider
+than 80 columns and never narrower than 40, and at 80 when standard output is not a
+terminal, so the same files always give the same prompt. A word longer than that, such
+as a long path, stays whole on a line of its own, and a code span in backticks is not
+split when it fits on one line. The numbered choices are not wrapped. The width is read
+once, when the prompt is shown: resizing the terminal while you answer does not make
+the tool refuse your decision, but an edit to a file shown still does.
 
 ```
 Approving the intent of "shift-handover" (risk standard).
 
 handover (new)
-  Purpose: The outgoing shift leaves a note the incoming shift can act on.
-  Outcomes:
-    - The next shift knows what is left: Someone coming on shift sees what still has to be done without asking anyone.
-  Constraints:
-    - The note is plain text: It can be read on any terminal.
+
+  Purpose
+    The outgoing shift leaves a note the incoming shift can act on.
+
+  Outcomes
+    1. The next shift knows what is left
+       Someone coming on shift sees what still has to be done without asking
+       anyone.
+
+  Constraints
+    1. The note is plain text
+       It can be read on any terminal.
+
   Full text: openintend/changes/shift-handover/intents/handover/intent.md
 
 This approval covers:
-  - openintend/changes/shift-handover/change.yaml (id "shift-handover", risk "standard")
+  - openintend/changes/shift-handover/change.yaml (id "shift-handover", risk
+    "standard")
   - openintend/changes/shift-handover/intents/handover/intent.md
 You will not be asked again: the change is archived when its checks pass.
 Your name [A. Reviewer]:
@@ -1095,21 +1116,25 @@ again.
 Goes through every open intent-first change whose `intent` gate is closed, one after
 the other, so that the approvals waiting for you are given in one sitting. Needs an
 interactive terminal: without one it exits `2` and writes nothing. It asks your name
-once, then for each change shows its ID, its risk, and per capability the purpose, the
-names of its outcomes and constraints, and the path to the full text, with two
-numbered choices:
+once, then for each change shows its ID, its risk, and per capability the purpose
+under its heading, the names of its outcomes and constraints numbered under theirs,
+and the path to the full text, wrapped as in `approve`, with two numbered choices:
 
 ```
 2 intent(s) wait for your approval. Each is asked about on its own.
 Not asked about:
-  old-change: skipped, not an intent-first change: the archive step is approved with "openintend approve old-change"
+  old-change: skipped, not an intent-first change: the archive step is approved
+  with "openintend approve old-change"
 Your name [A. Reviewer]:
 
 [1/2] "shift-handover" (risk standard)
   handover
-    Purpose: The outgoing shift leaves a note the incoming shift can act on.
-    Outcomes: The next shift knows what is left
-    Constraints: The note is plain text
+    Purpose
+      The outgoing shift leaves a note the incoming shift can act on.
+    Outcomes
+      1. The next shift knows what is left
+    Constraints
+      1. The note is plain text
     Full text: openintend/changes/shift-handover/intents/handover/intent.md
   1. Approve: the agent may derive the spec and build it
   2. Skip: nothing is recorded for this change
@@ -1325,8 +1350,10 @@ the assumptions the change's spec adds or modifies, and the path to `fidelity.md
 every row.
 
 ```
-Accept "shift-handover"? Verify run 2 passed at 2026-12-01T11:00:00.000Z, 2 of 2 checks passed
-Changed by this change: 1 outcome(s), 1 criterion(s), 2 check(s), 1 unchecked, 1 assumption(s)
+Accept "shift-handover"? Verify run 2 passed at 2026-12-01T11:00:00.000Z, 2 of 2
+checks passed
+Changed by this change: 1 outcome(s), 1 criterion(s), 2 check(s), 1 unchecked, 1
+assumption(s)
 
 Not shown by any check:
   - handover / constraint / The note is plain text: read by hand
@@ -1503,12 +1530,15 @@ set out to make true: the outcomes in its folder under `openintend/changes/archi
 (for a change of the earlier workflow, its criteria), with the path to the full text.
 
 ```
-Giving a verdict on "shift-handover", archived on 2026-12-01 (standard, agent:claude): 2 check(s), 0 unchecked, 1 assumption(s), 0 failed verify run(s).
+Giving a verdict on "shift-handover", archived on 2026-12-01 (standard,
+agent:claude): 2 check(s), 0 unchecked, 1 assumption(s), 0 failed verify run(s).
 Current verdict: none
 It set out to make this true:
-  - The next shift knows what is left: Someone coming on shift sees what still has to be done without asking anyone.
+  - The next shift knows what is left: Someone coming on shift sees what still
+    has to be done without asking anyone.
 Full text: openintend/changes/archive/2026-12-01-shift-handover/intents/
-The verdict records no name. A later verdict on this change is appended and replaces it in "openintend ledger".
+The verdict records no name. A later verdict on this change is appended and
+replaces it in "openintend ledger".
   1. met: the result does what the intent asked
   2. partly: some of it fell short
   3. missed: it does not do what was asked

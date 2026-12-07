@@ -13,6 +13,7 @@ import { type CommandResult, requireProjectRoot, UsageError } from '../project.j
 import { askChoice, askName, askReasons, type Choice, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 import { canonicalFolders, OwnerStep, type PublishOptions } from '../owner-step.js';
 import { assumptions, changedItems, uncheckedRows } from '../summary.js';
+import { wrapLines } from '../wrap.js';
 import { readRuns } from '../verify/record.js';
 import { countChanged } from '../verify/report.js';
 
@@ -92,10 +93,16 @@ export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
       ...(assumed.length === 0
         ? []
         : ['The agent assumed:', ...assumed.map((a) => `  - ${a.capability} / ${a.name}: ${a.statement}`)]),
-      ...(failures === 'None.' ? [] : ['Failures:', failures]),
-      `Every row: openintend/changes/${change.id}/fidelity.md`,
     ];
-    terminal.write(`${lines.join('\n')}\n`);
+    // The failures are command output, shown as written; the rest is wrapped. accept is
+    // bound by hashes, the run and fidelity.md, never by the shown text or its width.
+    const width = terminal.width();
+    const shownLines = [
+      ...wrapLines(lines, width),
+      ...(failures === 'None.' ? [] : ['Failures:', failures]),
+      ...wrapLines([`Every row: openintend/changes/${change.id}/fidelity.md`], width),
+    ];
+    terminal.write(`${shownLines.join('\n')}\n`);
 
     const abandoned = refuse('No acceptance recorded: the answers were incomplete');
     const by = await askName(terminal, opts.defaultName?.() ?? null);

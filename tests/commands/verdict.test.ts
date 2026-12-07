@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { runVerdict } from '../../src/commands/verdict.js';
 import { readLedger, summarise } from '../../src/ledger.js';
 import type { Terminal } from '../../src/prompt.js';
-import { cli, fakeTerminal } from '../helpers/cli.js';
+import { cli, fakeTerminal, words } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, STANDARD_OK } from '../helpers/project.js';
 
 const ARCHIVE = {
@@ -91,7 +91,7 @@ test('an ID that was never archived, with only a verdict line: exit 1', async ()
 test('the summary is in the prompt: the ledger facts, the outcomes of the archived change and the path to its full text', async () => {
   const root = archived();
   const r = await verdict(root, undefined, ['1']);
-  expect(r.shown).toContain('Giving a verdict on "a", archived on 2026-12-01 (standard, agent:claude): 2 check(s), 0 unchecked, 1 assumption(s), 2 failed verify run(s).');
+  expect(words(r.shown)).toContain('Giving a verdict on "a", archived on 2026-12-01 (standard, agent:claude): 2 check(s), 0 unchecked, 1 assumption(s), 2 failed verify run(s).');
   expect(r.shown).toContain('Current verdict: none');
   expect(r.shown).toContain('It set out to make this true:\n  - O: Something is true.\nFull text: openintend/changes/archive/2026-12-01-a/intents/\n');
 });
@@ -237,4 +237,43 @@ test('a v 2 archived change can be given a verdict; its criteria are shown', asy
   expect(r.exitCode).toBe(0);
   expect(r.shown).toContain('  - C: It SHALL work.\n');
   expect(summarise(readLedger(ledgerText(root))).rows[0]).toMatchObject({ id: 'old', verdict: 'met', overall: 90 });
+});
+
+// readable-approve: the prompt is wrapped to the terminal, and compared at the width it was shown at.
+const LONG = 'Someone coming on shift sees what still has to be done without asking anyone, and can start on it before the outgoing shift has left the building.';
+const longFolder = { 'openintend/changes/archive/2026-12-01-a/intents/cap/intent.md': INTENT_OK.replace('Something is true.', LONG) };
+
+test('readable-approve: no line wider than the width', async () => {
+  for (const screen of [undefined, { columns: 60 }]) {
+    const root = archived(longFolder);
+    const terminal = fakeTerminal(['1'], true, screen);
+    const r = await verdict(root, undefined, [], 'a', terminal);
+    expect(r.exitCode).toBe(0);
+    const prompt = r.shown.slice(0, r.shown.indexOf('  1. met'));
+    const width = screen?.columns ?? 80;
+    expect(prompt.split('\n').filter((l) => l.length > width && l.trim().replace(/^(- |\d+\. )/, '').includes(' '))).toEqual([]);
+    expect(words(prompt)).toContain(`- O: ${LONG}`);
+  }
+});
+
+test('readable-approve: a resize does not refuse', async () => {
+  const root = archived(longFolder);
+  const terminal = fakeTerminal(['1'], true, { columns: 100, resizeTo: 50 });
+  const r = await verdict(root, undefined, [], 'a', terminal);
+  expect(r.stderr).toBe('');
+  expect(r.exitCode).toBe(0);
+  expect(lastLine(root)).toMatchObject({ type: 'verdict', verdict: 'met' });
+});
+
+test('readable-approve: an edit is still refused', async () => {
+  const root = archived(longFolder);
+  const terminal = fakeTerminal(['1'], true, { columns: 100, resizeTo: 50 });
+  const ask = terminal.ask.bind(terminal);
+  terminal.ask = (question) => {
+    writeFileSync(join(root, Object.keys(longFolder)[0]), INTENT_OK);
+    return ask(question);
+  };
+  const r = await verdict(root, undefined, [], 'a', terminal);
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toContain('changed while you were asked');
 });
