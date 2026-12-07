@@ -7,7 +7,8 @@ Serves: A criterion can serve a comma name, A comma name can be served together 
 `servedNames(line, names)` SHALL split the text of a `Serves:` line at its commas and,
 from the left, join each run of consecutive parts that together are a name of the
 intent into that one name; a part that starts no such run SHALL be a name on its own.
-Where runs of different lengths match, the longest SHALL win.
+Where runs of different lengths match, the longest SHALL win. A name in double quotes
+SHALL stay one name, as before, and SHALL NOT be joined with its neighbours.
 
 #### Scenario: A comma name alone
 - GIVEN an intent with the outcome "A loop ends in one of four ways, and each is recorded"
@@ -38,6 +39,12 @@ Where runs of different lengths match, the longest SHALL win.
 - WHEN any line is read
 - THEN it yields the same names as splitting at every comma did before
 - CHECK: `npx vitest run tests/intent/serves.test.ts -t "no comma names"`
+
+#### Scenario: A quoted name
+- GIVEN an intent with the outcomes "A reason is picked, not composed" and "No ratings"
+- WHEN the line `"A reason is picked, not composed", No ratings` is read
+- THEN it yields both names, as the quotes have always meant
+- CHECK: `npx vitest run tests/intent/serves.test.ts -t "double quotes is one name"`
 
 ### Criterion: Validate accepts a served comma name
 Serves: A criterion can serve a comma name, Comma names stay valid
@@ -102,11 +109,10 @@ names that `validate` uses.
 
 ### Constraint: Specs that are valid today read the same
 - CHECK: `npx vitest run tests/intent/spec-file.test.ts tests/change/coverage.test.ts tests/verify/report.test.ts tests/outline.test.ts`
-- CHECK: `node bin/openintend.js validate`
-- CHECK: `node bin/openintend.js verify`
+- CHECK: `npx vitest run tests/self.test.ts -t "own repository validates"`
 
 ### Constraint: The project's conventions
-- CHECK: `npm run build`
+- CHECK: `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml"`
 - CHECK: none (that the parser and validator stay pure and that README.md describes the rule is read in review)
 
 ## Assumptions

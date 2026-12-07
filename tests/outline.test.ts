@@ -137,6 +137,14 @@ describe('intent-first outline', () => {
     ]);
   });
 
+  test('a comma name is shown once, as the intent writes it', () => {
+    const intent = parseIntentFile(INTENT.replace('### Outcome: P', '### Outcome: A loop ends, and is recorded'));
+    const spec = parseSpec(SPEC.replace('Serves: P', 'Serves: a loop ends ,and is recorded, A'));
+    expect(intentOutline(intent, spec).find((i) => i.name === 'D')?.serves).toEqual(['A loop ends, and is recorded', 'A']);
+    const changed = intentChangeOutline({ intent: null, spec: null }, { intent, spec });
+    expect(changed.find((i) => i.name === 'D')?.serves).toEqual(['A loop ends, and is recorded', 'A']);
+  });
+
   test('without a spec there are no criteria', () => {
     expect(intentOutline(parseIntentFile(INTENT), null).map((i) => i.kind)).toEqual(['outcome', 'outcome', 'constraint']);
   });

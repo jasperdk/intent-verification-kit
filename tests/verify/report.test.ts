@@ -131,3 +131,10 @@ test('a pipe in a command does not break the table', () => {
   const run = { n: 1, at: 'x', by: 'verify', intent: '', spec: '', checks: 2, passed: 2, failed: 0, unchecked: 0, ok: true } as const;
   expect(renderFidelity('c1', rows, run, [])).toContain('| `a \\| b` |');
 });
+
+test('a comma name lists the criterion that serves it', () => {
+  const intent = INTENT_OK.replace('### Outcome: O', '### Outcome: A loop ends, and is recorded');
+  const spec = SPEC_OK.replace('Serves: O', 'Serves: A loop ends, and is recorded');
+  const rows = buildRows(merged(flow2Files('c1', { intent, spec })), results({ 'check-s': 'passed', 'check-a': 'passed' }));
+  expect(rows[0]).toMatchObject({ kind: 'outcome', item: 'A loop ends, and is recorded', via: 'C', status: 'passed' });
+});
