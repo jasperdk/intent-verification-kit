@@ -1,6 +1,6 @@
 # Fidelity: guided-intent
 
-Verified: run 4 at 2026-12-07T15:24:22.690Z, 26 of 26 checks passed
+Verified: run 5 at 2026-12-07T16:00:15.803Z, 26 of 26 checks passed
 
 | Capability | Kind | Item | Served by | Status | Changed |
 |---|---|---|---|---|---|
