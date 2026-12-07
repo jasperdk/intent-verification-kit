@@ -225,3 +225,24 @@ test('posthoc refuses a run of a task that is not in the task set', () => {
   writeFileSync(join(run, 'scores.json'), JSON.stringify({ task: 'nope', arm: 'harness', n: 1, scores: { tests: [] } }));
   expect(() => posthoc(results, [handover], tools)).toThrow(/not in evals\/tasks/);
 });
+
+test('verifier settings: posthoc measures check strength of the settings runs apart from the main grid', () => {
+  const results = tempDir();
+  const put = (dir: string, workspace: string, scores: object): void => {
+    mkdirSync(dir, { recursive: true });
+    cpSync(workspace, join(dir, 'workspace'), { recursive: true });
+    writeFileSync(join(dir, 'scores.json'), JSON.stringify(scores));
+  };
+  put(join(results, 'runs/handover/openintend/1'), solved('openintend'), { task: 'handover', arm: 'openintend', n: 1, scores: { tests: [] } });
+  put(join(results, 'settings/self-review/handover/1'), solved('openintend', { test: NO_READ_ONLY_TEST }), { task: 'handover', arm: 'openintend', n: 1, setting: 'self-review', scores: { tests: [] } });
+  put(join(results, 'settings/verifier/handover/1'), solved('openintend'), { task: 'handover', arm: 'openintend', n: 1, setting: 'verifier', scores: { tests: [] } });
+
+  posthoc(results, [handover], tools);
+  const out = JSON.parse(readFileSync(join(results, 'posthoc.json'), 'utf8')) as Posthoc;
+  // the main grid's N2 holds the baseline run only
+  expect(out.n2.map((r) => `${r.task}/${r.arm}/${r.n}`)).toEqual(['handover/openintend/1']);
+  expect(out.settings.map((r) => [r.setting, r.task, r.n, r.mutants, r.killed])).toEqual([
+    ['self-review', 'handover', 1, 2, 1],
+    ['verifier', 'handover', 1, 2, 2],
+  ]);
+}, SLOW);

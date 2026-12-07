@@ -1,11 +1,5 @@
 # Spec delta: decision-prompts
 
-<!--
-A draft, written before the intent is approved only because `validate` checks the
-merged spec of a capability that already has one. The agent reworks it once
-`openintend gate readable-approve intent` exits 0. The tests it names do not exist yet.
--->
-
 ## ADDED Criteria
 
 ### Criterion: The approval summary is set out in numbered sections
@@ -25,10 +19,10 @@ For each capability `approve` SHALL show the headings `Purpose`, `Outcomes` and 
 - CHECK: `npx vitest run tests/commands/approve.test.ts -t "readable-approve: marks and removed items are kept"`
 
 #### Scenario: Nothing but layout is added
-- GIVEN the summaries of the intents of this repository's canonical capabilities
-- WHEN headings, numbers, indentation and line breaks are removed and the remaining words compared with the statements in the files
-- THEN they are the same words in the same order
-- CHECK: `npx vitest run tests/summary.test.ts -t "readable-approve: only the layout changes"`
+- GIVEN every outcome and constraint statement of this repository's canonical intents, and a long statement in an approval prompt
+- WHEN each is wrapped at 40, 60 and 80 columns and the indentation and line breaks are removed
+- THEN the words are those of the statement, in the same order
+- CHECK: `npx vitest run tests/summary.test.ts tests/commands/approve.test.ts -t "readable-approve: only the layout changes|readable-approve: a new capability is shown in numbered sections"`
 
 #### Scenario: Approve all
 - GIVEN two changes waiting for approval
@@ -44,7 +38,7 @@ The text `approve`, `approve --all`, `accept` and `verdict` take from the files 
 - GIVEN a statement of 300 characters
 - WHEN it is wrapped for a terminal of 120, 60 and 20 columns, and for output that is not a terminal
 - THEN no line is wider than 80, 60, 40 and 80 columns, and the words are those of the statement in order
-- CHECK: `npx vitest run tests/summary.test.ts -t "readable-approve: wrapping widths"`
+- CHECK: `npx vitest run tests/summary.test.ts -t "readable-approve: wrapping widths|readable-approve: a terminal reports its width"`
 
 #### Scenario: Long words and code spans
 - GIVEN a statement holding a path longer than the width and a code span with spaces
@@ -54,15 +48,15 @@ The text `approve`, `approve --all`, `accept` and `verdict` take from the files 
 
 #### Scenario: Every decision prompt wraps
 - GIVEN an intent, an unchecked row, an assumption and an archived outcome each with a statement longer than 80 characters
-- WHEN `approve`, `accept` and `verdict` show them without a terminal on standard output
-- THEN no line of their prompts is wider than 80 columns
+- WHEN `approve`, `accept` and `verdict` show them without a terminal on standard output, and on terminals of other widths
+- THEN no line of the prompt above the name and the choices is wider than the width, except a line holding one word
 - CHECK: `npx vitest run tests/commands/approve.test.ts tests/commands/review.test.ts tests/commands/verdict.test.ts -t "readable-approve: no line wider than the width"`
 
 #### Scenario: The README shows the prompts as they are
-- GIVEN the prompt examples in `README.md`
-- WHEN the walkthrough is replayed
-- THEN the replay passes with the new layout
-- CHECK: `npx vitest run tests/walkthrough.test.ts`
+- GIVEN the `approve` and `approve --all` examples in `README.md`
+- WHEN the same change is asked about by `approve` and `approve --all`
+- THEN the README holds the prompts they show, line for line
+- CHECK: `npx vitest run tests/commands/approve.test.ts -t "readable-approve: the README shows the approve prompts as they are"`
 
 ### Criterion: A resize is not an edit
 Serves: A resize does not void a decision, an edit still does

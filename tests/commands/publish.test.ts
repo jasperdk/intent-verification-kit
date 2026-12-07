@@ -12,7 +12,7 @@ import { runVerdict } from '../../src/commands/verdict.js';
 import { runVerify } from '../../src/commands/verify.js';
 import { lineHash } from '../../src/ledger.js';
 import { BIN } from '../helpers/build.js';
-import { approveAs, approveIntentAs, fakeTerminal } from '../helpers/cli.js';
+import { approveAs, approveIntentAs, fakeTerminal, words } from '../helpers/cli.js';
 import { changeFiles, flow2Files, HIGH_OK, INTENT_OK, project, SPEC_OK, write } from '../helpers/project.js';
 import { fillReport, passingRunner } from '../helpers/workflow.js';
 
@@ -373,7 +373,7 @@ test('publish: an open owner-step pull request on the same files stops the next 
   const all = fakeTerminal(['', '1']);
   const result = await runApproveAll({ cwd: s.root, terminal: all, defaultName: () => NAME, publish: { env: s.env } });
   expect(result.exitCode).toBe(0);
-  expect(all.output()).toContain(
+  expect(words(all.output())).toContain(
     'c1: skipped, the open owner-step pull request #5 (https://github.com/o/r/pull/5) changes openintend/changes/c1/change.yaml: merge it first',
   );
   expect(all.output()).toContain('[1/1] "c3"');

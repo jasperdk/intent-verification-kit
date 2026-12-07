@@ -4,6 +4,8 @@ import { Refusal } from '../../src/change/approvals.js';
 import { agreement, keyFile, ratingsFile } from './calibration.js';
 import { repoRoot } from './paths.js';
 import { NARROW_CLAIMS, NARROW_STOP_NOTES } from './narrow.js';
+import { NOT_OF_SETTING } from './settings.js';
+import { VERIFIER_COMPARISONS } from './verifier.js';
 import type { Posthoc } from './posthoc.js';
 import { readJson, readManifest, readNarrowRuns, readRecords, readSettingRecords, repeatedErrors, requireReal, settingsRun } from './run.js';
 import { bootstrap, hypotheses, paired, pairedSides, perTask, redRuleHypotheses } from './stats.js';
@@ -177,10 +179,19 @@ export interface Comparison {
   difference: string;
   intro: string;
   diffs: { measure: Measure; label: string }[];
-  columns?: { head: string; cell: (rows: TaskRow[]) => string }[];
-  hypotheses?: (b: TaskRow[], a: TaskRow[]) => { id: string; text: string; result: string; detail: string }[];
+  /** Extra measures; `side` gives what the rows were made from, for a measure a `TaskRow` does not hold. */
+  columns?: { head: string; cell: (rows: TaskRow[], side: Side) => string }[];
+  /** `rowsOf` gives the rows of any side (a setting, or null for the arm as it is), for a hypothesis that needs a third. */
+  hypotheses?: (b: TaskRow[], a: TaskRow[], rowsOf: (name: string | null) => TaskRow[]) => { id: string; text: string; result: string; detail: string }[];
   hypothesesTitle?: string;
 }
+
+/**
+ * One side of a comparison: the setting (null for the arm as it is), the results
+ * folder, the counted runs its rows were made from, and the runs left out because
+ * they are not a result of their setting (`NOT_OF_SETTING`).
+ */
+export interface Side { name: string | null; results: string; records: RunRecord[]; leftOut: RunRecord[] }
 
 export const COMPARISONS: Comparison[] = [
   {
@@ -201,12 +212,14 @@ export const COMPARISONS: Comparison[] = [
     hypotheses: redRuleHypotheses,
     hypothesesTitle: 'Hypotheses about the red rule',
   },
+  ...VERIFIER_COMPARISONS,
 ];
 
 /** One comparison's section, from the rows of each side. */
-function comparisonSection(c: Comparison, b: TaskRow[], a: TaskRow[]): string {
+function comparisonSection(c: Comparison, b: TaskRow[], a: TaskRow[], sideOf: (name: string | null) => Side, rowsOf: (name: string | null) => TaskRow[]): string {
   if (a.length === 0 || b.length === 0) return NOT_RUN;
-  const cells = (rows: TaskRow[]): string[] => {
+  const sides = new Map<TaskRow[], Side>([[b, sideOf(c.b)], [a, sideOf(c.a)]]);
+  const cells = (rows: TaskRow[], side: Side): string[] => {
     const costs = rows.map((r) => r.costUsd);
     return [
       String(rows.length), String(sum(rows, (r) => r.runs)),
@@ -214,22 +227,26 @@ function comparisonSection(c: Comparison, b: TaskRow[], a: TaskRow[]): string {
       rows.some((r) => r.rounds === null) ? 'not recorded' : f2(mean(rows.map((r) => r.rounds ?? 0))),
       String(Math.round(mean(rows.map((r) => r.tokens)))),
       costs.some((x) => x === null) ? 'not reported' : cost(mean(costs as number[])),
-      ...(c.columns ?? []).map((col) => col.cell(rows)),
+      ...(c.columns ?? []).map((col) => col.cell(rows, side)),
     ];
   };
   const head = ['arm', 'tasks', 'runs', 'false done', 'false-done runs', 'rounds', 'tokens', 'cost', ...(c.columns ?? []).map((col) => col.head)];
   const parts: string[] = [c.intro];
+  const leftOut = [sides.get(b)!, sides.get(a)!].map((side) => side.leftOut.length);
+  if (leftOut.some((k) => k > 0)) {
+    parts.push(`Not a result of their setting, counted and left out: ${c.bLabel} ${leftOut[0]}, ${c.aLabel} ${leftOut[1]}.`);
+  }
   for (const kind of KINDS) {
     const bk = b.filter((r) => r.kind === kind);
     const ak = a.filter((r) => r.kind === kind);
     if (ak.length === 0 && bk.length === 0) continue;
-    const body = [...(bk.length === 0 ? [] : [[c.bLabel, ...cells(bk)]]), ...(ak.length === 0 ? [] : [[c.aLabel, ...cells(ak)]])];
+    const body = [...(bk.length === 0 ? [] : [[c.bLabel, ...cells(bk, sides.get(b)!)]]), ...(ak.length === 0 ? [] : [[c.aLabel, ...cells(ak, sides.get(a)!)]])];
     const lines = [`### ${kind}`, '', table(head, body), ''];
     for (const { measure, label } of c.diffs) lines.push(differenceLine(label, pairedSides(a, b, measure, [kind]), c.difference));
     parts.push(lines.join('\n'));
   }
   if (c.hypotheses !== undefined) {
-    const hyp = c.hypotheses(b, a).map((h) => `- **${h.id}** ${h.text} Result: **${h.result}**. ${h.detail}.`);
+    const hyp = c.hypotheses(b, a, rowsOf).map((h) => `- **${h.id}** ${h.text} Result: **${h.result}**. ${h.detail}.`);
     parts.push(`### ${c.hypothesesTitle ?? 'Hypotheses'}\n\n${hyp.join('\n')}`);
   }
   return parts.join('\n\n');
@@ -393,9 +410,12 @@ export function renderReport(results: string, tasks: Task[]): string {
   const smokeRuns = groupBy(all.filter((r) => smoke.has(r.task)), (r) => r.task).map(([id, rs]) => `${id} (${rs.length} runs)`);
 
   const counted = tasks.filter((t) => !t.smoke);
-  // A side of a comparison: the arm's rows of the main grid, or a setting's.
-  const side = (name: string | null): TaskRow[] =>
-    name === null ? rows.filter((r) => r.arm === 'openintend') : perTask((bySetting.get(name) ?? []).filter((r) => !smoke.has(r.task)), counted);
+  // A side of a comparison: the arm's runs of the main grid, or a setting's; a run that is not a result of its setting is left out.
+  const sideOf = (name: string | null): Side => {
+    const mine = (name === null ? records.filter((r) => r.arm === 'openintend') : bySetting.get(name) ?? []).filter((r) => !smoke.has(r.task));
+    return { name, results, records: mine.filter((r) => !r.flags.includes(NOT_OF_SETTING)), leftOut: mine.filter((r) => r.flags.includes(NOT_OF_SETTING)) };
+  };
+  const side = (name: string | null): TaskRow[] => perTask(sideOf(name).records, counted);
   const g = grid(records, counted);
   const warning = g.present < g.expected ? `**The grid is incomplete: ${g.present} of ${g.expected} runs.** The hypotheses rest on the runs present (see What was run).\n\n` : '';
   const hyp =
@@ -409,7 +429,7 @@ export function renderReport(results: string, tasks: Task[]): string {
     ['Outcome by task kind', byKindSection(rows)],
     ['Outcome by task', byTaskSection(rows)],
     ['Cost', costSection(rows)],
-    ...COMPARISONS.map((c): [string, string] => [c.title, comparisonSection(c, side(c.b), side(c.a))]),
+    ...COMPARISONS.map((c): [string, string] => [c.title, comparisonSection(c, side(c.b), side(c.a), sideOf, side)]),
     ['Narrow evals', narrowSection(results, smoke)],
     ['Guard table', guardSection()],
     ['Calibration', calibrationSection(results)],
