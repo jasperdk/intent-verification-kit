@@ -1,8 +1,8 @@
 import { basename } from 'node:path';
 
 /**
- * Reading a shell command well enough to see what it runs (moved from
- * `scripts/claude-hook.mjs`). It splits on the shell's separators and honours quotes; it
+ * Reading a shell command well enough to see what it runs (moved from this
+ * repository's hook script). It splits on the shell's separators and honours quotes; it
  * does not expand variables or run anything.
  */
 

@@ -212,6 +212,12 @@ answer allow or a refusal, with no Claude Code input format in them.
 - THEN they refuse an approval and an edit of the ledger, and allow `openintend verify`
 - CHECK: `npx vitest run tests/hooks/rules.test.ts`
 
+#### Scenario: Harness code only in the named adapters
+- GIVEN every file under `src/`
+- WHEN each is searched for a harness's name or environment
+- THEN only `src/hooks/adapters.ts`, `src/hooks/claude-code.ts` and `src/hooks/installed.ts` name one, and the rules do not
+- CHECK: `npx vitest run tests/loop/no-harness.test.ts`
+
 ### Criterion: The README documents the hooks
 Serves: The README documents it, Harnesses are named honestly
 `README.md` SHALL describe `guard`, `hook`, `hooks install`, `hooks status` and

@@ -279,9 +279,9 @@ export function buildProgram(): Command {
 
   program
     .command('hook')
-    .description("Answer a harness's hook from its input on stdin; claude-code: pre-tool-use or stop")
-    .argument('<harness>', 'claude-code')
-    .argument('<event>', 'pre-tool-use or stop')
+    .description("Answer a harness's hook from its input on stdin (run by the harness, as \"openintend hooks install\" wired it)")
+    .argument('<harness>', 'the harness, as the installed hook names it')
+    .argument('<event>', 'the hook event, as the installed hook names it')
     .action((harness: string, event: string) => {
       let input = '';
       try {
@@ -293,7 +293,7 @@ export function buildProgram(): Command {
   const hooks = program.command('hooks').description("Install OpenIntend's hooks into this project, or show their state");
   hooks
     .command('install')
-    .description('Write the Claude Code hooks and the CI guard workflow, merged into what is there; with --pre-push also a git pre-push hook')
+    .description('Write the harness hooks and the CI guard workflow, merged into what is there; with --pre-push also a git pre-push hook')
     .option('--command <prefix>', 'how the hooks run the CLI (default: "npx --no-install openintend", or the prefix already installed)')
     .option('--ci-command <prefix>', 'how the CI guard workflow runs the CLI (default: --command)')
     .option('--pre-push', 'also write a git pre-push hook that runs the guard')

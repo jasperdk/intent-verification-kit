@@ -5,7 +5,7 @@ import { runGate } from '../commands/gate.js';
 import { hookFile, readHookFiles, weakened } from '../hooks/installed.js';
 
 /**
- * The guard for the rules in CLAUDE.md that are "never broken" (moved from
+ * The guard for the rules an agent never breaks (moved from this repository's
  * `scripts/ci-guard.mjs`). It compares a pull request (head) with the commit it
  * branched from (base) and reports when the pull request
  *   A. closes a gate that was open (an approved file of an open change was edited).
@@ -18,8 +18,8 @@ import { hookFile, readHookFiles, weakened } from '../hooks/installed.js';
  *      the owner records one, with `openintend verdict`; or
  *   D. removes or alters an event in the `loop.yaml` of an open change. Appending
  *      events is what `openintend loop` and `openintend block` do, and passes; or
- *   E. removes, changes or turns off one of OpenIntend's installed hooks (the Claude
- *      Code entries and the CI guard workflow). Adding them, or updating them to what
+ *   E. removes, changes or turns off one of OpenIntend's installed hooks (a harness's
+ *      settings entries and the CI guard workflow). Adding them, or updating them to what
  *      `openintend hooks install` writes, passes.
  * With `allowOwnerStep` (the label `owner-step`) the findings are notices.
  */

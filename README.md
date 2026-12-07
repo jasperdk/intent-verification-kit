@@ -1705,7 +1705,11 @@ covered through the pre-push hook and the CI guard, which see the files an agent
 wrote, however it wrote them. The rules themselves do not depend on Claude Code: they
 take a shell command, or a file and the text it would be left with, and answer allow
 or refuse with a reason. Another harness is added as an adapter for
-`openintend hook <harness> <event>`, without touching the rules.
+`openintend hook <harness> <event>`, without touching the rules. Code specific to a
+harness lives only in those named adapters (`src/hooks/adapters.ts`,
+`src/hooks/claude-code.ts`, `src/hooks/installed.ts`); the loop and every other
+command are the same whatever the harness, and a test holds the rest of `src/` to
+that.
 
 ### `openintend hooks install`
 

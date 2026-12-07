@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { isAbsolute, join, normalize, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, normalize, resolve } from 'node:path';
 import { parse } from 'yaml';
 import { type Change, loadChange } from '../change/load.js';
 import { OwnerStep, type PublishOptions } from '../owner-step.js';
@@ -131,6 +131,7 @@ export async function runOverride(opts: OverrideOptions): Promise<CommandResult>
     }
 
     const before = step.watch([path]);
+    mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, proposed);
     const published = step.finish({
       before,

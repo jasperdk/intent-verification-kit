@@ -17,7 +17,8 @@ working.
 | `src/hooks/shell.ts` | `simpleCommands` and the reading of an `openintend` call inside a shell command (moved from `scripts/claude-hook.mjs`) |
 | `src/hooks/rules.ts` | The harness-neutral rules: `checkCommand(command)` and `checkWrite(root, path, after)`, each answering `null` (allow) or the refusal text |
 | `src/hooks/installed.ts` | The installed hooks: their files, their text for a command prefix, `hookStates(root)`, the weakening check `weakened(before, after)` and `installHooks` |
-| `src/hooks/claude-code.ts` | The Claude Code adapter: reads a `PreToolUse` input, works out the file an `Edit`, `MultiEdit` or `Write` would leave, calls the rules; the `Stop` event runs the loop |
+| `src/hooks/claude-code.ts` | The Claude Code adapter: reads a `PreToolUse` input, works out the file an `Edit`, `MultiEdit` or `Write` would leave, calls the rules naming `CLAUDE.md` as the rules file; the `Stop` event runs the loop |
+| `src/hooks/adapters.ts` | The adapters `openintend hook <harness> <event>` runs, by name |
 | `src/guard/guard.ts` | `guard({ base, head, allowOwnerStep })` (moved from `scripts/ci-guard.mjs`), plus finding E (hooks) |
 | `src/commands/guard.ts` | `runGuard`: checks out the base with `git worktree`, calls `guard`, formats the lines |
 | `src/commands/hook.ts` | `runHook`: `openintend hook <harness> <event>` |
@@ -34,6 +35,17 @@ command that names an owner command or the `owner-step` label, and any edit unde
 Before this change it ran without a build; without this fallback a fresh worktree
 would let every call through. `scripts/ci-guard.mjs` re-exports `guard` (the evals
 import it) and runs `guard <base>` through `dist/cli.js`.
+
+## Harness code
+
+The canonical `loops` constraint "No harness code in the product" is amended by this
+change (`intents/loops/delta.md`, `specs/loops/delta.md`): harness-specific code is
+allowed only in the named adapters `src/hooks/adapters.ts`, `src/hooks/claude-code.ts`
+and `src/hooks/installed.ts`, and `tests/loop/no-harness.test.ts` names them. The rules
+(`rules.ts`) take the name of the rules file as an option (`RuleOptions.rules`, "the
+project's rules" by default); the Claude Code adapter passes `CLAUDE.md`, so its
+refusals read as before. The guard's summary line says "the rules an agent never breaks
+in the project's agent instructions" instead of naming `CLAUDE.md`.
 
 ## Commands
 

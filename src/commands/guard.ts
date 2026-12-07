@@ -52,7 +52,7 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
       if (notices.length > 0) lines.push(`${notices.length} finding(s) allowed as an owner step.`);
       if (violations.length > 0) {
         lines.push(
-          `${violations.length} workflow rule violation(s). See "Rules that are never broken" in CLAUDE.md. ` +
+          `${violations.length} workflow rule violation(s). See the rules an agent never breaks in the project's agent instructions. ` +
             'If this pull request carries the owner\'s own approval, acceptance or review, the owner adds the label "owner-step".',
         );
         return { exitCode: 1, stdout: lines.join('\n'), stderr: '' };

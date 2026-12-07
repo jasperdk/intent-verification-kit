@@ -12,6 +12,8 @@ import { dirname, isAbsolute, join } from 'node:path';
  * command prefix, so a project may run the CLI however it likes.
  */
 
+/** Folders that hold a harness's hook settings. */
+export const HOOK_DIRS = ['.claude'];
 export const SETTINGS = '.claude/settings.json';
 export const LOCAL_SETTINGS = '.claude/settings.local.json';
 export const WORKFLOW = '.github/workflows/openintend-guard.yml';

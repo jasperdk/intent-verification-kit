@@ -17,6 +17,9 @@ export interface ClaudeInput {
   cwd?: string;
 }
 
+/** Claude Code reads the project's rules from CLAUDE.md; refusals name it. */
+const RULES = { rules: 'CLAUDE.md' };
+
 const HOOK_FILE_NAMES = ['settings.json', 'settings.local.json', 'openintend-guard.yml', 'pre-push'];
 
 interface Replacement {
@@ -53,14 +56,14 @@ function after(tool: string, args: Record<string, unknown>, abs: string): string
 export function check(input: ClaudeInput, root: string): string | null {
   const tool = input?.tool_name;
   const args = input?.tool_input ?? {};
-  if (tool === 'Bash' && typeof args.command === 'string') return checkCommand(args.command);
+  if (tool === 'Bash' && typeof args.command === 'string') return checkCommand(args.command, RULES);
   if (tool && ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
     const file = args.file_path ?? args.notebook_path;
     if (typeof file !== 'string') return null;
     const abs = isAbsolute(file) ? file : resolve(root, file);
     // Only a file that can wire a hook is compared by what the call leaves in it.
     const hookFile = HOOK_FILE_NAMES.includes(basename(abs));
-    return checkWrite(root, file, hookFile ? after(tool, args, abs) : undefined);
+    return checkWrite(root, file, hookFile ? after(tool, args, abs) : undefined, RULES);
   }
   return null;
 }

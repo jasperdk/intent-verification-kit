@@ -2,6 +2,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import * as YAML from 'yaml';
 import {
+  HOOK_DIRS,
   type HookFiles,
   LOCAL_SETTINGS,
   prePushPath,
@@ -13,13 +14,14 @@ import {
 import { addsOwnerStepLabel, commandWords, openintendCall, SHELLS, simpleCommands } from './shell.js';
 
 /**
- * The process rules a hook enforces, with no harness in them (moved from
- * `scripts/claude-hook.mjs`). `checkCommand` answers for a shell command, `checkWrite`
+ * The process rules a hook enforces, with no harness in them (moved from this
+ * repository's hook script). `checkCommand` answers for a shell command, `checkWrite`
  * for a file and the text it would be left with. Each returns the refusal, or null to
- * let the call through. A harness adapter (`claude-code.ts`) translates its own input
+ * let the call through. A harness adapter (see `adapters.ts`) translates its own input
  * to these two calls.
  *
- * The rules are the ones CLAUDE.md lists as never broken:
+ * The rules are the ones the project's agent instructions list as never broken
+ * (`RuleOptions.rules` names that file in the messages):
  *   - a shell command that adds the label `owner-step` with `gh` (rule 1);
  *   - a shell command that runs `openintend approve`, `accept`, `fidelity --review`,
  *     `verdict`, `override` or `review` (the old name of `accept`) (rule 1);
@@ -36,13 +38,20 @@ import { addsOwnerStepLabel, commandWords, openintendCall, SHELLS, simpleCommand
 export { simpleCommands } from './shell.js';
 
 const CHANGES = 'openintend/changes';
+
+export interface RuleOptions {
+  /** The file that lists the rules, named in each refusal; "the project's rules" by default. */
+  rules?: string;
+}
+
+const rulesOf = (opts: RuleOptions) => opts.rules ?? "the project's rules";
 const STOP = 'Stop and report: say which step needs the owner, or what looks wrong, instead of working around it.';
 
 type Yaml = Pick<typeof YAML, 'parseDocument' | 'isMap'>;
 
-function ownerOnly(command: string, args: string[]): string | null {
+function ownerOnly(command: string, args: string[], rules: string): string | null {
   const refuse = (what: string, cmd: string) =>
-    `Refused by Rule 1 in CLAUDE.md: never record ${what}. "openintend ${cmd}" belongs to the ` +
+    `Refused by Rule 1 in ${rules}: never record ${what}. "openintend ${cmd}" belongs to the ` +
     `repository owner and needs an interactive terminal. ${STOP} Name the command the owner needs to run.`;
   if (command === 'approve') return refuse('an approval', 'approve');
   if (command === 'fidelity' && args.some((a) => a === '--review' || a.startsWith('--review='))) {
@@ -52,7 +61,7 @@ function ownerOnly(command: string, args: string[]): string | null {
   if (command === 'verdict') return refuse('a verdict', 'verdict');
   if (command === 'override') {
     return (
-      'Refused by Rule 1 in CLAUDE.md: never apply an owner override. "openintend override" lets an edit through ' +
+      `Refused by Rule 1 in ${rules}: never apply an owner override. "openintend override" lets an edit through ` +
       `that the owner has decided on, and needs the owner at an interactive terminal. ${STOP} ` +
       'Write the proposed file outside the change and name the command the owner needs to run.'
     );
@@ -62,7 +71,7 @@ function ownerOnly(command: string, args: string[]): string | null {
 
 /** Project-relative names of the files that wire the hooks, and folders holding them. */
 const CONFIG_FILES = [SETTINGS, LOCAL_SETTINGS, WORKFLOW, '.git/hooks/pre-push', 'hooks/pre-push'];
-const CONFIG_DIRS = ['.claude', '.github', '.github/workflows', '.git/hooks'];
+const CONFIG_DIRS = [...HOOK_DIRS, '.github', '.github/workflows', '.git/hooks'];
 const WRITERS = ['rm', 'mv', 'tee', 'truncate', 'ln', 'unlink', 'rmdir', 'chmod', 'shred', 'dd'];
 /** Programs whose last word is where they write. */
 const COPIERS = ['cp', 'install', 'rsync'];
@@ -141,7 +150,7 @@ function checkHookCommand(words: string[]): string | null {
 }
 
 /** The refusal for a shell command, or null to let it through. */
-export function checkCommand(command: string, depth = 0): string | null {
+export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0): string | null {
   for (const words of simpleCommands(command)) {
     // `bash -c "<script>"` and `bash <<EOF`: look inside the script too.
     const program = commandWords(words);
@@ -149,20 +158,20 @@ export function checkCommand(command: string, depth = 0): string | null {
       const flag = program.findIndex((a) => /^-[a-z]*c[a-z]*$/.test(a));
       const scripts = flag !== -1 && program[flag + 1] ? [program[flag + 1]] : (words.heredocs ?? []);
       for (const script of scripts) {
-        const inner = checkCommand(script, depth + 1);
+        const inner = checkCommand(script, opts, depth + 1);
         if (inner) return inner;
       }
     }
     if (addsOwnerStepLabel(words)) {
       return (
-        'Refused by Rule 1 in CLAUDE.md: never add the label "owner-step". It tells CI that a pull request ' +
+        `Refused by Rule 1 in ${rulesOf(opts)}: never add the label "owner-step". It tells CI that a pull request ` +
         "holds the owner's own decision, and only an owner step run by the owner at a terminal adds it. " +
         `${STOP}`
       );
     }
     const call = openintendCall(words);
     if (call) {
-      const refusal = ownerOnly(call.command, call.args);
+      const refusal = ownerOnly(call.command, call.args, rulesOf(opts));
       if (refusal) return refusal;
       continue;
     }
@@ -238,9 +247,9 @@ function destination(abs: string): string {
   }
 }
 
-function checkProjectPath(root: string, path: string): string | null {
+function checkProjectPath(root: string, path: string, rules: string): string | null {
   const rule4 = (what: string, by: string) =>
-    `Refused by Rule 4 in CLAUDE.md: ${path} is ${what} and is never edited by hand; ${by}. ${STOP}`;
+    `Refused by Rule 4 in ${rules}: ${path} is ${what} and is never edited by hand; ${by}. ${STOP}`;
   if (path === 'openintend/ledger.jsonl') return rule4('the ledger', 'only "openintend archive" appends to it');
   if (path.startsWith('openintend/intents/')) return rule4('a canonical intent', 'only "openintend archive" writes it');
   if (path.startsWith(`${CHANGES}/archive/`)) return rule4('in the archive', 'only "openintend archive" writes it');
@@ -251,7 +260,7 @@ function checkProjectPath(root: string, path: string): string | null {
   }
   if (m && protectedFiles(root, m[1])?.test(m[2])) {
     return (
-      `Refused by Rule 2 in CLAUDE.md: ${path} is an approved file of the open change "${m[1]}", which has ` +
+      `Refused by Rule 2 in ${rules}: ${path} is an approved file of the open change "${m[1]}", which has ` +
       `an approval. Any edit closes its gates. ${STOP}`
     );
   }
@@ -278,7 +287,7 @@ function checkHookWrite(root: string, key: keyof HookFiles, shown: string, after
  * file would be left with: null when it is removed, undefined when it cannot be told.
  * Paths are checked as given and at their real destination (symlinks resolved).
  */
-export function checkWrite(root: string, file: string, after?: string | null): string | null {
+export function checkWrite(root: string, file: string, after?: string | null, opts: RuleOptions = {}): string | null {
   const abs = isAbsolute(file) ? file : resolve(root, file);
   let realRoot = root;
   try {
@@ -289,7 +298,7 @@ export function checkWrite(root: string, file: string, after?: string | null): s
     [projectPath(root, abs), projectPath(realRoot, abs), projectPath(realRoot, real)].filter((p): p is string => p !== null),
   );
   for (const path of paths) {
-    const refusal = checkProjectPath(root, path);
+    const refusal = checkProjectPath(root, path, rulesOf(opts));
     if (refusal) return refusal;
   }
   for (const path of paths) {

@@ -1,4 +1,4 @@
-import { preToolUse, stop } from '../hooks/claude-code.js';
+import { ADAPTERS } from '../hooks/adapters.js';
 import type { CommandResult } from '../project.js';
 
 export interface HookOptions {
@@ -10,13 +10,9 @@ export interface HookOptions {
   env?: NodeJS.ProcessEnv;
 }
 
-const ADAPTERS: Record<string, Record<string, (input: string, env: NodeJS.ProcessEnv, cwd: string) => CommandResult>> = {
-  'claude-code': { 'pre-tool-use': preToolUse, stop },
-};
-
 /**
  * `openintend hook <harness> <event>`: answer a harness's hook. The exit code is the
- * harness's own (Claude Code: `2` blocks the call, or keeps the agent working). An
+ * harness's own, as its adapter in `hooks/adapters.ts` gives it. An
  * unknown harness or event is a usage error.
  */
 export function runHook(opts: HookOptions): CommandResult {

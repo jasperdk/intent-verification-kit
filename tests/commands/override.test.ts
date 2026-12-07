@@ -78,3 +78,11 @@ test('refuse: an unknown change or a missing proposal', async () => {
   const missing = await runOverride({ cwd: root, change: ID, file: INTENT, from: 'nope.md', terminal: fakeTerminal(['1']), publish: { noPr: true } });
   expect(missing.exitCode).toBe(2);
 });
+
+test('confirm: a new file under intents/ is created, folder and all', async () => {
+  const { root } = setUp();
+  writeFileSync(join(root, 'proposed.md'), '# Delta: other\n');
+  const r = await override(root, ['1'], 'intents/other/delta.md');
+  expect(r.exitCode).toBe(0);
+  expect(readFileSync(join(root, DIR, 'intents/other/delta.md'), 'utf8')).toBe('# Delta: other\n');
+});
