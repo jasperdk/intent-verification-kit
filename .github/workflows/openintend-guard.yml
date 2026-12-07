@@ -1,7 +1,8 @@
 name: Guard
 
-# The workflow guard is the only check that reads a pull request's labels, so it is the
-# only one that runs again when a label is added or removed.
+# Written by "openintend hooks install": the OpenIntend guard fails a pull request that
+# breaks a process rule. The label owner-step, which only the owner adds, turns its
+# findings into notices. Update it with "openintend hooks install", not by hand.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
@@ -16,7 +17,7 @@ concurrency:
 jobs:
   guard:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,9 +27,8 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npm run build # the guard asks the built CLI about gates
-      - name: Workflow guard
+      - name: OpenIntend guard
         env:
           BASE_REF: ${{ github.base_ref }}
           GUARD_ALLOW_OWNER_STEP: ${{ contains(github.event.pull_request.labels.*.name, 'owner-step') && '1' || '0' }}
-        run: node scripts/ci-guard.mjs "origin/$BASE_REF"
+        run: npm run build --silent && node bin/openintend.js guard "origin/$BASE_REF"

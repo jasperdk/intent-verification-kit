@@ -1,8 +1,10 @@
-import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, test } from 'vitest';
+import { runHooksInstall } from '../../src/commands/hooks.js';
 import { runValidate } from '../../src/commands/validate.js';
+import { CLAUDE_MATCHER, SETTINGS, WORKFLOW } from '../../src/hooks/installed.js';
 import { findProjectRoot } from '../../src/project.js';
 import { changeFiles, flow2Files, INTENT_OK, project as helperProject, SPEC_OK, write } from '../helpers/project.js';
 
@@ -739,4 +741,35 @@ test('flow 2: a spec of a capability with a reserved segment is an error', () =>
     'openintend/changes/f/specs/cap/intent.md/spec.md': SPEC_OK,
   });
   expect(codesOf(root, 'openintend/changes/f/specs/cap/intent.md/spec.md')).toContain('reserved-capability-name');
+});
+
+// Hooks (process-hooks): warnings once a project has installed a hook.
+
+test('hook: a project with no installed hook gets no hook warning', () => {
+  const root = helperProject();
+  expect(json(root)).toEqual({ files: [], errors: 0, warnings: 0 });
+});
+
+test('hook: an out-of-date entry is a warning on the settings file, and validate still exits 0', () => {
+  const root = helperProject();
+  runHooksInstall({ cwd: root });
+  const path = join(root, SETTINGS);
+  writeFileSync(path, readFileSync(path, 'utf8').replace(CLAUDE_MATCHER, 'Bash'));
+  const r = runValidate({ cwd: root, json: true });
+  expect(r.exitCode).toBe(0);
+  const out = JSON.parse(r.stdout);
+  expect(out.warnings).toBe(1);
+  expect(out.files).toEqual([
+    { path: SETTINGS, risk: null, issues: [expect.objectContaining({ level: 'warning', code: 'hook-out-of-date' })] },
+  ]);
+});
+
+test('hook: a removed workflow and disabled hooks are warnings too', () => {
+  const root = helperProject();
+  runHooksInstall({ cwd: root });
+  rmSync(join(root, WORKFLOW));
+  write(root, { '.claude/settings.local.json': '{"disableAllHooks": true}' });
+  const codes = json(root).files.flatMap((f: { issues: { code: string }[] }) => f.issues.map((i) => i.code));
+  expect(codes.sort()).toEqual(['hook-missing', 'hooks-disabled', 'hooks-disabled']);
+  expect(runValidate({ cwd: root }).stdout).toContain(`${WORKFLOW} warning hook-missing`);
 });

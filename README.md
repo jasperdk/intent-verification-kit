@@ -42,6 +42,7 @@ OpenIntend. The concepts come from Intent-Driven Development
 - [Changes and gates](#changes-and-gates)
 - [Commands](#commands)
 - [Running a change as a loop](#running-a-change-as-a-loop)
+- [Hooks](#hooks)
 - [The fidelity report and `verify.yaml`](#the-fidelity-report-and-verifyyaml)
 - [The ledger](#the-ledger)
 - [Limits](#limits)
@@ -488,6 +489,10 @@ permission, is a broken project file: the command prints one line,
 | [`archive`](#openintend-archive-change---fresh---json) | Publish on the latest passing run, or run the checks again first | anyone |
 | [`verdict`](#openintend-verdict-change-metpartlymissed) | Judge an archived result in use | a person |
 | [`ledger`](#openintend-ledger---json) | List archived changes, verdicts and corrections | anyone |
+| [`hooks install`](#openintend-hooks-install), [`hooks status`](#openintend-hooks-status---json) | Install the hooks that keep agents to the process, or show their state | anyone |
+| [`hook`](#openintend-hook-harness-event) | Answer a harness's hook (run by the harness) | a harness |
+| [`guard`](#openintend-guard-base) | Report every way a branch breaks a process rule | anyone, CI |
+| [`override`](#openintend-override-change-file---from-path---no-pr) | Write the owner's own edit of an approved file a hook refuses | a person |
 
 `fidelity` belongs to [the earlier workflow](#changes-opened-before-the-intent-first-workflow).
 
@@ -1633,36 +1638,14 @@ The tools the agent is allowed are yours to choose: the example needs file edits
 #### A Claude Code Stop hook
 
 One agent session that Claude Code does not let end while `openintend loop` says
-continue. The hook runs the command itself and hands its line to the agent.
+continue. `openintend hooks install` writes the hook into `.claude/settings.json`
+(see [Hooks](#hooks)); it runs `openintend hook claude-code stop`, which runs the loop
+itself and hands its line to the agent.
 
-Run on Claude Code 2.1.336 with bash 5.2: the agent fixed the code, verified and
-tried to stop; the hook answered with the next step, the agent archived the change,
-and the session then ended. The archive line held `"rounds":1`.
-
-`openintend-stop.sh`, in the project folder:
-
-```sh
-#!/bin/sh
-# Claude Code Stop hook: the agent may stop only when OpenIntend says so.
-[ -n "$OPENINTEND_CHANGE" ] || exit 0
-answer=$(openintend loop "$OPENINTEND_CHANGE" 2>&1)
-case $? in
-  1) echo "$answer" >&2; exit 2 ;;   # keep working: Claude Code shows the agent this line
-  *) exit 0 ;;                       # 0: the agent may stop. 2: no answer; let it stop.
-esac
-```
-
-In the project's `.claude/settings.json`:
-
-```json
-{
-  "hooks": {
-    "Stop": [
-      { "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/openintend-stop.sh\"" }] }
-    ]
-  }
-}
-```
+Run on Claude Code 2.1.336 with bash 5.2 (with the hook as a script, before it was
+built in): the agent fixed the code, verified and tried to stop; the hook answered
+with the next step, the agent archived the change, and the session then ended. The
+archive line held `"rounds":1`.
 
 Start the session with the change named in the environment:
 
@@ -1673,9 +1656,8 @@ OPENINTEND_CHANGE=shift-handover claude -p "Work on the OpenIntend change \"shif
 
 Without `OPENINTEND_CHANGE` the hook does nothing, so other sessions in the project
 end as usual. A Stop hook's exit code `2` is what tells Claude Code to keep the agent
-working; that is why the hook turns the loop's `1` into `2`. Both files are
-configuration you add to your own project. This repository's `.claude/settings.json`
-does not hold the hook.
+working; that is why the hook turns the loop's `1` into `2`. When the loop cannot
+answer (exit `2`), the hook lets the agent stop.
 
 ### Limits of the loop
 
@@ -1692,6 +1674,180 @@ does not hold the hook.
   agent's account. Prefer a hook or an outer loop that runs the command itself.
 - **A block can be lifted by the agent.** `openintend block <change> --lift` needs no
   terminal. A block is a signal to the owner, not a lock.
+
+## Hooks
+
+The rules an agent never breaks (no approval, acceptance, review or verdict
+recorded by an agent; no edit of an approved file, the ledger, a canonical intent or
+spec, the archive or a `loop.yaml`) hold only where something checks them. OpenIntend
+ships the checks, and one command puts them in a project:
+
+| Hook | Where | What it does |
+|---|---|---|
+| `claude-code pre-tool-use` | `.claude/settings.json`, `PreToolUse` | Before each shell command and file edit of a Claude Code agent: refuses one that breaks a rule, and tells the agent why |
+| `claude-code stop` | `.claude/settings.json`, `Stop` | When the agent tries to end its session: keeps it working while `openintend loop` says continue (only when `OPENINTEND_CHANGE` names a change) |
+| `ci guard workflow` | `.github/workflows/openintend-guard.yml` | On every pull request: runs `openintend guard` and fails the pull request on a finding |
+| `git pre-push` (optional) | the clone's `.git/hooks/pre-push` | Before every push: runs `openintend guard` |
+
+```sh
+npm install --save-dev openintend   # so the hooks and CI find the CLI
+npx openintend hooks install         # Claude Code hooks and the CI guard workflow
+npx openintend hooks install --pre-push   # and a git pre-push hook in this clone
+npx openintend hooks status          # is each one there and current?
+```
+
+Commit `.claude/settings.json` and the workflow. Then make the `guard` check
+required for the default branch in the hosting service's branch protection: a
+workflow that is not required can fail and still be merged.
+
+**Harnesses.** Claude Code is covered through its project settings. Every harness is
+covered through the pre-push hook and the CI guard, which see the files an agent
+wrote, however it wrote them. The rules themselves do not depend on Claude Code: they
+take a shell command, or a file and the text it would be left with, and answer allow
+or refuse with a reason. Another harness is added as an adapter for
+`openintend hook <harness> <event>`, without touching the rules.
+
+### `openintend hooks install`
+
+`openintend hooks install [--command <prefix>] [--ci-command <prefix>] [--pre-push] [--base <ref>] [--dry-run]`
+
+Writes the hooks into the project, merged into what is there:
+
+- In `.claude/settings.json`, a `PreToolUse` entry for
+  `Bash|Edit|Write|MultiEdit|NotebookEdit` that runs
+  `<prefix> hook claude-code pre-tool-use` (timeout 10 seconds), and a `Stop` entry
+  that runs `<prefix> hook claude-code stop`. Every other key and entry is kept, in
+  order. An OpenIntend entry that is out of date is replaced where it is. A settings
+  file that is not a JSON object is named and left unchanged.
+- `.github/workflows/openintend-guard.yml`, which runs `npm ci` and then
+  `<ci-command> guard "origin/$BASE_REF"`, with the label `owner-step` passed to the
+  guard. A file at that path that is not OpenIntend's is named and left unchanged.
+- With `--pre-push`, the pre-push hook git names for the clone, which runs
+  `<prefix> guard <base>`. `<base>` is `--base`, or `origin/` and the remote's default
+  branch. A pre-push hook that is not OpenIntend's is named and left unchanged.
+
+`<prefix>` is how the hooks run the CLI: `npx --no-install openintend` by default, or
+the prefix already installed; `--ci-command` defaults to it. An entry is recognised by
+the last words of its command (`hook claude-code pre-tool-use`, `hook claude-code
+stop`, `guard "origin/$BASE_REF"`), so a project may run the CLI however it likes.
+Each file is written only when its text changes, and every line of output names a
+file and what was `added`, `updated` or left `unchanged`; run again, it changes
+nothing. `--dry-run` prints the same lines (`would add`, `would update`) and writes
+nothing. Exit `0`, or `2` when it left a file untouched (the reason is on stderr).
+
+```text
+.claude/settings.json: added claude-code pre-tool-use ({"matcher":"Bash|Edit|Write|MultiEdit|NotebookEdit",...})
+.claude/settings.json: added claude-code stop ({"hooks":[{"type":"command","command":"npx --no-install openintend hook claude-code stop"}]})
+.github/workflows/openintend-guard.yml: added ci guard workflow (runs "npx --no-install openintend guard")
+```
+
+### `openintend hooks status [--json]`
+
+One line per hook, as `current`, `out of date` (it differs from what `install` writes
+for the same prefix), `missing` or `disabled` (`"disableAllHooks": true` in
+`.claude/settings.json` or `.claude/settings.local.json` turns both Claude Code hooks
+off). A pre-push hook that is not there is `not installed (optional)`. Exit `1` when
+one of the first three is not current, or the pre-push hook is there and not current;
+otherwise `0`. `--json` prints `{ "hooks": [{ "id", "file", "state" }] }`.
+
+In a project that has installed at least one hook, `openintend validate` reports the
+same as warnings on the file the hook lives in (`hook-missing`, `hook-out-of-date`,
+`hooks-disabled`), without changing its exit code. A project with no hook installed
+gets no such warning.
+
+### `openintend hook <harness> <event>`
+
+Run by the harness, not by a person: it reads the hook input as JSON on stdin and
+answers with the harness's own exit codes. For `claude-code`:
+
+- `pre-tool-use`: exit `2` with the refusal on stderr, which Claude Code shows the
+  agent, or `0`. Input it cannot read lets the call through.
+- `stop`: exit `0` without `OPENINTEND_CHANGE`; otherwise runs `openintend loop` for
+  that change and turns its continue (`1`) into `2` with the loop's line on stderr.
+
+An unknown harness or event exits `2`.
+
+The tool-call hook refuses:
+
+- `openintend approve` (`--all` included), `accept`, `fidelity --review`, `verdict`,
+  `override` and `review` (the old name of `accept`), by any route (`npx`, `node
+  bin/openintend.js`, inside `bash -c` or a here-document), and `gh` commands that add
+  the label `owner-step`;
+- edits of the ledger, canonical intents and specs, the archive, the `loop.yaml` of a
+  change, and the approved files of a change that has an approval (`change.yaml` and
+  `intents/`, and for a change without `flow: 2` also `design.md` and `tasks.md`),
+  checked at the path given and at its real destination;
+- an edit or write of `.claude/settings.json`, `.claude/settings.local.json`, the guard
+  workflow or the pre-push hook whose result removes or changes an installed hook or
+  turns hooks off. Other edits of the same files, such as an agent's permissions, pass;
+- a shell command that removes, moves, overwrites or edits in place one of those
+  files or a folder holding one (`rm`, `mv`, `cp`, `tee`, `sed -i`, a `>` redirection,
+  `git rm`, `git checkout` of the path, and others), `git push --no-verify`, and
+  setting `core.hooksPath`.
+
+`openintend new`, `archive`, `loop`, `block` and `hooks install` write protected files
+themselves and pass.
+
+### `openintend guard <base>`
+
+Compares the project as it is (the working tree) with the merge base of `<base>` and
+`HEAD`, checked out in a temporary git worktree that is removed again, and reports
+every finding:
+
+- **A.** a gate that was open is closed (for a `flow: 2` change only `intent` counts);
+- **B.** the approvals or reviews (acceptances) of an open change changed;
+- **C.** the ledger, a canonical intent or spec, or the archive changed other than by
+  `openintend archive`, or a verdict line was added;
+- **D.** an event in the `loop.yaml` of an open change was removed or altered;
+- **E.** an installed hook (the two Claude Code entries or the guard workflow) was
+  removed, changed or turned off. Adding them, or updating them to what `install`
+  writes, passes.
+
+Exit `0` with `Workflow guard: ok`, `1` with one `error:` line per finding, `2` when the
+base cannot be checked out. In GitHub Actions the lines are `::error::` annotations.
+With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
+`owner-step`, the findings are notices and it exits `0`.
+
+### `openintend override <change> <file> --from <path> [--no-pr]`
+
+The owner's way through an edit a hook refuses, such as a correction to an approved
+intent file. `<file>` is relative to the change folder and must be an approved file of
+that change (`change.yaml` or a file under `intents/`; for a change without `flow: 2`
+also `design.md` or `tasks.md`). `--from` names a file holding the new text: the agent
+writes its proposal there, outside the change, and the owner runs:
+
+```sh
+openintend override shift-handover intents/handover/intent.md --from proposed-intent.md
+```
+
+It needs an interactive terminal (exit `2` without one) and the tool-call hook refuses
+it to an agent. It shows the diff and the gates the edit will close, asks `Write it` or
+`Do not write`, writes the one file, and opens a pull request labelled `owner-step`
+for it as the other owner steps do (`--no-pr` prints the commands instead). It
+approves nothing: the gates the edit closes stay closed until
+`openintend approve <change>`. A `change.yaml` whose approvals or reviews would change
+is refused. It stores no permission anywhere: there is no flag, variable or file an
+agent can set to let an edit through. Applying the edit in your own shell, outside the
+agent's harness, works too.
+
+### Limits of the hooks
+
+- **A hook sees an agent's tool calls, not every file a program writes.** A script the
+  agent runs (`node -e`, `python`) can write a protected file without a tool call the
+  hook can see. The pre-push hook and the guard in CI catch such writes afterwards;
+  they are why both exist.
+- **Only Claude Code has a tool-call hook today.** Other harnesses rely on the
+  pre-push hook and CI until an adapter is added for them.
+- **Settings outside the project can turn hooks off.** Claude Code's user settings and
+  managed settings can disable hooks; `hooks status` reads only the project's own.
+- **The guard runs the code of the branch it checks.** A pull request that changes
+  OpenIntend itself, or the version it installs, changes the guard that judges it.
+  Make the `guard` check required, and read such a pull request yourself.
+- **The pre-push hook lives in one clone and can be skipped.** It is not committed,
+  and `git push --no-verify` skips it; the tool-call hook refuses that to an agent,
+  and CI does not depend on it.
+- **The hooks bound an agent that cooperates with its harness.** They are not a
+  security boundary, and an approval is still a record, not proof that a person acted.
 
 ## The fidelity report and `verify.yaml`
 
@@ -2021,8 +2177,9 @@ What this saved, measured on GitHub's runners (the whole `verify` job):
 - Before: 11 min 30 s (`npm test` 7 min 43 s, `verify` 3 min 40 s) ([run 47805192197](https://github.com/Simplicitdk/OpenIntend/actions/runs/47805192197))
 - After: 4 min 16 s (`npm test` without the invariant tests 3 min 51 s, `verify --results` 17 s) ([run 47814675559](https://github.com/Simplicitdk/OpenIntend/actions/runs/47814675559))
 
-On pull requests a second workflow runs
-`node scripts/ci-guard.mjs origin/main`, which fails a pull request that closes an
+On pull requests a second workflow, `.github/workflows/openintend-guard.yml` (written
+by `openintend hooks install`), builds and runs `node bin/openintend.js guard
+origin/main` (see [`openintend guard`](#openintend-guard-base)), which fails a pull request that closes an
 open gate, changes a change's approvals or reviews (acceptances, for a `flow: 2`
 change), adds a verdict line to the ledger, removes or alters an event in the
 [`loop.yaml`](#loopyaml) of an open change (appending events, as `openintend loop`
@@ -2033,17 +2190,18 @@ request that carries the owner's own approval, acceptance, review or verdict has
 `owner-step`, which turns the findings into notices. The owner step that recorded it
 adds the label when it opens the pull request; only the owner adds it otherwise.
 
-For Claude Code, the checked-in `.claude/settings.json` runs
-`scripts/claude-hook.mjs` before each shell command and file edit. It refuses
-`openintend approve` (`--all` included), `openintend accept`, `openintend fidelity --review`,
-`openintend verdict` and `openintend review` (the old name of `accept`), shell commands
-that add the label `owner-step` with `gh` (`--label`, `--add-label` or a `labels`
-field), and edits to the ledger, canonical intents, the archive, the
-`loop.yaml` of any open change and the
-approved files of a change that has an approval (`change.yaml` and `intents/`, and
-for a change without `flow: 2` also `design.md` and `tasks.md`), so an agent learns
-about a broken rule before a pull request exists. `openintend loop` and
-`openintend block` pass: an agent runs them.
+For Claude Code, the checked-in `.claude/settings.json` holds the hooks
+`hooks install` writes (see [Hooks](#hooks)), run through
+`scripts/claude-hook.mjs`, a thin wrapper over `openintend hook claude-code`. The
+wrapper exists for a worktree that has not been built yet: without `dist/` it refuses
+every call the hook would check and names the build, so an agent learns about a broken
+rule before a pull request exists even there. `scripts/ci-guard.mjs <base-ref>` still
+runs the guard, through the built CLI. This repository was set up with:
+
+```sh
+node bin/openintend.js hooks install --command 'node "$CLAUDE_PROJECT_DIR/scripts/claude-hook.mjs"' \
+  --ci-command 'npm run build --silent && node bin/openintend.js'
+```
 
 ### Task issues
 

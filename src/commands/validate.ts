@@ -7,6 +7,7 @@ import { isOldFormat, parseIntentFile, validateIntentFile } from '../intent/inte
 import { parseIntent } from '../intent/parse.js';
 import { parseSections } from '../intent/sections.js';
 import { parseSpec, validateSpec } from '../intent/spec-file.js';
+import { hookStates } from '../hooks/installed.js';
 import type { Issue, Risk } from '../intent/types.js';
 import { validateIntent } from '../intent/validate.js';
 import {
@@ -39,8 +40,35 @@ export interface ValidateOptions {
 
 export interface FileReport {
   path: string;
-  risk: Risk;
+  /** The risk the file was validated at; null for a file that holds no intent (a hook file). */
+  risk: Risk | null;
   issues: Issue[];
+}
+
+const HOOK_CODES: Record<string, string> = {
+  missing: 'hook-missing',
+  'out of date': 'hook-out-of-date',
+  disabled: 'hooks-disabled',
+};
+
+/**
+ * Warnings for a project that has installed at least one of OpenIntend's hooks: each
+ * hook that is missing, out of date or turned off, on the file it lives in. A project
+ * with no installed hook gets none; `openintend hooks status` reports it.
+ */
+export function hookReports(root: string): FileReport[] {
+  const hooks = hookStates(root);
+  if (hooks.every((h) => h.state === 'missing')) return [];
+  const byFile = new Map<string, Issue[]>();
+  for (const hook of hooks) {
+    if (hook.state === 'current' || (hook.id === 'git pre-push' && hook.state === 'missing')) continue;
+    const message =
+      hook.state === 'disabled'
+        ? `the OpenIntend hook "${hook.id}" is turned off by "disableAllHooks"`
+        : `the OpenIntend hook "${hook.id}" is ${hook.state}: run "openintend hooks install"`;
+    byFile.set(hook.file, [...(byFile.get(hook.file) ?? []), { level: 'warning', code: HOOK_CODES[hook.state], message }]);
+  }
+  return [...byFile].map(([path, issues]) => ({ path, risk: null, issues }));
 }
 
 /**
@@ -507,7 +535,11 @@ export function runValidate(opts: ValidateOptions): CommandResult {
       files = statSync(target).isDirectory() ? intentFilesUnder(target) : [target];
     }
 
-    const { reports, errors, warnings } = validateFiles(root, files, opts.risk);
+    const validated = validateFiles(root, files, opts.risk);
+    const hooks = opts.path === undefined ? hookReports(root) : [];
+    const reports = [...validated.reports, ...hooks];
+    const { errors } = validated;
+    const warnings = validated.warnings + hooks.reduce((n, report) => n + report.issues.length, 0);
     return {
       exitCode: errors > 0 ? 1 : 0,
       stdout: opts.json

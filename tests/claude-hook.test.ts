@@ -2,8 +2,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-// @ts-expect-error plain JavaScript, run by Claude Code without a build
-import { approved, check, isFlow2 } from '../scripts/claude-hook.mjs';
+import { check } from '../src/hooks/claude-code.js';
+import { approved, isFlow2 } from '../src/hooks/rules.js';
 import { approveAs, approveIntentAs, cli } from './helpers/cli.js';
 import { changeFiles, flow2Files, project } from './helpers/project.js';
 
