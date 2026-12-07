@@ -31,6 +31,9 @@ skipped or rubber-stamped, so each extra prompt is a cost to the thing it protec
   change. The `archive` digest also covers the canonical base.
 - **Current approval:** an approval whose digest equals the digest computed now, and
   which was recorded after the latest decision to reopen intent.
+- **Changed item:** a criterion, scenario, constraint or ethical element that a change
+  adds or whose text differs from the canonical base. For a new capability, every
+  item.
 - **Canonical base:** the intent files in `openintend/intents/` that the change would
   create or replace, as they are now.
 - **Implementation reference:** a non-empty pointer to the reviewed implementation,
@@ -186,8 +189,8 @@ Progress on tasks SHALL be recorded outside the approved task text.
 - THEN `gate` for `tasks` still exits `0`
 
 ### Criterion: The fidelity report follows the intent
-`fidelity <change>` SHALL write a report with one row for each criterion, scenario,
-constraint and ethical consideration in the change's intent, keep the status and
+`fidelity <change>` SHALL write a report with one row for each changed item of the
+change's merged intent, keep the status and
 evidence already entered for rows that still exist, and compute completeness and
 correctness from the rows.
 
@@ -195,6 +198,17 @@ correctness from the rows.
 - GIVEN an intent with two criteria, three scenarios and one constraint
 - WHEN `fidelity` is run
 - THEN the report has those rows, and completeness and correctness are percentages
+
+#### Scenario: A delta that modifies one criterion
+- GIVEN a capability with ten criteria and a delta that modifies one of them
+- WHEN `fidelity` is run
+- THEN the report has rows for that criterion and its scenarios only
+
+#### Scenario: A complete file that changes one constraint
+- GIVEN a change holding a complete intent that differs from the canonical one in one
+  constraint
+- WHEN `fidelity` is run
+- THEN the report has one row
 
 #### Scenario: No scenarios
 - GIVEN a low-risk intent with no scenarios
@@ -212,9 +226,14 @@ implementation reference, SHALL collect consistency and alignment scores from 0 
 100 each with a non-empty note, and SHALL record exactly one decision.
 
 #### Scenario: Accept
-- GIVEN a report with all rows addressed
+- GIVEN a report in which every row is `met`
 - WHEN the reviewer enters scores, notes and `accept`
 - THEN the review is recorded
+
+#### Scenario: Accept with a row that is not met
+- GIVEN a report with one row `unmet` or `partial`
+- WHEN the reviewer chooses `accept`
+- THEN the command says `accept-deviation` is needed and asks for the decision again
 
 #### Scenario: Missing note
 - GIVEN an interactive review
@@ -332,6 +351,12 @@ event SHALL exit `0` and write nothing.
 - WHEN `archive` is run again with the same ID
 - THEN it exits `0`, says the change is already archived and the ledger is unchanged
 
+#### Scenario: A delta
+- GIVEN an accepted change whose delta adds a criterion to an existing capability
+- WHEN it is archived
+- THEN the canonical intent is the merged intent, containing the new criterion and
+  every earlier one unchanged
+
 #### Scenario: Replacing an existing capability
 - GIVEN a change holding a complete new text for an existing capability
 - WHEN it is archived
@@ -405,9 +430,10 @@ dependency is added.
 Nothing shipped in the package records an approval or a review without an interactive
 terminal. Test helpers that do so live under `tests/` and are not published.
 
-### Constraint: Complete files only
-A change holds complete intent files. Archive creates or wholly replaces a
-capability. Item-level deltas belong to a later change.
+### Constraint: The approved text is what is merged
+The intent approval covers each `intent.md` and `delta.md` in the change. Archive
+merges exactly those files into the canonical base it was approved against; if
+either has changed, the approval is stale.
 
 ### Constraint: Not safe against interruption or concurrent use
 This capability does not lock the project and does not recover from a process killed

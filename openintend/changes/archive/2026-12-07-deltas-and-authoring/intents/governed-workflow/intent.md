@@ -444,16 +444,17 @@ The change's risk is the value in `change.yaml`. Raising risk automatically from
 paths a change touches (`force_high`) is not implemented here.
 
 ### Constraint: All dials are Red
-Gates treat every step as Red. Amber, Green, per-agent dials and the evidence reader
-that would justify moving them belong to the dial-move change.
+Gates treat every step of a governed change as Red. Amber, Green and per-agent dials
+are not built and are not planned: an intent-first change is gated by its risk class
+instead.
 
 ### Constraint: Example data stays separate
 The handover example runs in its own folder with its own configuration and ledger.
 Nothing from it is written to OpenIntend's own ledger.
 
 ### Constraint: Existing records stay valid
-Approvals and reviews recorded by the earlier commands keep working. No file format
-changes, and `gate` and `archive` are unchanged.
+Approvals and reviews recorded by the earlier commands keep working. For a change
+without `flow: 2` no file format changes, and `gate` and `archive` are unchanged.
 
 ### Constraint: Git is optional
 The default name is read with `git config user.name`. Without git, or without a
@@ -461,6 +462,11 @@ name, the command asks for one. Nothing else is read from git.
 
 ### Constraint: Runtime
 Node 26 or later.
+
+### Constraint: Applies to changes without flow 2
+This capability describes changes whose `change.yaml` has no `flow: 2`. A change with
+`flow: 2` is gated, verified and archived as the intent-first workflow capability
+describes.
 
 ## Ethical Considerations
 
