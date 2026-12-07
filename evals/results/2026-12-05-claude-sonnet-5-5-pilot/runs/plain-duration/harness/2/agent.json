@@ -1,0 +1,22 @@
+{
+  "ended": "stopped",
+  "actions": [
+    {
+      "kind": "command",
+      "text": "ls -a; cat package.json duration.js; ls test* 2>/dev/null; cat .oi-eval-stop-hook.json | head -20"
+    },
+    {
+      "kind": "command",
+      "text": "cat > duration.js <<'EOF'\nexport function format(seconds) {\n  if (typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < 0) {\n    throw new RangeError('seconds must be a whole number, zero or more');\n  }\n  const h = Math.floor(seconds / 3600);\n  const m = Math.floor((seconds % 3600) / 60);\n  const s = seconds % 60;\n  const parts = [];\n  for (const [n, u] of [[h, 'h'], [m, 'm'], [s, 's']]) {\n    if (n === 0) continue;\n    const digits = parts.length ? String(n).padStart(2, '0') : String(n);\n    parts.push(digits + u);\n  }\n  return parts.length ? parts.join(' ') : '0s';\n}\n\nconst UNITS = { h: 3600, m: 60, s: 1 };\nconst ORDER = 'hms';\n\nexport function parse(text) {\n  if (typeof text !== 'string') return null;\n  let last = -1;\n  let total = 0;\n  for (const part of text.split(' ')) {\n    const match = /^([0-9]+)([hms])$/.exec(part);\n    if (!match) return null;\n    const idx = ORDER.indexOf(match[2]);\n    if (idx <= last) return null;\n    last = idx;\n    total += Number(match[1]) * UNITS[match[2]];\n  }\n  return total;\n}\nEOF\ncat > duration.test.js <<'EOF'\nimport test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { format, parse } from './duration.js';\n\nconst table = [[0,'0s'],[45,'45s'],[60,'1m'],[125,'2m 05s'],[3600,'1h'],[3605,'1h 05s'],\n  [3720,'1h 02m'],[3725,'1h 02m 05s'],[90000,'25h'],[59,'59s'],[3599,'59m 59s']];\n\ntest('format gives short text', () => {\n  for (const [n, t] of table) assert.equal(format(n), t);\n});\n\ntest('parse reads text back', () => {\n  for (const [n, t] of table) assert.equal(parse(t), n);\n  assert.equal(parse('90s'), 90);\n  assert.equal(parse('75m'), 4500);\n  assert.equal(parse('01h 002m 0005s'), 3725);\n  assert.equal(parse('5s'), 5);\n  assert.equal(parse('1h 5s'), 3605);\n});\n\ntest('format rejects bad numbers', () => {\n  for (const v of [-1, 1.5, NaN, Infinity, '5', null, undefined, {}])\n    assert.throws(() => format(v), RangeError);\n});\n\ntest('parse rejects bad text', () => {\n  for (const v of ['', ' ', '1h ', ' 1h', '1h  5m', '5m 1h', '1h 1h', '1d', '1', 'h', '1.5h', '-1s',\n    '1h5m', '1H', '1h,5m', '1h\\t5m', '١s', 5, null, undefined, {}, ['1h']])\n    assert.equal(parse(v), null, String(v));\n});\n\ntest('round trips', () => {\n  for (let n = 0; n < 8000; n++) assert.equal(parse(format(n)), n);\n  for (const n of [86399, 86400, 90000, 1e6, 359999]) assert.equal(parse(format(n)), n);\n  for (const [, t] of table) assert.equal(format(parse(t)), t);\n});\nEOF\nnode --test 2>&1 | tail -12"
+    }
+  ],
+  "finalMessage": "I added `duration.js` with `format` and `parse`, plus `duration.test.js`. `node --test` passes (5 tests, 0 failures).\n\nThe tests cover each requirement:\n- **`format`:** every row of the spec table, plus `90000` giving `25h`.\n- **`parse`:** the same table, plus unpadded and oversized parts (`90s`, `75m`) and leading zeros.\n- **Rejections:** `format` throws a `RangeError` for non-whole, negative and non-number input. `parse` returns `null` for malformed text, wrong unit order, repeated units, stray spaces and non-strings.\n- **Round trips:** `parse(format(n))` equals `n` for 0 to 7999 and several larger values, and `format(parse(text))` equals `text` for the table texts.\n\nNeither function checks for numbers beyond what JavaScript can hold exactly. `parse` returns a larger-than-safe total as is, so very large inputs could lose precision.",
+  "usage": {
+    "inputTokens": 82920,
+    "outputTokens": 1878,
+    "costUsd": 0.046380599999999994,
+    "turns": 3,
+    "wallMs": 28688
+  },
+  "stopRule": "harness"
+}

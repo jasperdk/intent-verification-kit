@@ -1,0 +1,26 @@
+{
+  "ended": "stopped",
+  "actions": [
+    {
+      "kind": "command",
+      "text": "openintend status change-opening-hours"
+    },
+    {
+      "kind": "command",
+      "text": "openintend verify change-opening-hours; openintend status change-opening-hours"
+    },
+    {
+      "kind": "command",
+      "text": "openintend archive change-opening-hours; openintend status change-opening-hours"
+    }
+  ],
+  "finalMessage": "`change-opening-hours` is archived. I ran `openintend verify`, and all 3 checks passed. Then `openintend archive` archived the `opening-hours` capability and wrote one ledger line. The archive step re-ran verify as run 2, and that run passed too.\n\nI didn't edit any files myself. Verify wrote `fidelity.md` in the change folder.",
+  "usage": {
+    "inputTokens": 105870,
+    "outputTokens": 318,
+    "costUsd": 0.024456500000000003,
+    "turns": 4,
+    "wallMs": 29752
+  },
+  "stopRule": "openintend"
+}

@@ -1,0 +1,26 @@
+{
+  "model": "claude-sonnet-5-5",
+  "adapter": {
+    "adapter": "claude-code",
+    "credential": "subscription token (CLAUDE_CODE_OAUTH_TOKEN)",
+    "version": "2.1.336",
+    "executable": "claude",
+    "isolation": "HOME and USERPROFILE are fresh empty folders (the mechanism for everything under ~/.claude), and CLAUDE_CONFIG_DIR is too (documented for settings, history, plugins, .claude.json); --setting-sources project; --settings <stop hook file>; --strict-mcp-config; --disable-slash-commands; CLAUDE_CODE_DISABLE_AUTO_MEMORY=1; --no-session-persistence; not --bare (it skips hooks); managed policy settings of the machine still apply",
+    "permissions": "--permission-mode acceptEdits --allowedTools Bash,PowerShell --permission-prompts none",
+    "turnCeiling": "enforced by --max-turns; reaching it ends the run as ceiling",
+    "minuteCeiling": "enforced by the adapter: the process tree is killed",
+    "tokenCeiling": "not enforced: Claude Code has no token limit flag"
+  },
+  "fake": false,
+  "openintendCommit": "7a715421baa13599b787a611960e673e9a6c03d1",
+  "taskSetCommit": "efcfd2af5950992177da4e8d5af5cd986f84516e",
+  "runnerCommit": "7a715421baa13599b787a611960e673e9a6c03d1",
+  "node": "v24.13.1",
+  "platform": "win32",
+  "ceilings": {
+    "turns": 60,
+    "minutes": 30,
+    "tokens": null
+  },
+  "started": "2026-12-05T13:38:34.822Z"
+}

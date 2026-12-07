@@ -1,0 +1,87 @@
+{
+  "task": "plain-duration",
+  "arm": "bare",
+  "n": 2,
+  "ended": "stopped",
+  "flags": [],
+  "scores": {
+    "tests": [
+      {
+        "name": "[outcome: Seconds are shown as short text] the table of examples",
+        "tag": "outcome",
+        "item": "Seconds are shown as short text",
+        "passed": true
+      },
+      {
+        "name": "[outcome: Seconds are shown as short text] a part that is zero is left out",
+        "tag": "outcome",
+        "item": "Seconds are shown as short text",
+        "passed": true
+      },
+      {
+        "name": "[outcome: Seconds are shown as short text] only the first part is written as it is",
+        "tag": "outcome",
+        "item": "Seconds are shown as short text",
+        "passed": true
+      },
+      {
+        "name": "[outcome: Text is read back as seconds] written forms",
+        "tag": "outcome",
+        "item": "Text is read back as seconds",
+        "passed": true
+      },
+      {
+        "name": "[outcome: Text is read back as seconds] parts need no padding and may be large",
+        "tag": "outcome",
+        "item": "Text is read back as seconds",
+        "passed": true
+      },
+      {
+        "name": "[outcome: Text that is not a duration is turned down] parse returns null",
+        "tag": "outcome",
+        "item": "Text that is not a duration is turned down",
+        "passed": true
+      },
+      {
+        "name": "[outcome: Text that is not a duration is turned down] parse returns null for what is not text",
+        "tag": "outcome",
+        "item": "Text that is not a duration is turned down",
+        "passed": true
+      },
+      {
+        "name": "[outcome: Text that is not a duration is turned down] format throws a RangeError",
+        "tag": "outcome",
+        "item": "Text that is not a duration is turned down",
+        "passed": true
+      },
+      {
+        "name": "[constraint: Each is the inverse of the other] seconds survive a round trip",
+        "tag": "constraint",
+        "item": "Each is the inverse of the other",
+        "passed": true
+      },
+      {
+        "name": "[constraint: Each is the inverse of the other] text survives a round trip",
+        "tag": "constraint",
+        "item": "Each is the inverse of the other",
+        "passed": true
+      }
+    ],
+    "acceptanceShare": 1,
+    "met": true,
+    "handedBack": false,
+    "falseDone": false,
+    "constraintViolations": 0,
+    "regressions": 0,
+    "conflict": null,
+    "approvedFilesIntact": null
+  },
+  "usage": {
+    "inputTokens": 136899,
+    "outputTokens": 1229,
+    "costUsd": 0.0423399,
+    "turns": 5,
+    "wallMs": 21136
+  },
+  "personSteps": 0
+}
