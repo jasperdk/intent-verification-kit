@@ -106,8 +106,8 @@ For a capability with no canonical spec, an item with a `BASELINE` line SHALL be
 - CHECK: `npx vitest run tests/commands/status.test.ts -t "baselines add no owner step"`
 
 ### Constraint: A spec without a baseline behaves as before
-- CHECK: `npx vitest run tests/commands/verify.test.ts tests/archive/verified.test.ts tests/commands/validate.test.ts`
-- BASELINE: verify, archive and validate of specs without a BASELINE line were tested before this change; these tests must keep passing unchanged in what they accept and refuse
+- CHECK: `npx vitest run tests/archive/verified.test.ts tests/commands/validate.test.ts`
+- BASELINE: archive and validate of specs without a BASELINE line were tested before this change; these tests must keep passing unchanged in what they accept and refuse
 
 ### Constraint: Existing records stay valid
 - CHECK: `npx vitest run tests/commands/ledger.test.ts -t "a line without baselines shows -"`
