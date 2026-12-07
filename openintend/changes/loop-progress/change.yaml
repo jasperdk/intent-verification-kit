@@ -1,0 +1,8 @@
+id: "loop-progress"
+risk: "standard"
+flow: 2
+loop:
+  max_rounds: 20
+implementer: "agent:claude"
+created: "2026-12-07"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-07T17:28:23.321Z, digest: fd58cbc69d8362661b4197e6bc4fd89cb04a33a213ad01b15313c6628a25d297, base: fb9ccba40e7b53661c6e04960c1d6a50cdf44b4d45547c9361ea8a73c338e6d6 } ]

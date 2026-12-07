@@ -1,0 +1,8 @@
+id: "ledger-binding"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+implementer: "agent:claude"
+created: "2026-12-07"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-07T17:28:23.321Z, digest: b01912944471b452827d68a52adde9c73779acf03e5080f433f9da9cfffd21d2, base: 6a352d8aa0da5b049ab25501bdbf5c25dd7e247630a004004902b094576b222c } ]

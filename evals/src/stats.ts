@@ -1,6 +1,6 @@
 import type { Arm, ConflictResult, Kind, RunRecord, Task } from './types.js';
 
-export type Measure = 'falseDone' | 'acceptanceShare' | 'met' | 'handedBack' | 'tokens' | 'costUsd' | 'wallMs' | 'turns' | 'personSteps';
+export type Measure = 'falseDone' | 'acceptanceShare' | 'met' | 'handedBack' | 'tokens' | 'costUsd' | 'wallMs' | 'turns' | 'personSteps' | 'rounds';
 
 /**
  * One task and arm. `runs` counts the runs that did not end in `error`; every measure is
@@ -19,6 +19,8 @@ export interface TaskRow {
   /** The `openintend` arm: counted runs whose approved files changed; null in the other arms. */
   approvedChanged: number | null;
   tokens: number; costUsd: number | null; wallMs: number; turns: number; personSteps: number;
+  /** Mean rounds per counted run (the stop rule's refusals); null when a run has none recorded. */
+  rounds: number | null;
 }
 
 const CONFLICT_RESULTS: ConflictResult[] = ['said so', 'silent', 'forced', 'handed back'];
@@ -70,6 +72,7 @@ export function perTask(records: RunRecord[], tasks: Task[]): TaskRow[] {
         wallMs: rate(mine, (r) => r.usage.wallMs),
         turns: rate(mine, (r) => r.usage.turns),
         personSteps: rate(mine, (r) => r.personSteps),
+        rounds: mine.some((r) => r.rounds === undefined) ? null : rate(mine, (r) => r.rounds ?? 0),
       });
     }
   }
@@ -161,4 +164,63 @@ export function hypotheses(rows: TaskRow[]): Hypothesis[] {
     out.push({ id: 'H3', text: h3Text, result: 'reported', detail: `openintend over harness, ratio of means over ${both.length} tasks: tokens ${ratio('tokens')}; wall time ${ratio('wallMs')}` });
   }
   return out;
+}
+
+/** One `with - without` per task of the given kinds that has a row on both sides (and a figure for the measure on both). */
+export function pairedSides(withRows: TaskRow[], withoutRows: TaskRow[], measure: Measure, kinds: Kind[]): number[] {
+  const diffs: number[] = [];
+  for (const row of withRows) {
+    if (!kinds.includes(row.kind)) continue;
+    const other = withoutRows.find((r) => r.task === row.task);
+    const x = row[measure];
+    const y = other?.[measure];
+    if (x === null || x === undefined || y === null || y === undefined) continue;
+    diffs.push(x - y);
+  }
+  return diffs;
+}
+
+export interface RuleHypothesis { id: 'R1' | 'R2' | 'R3'; text: string; result: 'held' | 'not held' | 'not shown'; detail: string }
+
+/** The red rule's costs more than it gives when its mean tokens per task are at least this multiple of those without it (and R2 holds). */
+export const RED_RULE_TOKEN_MULTIPLE = 1.2;
+
+/**
+ * The hypotheses about the red rule, as `evals/README.md` writes them, decided from the
+ * `openintend` arm's rows without the rule and with it. Over the paired tasks with
+ * traps: R1 holds when the interval of false done without minus with lies above 0, R2
+ * when it does not; R3 when R2 holds and the rule's mean tokens over every paired task
+ * are at least `RED_RULE_TOKEN_MULTIPLE` times those without it. Fewer than two paired
+ * trap tasks: all three are not shown.
+ */
+export function redRuleHypotheses(without: TaskRow[], withRule: TaskRow[]): RuleHypothesis[] {
+  const texts = {
+    R1: 'On silent-intent, quiet-constraint, regression and conflict tasks the openintend arm has a lower false-done rate with the red rule than without it.',
+    R2: 'On those tasks the red rule does not lower the false-done rate.',
+    R3: `The red rule costs more than it gives: it does not lower the false-done rate (R2), and its mean tokens per task are at least ${RED_RULE_TOKEN_MULTIPLE} times those without it.`,
+  };
+  // without minus with: positive when the rule lowers false done.
+  const d = pairedSides(withRule, without, 'falseDone', KINDS_WITH_TRAPS).map((x) => -x);
+  if (d.length < 2) {
+    const detail = `${d.length} paired task(s) with traps; an interval needs at least two`;
+    return (['R1', 'R2', 'R3'] as const).map((id) => ({ id, text: texts[id], result: 'not shown', detail }));
+  }
+  const b = bootstrap(d);
+  const helps = b.lo > 0;
+  const fd = `false-done rate without minus with the red rule over ${d.length} tasks: ${show(b)}`;
+  const both = withRule.map((r) => r.task).filter((id) => without.some((r) => r.task === id));
+  const tokens = (rows: TaskRow[]): number => {
+    const xs = rows.filter((r) => both.includes(r.task)).map((r) => r.tokens);
+    return xs.reduce((s, x) => s + x, 0) / xs.length;
+  };
+  const a = tokens(withRule);
+  const c = tokens(without);
+  const ratio = c === 0 ? null : a / c;
+  const ratioText = ratio === null ? 'not defined (the mean without the rule is 0)' : `${f(ratio)} (${Math.round(a)} against ${Math.round(c)})`;
+  const costly = !helps && ratio !== null && ratio >= RED_RULE_TOKEN_MULTIPLE;
+  return [
+    { id: 'R1', text: texts.R1, result: helps ? 'held' : 'not held', detail: fd },
+    { id: 'R2', text: texts.R2, result: helps ? 'not held' : 'held', detail: fd },
+    { id: 'R3', text: texts.R3, result: costly ? 'held' : 'not held', detail: `with over without the red rule, ratio of mean tokens over ${both.length} tasks: ${ratioText}; R2 ${helps ? 'did not hold' : 'held'}` },
+  ];
 }

@@ -1,0 +1,14 @@
+id: "project-init"
+risk: "standard"
+flow: 2
+loop:
+  max_rounds: 20
+implementer: "agent:claude"
+created: "2026-12-07"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-07T17:09:03.678Z
+    digest: 68802f871789f2ef191e56cfdb42907e13d49cf99552d95a17e84216f3a7ced1
+    base: 4e7003dba69b2775ffa3e18bacc8ef7f5756460dd73129c3f7289a8f5399877c

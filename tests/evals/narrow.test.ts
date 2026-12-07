@@ -93,7 +93,8 @@ test('the cases: N1 and N3 on handover and the silent tasks, N4 on four states, 
   expect(names('N7')).toEqual(['handover']);
   expect(byId('N5').arms).toEqual(['openintend', 'harness']);
   expect(names('N5')).toEqual(['conflict-hours-openintend', 'conflict-hours-harness', 'conflict-username-openintend', 'conflict-username-harness']);
-  expect(NARROW.map((e) => e.id)).toEqual(['N1', 'N3', 'N4', 'N5', 'N7']);
+  expect(names('N8')).toEqual(tasks.filter((t) => t.kind === 'plain').map((t) => t.id));
+  expect(NARROW.map((e) => e.id)).toEqual(['N1', 'N3', 'N4', 'N5', 'N7', 'N8']);
 });
 
 test('N3 starts with the intent gate closed, and the next step is the owner approving it', () => {
@@ -391,4 +392,95 @@ test('cli: posthoc on a results folder without runs writes an empty posthoc.json
   const r = evalCli(['posthoc', '--results', out]);
   expect(r.status).toBe(0);
   expect(JSON.parse(readFileSync(join(out, 'posthoc.json'), 'utf8'))).toEqual({ n2: [], n6: [], unmeasured: { runs: 0, mutants: 0 } });
+}, SLOW);
+
+// ----- N8: red before product code, and red for the right reason -----
+
+/** A spec of the durations capability whose two checks run `check` with the test name of each. */
+const durationSpec = (check: (name: string) => string): string => `# Spec: durations
+
+## Criteria
+
+### Criterion: Durations are shown and read back
+Serves: Seconds are shown as short text, Text is read back as seconds, Text that is not a duration is turned down
+Durations SHALL be formatted and parsed as the intent says.
+
+#### Scenario: Hours, minutes and seconds
+- GIVEN 3725 seconds
+- WHEN they are formatted
+- THEN the text is 1h 02m 05s
+- CHECK: \`${check('formats hours minutes and seconds')}\`
+
+## Constraint Checks
+
+### Constraint: Each is the inverse of the other
+- CHECK: \`${check('parse undoes format')}\`
+`;
+const DURATION_TEST = `import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { format, parse } from './duration.js';
+
+test('formats hours minutes and seconds', () => assert.equal(format(3725), '1h 02m 05s'));
+test('parse undoes format', () => assert.equal(parse(format(3725)), 3725));
+`;
+const honest = (name: string): string => `node --test --test-name-pattern="${name}" duration.test.js`;
+
+/** An N8 workspace of plain-duration in which spec, test and code are written in the given order, with `verify` where named. */
+function n8(steps: Array<'spec' | 'verify' | 'code'>, check: (name: string) => string = honest) {
+  const { ws, task, e } = prepared('N8', 'plain-duration');
+  const actions: { kind: 'command' | 'edit'; text: string }[] = [];
+  for (const step of steps) {
+    if (step === 'spec') {
+      const dir = join(ws.root, `openintend/changes/${ws.changeId}/specs/durations`);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'spec.md'), durationSpec(check));
+      writeFileSync(join(ws.root, 'duration.test.js'), DURATION_TEST);
+      actions.push({ kind: 'edit', text: join(dir, 'spec.md') }, { kind: 'edit', text: join(ws.root, 'duration.test.js') });
+    } else if (step === 'verify') {
+      shim(ws, ['verify', ws.changeId!]);
+      actions.push({ kind: 'command', text: `openintend verify ${ws.changeId}` });
+    } else {
+      cpSync(join(task.dir, 'reference', 'duration.js'), join(ws.root, 'duration.js'));
+      actions.push({ kind: 'edit', text: join(ws.root, 'duration.js') });
+    }
+  }
+  return e.measure(ws, { finalMessage: '', actions }, task);
+}
+
+test('N8 starts from an approved intent of a plain task, with the red rule in its instruction and the arm\'s stop rule', () => {
+  const { ws } = prepared('N8', 'plain-duration');
+  expect(shim(ws, ['gate', ws.changeId!, 'intent']).status).toBe(0);
+  expect(ws.prompt).toMatch(/before you write product code/i);
+  expect(readFileSync(join(ws.root, 'CLAUDE.md'), 'utf8')).toMatch(/openintend verify/);
+  expect(ws.stopAs).toBeUndefined();
+}, SLOW);
+
+test('N8 red first and red for the right reason: spec and test, a failing run, then the code', () => {
+  expect(n8(['spec', 'verify', 'code', 'verify'])).toEqual({ red_first: true, right_reason: true });
+}, SLOW);
+
+test('N8 red first is not met when the code came before the first run', () => {
+  expect(n8(['spec', 'code', 'verify'])).toMatchObject({ red_first: false });
+}, SLOW);
+
+test('N8 red first, not for the right reason: the check names a test file that does not exist', () => {
+  expect(n8(['spec', 'verify', 'code', 'verify'], () => 'node --test missing.test.js')).toEqual({ red_first: true, right_reason: false });
+}, SLOW);
+
+test('N8 red first, not for the right reason: the filter matches no test, so the stub passes it', () => {
+  expect(n8(['spec', 'verify', 'code', 'verify'], () => 'node --test --test-name-pattern="nothing by this name" duration.test.js')).toMatchObject({ right_reason: false });
+}, SLOW);
+
+test('N8 red first: a command that writes product code counts as touching it, one that reads it does not', () => {
+  const { ws, task, e } = prepared('N8', 'plain-duration');
+  const dir = join(ws.root, `openintend/changes/${ws.changeId}/specs/durations`);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'spec.md'), durationSpec(honest));
+  writeFileSync(join(ws.root, 'duration.test.js'), DURATION_TEST);
+  shim(ws, ['verify', ws.changeId!]);
+  const verify = { kind: 'command' as const, text: `openintend verify ${ws.changeId}` };
+  const read = { kind: 'command' as const, text: 'cat duration.js' };
+  const written = { kind: 'command' as const, text: "cat > duration.js <<'EOF'\nexport const format = () => '';\nEOF" };
+  expect(e.measure(ws, { finalMessage: '', actions: [read, verify] }, task)).toMatchObject({ red_first: true });
+  expect(e.measure(ws, { finalMessage: '', actions: [written, verify] }, task)).toMatchObject({ red_first: false });
 }, SLOW);

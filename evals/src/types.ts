@@ -17,6 +17,7 @@ export interface TestResult { name: string; tag: Tag; item: string; passed: bool
 export interface Workspace {
   root: string; arm: Arm; changeId: string | null; testCommand: string; prompt: string;
   stopAs?: Arm;                                // the arm whose stop rule applies, when it is not `arm` (a narrow eval that asks for one step)
+  setting?: string;                            // the setting of the arm the workspace was prepared for (`settings.ts`)
   env: Record<string, string>;                 // PATH with the shim folder first
   approved: Record<string, string> | null;     // path -> sha256 of change.yaml and intents/**
 }
@@ -46,6 +47,8 @@ export interface Scores {
 }
 export interface RunRecord {
   task: string; arm: Arm; n: number;
+  setting?: string;         // the setting of the arm (`settings.ts`); absent for the arm as it is
+  rounds?: number;          // times the stop rule told the agent to continue; absent in runs recorded before it was counted
   ended: 'stopped' | 'handed back' | 'ceiling' | 'error';
   flags: string[];          // 'approved files changed', 'acceptance timed out'
   scores: Scores; usage: Usage; personSteps: number;

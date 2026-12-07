@@ -6,6 +6,7 @@ import { UsageError } from '../../src/project.js';
 import { repoRoot } from './paths.js';
 import { scoreRun } from './score.js';
 import { stopDecision } from './stop.js';
+import { checkSettingArms, settingFor } from './settings.js';
 import { prepareTools } from './tools.js';
 import type { Adapter, AgentResult, Arm, Ceilings, RunRecord, Scores, StopAnswer, Task, Workspace } from './types.js';
 import { prepareWorkspace } from './workspace.js';
@@ -67,8 +68,8 @@ function repoGit(repo: string, args: string[]): string {
   return r.stdout;
 }
 
-function runDir(out: string, task: string, arm: Arm, n: number): string {
-  return join(out, 'runs', task, arm, String(n));
+function runDir(out: string, task: string, arm: Arm, n: number, setting?: string): string {
+  return setting === undefined ? join(out, 'runs', task, arm, String(n)) : join(out, 'settings', setting, task, String(n));
 }
 
 /** `git diff` from the workspace's first commit to its final state, uncommitted and untracked files included. */
@@ -80,12 +81,15 @@ function diffOf(root: string): string {
   return diff.status === 0 ? diff.stdout : `# the diff is unavailable: ${diff.stderr}`.trimEnd() + '\n';
 }
 
-/** Run one arm on one task with `adapter`, save the run folder and return its record. An existing folder is replaced. */
-export async function runOne(task: Task, arm: Arm, n: number, adapter: Adapter, opts: RunOptions): Promise<RunRecord> {
-  const dir = runDir(opts.out, task.id, arm, n);
+/**
+ * Run one arm (with `setting`, if given) on one task with `adapter`, save the run folder
+ * and return its record. An existing folder is replaced.
+ */
+export async function runOne(task: Task, arm: Arm, n: number, adapter: Adapter, opts: RunOptions, setting?: string): Promise<RunRecord> {
+  const dir = runDir(opts.out, task.id, arm, n, setting);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  return runIn(dir, task, prepareWorkspace(task, arm, sharedTools()), adapter, opts, n);
+  return runIn(dir, task, prepareWorkspace(task, arm, sharedTools(), new Date(), setting === undefined ? {} : { setting }), adapter, opts, n);
 }
 
 /**
@@ -106,11 +110,15 @@ export async function runIn(
   const arm = ws.arm;
   try {
     // `stopDecision` runs `openintend` from PATH: give it the workspace's PATH for that call only.
+    // Every refusal is a round: the loop was asked and told to continue.
+    let rounds = 0;
     const stop = (): StopAnswer => {
       const saved = process.env.PATH;
       process.env.PATH = ws.env.PATH;
       try {
-        return stopDecision(ws.root, ws.stopAs ?? arm, { changeId: ws.changeId, testCommand: task.testCommand });
+        const answer = stopDecision(ws.root, ws.stopAs ?? arm, { changeId: ws.changeId, testCommand: task.testCommand });
+        if (!answer.allow) rounds++;
+        return answer;
       } finally {
         process.env.PATH = saved;
       }
@@ -131,6 +139,7 @@ export async function runIn(
       };
     }
     const scored = scoreRun(task, ws, agent);
+    const settingFlags = ws.setting === undefined ? [] : (settingFor(ws.setting).flags?.(agent) ?? []);
     // A measure that throws does not lose the run: its artefacts are written and it is recorded as an error.
     let measures: Measures | null = null;
     let measureError: string | null = null;
@@ -145,9 +154,11 @@ export async function runIn(
     const record: RunRecord = {
       task: task.id,
       arm,
+      ...(ws.setting === undefined ? {} : { setting: ws.setting }),
       n,
+      rounds,
       ended: measureError === null ? scored.ended : 'error',
-      flags: measureError === null ? scored.flags : [...scored.flags, `measure failed: ${measureError}`],
+      flags: [...scored.flags, ...settingFlags, ...(measureError === null ? [] : [`measure failed: ${measureError}`])],
       scores: scored.scores,
       usage: agent.usage,
       personSteps: scored.personSteps,
@@ -230,6 +241,24 @@ export function readRecords(out: string): RunRecord[] {
   return records;
 }
 
+/** Every finished run of `setting` under `out` (`settings/<setting>/<task>/<n>/scores.json`), by task and run number. */
+export function readSettingRecords(out: string, setting: string): RunRecord[] {
+  const records: RunRecord[] = [];
+  const base = join(out, 'settings', setting);
+  for (const task of folders(base).sort()) {
+    for (const n of folders(join(base, task)).sort((a, b) => Number(a) - Number(b))) {
+      const file = join(base, task, n, 'scores.json');
+      if (existsSync(file)) records.push(readJson<RunRecord>(file));
+    }
+  }
+  return records;
+}
+
+/** The names of the settings that have a folder under `out`. */
+export function settingsRun(out: string): string[] {
+  return folders(join(out, 'settings')).sort();
+}
+
 export type Measures = Record<string, boolean | number>;
 export interface NarrowRun { eval: string; case: string; n: number; record: RunRecord; measures: Measures }
 
@@ -251,7 +280,7 @@ export function readNarrowRuns(out: string): NarrowRun[] {
 
 /** The records of every finished run under `out`, outcome runs and narrow runs: what the spending limits count. */
 function finishedRecords(out: string): RunRecord[] {
-  return [...readRecords(out), ...readNarrowRuns(out).map((r) => r.record)];
+  return [...readRecords(out), ...settingsRun(out).flatMap((s) => readSettingRecords(out, s)), ...readNarrowRuns(out).map((r) => r.record)];
 }
 
 export function readManifest(out: string): Manifest {
@@ -434,14 +463,18 @@ function errorOf(dir: string, record: RunRecord): string {
 
 /**
  * Run every task, arm and run number in turn, one at a time (see `execute`). A run
- * with a `scores.json` is kept.
+ * with a `scores.json` is kept. With `setting`, only the setting's arm may be asked
+ * for, and the runs go to `settings/<setting>/`.
  */
-export async function runSuite(opts: RunOptions & { tasks: Task[]; arms: Arm[]; runs: number[] }): Promise<RunRecord[]> {
+export async function runSuite(opts: RunOptions & { tasks: Task[]; arms: Arm[]; runs: number[]; setting?: string }): Promise<RunRecord[]> {
+  const setting = opts.setting;
+  if (setting !== undefined) checkSettingArms(settingFor(setting), opts.arms);
   const jobs = opts.tasks.flatMap((task) =>
     opts.arms.flatMap((arm) =>
       opts.runs.map((n): Job => {
-        const dir = runDir(opts.out, task.id, arm, n);
-        return { label: `${task.id} ${arm} ${n}`, dir, finishedFile: join(dir, 'scores.json'), start: () => runOne(task, arm, n, opts.adapter, opts) };
+        const dir = runDir(opts.out, task.id, arm, n, setting);
+        const label = `${task.id} ${setting === undefined ? arm : `${arm} ${setting}`} ${n}`;
+        return { label, dir, finishedFile: join(dir, 'scores.json'), start: () => runOne(task, arm, n, opts.adapter, opts, setting) };
       }),
     ),
   );
