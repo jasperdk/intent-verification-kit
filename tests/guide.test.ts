@@ -119,7 +119,7 @@ describe('An empty answer is skipped', () => {
 });
 
 describe('An interrupted dialogue writes nothing', () => {
-  test('Ctrl+C closes the terminal', async () => {
+  test("an interrupt closes the terminal", async () => {
     const input = new PassThrough();
     const terminal = createTerminal(input, new PassThrough());
     const proc = new EventEmitter();
