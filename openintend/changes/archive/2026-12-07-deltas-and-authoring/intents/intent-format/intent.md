@@ -234,6 +234,12 @@ A delta is applied by replacing line ranges of the canonical file. The file is n
 re-rendered from a parsed form, so wording, spacing and comments outside the changed
 items survive.
 
+### Constraint: The old format only
+This capability describes the intent format with Success Criteria and Validation. It
+is used by changes without `flow: 2` and by canonical intents that have not been
+converted. The format with Outcomes and Out of Scope, and the spec file, belong to the
+intent-first workflow capability.
+
 ## Ethical Considerations
 
 None specific to this capability. It reads local files chosen by the user, sends
