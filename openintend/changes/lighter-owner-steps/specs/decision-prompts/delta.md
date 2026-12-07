@@ -48,13 +48,19 @@ When every row of the report that is not `met` has evidence that says "see Findi
 
 ### Criterion: Approve all asks about each change
 Serves: Every pending approval in one sitting, Each intent is still approved on its own
-`openintend approve --all` SHALL list every open change that `approve <change>` would ask about, skip with a reason each whose intent does not validate, ask the name once, then for each change show its ID, risk, purpose, outcome and constraint names and the path to its full text, and offer the numbered choices `1` approve and `2` skip, as *A decision is a numbered choice* requires. After the last answer it SHALL record an approval for each change answered `1`. After three invalid answers to any change, or when input ends, or when a change shown was edited before the approvals are recorded, it SHALL record nothing for any change and exit `1`.
+`openintend approve --all` SHALL list every open change with `flow: 2` whose `intent` gate is closed, skip with a reason each whose intent does not validate, list as skipped with its `openintend approve <change>` command each change without `flow: 2` that has a step to approve and each change whose loop stopped, ask about none of those, ask the name once, then for each change show its ID, risk, purpose, outcome and constraint names and the path to its full text, and offer the numbered choices `1` approve and `2` skip, as *A decision is a numbered choice* requires. After the last answer it SHALL record an approval for each change answered `1`. After three invalid answers to any change, or when input ends, or when a change shown was edited before the approvals are recorded, it SHALL record nothing for any change and exit `1`.
 
 #### Scenario: Two changes, one approved
 - GIVEN two open changes with pending intent approvals
 - WHEN the person answers `1` to the first and `2` to the second
 - THEN only the first has an approval, and the output names both outcomes
 - CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: records only the changes answered 1"`
+
+#### Scenario: An earlier-workflow change is left to approve
+- GIVEN an open change with `flow: 2` waiting for approval, and a `high` change without `flow: 2` whose archive is waiting for approval
+- WHEN the person runs `approve --all`
+- THEN only the first is asked about, and the second is listed as skipped with `openintend approve <change>`, its archive approval not recorded
+- CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: a change without flow 2 is skipped with its approve command"`
 
 #### Scenario: No default answer
 - GIVEN two open changes with pending approvals, the first answered `1`
