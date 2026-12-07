@@ -3,9 +3,10 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSyn
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { afterAll, afterEach, beforeEach, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { claudeCodeAdapter, HOOK_TIMEOUT_SECONDS, MIN_VERSION } from '../../evals/src/adapters/claude-code.js';
 import { runSuite } from '../../evals/src/run.js';
+import { ARM_FLAGS, NOT_OF_SETTING, settingFor, verifierAgents } from '../../evals/src/settings.js';
 import { COMMAND_TIMEOUT_MS } from '../../evals/src/stop.js';
 import { loadTask, repoRoot } from '../../evals/src/task.js';
 import type { Ceilings, Workspace } from '../../evals/src/types.js';
@@ -47,7 +48,8 @@ interface Standin { script: string; record: string; hook: string; hookRecord: st
  * `fromSubfolder`: run the hook as Claude Code does after the agent has `cd`-ed into a
  * subfolder: in that folder, with CLAUDE_PROJECT_DIR set to the folder the session started in.
  */
-function standin(mode: Mode, version = MIN_VERSION, hookMode: HookMode = 'allow', fromSubfolder = false): Standin {
+/** `agentCalls`: second agents the main agent starts (Agent tool uses), each with one nested call of its own that is not the main agent's. */
+function standin(mode: Mode, version = MIN_VERSION, hookMode: HookMode = 'allow', fromSubfolder = false, agentCalls = 0): Standin {
   const dir = tempDir();
   const record = join(dir, 'record.json');
   const hookRecord = join(dir, 'hook.json');
@@ -96,6 +98,10 @@ process.stdin.on('end', () => {
     { type: 'tool_use', id: 't3', name: 'Write', input: { file_path: 'b.js', content: 'c' } },
     { type: 'tool_use', id: 't4', name: 'Read', input: { file_path: 'b.js' } },
   ] } });
+  for (let i = 0; i < ${agentCalls}; i++) {
+    line({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'a' + i, name: i % 2 === 0 ? 'Agent' : 'Task', input: { subagent_type: 'reviewer', prompt: 'review' } }] } });
+    line({ type: 'assistant', parent_tool_use_id: 'a' + i, message: { content: [{ type: 'tool_use', id: 'n' + i, name: 'Agent', input: { prompt: 'nested' } }] } });
+  }
   const max = mode === 'maxturns';
   line({
     type: 'result', subtype: max ? 'error_max_turns' : 'success', is_error: false, num_turns: max ? 3 : 2,
@@ -546,3 +552,37 @@ test('a harness below the minimum version is refused by the suite before any run
   expect(existsSync(out)).toBe(false);
   expect(existsSync(s.record)).toBe(false);
 }, 60_000);
+
+describe('verifier settings', () => {
+  test('a run records its second agents and the totals of its result message, and is marked when they do not fit its setting', async () => {
+    for (const calls of [0, 1, 3]) {
+      for (const setting of ['baseline', 'self-review', 'verifier']) {
+        const s = standin('ok', MIN_VERSION, 'allow', false, calls);
+        const base = workspace();
+        const ws: Workspace = setting === 'baseline' ? base : settingFor(setting).workspace?.({ ...base, setting }) ?? { ...base, setting };
+        const result = await adapterFor(s).run(ws, stop, CEILINGS, 'm');
+        expect(result.secondAgents, `${setting} ${calls}`).toBe(calls);
+        // the totals are those of the result message, whatever second agents ran
+        expect(result.usage).toMatchObject({ inputTokens: 80, outputTokens: 20, costUsd: 0.25, turns: 2 });
+        // the flags the runner adds to the record: the setting's, or the arm's without one
+        const flags = setting === 'baseline' ? ARM_FLAGS.openintend!(result) : (settingFor(setting).flags?.(result) ?? []);
+        const marked = setting === 'verifier' ? calls === 0 : calls > 0;
+        expect(flags.includes(NOT_OF_SETTING), `${setting} ${calls}`).toBe(marked);
+      }
+    }
+  }, 60_000);
+
+  test('only the verifier setting passes its second agent to the harness, as --agents', async () => {
+    for (const setting of ['baseline', 'self-review', 'verifier']) {
+      const s = standin('ok');
+      const base = workspace();
+      await adapterFor(s).run(setting === 'baseline' ? base : settingFor(setting).workspace?.({ ...base, setting }) ?? { ...base, setting }, stop, CEILINGS, 'm');
+      const args: string[] = recorded(s).args;
+      if (setting !== 'verifier') expect(args, setting).not.toContain('--agents');
+      else expect(JSON.parse(args[args.indexOf('--agents') + 1])).toEqual(verifierAgents());
+      // the tools the agent may use without a prompt are the same in every setting
+      expect(args[args.indexOf('--allowedTools') + 1], setting).toBe('Bash,PowerShell');
+    }
+  });
+});
+

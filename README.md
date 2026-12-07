@@ -2147,7 +2147,9 @@ OpenIntend than with only a test suite, or with neither, on small tasks scored b
 held-out tests, and what that costs. It also holds the narrow evals, the calibration
 against a person's ratings and the guard table, and the comparison of the `openintend`
 arm with and without the red rule (a new scenario's check seen failing before the
-product code is written). Running the agent needs the owner's
+product code is written), and with the same review of its spec done by the agent itself
+and by a second agent with a fresh context (whether that leads to advice here is decided
+after the owner's runs). Running the agent needs the owner's
 own model access and a spending limit, so no model run is part of `npm test` or CI;
 `npm run eval -- check-tasks` and the guard suite need no model. How to run it, the
 hypotheses written down beforehand and the limits are in

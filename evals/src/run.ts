@@ -6,7 +6,7 @@ import { UsageError } from '../../src/project.js';
 import { repoRoot } from './paths.js';
 import { scoreRun } from './score.js';
 import { stopDecision } from './stop.js';
-import { checkSettingArms, settingFor } from './settings.js';
+import { ARM_FLAGS, checkSettingArms, settingFor } from './settings.js';
 import { prepareTools } from './tools.js';
 import type { Adapter, AgentResult, Arm, Ceilings, RunRecord, Scores, StopAnswer, Task, Workspace } from './types.js';
 import { prepareWorkspace } from './workspace.js';
@@ -139,7 +139,7 @@ export async function runIn(
       };
     }
     const scored = scoreRun(task, ws, agent);
-    const settingFlags = ws.setting === undefined ? [] : (settingFor(ws.setting).flags?.(agent) ?? []);
+    const settingFlags = ws.setting === undefined ? (ARM_FLAGS[arm]?.(agent) ?? []) : (settingFor(ws.setting).flags?.(agent) ?? []);
     // A measure that throws does not lose the run: its artefacts are written and it is recorded as an error.
     let measures: Measures | null = null;
     let measureError: string | null = null;
@@ -157,6 +157,7 @@ export async function runIn(
       ...(ws.setting === undefined ? {} : { setting: ws.setting }),
       n,
       rounds,
+      ...(agent.secondAgents === undefined ? {} : { secondAgents: agent.secondAgents }),
       ended: measureError === null ? scored.ended : 'error',
       flags: [...scored.flags, ...settingFlags, ...(measureError === null ? [] : [`measure failed: ${measureError}`])],
       scores: scored.scores,
