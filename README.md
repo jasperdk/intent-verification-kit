@@ -321,6 +321,41 @@ Data and document files such as `change.yaml` are not flagged, and the warning n
 changes the exit code. All of this is in `openintend instructions spec`, the same
 text for every harness; nothing enforces that the scenarios at a limit exist.
 
+### Scenario classes
+
+Every scenario, and the checks listed for each constraint under Constraint Checks,
+is an *item*, and each item of a `flow: 2` change has one class:
+
+| Class | When |
+|---|---|
+| `regression` | its text, its `CHECK` lines included, is the same as in the canonical spec (blank lines, trailing whitespace and `BASELINE` lines do not count) |
+| `baseline` | it is not a regression and holds a `- BASELINE: <reason>` line: the agent declares that the code already behaves this way, and says why |
+| `new` | everything else |
+
+```markdown
+#### Scenario: An empty list
+- WHEN the note is written with no tasks
+- THEN it says "nothing open"
+- CHECK: `npx vitest run tests/note.test.ts -t "nothing open"`
+- BASELINE: the note has said this since 0.3; this change only adds a heading
+```
+
+A passing check on a regression or a baseline says nothing about what the change
+built; a new item's check is the one that shows the work. A capability with no
+canonical spec (archived for the first time, or old-format) has no regressions, so
+its existing tests can be taken in as baselines instead of being presented as new.
+
+The `BASELINE` line goes beside the item's `CHECK` lines. `validate` reports a line
+without a reason (`baseline-without-reason`), a second one in one item
+(`baseline-repeated`), one outside a scenario or constraint check entry
+(`baseline-misplaced`), and one on an item that is otherwise unchanged from the
+canonical spec (`baseline-on-regression`), each with its line. `archive` publishes the
+line with the spec; in the canonical spec it is a record, and an unchanged copy of it
+in a later change is not reported. Classes change nothing about what `verify`,
+`gate`, `accept` and `archive` accept: they are shown in
+[`fidelity.md`](#the-fidelity-report-and-verifyyaml), `show`, `status` and the
+[ledger](#the-ledger).
+
 A missing spec is not an error for `validate`; `verify` and `archive` refuse a
 capability that has an intent and no spec.
 
@@ -741,6 +776,9 @@ if there is any error; warnings do not fail. `--json` prints
 | `criterion-without-scenario`, `scenario-not-testable` | error | A criterion without a scenario; a scenario without `WHEN` or `THEN` |
 | `scenario-without-check`, `constraint-without-check` | error | A scenario, or a Constraint Checks item, without a `CHECK:` line |
 | `check-malformed`, `scenario-check-none` | error | A `CHECK:` line that is neither one command in backticks nor `none (reason)`; `none` in a scenario |
+| `baseline-without-reason`, `baseline-repeated` | error | A `BASELINE:` line with no reason; a second one in one item (`flow: 2` changes only; in a `delta.md` the line is the delta's) |
+| `baseline-misplaced` | error | A `BASELINE:` line outside a scenario and a constraint check entry |
+| `baseline-on-regression` | error | A `BASELINE:` line on an item that is otherwise the same as in the canonical spec, and not the canonical item's own line |
 | `criterion-not-normative` | warning | A criterion says neither `SHALL` nor `MUST` |
 | `then-names-code` | warning | A scenario's `THEN` line names a source file or a code-shaped call instead of what can be observed |
 | `spec-without-intent` | error | A spec, or a capability under `capabilities:`, with no intent in the change or under `openintend/intents`; a capability with no file in the change is reported against `change.yaml` |
@@ -803,10 +841,14 @@ shift-handover (risk high, flow 2)
   archive: closed (no acceptance)
 Run 2: passed at 2026-12-01T11:00:00.000Z (2 check(s): 2 passed, 0 failed, 1 unchecked)
 Accept: asked: 1 row(s) not shown by any check
+Classes: 1 new, 0 baseline, 0 regression
 Loop: round 4 of 20
 Tasks done: 2
 Next (owner): openintend accept shift-handover
 ```
+
+The `Classes:` line counts the [classes](#scenario-classes) of the items of the
+merged specs; a change without a spec yet has none, and no line.
 
 At `high` effective risk the `Accept:` line says whether a person will be asked to
 accept: `asked only if the spec leaves a row unchecked` before there is a spec,
@@ -861,13 +903,16 @@ that is not open but is in the ledger prints `<id>: archived on <date>` and exit
 An unknown change exits `2`.
 
 `--json` prints `{ "change", "risk", "flow", "gates", "run", "decision", "loop",
-"progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
+"classes", "progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
 `{ "open": true, "by"?, "at"?, "note"? }` or `{ "open": false, "reason" }`; `run` is
 the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`;
 `decision` is the latest acceptance, `{ "n", "decision", "reason"?, "by", "at", "run"? }`
 with `decision` the answer in the current words (an earlier `correct` shows as `fix`), or `null`;
 `loop` is `{ "round", "max_rounds", "blocked", "budget_spent" }`, with `max_rounds`
 `null` for a change without a budget and the other two `true` or `false`;
+`classes` lists every item of the merged specs as `{ "capability", "kind", "criterion",
+"name", "class", "reason" }`, with `kind` `scenario` or `constraint`, `criterion`
+`null` for a constraint check entry and `reason` `null` except for a baseline;
 `progress` is the list of tasks done, or `null` when the change has no `progress.md`;
 `next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked` or
 `budget` when one of the two loop rules made the step the owner's.
@@ -1086,6 +1131,20 @@ first column:
 | `-` | removed: listed from the canonical file, after the items of its kind that remain |
 | blank | unchanged |
 
+For a `flow: 2` change with a spec, each scenario and each constraint with a
+constraint check entry ends with its [class](#scenario-classes): `[new]`,
+`[regression]` or `[baseline: <reason>]`; a removed item has none:
+
+```
+$ openintend show handover-totals
+shift-handover
+  Outcome: The next shift knows what is left
+  Constraint: Read only  [regression]
+~ Criterion: The note lists outstanding tasks → The next shift knows what is left
+    Scenario: One task done, one open  [regression]
++   Scenario: An empty list  [baseline: the note has said this since 0.3]
+```
+
 Differences in trailing whitespace and blank lines do not count as changes. A
 capability with no canonical intent shows every item as `+`, and so does a change to
 an old-format capability. A change without a spec yet shows its intent only. A
@@ -1110,7 +1169,8 @@ neither, or running outside a project, exits `2`.
 `none`). Each item is `{ "marker", "kind", "name", "serves", "scenarios" }` with
 `kind` `outcome`, `constraint` or `criterion`; `serves` and `scenarios` are empty
 except for a criterion, each scenario is `{ "marker", "name" }`, and an unchanged
-item's marker is `""`. For an old-format capability or a change without `flow: 2`,
+item's marker is `""`. In a change, a scenario and a constraint with a class also
+have `"class"`, and a baseline `"reason"`. For an old-format capability or a change without `flow: 2`,
 each entry is `{ "capability", "source"?, "issues"?, "items" }` and each item
 `{ "marker", "kind", "name", "scenarios" }` with `kind` `criterion` or `constraint`.
 
@@ -1465,7 +1525,7 @@ every row.
 Accept "shift-handover"? Verify run 2 passed at 2026-12-01T11:00:00.000Z, 2 of 2
 checks passed
 Changed by this change: 1 outcome(s), 1 criterion(s), 2 check(s), 1 unchecked, 1
-assumption(s)
+assumption(s), 0 baseline(s)
 
 Not shown by any check:
   - handover / constraint / The note is plain text: read by hand
@@ -1680,12 +1740,14 @@ Prints one row per archived change, in ledger order, then the totals:
 
 ```text
 streamlined-approval  2026-11-21  high  agent:claude  overall 98  rounds -  -
-shift-handover  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  failed runs 2  rounds 7  partly  corrected by shift-handover-fix
-shift-handover-fix  2026-12-12  standard  agent:claude  checks 3  unchecked 0  assumptions 1  failed runs 0  rounds 2  -
+shift-handover  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds 7  partly  corrected by shift-handover-fix
+shift-handover-fix  2026-12-12  standard  agent:claude  checks 3  unchecked 0  assumptions 1  baselines 1  failed runs 0  rounds 2  -
 met 0, partly 1, missed 0, no verdict 2, corrected 1
 ```
 
-A `v` 3 row shows its checks, unchecked items, assumptions and failed verify runs; a
+A `v` 3 row shows its checks, unchecked items, assumptions, baselines (`-` on a line
+written before baselines were counted, which is unknown and not `0`) and failed
+verify runs; a
 `v` 1 or 2 row its old `overall` score; an unversioned row neither. Every row then
 shows `rounds`, the rounds of the change's [loop](#loopyaml): `-` when the line was
 written before rounds were counted, which is unknown and not `0`. With `--json` each
@@ -1694,7 +1756,7 @@ verdict or `-`, and the archived changes whose `corrects` names it. A verdict fo
 with no archive line and lines of an unknown type are not shown. An empty ledger prints
 `No archived changes.` `--json` prints `{ "rows": [...], "totals": {...} }`, each row
 with `id`, `date`, `v`, `risk`, `implementer`, `checks`, `unchecked`, `assumptions`,
-`failedRuns`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
+`baselines`, `failedRuns`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
 `partly`, `missed`, `none` and `corrected`. A line that is not JSON exits `2`.
 
 ## Running a change as a loop
@@ -1845,13 +1907,17 @@ Every `verify` run, and the run `archive` makes when it runs the checks, rewrite
 
 Verified: run 1 at 2026-12-04T09:50:08.902Z, 2 of 2 checks passed
 
-| Capability | Kind | Item | Served by | Status | Changed |
-|---|---|---|---|---|---|
-| shift-handover | outcome | The next shift knows what is left | The note lists open tasks | passed | yes |
-| shift-handover | criterion | The note lists open tasks | One task open, one done | passed | yes |
-| shift-handover | scenario | One task open, one done | `node --test --test-name-pattern="open tasks" handover.test.js` | passed | yes |
-| shift-handover | constraint | Read only | `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js` | passed | yes |
-| shift-handover | assumption | Cancelled tasks are left off |  |  | yes |
+| Capability | Kind | Item | Served by | Status | Changed | Class |
+|---|---|---|---|---|---|---|
+| shift-handover | outcome | The next shift knows what is left | The note lists open tasks | passed | yes |  |
+| shift-handover | criterion | The note lists open tasks | One task open, one done | passed | yes |  |
+| shift-handover | scenario | One task open, one done | `node --test --test-name-pattern="open tasks" handover.test.js` | passed | yes | new |
+| shift-handover | constraint | Read only | `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js` | passed | yes | baseline |
+| shift-handover | assumption | Cancelled tasks are left off |  |  | yes |  |
+
+## Baselines
+
+- shift-handover / constraint / Read only: the note never wrote to the task list; the test predates this change
 
 ## Failures
 
@@ -1867,6 +1933,11 @@ None.
   `CHECK: none (<reason>)`. An assumption has no status.
 - `Changed` is `yes` for an item that is new or whose text differs from the canonical
   file (blank lines and trailing whitespace do not count).
+- `Class` is the [class](#scenario-classes) of a scenario, or of a constraint's
+  constraint check entry: `new`, `baseline` or `regression`. Other rows, and a
+  constraint with no constraint check entry, have none.
+- `## Baselines` lists each baseline as `<capability> / <kind> / <item>: <reason>`, or
+  `None.`
 - `## Failures` holds each command that did not pass with the last 20 lines of its
   output (stdout, then stderr), or `None.`
 
@@ -1949,7 +2020,7 @@ the file.
 Lines are only ever appended.
 
 ```json
-{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[],"run":3,"run_by":"verify"}
+{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"baselines":0,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[],"run":3,"run_by":"verify"}
 {"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-09","verdict":"partly","note":"Cancelled tasks should have been listed."}
 ```
 
@@ -1957,6 +2028,9 @@ Lines are only ever appended.
   capability it touches.
 - `outcomes`, `criteria`, `checks`, `unchecked` and `assumptions` count only what the
   change added or modified.
+- `baselines` counts the items (scenarios and constraint check entries) the change
+  declared [baselines](#scenario-classes). A line written before the key existed has
+  none: its count is unknown, and `ledger` shows `-`, not `0`.
 - `verify_runs` counts every recorded verify run, the one `archive` made when it ran
   the checks included; `failed_runs` those that did not pass.
 - `run` is the number of the verify run the change was published on, and `run_by` who
@@ -2116,7 +2190,8 @@ These are designed but not in the CLI:
   `fidelity --review`, once no open change needs them. Old-format canonical files and
   `v` 1 and 2 ledger lines stay readable after that.
 - **Converting this repository's own intents** to the intent-first format, with specs
-  whose checks point at the existing tests. Until then they are old-format, and the
+  whose checks point at the existing tests, declared as
+  [baselines](#scenario-classes). Until then they are old-format, and the
   criteria of the root `openintend` intent describe the earlier workflow.
 - **Installed agent skills** and instructions files other than `AGENTS.md`.
 - **`force_high`** path rules and inherited intents in `config.yaml`. The keys may

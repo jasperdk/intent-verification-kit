@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { type MergedCapability, type MergedFile, mergedCapabilities } from '../change/capabilities.js';
+import { type ClassedItem, classifyCapability, type ItemClass, itemKey, type ItemRef } from '../change/classes.js';
 import { canonicalDir, changesDir, isChangeId, loadChange, readIfExists } from '../change/load.js';
 import { type MergedIntent, mergedIntents } from '../change/merged.js';
 import { INTENT_SCHEMA, isOldFormat, parseIntentFile } from '../intent/intent-file.js';
@@ -85,13 +86,48 @@ interface FileView {
   issues: Issue[];
 }
 
+/** The class of an item of a `flow: 2` change, and a baseline's reason. Absent on a canonical capability. */
+interface Classed {
+  class?: ItemClass;
+  reason?: string;
+}
+
+type ClassedOutlineItem = IntentOutlineItem &
+  Classed & { scenarios: Array<IntentOutlineItem['scenarios'][number] & Classed> };
+
 /** A capability of a `flow: 2` change, or an intent-first canonical capability. */
 interface Block2 {
   capability: string;
   intent?: FileView;
   spec?: FileView;
-  items: IntentOutlineItem[];
+  items: ClassedOutlineItem[];
 }
+
+/** `class` and, for a baseline, `reason` of the item `ref`; nothing for an item without a class. */
+function classOf(classes: Map<string, ClassedItem>, ref: ItemRef): Classed {
+  const found = classes.get(itemKey(ref));
+  if (!found) return {};
+  return found.reason === null ? { class: found.class } : { class: found.class, reason: found.reason };
+}
+
+/** The outline with the class of each scenario and constraint check; removed items have none. */
+function withClasses(items: IntentOutlineItem[], merged: MergedCapability): ClassedOutlineItem[] {
+  const classes = new Map<string, ClassedItem>();
+  for (const item of classifyCapability(merged)) if (!classes.has(itemKey(item))) classes.set(itemKey(item), item);
+  return items.map((item) => {
+    const own = item.kind === 'constraint' && item.marker !== '-' ? classOf(classes, { kind: 'constraint', criterion: null, name: item.name }) : {};
+    const scenarios = item.scenarios.map((s) =>
+      item.kind === 'criterion' && s.marker !== '-'
+        ? { ...s, ...classOf(classes, { kind: 'scenario', criterion: item.name, name: s.name }) }
+        : s,
+    );
+    return { ...item, ...own, scenarios };
+  });
+}
+
+/** `  [new]`, `  [baseline: <reason>]`, or nothing. */
+const classLabel = (c: Classed & { name: string }) =>
+  c.class === undefined ? '' : `  [${c.class}${c.class === 'baseline' ? `: ${c.reason ?? ''}` : ''}]`;
 
 const hasErrors = (file: MergedFile) => file.issues.some((issue) => issue.level === 'error');
 const view = ({ source, file, issues }: MergedFile): FileView => ({ source, file, issues });
@@ -118,7 +154,12 @@ function flow2Block(merged: MergedCapability): Block2 {
           spec: specUsable ? parseSpec(merged.spec.text!) : null,
         },
       );
-  return { capability: merged.capability, intent: view(merged.intent), spec: view(merged.spec), items };
+  return {
+    capability: merged.capability,
+    intent: view(merged.intent),
+    spec: view(merged.spec),
+    items: specUsable ? withClasses(items, merged) : items,
+  };
 }
 
 const KIND_LABEL = { outcome: 'Outcome', constraint: 'Constraint', criterion: 'Criterion' } as const;
@@ -133,8 +174,8 @@ function block2Lines(block: Block2): string[] {
     }),
   );
   const items = block.items.flatMap((item) => [
-    `${column(item.marker)} ${KIND_LABEL[item.kind]}: ${item.name}${item.serves.length > 0 ? ` → ${item.serves.join(', ')}` : ''}`,
-    ...item.scenarios.map((s) => `${column(s.marker)}   Scenario: ${s.name}`),
+    `${column(item.marker)} ${KIND_LABEL[item.kind]}: ${item.name}${item.serves.length > 0 ? ` → ${item.serves.join(', ')}` : ''}${classLabel(item)}`,
+    ...item.scenarios.map((s) => `${column(s.marker)}   Scenario: ${s.name}${classLabel(s)}`),
   ]);
   return [block.capability, ...issues, ...items];
 }
