@@ -11,7 +11,7 @@ import { loopState } from '../../src/loop/state.js';
 import { loadChange } from '../../src/change/load.js';
 import type { Runner } from '../../src/verify/run.js';
 import { approveIntentAs } from '../helpers/cli.js';
-import { flow2Files, INTENT_OK, project } from '../helpers/project.js';
+import { flow2Files, INTENT_OK, project, SPEC_UNCHECKED } from '../helpers/project.js';
 import { decideAs, passingRunner } from '../helpers/workflow.js';
 
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
@@ -19,10 +19,10 @@ const failingRunner: Runner = (command) => ({ command, status: 'failed', exitCod
 const T = (n: number) => new Date(`2026-12-04T10:${String(n).padStart(2, '0')}:00.000Z`);
 const NOW = new Date('2026-12-05T09:00:00.000Z');
 
-/** A change with a budget of one round, approved; `high` when asked. */
+/** A change with a budget of one round, approved; `high` with an unchecked row, so a review is asked, when asked. */
 function approved(high: boolean): string {
   const root = project(
-    flow2Files('x', { extra: 'loop:\n  max_rounds: 1\n', ...(high ? { risk: 'high', intent: HIGH_INTENT } : {}) }),
+    flow2Files('x', { extra: 'loop:\n  max_rounds: 1\n', ...(high ? { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED } : {}) }),
   );
   approveIntentAs(root, 'x', 'test:reviewer', T(0));
   return root;
@@ -64,7 +64,7 @@ function compare(high: boolean, steps: Array<(root: string) => number>): void {
 const verify = (runner: Runner) => (root: string) => runVerify({ cwd: root, change: 'x', runner }).exitCode;
 const archive = (root: string) => runArchive({ cwd: root, change: 'x', now: NOW, runner: passingRunner }).exitCode;
 const accept = (root: string) => {
-  decideAs(root, 'x', 'accept', undefined, T(40));
+  decideAs(root, 'x', 'accept-deviation', undefined, T(40));
   return 0;
 };
 

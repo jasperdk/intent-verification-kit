@@ -275,34 +275,39 @@ test('a nested capability named delta.md is listed by its intent.md', async () =
 
 // Intent-first changes (`flow: 2`)
 
+const CHOICES =
+  '  1. Approve: the agent may derive the spec and build it\n  2. Do not approve: nothing is recorded\nChoice (1-2): ';
 const BELOW_HIGH_SENTENCE = 'You will not be asked again: the change is archived when its checks pass.';
-const HIGH_SENTENCE = 'You will be asked once more, to review the result before it is archived.';
+const HIGH_SENTENCE = 
+  'You will be asked once more only if the agent leaves something unchecked; otherwise the change is archived when its checks pass.';
 
 test('flow 2: without a terminal it exits 2 and writes nothing', async () => {
   const root = project(flow2Files('c1'));
   const before = yaml(root);
   for (const step of ['intent', undefined]) {
-    const r = await approve(root, step, ['', 'y'], { isTTY: false });
+    const r = await approve(root, step, ['', '1'], { isTTY: false });
     expect(r.exitCode).toBe(2);
     expect(r.stderr).toContain('interactive terminal');
   }
-  expect(cli(root, ['approve', 'c1'], 'Ada\ny\n').exitCode).toBe(2);
+  expect(cli(root, ['approve', 'c1'], 'Ada\n1\n').exitCode).toBe(2);
   expect(yaml(root)).toBe(before);
 });
 
 test('flow 2: approve lists change.yaml and the intent files, then what is asked next', async () => {
   const root = project(flow2Files('c1', { extra: 'corrects:\n  - old\ncapabilities:\n  - cap\n' }));
-  const r = await approve(root, undefined, ['', 'y']);
+  const r = await approve(root, undefined, ['', '1']);
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toMatch(/^c1 intent: approved by Ada Lovelace at /);
-  expect(r.shown).toContain('Approving the intent of "c1". This approval covers:\n');
+  expect(r.shown).toContain('Approving the intent of "c1" (risk standard).\n');
+  expect(r.shown).toContain('This approval covers:\n');
   expect(r.shown).toContain(
     '  - openintend/changes/c1/change.yaml (id "c1", risk "standard", corrects old, capabilities cap)\n',
   );
   expect(r.shown).toContain('  - openintend/changes/c1/intents/cap/intent.md\n');
   expect(r.shown).toContain(`${BELOW_HIGH_SENTENCE}\n`);
   expect(r.shown).not.toContain(HIGH_SENTENCE);
-  expect(r.shown).toContain('Approve the intent of "c1" as Ada Lovelace? [y/N]: ');
+  expect(r.shown).toContain(CHOICES);
+  expect(r.shown).not.toContain('[y/N]');
   expect(gate(root, 'intent')).toBe(true);
   expect(approvals(root)).toMatchObject([{ seq: 1, step: 'intent', by: 'Ada Lovelace' }]);
 });
@@ -313,11 +318,11 @@ test.each([
   ['high', HIGH_SENTENCE],
 ])('flow 2: at risk %s the prompt says what is asked next', async (risk, sentence) => {
   const root = project(flow2Files('c1', { risk }));
-  const r = await approve(root, 'intent', ['', 'y']);
+  const r = await approve(root, 'intent', ['', '1']);
   expect(r.exitCode).toBe(0);
   expect(r.shown).toContain(`${sentence}\n`);
   expect(r.shown).toContain(`(id "c1", risk "${risk}")`);
-  expect(r.shown).toContain('[y/N]');
+  expect(r.shown).toContain(CHOICES);
 });
 
 test('flow 2: a low change on a high capability shows the effective risk and the high sentence', async () => {
@@ -326,9 +331,10 @@ test('flow 2: a low change on a high capability shows the effective risk and the
     'openintend/intents/cap/intent.md': INTENT_OK,
     'openintend/intents/cap/capability.yaml': 'risk: high\n',
   });
-  const r = await approve(root, undefined, ['', 'y']);
+  const r = await approve(root, undefined, ['', '1']);
   expect(r.exitCode).toBe(0);
   expect(r.shown).toContain('(id "c1", risk "low", effective risk "high")');
+  expect(r.shown).toContain('Approving the intent of "c1" (risk low, effective high).\n');
   expect(r.shown).toContain(`${HIGH_SENTENCE}\n`);
   expect(r.shown).not.toContain(BELOW_HIGH_SENTENCE);
 });
@@ -337,17 +343,72 @@ test('flow 2: a delta is listed as the file it is', async () => {
   const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': INTENT_OK });
   write(root, { 'openintend/changes/c1/intents/cap/delta.md': '# Delta: cap\n' });
   rmSync(join(root, 'openintend/changes/c1/intents/cap/intent.md'));
-  const r = await approve(root, undefined, ['', 'n']);
+  const r = await approve(root, undefined, ['', '2']);
   expect(r.shown).toContain('  - openintend/changes/c1/intents/cap/delta.md\n');
 });
 
-test.each(['n', '', 'sure'])('flow 2: answering "%s" records nothing', async (answer) => {
+test('flow 2: choice 2 records nothing', async () => {
   const root = project(flow2Files('c1'));
   const before = yaml(root);
-  const r = await approve(root, undefined, ['', answer]);
+  const r = await approve(root, undefined, ['', '2']);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('No approval recorded: not confirmed');
+  expect(r.stderr).toBe('No approval recorded: not approved');
   expect(yaml(root)).toBe(before);
+});
+
+test.each([[['', '', '']], [['y', 'yes', 'approve']], [['0', '3', '1 ok']], [[]]])(
+  'flow 2: nothing is preselected: answers %j record nothing',
+  async (answers) => {
+    const root = project(flow2Files('c1'));
+    const before = yaml(root);
+    const r = await approve(root, undefined, ['', ...answers]);
+    expect(r.exitCode).toBe(1);
+    expect(r.stderr).toBe('No approval recorded: no choice was made');
+    expect(yaml(root)).toBe(before);
+    expect(gate(root, 'intent')).toBe(false);
+  },
+);
+
+test('flow 2: an invalid choice is explained and asked again', async () => {
+  const root = project(flow2Files('c1'));
+  const r = await approve(root, undefined, ['', 'y', '1']);
+  expect(r.exitCode).toBe(0);
+  expect(r.shown).toContain('Type a number from 1 to 2.');
+});
+
+test('flow 2: the summary is in the prompt: purpose, outcomes and constraints in full, and the path to the full text', async () => {
+  const root = project(flow2Files('c1'));
+  const r = await approve(root, undefined, ['', '2']);
+  expect(r.shown).toContain(
+    'cap (new)\n  Purpose: why\n  Outcomes:\n    - O: Something is true.\n' +
+      '  Constraints:\n    - A: x\n  Full text: openintend/changes/c1/intents/cap/intent.md\n',
+  );
+  expect(r.shown.indexOf('cap (new)')).toBeLessThan(r.shown.indexOf('Your name'));
+});
+
+test('flow 2: a change to a canonical intent marks what is new and changed and names what is removed', async () => {
+  const canonical = INTENT_OK.replace('### Constraint: A\nx\n', '### Constraint: A\nx\n### Constraint: Old\ngone\n');
+  const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': canonical });
+  write(root, {
+    'openintend/changes/c1/intents/cap/intent.md': INTENT_OK.replace('Something is true.', 'Something else is true.').replace(
+      '## Constraints\n',
+      '### Outcome: N\nA new thing.\n## Constraints\n',
+    ),
+  });
+  const r = await approve(root, undefined, ['', '2']);
+  expect(r.shown).toContain('cap (changes the canonical intent)\n');
+  expect(r.shown).toContain('    - O [changed]: Something else is true.\n    - N [new]: A new thing.\n');
+  expect(r.shown).toContain('    - A: x\n');
+  expect(r.shown).toContain('  Removed: constraint "Old"\n');
+});
+
+test('flow 2: a delta is summarised as the intent it results in', async () => {
+  const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': INTENT_OK });
+  write(root, { 'openintend/changes/c1/intents/cap/delta.md': '# Delta: cap\n## ADDED Outcomes\n### Outcome: N\nA new thing.\n' });
+  rmSync(join(root, 'openintend/changes/c1/intents/cap/intent.md'));
+  const r = await approve(root, undefined, ['', '2']);
+  expect(r.shown).toContain('    - O: Something is true.\n    - N [new]: A new thing.\n');
+  expect(r.shown).toContain('  Full text: openintend/changes/c1/intents/cap/delta.md\n');
 });
 
 test.each(['archive', 'review', 'design', 'tasks', 'fidelity', 'nope'])(
@@ -355,7 +416,7 @@ test.each(['archive', 'review', 'design', 'tasks', 'fidelity', 'nope'])(
   async (step) => {
     const root = project(flow2Files('c1'));
     const before = yaml(root);
-    const r = await approve(root, step, ['', 'y']);
+    const r = await approve(root, step, ['', '1']);
     expect(r.exitCode).toBe(2);
     expect(r.stderr).toBe(`"${step}" cannot be approved in this change: only its intent is approved ("openintend approve c1")`);
     expect(yaml(root)).toBe(before);
@@ -367,7 +428,7 @@ test('flow 2: nothing to approve when the intent gate is open', async () => {
   approveIntentAs(root, 'c1');
   const before = yaml(root);
   for (const step of [undefined, 'intent']) {
-    const r = await approve(root, step, ['', 'y']);
+    const r = await approve(root, step, ['', '1']);
     expect(r).toMatchObject({ exitCode: 0, stdout: 'c1: nothing to approve', stderr: '' });
   }
   expect(yaml(root)).toBe(before);
@@ -378,7 +439,7 @@ test('flow 2: a stale approval is approved again', async () => {
   approveIntentAs(root, 'c1');
   write(root, { 'openintend/changes/c1/intents/cap/intent.md': `${INTENT_OK}more\n` });
   expect(gate(root, 'intent')).toBe(false);
-  expect((await approve(root, undefined, ['', 'y'])).exitCode).toBe(0);
+  expect((await approve(root, undefined, ['', '1'])).exitCode).toBe(0);
   expect(gate(root, 'intent')).toBe(true);
   expect(approvals(root).map((a) => a.seq)).toEqual([1, 2]);
 });
@@ -391,17 +452,17 @@ test('flow 2: an approval after a reopen gets a higher seq and opens the intent 
     reason: 'wrong', intent: 'x', spec: 'y' });
   saveChange(change);
   expect(gate(root, 'intent')).toBe(false);
-  expect((await approve(root, undefined, ['', 'y'])).exitCode).toBe(0);
+  expect((await approve(root, undefined, ['', '1'])).exitCode).toBe(0);
   expect(approvals(root).map((a) => a.seq)).toEqual([1, 3]);
   expect(gate(root, 'intent')).toBe(true);
 });
 
-/** Approve with a terminal that runs `edit` when the confirmation is asked, before answering `y`. */
+/** Approve with a terminal that runs `edit` when the confirmation is asked, before answering `1`. */
 async function approveWhileEditing(root: string, edit: () => void) {
-  const terminal = fakeTerminal(['', 'y']);
+  const terminal = fakeTerminal(['', '1']);
   const ask = terminal.ask.bind(terminal);
   terminal.ask = async (question) => {
-    if (question.includes('[y/N]')) edit();
+    if (question.startsWith('Choice')) edit();
     return ask(question);
   };
   const r = await runApprove({ cwd: root, change: 'c1', terminal, defaultName: () => GIT_NAME });
@@ -451,10 +512,10 @@ test('flow 2: an approval keeps a change.yaml edit made during confirmation', as
 test('flow 2: a malformed verify.yaml does not stop the intent approval', async () => {
   const root = project(flow2Files('c1'));
   write(root, { 'openintend/changes/c1/verify.yaml': 'runs: [\n' });
-  const r = await approve(root, undefined, ['', 'y']);
+  const r = await approve(root, undefined, ['', '1']);
   expect(r.exitCode).toBe(0);
   expect(approvals(root)).toMatchObject([{ step: 'intent', by: GIT_NAME }]);
-  expect((await approve(root, undefined, ['', 'y'])).stdout).toBe('c1: nothing to approve');
+  expect((await approve(root, undefined, ['', '1'])).stdout).toBe('c1: nothing to approve');
   expect(runGate({ cwd: root, change: 'c1', step: 'archive' }).exitCode).toBe(2);
 });
 
@@ -492,15 +553,15 @@ function blockedChange(): string {
 
 test('the prompt states the budget', async () => {
   const root = project(flow2Files('c1', { extra: 'loop:\n  max_rounds: 20\n' }));
-  const r = await approve(root, undefined, ['', 'y']);
+  const r = await approve(root, undefined, ['', '1']);
   expect(r.exitCode).toBe(0);
   expect(r.shown).toContain('The agent may loop for up to 20 rounds.\n');
   expect(r.shown).not.toContain('The loop stopped');
 
-  const one = await approve(project(flow2Files('c1', { extra: 'loop:\n  max_rounds: 1\n' })), undefined, ['', 'y']);
+  const one = await approve(project(flow2Files('c1', { extra: 'loop:\n  max_rounds: 1\n' })), undefined, ['', '1']);
   expect(one.shown).toContain('The agent may loop for up to 1 round.\n');
 
-  const none = await approve(project(flow2Files('c1')), undefined, ['', 'y']);
+  const none = await approve(project(flow2Files('c1')), undefined, ['', '1']);
   expect(none.exitCode).toBe(0);
   expect(none.shown).not.toContain('The agent may loop');
 });
@@ -509,14 +570,14 @@ test('nothing to approve while the loop runs', async () => {
   const root = loopChange(2);
   expect(askLoop(root, 1).exitCode).toBe(1);
   const before = snapshot(root);
-  const r = await approve(root, undefined, ['', 'y']);
+  const r = await approve(root, undefined, ['', '1']);
   expect(r).toMatchObject({ exitCode: 0, stdout: 'c1: nothing to approve', stderr: '', shown: '' });
   expect(snapshot(root)).toEqual(before);
 });
 
 test('approving again grants rounds', async () => {
   const root = spentChange();
-  const r = await approve(root, undefined, ['', 'y']);
+  const r = await approve(root, undefined, ['', '1']);
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toMatch(/^c1 intent: approved by Ada Lovelace at /);
   expect(r.shown).toContain('The agent may loop for up to 2 rounds.\n');
@@ -535,12 +596,12 @@ test('approving again grants rounds', async () => {
   const next = askLoop(root);
   expect(next.exitCode).toBe(1);
   expect(next.stderr).toBe('c1: continue (round 1 of 2). Next (implementer): openintend verify c1');
-  expect((await approve(root, undefined, ['', 'y'])).stdout).toBe('c1: nothing to approve');
+  expect((await approve(root, undefined, ['', '1'])).stdout).toBe('c1: nothing to approve');
 });
 
 test('approving again answers a block', async () => {
   const root = blockedChange();
-  const r = await approve(root, undefined, ['', 'y']);
+  const r = await approve(root, undefined, ['', '1']);
   expect(r.exitCode).toBe(0);
   expect(r.shown).toContain('The loop stopped: blocked.\n');
   expect(r.shown).toContain('  Reason: O and A cannot both hold\n');
@@ -560,7 +621,7 @@ test('a block is shown when the approval that opens the gate also answers it', a
   expect(gate(root, 'intent')).toBe(false);
   // verify.yaml is not read while the gate is closed: no run line, and a broken file is no obstacle.
   write(root, { 'openintend/changes/c1/verify.yaml': 'runs: [' });
-  const r = await approve(root, undefined, ['', 'y']);
+  const r = await approve(root, undefined, ['', '1']);
   expect(r.exitCode).toBe(0);
   expect(r.shown).toContain('The loop stopped: blocked.\n  Reason: O and A cannot both hold\n  About: A\n');
   expect(r.shown).not.toContain('Run');
@@ -574,18 +635,22 @@ test('a spent budget on a passing change is not a reason to approve', async () =
   expect(runVerify({ cwd: root, change: 'c1', runner: passingRunner }).exitCode).toBe(0);
   expect(JSON.parse(runStatus({ cwd: root, change: 'c1', json: true }).stdout).loop.budget_spent).toBe(true);
   const before = snapshot(root);
-  const r = await approve(root, undefined, ['', 'y']);
+  const r = await approve(root, undefined, ['', '1']);
   expect(r).toMatchObject({ exitCode: 0, stdout: 'c1: nothing to approve', stderr: '', shown: '' });
   expect(snapshot(root)).toEqual(before);
 });
 
 test('a stopped loop is not approved without a confirmation', async () => {
+  const refused: [string[], string][] = [
+    [['2'], 'No approval recorded: not approved'],
+    [['n', '', 'sure'], 'No approval recorded: no choice was made'],
+  ];
   for (const root of [spentChange(), blockedChange()]) {
     const before = snapshot(root);
-    for (const answer of ['n', '', 'sure']) {
-      const r = await approve(root, undefined, ['', answer]);
+    for (const [answers, message] of refused) {
+      const r = await approve(root, undefined, ['', ...answers]);
       expect(r.exitCode).toBe(1);
-      expect(r.stderr).toBe('No approval recorded: not confirmed');
+      expect(r.stderr).toBe(message);
     }
     expect(snapshot(root)).toEqual(before);
     expect(approvals(root)).toHaveLength(1);

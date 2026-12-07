@@ -5,7 +5,7 @@ import { type GateStatus, gateStatus, latestReview } from '../change/approvals.j
 import { effectiveRisk, mergedCapabilities } from '../change/capabilities.js';
 import { describeUncovered, uncoveredItems } from '../change/coverage.js';
 import { changeDigests } from '../change/digest.js';
-import { FLOW2_STEPS, flowGates, type Gate2, latestRun } from '../change/gates.js';
+import { FLOW2_STEPS, flowGates, type Gate2, latestRun, reviewNeeded, reviewRows } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
 import {
   capabilitiesUnder,
@@ -55,7 +55,23 @@ interface VerifiedStatus {
   effectiveRisk: Risk;
   /** The tasks done, or `null` when the change has no `progress.md`: it was never split into tasks. */
   progress: string[] | null;
+  /** At high effective risk, whether a person will be asked to review the result and why; otherwise null. */
+  review: string | null;
   next: Next;
+}
+
+/**
+ * Whether a person will be asked to review a high-risk change, in words. Before
+ * there is a spec nothing is settled: the spec decides whether a row is left unchecked.
+ */
+function reviewLine(change: Change, risk: Risk, hasSpec: boolean): string | null {
+  if (risk !== 'high') return null;
+  if (!hasSpec) return 'asked only if the spec leaves a row unchecked';
+  if (!reviewNeeded(change, risk)) return 'not asked: every row is checked';
+  const unchecked = reviewRows(change).filter((row) => row.status === 'unchecked').length;
+  return unchecked > 0
+    ? `asked: ${unchecked} row(s) not shown by any check`
+    : 'asked: the last review asked for a correction';
 }
 
 /** IDs of the open changes, sorted: folders under `changes/` with a `change.yaml`, except `archive`. */
@@ -128,7 +144,15 @@ export function verifiedInputOf(change: Change): VerifiedInput {
 
 function verifiedStatusOf(change: Change): VerifiedStatus {
   const input = verifiedInputOf(change);
-  return { change, input, effectiveRisk: effectiveRisk(change), progress: readProgress(change), next: nextStepVerified(input) };
+  const risk = effectiveRisk(change);
+  return {
+    change,
+    input,
+    effectiveRisk: risk,
+    progress: readProgress(change),
+    review: reviewLine(change, risk, input.hasSpec),
+    next: nextStepVerified(input),
+  };
 }
 
 function statusOf(root: string, id: string, loaded?: Change): ChangeStatus | VerifiedStatus {
@@ -261,7 +285,7 @@ function nextLines(next: Next): string[] {
   ];
 }
 
-function verifiedHuman({ change, input, effectiveRisk: risk, progress, next }: VerifiedStatus): string {
+function verifiedHuman({ change, input, effectiveRisk: risk, progress, review, next }: VerifiedStatus): string {
   const effective = risk === change.risk ? '' : `, effective ${risk}`;
   const lines = [`${change.id} (risk ${change.risk}${effective}, flow 2)`];
   for (const step of FLOW2_STEPS) {
@@ -273,6 +297,7 @@ function verifiedHuman({ change, input, effectiveRisk: risk, progress, next }: V
     );
   }
   lines.push(runLine(input));
+  if (review !== null) lines.push(`Review: ${review}`);
   lines.push(loopLine(input.loop));
   if (progress !== null) lines.push(`Tasks done: ${progress.length}`);
   lines.push(...nextLines(next));

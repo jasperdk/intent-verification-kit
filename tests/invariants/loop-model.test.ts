@@ -45,7 +45,7 @@ test('at high risk a passing run waits for the owner; correct leaves work, with 
   const corrected = decided(m, 'correct');
   expect(roundsUsed(corrected, spent)).toBe(0);
   expect(mayStop(corrected, spent)).toBeNull();
-  expect(mayStop(decided(m, 'accept'), spent)).toBeNull();
+  expect(mayStop(decided(m, 'accept-deviation'), spent)).toBeNull();
   expect(mayStop(decided(m, 'reopen'), spent)).toBe('owner');
 });
 
@@ -56,7 +56,7 @@ test('a block stands until a lift, an approval or a review decision after it', (
   expect(refused).toBe(false);
   expect(mayStop(at, loop)).toBe('blocked');
   expect(blockStands(approve(at), loop)).toBe(false);
-  expect(blockStands(decided(at, 'accept'), loop)).toBe(false);
+  expect(blockStands(decided(at, 'accept-deviation'), loop)).toBe(false);
   expect(lift(at, loop)).toEqual({ loop: { ...loop, block: null }, refused: false });
 });
 

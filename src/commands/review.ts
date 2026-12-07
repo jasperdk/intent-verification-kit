@@ -2,17 +2,16 @@ import { join } from 'node:path';
 import { Refusal } from '../change/approvals.js';
 import { mergedCapabilities } from '../change/capabilities.js';
 import {
-  ACCEPT_NEEDS_CHECKED,
   latestRun,
   recordDecision,
   reviewBlocker,
-  reviewRows,
   type ReviewShown,
 } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
-import { type Decision, DECISIONS, loadChange, readIfExists } from '../change/load.js';
+import { type Decision, loadChange, readIfExists } from '../change/load.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
-import { askName, askValid, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { askChoice, askName, askReasons, type Choice, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { assumptions, changedItems, uncheckedRows } from '../summary.js';
 import { readRuns } from '../verify/record.js';
 import { countChanged } from '../verify/report.js';
 
@@ -25,17 +24,6 @@ export interface ReviewOptions {
   now?: Date;
 }
 
-const parseReason = (answer: string) =>
-  answer.trim() === '' ? { invalid: 'A short reason is needed: it is kept with the decision.' } : answer.trim();
-
-const decisionParser = (everyRowChecked: boolean) => (answer: string) => {
-  const decision = answer.trim();
-  if (!(DECISIONS as readonly string[]).includes(decision)) {
-    return { invalid: `Type one of: ${DECISIONS.join(', ')}.` };
-  }
-  if (decision === 'accept' && !everyRowChecked) return { invalid: `Not accepted: ${ACCEPT_NEEDS_CHECKED}.` };
-  return decision as Decision;
-};
 
 /** The `## Failures` section of a `fidelity.md`, without its heading. */
 function failuresSection(fidelity: string | null): string {
@@ -81,40 +69,55 @@ export async function runReview(opts: ReviewOptions): Promise<CommandResult> {
     const shown: ReviewShown = { intent: hashes.intent, spec: hashes.spec, run: run.n, fidelity };
 
     // Rows and counts are recomputed from the merged files the run was made on.
-    const rows = reviewRows(change);
     const counts = countChanged(mergedCapabilities(change));
-    const notPassed = rows.filter((row) => row.status !== 'passed');
+    const unchecked = uncheckedRows(change);
+    const assumed = assumptions(change);
+    const changed = changedItems(change);
+    const failures = failuresSection(fidelity);
     const lines = [
       `Reviewing "${change.id}": verify run ${run.n} passed at ${run.at}, ${run.passed} of ${run.checks} checks passed`,
       `Changed by this change: ${counts.outcomes} outcome(s), ${counts.criteria} criterion(s), ` +
         `${counts.checks} check(s), ${counts.unchecked} unchecked, ${counts.assumptions} assumption(s)`,
-      `Read openintend/changes/${change.id}/fidelity.md for every row.`,
-      ...(notPassed.length === 0
-        ? ['Every row passed.']
-        : [
-            `${notPassed.length} row(s) not passed:`,
-            ...notPassed.map(
-              (row) =>
-                `  ${row.capability} / ${row.kind} / ${row.item}: ${row.status || 'not checked'}${row.via ? ` (${row.via})` : ''}`,
-            ),
-          ]),
-      'Failures:',
-      failuresSection(fidelity),
+      '',
+      ...(unchecked.length === 0
+        ? ['Every row is shown by a check. The last review asked for a correction, so a person says whether it is right now.']
+        : ['Not shown by any check:', ...unchecked.map((row) => `  - ${row.capability} / ${row.kind} / ${row.item}: ${row.reason}`)]),
+      ...(assumed.length === 0
+        ? []
+        : ['The agent assumed:', ...assumed.map((a) => `  - ${a.capability} / ${a.name}: ${a.statement}`)]),
+      ...(failures === 'None.' ? [] : ['Failures:', failures]),
+      `Every row: openintend/changes/${change.id}/fidelity.md`,
     ];
     terminal.write(`${lines.join('\n')}\n`);
 
     const abandoned = refuse('No review recorded: the answers were incomplete');
     const by = await askName(terminal, opts.defaultName?.() ?? null);
     if (by === null) return abandoned;
-    const decision = await askValid(
-      terminal,
-      `Decision (${DECISIONS.join(', ')}): `,
-      decisionParser(!rows.some((row) => row.status === 'unchecked')),
-    );
+    // Always three choices: the accepting one is `accept` only when no row is unchecked.
+    const accepting: Choice<Decision> =
+      unchecked.length === 0
+        ? { value: 'accept', label: 'accept', detail: 'archive it' }
+        : { value: 'accept-deviation', label: 'accept-deviation', detail: 'archive it, with the unchecked rows on record' };
+    const decision = await askChoice<Decision>(terminal, [
+      accepting,
+      { value: 'correct', label: 'correct', detail: 'send it back; the work is wrong although its checks pass' },
+      { value: 'reopen', label: 'reopen', detail: 'the intent was wrong; it is revised and approved again' },
+    ]);
     if (decision === null) return abandoned;
     let reason: string | undefined;
     if (decision !== 'accept') {
-      const answer = await askValid(terminal, 'Reason: ', parseReason);
+      // Offered reasons are stated here from the intent and the spec; no file supplies their wording.
+      const offered =
+        decision === 'accept-deviation'
+          ? unchecked.map((row) => `Accepted without a check: ${row.kind} "${row.item}" (${row.reason})`)
+          : decision === 'correct'
+            ? [
+                ...unchecked.map((row) => `Needs a check: ${row.kind} "${row.item}"`),
+                ...assumed.map((a) => `Wrong assumption: "${a.name}"`),
+                ...changed.filter((item) => item.kind === 'outcome').map((item) => `Not met although its checks pass: outcome "${item.name}"`),
+              ]
+            : changed.map((item) => `Wrong or incomplete: ${item.kind} "${item.name}"`);
+      const answer = await askReasons(terminal, offered);
       if (answer === null) return abandoned;
       reason = answer;
     }

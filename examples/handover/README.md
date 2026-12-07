@@ -100,11 +100,12 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
    openintend approve shift-handover
    ```
 
-   It shows what the approval covers (`change.yaml` and the intent), the risk, and what
-   else you will be asked for at that risk: at `standard`, nothing until the verdict.
-   It offers your git name (press Enter to accept it) and asks you to confirm with
-   `y`. A change needs this one approval; in this walkthrough you give a second one,
-   to answer the agent when it is stuck.
+   It shows a summary of the intent (its purpose, outcomes and constraints), what the
+   approval covers (`change.yaml` and the intent), the risk, and what else you will be
+   asked for at that risk: at `standard`, nothing until the verdict. It offers your git
+   name (press Enter to accept it) and two numbered choices; type `1` to approve. A
+   change needs this one approval; in this walkthrough you give a second one, to answer
+   the agent when it is stuck.
 
 ## The spec and the code
 
@@ -214,7 +215,7 @@ itself; it asks:
    ```
 
    This time `approve` shows why the loop stopped (`The loop stopped: blocked.`, with
-   the reason) before it asks you to confirm.
+   the reason) before it offers the numbered choices.
 
 10. **Agent** asks again, and goes on:
 
@@ -288,9 +289,12 @@ itself; it asks:
     shift-handover: verdict partly recorded
     ```
 
-    It shows the ledger entry and asks for a one-line note, required for `partly` and
-    `missed`. Type `Cancelled tasks should have been listed.` and confirm with `y`. The
-    verdict is appended to the ledger. It blocks nothing; it is the measurement.
+    It shows the ledger entry and the outcome the change set out to make true, then
+    offers reasons to pick by number: the outcome that fell short, or `2` to write
+    your own. Type `2`, then `Cancelled tasks should have been listed.`, and confirm
+    with `1`. The verdict is appended to the ledger. It blocks nothing; it is the
+    measurement. Without `partly` on the command line you pick the verdict from a
+    numbered list instead.
 
 ## A correcting change
 

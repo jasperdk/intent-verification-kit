@@ -48,16 +48,19 @@ export interface Model {
   decision: (Seen & { kind: Decision; at: number }) | null;
   ledgerLines: number;
   archived: boolean;
+  /** The spec leaves a row unchecked: nothing shows that it holds. */
+  unchecked: boolean;
 }
 
-export function start(risk: Risk, stored: Risk | null = null, ledgerLines = 0): Model {
+export function start(risk: Risk, stored: Risk | null = null, ledgerLines = 0, unchecked = true): Model {
   return {
+    unchecked,
     risk,
     stored,
     tick: 0,
     approval: null,
     reopenAt: null,
-    files: { intent: 0, spec: 0 },
+    files: { intent: 0, spec: specContent(0, unchecked) },
     other: 0,
     run: null,
     decision: null,
@@ -91,13 +94,23 @@ export function intentOpen(m: Model): boolean {
 const runCurrent = (m: Model) => m.run !== null && m.run.passed && sameFiles(m.run, m.files);
 
 /**
- * "`review` | `openintend review <change>` by a person, after a passing verify" and
- * asked at `high` only. A review is "tied to the intent and the spec": it stands for
- * the files it saw.
+ * "A review is asked only when there is something for a person to decide: at `high`
+ * effective risk, when a row is `unchecked` or the latest review decided `correct`."
+ */
+export function reviewNeeded(m: Model): boolean {
+  return effectiveRisk(m) === 'high' && (m.unchecked || m.decision?.kind === 'correct');
+}
+
+/**
+ * The review gate is open when nobody is asked. When a review is asked, it takes an
+ * open intent gate and a decision that accepts; a review is "tied to the intent and
+ * the spec": it stands for the files it saw.
  */
 export function reviewOpen(m: Model): boolean {
   if (effectiveRisk(m) !== 'high') return true;
-  if (!intentOpen(m) || m.decision === null) return false;
+  if (!intentOpen(m)) return false;
+  if (!reviewNeeded(m)) return true;
+  if (m.decision === null) return false;
   const accepted = m.decision.kind === 'accept' || m.decision.kind === 'accept-deviation';
   return accepted && sameFiles(m.decision, m.files);
 }
@@ -115,10 +128,27 @@ export function editIntent(m: Model): Model {
   return { ...n, files: { ...n.files, intent: n.tick } };
 }
 
+/**
+ * The spec's content as a number: its other text (the tick of its last edit) and whether
+ * its constraint is unchecked. Content is compared by hash, so a check given and taken
+ * away again is the spec it was before.
+ */
+const specContent = (text: number, unchecked: boolean) => text * 2 + (unchecked ? 1 : 0);
+
 /** "Edits to the spec, `design.md` or `tasks.md` close nothing." The spec is still what runs and reviews saw. */
 export function editSpec(m: Model): Model {
   const n = next(m);
-  return { ...n, files: { ...n.files, spec: n.tick } };
+  return { ...n, files: { ...n.files, spec: specContent(n.tick, n.unchecked) } };
+}
+
+/**
+ * The spec gives the constraint a check, or declares it `CHECK: none`: an edit of the
+ * spec, which leaves the rest of its text as it was.
+ */
+export function setChecked(m: Model, checked: boolean): Model {
+  const n = next(m);
+  const text = Math.floor(n.files.spec / 2);
+  return { ...n, unchecked: !checked, files: { ...n.files, spec: specContent(text, !checked) } };
 }
 
 /** An edit to the implementer or a performer in `change.yaml`: covered by nothing, and no check reads it as a file of its own. */
@@ -156,17 +186,18 @@ export function verify(m: Model, passed: boolean): Model {
 export const reusable = (m: Model): boolean => runCurrent(m) && m.run!.other === m.other;
 
 /**
- * A review is asked at `high` only, of a change whose intent gate is open and whose
- * latest run passed on the files as they are. After `correct`, "a review of a
- * different" result is needed: a run newer than that decision.
+ * A review is recorded only when one is asked, of a change whose intent gate is open
+ * and whose latest run passed on the files as they are. After `correct`, "a review of
+ * a different" result is needed: a run newer than that decision.
  */
 export function canDecide(m: Model): boolean {
-  if (effectiveRisk(m) !== 'high' || !intentOpen(m) || !runCurrent(m)) return false;
+  if (!reviewNeeded(m) || !intentOpen(m) || !runCurrent(m)) return false;
   return m.decision?.kind !== 'correct' || m.run!.at > m.decision.at;
 }
 
+/** `accept` is "refused while any row is `unchecked`": that takes `accept-deviation`. */
 export function decide(m: Model, kind: Decision): { model: Model; refused: boolean } {
-  if (!canDecide(m)) return { model: next(m), refused: true };
+  if (!canDecide(m) || (kind === 'accept' && m.unchecked)) return { model: next(m), refused: true };
   const n = next(m);
   return {
     refused: false,
@@ -177,11 +208,11 @@ export function decide(m: Model, kind: Decision): { model: Model; refused: boole
 export type ArchiveOutcome = 'archived' | 'refused-gate' | 'refused-check';
 
 /**
- * "Archive publishes only what was approved, verified and reviewed." It asks for the
- * intent gate and, at high risk, the review gate. Then it publishes on the last run
- * when that run can be reused, whatever the checks would do now: it does not run
- * them. Otherwise it runs the checks itself, so a run of other files opens nothing. A
- * refusal before the checks writes nothing; a failing check leaves the run it recorded.
+ * "Archive publishes only what was approved, verified and, when a review was asked,
+ * reviewed." It asks for the intent gate and the review gate. Then it publishes on the
+ * last run when that run can be reused, whatever the checks would do now: it does not
+ * run them. Otherwise it runs the checks itself, so a run of other files opens nothing.
+ * A refusal before the checks writes nothing; a failing check leaves the run it recorded.
  */
 export function archive(m: Model, checksPass: boolean): { model: Model; outcome: ArchiveOutcome } {
   if (!intentOpen(m) || !reviewOpen(m)) return { model: next(m), outcome: 'refused-gate' };

@@ -143,7 +143,8 @@ export function specTemplate(capability: string): string {
 
 <!--
 One criterion per behaviour that serves the intent. "Serves:" names one or more
-outcomes or constraints of the intent, separated by commas. Every scenario has at
+outcomes or constraints of the intent, separated by commas (a name that holds a comma
+goes in double quotes). Every scenario has at
 least one CHECK line: one shell command in backticks, run from the project root;
 exit code 0 means it passed. Shape:
 
@@ -324,7 +325,8 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'A CHECK: holds one shell command in backticks, run from the project root; exit code 0 means ' +
         'it passed. Anything else is check-malformed.',
       'Under Constraint Checks, a constraint no command can check says so: "- CHECK: none (<reason>)". ' +
-        'A scenario may not use "none" (scenario-check-none).',
+        'A scenario may not use "none" (scenario-check-none). The reason is shown to the person who reviews ' +
+        'the change: at risk high a row left unchecked is what a review is asked about.',
       'Every constraint of the intent is served by a criterion or listed under Constraint Checks ' +
         '(constraint-not-covered).',
       'Names are unique, compared case-insensitively.',
@@ -389,7 +391,9 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
     rules: [
       'Statuses: passed, failed, timed out, unchecked.',
       'verify exits 0 only when validation has no errors, at least one check ran, and every check passed.',
-      'At risk high the owner records a review of it with "openintend review <id>"; an agent never does.',
+      'At risk high a person is asked to review it only when a row is unchecked (or the last review decided correct): ' +
+        'the owner then records the review with "openintend review <id>"; an agent never does. ' +
+        'When every row is checked nobody is asked and the change is archived when its checks pass.',
     ],
   },
   loop: {

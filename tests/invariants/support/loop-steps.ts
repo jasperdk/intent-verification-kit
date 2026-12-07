@@ -4,7 +4,7 @@ import fc from 'fast-check';
 import { runBlock } from '../../../src/commands/block.js';
 import { runLoop } from '../../../src/commands/loop.js';
 import { runStatus } from '../../../src/commands/status.js';
-import { flow2Files, project, SPEC_OK } from '../../helpers/project.js';
+import { flow2Files, project, SPEC_UNCHECKED } from '../../helpers/project.js';
 import { countingClock } from './clock.js';
 import * as loopModel from './loop-model.js';
 import * as model from './model.js';
@@ -53,7 +53,7 @@ export type LoopObserve = (done: LoopDone, world: LoopWorld, project: Project) =
 
 /** A new change with a round budget, at a risk. */
 export function newLoopProject(risk: model.Risk, maxRounds: number): Project {
-  const root = project(flow2Files(ID, { risk, intent: INTENT, spec: SPEC_OK, extra: `loop:\n  max_rounds: ${maxRounds}\n` }));
+  const root = project(flow2Files(ID, { risk, intent: INTENT, spec: SPEC_UNCHECKED, extra: `loop:\n  max_rounds: ${maxRounds}\n` }));
   return { root, id: ID, dir: join(root, 'openintend/changes', ID), approvedIntent: null, now: countingClock(), edits: 0 };
 }
 
@@ -220,7 +220,7 @@ export function walkTheLoop(observe: LoopObserve): void {
     block,
     passes,
     ask, // stop: blocked
-    new Decide(gates, 'accept'), // a review decision answers the block
+    new Decide(gates, 'accepting'), // a review decision answers the block
     ask, // the archive is next: round 1
     ask, // round 2
     ask, // the budget is spent and the checks pass: round 3

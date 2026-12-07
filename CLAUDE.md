@@ -120,10 +120,12 @@ does not see files written by a shell command or other harnesses; CI still runs
   `openintend block <id> --reason "<text>"` and stop: that is a correct way to end.
   `openintend instructions loop` prints this contract.
 - Closing a change with `flow: 2`: the agent runs `openintend verify <id>` until it
-  passes, then `openintend archive <id>`. At `high` risk the agent stops after a
-  passing `verify` and says the owner needs to run `openintend review <id>`; only
-  after the owner accepts does it run `archive`. The owner may later record
-  `openintend verdict <id> <met|partly|missed>`; the agent never does.
+  passes, then `openintend archive <id>`. At `high` risk a review is asked only when
+  a row is unchecked (or the last review decided `correct`): `openintend status <id>`
+  then names `openintend review <id>` as the owner's next step, and the agent stops
+  after a passing `verify` and says so; only after the owner accepts does it run
+  `archive`. When every row is checked nobody is asked and the agent archives. The
+  owner may later record `openintend verdict <id>`; the agent never does.
 - Closing a change without `flow: 2`: the agent prepares `fidelity.md`
   (`openintend fidelity <id>`, fill every row with evidence, set the `Implementation:`
   line), then stops. The owner reviews and approves. Only then does the agent run

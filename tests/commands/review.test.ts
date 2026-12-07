@@ -17,7 +17,7 @@ const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Cons
 const UNCHECKED_SPEC = SPEC_OK.replace('- CHECK: `check-a`', '- CHECK: none (read by hand)');
 const AGAIN = 'run "openintend verify c1" first';
 
-const high = (spec = SPEC_OK) => project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec }));
+const high = (spec = UNCHECKED_SPEC) => project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec }));
 const failing: Runner = (command) => ({ command, status: 'failed', exitCode: 1, durationMs: 1, tail: 'boom' });
 const verify = (root: string, runner: Runner = passingRunner) => runVerify({ cwd: root, change: 'c1', runner });
 
@@ -31,8 +31,8 @@ const gates = (root: string) => {
   return flowGates(change, changeHashes(change), []);
 };
 
-/** A high change with an approved intent and one passing verify run. */
-function verified(spec = SPEC_OK) {
+/** A high change with an approved intent and one passing verify run; by default constraint A is unchecked, so a review is asked. */
+function verified(spec = UNCHECKED_SPEC) {
   const root = high(spec);
   approveIntentAs(root, 'c1');
   expect(verify(root).exitCode).toBe(0);
@@ -54,12 +54,16 @@ function meddling(answers: string[], during: () => void) {
   return terminal;
 }
 
+// Answers: the name, the number of the choice, then the numbers of the reasons.
+const ACCEPT_DEVIATION = ['Ada', '1', '1'];
+const BY_HAND = 'Accepted without a check: constraint "A" (read by hand)';
+
 // Refusals, in order
 
 test('without a terminal: exit 2, nothing written', async () => {
   const root = verified();
   const before = snapshot(root);
-  const r = await review(root, ['Ada', 'accept'], fakeTerminal(['Ada', 'accept'], false));
+  const r = await review(root, ACCEPT_DEVIATION, fakeTerminal(ACCEPT_DEVIATION, false));
   expect(r.exitCode).toBe(2);
   expect(r.stderr).toBe('review needs an interactive terminal: this step records a person\'s decision and cannot be scripted');
   expect(snapshot(root)).toEqual(before);
@@ -67,7 +71,7 @@ test('without a terminal: exit 2, nothing written', async () => {
 
 test('the CLI registers review and refuses input that is not a terminal', () => {
   const root = verified();
-  const r = cli(root, ['review', 'c1'], 'Ada\naccept\n');
+  const r = cli(root, ['review', 'c1'], 'Ada\n1\n1\n');
   expect(r.exitCode).toBe(2);
   expect(r.stderr).toContain('review needs an interactive terminal');
   expect(decisions(root)).toEqual([]);
@@ -75,39 +79,50 @@ test('the CLI registers review and refuses input that is not a terminal', () => 
 
 test('an old-flow change: refused, pointing at fidelity --review', async () => {
   const root = project(changeFiles('c1', { risk: 'high' }));
-  const r = await review(root, ['Ada', 'accept']);
+  const r = await review(root, ACCEPT_DEVIATION);
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toBe('"c1" is not an intent-first change: use "openintend fidelity c1 --review"');
 });
 
 test('below high effective risk no review is asked', async () => {
-  const root = project(flow2Files('c1'));
+  const root = project(flow2Files('c1', { spec: UNCHECKED_SPEC }));
   approveIntentAs(root, 'c1');
   verify(root);
   const before = snapshot(root);
-  const r = await review(root, ['Ada', 'accept']);
+  const r = await review(root, ACCEPT_DEVIATION);
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toBe('c1: no review is asked at risk "standard"');
   expect(snapshot(root)).toEqual(before);
 });
 
-test('a low change on a capability stored high is reviewed', async () => {
+test('at high risk with every row checked no review is asked: nothing is shown or written', async () => {
+  const root = verified(SPEC_OK);
+  const before = snapshot(root);
+  const r = await review(root, ['Ada', '1']);
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toBe('c1: no review is asked: every row is checked');
+  expect(r.shown).toBe('');
+  expect(snapshot(root)).toEqual(before);
+  expect(gates(root).review).toEqual({ open: true, note: 'not asked: every row is checked' });
+});
+
+test('a low change on a capability stored high is reviewed when a row is unchecked', async () => {
   const root = project({
-    ...flow2Files('c1', { risk: 'low', intent: HIGH_INTENT }),
+    ...flow2Files('c1', { risk: 'low', intent: HIGH_INTENT, spec: UNCHECKED_SPEC }),
     'openintend/intents/cap/intent.md': HIGH_INTENT,
     'openintend/intents/cap/spec.md': SPEC_OK,
     'openintend/intents/cap/capability.yaml': 'risk: high\n',
   });
   approveIntentAs(root, 'c1');
   expect(verify(root).exitCode).toBe(0);
-  const r = await review(root, ['Ada', 'accept']);
+  const r = await review(root, ACCEPT_DEVIATION);
   expect(r.stderr).toBe('');
   expect(r.exitCode).toBe(0);
 });
 
 test('the intent gate closed: refused with its reason', async () => {
   const root = high();
-  const r = await review(root, ['Ada', 'accept']);
+  const r = await review(root, ACCEPT_DEVIATION);
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toBe('c1: the intent gate is closed (no approval): run "openintend approve c1" first');
 });
@@ -115,23 +130,26 @@ test('the intent gate closed: refused with its reason', async () => {
 test('no verify run: refused', async () => {
   const root = high();
   approveIntentAs(root, 'c1');
-  const r = await review(root, ['Ada', 'accept']);
+  const r = await review(root, ACCEPT_DEVIATION);
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toBe(`c1: no verify run: ${AGAIN}`);
 });
 
-test('the latest run failed: refused, even after an earlier passing run', async () => {
-  const root = verified();
-  verify(root, failing);
-  const r = await review(root, ['Ada', 'accept']);
-  expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe(`c1: the last verify run failed: ${AGAIN}`);
+test('the latest run failed: refused, even after an earlier passing run, also when every row is checked', async () => {
+  for (const spec of [UNCHECKED_SPEC, SPEC_OK]) {
+    const root = verified(spec);
+    verify(root, failing);
+    const r = await review(root, ACCEPT_DEVIATION);
+    expect(r.exitCode).toBe(1);
+    expect(r.stderr).toBe(`c1: the last verify run failed: ${AGAIN}`);
+    expect(decisions(root)).toEqual([]);
+  }
 });
 
 test('the latest run was made against other files: refused', async () => {
   const root = verified();
-  write(root, { [`${C}/specs/cap/spec.md`]: SPEC_OK.replace('It SHALL work.', 'It SHALL work well.') });
-  const r = await review(root, ['Ada', 'accept']);
+  write(root, { [`${C}/specs/cap/spec.md`]: UNCHECKED_SPEC.replace('It SHALL work.', 'It SHALL work well.') });
+  const r = await review(root, ACCEPT_DEVIATION);
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toBe(`c1: the last verify run was made against other files: ${AGAIN}`);
 });
@@ -139,109 +157,165 @@ test('the latest run was made against other files: refused', async () => {
 test('a broken verify.yaml is a broken project file: exit 2', async () => {
   const root = verified();
   write(root, { [`${C}/verify.yaml`]: 'runs: 3\n' });
-  const r = await review(root, ['Ada', 'accept']);
+  const r = await review(root, ACCEPT_DEVIATION);
   expect(r.exitCode).toBe(2);
   expect(r.stderr).toContain('verify.yaml');
 });
 
-test('correct, then refused until a newer run; then accept works', async () => {
+test('correct, then refused until a newer run; then a review is asked although every row is checked, and accept works', async () => {
   const root = verified();
-  const corrected = await review(root, ['Ada', 'correct', 'Scenario S misses the empty list.']);
+  const corrected = await review(root, ['Ada', '2', '1']);
   expect(corrected.exitCode).toBe(0);
   expect(corrected.stdout).toContain('c1: review 1 recorded (correct)');
-  expect(decisions(root)[0]).toMatchObject({ decision: 'correct', reason: 'Scenario S misses the empty list.' });
+  expect(decisions(root)[0]).toMatchObject({ decision: 'correct', reason: 'Needs a check: constraint "A"' });
 
-  const refused = await review(root, ['Ada', 'accept']);
+  const refused = await review(root, ACCEPT_DEVIATION);
   expect(refused.exitCode).toBe(1);
   expect(refused.stderr).toBe(`c1: the last review asked for a correction and no verify run is newer: ${AGAIN}`);
 
+  write(root, { [`${C}/specs/cap/spec.md`]: SPEC_OK });
   verify(root);
-  const accepted = await review(root, ['Ada', 'accept']);
+  expect(gates(root).review).toEqual({ open: false, reason: 'decided correct' });
+  const accepted = await review(root, ['Ada', '1']);
   expect(accepted.exitCode).toBe(0);
+  expect(accepted.shown).toContain('  1. accept: archive it\n');
+  expect(accepted.shown).not.toContain('Reason');
   expect(decisions(root).map((d) => d.decision)).toEqual(['correct', 'accept']);
+  expect(decisions(root)[1]).not.toHaveProperty('reason');
   expect(gates(root).review.open).toBe(true);
 });
 
 // Decisions
 
-test('accept on a clean change opens the review gate and keeps a snapshot', async () => {
+test('accept-deviation opens the review gate, keeps a snapshot and records the decision and the picked reason in words', async () => {
   const root = verified();
-  const r = await review(root, ['Ada', 'accept']);
+  const r = await review(root, ACCEPT_DEVIATION);
   expect(r.exitCode).toBe(0);
-  expect(r.stdout).toBe('c1: review 1 recorded (accept)\nThe review gate is open. Next: "openintend archive c1".');
+  expect(r.stdout).toBe('c1: review 1 recorded (accept-deviation)\nThe review gate is open. Next: "openintend archive c1".');
   const hashes = changeHashes(loadChange(root, 'c1'));
   expect(decisions(root)).toEqual([
-    expect.objectContaining({ n: 1, by: 'Ada', decision: 'accept', intent: hashes.intent, spec: hashes.spec, run: 1 }),
+    { seq: 2, n: 1, by: 'Ada', at: expect.any(String), decision: 'accept-deviation', reason: BY_HAND, intent: hashes.intent, spec: hashes.spec, run: 1 },
   ]);
-  expect(decisions(root)[0]).not.toHaveProperty('reason');
+  expect(readFileSync(join(root, C, 'change.yaml'), 'utf8')).toContain('decision: accept-deviation');
   expect(gates(root).review).toMatchObject({ open: true, by: 'Ada' });
   expect(readFileSync(join(root, C, 'reviews/01/fidelity.md'), 'utf8')).toBe(readFileSync(join(root, C, 'fidelity.md'), 'utf8'));
   expect(readFileSync(join(root, C, 'reviews/01/verify.yaml'), 'utf8')).toBe(readFileSync(join(root, C, 'verify.yaml'), 'utf8'));
 });
 
-test('the terminal shows the run, the counts, the rows not passed and the failures section', async () => {
+test('the summary is in the prompt: the run, what no check shows and why, the assumptions, and the path to every row', async () => {
   const root = verified(`${UNCHECKED_SPEC}## Assumptions\n### Assumption: Z\nZero counts as none.\n`);
-  const r = await review(root, ['Ada', 'accept-deviation', 'A is read by hand.']);
+  const r = await review(root, ACCEPT_DEVIATION);
   expect(r.shown).toContain('Reviewing "c1": verify run 1 passed');
   expect(r.shown).toContain('1 of 1 checks passed');
   expect(r.shown).toContain('Changed by this change: 1 outcome(s), 1 criterion(s), 1 check(s), 1 unchecked, 1 assumption(s)');
-  expect(r.shown).toContain('2 row(s) not passed:');
-  expect(r.shown).toContain('  cap / constraint / A: unchecked (none (read by hand))');
-  expect(r.shown).toContain('  cap / assumption / Z: not checked');
-  expect(r.shown).toContain('Failures:\nNone.');
+  expect(r.shown).toContain('Not shown by any check:\n  - cap / constraint / A: read by hand\n');
+  expect(r.shown).toContain('The agent assumed:\n  - cap / Z: Zero counts as none.\n');
+  expect(r.shown).toContain('Every row: openintend/changes/c1/fidelity.md\n');
+  expect(r.shown).not.toContain('Failures:');
 });
 
-test('accept with an unchecked row is refused at the prompt; accept-deviation with a reason is recorded', async () => {
-  const root = verified(UNCHECKED_SPEC);
-  const refused = await review(root, ['Ada', 'accept', 'accept', 'accept']);
-  expect(refused.exitCode).toBe(1);
-  expect(refused.stderr).toBe('No review recorded: the answers were incomplete');
-  expect(refused.shown).toContain('every row must be checked to accept: accept-deviation is needed');
-  expect(decisions(root)).toEqual([]);
-  expect(existsSync(join(root, C, 'reviews'))).toBe(false);
-
-  const deviated = await review(root, ['Ada', 'accept-deviation', '', 'A is read by hand.']);
-  expect(deviated.exitCode).toBe(0);
-  expect(deviated.shown).toContain('A short reason is needed');
-  expect(decisions(root)[0]).toMatchObject({ decision: 'accept-deviation', reason: 'A is read by hand.' });
-  expect(gates(root).review.open).toBe(true);
-});
-
-test('reopen closes the intent gate', async () => {
+test('the decision is three numbered choices, each saying what it leads to; no word is typed', async () => {
   const root = verified();
-  const r = await review(root, ['Ada', 'reopen', 'The outcome is not what we need.']);
+  const r = await review(root, ACCEPT_DEVIATION);
+  expect(r.shown).toContain(
+    '  1. accept-deviation: archive it, with the unchecked rows on record\n' +
+      '  2. correct: send it back; the work is wrong although its checks pass\n' +
+      '  3. reopen: the intent was wrong; it is revised and approved again\n' +
+      'Choice (1-3): ',
+  );
+  expect(r.shown).not.toMatch(/\d+\. accept:/);
+  expect(r.shown).not.toMatch(/0 to 100|0-100|score/i);
+});
+
+test('a decision typed as a word, an empty answer or a number outside the list records nothing', async () => {
+  for (const answers of [['Ada', 'accept', 'accept-deviation', 'yes'], ['Ada', '', '', ''], ['Ada', '0', '4', '1.5'], ['Ada']]) {
+    const root = verified();
+    const r = await review(root, answers);
+    expect(r.exitCode).toBe(1);
+    expect(r.stderr).toBe('No review recorded: the answers were incomplete');
+    expect(decisions(root)).toEqual([]);
+    expect(existsSync(join(root, C, 'reviews'))).toBe(false);
+  }
+});
+
+test('an invalid choice is asked again and explained', async () => {
+  const root = verified();
+  const r = await review(root, ['Ada', 'maybe', '1', '1']);
   expect(r.exitCode).toBe(0);
+  expect(r.shown).toContain('Type a number from 1 to 3.');
+});
+
+test('reasons are offered from the spec and picked by number; several are joined', async () => {
+  const root = verified(`${UNCHECKED_SPEC}## Assumptions\n### Assumption: Z\nZero counts as none.\n`);
+  const r = await review(root, ['Ada', '2', '2, 1']);
+  expect(r.exitCode).toBe(0);
+  expect(r.shown).toContain(
+    'Reasons:\n  1. Needs a check: constraint "A"\n  2. Wrong assumption: "Z"\n' +
+      '  3. Not met although its checks pass: outcome "O"\n  4. Write my own\nReason (numbers, separated by commas): ',
+  );
+  expect(decisions(root)[0]).toMatchObject({ decision: 'correct', reason: 'Needs a check: constraint "A"; Wrong assumption: "Z"' });
+});
+
+test('writing a reason stays possible, alone or with picked ones; an empty one is asked again', async () => {
+  const own = verified();
+  const r = await review(own, ['Ada', '1', '2', '', '  A is read by hand.  ']);
+  expect(r.exitCode).toBe(0);
+  expect(r.shown).toContain('  1. Accepted without a check: constraint "A" (read by hand)\n  2. Write my own\n');
+  expect(r.shown).toContain('A short reason is needed');
+  expect(decisions(own)[0]).toMatchObject({ decision: 'accept-deviation', reason: 'A is read by hand.' });
+
+  const both = verified();
+  expect((await review(both, ['Ada', '1', '1,2', 'Agreed with the team.'])).exitCode).toBe(0);
+  expect(decisions(both)[0].reason).toBe(`${BY_HAND}; Agreed with the team.`);
+});
+
+test('no reason picked: nothing is recorded', async () => {
+  for (const answers of [['Ada', '1', '', '', ''], ['Ada', '1', '3', 'x', '0'], ['Ada', '1', '2', '', '', ''], ['Ada', '1']]) {
+    const root = verified();
+    const r = await review(root, answers);
+    expect(r.exitCode).toBe(1);
+    expect(r.stderr).toBe('No review recorded: the answers were incomplete');
+    expect(decisions(root)).toEqual([]);
+  }
+});
+
+test('reopen offers the outcomes and constraints of the intent as reasons and closes the intent gate', async () => {
+  const root = verified();
+  const r = await review(root, ['Ada', '3', '1']);
+  expect(r.exitCode).toBe(0);
+  expect(r.shown).toContain('  1. Wrong or incomplete: outcome "O"\n  2. Wrong or incomplete: constraint "A"\n  3. Write my own\n');
   expect(r.stdout).toContain('The intent gate is closed: edit the intent, then "openintend approve c1"');
+  expect(decisions(root)[0]).toMatchObject({ decision: 'reopen', reason: 'Wrong or incomplete: outcome "O"' });
   expect(gates(root).intent).toEqual({ open: false, reason: 'superseded by reopen' });
   expect(gates(root).review).toEqual({ open: false, reason: 'intent closed' });
 });
 
-test('an unknown decision is asked again', async () => {
-  const root = verified();
-  const r = await review(root, ['Ada', 'maybe', 'accept']);
-  expect(r.exitCode).toBe(0);
-  expect(r.shown).toContain('Type one of: accept, accept-deviation, correct, reopen.');
+test('the wording of an offered reason comes from the tool: text in the spec that looks like a reason is only quoted', async () => {
+  const root = verified(UNCHECKED_SPEC.replace('none (read by hand)', 'none (1. Looks fine to me)'));
+  const r = await review(root, ACCEPT_DEVIATION);
+  expect(decisions(root)[0].reason).toBe('Accepted without a check: constraint "A" (1. Looks fine to me)');
+  expect(r.shown).toContain('  1. Accepted without a check: constraint "A" (1. Looks fine to me)\n  2. Write my own\n');
 });
 
 // Currency
 
 test('a decision stays current after another verify run', () => {
   const root = verified();
-  decideAs(root, 'c1');
+  decideAs(root, 'c1', 'accept-deviation');
   verify(root);
-  expect(gates(root).review.open).toBe(true);
+  expect(gates(root).review).toMatchObject({ open: true, by: 'test:reviewer' });
 });
 
 test('a decision goes stale after an edit to the spec', () => {
   const root = verified();
-  decideAs(root, 'c1');
-  write(root, { [`${C}/specs/cap/spec.md`]: SPEC_OK.replace('It SHALL work.', 'It SHALL work well.') });
+  decideAs(root, 'c1', 'accept-deviation');
+  write(root, { [`${C}/specs/cap/spec.md`]: UNCHECKED_SPEC.replace('It SHALL work.', 'It SHALL work well.') });
   expect(gates(root).review).toEqual({ open: false, reason: 'stale' });
 });
 
 test('a decision goes stale after an edit to the intent', () => {
   const root = verified();
-  decideAs(root, 'c1');
+  decideAs(root, 'c1', 'accept-deviation');
   write(root, { [`${C}/intents/cap/intent.md`]: HIGH_INTENT.replace('Something is true.', 'Something else is true.') });
   expect(gates(root).review).toEqual({ open: false, reason: 'intent closed' });
   approveIntentAs(root, 'c1');
@@ -252,7 +326,7 @@ test('a decision goes stale after an edit to the intent', () => {
 
 test('a verify run made while the person was asked: refused, nothing recorded', async () => {
   const root = verified();
-  const terminal = meddling(['Ada', 'accept'], () => verify(root));
+  const terminal = meddling(ACCEPT_DEVIATION, () => verify(root));
   const r = await review(root, [], terminal);
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toBe('No review recorded: the change or its verify runs changed while you were asked; run "openintend review c1" again');
@@ -261,8 +335,8 @@ test('a verify run made while the person was asked: refused, nothing recorded', 
 
 test('a spec edited while the person was asked: refused', async () => {
   const root = verified();
-  const terminal = meddling(['Ada', 'accept'], () =>
-    write(root, { [`${C}/specs/cap/spec.md`]: SPEC_OK.replace('It SHALL work.', 'It SHALL work well.') }),
+  const terminal = meddling(ACCEPT_DEVIATION, () =>
+    write(root, { [`${C}/specs/cap/spec.md`]: UNCHECKED_SPEC.replace('It SHALL work.', 'It SHALL work well.') }),
   );
   const r = await review(root, [], terminal);
   expect(r.exitCode).toBe(1);
@@ -273,7 +347,7 @@ test('a spec edited while the person was asked: refused', async () => {
 test('fidelity.md edited while the person was asked: refused', async () => {
   const root = verified();
   const file = join(root, C, 'fidelity.md');
-  const terminal = meddling(['Ada', 'accept'], () => write(root, { [`${C}/fidelity.md`]: `${readFileSync(file, 'utf8')}extra\n` }));
+  const terminal = meddling(ACCEPT_DEVIATION, () => write(root, { [`${C}/fidelity.md`]: `${readFileSync(file, 'utf8')}extra\n` }));
   const r = await review(root, [], terminal);
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toContain('changed while you were asked');
@@ -282,7 +356,7 @@ test('fidelity.md edited while the person was asked: refused', async () => {
 test('a concurrent edit of change.yaml outside what is reviewed is kept', async () => {
   const root = verified();
   const file = join(root, C, 'change.yaml');
-  const terminal = meddling(['Ada', 'accept'], () =>
+  const terminal = meddling(ACCEPT_DEVIATION, () =>
     write(root, { [`${C}/change.yaml`]: readFileSync(file, 'utf8').replace('implementer: agent:test', 'implementer: agent:other') }),
   );
   const r = await review(root, [], terminal);
@@ -293,10 +367,13 @@ test('a concurrent edit of change.yaml outside what is reviewed is kept', async 
 
 // Helpers
 
-test('makeVerified opens every gate of a high change', () => {
-  const root = high();
-  makeVerified(root, 'c1');
-  const change = loadChange(root, 'c1');
-  expect(flowGates(change, changeHashes(change), []).review.open).toBe(true);
-  expect(cli(root, ['gate', 'c1', 'archive']).exitCode).toBe(0);
+test('makeVerified opens every gate of a high change, with a decision only when one is asked', () => {
+  for (const [spec, count] of [[SPEC_OK, 0], [UNCHECKED_SPEC, 1]] as const) {
+    const root = high(spec);
+    makeVerified(root, 'c1');
+    const change = loadChange(root, 'c1');
+    expect(change.decisions).toHaveLength(count);
+    expect(flowGates(change, changeHashes(change), []).review.open).toBe(true);
+    expect(cli(root, ['gate', 'c1', 'archive']).exitCode).toBe(0);
+  }
 });

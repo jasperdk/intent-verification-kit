@@ -25,7 +25,7 @@ import './ledger-risk.test.js';
 
 const SEQUENCE_TESTS = ['gate-sequences', 'archive-only-verified', 'ledger-grows'];
 
-const KINDS = ['approve', 'decide', 'edit design', 'edit intent', 'edit progress', 'edit spec', 'edit tasks', 'set implementer', 'set risk', 'verify'];
+const KINDS = ['approve', 'decide', 'edit design', 'edit intent', 'edit progress', 'edit spec', 'edit tasks', 'set check', 'set implementer', 'set risk', 'verify'];
 
 /** The lines the sequence tests printed, as the report line of `support/run.ts` reads. */
 function lines(): { id: string; seed: number; cases: number; skipped: number; steps: Record<string, number> }[] {

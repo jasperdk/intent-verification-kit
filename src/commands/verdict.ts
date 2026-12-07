@@ -1,12 +1,14 @@
 import { ledgerFile } from '../archive/publish.js';
 import { appendLine, findEntry, type LedgerRow, readLedgerFile, summarise, type VerdictEvent } from '../ledger.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
-import { askValid, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { askChoice, askReasons, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { archivedOutcomes } from '../summary.js';
 
 export interface VerdictOptions {
   cwd: string;
   change: string;
-  verdict: string;
+  /** Omit to pick the verdict from the list in the prompt. */
+  verdict?: string;
   terminal: Terminal;
   now?: Date;
 }
@@ -21,24 +23,24 @@ function rowOf(file: string, id: string): LedgerRow | undefined {
   return summarise(entries).rows.find((row) => row.id === id);
 }
 
-/** What the person is shown before the note and the confirmation. */
-function prompt(row: LedgerRow, verdict: Verdict): string {
+/** What the person is shown before the choice: the ledger's facts and what the change set out to do. */
+function prompt(root: string, row: LedgerRow, verdict: Verdict | undefined): string {
+  const { folder, outcomes } = archivedOutcomes(root, row.id, row.date);
   const counts =
     row.v === 3
       ? `${row.checks ?? '-'} check(s), ${row.unchecked ?? '-'} unchecked, ${row.assumptions ?? '-'} assumption(s), ${row.failedRuns ?? '-'} failed verify run(s)`
       : `overall ${row.overall ?? '-'}`;
   return [
-    `Recording the verdict "${verdict}" on "${row.id}", archived on ${row.date || 'an unknown date'} (${row.risk || 'unknown risk'}, ${row.implementer || 'unknown implementer'}): ${counts}.`,
+    `${verdict ? `Recording the verdict "${verdict}" on` : 'Giving a verdict on'} "${row.id}", archived on ${row.date || 'an unknown date'} (${row.risk || 'unknown risk'}, ${row.implementer || 'unknown implementer'}): ${counts}.`,
     `Current verdict: ${row.verdict === null ? 'none' : `${row.verdict}${row.verdictNote ? ` (${row.verdictNote})` : ''}`}`,
     ...(row.correctedBy.length > 0 ? [`Corrected by: ${row.correctedBy.join(', ')}`] : []),
+    ...(outcomes.length > 0
+      ? ['It set out to make this true:', ...outcomes.map((o) => `  - ${o.name}: ${o.statement}`), `Full text: ${folder}/intents/`]
+      : []),
     'The verdict records no name. A later verdict on this change is appended and replaces it in "openintend ledger".',
   ].join('\n');
 }
 
-const noteParser = (required: boolean) => (answer: string) =>
-  required && answer.trim() === ''
-    ? { invalid: 'A note is needed for partly and missed: say in one line what fell short.' }
-    : answer.trim();
 
 /**
  * Record a person's judgement of an archived change as a `v` 3 verdict line.
@@ -51,30 +53,51 @@ export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
   const refuse = (message: string): CommandResult => ({ exitCode: 1, stdout: '', stderr: message });
   try {
     if (!terminal.isTTY) throw new UsageError(`verdict ${NEEDS_TERMINAL}`);
-    if (!(VERDICTS as readonly string[]).includes(opts.verdict)) {
-      throw new UsageError(`"${opts.verdict}" is not a verdict: use met, partly or missed`);
+    if (opts.verdict !== undefined && !(VERDICTS as readonly string[]).includes(opts.verdict)) {
+      throw new UsageError(`"${opts.verdict}" is not a verdict: use met, partly or missed, or leave it out to pick one`);
     }
-    const verdict = opts.verdict as Verdict;
-    const file = ledgerFile(requireProjectRoot(opts.cwd));
+    const named = opts.verdict as Verdict | undefined;
+    const root = requireProjectRoot(opts.cwd);
+    const file = ledgerFile(root);
     const row = rowOf(file, opts.change);
     if (!row) return refuse(`"${opts.change}" is not an archived change`);
 
     // The verdict is bound to what is shown here.
-    const shown = prompt(row, verdict);
+    const shown = prompt(root, row, named);
     terminal.write(`${shown}\n`);
 
-    const note = await askValid(terminal, 'Note (one line): ', noteParser(verdict !== 'met'));
-    if (note === null) return refuse('No verdict recorded: the answers were incomplete');
-    const answer = await terminal.ask(`Record the verdict "${verdict}" on "${row.id}"? [y/N]: `);
-    if (!['y', 'yes'].includes(answer?.trim().toLowerCase() ?? '')) {
-      return refuse('No verdict recorded: not confirmed');
+    const abandoned = refuse('No verdict recorded: the answers were incomplete');
+    const verdict =
+      named ??
+      (await askChoice<Verdict>(terminal, [
+        { value: 'met', label: 'met', detail: 'the result does what the intent asked' },
+        { value: 'partly', label: 'partly', detail: 'some of it fell short' },
+        { value: 'missed', label: 'missed', detail: 'it does not do what was asked' },
+      ]));
+    if (verdict === null) return abandoned;
+    // `met` needs no note. Offered reasons name the archived change's outcomes; no file supplies their wording.
+    let note = '';
+    if (verdict !== 'met') {
+      const { outcomes } = archivedOutcomes(root, row.id, row.date);
+      const answer = await askReasons(terminal, outcomes.map((o) => `Fell short: "${o.name}"`));
+      if (answer === null) return abandoned;
+      note = answer;
+    }
+    // A verdict named on the command line was not picked from the list, so it is confirmed.
+    if (named) {
+      const confirmed = await askChoice(terminal, [
+        { value: true, label: `Record "${verdict}"`, detail: `it is appended to the ledger for "${row.id}"` },
+        { value: false, label: 'Do not record', detail: 'nothing is written' },
+      ]);
+      if (confirmed === null) return abandoned;
+      if (!confirmed) return refuse('No verdict recorded: not recorded');
     }
 
     // Reload, so a verdict or archive line written while the person was asked is not overridden unseen.
     const current = rowOf(file, opts.change);
-    if (!current || prompt(current, verdict) !== shown) {
+    if (!current || prompt(root, current, named) !== shown) {
       return refuse(
-        `No verdict recorded: the ledger entry of "${row.id}" changed while you were asked; run "openintend verdict ${row.id} ${verdict}" again`,
+        `No verdict recorded: the ledger entry of "${row.id}" changed while you were asked; run "openintend verdict ${row.id}" again`,
       );
     }
     const event: VerdictEvent = {

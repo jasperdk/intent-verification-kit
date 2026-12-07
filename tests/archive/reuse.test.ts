@@ -7,7 +7,7 @@ import { runVerify } from '../../src/commands/verify.js';
 import { readLedger } from '../../src/ledger.js';
 import type { CheckResult, CheckStatus, Runner } from '../../src/verify/run.js';
 import { approveIntentAs } from '../helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, write } from '../helpers/project.js';
+import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
 import { makeReady, makeVerified, passingRunner } from '../helpers/workflow.js';
 
 const NOW = new Date('2026-12-02T09:00:00Z');
@@ -103,17 +103,17 @@ test('archive --json says whether the run was reused', () => {
 });
 
 test('a high change is reused after its review, and the review is on the line', () => {
-  const root = project({ ...flow2Files('c1', { risk: 'high', intent: HIGH_INTENT }), 'src/a.ts': 'export const a = 1;\n' });
+  const root = project({ ...flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }), 'src/a.ts': 'export const a = 1;\n' });
   // Approve, verify, then the review decision: change.yaml and reviews/ are written after the run.
   makeVerified(root, 'c1');
   const { calls, runner } = fake('failed');
   expect(archive(root, runner).exitCode).toBe(0);
   expect(calls).toEqual([]);
-  expect(ledger(root)[0].data).toMatchObject({ run: 1, run_by: 'verify', review: { decision: 'accept', revisions: 1 } });
+  expect(ledger(root)[0].data).toMatchObject({ run: 1, run_by: 'verify', review: { decision: 'accept-deviation', revisions: 1 } });
 });
 
 test('a high change without a review is refused whether or not a run could be reused', () => {
-  const root = project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT }));
+  const root = project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
   approveIntentAs(root, 'c1');
   expect(runVerify({ cwd: root, change: 'c1', runner: passingRunner }).exitCode).toBe(0);
   const before = snapshot(root);

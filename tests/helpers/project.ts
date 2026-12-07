@@ -22,6 +22,9 @@ export const SPEC_OK =
   '#### Scenario: S\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: `check-s`\n' +
   '## Constraint Checks\n### Constraint: A\n- CHECK: `check-a`\n';
 
+/** `SPEC_OK` with constraint `A` declared unchecked: at high risk such a change needs a review. */
+export const SPEC_UNCHECKED = SPEC_OK.replace('- CHECK: `check-a`', '- CHECK: none (by hand)');
+
 export function write(root: string, files: Record<string, string>): void {
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });

@@ -9,7 +9,7 @@ import { runLoop } from '../../src/commands/loop.js';
 import { runVerify } from '../../src/commands/verify.js';
 import type { Runner } from '../../src/verify/run.js';
 import { approveAs, approveIntentAs, cli } from '../helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, STANDARD_OK, write } from '../helpers/project.js';
+import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, STANDARD_OK, write, SPEC_UNCHECKED } from '../helpers/project.js';
 import { decideAs, makeReady, passingRunner, reviewAs } from '../helpers/workflow.js';
 
 /** Run `status` and check it wrote nothing. */
@@ -233,8 +233,31 @@ test('flow 2, standard: walked from approval to archive', () => {
   archiveAndCheck(root);
 });
 
-test('flow 2, high: walked through the review, a correction and a reopen to archive', () => {
+test('flow 2, high with every row checked: no review is asked and status says so', () => {
   const root = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT }));
+  approveIntentAs(root, 'x');
+  expect(next2(root)).toEqual({ command: 'openintend verify x', who: 'implementer' });
+  expect(verifyX(root).exitCode).toBe(0);
+  expect(next2(root)).toEqual({ command: 'openintend archive x', who: 'implementer' });
+  const lines = status(root, 'x').stdout.split('\n');
+  expect(lines).toContain('  review: open (not asked: every row is checked)');
+  expect(lines).toContain('Review: not asked: every row is checked');
+  archiveAndCheck(root);
+});
+
+test('flow 2, high: status says whether a review will be asked', () => {
+  const none = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT, spec: null }));
+  expect(status(none, 'x').stdout.split('\n')).toContain('Review: asked only if the spec leaves a row unchecked');
+  const unchecked = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
+  approveIntentAs(unchecked, 'x');
+  expect(status(unchecked, 'x').stdout.split('\n')).toContain('Review: asked: 1 row(s) not shown by any check');
+  const standard = project(flow2Files('x'));
+  expect(status(standard, 'x').stdout).not.toContain('Review:');
+  expect(status(standard, 'x').stdout).toContain('  review: open (not asked at this risk)');
+});
+
+test('flow 2, high with an unchecked row: walked through the review, a correction and a reopen to archive', () => {
+  const root = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
   expect(next2(root)).toEqual({ command: 'openintend approve x', who: 'owner' });
   approveIntentAs(root, 'x');
   expect(next2(root)).toEqual({ command: 'openintend verify x', who: 'implementer' });
@@ -264,24 +287,24 @@ test('flow 2, high: walked through the review, a correction and a reopen to arch
   expect(verifyX(root).exitCode).toBe(0);
   expect(next2(root)).toEqual({ command: 'openintend review x', who: 'owner' });
 
-  decideAs(root, 'x', 'accept');
+  decideAs(root, 'x', 'accept-deviation');
   expect(next2(root)).toEqual({ command: 'openintend archive x', who: 'implementer' });
 
   // An accepted review goes stale with the spec: verify, then the owner reviews again, never approves.
-  write(root, { [SPEC_FILE]: SPEC_OK.replace('It SHALL work.', 'It SHALL work well.') });
+  write(root, { [SPEC_FILE]: SPEC_UNCHECKED.replace('It SHALL work.', 'It SHALL work well.') });
   expect(next2(root)).toEqual({ command: 'openintend verify x', who: 'implementer' });
   expect(verifyX(root).exitCode).toBe(0);
   expect(next2(root)).toEqual({ command: 'openintend review x', who: 'owner' });
-  decideAs(root, 'x', 'accept');
+  decideAs(root, 'x', 'accept-deviation');
   expect(next2(root)).toEqual({ command: 'openintend archive x', who: 'implementer' });
   archiveAndCheck(root);
 });
 
-test('flow 2: a standard change touching a high capability asks for the review', () => {
+test('flow 2: a standard change touching a high capability asks for the review when a row is unchecked', () => {
   const root = project({
     'openintend/intents/cap/intent.md': HIGH_INTENT,
     'openintend/intents/cap/capability.yaml': 'risk: high\n',
-    ...flow2Files('x', { intent: HIGH_INTENT }),
+    ...flow2Files('x', { intent: HIGH_INTENT, spec: SPEC_UNCHECKED }),
   });
   approveIntentAs(root, 'x');
   expect(verifyX(root).exitCode).toBe(0);
@@ -296,7 +319,7 @@ test('flow 2: validation errors come first', () => {
 });
 
 test('flow 2: --json has change, risk, flow, gates, run, decision, progress and next', () => {
-  const root = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT }));
+  const root = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
   write(root, { 'openintend/changes/x/progress.md': '- 1. do it\n' });
   approveIntentAs(root, 'x');
   expect(verifyX(root).exitCode).toBe(0);
@@ -307,7 +330,7 @@ test('flow 2: --json has change, risk, flow, gates, run, decision, progress and 
   expect(Object.keys(out.gates)).toEqual(['intent', 'review', 'archive']);
   expect(out.gates.intent).toMatchObject({ open: true, by: 'test:reviewer' });
   expect(out.gates.review).toEqual({ open: false, reason: 'decided correct' });
-  expect(out.run).toMatchObject({ n: 1, by: 'verify', ok: true, checks: 2, passed: 2, failed: 0, unchecked: 0, current: true });
+  expect(out.run).toMatchObject({ n: 1, by: 'verify', ok: true, checks: 1, passed: 1, failed: 0, unchecked: 1, current: true });
   expect(out.decision).toMatchObject({ n: 1, decision: 'correct', reason: 'missing test', by: 'test:reviewer', run: 1 });
   expect(Object.keys(out.decision)).toEqual(['n', 'decision', 'reason', 'by', 'at', 'run']);
 
@@ -353,7 +376,7 @@ test('flow 2: human output shows the three gates, the last run, tasks done and t
 
   approveIntentAs(root, 'x');
   expect(verifyX(root).exitCode).toBe(0);
-  write(root, { [SPEC_FILE]: SPEC_OK.replace('It SHALL work.', 'It SHALL work well.') });
+  write(root, { [SPEC_FILE]: SPEC_UNCHECKED.replace('It SHALL work.', 'It SHALL work well.') });
   const lines = status(root, 'x').stdout.split('\n');
   expect(lines[1]).toMatch(/^ {2}intent: open \(approved by test:reviewer at .+\)$/);
   expect(lines[3]).toBe('  archive: closed (verified against other files)');
@@ -362,7 +385,7 @@ test('flow 2: human output shows the three gates, the last run, tasks done and t
 });
 
 test('flow 2: a note and a following owner step are printed', () => {
-  const root = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT }));
+  const root = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
   makeVerifiedHigh(root);
   decideAs(root, 'x', 'reopen', 'wrong goal');
   expect(status(root, 'x').stdout.split('\n').slice(-3)).toEqual([

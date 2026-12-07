@@ -8,7 +8,7 @@ import { runVerify } from '../../src/commands/verify.js';
 import { readEvents } from '../../src/loop/record.js';
 import type { Runner } from '../../src/verify/run.js';
 import { approveIntentAs, cli } from '../helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, snapshot, write } from '../helpers/project.js';
+import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_UNCHECKED, write } from '../helpers/project.js';
 import { decideAs, passingRunner } from '../helpers/workflow.js';
 
 const DIR = 'openintend/changes/x';
@@ -151,7 +151,7 @@ test('an archived change stops and writes nothing', () => {
 });
 
 test('after a reopen both steps are printed', () => {
-  const root = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT, ...budget(20) }));
+  const root = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED, ...budget(20) }));
   approve(root, 0);
   expect(verify(root).exitCode).toBe(0);
   decideAs(root, 'x', 'reopen', 'wrong goal', T(1));

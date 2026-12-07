@@ -11,6 +11,8 @@ import {
   effectiveRisk,
   gates,
   type Model,
+  reviewNeeded,
+  setChecked,
   reusable,
   setRisk,
   start,
@@ -23,7 +25,10 @@ import {
 const through = (m: Model, ...steps: Array<(m: Model) => Model>) => steps.reduce((state, step) => step(state), m);
 const pass = (m: Model) => verify(m, true);
 const fail = (m: Model) => verify(m, false);
-const accept = (m: Model) => decide(m, 'accept').model;
+// A new model leaves a row unchecked, so the accepting decision is `accept-deviation`.
+const accept = (m: Model) => decide(m, 'accept-deviation').model;
+const check = (m: Model) => setChecked(m, true);
+const uncheck = (m: Model) => setChecked(m, false);
 
 test('intent: closed until approved, closed again by an edit the approval covers', () => {
   expect(gates(start('standard')).intent).toBe(false);
@@ -53,13 +58,60 @@ test('intent: a reopen closes it until a later approval', () => {
   expect(gates(approve(reopened.model)).intent).toBe(true);
 });
 
-test('review: not asked below high; at high it needs an acceptance of the files as they are', () => {
+test('review: at high it is asked only while a row is unchecked or the last review decided correct', () => {
+  const checked = through(start('high'), approve, check);
+  expect(reviewNeeded(checked)).toBe(false);
+  expect(gates(checked).review).toBe(true);
+  expect(gates(through(start('high'), check)).review).toBe(false);
+  expect(reviewNeeded(uncheck(checked))).toBe(true);
+  expect(gates(uncheck(checked)).review).toBe(false);
+  expect(reviewNeeded(through(start('standard'), approve))).toBe(false);
+
+  // Nobody is asked, so nothing is recorded.
+  expect(decide(pass(checked), 'accept').refused).toBe(true);
+  expect(decide(pass(checked), 'correct').refused).toBe(true);
+
+  // After a correct, a person says whether it is right now, although every row is checked.
+  const corrected = through(decide(through(start('high'), approve, pass), 'correct').model, check, pass);
+  expect(reviewNeeded(corrected)).toBe(true);
+  expect(gates(corrected).review).toBe(false);
+  const accepted = decide(corrected, 'accept');
+  expect(accepted.refused).toBe(false);
+  expect(gates(accepted.model).review).toBe(true);
+  // The acceptance goes stale with the spec, and then nobody needs to be asked again.
+  expect(gates(editSpec(accepted.model)).review).toBe(true);
+
+  // A reopen is answered by the new approval.
+  const reopened = through(decide(through(start('high'), approve, pass), 'reopen').model, check, approve);
+  expect(gates(reopened).review).toBe(true);
+  expect(gates(uncheck(reopened)).review).toBe(false);
+});
+
+test('accept is refused while a row is unchecked', () => {
+  const verified = through(start('high'), approve, pass);
+  expect(decide(verified, 'accept').refused).toBe(true);
+  expect(decide(verified, 'accept-deviation').refused).toBe(false);
+});
+
+test('giving the constraint a check is an edit of the spec; taking it away again gives the spec it was', () => {
+  const m = through(start('high'), approve, pass);
+  expect(gates(m).archive).toBe(false);
+  expect(check(m).files.spec).not.toBe(m.files.spec);
+  expect(uncheck(m).files.spec).toBe(m.files.spec);
+  expect(through(m, check, uncheck).files.spec).toBe(m.files.spec);
+  expect(through(m, check, editSpec, uncheck).files.spec).not.toBe(m.files.spec);
+  expect(gates(through(m, check, pass)).archive).toBe(true);
+  // The run and the acceptance were made on this content, so they stand when it comes back.
+  const accepted = accept(m);
+  expect(gates(through(accepted, check, uncheck)).archive).toBe(true);
+});
+
+test('review: not asked below high; at high with an unchecked row it needs an acceptance of the files as they are', () => {
   expect(gates(start('low')).review).toBe(true);
   expect(gates(start('standard')).review).toBe(true);
   const verified = through(start('high'), approve, pass);
   expect(gates(verified).review).toBe(false);
   expect(gates(accept(verified)).review).toBe(true);
-  expect(gates(decide(verified, 'accept-deviation').model).review).toBe(true);
   expect(gates(decide(verified, 'correct').model).review).toBe(false);
   expect(gates(editSpec(accept(verified))).review).toBe(false);
   expect(gates(editIntent(accept(verified))).review).toBe(false);
@@ -79,7 +131,7 @@ test('a decision is refused without high risk, an open intent gate and a passing
   expect(canDecide(through(start('high'), approve, fail))).toBe(false);
   expect(canDecide(through(start('high'), approve, pass, editSpec))).toBe(false);
   expect(canDecide(through(start('high'), approve, pass))).toBe(true);
-  const refused = decide(start('high'), 'accept');
+  const refused = decide(start('high'), 'accept-deviation');
   expect(refused.refused).toBe(true);
   expect(refused.model.decision).toBeNull();
 });
