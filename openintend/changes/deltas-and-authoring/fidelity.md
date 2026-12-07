@@ -214,11 +214,8 @@ this change).
   checks only `approvalTargets` and `approvalBlocker`, and neither looks at validation
   errors. An owner who runs `openintend approve <id>` straight after `new` can approve
   intent, design and tasks on the untouched scaffold. Only `status`, which names
-  `openintend validate` first, steers away from it. The criterion row is `partial`, so a
-  plain `accept` is refused. The owner can choose `correct` (the intent is right, the
-  implementation is not: fix `approve`, update `Implementation:` and review again,
-  keeping the plan approvals), `accept-deviation` with a reason, or `reopen` (which
-  supersedes the plan approvals and is meant for an intent that is wrong). A fix would refuse a plan approval while the change's merged intents have
+  `openintend validate` first, steers away from it. The criterion row is `partial` and
+  points here, so a plain `accept` covers it and leaves the fix to a later change. A fix would refuse a plan approval while the change's merged intents have
   error-level issues.
 - **`status` sends the owner to approve a change with no intent files.** The intent's
   Validation lists "a change with no intent files" as an edge case but does not say what
@@ -541,12 +538,14 @@ scratch projects with the built CLI, or with throwaway tests using the test help
 **Changed on `main` after the implementation reference**
 
 - Commit 60c241d (#159, the archived change `optional-tasks`, capability
-  `task-planning`): `new` no longer creates `tasks.md` and `progress.md`. The criterion
-  "A change can be started with one command" says it SHALL, so its row is `partial`.
+  `task-planning`): `new` no longer creates `tasks.md` and `progress.md`. Commit 079f80a
+  (#197, the archived change `optional-design`): `new` no longer creates `design.md`.
+  The criterion "A change can be started with one command" says it SHALL, so its row is
+  `partial`.
   The criterion's text is an approved file and is left as it is; once this change is
   archived, the canonical `change-authoring` intent will state something the tool no
-  longer does until a later change corrects it. Accepting this needs
-  `accept-deviation`. The other rows were not checked again against `main` after the
+  longer does until a later change corrects it. The gap is recorded under "Findings for
+  later changes", so a plain `accept` covers it. The other rows were not checked again against `main` after the
   implementation reference above.
 
 Not verified: `approve` and `fidelity --review` in a real terminal (owner's steps).
