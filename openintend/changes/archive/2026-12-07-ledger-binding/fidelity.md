@@ -1,6 +1,6 @@
 # Fidelity: ledger-binding
 
-Verified: run 1 at 2026-12-07T18:25:32.143Z, 19 of 19 checks passed
+Verified: run 2 at 2026-12-07T18:38:00.663Z, 19 of 19 checks passed
 
 | Capability | Kind | Item | Served by | Status | Changed |
 |---|---|---|---|---|---|
