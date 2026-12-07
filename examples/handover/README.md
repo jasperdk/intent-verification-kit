@@ -42,8 +42,8 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
    openintend new shift-handover --capability shift-handover --implementer agent:example
    ```
 
-   It writes `change.yaml` (with `flow: 2`), a template for the intent, and
-   `design.md` for the agent. The untouched template is not a valid intent yet:
+   It writes `change.yaml` (with `flow: 2`) and a template for the intent. The
+   untouched template is not a valid intent yet:
 
    ```bash
    openintend validate   # exits 1: the intent's elements are empty
