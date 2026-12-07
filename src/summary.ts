@@ -8,6 +8,7 @@ import { parseIntent } from './intent/parse.js';
 import { parseSectionDelta } from './intent/section-delta.js';
 import { section, type SItem } from './intent/sections.js';
 import { parseSpec } from './intent/spec-file.js';
+import { wrapLines } from './wrap.js';
 
 /**
  * What the decision prompts show a person: summaries stated by the tool from the same
@@ -54,11 +55,17 @@ export function changedItems(change: Change): IntentItem[] {
   return changedIntents(change).flatMap((m) => intentItems(m).filter((item) => item.mark !== ''));
 }
 
+/** A section heading with its text, or `(none)`, indented beneath it. */
+function heading(indent: string, title: string, body: string[]): string[] {
+  return [`${indent}${title}`, ...(body.length > 0 ? body : [`${indent}  (none)`])];
+}
+
 /**
- * The short form `approve --all` shows for each change: per capability its purpose, the
- * names of its outcomes and constraints, and the path to the full text.
+ * The short form `approve --all` shows for each change: per capability its purpose
+ * under a heading, the names of its outcomes and constraints numbered under theirs,
+ * and the path to the full text. The lines are wrapped to `width`.
  */
-export function intentBrief(change: Change): string[] {
+export function intentBrief(change: Change, width: number): string[] {
   const lines: string[] = [];
   for (const m of changedIntents(change)) {
     const file = m.intent.file ?? `openintend/changes/${change.id}/intents/${m.capability}/`;
@@ -68,24 +75,31 @@ export function intentBrief(change: Change): string[] {
     }
     const intent = parseIntentFile(m.intent.text);
     const items = intentItems(m);
-    const names = (kind: IntentItem['kind']) => items.filter((item) => item.kind === kind).map((item) => item.name);
+    const names = (kind: IntentItem['kind']) =>
+      items.filter((item) => item.kind === kind).map((item, i) => `      ${i + 1}. ${item.name}`);
     lines.push(
       `  ${m.capability}`,
-      `    Purpose: ${firstParagraph(section(intent.doc, 'Intent')?.body ?? '') || '(none stated)'}`,
-      `    Outcomes: ${names('outcome').join('; ') || '(none)'}`,
-      `    Constraints: ${names('constraint').join('; ') || '(none)'}`,
+      ...heading('    ', 'Purpose', [`      ${firstParagraph(section(intent.doc, 'Intent')?.body ?? '') || '(none stated)'}`]),
+      ...heading('    ', 'Outcomes', names('outcome')),
+      ...heading('    ', 'Constraints', names('constraint')),
       `    Full text: ${file}`,
     );
   }
-  return lines;
+  return wrapLines(lines, width);
 }
 
-/** The lines `approve` shows about the intent being approved: purpose, outcomes, constraints, what is removed. */
-export function intentSummary(change: Change): string[] {
+/**
+ * The lines `approve` shows about the intent being approved, per capability: the
+ * purpose, the outcomes and the constraints under their headings, each item numbered
+ * with its name on its own line and its statement below, then what is removed and the
+ * path to the full text. Only the layout is the tool's: every word is from the files.
+ * The lines are wrapped to `width`.
+ */
+export function intentSummary(change: Change, width: number): string[] {
   const lines: string[] = [];
   for (const m of changedIntents(change)) {
     const fresh = !m.exists || m.oldFormat;
-    lines.push(`${m.capability} (${fresh ? 'new' : 'changes the canonical intent'})`);
+    lines.push(`${m.capability} (${fresh ? 'new' : 'changes the canonical intent'})`, '');
     if (m.intent.text === null) {
       lines.push(`  The intent cannot be put together: see ${m.intent.file ?? 'the change folder'}`, '');
       continue;
@@ -95,12 +109,17 @@ export function intentSummary(change: Change): string[] {
     const list = (title: string, kind: IntentItem['kind']) => {
       const of = items.filter((item) => item.kind === kind);
       if (of.length === 0) return;
-      lines.push(`  ${title}:`);
-      for (const item of of) {
-        lines.push(`    - ${item.name}${!fresh && item.mark ? ` [${item.mark}]` : ''}: ${item.statement}`);
-      }
+      lines.push(`  ${title}`);
+      of.forEach((item, i) => {
+        const number = `${i + 1}. `;
+        lines.push(
+          `    ${number}${item.name}${!fresh && item.mark ? ` [${item.mark}]` : ''}`,
+          `    ${' '.repeat(number.length)}${item.statement}`,
+          '',
+        );
+      });
     };
-    lines.push(`  Purpose: ${firstParagraph(section(intent.doc, 'Intent')?.body ?? '') || '(none stated)'}`);
+    lines.push('  Purpose', `    ${firstParagraph(section(intent.doc, 'Intent')?.body ?? '') || '(none stated)'}`, '');
     list('Outcomes', 'outcome');
     list('Constraints', 'constraint');
     if (!fresh && m.intent.canonical !== null) {
@@ -114,7 +133,7 @@ export function intentSummary(change: Change): string[] {
     }
     lines.push(`  Full text: ${m.intent.file ?? `openintend/changes/${change.id}/intents/${m.capability}/`}`, '');
   }
-  return lines;
+  return wrapLines(lines, width);
 }
 
 export interface UncheckedRow {

@@ -11,7 +11,7 @@ import { runAccept } from '../../src/commands/accept.js';
 import { runVerify } from '../../src/commands/verify.js';
 import type { Terminal } from '../../src/prompt.js';
 import type { Runner } from '../../src/verify/run.js';
-import { approveIntentAs, cli, fakeTerminal } from '../helpers/cli.js';
+import { approveIntentAs, cli, fakeTerminal, words } from '../helpers/cli.js';
 import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
 import { decideAs, makeVerified, passingRunner } from '../helpers/workflow.js';
 
@@ -212,8 +212,8 @@ test('the summary is in the prompt: the run, what no check shows and why, the as
   const root = verified(`${UNCHECKED_SPEC}## Assumptions\n### Assumption: Z\nZero counts as none.\n`);
   const r = await ask(root, ACCEPT_WITH_GAPS);
   expect(r.shown).toContain('Accept "c1"? Verify run 1 passed');
-  expect(r.shown).toContain('1 of 1 checks passed');
-  expect(r.shown).toContain('Changed by this change: 1 outcome(s), 1 criterion(s), 1 check(s), 1 unchecked, 1 assumption(s)');
+  expect(words(r.shown)).toContain('1 of 1 checks passed');
+  expect(words(r.shown)).toContain('Changed by this change: 1 outcome(s), 1 criterion(s), 1 check(s), 1 unchecked, 1 assumption(s)');
   expect(r.shown).toContain('Not shown by any check:\n  - cap / constraint / A: read by hand\n');
   expect(r.shown).toContain('The agent assumed:\n  - cap / Z: Zero counts as none.\n');
   expect(r.shown).toContain('Every row: openintend/changes/c1/fidelity.md\n');
@@ -382,4 +382,33 @@ test('makeVerified opens every gate of a high change, with a decision only when 
     expect(flowGates(change, changeHashes(change), []).accept.open).toBe(true);
     expect(cli(root, ['gate', 'c1', 'archive']).exitCode).toBe(0);
   }
+});
+
+// readable-approve: the prompt is wrapped to the terminal; accept is bound by hashes,
+// the run and fidelity.md, never by its width.
+const LONG_REASON =
+  'read by hand by a person who opens the file and compares every line of it with what the intent asks for, one by one';
+const LONG_SPEC = `${UNCHECKED_SPEC.replace('read by hand', LONG_REASON)}## Assumptions\n### Assumption: Z\n${LONG_REASON}.\n`;
+
+test('readable-approve: no line wider than the width', async () => {
+  for (const screen of [undefined, { columns: 60 }]) {
+    const root = verified(LONG_SPEC);
+    const terminal = fakeTerminal(ACCEPT_WITH_GAPS, true, screen);
+    await ask(root, ACCEPT_WITH_GAPS, terminal);
+    const shown = terminal.output();
+    const prompt = shown.slice(0, shown.indexOf('Your name'));
+    const width = screen?.columns ?? 80;
+    expect(prompt.split('\n').filter((l) => l.length > width && l.trim().replace(/^(- |\d+\. )/, '').includes(' '))).toEqual([]);
+    expect(words(prompt)).toContain(`cap / constraint / A: ${LONG_REASON}`);
+    expect(words(prompt)).toContain(`cap / Z: ${LONG_REASON}.`);
+  }
+});
+
+test('readable-approve: a resize does not refuse', async () => {
+  const root = verified(LONG_SPEC);
+  const terminal = fakeTerminal(ACCEPT_WITH_GAPS, true, { columns: 100, resizeTo: 50 });
+  const r = await ask(root, ACCEPT_WITH_GAPS, terminal);
+  expect(r.stderr).toBe('');
+  expect(r.exitCode).toBe(0);
+  expect(decisions(root)).toHaveLength(1);
 });
