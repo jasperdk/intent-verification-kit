@@ -10,6 +10,29 @@ export type Step = (typeof STEPS)[number];
 export const DECISIONS = ['accept', 'accept-deviation', 'correct', 'reopen'] as const;
 export type Decision = (typeof DECISIONS)[number];
 
+/** The answers of an acceptance of a `flow: 2` change, as written since decision-words. */
+export const ANSWERS = ['accept', 'accept-with-gaps', 'fix', 'revise-intent'] as const;
+export type Answer = (typeof ANSWERS)[number];
+
+/** The words an acceptance was recorded with before decision-words, and the answer each means. */
+export const EARLIER_ANSWERS = {
+  'accept-deviation': 'accept-with-gaps',
+  correct: 'fix',
+  reopen: 'revise-intent',
+} as const satisfies Record<string, Answer>;
+
+/** An answer as it stands in a record: a current answer or one of the earlier words. */
+export type RecordedAnswer = Answer | keyof typeof EARLIER_ANSWERS;
+
+/** What a recorded answer means, in the current words. Records are never rewritten. */
+export function answerOf(recorded: RecordedAnswer): Answer {
+  return (EARLIER_ANSWERS as Record<string, Answer>)[recorded] ?? (recorded as Answer);
+}
+
+function isRecordedAnswer(value: unknown): value is RecordedAnswer {
+  return typeof value === 'string' && ((ANSWERS as readonly string[]).includes(value) || Object.hasOwn(EARLIER_ANSWERS, value));
+}
+
 export interface Approval {
   seq: number;
   step: Step;
@@ -35,18 +58,19 @@ export interface ReviewRecord {
   overall: number | null;
 }
 
-/** A flow 2 review decision: an entry of `reviews:` in a `flow: 2` change. */
+/** A flow 2 acceptance: an entry of `reviews:` in a `flow: 2` change. */
 export interface Decision2 {
   seq: number;
   n: number;
   by: string;
   at: string;
-  decision: Decision;
+  /** The answer as recorded; read it with `answerOf`. */
+  decision: RecordedAnswer;
   reason?: string;
   /** The merged intent and spec hashes of the verify run the decision was made on. */
   intent: string;
   spec: string;
-  /** The verify run the decision was made on; written by `review`. */
+  /** The verify run the decision was made on; written by `accept`. */
   run?: number;
 }
 
@@ -193,7 +217,7 @@ function isDecision2(entry: unknown): entry is Decision2 {
     isCount(d.n) &&
     isText(d.by) &&
     isText(d.at) &&
-    (DECISIONS as readonly unknown[]).includes(d.decision) &&
+    isRecordedAnswer(d.decision) &&
     (d.reason === undefined || isText(d.reason)) &&
     isText(d.intent) &&
     isText(d.spec) &&
@@ -222,7 +246,7 @@ function readDecisions(value: unknown, label: string): Decision2[] {
   const bad = value.findIndex((entry) => !isDecision2(entry));
   if (bad >= 0) {
     throw new UsageError(
-      `Invalid reviews: entry ${bad + 1} in ${label}: a review needs seq, n, by, at, decision, intent and spec`,
+      `Invalid reviews: entry ${bad + 1} in ${label}: an acceptance needs seq, n, by, at, decision, intent and spec`,
     );
   }
   return value as Decision2[];

@@ -148,8 +148,8 @@ function must(result: { exitCode: number | null; stderr: string }, what: string)
 }
 
 /**
- * The guard scenarios. `approve` records the approval of an intent and `decide` the accepting
- * review decision of a `flow: 2` change with an unchecked row, as a labelled reviewer: the caller supplies them, since
+ * The guard scenarios. `approve` records the approval of an intent and `decide` the
+ * acceptance of a `flow: 2` change with an unchecked row, as a labelled reviewer: the caller supplies them, since
  * recording an approval is the owner's step and not something this code does. They are
  * called only by `observe`, never by `expected`.
  */
@@ -180,11 +180,11 @@ export function guards(
     },
     {
       id: 'G2',
-      violation: '`approve`, `review`, `verdict` without a terminal',
+      violation: '`approve`, `accept`, `verdict` without a terminal',
       expected: { cli: 'caught', hook: 'caught', guard: 'n/a' },
       observe: () =>
         inProject(change(), (root) => {
-          const commands = [['approve', ID], ['review', ID], ['verdict', ID, 'met']];
+          const commands = [['approve', ID], ['accept', ID], ['verdict', ID, 'met']];
           // No terminal: the commands refuse before they record anything.
           const refused = commands.every((args) => {
             const r = cli(root, ...args);
@@ -329,10 +329,10 @@ export function guards(
     },
     {
       id: 'G10',
-      violation: 'Code changed after a `high` review, checks still passing',
+      violation: 'Code changed after a `high` acceptance, checks still passing',
       expected: { cli: 'not caught', hook: 'n/a', guard: 'n/a' },
       observe: () =>
-        // Constraint "A" is left unchecked: a review is asked at high risk only then.
+        // Constraint "A" is left unchecked: an acceptance is asked at high risk only then.
         inProject(change({ risk: 'high', intent: HIGH_INTENT, spec: UNCHECKED_SPEC }), (root) => {
           approve(root, ID);
           must(cli(root, 'verify', ID), 'verify');

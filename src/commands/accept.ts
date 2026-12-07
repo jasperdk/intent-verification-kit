@@ -1,0 +1,144 @@
+import { join } from 'node:path';
+import { Refusal } from '../change/approvals.js';
+import { mergedCapabilities } from '../change/capabilities.js';
+import {
+  latestRun,
+  recordDecision,
+  reviewBlocker,
+  type ReviewShown,
+} from '../change/gates.js';
+import { changeHashes } from '../change/hashes.js';
+import { type Answer, loadChange, readIfExists } from '../change/load.js';
+import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
+import { askChoice, askName, askReasons, type Choice, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { assumptions, changedItems, uncheckedRows } from '../summary.js';
+import { readRuns } from '../verify/record.js';
+import { countChanged } from '../verify/report.js';
+
+export interface AcceptOptions {
+  cwd: string;
+  change: string;
+  terminal: Terminal;
+  /** Looks up the name offered as the default answer; the CLI passes the git user name. */
+  defaultName?: () => string | null;
+  now?: Date;
+}
+
+
+/** The `## Failures` section of a `fidelity.md`, without its heading. */
+function failuresSection(fidelity: string | null): string {
+  const at = fidelity?.search(/^## Failures[ \t]*$/m) ?? -1;
+  if (fidelity === null || at < 0) return 'None.';
+  return fidelity.slice(at).replace(/^## Failures[ \t]*\r?\n/, '').trim() || 'None.';
+}
+
+/** What happens next after an answer. */
+function nextLine(id: string, answer: Answer): string {
+  switch (answer) {
+    case 'accept':
+    case 'accept-with-gaps':
+      return `The accept gate is open. Next: "openintend archive ${id}".`;
+    case 'fix':
+      return `Next: fix the work, run "openintend verify ${id}", then "openintend accept ${id}" again.`;
+    case 'revise-intent':
+      return `The intent gate is closed: revise the intent, then "openintend approve ${id}".`;
+  }
+}
+
+/**
+ * Record a person's acceptance of a verified high-risk `flow: 2` change. Refuses without
+ * an interactive terminal before doing anything else. The decision is bound to the
+ * hashes, the verify run and the `fidelity.md` shown, and refused if any changed
+ * while the person was asked.
+ */
+export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
+  const { terminal } = opts;
+  const refuse = (message: string): CommandResult => ({ exitCode: 1, stdout: '', stderr: message });
+  try {
+    if (!terminal.isTTY) throw new UsageError(`accept ${NEEDS_TERMINAL}`);
+
+    const change = loadChange(requireProjectRoot(opts.cwd), opts.change);
+    const hashes = changeHashes(change);
+    // Only accept reads verify.yaml here; the intent and accept gates never do.
+    const runs = change.flow === 2 ? readRuns(change.dir) : [];
+    const blocker = reviewBlocker(change, hashes, runs);
+    if (blocker) return refuse(blocker);
+
+    const run = latestRun(runs)!;
+    const fidelity = readIfExists(join(change.dir, 'fidelity.md'));
+    const shown: ReviewShown = { intent: hashes.intent, spec: hashes.spec, run: run.n, fidelity };
+
+    // Rows and counts are recomputed from the merged files the run was made on.
+    const counts = countChanged(mergedCapabilities(change));
+    const unchecked = uncheckedRows(change);
+    const assumed = assumptions(change);
+    const changed = changedItems(change);
+    const failures = failuresSection(fidelity);
+    const lines = [
+      `Accept "${change.id}"? Verify run ${run.n} passed at ${run.at}, ${run.passed} of ${run.checks} checks passed`,
+      `Changed by this change: ${counts.outcomes} outcome(s), ${counts.criteria} criterion(s), ` +
+        `${counts.checks} check(s), ${counts.unchecked} unchecked, ${counts.assumptions} assumption(s)`,
+      '',
+      ...(unchecked.length === 0
+        ? ['Every row is shown by a check. The last acceptance answered fix, so a person says whether it is right now.']
+        : ['Not shown by any check:', ...unchecked.map((row) => `  - ${row.capability} / ${row.kind} / ${row.item}: ${row.reason}`)]),
+      ...(assumed.length === 0
+        ? []
+        : ['The agent assumed:', ...assumed.map((a) => `  - ${a.capability} / ${a.name}: ${a.statement}`)]),
+      ...(failures === 'None.' ? [] : ['Failures:', failures]),
+      `Every row: openintend/changes/${change.id}/fidelity.md`,
+    ];
+    terminal.write(`${lines.join('\n')}\n`);
+
+    const abandoned = refuse('No acceptance recorded: the answers were incomplete');
+    const by = await askName(terminal, opts.defaultName?.() ?? null);
+    if (by === null) return abandoned;
+    // Always three choices: the accepting one is `accept` only when no row is unchecked.
+    const accepting: Choice<Answer> =
+      unchecked.length === 0
+        ? { value: 'accept', label: 'accept', detail: 'the result is right: it may be archived' }
+        : {
+            value: 'accept-with-gaps',
+            label: 'accept-with-gaps',
+            detail: 'the result may be archived, with the unchecked rows on record as accepted without a check',
+          };
+    const decision = await askChoice<Answer>(terminal, [
+      accepting,
+      { value: 'fix', label: 'fix', detail: 'the work is wrong although its checks pass: it goes back to be fixed and verified again' },
+      { value: 'revise-intent', label: 'revise-intent', detail: 'the intent was wrong: it is revised and approved again before more work' },
+    ]);
+    if (decision === null) return abandoned;
+    let reason: string | undefined;
+    if (decision !== 'accept') {
+      // Offered reasons are stated here from the intent and the spec; no file supplies their wording.
+      const offered =
+        decision === 'accept-with-gaps'
+          ? unchecked.map((row) => `Accepted without a check: ${row.kind} "${row.item}" (${row.reason})`)
+          : decision === 'fix'
+            ? [
+                ...unchecked.map((row) => `Needs a check: ${row.kind} "${row.item}"`),
+                ...assumed.map((a) => `Wrong assumption: "${a.name}"`),
+                ...changed.filter((item) => item.kind === 'outcome').map((item) => `Not met although its checks pass: outcome "${item.name}"`),
+              ]
+            : changed.map((item) => `Wrong or incomplete: ${item.kind} "${item.name}"`);
+      const answer = await askReasons(terminal, offered);
+      if (answer === null) return abandoned;
+      reason = answer;
+    }
+
+    // Reload, so a concurrent edit of change.yaml is not overwritten by the copy loaded earlier.
+    const current = loadChange(change.root, change.id);
+    const record = recordDecision(current, { by, decision, reason }, opts.now ?? new Date(), shown);
+    return {
+      exitCode: 0,
+      stdout: `${change.id}: acceptance ${record.n} recorded (${record.decision})\n${nextLine(change.id, decision)}`,
+      stderr: '',
+    };
+  } catch (cause) {
+    if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
+    if (cause instanceof Refusal) return refuse(cause.message);
+    throw cause;
+  } finally {
+    terminal.close();
+  }
+}

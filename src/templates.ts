@@ -325,8 +325,8 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'A CHECK: holds one shell command in backticks, run from the project root; exit code 0 means ' +
         'it passed. Anything else is check-malformed.',
       'Under Constraint Checks, a constraint no command can check says so: "- CHECK: none (<reason>)". ' +
-        'A scenario may not use "none" (scenario-check-none). The reason is shown to the person who reviews ' +
-        'the change: at risk high a row left unchecked is what a review is asked about.',
+        'A scenario may not use "none" (scenario-check-none). The reason is shown to the person asked to accept ' +
+        'the change: at risk high a row left unchecked is what an acceptance is asked about.',
       'Every constraint of the intent is served by a criterion or listed under Constraint Checks ' +
         '(constraint-not-covered).',
       'Names are unique, compared case-insensitively.',
@@ -391,8 +391,8 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
     rules: [
       'Statuses: passed, failed, timed out, unchecked.',
       'verify exits 0 only when validation has no errors, at least one check ran, and every check passed.',
-      'At risk high a person is asked to review it only when a row is unchecked (or the last review decided correct): ' +
-        'the owner then records the review with "openintend review <id>"; an agent never does. ' +
+      'At risk high a person is asked to accept it only when a row is unchecked (or the last acceptance answered fix): ' +
+        'the owner then records the acceptance with "openintend accept <id>"; an agent never does. ' +
         'When every row is checked nobody is asked and the change is archived when its checks pass.',
     ],
   },
@@ -421,7 +421,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'the owner answered in conversation.',
       'The round budget is in change.yaml, which the owner approved: an edit closes the intent gate, ' +
         'and "openintend loop" then says stop. Never edit loop.yaml: the CLI writes it.',
-      'Approvals, reviews and verdicts are the owner\'s. When one is next, stop and say which command ' +
+      'Approvals, acceptances and verdicts are the owner\'s. When one is next, stop and say which command ' +
         'the owner needs to run.',
     ],
   },

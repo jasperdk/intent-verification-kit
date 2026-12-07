@@ -20,6 +20,9 @@ export interface LedgerEvent {
   revisions: number;
 }
 
+/** An accepting answer as an archive line records it: current, or the earlier `accept-deviation`. */
+export type AcceptingAnswer = 'accept' | 'accept-with-gaps' | 'accept-deviation';
+
 /** One archived `flow: 2` change, as written by `archive`. Key order is the order on disk. */
 export interface ArchiveEvent3 {
   v: 3;
@@ -55,8 +58,11 @@ export interface ArchiveEvent3 {
    */
   run?: number;
   run_by?: 'verify' | 'archive';
-  /** The latest decision and the number of decisions at `high`; `null` below. */
-  review: { decision: 'accept' | 'accept-deviation'; revisions: number } | null;
+  /**
+   * The acceptance that opened the way and the number of acceptances at `high`; `null`
+   * below. The key keeps its earlier name; lines before decision-words say `accept-deviation`.
+   */
+  review: { decision: AcceptingAnswer; revisions: number } | null;
   corrects: string[];
 }
 

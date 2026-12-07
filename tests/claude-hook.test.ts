@@ -198,7 +198,7 @@ test('.claude/settings.json runs the hook before shell commands and file edits',
   for (const tool of ['Bash', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit']) expect(matched).toContain(tool);
 });
 
-// Owner-only commands of the intent-first workflow: `review` and `verdict`.
+// Owner-only commands of the intent-first workflow: `accept` (old name `review`) and `verdict`.
 
 /** Every route the hook covers, for one OpenIntend call. */
 const routes = (call: string) => [
@@ -225,7 +225,14 @@ const routes = (call: string) => [
   `if true; then bash <<'EOF'\nopenintend ${call}\nEOF\nfi`,
 ];
 
-test.each(routes('review demo'))('a shell command that records a review decision is refused: %s', (command) => {
+test.each(routes('accept demo'))('a shell command that records an acceptance is refused: %s', (command) => {
+  const refusal = bash(command);
+  expect(refusal).toMatch(/Rule 1/);
+  expect(refusal).toMatch(/openintend accept/);
+  expect(refusal).toMatch(/[Ss]top/);
+});
+
+test.each(routes('review demo'))('the old name of accept is refused as before: %s', (command) => {
   const refusal = bash(command);
   expect(refusal).toMatch(/Rule 1/);
   expect(refusal).toMatch(/openintend review/);
@@ -250,6 +257,8 @@ test.each([
   'node bin/openintend.js gate demo intent',
   'node bin/openintend.js show demo',
   'grep -n "openintend review" README.md',
+  'grep -n "openintend accept" README.md',
+  'git commit -m "docs: the owner runs openintend accept demo"',
   'git commit -m "docs: the owner runs openintend verdict demo met"',
   "gh pr create --body-file - <<'EOF'\nOwner runs:\nnode bin/openintend.js review demo\nEOF\necho done",
   'npx vitest run tests/commands/verdict.test.ts',
@@ -272,10 +281,10 @@ test('a flow 2 change with an approval protects change.yaml and intents/ only', 
   }
 });
 
-test('the hook blocks review and verdict and lets verify through, run as Claude Code runs it', () => {
+test('the hook blocks accept, review and verdict and lets verify through, run as Claude Code runs it', () => {
   const root = project(flow2Files(ID));
   approveIntentAs(root, ID);
-  for (const command of ['node bin/openintend.js review demo', 'node bin/openintend.js verdict demo met']) {
+  for (const command of ['node bin/openintend.js accept demo', 'node bin/openintend.js review demo', 'node bin/openintend.js verdict demo met']) {
     const r = hook(root, 'Bash', { command });
     expect(r.exitCode, command).toBe(2);
     expect(r.stderr).toMatch(/Rule 1/);

@@ -21,7 +21,7 @@ test('the reference model holds none of the reasons the gate code gives', () => 
     .map((m) => (m[1] ?? m[2]).trim())
     .filter((reason) => reason.includes(' '));
   // The gate code names at least these; if the pattern stops finding them, this test must not pass empty.
-  expect(reasons).toEqual(expect.arrayContaining(['no approval', 'superseded by reopen', 'no verify run', 'verified against other files']));
+  expect(reasons).toEqual(expect.arrayContaining(['no approval', 'superseded by revise-intent', 'no verify run', 'verified against other files']));
   for (const reason of reasons) expect(model).not.toContain(reason);
 });
 

@@ -41,7 +41,7 @@ const checksPass = (m: Model): boolean =>
   m.run !== null && m.run.passed && m.run.intent === m.files.intent && m.run.spec === m.files.spec;
 
 /** A review that decided `correct` asks for a different result: a run newer than the decision. */
-const toCorrect = (m: Model): boolean => m.decision?.kind === 'correct' && !(m.run !== null && m.run.at > m.decision.at);
+const toCorrect = (m: Model): boolean => m.decision?.kind === 'fix' && !(m.run !== null && m.run.at > m.decision.at);
 
 export type Stop = 'archived' | 'owner' | 'blocked' | 'budget';
 
