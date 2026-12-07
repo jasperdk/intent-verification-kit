@@ -74,8 +74,10 @@ own pull request with that label. Never add it yourself.
    design wins.** Do it the design's way and list the difference in the pull request.
 
 Claude Code enforces rules 1, 2 and 4 locally: `.claude/settings.json` (written by
-`openintend hooks install`) runs `openintend hook claude-code pre-tool-use`, through
-`scripts/claude-hook.mjs`, before every shell command and file edit. It refuses
+`openintend hooks install`) runs `openintend hook claude-code pre-tool-use` (the
+adapter in `adapters/claude-code/`), through `scripts/claude-hook.mjs`, before every
+shell command and file edit. Nothing under `src/` may name a harness: harness code goes
+in `adapters/`. It refuses
 `openintend approve`, `openintend accept` (and its old name `openintend review`),
 `openintend verdict`, `openintend fidelity --review`, `openintend override`, and edits or writes to the ledger, canonical intents,
 the archive, a change's `loop.yaml` and the approved files (rule 2) of a change that
@@ -174,7 +176,8 @@ session for an issue.
 | `src/archive/` | Preflight (reads only) and publish; `verified.ts` archives a `flow: 2` change |
 | `tests/` | Mirrors `src/`; helpers in `tests/helpers/` |
 | `examples/handover/` | The walkthrough, replayed by `tests/walkthrough.test.ts` |
-| `src/hooks/` | The process rules (`rules.ts`, harness-neutral), the installed hooks (`installed.ts`) and the Claude Code adapter; tested by `tests/hooks/` and `tests/claude-hook.test.ts` |
+| `src/hooks/` | The process rules (`rules.ts`), the installed hooks (`installed.ts`) and the adapter loader (`harness.ts`); harness-neutral; tested by `tests/hooks/` |
+| `adapters/` | One folder per harness, shipped in the package, outside `src/`: `claude-code/` translates Claude Code's hooks and settings; tested by `tests/claude-hook.test.ts` and `tests/hooks/` |
 | `src/guard/` | The guard for the rules above (`openintend guard`); tested by `tests/ci-guard.test.ts` |
 | `scripts/ci-guard.mjs` | Thin wrapper: `openintend guard`, and `guard` for the evals |
 | `scripts/claude-hook.mjs` | Thin wrapper: `openintend hook claude-code`, wired in `.claude/settings.json`; refuses checked calls before a build |

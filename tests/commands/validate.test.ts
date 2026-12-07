@@ -4,7 +4,8 @@ import { dirname, join } from 'node:path';
 import { expect, test } from 'vitest';
 import { runHooksInstall } from '../../src/commands/hooks.js';
 import { runValidate } from '../../src/commands/validate.js';
-import { CLAUDE_MATCHER, SETTINGS, WORKFLOW } from '../../src/hooks/installed.js';
+import { MATCHER as CLAUDE_MATCHER, SETTINGS } from '../../adapters/claude-code/index.mjs';
+import { WORKFLOW } from '../../src/hooks/installed.js';
 import { findProjectRoot } from '../../src/project.js';
 import { changeFiles, flow2Files, INTENT_OK, project as helperProject, SPEC_OK, write } from '../helpers/project.js';
 

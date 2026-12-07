@@ -1,4 +1,4 @@
-import { ADAPTERS } from '../hooks/adapters.js';
+import { adapter, adapters } from '../hooks/harness.js';
 import type { CommandResult } from '../project.js';
 
 export interface HookOptions {
@@ -12,20 +12,20 @@ export interface HookOptions {
 
 /**
  * `openintend hook <harness> <event>`: answer a harness's hook. The exit code is the
- * harness's own, as its adapter in `hooks/adapters.ts` gives it. An
+ * harness's own, as its adapter (the package's `adapters/<harness>/`) gives it. An
  * unknown harness or event is a usage error.
  */
 export function runHook(opts: HookOptions): CommandResult {
-  const adapter = ADAPTERS[opts.harness];
-  if (!adapter) {
-    return { exitCode: 2, stdout: '', stderr: `Unknown harness "${opts.harness}": use ${Object.keys(ADAPTERS).join(', ')}` };
+  const harness = adapter(opts.harness);
+  if (!harness) {
+    return { exitCode: 2, stdout: '', stderr: `Unknown harness "${opts.harness}": use ${adapters().map((a) => a.name).join(', ')}` };
   }
-  const handle = adapter[opts.event];
+  const handle = harness.events[opts.event];
   if (!handle) {
     return {
       exitCode: 2,
       stdout: '',
-      stderr: `Unknown event "${opts.event}" for ${opts.harness}: use ${Object.keys(adapter).join(' or ')}`,
+      stderr: `Unknown event "${opts.event}" for ${opts.harness}: use ${Object.keys(harness.events).join(' or ')}`,
     };
   }
   return handle(opts.input, opts.env ?? process.env, opts.cwd);

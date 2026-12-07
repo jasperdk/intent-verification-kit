@@ -21,3 +21,6 @@ events:
     at: 2026-12-07T17:17:42.395Z
     type: stop
     reason: blocked
+  - n: 3
+    at: 2026-12-07T17:34:26.438Z
+    type: lift

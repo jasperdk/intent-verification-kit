@@ -1705,10 +1705,10 @@ covered through the pre-push hook and the CI guard, which see the files an agent
 wrote, however it wrote them. The rules themselves do not depend on Claude Code: they
 take a shell command, or a file and the text it would be left with, and answer allow
 or refuse with a reason. Another harness is added as an adapter for
-`openintend hook <harness> <event>`, without touching the rules. Code specific to a
-harness lives only in those named adapters (`src/hooks/adapters.ts`,
-`src/hooks/claude-code.ts`, `src/hooks/installed.ts`); the loop and every other
-command are the same whatever the harness, and a test holds the rest of `src/` to
+`openintend hook <harness> <event>`, without touching the rules. An adapter is a
+folder in the package's `adapters/` (the Claude Code one is `adapters/claude-code/`),
+outside the product's own code: nothing in `src/` names a harness, so the loop and
+every other command are the same whatever the harness, and a test holds `src/` to
 that.
 
 ### `openintend hooks install`
@@ -1727,7 +1727,7 @@ Writes the hooks into the project, merged into what is there:
   `<ci-command> guard "origin/$BASE_REF"`, with the label `owner-step` passed to the
   guard. A file at that path that is not OpenIntend's is named and left unchanged.
 - With `--pre-push`, the pre-push hook git names for the clone, which runs
-  `<prefix> guard <base>`. `<base>` is `--base`, or `origin/` and the remote's default
+  `<prefix> guard <base>` from the clone's top folder. `<base>` is `--base`, or `origin/` and the remote's default
   branch. A pre-push hook that is not OpenIntend's is named and left unchanged.
 
 `<prefix>` is how the hooks run the CLI: `npx --no-install openintend` by default, or

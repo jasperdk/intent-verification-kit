@@ -1,16 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import {
-  CLAUDE_MATCHER,
-  hookStates,
-  installHooks,
-  readHookFiles,
-  SETTINGS,
-  WORKFLOW,
-  weakened,
-  workflowText,
-} from '../../src/hooks/installed.js';
+import { LOCAL_SETTINGS, MATCHER as CLAUDE_MATCHER, SETTINGS } from '../../adapters/claude-code/index.mjs';
+import { hookStates, type HookFiles, installHooks, readHookFiles, WORKFLOW, weakened, workflowText } from '../../src/hooks/installed.js';
 import { project, write } from '../helpers/project.js';
 
 const stateOf = (root: string) => Object.fromEntries(hookStates(root).map((h) => [h.id, h.state]));
@@ -65,21 +57,23 @@ test('weakened: removing, narrowing or disabling weakens; adding and other edits
   const none = readHookFiles(root);
   installHooks(root, {});
   const installed = readHookFiles(root);
-  const settings = JSON.parse(installed.settings!);
+  const settings = JSON.parse(installed.files[SETTINGS]!);
+  const withFile = (path: string, text: string | null): HookFiles => ({ ...installed, files: { ...installed.files, [path]: text } });
+  const ids = (before: HookFiles, after: HookFiles) => weakened(before, after).map((h) => h.id).sort();
 
-  expect(weakened(none, installed)).toEqual([]);
+  expect(ids(none, installed)).toEqual([]);
 
-  const removed = { ...installed, settings: JSON.stringify({ ...settings, hooks: { Stop: settings.hooks.Stop } }) };
-  expect(weakened(installed, removed)).toEqual(['claude-code pre-tool-use']);
+  const removed = withFile(SETTINGS, JSON.stringify({ ...settings, hooks: { Stop: settings.hooks.Stop } }));
+  expect(ids(installed, removed)).toEqual(['claude-code pre-tool-use']);
 
-  const disabled = { ...installed, local: '{"disableAllHooks": true}' };
-  expect(weakened(installed, disabled).sort()).toEqual(['claude-code pre-tool-use', 'claude-code stop']);
+  const disabled = withFile(LOCAL_SETTINGS, '{"disableAllHooks": true}');
+  expect(ids(installed, disabled)).toEqual(['claude-code pre-tool-use', 'claude-code stop']);
 
-  const permissions = { ...installed, settings: JSON.stringify({ permissions: { allow: ['Bash(ls)'] }, ...settings }) };
-  expect(weakened(installed, permissions)).toEqual([]);
+  const permissions = withFile(SETTINGS, JSON.stringify({ permissions: { allow: ['Bash(ls)'] }, ...settings }));
+  expect(ids(installed, permissions)).toEqual([]);
 
-  expect(weakened(installed, { ...installed, workflow: null })).toEqual(['ci guard workflow']);
-  expect(weakened(installed, { ...installed, settings: 'not json' }).sort()).toEqual([
+  expect(ids(installed, withFile(WORKFLOW, null))).toEqual(['ci guard workflow']);
+  expect(ids(installed, withFile(SETTINGS, 'not json'))).toEqual([
     'claude-code pre-tool-use',
     'claude-code stop',
   ]);

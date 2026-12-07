@@ -23,22 +23,8 @@ const HARNESSES: Array<[string, RegExp]> = [
   ['Aider', /\baider\b/i],
 ];
 
-/**
- * The named harness adapters of the hooks (process-hooks): the only files under `src/`
- * allowed to name a harness or read its environment. They translate a harness's hook
- * input, output and settings to the harness-neutral rules; nothing else may.
- */
-const ADAPTERS = ['src/hooks/adapters.ts', 'src/hooks/claude-code.ts', 'src/hooks/installed.ts'];
-
-test('the named harness adapters exist, and the rules they call are not among them', () => {
+test('no file under src/ names a harness or reads its environment', () => {
   const files = sources();
-  for (const adapter of ADAPTERS) expect(files).toContain(adapter);
-  expect(ADAPTERS).not.toContain('src/hooks/rules.ts');
-  expect(ADAPTERS.every((path) => path.startsWith('src/hooks/'))).toBe(true);
-});
-
-test('no file under src/ names a harness or reads its environment, except the named adapters', () => {
-  const files = sources().filter((file) => !ADAPTERS.includes(file));
   expect(files.length).toBeGreaterThan(20);
   expect(files).toContain('src/commands/loop.ts');
   const found: string[] = [];

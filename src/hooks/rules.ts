@@ -1,16 +1,7 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import * as YAML from 'yaml';
-import {
-  HOOK_DIRS,
-  type HookFiles,
-  LOCAL_SETTINGS,
-  prePushPath,
-  readHookFiles,
-  SETTINGS,
-  weakened,
-  WORKFLOW,
-} from './installed.js';
+import { hookConfigDirs, hookConfigFiles, type HookFiles, prePushPath, readHookFiles, weakened } from './installed.js';
 import { addsOwnerStepLabel, commandWords, openintendCall, SHELLS, simpleCommands } from './shell.js';
 
 /**
@@ -70,8 +61,7 @@ function ownerOnly(command: string, args: string[], rules: string): string | nul
 }
 
 /** Project-relative names of the files that wire the hooks, and folders holding them. */
-const CONFIG_FILES = [SETTINGS, LOCAL_SETTINGS, WORKFLOW, '.git/hooks/pre-push', 'hooks/pre-push'];
-const CONFIG_DIRS = [...HOOK_DIRS, '.github', '.github/workflows', '.git/hooks'];
+const configFiles = () => [...hookConfigFiles(), '.git/hooks/pre-push', 'hooks/pre-push'];
 const WRITERS = ['rm', 'mv', 'tee', 'truncate', 'ln', 'unlink', 'rmdir', 'chmod', 'shred', 'dd'];
 /** Programs whose last word is where they write. */
 const COPIERS = ['cp', 'install', 'rsync'];
@@ -82,7 +72,7 @@ function namesConfig(word: string): boolean {
   const w = word.replace(/\\/g, '/').replace(/\/+$/, '');
   if (w === '') return false;
   const match = (name: string) => w === name || w.endsWith(`/${name}`);
-  return CONFIG_FILES.some(match) || CONFIG_DIRS.some(match);
+  return configFiles().some(match) || hookConfigDirs().some(match);
 }
 
 /** The files a simple command redirects its output into. */
@@ -267,19 +257,35 @@ function checkProjectPath(root: string, path: string, rules: string): string | n
   return null;
 }
 
-/** Which hook file a project path is, if any. */
-function hookKey(path: string): keyof HookFiles | null {
-  if (path === SETTINGS) return 'settings';
-  if (path === LOCAL_SETTINGS) return 'local';
-  if (path === WORKFLOW) return 'workflow';
+/** Where a file the hooks live in is: a project path, the pre-push hook, or null when it wires no hook. */
+function hookTarget(root: string, file: string): { path: string | 'pre-push'; shown: string } | null {
+  const abs = isAbsolute(file) ? file : resolve(root, file);
+  let realRoot = root;
+  try {
+    realRoot = realpathSync(root);
+  } catch {}
+  const real = destination(abs);
+  const config = hookConfigFiles();
+  for (const path of [projectPath(root, abs), projectPath(realRoot, abs), projectPath(realRoot, real)]) {
+    if (path !== null && config.includes(path)) return { path, shown: path };
+  }
+  const prePush = prePushPath(root);
+  if (prePush !== null && (abs === prePush || real === destination(prePush))) return { path: 'pre-push', shown: 'the git pre-push hook' };
   return null;
 }
 
-function checkHookWrite(root: string, key: keyof HookFiles, shown: string, after: string | null | undefined): string | null {
-  if (after === undefined) return HOOKS_REFUSAL(`it cannot be told what this edit leaves in ${shown}`);
+/** Whether a file wires one of the hooks: an adapter asks before working out what an edit leaves in it. */
+export function isHookConfig(root: string, file: string): boolean {
+  return hookTarget(root, file) !== null;
+}
+
+function checkHookWrite(root: string, target: { path: string; shown: string }, after: string | null | undefined): string | null {
+  if (after === undefined) return HOOKS_REFUSAL(`it cannot be told what this edit leaves in ${target.shown}`);
   const before = readHookFiles(root);
-  const hit = weakened(before, { ...before, [key]: after });
-  return hit.length === 0 ? null : HOOKS_REFUSAL(`this edit of ${shown} would remove, change or turn off ${hit.join(', ')}`);
+  const next: HookFiles =
+    target.path === 'pre-push' ? { ...before, prePush: after } : { ...before, files: { ...before.files, [target.path]: after } };
+  const hit = weakened(before, next).map((h) => h.id);
+  return hit.length === 0 ? null : HOOKS_REFUSAL(`this edit of ${target.shown} would remove, change or turn off ${hit.join(', ')}`);
 }
 
 /**
@@ -301,13 +307,6 @@ export function checkWrite(root: string, file: string, after?: string | null, op
     const refusal = checkProjectPath(root, path, rulesOf(opts));
     if (refusal) return refusal;
   }
-  for (const path of paths) {
-    const key = hookKey(path);
-    if (key) return checkHookWrite(root, key, path, after);
-  }
-  const prePush = prePushPath(root);
-  if (prePush !== null && (abs === prePush || real === destination(prePush))) {
-    return checkHookWrite(root, 'prePush', 'the git pre-push hook', after);
-  }
-  return null;
+  const target = hookTarget(root, file);
+  return target === null ? null : checkHookWrite(root, target, after);
 }

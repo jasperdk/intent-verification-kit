@@ -47,6 +47,18 @@ function unbuilt(args) {
 async function main(argv) {
   const args = argv.length > 0 ? argv : ['hook', 'claude-code', 'pre-tool-use'];
   if (!existsSync(fileURLToPath(CLI))) return unbuilt(args);
+  if (args[0] === 'hook' && args.length === 3) {
+    // A hook runs before every tool call: load only the command it needs, not the whole CLI.
+    const { runHook } = await import(new URL('../dist/commands/hook.js', import.meta.url).href);
+    let input = '';
+    try {
+      input = readFileSync(0, 'utf8');
+    } catch {}
+    const r = runHook({ cwd: process.cwd(), harness: args[1], event: args[2], input });
+    if (r.stdout) process.stdout.write(`${r.stdout}\n`);
+    if (r.stderr) process.stderr.write(`${r.stderr}\n`);
+    return r.exitCode;
+  }
   const { buildProgram } = await import(CLI.href);
   await buildProgram().parseAsync(['node', 'openintend', ...args]);
   return process.exitCode ?? 0;

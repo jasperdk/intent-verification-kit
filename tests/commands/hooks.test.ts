@@ -3,7 +3,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { runHooksInstall, runHooksStatus } from '../../src/commands/hooks.js';
-import { CLAUDE_MATCHER, SETTINGS, WORKFLOW } from '../../src/hooks/installed.js';
+import { MATCHER as CLAUDE_MATCHER, SETTINGS } from '../../adapters/claude-code/index.mjs';
+import { WORKFLOW } from '../../src/hooks/installed.js';
 import { cli } from '../helpers/cli.js';
 import { project, write } from '../helpers/project.js';
 

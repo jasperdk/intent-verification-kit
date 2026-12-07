@@ -212,11 +212,26 @@ answer allow or a refusal, with no Claude Code input format in them.
 - THEN they refuse an approval and an edit of the ledger, and allow `openintend verify`
 - CHECK: `npx vitest run tests/hooks/rules.test.ts`
 
-#### Scenario: Harness code only in the named adapters
+#### Scenario: No harness code under src/
 - GIVEN every file under `src/`
 - WHEN each is searched for a harness's name or environment
-- THEN only `src/hooks/adapters.ts`, `src/hooks/claude-code.ts` and `src/hooks/installed.ts` name one, and the rules do not
+- THEN none names one: the Claude Code adapter lives in `adapters/claude-code/`
 - CHECK: `npx vitest run tests/loop/no-harness.test.ts`
+
+### Criterion: The Claude Code adapter ships outside src/
+Serves: The package checks the process itself, Harnesses are named honestly
+The package SHALL ship the Claude Code adapter in `adapters/claude-code/`, outside
+`src/`, holding everything that names Claude Code: the translation of its PreToolUse
+and Stop input and exit codes, and the merge and reading of `.claude/settings.json`.
+The CLI SHALL find it by name for `openintend hook claude-code <event>` and
+`openintend hooks install` and `status`, and its settings files SHALL be among the
+files the hooks protect.
+
+#### Scenario: Packed and found
+- GIVEN the package as `npm pack` would publish it
+- WHEN its files and the CLI's adapters are listed
+- THEN `adapters/claude-code/index.mjs` is in it, the CLI finds `claude-code` with the events `pre-tool-use` and `stop`, and `.claude/settings.json` and `.claude/settings.local.json` are protected
+- CHECK: `npx vitest run tests/hooks/harness.test.ts`
 
 ### Criterion: The README documents the hooks
 Serves: The README documents it, Harnesses are named honestly
@@ -235,6 +250,17 @@ Serves: The README documents it, Harnesses are named honestly
 - CHECK: `npx vitest run tests/scripts.test.ts -t "dependencies"`
 
 ## Assumptions
+
+### Assumption: Deviation: the Claude Code hook logic is not under src/
+The outcome "The package checks the process itself" says the package contains the
+tool-call and Stop hook logic, run through the CLI. The canonical `loops` constraint
+"No harness code in the product" says nothing under `src/` is specific to a harness,
+and the owner decided to keep it unchanged. So the harness-neutral rules, the guard
+and the generic hook files are under `src/`, and everything that names Claude Code is
+in `adapters/claude-code/index.mjs`, shipped in the package and loaded by the CLI by
+name. `openintend hook claude-code <event>` still runs through the CLI; what differs
+from the outcome's wording is that this part of the logic is not in `src/` and is plain
+JavaScript, not compiled TypeScript. This is a deviation for the fidelity report.
 
 ### Assumption: validate warns only once hooks are installed
 The intent says `validate` reports missing or stale hooks as warnings, and its

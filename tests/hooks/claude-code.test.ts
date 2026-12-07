@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { check } from '../../src/hooks/claude-code.js';
-import { CLAUDE_MATCHER, installHooks, SETTINGS, WORKFLOW } from '../../src/hooks/installed.js';
+import { check, MATCHER as CLAUDE_MATCHER, SETTINGS } from '../../adapters/claude-code/index.mjs';
+import { installHooks, WORKFLOW } from '../../src/hooks/installed.js';
 import { project } from '../helpers/project.js';
 
 function installed(): string {

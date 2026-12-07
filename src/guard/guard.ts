@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
-import { hookFile, readHookFiles, weakened } from '../hooks/installed.js';
+import { readHookFiles, weakened } from '../hooks/installed.js';
 
 /**
  * The guard for the rules an agent never breaks (moved from this repository's
@@ -255,9 +255,9 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): { v
   }
 
   // E. OpenIntend's installed hooks are not removed, changed or turned off.
-  for (const id of weakened(readHookFiles(base, false), readHookFiles(head, false))) {
+  for (const { id, file } of weakened(readHookFiles(base, false), readHookFiles(head, false))) {
     found.push(
-      `${hookFile(id)}: the OpenIntend hook "${id}" was removed, changed or turned off. ` +
+      `${file}: the OpenIntend hook "${id}" was removed, changed or turned off. ` +
         'Agents never weaken the hooks; "openintend hooks install" adds or updates them.',
     );
   }
