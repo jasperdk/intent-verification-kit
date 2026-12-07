@@ -82,7 +82,7 @@ spec, a passing verify, an archive, a `partly` verdict and a correcting change.
 |---|---|---|
 | Open | `openintend new <change> --capability <name>`; the intent, or a delta of it | A person, or an agent as a draft |
 | Approve | `openintend approve <change>`: the intent and `change.yaml` | A person, once |
-| Derive and build | The spec, `design.md`, the code and its tests; a task list when the work is split. Not approved | The agent |
+| Derive and build | The spec, the code and its tests; a design when the change calls for one, a task list when the work is split. Not approved | The agent |
 | Loop | `openintend loop <change>` says whether the agent may stop; `openintend block <change>` hands back to the owner | The agent, or the harness that runs it |
 | Verify | `openintend verify <change>` runs every check and writes `fidelity.md` | The agent |
 | Review (`high` risk only) | `openintend review <change>` after a passing verify | A person |
@@ -104,8 +104,9 @@ Who owns which file:
 | File | Written by | Approved by a person |
 |---|---|---|
 | `intent.md` (or its delta) and `change.yaml` | a person, or an agent as a draft | yes, once |
-| `spec.md` (or its delta), `design.md` | the agent | no |
+| `spec.md` (or its delta) | the agent | no |
 | `verify.yaml`, `fidelity.md`, `loop.yaml` | the CLI | no |
+| `design.md` (optional) | the agent, when the change calls for one | no |
 | `tasks.md`, `progress.md` (optional) | the agent, when it splits the work | no |
 
 A task list is optional. An agent that works on a change alone plans however it
@@ -115,6 +116,24 @@ records each task done as a line in `progress.md`. `openintend new` writes neith
 file, and no gate, check or archive reads them, so a change without them is missing
 nothing. Tasks are not a step of the workflow. `openintend instructions tasks` prints
 the template, and [task issues](#task-issues) are made from a task list.
+
+A design is optional too. `design.md` says how the change will meet its intents: the
+approach, the modules and files it touches, the interfaces between them, and the
+decisions a reader would otherwise have to guess. Whether one is worth writing depends
+on the size of the change and its risk, and the agent decides:
+
+- a change that touches several modules, adds an interface, a file format or an exit
+  code, or carries decisions a reader would otherwise have to guess gets one;
+- so does a change at high risk unless it is trivial, because a reviewer of it
+  otherwise has nothing that explains the approach;
+- a small change does not need one.
+
+`openintend new` does not write it; `openintend instructions design` prints the
+template. A change without a design is built from its intent and spec, and no gate,
+check or archive reads `design.md`, so nothing is missing. Where a change has a design
+and a task description differs from it, the design wins. Neither file is approved, so
+a change without them was not planned or reviewed any less: the approved intent, the
+spec and the checks that ran are the record.
 
 An agent can run `new`, `validate`, `gate`, `status`, `loop`, `block`,
 `instructions`, `show`, `verify`, `archive` and `ledger`. It cannot run `approve`, `review` or `verdict`: those
@@ -138,7 +157,7 @@ openintend/
       intents/<capability>/delta.md    what changes in an existing capability's intent
       specs/<capability>/spec.md       the spec as this change wants it, or
       specs/<capability>/delta.md      what changes in an existing capability's spec
-      design.md                     the agent's plan; not approved
+      design.md                     optional: how the change will be built; not approved
       tasks.md                      optional: the tasks of a change that is split; not approved
       progress.md                   optional: which of those tasks are done; not approved
       issues.yaml                   optional: per-task issue data; not approved
@@ -463,8 +482,9 @@ line. Every change it creates has `flow: 2`.
   never a person's name), `created` (today's date), `corrects` when given, and
   `approvals: []`. Every value is written quoted, so an ID such as `123` or `true`
   stays a string.
-- `design.md`. It writes no `tasks.md` and no `progress.md`: a task list is optional,
-  and the agent creates both itself when it splits the work.
+- No `design.md`, `tasks.md` or `progress.md`: a design and a task list are optional.
+  The agent writes a design when the change calls for one, and creates the task list
+  and the progress file when it splits the work.
 - For each `--capability`: `intents/<capability>/delta.md` when the capability has a
   canonical intent in the intent-first format, otherwise a complete
   `intents/<capability>/intent.md`: for a new capability, and for one whose canonical
@@ -779,9 +799,10 @@ the same with and without one, and with and without a spent budget.
 
 Prints what an artefact is for, what a good one contains, the rules `validate` and the
 gates apply to it, and its template. `artefact` is `intent`, `delta`, `spec`,
-`design`, `tasks`, `fidelity` or `loop`. The `intent`, `delta` and `design` templates are the
-ones `openintend new` writes, `spec` is the one the agent fills in after the intent is
-approved, and `tasks` is the one it fills in if it splits the work, with
+`design`, `tasks`, `fidelity` or `loop`. The `intent` and `delta` templates are the ones
+`openintend new` writes, `spec` is the one the agent fills in after the intent is
+approved, `design` the one it fills in when the change calls for a design, and `tasks`
+the one it fills in if it splits the work, with
 `<capability>` or `<id>` in place of the name. `fidelity`
 shows the report `openintend verify` writes. It writes nothing.
 
