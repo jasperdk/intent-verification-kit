@@ -780,6 +780,7 @@ It SHALL work.
   const r = runValidate({ cwd: root });
   expect(r.exitCode, r.stdout).toBe(0);
   expect(r.stdout).toMatch(/openintend\/changes\/c\/specs\/a\/spec\.md:12 warning then-names-code .*src\/works\.ts/);
+});
 
 // --- BASELINE lines (scenario-classes) --------------------------------------
 
