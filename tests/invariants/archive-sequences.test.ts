@@ -20,8 +20,9 @@ import {
 } from './support/steps.js';
 
 // archive-only-verified: archive exits 0 exactly when the intent gate is open, the review
-//   gate is open and the checks pass when archive runs them; what it publishes is the
-//   intent that was approved and the spec those checks ran on.
+//   gate is open and either the last run passed on the files as they are, in which case
+//   it runs no check, or the checks pass when archive runs them; what it publishes is
+//   the intent that was approved and the spec those checks ran on.
 // refused-archive-publishes-nothing: an archive refused at a gate changes no file; one
 //   refused by a failing check changes only verify.yaml and fidelity.md of the change.
 // The archive step in support/steps.ts makes both comparisons; this test generates the
@@ -43,6 +44,9 @@ test('archive succeeds exactly when the rules say so, and a refusal publishes no
   const reach = {
     archived: 0,
     'archived at high risk': 0,
+    'archived on the last run, no check run again': 0,
+    'archived on the last run although a check would fail now': 0,
+    'archived on the checks archive ran, after an edit': 0,
     'refused at a gate': 0,
     'refused at the review gate alone': 0,
     'refused by a failing check': 0,
@@ -57,6 +61,9 @@ test('archive succeeds exactly when the rules say so, and a refusal publishes no
     if (done.outcome === 'archived') {
       reach.archived += 1;
       if (m.stored === 'high') reach['archived at high risk'] += 1;
+      if (done.reused) reach['archived on the last run, no check run again'] += 1;
+      if (done.reused && done.text.includes('fails')) reach['archived on the last run although a check would fail now'] += 1;
+      if (!done.reused) reach['archived on the checks archive ran, after an edit'] += 1;
     }
     if (done.outcome === 'refused-check') reach['refused by a failing check'] += 1;
     if (done.outcome === 'refused-gate') {

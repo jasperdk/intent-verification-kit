@@ -13,6 +13,7 @@ import { verifyTimeoutMs } from '../project.js';
 import { appendRun, readRuns, type VerifyRun } from './record.js';
 import { buildRows, renderFidelity, type VRow } from './report.js';
 import { type CheckResult, type Runner, runChecks } from './run.js';
+import { checkedState } from './state.js';
 
 export interface Verification {
   ok: boolean;
@@ -66,6 +67,7 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   // Before any command runs: the run records the files its commands came from, even
   // if a check or someone else edits them while it runs.
   const hashes = changeHashes(change);
+  const stateBefore = checkedState(change.root, change.id);
 
   const toRun = [...new Set(merged.flatMap((m) => commands(parseSpec(m.spec.text ?? ''))))];
   const results = runChecks(toRun, change.root, timeoutMs, runner);
@@ -73,11 +75,15 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   const failures = [...results.values()].filter((r) => r.status !== 'passed');
   const passed = results.size - failures.length;
   const ok = results.size > 0 && failures.length === 0;
+  // Recorded only when the checks left the files as they found them: a run of files
+  // that changed under it is a run of no state that can be named, and is never reused.
+  const state = stateBefore !== null && checkedState(change.root, change.id) === stateBefore ? stateBefore : undefined;
   const run = appendRun(change.dir, {
     at: now.toISOString(),
     by,
     intent: hashes.intent,
     spec: hashes.spec,
+    ...(state === undefined ? {} : { state }),
     checks: results.size,
     passed,
     failed: failures.length,

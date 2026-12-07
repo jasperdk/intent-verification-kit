@@ -252,8 +252,9 @@ itself; it asks:
     shift-handover: run 2, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
     ```
 
-11. **Agent** archives. At `standard` risk nobody reviews the result first; `archive`
-    runs every check again itself and publishes only if they pass:
+11. **Agent** archives. At `standard` risk nobody reviews the result first. The run
+    just made passed and no file has changed since, so `archive` publishes on it; had a
+    file changed, it would run every check again itself and publish only if they pass:
 
     ```bash
     openintend archive shift-handover
@@ -262,7 +263,7 @@ itself; it asks:
     ```
 
     ```
-    shift-handover: archived 1 capability(ies) (shift-handover); verify run 3 passed; one ledger line written
+    shift-handover: archived 1 capability(ies) (shift-handover); verify run 2 passed earlier and no file has changed since, so no check was run again; one ledger line written
     Criterion: The note lists open tasks → The next shift knows what is left
     shift-handover: stop (archived)
     ```
@@ -363,7 +364,7 @@ itself; it asks:
 
     ```
     handover-cancelled: run 2, 3 of 3 checks passed; wrote openintend/changes/handover-cancelled/fidelity.md
-    handover-cancelled: archived 1 capability(ies) (shift-handover); verify run 3 passed; one ledger line written
+    handover-cancelled: archived 1 capability(ies) (shift-handover); verify run 2 passed earlier and no file has changed since, so no check was run again; one ledger line written
     ```
 
     The canonical intent now has the amended outcome and the canonical spec the new

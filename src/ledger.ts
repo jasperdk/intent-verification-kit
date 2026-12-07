@@ -48,6 +48,13 @@ export interface ArchiveEvent3 {
   approvals?: number;
   blocks?: number;
   spec_versions?: number;
+  /**
+   * The verify run the change was published on and who made it: `verify` when
+   * `archive` reused a passing run, `archive` when it ran the checks itself. Absent on
+   * lines written before `archive` could reuse a run.
+   */
+  run?: number;
+  run_by?: 'verify' | 'archive';
   /** The latest decision and the number of decisions at `high`; `null` below. */
   review: { decision: 'accept' | 'accept-deviation'; revisions: number } | null;
   corrects: string[];
@@ -169,6 +176,8 @@ export function formatLine(event: LedgerLine): string {
     ...(event.spec_versions === undefined ? {} : { spec_versions: event.spec_versions }),
     review: event.review === null ? null : { decision: event.review.decision, revisions: event.review.revisions },
     corrects: event.corrects,
+    ...(event.run === undefined ? {} : { run: event.run }),
+    ...(event.run_by === undefined ? {} : { run_by: event.run_by }),
   };
   return JSON.stringify(ordered);
 }

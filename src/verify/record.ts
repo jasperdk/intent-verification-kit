@@ -12,6 +12,12 @@ export interface VerifyRun {
   intent: string;
   /** The hash of the merged spec the run checked. */
   spec: string;
+  /**
+   * The checked state the run was made of (`checkedState`): present only when the
+   * project's files were the same before and after the checks ran. Runs recorded
+   * before `archive` could reuse a run have none, and are never reused.
+   */
+  state?: string;
   checks: number;
   passed: number;
   failed: number;
@@ -54,4 +60,12 @@ export function appendRun(changeDir: string, run: Omit<VerifyRun, 'n'>): VerifyR
   const recorded: VerifyRun = { n: runs.reduce((max, r) => Math.max(max, r.n), 0) + 1, ...run };
   writeFileSync(join(changeDir, FILE), stringify({ runs: [...runs, recorded] }));
   return recorded;
+}
+
+/**
+ * Write which run a change is published on, as `published:` beside `runs:`. Written by
+ * `archive` just before the change folder moves; no run is appended after it.
+ */
+export function recordPublished(changeDir: string, n: number): void {
+  writeFileSync(join(changeDir, FILE), stringify({ runs: readRuns(changeDir), published: n }));
 }

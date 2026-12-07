@@ -147,3 +147,17 @@ test('a line with the loop keys and a line without round-trip', () => {
   // A key that is zero is written; a key that is absent is not.
   expect(formatLine({ ...(JSON.parse(ARCHIVE3) as ArchiveEvent3), rounds: 0, blocks: 0 })).toContain('"failed_runs":2,"rounds":0,"blocks":0,"review"');
 });
+
+test('a line with the run keys and a line without round-trip, the run keys last', () => {
+  const withRun = `${ARCHIVE3_LOOP.slice(0, -1)},"run":3,"run_by":"verify"}`;
+  for (const line of [ARCHIVE3, ARCHIVE3_LOOP, withRun]) {
+    const [entry] = readLedger(`${line}\n`);
+    expect(entry.kind).toBe('event');
+    expect(formatLine(entry.data as unknown as ArchiveEvent3)).toBe(line);
+  }
+  // Keys out of order are put in place: the two after corrects.
+  const shuffled = { run_by: 'verify' as const, run: 3, ...(JSON.parse(ARCHIVE3_LOOP) as ArchiveEvent3) };
+  expect(formatLine(shuffled)).toBe(withRun);
+  // A line written before the keys existed gains none.
+  expect(formatLine(JSON.parse(ARCHIVE3) as ArchiveEvent3)).not.toContain('"run"');
+});
