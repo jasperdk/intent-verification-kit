@@ -11,6 +11,7 @@ import { changeHashes } from '../change/hashes.js';
 import { type Decision, loadChange, readIfExists } from '../change/load.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, askName, askReasons, type Choice, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { OwnerStep, type PublishOptions } from '../owner-step.js';
 import { assumptions, changedItems, uncheckedRows } from '../summary.js';
 import { readRuns } from '../verify/record.js';
 import { countChanged } from '../verify/report.js';
@@ -22,6 +23,8 @@ export interface ReviewOptions {
   /** Looks up the name offered as the default answer; the CLI passes the git user name. */
   defaultName?: () => string | null;
   now?: Date;
+  /** Publishing the recorded review as a pull request; on by default. */
+  publish?: PublishOptions;
 }
 
 
@@ -63,6 +66,10 @@ export async function runReview(opts: ReviewOptions): Promise<CommandResult> {
     const runs = change.flow === 2 ? readRuns(change.dir) : [];
     const blocker = reviewBlocker(change, hashes, runs);
     if (blocker) return refuse(blocker);
+
+    const step = new OwnerStep(change.root, opts.publish);
+    const wait = step.waitFor([`openintend/changes/${change.id}/change.yaml`], `openintend review ${change.id}`);
+    if (wait) return refuse(`${change.id}: ${wait}`);
 
     const run = latestRun(runs)!;
     const fidelity = readIfExists(join(change.dir, 'fidelity.md'));
@@ -124,10 +131,22 @@ export async function runReview(opts: ReviewOptions): Promise<CommandResult> {
 
     // Reload, so a concurrent edit of change.yaml is not overwritten by the copy loaded earlier.
     const current = loadChange(change.root, change.id);
+    const base = `openintend/changes/${change.id}`;
+    const before = step.watch([base]);
     const record = recordDecision(current, { by, decision, reason }, opts.now ?? new Date(), shown);
+    const published = step.finish({
+      before,
+      madeOn: [`${base}/intents`, `${base}/specs`, `${base}/fidelity.md`, `${base}/verify.yaml`, `${base}/change.yaml`],
+      branch: `${change.id}-review`,
+      subject: `change: review ${change.id}`,
+      body:
+        `The owner's review ${record.n} of \`${change.id}\`: ${record.decision}.\n\n` +
+        `Recorded by \`openintend review ${change.id}\` from a person's answers at an interactive terminal, and published by it. ` +
+        "This pull request holds only the files that step wrote. Merging it is the owner's.",
+    });
     return {
       exitCode: 0,
-      stdout: `${change.id}: review ${record.n} recorded (${record.decision})\n${nextLine(change.id, record.decision)}`,
+      stdout: [`${change.id}: review ${record.n} recorded (${record.decision})`, nextLine(change.id, record.decision), ...published].join('\n'),
       stderr: '',
     };
   } catch (cause) {

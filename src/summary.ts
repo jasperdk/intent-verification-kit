@@ -54,6 +54,32 @@ export function changedItems(change: Change): IntentItem[] {
   return changedIntents(change).flatMap((m) => intentItems(m).filter((item) => item.mark !== ''));
 }
 
+/**
+ * The short form `approve --all` shows for each change: per capability its purpose, the
+ * names of its outcomes and constraints, and the path to the full text.
+ */
+export function intentBrief(change: Change): string[] {
+  const lines: string[] = [];
+  for (const m of changedIntents(change)) {
+    const file = m.intent.file ?? `openintend/changes/${change.id}/intents/${m.capability}/`;
+    if (m.intent.text === null) {
+      lines.push(`  ${m.capability}: the intent cannot be put together: see ${file}`);
+      continue;
+    }
+    const intent = parseIntentFile(m.intent.text);
+    const items = intentItems(m);
+    const names = (kind: IntentItem['kind']) => items.filter((item) => item.kind === kind).map((item) => item.name);
+    lines.push(
+      `  ${m.capability}`,
+      `    Purpose: ${firstParagraph(section(intent.doc, 'Intent')?.body ?? '') || '(none stated)'}`,
+      `    Outcomes: ${names('outcome').join('; ') || '(none)'}`,
+      `    Constraints: ${names('constraint').join('; ') || '(none)'}`,
+      `    Full text: ${file}`,
+    );
+  }
+  return lines;
+}
+
 /** The lines `approve` shows about the intent being approved: purpose, outcomes, constraints, what is removed. */
 export function intentSummary(change: Change): string[] {
   const lines: string[] = [];

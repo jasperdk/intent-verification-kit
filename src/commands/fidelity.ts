@@ -15,6 +15,7 @@ import {
 } from '../fidelity/report.js';
 import { findingRows, loadReport, recordReview } from '../fidelity/review.js';
 import { parseIntent } from '../intent/parse.js';
+import { OwnerStep, type PublishOptions } from '../owner-step.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, askName, askReasons, type Choice, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 
@@ -27,6 +28,8 @@ export interface ReviewOptions extends FidelityOptions {
   terminal: Terminal;
   /** Looks up the name offered as the default answer; the CLI passes the git user name. */
   defaultName?: () => string | null;
+  /** Publishing the recorded review as a pull request; on by default. */
+  publish?: PublishOptions;
 }
 
 function guard(body: () => CommandResult): CommandResult {
@@ -111,6 +114,9 @@ async function review(opts: ReviewOptions): Promise<CommandResult> {
       const { findings, others } = findingRows(text);
       const notMet = [...findings, ...others];
       const notAddressed = report.rows.some((row) => row.status === 'not addressed');
+      const step = new OwnerStep(change.root, opts.publish);
+      const wait = step.waitFor([`openintend/changes/${change.id}/change.yaml`], `openintend fidelity ${change.id} --review`);
+      if (wait) return { exitCode: 1, stdout: '', stderr: `${change.id}: ${wait}` };
 
       const lines = [
         `Reviewing "${change.id}" (implementation: ${report.implementation || 'none recorded'})`,
@@ -180,6 +186,8 @@ async function review(opts: ReviewOptions): Promise<CommandResult> {
       }
 
       const now = new Date();
+      const base = `openintend/changes/${change.id}`;
+      const before = step.watch([base]);
       const record = recordReview(loadChange(change.root, change.id), { by, decision, reason }, now);
 
       // The same person's acceptance of the same report also approves the archive.
@@ -195,6 +203,17 @@ async function review(opts: ReviewOptions): Promise<CommandResult> {
         `${change.id}: review ${record.n} recorded (${record.decision}, overall ${formatScore(record.overall)})`,
         ...(record.decision !== decision ? [`Reason recorded: ${record.reason}`] : []),
         ...closeLines(loadChange(change.root, change.id), record.decision, archived),
+        ...step.finish({
+          before,
+          madeOn: [`${base}/intents`, `${base}/design.md`, `${base}/tasks.md`, `${base}/fidelity.md`, `${base}/change.yaml`],
+          branch: `${change.id}-fidelity`,
+          subject: `change: fidelity review ${change.id}`,
+          body:
+            `The owner's review ${record.n} of \`${change.id}\`: ${record.decision}` +
+            `${archived ? ', with the archive approval' : ''}.\n\n` +
+            `Recorded by \`openintend fidelity ${change.id} --review\` from a person's answers at an interactive terminal, ` +
+            "and published by it. This pull request holds only the files that step wrote. Merging it is the owner's.",
+        }),
       ];
       return { exitCode: 0, stdout: result.join('\n'), stderr: '' };
     });
@@ -216,7 +235,7 @@ async function guardAsync(body: () => Promise<CommandResult>): Promise<CommandRe
 export function runFidelity(opts: FidelityOptions & { review?: false }): CommandResult;
 export function runFidelity(opts: ReviewOptions & { review: true }): Promise<CommandResult>;
 export function runFidelity(
-  opts: FidelityOptions & { review?: boolean; terminal?: Terminal; defaultName?: () => string | null },
+  opts: FidelityOptions & { review?: boolean; terminal?: Terminal; defaultName?: () => string | null; publish?: PublishOptions },
 ): CommandResult | Promise<CommandResult> {
   return opts.review && opts.terminal
     ? review({ ...opts, terminal: opts.terminal })

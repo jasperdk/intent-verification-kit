@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Command } from 'commander';
 import type { Risk } from './intent/types.js';
-import { runApprove } from './commands/approve.js';
+import { runApprove, runApproveAll } from './commands/approve.js';
 import { runBlock } from './commands/block.js';
 import { runArchive } from './commands/archive.js';
 import { runFidelity } from './commands/fidelity.js';
@@ -132,13 +132,22 @@ export function buildProgram(): Command {
 
   program
     .command('approve')
-    .description('Record your approval: the plan, then the archive (interactive terminal only)')
-    .argument('<change>', 'the change ID')
+    .description('Record your approval: the plan, then the archive (interactive terminal only); opens a pull request labelled owner-step')
+    .argument('[change]', 'the change ID; leave it out with --all')
     .argument('[step]', 'approve one step only: intent, design, tasks, fidelity or archive')
-    .action(async (change: string, step: string | undefined) => {
+    .option('--all', 'go through every intent-first change whose intent waits for approval, one after the other')
+    .option('--no-pr', 'record the approval and print the commands that publish it, instead of opening a pull request')
+    .action(async (change: string | undefined, step: string | undefined, options: { all?: boolean; pr: boolean }) => {
       const cwd = process.cwd();
+      const publish = { noPr: !options.pr };
+      if (options.all) {
+        if (change !== undefined) return finish({ exitCode: 2, stdout: '', stderr: 'approve --all takes no change: it asks about every change whose intent waits' });
+        const terminal = createTerminal(process.stdin, process.stdout);
+        return finish(await runApproveAll({ cwd, terminal, defaultName: () => defaultName(cwd), publish }));
+      }
+      if (change === undefined) return finish({ exitCode: 2, stdout: '', stderr: 'approve needs a change ID, or --all' });
       const terminal = createTerminal(process.stdin, process.stdout);
-      finish(await runApprove({ cwd, change, step, terminal, defaultName: () => defaultName(cwd) }));
+      finish(await runApprove({ cwd, change, step, terminal, defaultName: () => defaultName(cwd), publish }));
     });
 
   program
@@ -152,12 +161,13 @@ export function buildProgram(): Command {
 
   program
     .command('review')
-    .description('Record your review of a verified high-risk change (interactive terminal only)')
+    .description('Record your review of a verified high-risk change (interactive terminal only); opens a pull request labelled owner-step')
     .argument('<change>', 'the change ID')
-    .action(async (change: string) => {
+    .option('--no-pr', 'record the review and print the commands that publish it, instead of opening a pull request')
+    .action(async (change: string, options: { pr: boolean }) => {
       const cwd = process.cwd();
       const terminal = createTerminal(process.stdin, process.stdout);
-      finish(await runReview({ cwd, change, terminal, defaultName: () => defaultName(cwd) }));
+      finish(await runReview({ cwd, change, terminal, defaultName: () => defaultName(cwd), publish: { noPr: !options.pr } }));
     });
 
   program
@@ -165,9 +175,10 @@ export function buildProgram(): Command {
     .description('Record your verdict on an archived change: met, partly or missed (interactive terminal only)')
     .argument('<change>', 'the archived change ID')
     .argument('[verdict]', 'met, partly or missed; left out, you pick it from a list')
-    .action(async (change: string, verdict: string | undefined) => {
+    .option('--no-pr', 'record the verdict and print the commands that publish it, instead of opening a pull request')
+    .action(async (change: string, verdict: string | undefined, options: { pr: boolean }) => {
       const terminal = createTerminal(process.stdin, process.stdout);
-      finish(await runVerdict({ cwd: process.cwd(), change, verdict, terminal }));
+      finish(await runVerdict({ cwd: process.cwd(), change, verdict, terminal, publish: { noPr: !options.pr } }));
     });
 
   program
@@ -202,13 +213,16 @@ export function buildProgram(): Command {
     .command('fidelity')
     .description('Prepare the fidelity report, or record your review of it with --review')
     .argument('<change>', 'the change ID')
-    .option('--review', 'record scores and a decision (interactive terminal only)')
-    .action(async (change: string, options: { review?: boolean }) => {
+    .option('--review', 'record your decision; an accept also approves the archive (interactive terminal only)')
+    .option('--no-pr', 'with --review: record the decision and print the commands that publish it, instead of opening a pull request')
+    .action(async (change: string, options: { review?: boolean; pr: boolean }) => {
       const cwd = process.cwd();
       if (options.review) {
         const terminal = createTerminal(process.stdin, process.stdout);
         finish(
-          await runFidelity({ cwd, change, review: true, terminal, defaultName: () => defaultName(cwd) }),
+          await runFidelity({
+            cwd, change, review: true, terminal, defaultName: () => defaultName(cwd), publish: { noPr: !options.pr },
+          }),
         );
       } else {
         finish(runFidelity({ cwd, change }));

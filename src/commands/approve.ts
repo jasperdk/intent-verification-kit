@@ -7,12 +7,14 @@ import { changeDigests } from '../change/digest.js';
 import { capabilitiesUnder, capabilityFilesIn, type Change, loadChange, type Step } from '../change/load.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, askName, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
-import { intentSummary } from '../summary.js';
+import { intentBrief, intentSummary } from '../summary.js';
+import { OwnerStep, type PublishOptions, waitLine } from '../owner-step.js';
+import { validateFiles } from './validate.js';
 import { readEvents } from '../loop/record.js';
 import { loopState } from '../loop/state.js';
 import { nextStepVerified } from '../status.js';
 import { requireStep } from './gate.js';
-import { runLine, verifiedInputOf } from './status.js';
+import { intentFilesOf, openChangeIds, runLine, verifiedInputOf } from './status.js';
 
 export interface ApproveOptions {
   cwd: string;
@@ -23,6 +25,28 @@ export interface ApproveOptions {
   /** Looks up the name offered as the default answer; the CLI passes the git user name. */
   defaultName?: () => string | null;
   now?: Date;
+  /** Publishing the recorded approval as a pull request; on by default. */
+  publish?: PublishOptions;
+}
+
+/** `approve --all`: every intent-first change whose intent waits for approval, one after the other. */
+export interface ApproveAllOptions {
+  cwd: string;
+  terminal: Terminal;
+  defaultName?: () => string | null;
+  now?: Date;
+  publish?: PublishOptions;
+}
+
+const changeYaml = (id: string) => `openintend/changes/${id}/change.yaml`;
+const changeFolder = (id: string) => `openintend/changes/${id}`;
+
+/** The pull request body of an owner step. */
+function prBody(what: string, command: string): string {
+  return (
+    `${what}\n\nRecorded by \`${command}\` from a person's answers at an interactive terminal, ` +
+    'and published by it. This pull request holds only the files that step wrote. Merging it is the owner\'s.'
+  );
 }
 
 /** What the reviewer is asked to have read before approving a step. */
@@ -154,6 +178,10 @@ async function approveIntent(
     return { exitCode: 0, stdout: `${change.id}: nothing to approve`, stderr: '' };
   }
 
+  const step = new OwnerStep(change.root, opts.publish);
+  const wait = step.waitFor([changeYaml(change.id)], `openintend approve ${change.id}`);
+  if (wait) return refuse(`${change.id}: ${wait}`);
+
   // The approval is bound to what is shown here: the hashes and the listed facts.
   const shown = changeHashes(change);
   const prompt = intentPrompt(change, regrant);
@@ -175,8 +203,152 @@ async function approveIntent(
   if (current.flow !== 2 || open(current) !== regrant || (regrant && !loopStopped(current)) || intentPrompt(current, regrant) !== prompt) {
     return refuse(changedWhileAsked(change.id));
   }
+  const before = step.watch([changeFolder(change.id)]);
   const approval = recordIntentApproval(current, name, opts.now ?? new Date(), shown);
-  return { exitCode: 0, stdout: `${change.id} intent: approved by ${approval.by} at ${approval.at}`, stderr: '' };
+  const published = step.finish({
+    before,
+    madeOn: [`${changeFolder(change.id)}/intents`, changeYaml(change.id)],
+    branch: `${change.id}-intent`,
+    subject: `change: approve ${change.id}`,
+    body: prBody(`The owner's approval of the intent of \`${change.id}\`.`, `openintend approve ${change.id}`),
+  });
+  return {
+    exitCode: 0,
+    stdout: [`${change.id} intent: approved by ${approval.by} at ${approval.at}`, ...published].join('\n'),
+    stderr: '',
+  };
+}
+
+/** Why `approve --all` does not ask about a change, or null when it asks; undefined when it is not listed at all. */
+function skipReason(root: string, id: string, step: OwnerStep): string | null | undefined {
+  const command = `openintend approve ${id}`;
+  let change: Change;
+  try {
+    change = loadChange(root, id);
+  } catch (cause) {
+    if (cause instanceof UsageError) return `${cause.message}`;
+    throw cause;
+  }
+  if (change.flow !== 2) {
+    const targets = approvalTargets(change, changeDigests(change));
+    return targets.length === 0 ? undefined : `not an intent-first change: ${describe(targets)} is approved with "${command}"`;
+  }
+  if (flowGates(change, changeHashes(change), []).intent.open) {
+    return loopStopped(change) ? `its loop stopped: "${command}" asks about it` : undefined;
+  }
+  const { reports, errors } = validateFiles(root, intentFilesOf(change));
+  if (errors > 0) {
+    const first = reports.flatMap((r) => r.issues.filter((i) => i.level === 'error').map((i) => `${r.path}: ${i.message}`))[0];
+    return `its intent does not validate (${first}); fix it, then "openintend validate"`;
+  }
+  const pr = step.openPr([changeYaml(id)]);
+  if (pr) return waitLine(pr, command);
+  return null;
+}
+
+/**
+ * `approve --all`: asks about every open intent-first change whose intent waits for
+ * approval, each on its own, with the name asked once. Approvals are recorded together
+ * at the end, for the changes answered "approve", and published in one pull request.
+ */
+async function approveAll(root: string, opts: ApproveAllOptions, refuse: (message: string) => CommandResult): Promise<CommandResult> {
+  const { terminal } = opts;
+  const step = new OwnerStep(root, opts.publish);
+  const asked: Change[] = [];
+  const skipped: string[] = [];
+  for (const id of openChangeIds(root)) {
+    const reason = skipReason(root, id, step);
+    if (reason === null) asked.push(loadChange(root, id));
+    else if (reason !== undefined) skipped.push(`  ${id}: skipped, ${reason}`);
+  }
+  const skipLines = skipped.length > 0 ? ['Not asked about:', ...skipped] : [];
+  if (asked.length === 0) {
+    return { exitCode: 0, stdout: [...skipLines, 'No intent waits for approval.'].join('\n'), stderr: '' };
+  }
+
+  terminal.write(
+    [`${asked.length} intent(s) wait for your approval. Each is asked about on its own.`, ...skipLines, ''].join('\n'),
+  );
+  const name = await askName(terminal, opts.defaultName?.() ?? null);
+  if (name === null) return refuse('No approval recorded for any change: the reviewer name is empty');
+
+  const shown: Array<{ change: Change; hashes: ReturnType<typeof changeHashes>; prompt: string; approve: boolean }> = [];
+  for (const [i, change] of asked.entries()) {
+    const effective = effectiveRisk(change);
+    const risk = effective === change.risk ? `risk ${change.risk}` : `risk ${change.risk}, effective ${effective}`;
+    const prompt = [`\n[${i + 1}/${asked.length}] "${change.id}" (${risk})`, ...intentBrief(change), ''].join('\n');
+    const hashes = changeHashes(change);
+    terminal.write(prompt);
+    const choice = await askChoice(terminal, [
+      { value: 'approve', label: 'Approve', detail: 'the agent may derive the spec and build it' },
+      { value: 'skip', label: 'Skip', detail: 'nothing is recorded for this change' },
+    ]);
+    if (choice === null) return refuse(`No approval recorded for any change: no choice was made for "${change.id}"`);
+    shown.push({ change, hashes, prompt, approve: choice === 'approve' });
+  }
+
+  // Every change answered "approve" must be as it was shown, or nothing is recorded.
+  const chosen = shown.filter((s) => s.approve);
+  const current = chosen.map((s) => ({ ...s, current: loadChange(root, s.change.id) }));
+  for (const s of current) {
+    const c = s.current;
+    const same =
+      c.flow === 2 &&
+      !flowGates(c, changeHashes(c), []).intent.open &&
+      JSON.stringify(changeHashes(c)) === JSON.stringify(s.hashes) &&
+      s.prompt.endsWith(['', ...intentBrief(c), ''].join('\n'));
+    if (!same) {
+      return refuse(
+        `No approval recorded for any change: "${c.id}" was edited while you were asked; run "openintend approve --all" again`,
+      );
+    }
+  }
+
+  const before = step.watch(current.map((s) => changeFolder(s.change.id)));
+  const now = opts.now ?? new Date();
+  const lines: string[] = [];
+  for (const s of shown) {
+    if (!s.approve) {
+      lines.push(`${s.change.id}: skipped, nothing recorded`);
+      continue;
+    }
+    const approval = recordIntentApproval(loadChange(root, s.change.id), name, now, s.hashes);
+    lines.push(`${s.change.id} intent: approved by ${approval.by} at ${approval.at}`);
+  }
+  const ids = chosen.map((s) => s.change.id);
+  const published =
+    ids.length === 0
+      ? []
+      : step.finish({
+          before,
+          madeOn: ids.flatMap((id) => [`${changeFolder(id)}/intents`, changeYaml(id)]),
+          branch: 'approve-all',
+          subject: `change: approve ${ids.length} intents`,
+          body: prBody(
+            `The owner's approval of the intent of:\n\n${ids.map((id) => `- \`${id}\``).join('\n')}`,
+            'openintend approve --all',
+          ),
+        });
+  return { exitCode: 0, stdout: [...lines, ...skipped.map((l) => l.trim()), ...published].join('\n'), stderr: '' };
+}
+
+/**
+ * Record a person's approval of every intent that waits for one. Refuses without an
+ * interactive terminal before doing anything else.
+ */
+export async function runApproveAll(opts: ApproveAllOptions): Promise<CommandResult> {
+  const { terminal } = opts;
+  const refuse = (message: string): CommandResult => ({ exitCode: 1, stdout: '', stderr: message });
+  try {
+    if (!terminal.isTTY) throw new UsageError(`approve --all ${NEEDS_TERMINAL}`);
+    return await approveAll(requireProjectRoot(opts.cwd), opts, refuse);
+  } catch (cause) {
+    if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
+    if (cause instanceof Refusal) return refuse(cause.message);
+    throw cause;
+  } finally {
+    terminal.close();
+  }
 }
 
 /**
@@ -223,6 +395,10 @@ export async function runApprove(opts: ApproveOptions): Promise<CommandResult> {
     const blocker = approvalBlocker(change, digests, steps[0]);
     if (blocker) return refuse(blocker);
 
+    const step = new OwnerStep(change.root, opts.publish);
+    const wait = step.waitFor([changeYaml(change.id)], `openintend approve ${change.id}${named ? ` ${named}` : ''}`);
+    if (wait) return refuse(`${change.id}: ${wait}`);
+
     const what = describe(steps);
     terminal.write(`Approving ${what} of "${change.id}". This approval covers:\n`);
     for (const step of steps) for (const item of covered(change, step)) terminal.write(`  - ${item}\n`);
@@ -244,12 +420,27 @@ export async function runApprove(opts: ApproveOptions): Promise<CommandResult> {
     if (!confirmed) return refuse('No approval recorded: not confirmed');
 
     const now = opts.now ?? new Date();
-    const recorded = steps.map((step) => recordApproval(change, step, name, now));
+    const before = step.watch([changeFolder(change.id)]);
+    const recorded = steps.map((s) => recordApproval(change, s, name, now));
+    const base = changeFolder(change.id);
+    const madeOn = [`${base}/intents`, `${base}/design.md`, `${base}/tasks.md`, changeYaml(change.id)];
+    if (steps.includes('fidelity') || steps.includes('archive')) madeOn.push(`${base}/fidelity.md`);
+    const label = steps.join() === 'intent,design,tasks' ? 'plan' : steps.join('-');
+    const published = step.finish({
+      before,
+      madeOn,
+      branch: `${change.id}-${label}`,
+      subject: `change: approve ${change.id}`,
+      body: prBody(`The owner's approval of ${what} of \`${change.id}\`.`, `openintend approve ${change.id}${named ? ` ${named}` : ''}`),
+    });
     return {
       exitCode: 0,
-      stdout: named
-        ? `${change.id} ${named}: approved by ${recorded[0].by} at ${recorded[0].at}`
-        : `${change.id}: approved ${steps.join(', ')} by ${name} at ${recorded[0].at}`,
+      stdout: [
+        named
+          ? `${change.id} ${named}: approved by ${recorded[0].by} at ${recorded[0].at}`
+          : `${change.id}: approved ${steps.join(', ')} by ${name} at ${recorded[0].at}`,
+        ...published,
+      ].join('\n'),
       stderr: '',
     };
   } catch (cause) {

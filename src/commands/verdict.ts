@@ -2,7 +2,10 @@ import { ledgerFile } from '../archive/publish.js';
 import { appendLine, findEntry, type LedgerRow, readLedgerFile, summarise, type VerdictEvent } from '../ledger.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, askReasons, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { OwnerStep, type PublishOptions } from '../owner-step.js';
 import { archivedOutcomes } from '../summary.js';
+
+const LEDGER = 'openintend/ledger.jsonl';
 
 export interface VerdictOptions {
   cwd: string;
@@ -11,6 +14,8 @@ export interface VerdictOptions {
   verdict?: string;
   terminal: Terminal;
   now?: Date;
+  /** Publishing the recorded verdict as a pull request; on by default. */
+  publish?: PublishOptions;
 }
 
 const VERDICTS = ['met', 'partly', 'missed'] as const;
@@ -62,6 +67,10 @@ export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
     const row = rowOf(file, opts.change);
     if (!row) return refuse(`"${opts.change}" is not an archived change`);
 
+    const step = new OwnerStep(root, opts.publish);
+    const wait = step.waitFor([LEDGER], `openintend verdict ${row.id}`);
+    if (wait) return refuse(`${row.id}: ${wait}`);
+
     // The verdict is bound to what is shown here.
     const shown = prompt(root, row, named);
     terminal.write(`${shown}\n`);
@@ -108,8 +117,20 @@ export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
       verdict,
       note,
     };
+    const before = step.watch([LEDGER]);
     appendLine(file, event);
-    return { exitCode: 0, stdout: `${row.id}: verdict ${verdict} recorded`, stderr: '' };
+    const published = step.finish({
+      before,
+      madeOn: [],
+      ledgerEntries: [row.id],
+      branch: `${row.id}-verdict`,
+      subject: `change: verdict ${row.id}`,
+      body:
+        `The owner's verdict on \`${row.id}\`: ${verdict}.\n\n` +
+        `Recorded by \`openintend verdict ${row.id}\` from a person's answers at an interactive terminal, and published by it. ` +
+        "This pull request holds only the line that step appended to the ledger. Merging it is the owner's.",
+    });
+    return { exitCode: 0, stdout: [`${row.id}: verdict ${verdict} recorded`, ...published].join('\n'), stderr: '' };
   } catch (cause) {
     if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
     throw cause;
