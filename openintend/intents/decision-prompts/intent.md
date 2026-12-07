@@ -79,8 +79,59 @@ written, so `change.yaml`, the ledger and `openintend ledger` read as they do to
 without a reader needing to know which number meant what.
 
 ### Outcome: No ratings
-No decision prompt of an intent-first change asks a person for a number on a scale.
-If a later change adds a rating, it is on a scale of at most 0 to 10.
+No decision prompt asks a person for a number on a scale, for a change with or
+without `flow: 2`. If a later change adds a rating, it is on a scale of at most 0 to
+10.
+
+### Outcome: A plain accept asks for nothing more
+`openintend fidelity <change> --review` asks for no score and no "Why". It asks the
+person's name and a decision. A reason is asked only when the decision is not a plain
+accept, and then it is picked from reasons naming the rows not met, with "Write my
+own" last, as `review` does. *My call:* the scores it used to ask are recorded as not
+asked, never as a number.
+
+### Outcome: Known findings do not block an accept
+When every row of a `fidelity.md` that is not `met` is already a recorded finding,
+the person can choose accept with no reason to write. A row is a recorded finding
+when the report has a section "Findings for later changes" with at least one entry
+and the row's evidence points to it. *My call:* "points to it" means the evidence
+says "see Findings" or "see finding <label>", case-insensitively. A row not met that
+no finding covers still needs `accept-deviation` and a reason, as now.
+
+### Outcome: Every pending approval in one sitting
+`openintend approve --all` goes through every open intent-first change whose intent
+is waiting for approval, one after the other. For each it shows the change, its risk, the
+purpose and the names of its outcomes and constraints, and the path to the full
+text, and offers two numbered choices: approve or skip. The name is asked once.
+Approvals are recorded for the changes chosen to approve, together, at the end.
+*My call:* a change whose intent does not validate is listed as skipped, with why,
+and is not asked about. So is a change without `flow: 2` with a step to approve, and
+a stopped loop, each with the `approve <change>` command that asks about it.
+
+### Outcome: An earlier-workflow change closes with one owner command
+For a change without `flow: 2`, the owner's part of closing it, once the agent has
+prepared `fidelity.md`, is one command: `openintend fidelity <change> --review`. When
+the decision accepts the work, the same prompt also records the archive approval, so
+the agent can run `openintend archive <change>` next. This is how `intent-first` and
+`deltas-and-authoring` close.
+
+### Outcome: An owner step opens its own pull request
+After `approve` (with `--all` too), `review`, `verdict` or `fidelity --review` has
+recorded a decision, the tool publishes it: it commits what that step recorded on a
+new branch cut from the remote's default branch, pushes the branch, opens a pull
+request against the default branch with the label `owner-step`, and prints its link.
+The owner no longer creates a branch, commits, pushes, opens a pull request or adds a
+label by hand, and a decision no longer sits uncommitted in a checkout: once the
+pull request is open, the checkout is put back as it was before the step. `approve
+--all` publishes every approval it recorded in one commit and one pull request; a run
+that records nothing publishes nothing. The tool never merges the pull request.
+*My call:* the remote is `origin` and the default branch is the one its `HEAD` names;
+the branch is `owner-step/<change>-<step>` (`owner-step/approve-all` for `--all`),
+with a number added when that name exists; the commit subject is
+`change: <step> <change>` as the commit conventions ask for workflow steps, and for
+`--all` it is `change: approve <n> intents`, with the changes listed in the body. *My call:*
+`--no-pr` records the decision and only prints the commands, for a project that does
+not want pull requests, such as the walkthrough's folder inside this repository.
 
 ## Constraints
 
@@ -110,25 +161,106 @@ The reasons a prompt offers are stated by the tool from the intent, the spec and
 verify run. No file lets an agent supply the wording of a person's reason.
 
 ### Constraint: The formats of the records are unchanged
-The entries in `change.yaml` and the ledger lines keep their keys and meaning.
-Records written before this capability read as before, and a review already
-recorded on an open change still counts.
+The entries in `change.yaml` and the ledger lines keep their keys and meaning. A
+score that was not asked is written as `null`, which means not asked. Records
+written before this capability read as before, and a review already recorded on an
+open change still counts.
 
 ### Constraint: The earlier workflow is unchanged
-`fidelity --review` and the approvals of a change without `flow: 2` keep their
-prompts, scores and records.
+Apart from what this capability says about `fidelity --review` (no scores, accepting
+known findings, recording the archive approval with an accept), a change without
+`flow: 2` keeps its step digests, gates, approvals and records. Its archive still
+needs every gate open and an accepting review.
 
 ### Constraint: No new runtime dependency
 Runtime dependencies stay `commander` and `yaml`. Choices are answered by typing a
 number and pressing Enter; no library for menus or cursor keys is added.
+
+### Constraint: Agents still never record a decision
+`approve --all` and the combined close need an interactive terminal like every other
+decision prompt. The Claude Code hook and the CI guard refuse them as they refuse
+`approve` and `fidelity --review`. No new option records a decision without a person
+answering at a terminal. Publishing happens only at the end of a run that recorded a
+person's decision; no command or option commits, pushes or opens a pull request on
+its own, so an agent cannot use the tool to publish anything.
+
+### Constraint: Only what the step wrote is committed
+The commit holds only what the step recorded, and nothing else. It is made without
+touching the owner's current branch, index or other files: unrelated changes, staged
+or not, stay where they are and are never committed, stashed or reset. The commit is
+built on the default branch's tip, fetched first, never on the owner's current
+branch, so a stale branch does not matter. The record is laid onto the tip's version
+of each file the step writes: the approval or review entry is added to the tip's
+`change.yaml`, the verdict line to the tip's ledger, and files the step creates are
+added. So a checkout that is behind still publishes only its own record. *My call:*
+an entry is numbered after the tip's last one, and keeps its content otherwise. That
+numbering is right only when the tip holds every earlier record, so while an open
+pull request labelled `owner-step` changes a file the step would write (the change's
+`change.yaml`, or the ledger for `verdict`), the step asks nothing and records
+nothing: it names that pull request, says to merge it first and run the step again,
+and exits `1`. `approve --all` lists such a change as skipped with that reason.
+Otherwise two pull requests would give their entries the same number, and an
+approval and a `reopen` sharing one would leave the approval in force. The
+files the decision was made on are different: when one of them is not the same on
+the tip as it was shown, or a file the step creates already exists there, nothing is
+committed or pushed. The step names the file and prints the commands instead,
+because an approval of text that is not on the default branch would not be current
+there. For `approve --all` that holds for the whole run: one pull request with every
+approval, or none.
+
+### Constraint: The checkout is left as it was once the pull request is open
+Once the pull request is open, the files the step wrote in the owner's checkout are
+put back as they were before the step, and files it created are removed, so that
+pulling the default branch after the merge does not trip over the same edit left
+uncommitted. Only those files are touched, and each only while it still holds exactly
+what the step wrote; a file changed since is left as it is and named, with the
+command that restores it. The output says so and that the record arrives with the
+merge. Until then the decision is in the pull request, not in the checkout. When the
+pull request is not opened, for any reason, the written files stay as written.
+
+### Constraint: Git and gh stay optional
+The files are written first and a recorded decision stands whatever happens after.
+When the project is not in a git repository the step says which files it wrote and
+nothing more. When git has no remote `origin`, `gh` is not installed or not logged
+in, or a git or `gh` command fails, the step makes no branch or commit it cannot
+finish, leaves the written files as they are, says what it could not do and prints the exact
+commands that remain, with the branch, the files, the commit subject and the label
+filled in. *My call:* every condition is checked before the first git command that
+writes, and a failure after a push says what already happened; the exit code is the
+decision's, as today. Git and `gh` are programs the tool runs when present, not
+runtime dependencies. This replaces, for owner steps, the sentence "Nothing else is
+read from git" of the canonical capability `governed-workflow`; that capability is
+in the earlier format, cannot take a delta, and is revised when it is next
+rewritten.
+
+### Constraint: The owner-step label still means the owner did it
+The label tells the CI guard that a pull request carries the owner's own decision.
+Added by the tool it means that and a little more: it is added only in the run in
+which the owner answered at a terminal, from the owner's own `gh` login, and only to
+a pull request holding nothing but the files that answer wrote. It proves no more
+than before that a person acted, since anyone with the owner's login can add it.
+*My call:* the Claude Code hook refuses a shell command that adds the label
+`owner-step`, so an agent cannot add it by hand either.
+
+### Constraint: Each intent is still approved on its own
+`approve --all` asks about each change separately and records an approval only for a
+change the person chose to approve. There is no "approve all" choice. Its answers
+follow the rules of every other decision prompt: nothing is preselected, an invalid
+answer is asked again, and after three, or if any change shown is edited before the
+approvals are recorded, nothing is recorded for any change and it exits `1`.
+
+### Constraint: An accept that relied on findings says so
+When a decision is accepted because the rows not met are recorded findings, the
+record says it: the review is recorded as `accept-deviation` with a reason worded by
+the tool that names each such row as "recorded as a finding for later changes". The
+text of the finding is not copied into the person's reason. A ledger line or a
+`change.yaml` never shows `accept` for work with a row not met.
 
 ## Out of Scope
 
 - Asking a person about the agent's assumptions on their own. They are shown in the
   summary when a review is asked; an assumption alone does not cause one.
 - A review at low or standard risk, which is not asked today either.
-- The scores of the earlier workflow's `fidelity --review` (0 to 100) and its two
-  "Why" answers. That workflow is due to be removed, not reworked.
 - The intent of the open change `intent-first`, whose criterion "A high-risk change
   is reviewed" says archive requires a review at high risk. This capability replaces
   that rule; the sentence is an approved file of that change and is revised there.
@@ -136,7 +268,21 @@ number and pressing Enter; no library for menus or cursor keys is added.
 - Summaries, recommendations or reasons written by a model for the person to accept.
 - Which decisions exist (`accept`, `accept-deviation`, `correct`, `reopen`; `met`,
   `partly`, `missed`) and what each one does to the gates.
-- The `owner-step` label and what CI asks of the owner.
+- What CI asks of the owner and what the `owner-step` label lets through. This
+  capability only adds the label to the pull request an owner step opens.
+- Merging that pull request, and `archive`, which is the agent's step and is
+  published by the agent's own pull request.
+- Findings for intent-first changes. Their `fidelity.md` is written by `verify` and
+  has no findings section; an unchecked row there still needs `accept-deviation`.
+- The names of the commands and answers. The open change `decision-words` renames
+  `review` and its answers for intent-first changes; this capability uses whichever
+  names are on `main` when it is built.
+- Removing the earlier workflow altogether. Retiring `fidelity --review` and closing
+  `intent-first` and `deltas-and-authoring` without an owner review is the
+  alternative to the one-command close; it would leave their partial rows accepted by
+  nobody, so it is not done here.
+- Approving several changes with one answer, or approving from a list without seeing
+  each intent.
 
 ## Ethical Considerations
 
@@ -161,6 +307,25 @@ preselected, so no answer is given by default. And the record says honestly that
 change was not reviewed, so anyone relying on an archived change can see what stood
 behind it. If experience shows that unreviewed high-risk changes are judged `missed`
 more often than reviewed ones were, this should be reversed.
+
+The same reasoning removes the scores of the earlier workflow. The owner typed
+"df" and "ssdfg" into its "Why" questions: a score given to get past a prompt
+records a judgement nobody made, which is worse than recording none. A reason is
+still asked whenever the answer is not a plain accept.
+
+Two new shortcuts carry their own risk. Approving several intents in one sitting
+invites approving without reading, so each change is still shown and answered on
+its own and no answer covers more than one. Accepting on recorded findings lets the
+agent that wrote the findings shape what the person accepts, so the record names
+each row accepted that way and never reads as a plain `accept`, and a row no finding
+covers still needs a reason.
+
+Publishing by itself acts outward in the owner's name: it pushes a branch and opens a
+pull request from the owner's login, and the owner's name in the record becomes
+visible to whoever can read the repository, as it would once the owner pushed it by
+hand. So it publishes only the files the owner's own answer wrote, never merges, and
+can be turned off with `--no-pr`. The `owner-step` label it adds keeps its meaning
+because it is added only in a run where the owner answered at a terminal.
 
 The people affected are the owner, whose name is kept with each decision, and anyone
 who later relies on an approved intent or an archived change.
