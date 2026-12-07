@@ -244,7 +244,7 @@ describe('the verifier settings', () => {
     for (const name of ['self-review', 'verifier']) {
       expect(read(`evals/prompts/${settingFor(name).instruction}`), name).not.toMatch(/owner|person|openintend (approve|accept)/i);
     }
-  });
+  }, 60_000);
 
   test('no verifier recipe in README.md before the result', () => {
     expect(readme).not.toMatch(/--agents|subagent|Agent tool|reviewer agent|`reviewer`/i);

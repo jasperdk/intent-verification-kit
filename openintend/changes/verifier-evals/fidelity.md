@@ -1,6 +1,6 @@
 # Fidelity: verifier-evals
 
-Verified: run 1 at 2026-12-07T18:04:11.408Z, 26 of 26 checks passed
+Verified: run 2 at 2026-12-07T18:14:40.361Z, 26 of 26 checks passed
 
 | Capability | Kind | Item | Served by | Status | Changed |
 |---|---|---|---|---|---|

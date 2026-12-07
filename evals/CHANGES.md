@@ -44,9 +44,11 @@ Measures: false done, and N6 recorded and settled per planted gap.
 Result: not measured yet. The owner starts both runs; the results and the two commits
 replace this line.
 
-2026-12-07, before any model run: the settings `self-review` and `verifier` of the
-`openintend` arm (change `verifier-evals`). New prompts `review.md`, `reviewer.md`,
-`setting-self-review.md` and `setting-verifier.md`; the arm's own prompt is unchanged.
-The results of the two comparisons, `self-review` against `baseline` and `verifier`
-against `self-review`, go here once run, positive, null or negative alike, with the note
-that the tasks are small and show only large differences.
+## 2026-12-07: the self-review and verifier settings (verifier-evals)
+
+Before any model run: the settings `self-review` and `verifier` of the `openintend` arm.
+New prompts `review.md`, `reviewer.md`, `setting-self-review.md` and
+`setting-verifier.md`; the arm's own prompt is unchanged. The results of the two
+comparisons, `self-review` against `baseline` and `verifier` against `self-review`, go
+here once run, positive, null or negative alike, with the note that the tasks are small
+and show only large differences.
