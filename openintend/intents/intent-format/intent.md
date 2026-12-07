@@ -19,6 +19,13 @@ tool, before any implementation starts.
   the risk in the enclosing change's `change.yaml` for a file in a change, else the
   risk stored in the capability's `capability.yaml` for a canonical file, else
   `default_risk` in `openintend/config.yaml`.
+- **Delta file:** `delta.md` in a change, in place of `intent.md`, for a capability that
+  already exists. It holds only what changes, under operation headings.
+- **Operation:** `## ADDED Criteria`, `## MODIFIED Criteria`, `## REMOVED Criteria`,
+  `## ADDED Constraints`, `## MODIFIED Constraints`, `## REMOVED Constraints`, or
+  `## REPLACED <element>` for Intent, Domain Context, Validation and Ethical
+  Considerations.
+- **Merged intent:** the canonical intent with a delta applied.
 - **Issue:** one finding, either an error or a warning, with a code, a message and a
   line number.
 - **Project root:** the nearest folder containing `openintend/config.yaml`.
@@ -95,6 +102,64 @@ the change's risk.
 - WHEN a change at risk `low` replaces its intent
 - THEN the capability is validated and stored at `standard`
 
+### Criterion: Deltas describe item-level changes
+The parser SHALL read a delta file into its operations: added and modified criteria
+with their scenarios, added and modified constraints, removed items by name with a
+reason, and replaced prose elements.
+
+#### Scenario: One criterion added, one modified
+- GIVEN a delta with `## ADDED Criteria` holding one criterion and `## MODIFIED
+  Criteria` holding another
+- WHEN it is parsed
+- THEN both are returned under their operations with their scenarios
+
+#### Scenario: A removal
+- GIVEN `## REMOVED Constraints` with `### Constraint: Old rule` and a line of reason
+- WHEN it is parsed
+- THEN the removal is returned with the name and the reason
+
+### Criterion: A delta is applied to the canonical intent
+Applying a delta SHALL add new items after the existing ones, replace a modified item
+whole, delete a removed item, replace a prose element whole, and leave every other
+byte of the canonical file unchanged.
+
+#### Scenario: Modify one criterion
+- GIVEN a canonical intent with three criteria and a delta that modifies the second
+- WHEN the delta is applied
+- THEN the second criterion and its scenarios are the delta's text and the first and
+  third are unchanged
+
+#### Scenario: Replace a prose element
+- GIVEN a delta with `## REPLACED Validation`
+- WHEN it is applied
+- THEN the Validation element is the delta's text and no other element changes
+
+### Criterion: Deltas that do not fit are reported
+`validate` SHALL report as errors: adding an item whose name already exists,
+modifying or removing an item that does not exist, a removal without a reason, an
+unknown operation, `## REPLACED` for Success Criteria or Constraints, a delta for a
+capability that does not exist, and a capability folder holding both `intent.md` and
+`delta.md`.
+
+#### Scenario: Modifying something that is not there
+- GIVEN a delta that modifies a criterion the canonical intent does not have
+- WHEN `openintend validate` is run
+- THEN an error names the criterion and the delta file
+
+#### Scenario: Delta for a new capability
+- GIVEN a `delta.md` for a capability with no canonical intent
+- WHEN `openintend validate` is run
+- THEN an error says a new capability needs a complete `intent.md`
+
+### Criterion: The merged intent is what is validated
+For a delta file, `validate` SHALL also apply it and check the merged intent at the
+higher of the change's risk and the capability's stored risk.
+
+#### Scenario: A delta that removes the only constraint
+- GIVEN a delta that removes the only constraint of a capability
+- WHEN `openintend validate` is run
+- THEN the merged intent is reported as having no constraint items
+
 ### Criterion: Criteria are testable
 At `standard` and above, every criterion SHALL have at least one scenario containing
 WHEN and THEN.
@@ -160,9 +225,14 @@ layer touches the file system.
 ### Constraint: No Markdown library
 Parsing is done in the project's own code. No dependency is added for it.
 
-### Constraint: Full files only
-This capability validates complete intent files. Delta files belong to the change
-workflow capability.
+### Constraint: Complete files remain valid
+A change may still hold a complete `intent.md` for a capability, new or existing.
+Nothing recorded before deltas existed needs to be rewritten.
+
+### Constraint: Applying is text surgery, not regeneration
+A delta is applied by replacing line ranges of the canonical file. The file is never
+re-rendered from a parsed form, so wording, spacing and comments outside the changed
+items survive.
 
 ### Constraint: The old format only
 This capability describes the intent format with Success Criteria and Validation. It
