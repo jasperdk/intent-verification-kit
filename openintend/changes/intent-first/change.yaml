@@ -28,6 +28,12 @@ approvals:
     by: Jasper Arildslund
     at: 2026-12-07T14:05:29.729Z
     digest: 66c1a2a19c99d210130b2d587b518b63a9c24327afa9b6aa83c5745a6e85c6d1
+  - seq: 6
+    step: archive
+    by: Jasper Arildslund
+    at: 2026-12-07T14:39:46.826Z
+    digest: c0096c80056f3b681f29db58004ccbb83a632645a1e1fbf87d66f55b4f9f1d71
+    base: ed6cd664a4157f3c1512a47d04808ab8cb8d8272b0fbee87ce000865e08f727f
 reviews:
   - seq: 4
     n: 1
