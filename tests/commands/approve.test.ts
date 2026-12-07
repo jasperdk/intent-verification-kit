@@ -3,7 +3,7 @@ import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { loadChange, saveChange } from '../../src/change/load.js';
-import { runApprove } from '../../src/commands/approve.js';
+import { runApprove, runApproveAll } from '../../src/commands/approve.js';
 import { runArchive } from '../../src/commands/archive.js';
 import { runBlock } from '../../src/commands/block.js';
 import { runGate } from '../../src/commands/gate.js';
@@ -675,4 +675,149 @@ test('a block lifted while the owner is asked is not approved', async () => {
   const r = await approveWhileEditing(root, () => runBlock({ cwd: root, change: 'c1', lift: true }));
   expect(r).toMatchObject({ exitCode: 1, stdout: '', stderr: CHANGED_WHILE_ASKED });
   expect(approvals(root)).toHaveLength(1);
+});
+
+// approve --all (lighter-owner-steps): every intent-first change whose intent waits,
+// one after the other, the name asked once, and approvals recorded together at the end.
+
+const approvalsOf = (root: string, id: string) => loadChange(root, id).approvals;
+async function approveAll(root: string, answers: string[], edit?: { atChoice: number; run: () => void }) {
+  const terminal = fakeTerminal(answers);
+  const ask = terminal.ask.bind(terminal);
+  let choices = 0;
+  terminal.ask = async (question) => {
+    if (question.startsWith('Choice')) {
+      choices += 1;
+      if (edit && choices === edit.atChoice) edit.run();
+    }
+    return ask(question);
+  };
+  const r = await runApproveAll({ cwd: root, terminal, defaultName: () => GIT_NAME });
+  return { ...r, shown: terminal.output() };
+}
+const twoWaiting = () => project({ ...flow2Files('a'), ...flow2Files('b') });
+
+test('approve --all: records only the changes answered 1', async () => {
+  const root = twoWaiting();
+  const r = await approveAll(root, ['', '1', '2']);
+  expect(r.exitCode).toBe(0);
+  expect(approvalsOf(root, 'a')).toHaveLength(1);
+  expect(approvalsOf(root, 'a')[0]).toMatchObject({ step: 'intent', by: GIT_NAME });
+  expect(approvalsOf(root, 'b')).toEqual([]);
+  expect(r.stdout).toContain(`a intent: approved by ${GIT_NAME}`);
+  expect(r.stdout).toContain('b: skipped, nothing recorded');
+  // The name is asked once; each change is shown and asked about on its own.
+  expect(r.shown.match(/Your name/g)).toHaveLength(1);
+  expect(r.shown.match(/Choice \(1-2\)/g)).toHaveLength(2);
+  expect(r.shown).toContain('[1/2] "a" (risk standard)');
+  expect(r.shown).toContain('[2/2] "b" (risk standard)');
+  expect(r.shown).toContain('  1. Approve: ');
+  expect(r.shown).toContain('  2. Skip: ');
+  expect(r.shown).not.toMatch(/approve all/i);
+});
+
+test('approve --all: each change shows its purpose, the names of its outcomes and constraints, and the full text', async () => {
+  const root = twoWaiting();
+  const r = await approveAll(root, ['', '2', '2']);
+  expect(r.exitCode).toBe(0);
+  const first = r.shown.slice(r.shown.indexOf('[1/2]'), r.shown.indexOf('[2/2]'));
+  expect(first).toContain('    Purpose: why\n');
+  expect(first).toContain('    Outcomes: O\n');
+  expect(first).toContain('    Constraints: A\n');
+  expect(first).toContain('    Full text: openintend/changes/a/intents/cap/intent.md\n');
+  expect(first).not.toContain('Something is true.');
+  expect(approvalsOf(root, 'a')).toEqual([]);
+});
+
+test('approve --all: a change without flow 2 is skipped with its approve command', async () => {
+  const root = project({ ...flow2Files('a'), ...changeFiles('old', { risk: 'high', intent: HIGH_OK }) });
+  approveAs(root, 'old', ['intent', 'design', 'tasks']);
+  fillReport(root, 'old');
+  reviewAs(root, 'old');
+  const before = approvalsOf(root, 'old');
+  const r = await approveAll(root, ['', '1']);
+  expect(r.exitCode).toBe(0);
+  expect(r.shown).toContain('[1/1] "a"');
+  expect(r.shown).not.toContain('"old" (risk');
+  expect(r.shown).toContain('old: skipped, not an intent-first change: the archive step is approved with "openintend approve old"');
+  expect(approvalsOf(root, 'old')).toEqual(before);
+  expect(approvalsOf(root, 'old').some((a) => a.step === 'archive')).toBe(false);
+  expect(approvalsOf(root, 'a')).toHaveLength(1);
+});
+
+test('approve --all: an intent that does not validate and a stopped loop are skipped with why', async () => {
+  const root = project({
+    ...flow2Files('a'),
+    ...flow2Files('bad', { intent: '# T\n## Intent\nwhy\n' }),
+  });
+  const stopped = loopChange(2);
+  write(stopped, flow2Files('a'));
+  expect(runVerify({ cwd: stopped, change: 'c1', runner: failingRunner }).exitCode).toBe(1);
+  expect(askLoop(stopped, 1).exitCode).toBe(1);
+  expect(askLoop(stopped, 2).exitCode).toBe(1);
+  expect(askLoop(stopped, 3).exitCode).toBe(0);
+
+  const r = await approveAll(root, ['', '2']);
+  expect(r.shown).toMatch(/bad: skipped, its intent does not validate \(openintend\/changes\/bad\/intents\/cap\/intent\.md: /);
+  expect(r.shown).not.toContain('"bad" (risk');
+  const s = await approveAll(stopped, ['', '2']);
+  expect(s.shown).toContain('c1: skipped, its loop stopped: "openintend approve c1" asks about it');
+  expect(s.shown).toContain('[1/1] "a"');
+});
+
+test('approve --all: nothing waiting is said, and nothing is asked', async () => {
+  const root = project(flow2Files('a'));
+  approveIntentAs(root, 'a');
+  const r = await approveAll(root, []);
+  expect(r).toMatchObject({ exitCode: 0, stdout: 'No intent waits for approval.' });
+  expect(r.shown).toBe('');
+});
+
+test('approve --all: three invalid answers record nothing', async () => {
+  const root = twoWaiting();
+  const before = snapshot(root);
+  const r = await approveAll(root, ['', '1', '', '', '']);
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toBe('No approval recorded for any change: no choice was made for "b"');
+  expect(snapshot(root)).toEqual(before);
+});
+
+test('approve --all: input that ends records nothing', async () => {
+  const root = twoWaiting();
+  const before = snapshot(root);
+  expect((await approveAll(root, ['', '1'])).exitCode).toBe(1);
+  expect(snapshot(root)).toEqual(before);
+});
+
+test('approve --all: a change edited during the prompt records nothing', async () => {
+  const root = twoWaiting();
+  const before = approvalsOf(root, 'b');
+  const r = await approveAll(root, ['', '1', '1'], {
+    atChoice: 2,
+    run: () => write(root, { 'openintend/changes/a/intents/cap/intent.md': `${INTENT_OK}more\n` }),
+  });
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toBe(
+    'No approval recorded for any change: "a" was edited while you were asked; run "openintend approve --all" again',
+  );
+  expect(approvalsOf(root, 'a')).toEqual([]);
+  expect(approvalsOf(root, 'b')).toEqual(before);
+});
+
+test('approve --all: without a terminal it exits 2 and writes nothing', async () => {
+  const root = twoWaiting();
+  const before = snapshot(root);
+  const r = await runApproveAll({ cwd: root, terminal: fakeTerminal(['', '1', '1'], false) });
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr).toContain('approve --all needs an interactive terminal');
+  const piped = cli(root, ['approve', '--all'], '\n1\n1\n');
+  expect(piped.exitCode).toBe(2);
+  expect(piped.stderr).toContain('interactive terminal');
+  expect(snapshot(root)).toEqual(before);
+});
+
+test('approve --all takes no change, and approve without a change needs --all', () => {
+  const root = twoWaiting();
+  expect(cli(root, ['approve', 'a', '--all']).exitCode).toBe(2);
+  expect(cli(root, ['approve']).stderr).toContain('approve needs a change ID, or --all');
 });

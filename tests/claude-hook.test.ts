@@ -335,3 +335,46 @@ test('the loop and block commands are allowed', () => {
   expect(hook(root, 'Bash', { command: 'node bin/openintend.js loop demo' }).exitCode).toBe(0);
   expect(hook(root, 'Bash', { command: 'node bin/openintend.js block demo --reason stuck' }).exitCode).toBe(0);
 });
+
+// lighter-owner-steps: approve --all is an approval, and the owner-step label is the owner's.
+
+test('approve --all is refused', () => {
+  for (const command of ['openintend approve --all', 'node bin/openintend.js approve --all', 'npx openintend approve --all --no-pr']) {
+    expect(bash(command), command).toMatch(/Rule 1/);
+  }
+  const root = project(flow2Files(ID));
+  const r = hook(root, 'Bash', { command: 'node bin/openintend.js approve --all' });
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr).toMatch(/Rule 1/);
+});
+
+test('adding the owner-step label is refused', () => {
+  for (const command of [
+    'gh pr create --label owner-step',
+    'gh pr create --title x --body y --label owner-step',
+    'gh pr create --label=owner-step',
+    'gh pr create -l owner-step',
+    'gh pr create --label docs,owner-step',
+    'gh pr edit 12 --add-label owner-step',
+    'gh pr edit 12 --add-label=owner-step',
+    'gh issue edit 3 --add-label "owner-step"',
+    'gh api repos/o/r/issues/12/labels -f labels[]=owner-step',
+    'cd repo && gh pr edit 12 --add-label owner-step',
+    'bash -c "gh pr edit 12 --add-label owner-step"',
+  ]) {
+    expect(bash(command), command).toMatch(/Rule 1.*owner-step/);
+  }
+  for (const command of [
+    'gh pr create --title x --body "the owner adds the label owner-step"',
+    'gh pr create --label docs',
+    'gh pr list --label owner-step --state open',
+    'gh pr edit 12 --remove-label owner-step',
+    'echo --label owner-step',
+  ]) {
+    expect(bash(command), command).toBeNull();
+  }
+  const root = project();
+  const r = hook(root, 'Bash', { command: 'gh pr edit 12 --add-label owner-step' });
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr).toMatch(/Rule 1/);
+});
