@@ -19,14 +19,17 @@ import { fillReport, passingRunner } from '../helpers/workflow.js';
 // branch of `origin`, one commit with only what the step wrote, a push, and a pull
 // request labelled owner-step, through a `gh` stub that records its arguments.
 
-const GIT = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+/** The programs the tests' PATH holds, besides the `gh` stub: nothing else, so a `gh` installed on the machine is never found. */
+const TOOLS = Object.fromEntries(
+  ['git', 'cat', 'tr'].map((tool) => [tool, execFileSync('sh', ['-c', `command -v ${tool}`], { encoding: 'utf8' }).trim()]),
+);
 const NAME = 'Ada Lovelace';
 
 /** The environment git and the `gh` stub run in: no user or system git config, a fixed identity. */
 function environment(base: string, withGh = true): NodeJS.ProcessEnv {
   const bin = join(base, 'bin');
   mkdirSync(bin, { recursive: true });
-  if (!existsSync(join(bin, 'git'))) symlinkSync(GIT, join(bin, 'git'));
+  for (const [tool, path] of Object.entries(TOOLS)) if (!existsSync(join(bin, tool))) symlinkSync(path, join(bin, tool));
   if (withGh) {
     writeFileSync(
       join(bin, 'gh'),
@@ -37,7 +40,7 @@ function environment(base: string, withGh = true): NodeJS.ProcessEnv {
         'case "$1 $2" in',
         '  "auth status") exit "${GH_AUTH_EXIT:-0}" ;;',
         '  "pr list") if [ -f "$GH_PRS" ]; then cat "$GH_PRS"; else echo "[]"; fi ;;',
-        '  "pr create") if [ -f "$GH_ON_CREATE" ]; then sh "$GH_ON_CREATE"; fi; echo "https://github.com/o/r/pull/7" ;;',
+        '  "pr create") if [ -f "$GH_ON_CREATE" ]; then /bin/sh "$GH_ON_CREATE"; fi; echo "https://github.com/o/r/pull/7" ;;',
         'esac',
         '',
       ].join('\n'),
@@ -45,7 +48,7 @@ function environment(base: string, withGh = true): NodeJS.ProcessEnv {
     chmodSync(join(bin, 'gh'), 0o755);
   }
   return {
-    PATH: `${bin}:/usr/bin:/bin`,
+    PATH: bin,
     HOME: base,
     GIT_CONFIG_GLOBAL: '/dev/null',
     GIT_CONFIG_NOSYSTEM: '1',
