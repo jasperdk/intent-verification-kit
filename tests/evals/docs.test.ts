@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { repoRoot } from '../../evals/src/paths.js';
+import { RED_RULE_TOKEN_MULTIPLE, redRuleHypotheses } from '../../evals/src/stats.js';
 
 const root = repoRoot();
 const cli = join(root, 'evals', '.build', 'evals', 'src', 'cli.js');
@@ -176,4 +177,30 @@ test('every narrowed check of the evals spec still names a test of its file', ()
     }
   }
   expect(missing).toEqual([]);
+});
+
+describe('the red rule in evals/README.md', () => {
+  const section = /^## The red rule\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(evalsReadme)?.[1] ?? '';
+  const flat = section.replace(/\s+/g, ' ');
+
+  test('red rule: the three hypotheses are written in the words the report decides, before the command that runs the setting', () => {
+    const written = flat.indexOf('Written before any model run with the red rule');
+    expect(written).toBeGreaterThanOrEqual(0);
+    for (const h of redRuleHypotheses([], [])) {
+      const at = flat.indexOf(`**${h.id}** ${h.text}`);
+      expect(at, h.id).toBeGreaterThan(written);
+      expect(at, h.id).toBeLessThan(flat.indexOf('npm run eval -- run --setting red-rule'));
+    }
+    expect(flat).toContain(`${RED_RULE_TOKEN_MULTIPLE} times`);
+  });
+
+  test('red rule: helping, not helping and costing more than it gives are each named, and a null or negative result is reported like a positive one', () => {
+    for (const words of ['helping', 'not helping', 'costing more than it gives', 'null or negative']) expect(flat, words).toContain(words);
+  });
+
+  test('red rule: the setting, its results folder and rounds are documented', () => {
+    expect(evalsReadme).toContain('<out>/settings/<setting>/<task>/<n>/');
+    expect(flat).toMatch(/[Rr]ounds are the times the stop rule told the agent to continue/);
+    expect(evalsReadme).toMatch(/Cost, Red rule, Narrow evals/);
+  });
 });

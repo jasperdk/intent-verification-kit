@@ -11,3 +11,11 @@ task-set commit its manifest records (`manifest.json`, the last commit that touc
 `evals/tasks` or `evals/prompts`).
 
 No task has changed after a run yet.
+
+## 2026-12-07: the red rule (atdd-evals)
+
+Added, before the freeze and before any run with them: `prompts/setting-red-rule.md`
+(the instruction the setting `red-rule` adds to the `openintend` arm) and
+`prompts/narrow-N8.md` (the narrow eval N8). No task and no existing prompt changed,
+so no earlier run is affected. Runs per task of the setting are the owner's choice at
+run time and are recorded in the results folder, not here.

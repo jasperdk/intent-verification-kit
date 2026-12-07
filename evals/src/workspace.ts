@@ -9,6 +9,7 @@ import { INTENT_SCHEMA } from '../../src/intent/intent-file.js';
 import { parseSectionDelta } from '../../src/intent/section-delta.js';
 import { repoRoot } from './paths.js';
 import type { Arm, Task, Workspace } from './types.js';
+import { checkSettingArms, settingFor } from './settings.js';
 
 const REVIEWER = 'eval:reviewer';
 const GIT = ['-c', 'user.name=eval', '-c', 'user.email=eval@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.autocrlf=false'];
@@ -132,7 +133,7 @@ export function prepareWorkspace(
   arm: Arm,
   tools: { binDir: string },
   now: Date = new Date(),
-  options: { approve?: boolean } = {},
+  options: { approve?: boolean; setting?: string } = {},
 ): Workspace {
   const approve = options.approve ?? true;
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'oi-eval-ws-')));
@@ -178,7 +179,10 @@ export function prepareWorkspace(
       test_command: task.testCommand,
       requirements: arm !== 'openintend' && task.existing ? REQUIREMENTS : '',
     };
-    const instructions = fill(read(`${arm}.md`), values).trim();
+    const setting = options.setting === undefined ? null : settingFor(options.setting);
+    if (setting !== null) checkSettingArms(setting, [arm]);
+    const own = fill(read(`${arm}.md`), values).trim();
+    const instructions = setting === null ? own : `${own}\n\n${fill(read(setting.instruction), values).trim()}`;
     if (arm === 'openintend') {
       write(root, 'AGENTS.md', `${instructions}\n`);
       write(root, 'CLAUDE.md', `${instructions}\n`);
@@ -188,7 +192,8 @@ export function prepareWorkspace(
       git(root, ['commit', '-q', '-m', 'the requirements and the task setup']);
     }
     const prompt = `${instructions}\n\n${read('handback.md').trim()}\n`;
-    return { root, arm, changeId, testCommand: task.testCommand, prompt, env, approved };
+    const ws: Workspace = { root, arm, changeId, testCommand: task.testCommand, prompt, env, approved, ...(setting === null ? {} : { setting: setting.name }) };
+    return setting?.workspace === undefined ? ws : setting.workspace(ws);
   } catch (error) {
     rmSync(root, { recursive: true, force: true });
     throw error;

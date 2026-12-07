@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { fakeAdapter } from '../../evals/src/adapters/fake.js';
-import { readManifest, readRecords, removeWorkspace, repeatedErrors, runOne, runSuite } from '../../evals/src/run.js';
+import { readManifest, readRecords, readSettingRecords, removeWorkspace, repeatedErrors, runOne, runSuite } from '../../evals/src/run.js';
 import type { RunOptions } from '../../evals/src/run.js';
+import { SETTINGS } from '../../evals/src/settings.js';
 import { loadTask, repoRoot } from '../../evals/src/task.js';
 import type { Adapter, Arm, Workspace } from '../../evals/src/types.js';
 import { cleanRepo, cliCopy, gitIn } from './helpers.js';
@@ -404,4 +405,76 @@ test('cli: check-tasks exits 0 and names every task', () => {
   const r = evalCli(['check-tasks']);
   expect(r.status).toBe(0);
   expect(r.stdout).toContain('handover');
+}, SLOW);
+
+// ----- the red-rule setting of the openintend arm -----
+
+test('red-rule setting: a fake run is written under settings/red-rule, names the setting and its rounds, and its prompt holds the rule', async () => {
+  const o = options();
+  const seen: string[] = [];
+  // Round 1 does nothing, so the stop rule refuses once; round 2 solves the task.
+  const solve = solveFor('openintend');
+  const adapter = fakeAdapter((ws, round) => {
+    seen.push(ws.prompt, readFileSync(join(ws.root, 'CLAUDE.md'), 'utf8'));
+    if (round === 2) solve(ws);
+  });
+  const [record] = await runSuite({ ...o, adapter, tasks: [task], arms: ['openintend'], runs: [1], setting: 'red-rule' });
+  expect(record).toMatchObject({ task: 'handover', arm: 'openintend', setting: 'red-rule', n: 1, ended: 'stopped', rounds: 1 });
+  const dir = join(o.out, 'settings', 'red-rule', 'handover', '1');
+  expect(readdirSync(dir).sort()).toEqual(['agent.json', 'diff.patch', 'scores.json', 'transcript.txt', 'workspace']);
+  expect(readSettingRecords(o.out, 'red-rule')).toEqual([record]);
+  // The arm's runs without the setting are a different folder: none here.
+  expect(readRecords(o.out)).toEqual([]);
+  const rule = readFileSync(join(repoRoot(), 'evals/prompts/setting-red-rule.md'), 'utf8').split('{{change}}').join('add-shift-handover').trim();
+  for (const text of seen) expect(text).toContain(rule);
+}, SLOW);
+
+test('red-rule setting: a run without the setting records its rounds and no setting, and its prompt lacks the rule', async () => {
+  const o = options();
+  let prompt = '';
+  const record = await runOne(task, 'openintend', 1, fakeAdapter((ws) => {
+    prompt = ws.prompt;
+    solveFor('openintend')(ws);
+  }), o);
+  expect(record.rounds).toBe(0);
+  expect(record.setting).toBeUndefined();
+  expect(prompt).not.toMatch(/red before green/i);
+}, SLOW);
+
+test('red-rule setting: refused for another arm and unknown settings are refused, on the CLI too', async () => {
+  await expect(runSuite({ ...options(), tasks: [task], arms: ['harness'], runs: [1], setting: 'red-rule' })).rejects.toThrow(/red-rule is a setting of the openintend arm/);
+  await expect(runSuite({ ...options(), tasks: [task], arms: ['openintend'], runs: [1], setting: 'nope' })).rejects.toThrow(/unknown setting "nope"/);
+  const limits = ['--max-runs', '1', '--model', 'm', '--out', join(tmpdir(), 'oi-eval-never')];
+  const other = evalCli(['run', ...limits, '--setting', 'red-rule', '--arms', 'harness']);
+  expect(other.status).toBe(2);
+  expect(other.stderr).toMatch(/setting of the openintend arm/);
+  const unknown = evalCli(['run', ...limits, '--setting', 'nope']);
+  expect(unknown.status).toBe(2);
+  expect(unknown.stderr).toMatch(/unknown setting "nope"; the settings are red-rule/);
+}, SLOW);
+
+test('red-rule setting: the spending limits count the runs of a setting', async () => {
+  const o = options({ maxRuns: 1 });
+  await runSuite({ ...o, adapter: fakeAdapter(solveFor('openintend')), tasks: [task], arms: ['openintend'], runs: [1], setting: 'red-rule' });
+  await expect(runSuite({ ...o, adapter: fakeAdapter(solveFor('openintend')), tasks: [task], arms: ['openintend'], runs: [1] })).rejects.toThrow(/--max-runs 1 is used up/);
+}, SLOW);
+
+test('red-rule setting: another setting registers its own workspace data and flags; the arm without a setting is unchanged', async () => {
+  const probe = { name: 'probe', arm: 'openintend' as const, instruction: 'setting-red-rule.md', description: 'a test setting',
+    workspace: (ws: Workspace) => ({ ...ws, prompt: `${ws.prompt}\nprobe-extra\n` }),
+    flags: (agent: { usage: { turns: number } }) => [`probe saw ${agent.usage.turns} turns`] };
+  SETTINGS.push(probe);
+  try {
+    const o = options();
+    let prompt = '';
+    const [record] = await runSuite({ ...o, adapter: fakeAdapter((ws) => { prompt = ws.prompt; solveFor('openintend')(ws); }), tasks: [task], arms: ['openintend'], runs: [1], setting: 'probe' });
+    expect(prompt).toContain('probe-extra');
+    expect(record).toMatchObject({ setting: 'probe', ended: 'stopped' });
+    expect(record.flags).toContain('probe saw 1 turns');
+    expect(existsSync(join(o.out, 'settings', 'probe', 'handover', '1', 'scores.json'))).toBe(true);
+    const plain = await runOne(task, 'openintend', 1, fakeAdapter(solveFor('openintend')), options());
+    expect(plain.flags).toEqual([]);
+  } finally {
+    SETTINGS.splice(SETTINGS.indexOf(probe), 1);
+  }
 }, SLOW);
