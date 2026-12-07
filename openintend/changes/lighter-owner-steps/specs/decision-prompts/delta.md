@@ -48,25 +48,25 @@ When every row of the report that is not `met` has evidence that says "see Findi
 
 ### Criterion: Approve all asks about each change
 Serves: Every pending approval in one sitting, Each intent is still approved on its own
-`openintend approve --all` SHALL list every open change that `approve <change>` would ask about, skip with a reason each whose intent does not validate, ask the name once, then show each change's ID, risk, purpose, outcome and constraint names and the path to its full text and ask `y` or `n`. It SHALL record, after the last answer, an approval for each change answered `y` whose files are unchanged since shown, and name each change it did not record.
+`openintend approve --all` SHALL list every open change that `approve <change>` would ask about, skip with a reason each whose intent does not validate, ask the name once, then for each change show its ID, risk, purpose, outcome and constraint names and the path to its full text, and offer the numbered choices `1` approve and `2` skip, as *A decision is a numbered choice* requires. After the last answer it SHALL record an approval for each change answered `1`. After three invalid answers to any change, or when input ends, or when a change shown was edited before the approvals are recorded, it SHALL record nothing for any change and exit `1`.
 
-#### Scenario: Two changes, one yes
+#### Scenario: Two changes, one approved
 - GIVEN two open changes with pending intent approvals
-- WHEN the person answers `y` to the first and `n` to the second
+- WHEN the person answers `1` to the first and `2` to the second
 - THEN only the first has an approval, and the output names both outcomes
-- CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: records only the changes answered yes"`
+- CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: records only the changes answered 1"`
 
 #### Scenario: No default answer
-- GIVEN one open change with a pending approval
-- WHEN the person answers with an empty line three times
-- THEN nothing is recorded for it
-- CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: an empty answer is asked again and then skipped"`
+- GIVEN two open changes with pending approvals, the first answered `1`
+- WHEN the person answers the second with an empty line three times
+- THEN nothing is recorded for either and it exits `1`
+- CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: three invalid answers record nothing"`
 
 #### Scenario: A change edited while asked
-- GIVEN two changes answered `y`, one of whose intent is edited before the end
-- WHEN the approvals are recorded
-- THEN the other is approved and the edited one is named as not approved
-- CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: a change edited during the prompt is not approved"`
+- GIVEN two changes answered `1`, one of whose intent is edited before the end
+- WHEN the approvals would be recorded
+- THEN nothing is recorded, the edited change is named and it exits `1`
+- CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: a change edited during the prompt records nothing"`
 
 ### Criterion: The earlier-workflow close is one owner command
 Serves: An earlier-workflow change closes with one owner command, The earlier workflow is unchanged

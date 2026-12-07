@@ -21,9 +21,10 @@ no finding covers still needs `accept-deviation` and a reason, as now.
 `openintend approve --all` goes through every open change that `approve <change>`
 would ask about, one after the other. For each it shows the change, its risk, the
 purpose and the names of its outcomes and constraints, and the path to the full
-text, and asks yes or no. The name is asked once. Approvals are recorded for the
-changes answered yes, together, at the end. *My call:* a change whose intent does not
-validate is listed as skipped, with why, and is not asked about.
+text, and offers two numbered choices: approve or skip. The name is asked once.
+Approvals are recorded for the changes chosen to approve, together, at the end.
+*My call:* a change whose intent does not validate is listed as skipped, with why,
+and is not asked about.
 
 ### Outcome: An earlier-workflow change closes with one owner command
 For a change without `flow: 2`, the owner's part of closing it, once the agent has
@@ -49,10 +50,10 @@ answering at a terminal.
 
 ### Constraint: Each intent is still approved on its own
 `approve --all` asks about each change separately and records an approval only for a
-change the person answered yes to. There is no "yes to all" answer, and nothing is
-preselected: an empty or other answer is asked again, and after three such answers
-that change is skipped. Each approval is tied to the files shown for that change; if
-they changed before the end, that approval is not recorded and the change is named.
+change the person chose to approve. There is no "approve all" choice. Its answers
+follow the rules of every other decision prompt: nothing is preselected, an invalid
+answer is asked again, and after three, or if any change shown is edited before the
+approvals are recorded, nothing is recorded for any change and it exits `1`.
 
 ### Constraint: An accept that relied on findings says so
 When a decision is accepted because the rows not met are recorded findings, the
@@ -130,7 +131,7 @@ records a judgement nobody made, which is worse than recording none. A reason is
 still asked whenever the answer is not a plain accept.
 
 Two new shortcuts carry their own risk. Approving several intents in one sitting
-invites answering yes without reading, so each change is still shown and answered on
+invites approving without reading, so each change is still shown and answered on
 its own and no answer covers more than one. Accepting on recorded findings lets the
 agent that wrote the findings shape what the person accepts, so the record names
 each row accepted that way and never reads as a plain `accept`, and a row no finding
