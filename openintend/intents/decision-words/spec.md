@@ -12,13 +12,13 @@ recording SHALL say accept or acceptance, never review.
 - GIVEN a verified high change with an unchecked row
 - WHEN the person runs accept and answers accept-with-gaps with a picked reason
 - THEN an acceptance is recorded, the accept gate opens and the line names the archive
-- CHECK: `npx vitest run tests/commands/accept.test.ts -t "accept-with-gaps opens the accept gate, keeps a snapshot"`
+- CHECK: `npx vitest run tests/commands/review.test.ts -t "accept-deviation opens the review gate, keeps a snapshot"`
 
 #### Scenario: The refusals use the new word
 - GIVEN changes that are below high risk, have every row checked, or were edited while the person was asked
 - WHEN accept is run
 - THEN each refusal says that no acceptance is asked or recorded, and names `openintend accept` where it names a command
-- CHECK: `npx vitest run tests/commands/accept.test.ts -t "below high effective risk|at high risk with every row checked|a verify run made while the person was asked|a decision typed as a word"`
+- CHECK: `npx vitest run tests/commands/review.test.ts -t "below high effective risk|at high risk with every row checked|a verify run made while the person was asked|a decision typed as a word"`
 
 ### Criterion: Status, gate and the instructions name accept
 Serves: Each decision has one word
@@ -43,7 +43,7 @@ acceptance` or `answered <answer>`, its line `Accept:` and the owner's step
 - GIVEN a high change with an unchecked row
 - WHEN it is answered fix, then revise-intent, then accept-with-gaps
 - THEN status names the implementer's and the owner's steps in the new words at each point
-- CHECK: `npx vitest run tests/commands/status.test.ts -t "walked through accept, fix and revise-intent to archive"`
+- CHECK: `npx vitest run tests/commands/status.test.ts -t "walked through the review, a correction and a reopen to archive"`
 
 ### Criterion: The documents use the three words
 Serves: Each decision has one word
@@ -83,13 +83,13 @@ SHALL be recorded with the new answer.
 - GIVEN a verified high change with an unchecked row
 - WHEN accept asks for the answer
 - THEN it offers accept-with-gaps, fix and revise-intent as numbered choices, each with what it leads to
-- CHECK: `npx vitest run tests/commands/accept.test.ts -t "the decision is three numbered choices, each saying what it leads to"`
+- CHECK: `npx vitest run tests/commands/review.test.ts -t "the decision is three numbered choices, each saying what it leads to"`
 
 #### Scenario: Each answer leads where it says
 - GIVEN a verified high change
 - WHEN it is answered fix, revise-intent or accept-with-gaps
 - THEN fix asks for a newer verify run and then a person again, revise-intent closes the intent gate, and accept-with-gaps opens the accept gate
-- CHECK: `npx vitest run tests/commands/accept.test.ts -t "fix, then refused until a newer run|revise-intent offers the outcomes and constraints"`
+- CHECK: `npx vitest run tests/commands/review.test.ts -t "correct, then refused until a newer run|reopen offers the outcomes and constraints"`
 - CHECK: `npx vitest run tests/change/answers.test.ts -t "a new acceptance is written with the new answer|the four answers"`
 
 #### Scenario: The README table
@@ -163,11 +163,11 @@ report an acceptance recorded in a pull request as it reports a review, naming
 - CHECK: `npx vitest run tests/change/gates.test.ts tests/archive/verified.test.ts tests/status.test.ts`
 
 ### Constraint: A person's act still needs a terminal
-- CHECK: `npx vitest run tests/commands/accept.test.ts -t "without a terminal: exit 2, nothing written|refuses input that is not a terminal"`
+- CHECK: `npx vitest run tests/commands/review.test.ts -t "without a terminal: exit 2, nothing written|refuses input that is not a terminal"`
 
 ### Constraint: The earlier workflow is unchanged
 - CHECK: `npx vitest run tests/decision-words.test.ts -t "the earlier workflow keeps its words"`
-- CHECK: `npx vitest run tests/fidelity/review.test.ts tests/commands/accept.test.ts tests/commands/review.test.ts -t "fidelity|accept-deviation without a reason|reopen closes the intent gate|old-flow change|earlier-workflow change"`
+- CHECK: `npx vitest run tests/fidelity/review.test.ts tests/commands/review.test.ts -t "fidelity|accept-deviation without a reason|reopen closes the intent gate|old-flow change|earlier-workflow change"`
 
 ### Constraint: The project's conventions
 - CHECK: `npx vitest run tests/decision-words.test.ts -t "runtime dependencies stay commander and yaml"`
@@ -192,3 +192,8 @@ wrong usage now, so they exit `2` with a line naming accept, rather than answeri
 accept: a script that still says review learns the new word instead of passing
 silently.
 
+### Assumption: Test titles named by other specs stay
+The tests of `accept` stay in `tests/commands/review.test.ts` with their earlier titles,
+because the canonical spec of `decision-prompts` and `task-planning` runs them by file
+and title; renamed, those checks would match no test and pass without testing. Their
+assertions use the new words.

@@ -46,8 +46,8 @@ missing, and a change that has either works as it does today.
 
 ### Outcome: A change needs no task list
 An intent-first change that has neither a task list nor a progress file can be
-validated, approved, verified, accepted where an acceptance is asked, and archived,
-and no command reports either file as missing.
+validated, approved, verified, reviewed and archived, and no command reports either
+file as missing.
 
 ### Outcome: A new change starts without one
 A change made by `new` holds no task list and no progress file. An agent that decides
@@ -71,8 +71,7 @@ and that tasks are not a step of the workflow.
 
 ### Outcome: A change needs no design
 An intent-first change that has no design can be validated, approved, verified,
-accepted where an acceptance is asked, and archived, at any risk, and no command
-reports the file as missing.
+reviewed and archived, at any risk, and no command reports the file as missing.
 
 ### Outcome: A new change starts without a design
 A change made by `new` holds no design. An agent that decides the change needs one
@@ -93,7 +92,7 @@ A change without `flow: 2` keeps its design and its task list as approved files:
 digests, gates, commands and report are exactly as they were.
 
 ### Constraint: Nothing about approval changes
-No gate, digest, approval, acceptance, verify run or ledger line of any change is
+No gate, digest, approval, review, verify run or ledger line of any change is
 computed differently. Neither the task list nor the design of an intent-first change
 was approved before, and neither is approved now. Nothing is refused because of a
 change's risk that was not refused before: risk is guidance for whether to write a
