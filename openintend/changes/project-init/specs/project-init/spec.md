@@ -169,6 +169,12 @@ refused by the project's hook and the agent's commands allowed.
 - THEN the owner's are refused and the agent's allowed
 - CHECK: `npx vitest run tests/commands/init.test.ts -t "the hook agrees with the block"`
 
+#### Scenario: The hook refuses the paths the block forbids
+- GIVEN a change with an approved intent, and the paths the block says are never edited
+- WHEN this repository's hook is asked about an edit to each, and to the change's spec
+- THEN each path is named in the block, the ledger, canonical intents, the archive and `loop.yaml` are refused by Rule 4, `change.yaml` and `intents/` by Rule 2, and the spec passes
+- CHECK: `npx vitest run tests/commands/init.test.ts -t "the hook refuses an edit to every path the block says is never edited"`
+
 ### Criterion: Damaged input is left alone
 Serves: Nothing existing is lost
 A file `init` cannot read, or a block with one marker and not the other, SHALL be

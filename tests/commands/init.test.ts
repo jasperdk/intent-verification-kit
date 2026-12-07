@@ -8,8 +8,8 @@ import { AGENT_COMMANDS, BLOCK_BEGIN, BLOCK_END, instructionsBlock, OWNER_COMMAN
 import { ARTEFACTS, instructionsFor } from '../../src/templates.js';
 // @ts-expect-error: a plain ES module without types
 import { check } from '../../scripts/claude-hook.mjs';
-import { cli } from '../helpers/cli.js';
-import { project, snapshot } from '../helpers/project.js';
+import { approveIntentAs, cli } from '../helpers/cli.js';
+import { flow2Files, project, snapshot } from '../helpers/project.js';
 
 const README = readFileSync(new URL('../../README.md', import.meta.url), 'utf8');
 
@@ -275,6 +275,35 @@ describe('the block and the tool agree', () => {
     for (const command of OWNER_COMMANDS) expect(bash(`openintend ${command} c1`), command).toMatch(/Rule 1/);
     for (const { command } of AGENT_COMMANDS) expect(bash(`openintend ${command} c1`), command).toBeNull();
   });
+});
+
+test('the hook refuses an edit to every path the block says is never edited', () => {
+  const block = instructionsBlock();
+  const root = project(flow2Files('demo'));
+  approveIntentAs(root, 'demo');
+  const edit = (path: string) => check({ tool_name: 'Edit', tool_input: { file_path: `${root}/${path}` } }, root) as string | null;
+
+  // Rule 4: the paths the block names, each with one concrete file under it.
+  const neverEdited: Array<[string, string]> = [
+    ['`openintend/ledger.jsonl`', 'openintend/ledger.jsonl'],
+    ['`openintend/intents/**`', 'openintend/intents/cap/intent.md'],
+    ['`openintend/changes/archive/**`', 'openintend/changes/archive/2026-01-01-old/change.yaml'],
+    ['`loop.yaml`', 'openintend/changes/demo/loop.yaml'],
+  ];
+  for (const [named, path] of neverEdited) {
+    expect(block, named).toContain(named);
+    expect(edit(path), path).toMatch(/^Refused by Rule 4/);
+  }
+  // Rule 2: the approved files of a change that has an approval.
+  for (const [named, path] of [
+    ['`change.yaml`', 'openintend/changes/demo/change.yaml'],
+    ['`intents/`', 'openintend/changes/demo/intents/cap/intent.md'],
+  ]) {
+    expect(block, named).toContain(named);
+    expect(edit(path), path).toMatch(/^Refused by Rule 2/);
+  }
+  // What the block leaves to the agent passes.
+  expect(edit('openintend/changes/demo/specs/cap/spec.md')).toBeNull();
 });
 
 describe('damaged input is left alone', () => {
