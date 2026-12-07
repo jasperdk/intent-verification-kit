@@ -4,7 +4,7 @@ Implementation: commit 5385336 on main
 
 | Capability | Kind | Item | Status | Evidence |
 |---|---|---|---|---|
-| change-authoring | criterion | A change can be started with one command | partial | tests/commands/new.test.ts "A change can be started with one command" (5 tests), "capabilities" (2 tests); src/commands/new.ts. Partial since commit 60c241d (#159, the archived change optional-tasks): `new` creates `change.yaml`, `design.md` and the intent or delta templates, and no longer `tasks.md` or `progress.md`, which this criterion requires. The three scenarios still hold. See Deviations |
+| change-authoring | criterion | A change can be started with one command | partial | tests/commands/new.test.ts "A change can be started with one command" (5 tests), "capabilities" (2 tests); src/commands/new.ts. Partial since commit 60c241d (#159, the archived change optional-tasks) and commit 079f80a (#197, the archived change optional-design): `new` creates `change.yaml` and the intent or delta templates, and no longer `design.md`, `tasks.md` or `progress.md`, which this criterion requires. The three scenarios still hold. Covered: see Findings: "`new` no longer writes `design.md`, `tasks.md` or `progress.md`" |
 | change-authoring | scenario | A change can be started with one command › A new capability | met | tests/commands/new.test.ts "a new capability gets an intent template with the six element headings" |
 | change-authoring | scenario | A change can be started with one command › An existing capability | met | tests/commands/new.test.ts "an existing capability gets a delta template with every operation commented" |
 | change-authoring | scenario | A change can be started with one command › Risk and implementer | met | tests/commands/new.test.ts "risk and implementer are recorded with an empty approvals list" |
@@ -323,6 +323,18 @@ this change).
   (left open by #77, #79 and #82).** The delta template puts an HTML comment there, which must
   stay allowed. The owner decides whether plain prose there is reported, or allowed and
   documented as never applied.
+- **`new` no longer writes `design.md`, `tasks.md` or `progress.md` (found when
+  re-checking this report after #159 and #197).** "A change can be started with one
+  command" says `new` SHALL create `change.yaml`, `design.md`, `tasks.md` and
+  `progress.md`. The archived changes optional-tasks (#159) and optional-design (#197)
+  made a task list and a design the agent's choice, so `new` now writes only
+  `change.yaml` and the intent or delta templates, as the canonical `task-planning`
+  spec requires ("New writes no task list"). The canonical `task-planning` intent
+  leaves "the intents of other open changes that say `new` creates a design, a task
+  list or a progress file" out of its scope: "they are approved files of those changes
+  and are revised there". The criterion is approved by hash in this change, so it is
+  not edited here. A later change revises the `change-authoring` criterion to match
+  `task-planning`; the code needs no fix.
 
 ## Verification
 
