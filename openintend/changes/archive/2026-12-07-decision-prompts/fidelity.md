@@ -1,6 +1,6 @@
 # Fidelity: decision-prompts
 
-Verified: run 3 at 2026-12-07T09:02:44.094Z, 31 of 31 checks passed
+Verified: run 4 at 2026-12-07T09:03:14.222Z, 31 of 31 checks passed
 
 | Capability | Kind | Item | Served by | Status | Changed |
 |---|---|---|---|---|---|
