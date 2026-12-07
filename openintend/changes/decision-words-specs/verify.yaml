@@ -1,0 +1,44 @@
+runs:
+  - n: 1
+    at: 2026-12-07T17:00:36.172Z
+    by: verify
+    intent: ea6e84fa0d1c741d959575a95c5a5c9cb81bba02dab443c87095fde677ecc97f
+    spec: 9519466ec27ddd3907f07b21596e8091c624e946d835c762a8aff784fe1e366d
+    state: e17b307aaaf8889075849644bd0166abd11705d0989989fba23becfee1e29da3
+    checks: 109
+    passed: 109
+    failed: 0
+    unchecked: 0
+    ok: true
+  - n: 2
+    at: 2026-12-07T17:34:56.242Z
+    by: verify
+    intent: ea6e84fa0d1c741d959575a95c5a5c9cb81bba02dab443c87095fde677ecc97f
+    spec: 9519466ec27ddd3907f07b21596e8091c624e946d835c762a8aff784fe1e366d
+    checks: 109
+    passed: 108
+    failed: 1
+    unchecked: 0
+    ok: false
+  - n: 3
+    at: 2026-12-07T17:42:05.902Z
+    by: verify
+    intent: ea6e84fa0d1c741d959575a95c5a5c9cb81bba02dab443c87095fde677ecc97f
+    spec: 9519466ec27ddd3907f07b21596e8091c624e946d835c762a8aff784fe1e366d
+    state: 585315faa2246a5b69698ebdede8e522d614cd2083d3579d81ef54e7adfae7c3
+    checks: 109
+    passed: 109
+    failed: 0
+    unchecked: 0
+    ok: true
+  - n: 4
+    at: 2026-12-07T18:00:02.719Z
+    by: verify
+    intent: ea6e84fa0d1c741d959575a95c5a5c9cb81bba02dab443c87095fde677ecc97f
+    spec: 9519466ec27ddd3907f07b21596e8091c624e946d835c762a8aff784fe1e366d
+    state: 99496d584a5ac1333fabd464d5e88ca7708aae02ca53a33ced756eb9dcf408d7
+    checks: 109
+    passed: 109
+    failed: 0
+    unchecked: 0
+    ok: true
