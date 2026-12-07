@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { runInstructions } from '../../src/commands/instructions.js';
+import { GUIDE } from '../../src/guide.js';
 import { ARTEFACTS, deltaTemplate, instructionsFor, intentTemplate, specTemplate } from '../../src/templates.js';
 import { cli } from '../helpers/cli.js';
 import { project, snapshot } from '../helpers/project.js';
@@ -65,9 +66,9 @@ describe('instructions prints guidance and the template for an artefact', () => 
   });
 
   test('the artefacts include spec', () => {
-    expect([...ARTEFACTS]).toEqual(['intent', 'delta', 'spec', 'design', 'tasks', 'fidelity', 'loop']);
-    // Only the loop has no file to fill in.
-    expect(ARTEFACTS.filter((artefact) => instructionsFor(artefact).template === '')).toEqual(['loop']);
+    expect([...ARTEFACTS]).toEqual(['intent', 'delta', 'spec', 'design', 'tasks', 'fidelity', 'loop', 'elicit']);
+    // The loop and the elicit dialogue have no file to fill in.
+    expect(ARTEFACTS.filter((artefact) => instructionsFor(artefact).template === '')).toEqual(['loop', 'elicit']);
   });
 
   test('intent describes outcomes and Out of Scope and says scenarios belong in the spec', () => {
@@ -188,4 +189,39 @@ test('instructions spec says not to weaken a check', () => {
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toContain(NOT_WEAKEN);
   expect(r.stdout).toContain('openintend block');
+});
+
+describe('elicit', () => {
+  test('elicit tells the agent to ask one question at a time and use --no-guide', () => {
+    const r = runInstructions({ cwd: project(), artefact: 'elicit' });
+    expect(r.exitCode).toBe(0);
+    expect(r.stdout).toContain('one question at a time');
+    expect(r.stdout).toContain('wait for');
+    expect(r.stdout).toContain("only from the user's answers");
+    expect(r.stdout).toMatch(/ask instead of fill/i);
+    expect(r.stdout).toMatch(/already answer/);
+    expect(r.stdout).toContain('openintend new <id> --no-guide');
+    expect(r.stdout).toContain('The questions, in order:');
+    expect(r.stdout).not.toContain('Template:');
+  });
+
+  test("elicit uses the dialogue's questions", () => {
+    const out = runInstructions({ cwd: project(), artefact: 'elicit' }).stdout;
+    let at = 0;
+    for (const step of GUIDE) {
+      for (const q of [...(step.kind === 'items' ? [step.name] : []), step.question, ...step.followUps]) {
+        const found = out.indexOf(q, at);
+        expect(found, q).toBeGreaterThanOrEqual(at);
+        at = found + q.length;
+      }
+    }
+  });
+
+  test('elicit --json', () => {
+    const r = runInstructions({ cwd: project(), artefact: 'elicit', json: true });
+    const json = JSON.parse(r.stdout);
+    expect(json.artefact).toBe('elicit');
+    expect(json.template).toBe('');
+    expect(json.contains.join('\n')).toContain(GUIDE[0].question);
+  });
 });

@@ -20,6 +20,15 @@ const REQUIRED: Record<Risk, readonly string[]> = {
   high: INTENT_SCHEMA.sections.map((s) => s.name),
 };
 
+/**
+ * The elements an intent must fill at a risk class: those `validateIntentFile` requires,
+ * plus Outcomes where it asks for at least one outcome.
+ */
+export function requiredElements(risk: Risk): string[] {
+  const required = new Set<string>([...REQUIRED[risk], ...(risk === 'low' ? [] : ['Outcomes'])]);
+  return INTENT_SCHEMA.sections.map((s) => s.name).filter((name) => required.has(name));
+}
+
 /** A list line that starts GIVEN, WHEN or THEN in capitals. */
 const SCENARIO_LINE = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+(GIVEN|WHEN|THEN)\b/;
 const ITEM_PREFIX = /^(outcome|constraint):/i;

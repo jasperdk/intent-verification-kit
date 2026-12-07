@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { loadChange } from '../../src/change/load.js';
-import { type NewOptions, runNew } from '../../src/commands/new.js';
+import { type NewOptions, runNew, runNewGuided } from '../../src/commands/new.js';
 import { runValidate } from '../../src/commands/validate.js';
 import { INTENT_SCHEMA, isOldFormat, parseIntentFile } from '../../src/intent/intent-file.js';
 import { deltaTemplate, intentTemplate } from '../../src/templates.js';
-import { cli } from '../helpers/cli.js';
+import { cli, fakeTerminal } from '../helpers/cli.js';
 import { changeFiles, INTENT_OK, project, snapshot } from '../helpers/project.js';
 
 const NOW = new Date('2026-11-21T12:00:00Z');
@@ -440,5 +440,120 @@ describe('the built binary', () => {
     const r = cli(join(dir, 'sub'), ['new', 'x']);
     expect(r.exitCode).toBe(2);
     expect(existsSync(join(dir, 'sub', 'openintend'))).toBe(false);
+  });
+});
+
+/** One empty answer per element: no outcome or constraint is named. */
+const ALL_EMPTY = ['', '', '', '', '', ''];
+
+describe('guided', () => {
+  test('guided: asks for the capability name when none is given', async () => {
+    const root = project();
+    const terminal = fakeTerminal(['reports', ...ALL_EMPTY]);
+    const r = await runNewGuided({ cwd: root, id: 'x', now: NOW, terminal });
+    expect(r.exitCode).toBe(0);
+    expect(terminal.output()).toContain('Capability');
+    expect(readFileSync(changePath(root, 'x', 'intents/reports/intent.md'), 'utf8')).toBe(intentTemplate('reports'));
+    expect(r.stdout).toContain('openintend/changes/x/intents/reports/intent.md');
+  });
+
+  test('guided: an invalid capability name is asked again', async () => {
+    const root = project();
+    const terminal = fakeTerminal(['bad name!', 'reports', ...ALL_EMPTY]);
+    const r = await runNewGuided({ cwd: root, id: 'x', now: NOW, terminal });
+    expect(r.exitCode).toBe(0);
+    expect(terminal.output()).toContain('Invalid capability "bad name!"');
+    expect(existsSync(changePath(root, 'x', 'intents/reports/intent.md'))).toBe(true);
+  });
+
+  test('guided: an empty capability name means none', async () => {
+    const root = project();
+    const terminal = fakeTerminal(['']);
+    const r = await runNewGuided({ cwd: root, id: 'x', now: NOW, terminal });
+    expect(r.exitCode).toBe(0);
+    expect(Object.keys(snapshot(changePath(root, 'x')))).toEqual(['change.yaml']);
+    expect(r.stdout).toBe('openintend/changes/x/change.yaml');
+  });
+
+  test('guided: a capability that takes a delta is not asked about', async () => {
+    const root = project(CANONICAL);
+    const terminal = fakeTerminal([]);
+    const r = await runNewGuided({ cwd: root, id: 'x', capabilities: ['reports'], now: NOW, terminal });
+    expect(r.exitCode).toBe(0);
+    expect(terminal.output()).toBe('');
+    expect(readFileSync(changePath(root, 'x', 'intents/reports/delta.md'), 'utf8')).toBe(deltaTemplate('reports'));
+  });
+
+  test('guided: end of input writes nothing and exits 1', async () => {
+    const root = project();
+    const before = snapshot(root);
+    const terminal = fakeTerminal(['Why it exists.']);
+    const r = await runNewGuided({ cwd: root, id: 'x', capabilities: ['reports'], now: NOW, terminal });
+    expect(r.exitCode).toBe(1);
+    expect(r.stderr).toContain('nothing was written');
+    expect(existsSync(changePath(root, 'x'))).toBe(false);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  test('guided: a refusal comes before the first question', async () => {
+    const root = project(changeFiles('x'));
+    const terminal = fakeTerminal(ALL_EMPTY);
+    const r = await runNewGuided({ cwd: root, id: 'x', capabilities: ['reports'], now: NOW, terminal });
+    expect(r.exitCode).toBe(1);
+    expect(terminal.output()).toBe('');
+  });
+
+  test('guided: writes the change from the answers', async () => {
+    const root = project();
+    const said = [
+      'Reports take a day to make by hand.', 'Managers get one each month without asking.', 'Finance has to chase people.',
+      'Report: the monthly summary of sales.', 'A sale means a paid invoice.',
+      'Sent on time', 'The report reaches every manager on the first day.', '', 'Managers say they got it.',
+      'No personal data', 'The report names no customer.', '', 'A customer name in the report.',
+      'Charts in the report.', 'Writing what the numbers mean.',
+      'Managers and finance staff.', 'A wrong number could mislead a decision.', 'Yes, it saves a day each month.',
+    ];
+    const terminal = fakeTerminal([
+      said[0], '', said[1], '', said[2], '',
+      said[3], '', said[4], '',
+      said[5], said[6], '', said[8], '', '',
+      said[9], said[10], '', said[12], '', '',
+      said[13], '', said[14], '',
+      said[15], '', said[16], '', said[17], '',
+    ]);
+    const r = await runNewGuided({ cwd: root, id: 'x', capabilities: ['reports'], risk: 'high', now: NOW, terminal });
+    expect(r.exitCode).toBe(0);
+    const text = readFileSync(changePath(root, 'x', 'intents/reports/intent.md'), 'utf8');
+    for (const answer of said.filter((a) => a !== '')) expect(text).toContain(answer);
+    const added = text.split('\n').filter((line) => line.trim() !== '' && !said.includes(line));
+    expect(added.every((line) => line.startsWith('#'))).toBe(true);
+    expect(runValidate({ cwd: root, path: 'openintend/changes/x' }).exitCode).toBe(0);
+    expect(r.stdout).not.toContain('Still empty');
+  });
+
+  test('guided: says which required elements are still empty', async () => {
+    const root = project();
+    const terminal = fakeTerminal(['Why it exists.', '', '', '', ...ALL_EMPTY.slice(1)]);
+    const r = await runNewGuided({ cwd: root, id: 'x', capabilities: ['reports'], risk: 'standard', now: NOW, terminal });
+    expect(r.exitCode).toBe(0);
+    expect(r.stdout).toContain('Still empty, required at risk standard: Domain Context, Outcomes');
+  });
+
+  test("without a terminal new writes today's template and asks nothing", () => {
+    const guided = project();
+    const plain = project();
+    const r = cli(guided, ['new', 'x', '--capability', 'reports'], 'reports\nanswer\n');
+    const today = runNew({ cwd: plain, id: 'x', capabilities: ['reports'] });
+    expect(r.exitCode).toBe(0);
+    expect(r.stdout.trim()).toBe(today.stdout);
+    expect(r.stderr).toBe('');
+    expect(snapshot(guided)).toEqual(snapshot(plain));
+  });
+
+  test("the --no-guide option writes today's template", () => {
+    const root = project();
+    const r = cli(root, ['new', 'x', '--capability', 'reports', '--no-guide']);
+    expect(r.exitCode).toBe(0);
+    expect(readFileSync(changePath(root, 'x', 'intents/reports/intent.md'), 'utf8')).toBe(intentTemplate('reports'));
   });
 });
