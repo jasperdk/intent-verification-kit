@@ -1,6 +1,6 @@
 import { type GateStatus, isAcceptance } from './change/approvals.js';
 import type { Gate2, Step2, VerifyRun } from './change/gates.js';
-import type { Decision2, ReviewRecord, Step } from './change/load.js';
+import { answerOf, type Decision2, type ReviewRecord, type Step } from './change/load.js';
 import type { LoopState } from './loop/state.js';
 
 /** Whose a step is. Approvals and reviews are always the owner's. */
@@ -87,7 +87,7 @@ export interface VerifiedInput {
   id: string;
   validationErrors: number;
   gates: Record<Step2, Gate2>;
-  /** The change's effective risk is `high`, so a review is asked. */
+  /** The change's effective risk is `high`, so an acceptance may be asked. */
   reviewAsked: boolean;
   /** Every capability with an intent has a spec. */
   hasSpec: boolean;
@@ -96,7 +96,7 @@ export interface VerifiedInput {
   lastRun: VerifyRun | null;
   /** The last run checked the merged intent and spec as they are now. */
   runCurrent: boolean;
-  /** The latest review decision. */
+  /** The latest acceptance. */
   decision: Decision2 | undefined;
   /** Where the change's loop stands: its rounds, its budget and a standing block. */
   loop: LoopState;
@@ -113,7 +113,7 @@ function newerThan(run: VerifyRun | null, decision: Decision2): boolean {
  * applies, and then the budget. A spent budget hands the change to the owner only
  * while there is work left: when the step would be the implementer's, with no owner's
  * step after it, and is not the archive. A change whose latest run passed and is
- * current therefore goes on to the review or the archive whatever the round count.
+ * current therefore goes on to the acceptance or the archive whatever the round count.
  */
 export function nextStepVerified(input: VerifiedInput): Next {
   const next = stepOf(input);
@@ -126,7 +126,7 @@ function stepOf(input: VerifiedInput): Next {
 
   if (input.validationErrors > 0) return { command: 'openintend validate', who: 'implementer' };
 
-  if (decision?.decision === 'reopen' && !gates.intent.open) {
+  if (decision && answerOf(decision.decision) === 'revise-intent' && !gates.intent.open) {
     return withNote(
       {
         command: 'revise the intent',
@@ -160,16 +160,16 @@ function stepOf(input: VerifiedInput): Next {
     };
   }
 
-  if (decision?.decision === 'correct' && !newerThan(lastRun, decision)) {
+  if (decision && answerOf(decision.decision) === 'fix' && !newerThan(lastRun, decision)) {
     return withNote(
-      { command: `correct the implementation, then openintend verify ${id}`, who: 'implementer' },
+      { command: `fix the implementation, then openintend verify ${id}`, who: 'implementer' },
       decision.reason,
     );
   }
 
   if (!lastRun || !lastRun.ok || !input.runCurrent) return { command: `openintend verify ${id}`, who: 'implementer' };
 
-  if (input.reviewAsked && !gates.review.open) return { command: `openintend review ${id}`, who: 'owner' };
+  if (input.reviewAsked && !gates.accept.open) return { command: `openintend accept ${id}`, who: 'owner' };
 
   return { command: `openintend archive ${id}`, who: 'implementer' };
 }

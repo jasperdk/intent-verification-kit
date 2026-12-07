@@ -109,7 +109,7 @@ test('a high change is reused after its review, and the review is on the line', 
   const { calls, runner } = fake('failed');
   expect(archive(root, runner).exitCode).toBe(0);
   expect(calls).toEqual([]);
-  expect(ledger(root)[0].data).toMatchObject({ run: 1, run_by: 'verify', review: { decision: 'accept-deviation', revisions: 1 } });
+  expect(ledger(root)[0].data).toMatchObject({ run: 1, run_by: 'verify', review: { decision: 'accept-with-gaps', revisions: 1 } });
 });
 
 test('a high change without a review is refused whether or not a run could be reused', () => {
@@ -120,7 +120,7 @@ test('a high change without a review is refused whether or not a run could be re
   const { calls, runner } = fake();
   const r = archive(root, runner);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toMatch(/review: /);
+  expect(r.stderr).toMatch(/accept: /);
   expect(calls).toEqual([]);
   expect(snapshot(root)).toEqual(before);
 });

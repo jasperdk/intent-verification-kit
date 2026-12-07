@@ -29,6 +29,7 @@ const FLOW2_LIST = `${FLOW2_STEPS.slice(0, -1).join(', ')} or ${FLOW2_STEPS.at(-
 export function requireStep2(step: string): Step2 {
   if (step === 'design' || step === 'tasks') return 'intent';
   if (isStep2(step)) return step;
+  if (step === 'review') throw new UsageError(`"review" is now "accept": use ${FLOW2_LIST}`);
   if (isStep(step)) throw new UsageError(`"${step}" is not a step of this change: use ${FLOW2_LIST}`);
   throw new UsageError(`Unknown step "${step}": use ${FLOW2_LIST}`);
 }

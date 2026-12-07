@@ -96,7 +96,7 @@ const CANONICAL = `openintend/intents/${CAPABILITY}`;
 export function gatesOf(p: Project): { intent: boolean; review: boolean; archive: boolean } {
   const change = loadChange(p.root, p.id);
   const g = flowGates(change, changeHashes(change), readRuns(change.dir));
-  return { intent: g.intent.open, review: g.review.open, archive: g.archive.open };
+  return { intent: g.intent.open, review: g.accept.open, archive: g.archive.open };
 }
 
 /** Throws unless the gates of the project's change are as the model says. */
@@ -281,7 +281,7 @@ class SetCheck extends Step {
   }
 }
 
-/** `accepting`: the accepting decision the rules allow, `accept-deviation` while a row is unchecked. */
+/** `accepting`: the accepting decision the rules allow, `accept-with-gaps` while a row is unchecked. */
 type Asked = model.Decision | 'accepting';
 
 export class Decide extends Step {
@@ -296,7 +296,7 @@ export class Decide extends Step {
   }
   run(world: World, p: Project): void {
     const decision: model.Decision =
-      this.asked === 'accepting' ? (world.model.unchecked ? 'accept-deviation' : 'accept') : this.asked;
+      this.asked === 'accepting' ? (world.model.unchecked ? 'accept-with-gaps' : 'accept') : this.asked;
     let refused = false;
     let why = '';
     try {
@@ -489,7 +489,7 @@ export function gateSteps(observe: Observe): fc.Arbitrary<fc.Command<World, Proj
   const passes = one(new Verify(observe, true));
   const accept = one(new Decide(observe, 'accepting'));
   const restoreRisk = one(new RestoreRisk(observe));
-  const reopen = one(new Decide(observe, 'reopen'));
+  const reopen = one(new Decide(observe, 'revise-intent'));
   // High twice: a review is only recorded at high risk.
   const setRisk = fc.constantFrom<model.Risk>('high', 'high', 'standard', 'low').map((risk) => new SetRisk(observe, risk));
   return [
@@ -509,7 +509,7 @@ export function gateSteps(observe: Observe): fc.Arbitrary<fc.Command<World, Proj
     one(new Verify(observe, false)),
     accept,
     accept,
-    fc.constantFrom<model.Decision>('accept', 'accept-deviation', 'correct').map((d) => new Decide(observe, d)),
+    fc.constantFrom<model.Decision>('accept', 'accept-with-gaps', 'fix').map((d) => new Decide(observe, d)),
     // The spec decides whether a review is asked at all: a checked constraint, or one declared unchecked.
     one(new SetCheck(observe, true)),
     one(new SetCheck(observe, false)),
@@ -569,7 +569,7 @@ export function startSteps(risk: model.Risk, start: Start, observe: Observe): fc
     case 'accepted':
       return accepted;
     case 'reopened':
-      return [...verified, new Decide(observe, 'reopen'), new Edit(observe, 'edit design')];
+      return [...verified, new Decide(observe, 'revise-intent'), new Edit(observe, 'edit design')];
     case 'risk restored':
       return [approve, new SetRisk(observe, risk === 'low' ? 'standard' : 'low'), new RestoreRisk(observe)];
     case 'archived':

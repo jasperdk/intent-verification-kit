@@ -13,7 +13,7 @@
  */
 
 export type Risk = 'low' | 'standard' | 'high';
-export type Decision = 'accept' | 'accept-deviation' | 'correct' | 'reopen';
+export type Decision = 'accept' | 'accept-with-gaps' | 'fix' | 'revise-intent';
 
 const ORDER: Record<Risk, number> = { low: 0, standard: 1, high: 2 };
 
@@ -33,7 +33,7 @@ export interface Model {
   tick: number;
   /** The last approval: when, and what it covered: the risk and the intent as they were. */
   approval: { at: number; risk: Risk; intent: number } | null;
-  /** When a review last decided `reopen`. */
+  /** When an acceptance last answered `revise-intent`. */
   reopenAt: number | null;
   files: Seen;
   /**
@@ -81,7 +81,7 @@ export const effectiveRisk = (m: Model): Risk => (m.stored === null ? m.risk : h
 /**
  * "The approval covers `change.yaml` (its `id`, `risk`, `corrects` and `capabilities`
  * ...) and every file under the change's `intents/`, by hash. An edit to either closes
- * the `intent` gate." A `reopen` sends the change back until it is approved again.
+ * the `intent` gate." A `revise-intent` sends the change back until it is approved again.
  */
 export function intentOpen(m: Model): boolean {
   if (m.approval === null) return false;
@@ -94,11 +94,11 @@ export function intentOpen(m: Model): boolean {
 const runCurrent = (m: Model) => m.run !== null && m.run.passed && sameFiles(m.run, m.files);
 
 /**
- * "A review is asked only when there is something for a person to decide: at `high`
- * effective risk, when a row is `unchecked` or the latest review decided `correct`."
+ * "An acceptance is asked only when there is something for a person to decide: at `high`
+ * effective risk, when a row is `unchecked` or the latest acceptance answered `fix`."
  */
 export function reviewNeeded(m: Model): boolean {
-  return effectiveRisk(m) === 'high' && (m.unchecked || m.decision?.kind === 'correct');
+  return effectiveRisk(m) === 'high' && (m.unchecked || m.decision?.kind === 'fix');
 }
 
 /**
@@ -111,7 +111,7 @@ export function reviewOpen(m: Model): boolean {
   if (!intentOpen(m)) return false;
   if (!reviewNeeded(m)) return true;
   if (m.decision === null) return false;
-  const accepted = m.decision.kind === 'accept' || m.decision.kind === 'accept-deviation';
+  const accepted = m.decision.kind === 'accept' || m.decision.kind === 'accept-with-gaps';
   return accepted && sameFiles(m.decision, m.files);
 }
 
@@ -192,24 +192,24 @@ export const reusable = (m: Model): boolean => runCurrent(m) && m.run!.other ===
  */
 export function canDecide(m: Model): boolean {
   if (!reviewNeeded(m) || !intentOpen(m) || !runCurrent(m)) return false;
-  return m.decision?.kind !== 'correct' || m.run!.at > m.decision.at;
+  return m.decision?.kind !== 'fix' || m.run!.at > m.decision.at;
 }
 
-/** `accept` is "refused while any row is `unchecked`": that takes `accept-deviation`. */
+/** `accept` is "refused while any row is `unchecked`": that takes `accept-with-gaps`. */
 export function decide(m: Model, kind: Decision): { model: Model; refused: boolean } {
   if (!canDecide(m) || (kind === 'accept' && m.unchecked)) return { model: next(m), refused: true };
   const n = next(m);
   return {
     refused: false,
-    model: { ...n, decision: { ...n.files, kind, at: n.tick }, reopenAt: kind === 'reopen' ? n.tick : n.reopenAt },
+    model: { ...n, decision: { ...n.files, kind, at: n.tick }, reopenAt: kind === 'revise-intent' ? n.tick : n.reopenAt },
   };
 }
 
 export type ArchiveOutcome = 'archived' | 'refused-gate' | 'refused-check';
 
 /**
- * "Archive publishes only what was approved, verified and, when a review was asked,
- * reviewed." It asks for the intent gate and the review gate. Then it publishes on the
+ * "Archive publishes only what was approved, verified and, when an acceptance was asked,
+ * accepted." It asks for the intent gate and the review gate. Then it publishes on the
  * last run when that run can be reused, whatever the checks would do now: it does not
  * run them. Otherwise it runs the checks itself, so a run of other files opens nothing.
  * A refusal before the checks writes nothing; a failing check leaves the run it recorded.

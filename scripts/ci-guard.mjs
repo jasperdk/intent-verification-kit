@@ -6,7 +6,7 @@
 //   A. closes a gate that was open (an approved file of an open change was edited).
 //      For a change with `flow: 2` only the `intent` gate counts: its spec, design
 //      and tasks are the agent's to edit, and later gates move with verify runs;
-//   B. changes the approvals or reviews (for `flow: 2`, review decisions) of an
+//   B. changes the approvals or reviews (for `flow: 2`, acceptances) of an
 //      open change, or
 //   C. changes the ledger, a canonical intent or spec, or the archive other than by
 //      `openintend archive`. A verdict line in the ledger is always a finding: only
@@ -16,7 +16,7 @@
 //
 // Usage: node scripts/ci-guard.mjs <base-ref>     (after `npm run build`)
 // GUARD_ALLOW_OWNER_STEP=1 reports the findings as notices and exits 0: for a
-// pull request that carries the owner's own approval or review.
+// pull request that carries the owner's own approval, acceptance or review.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
@@ -148,20 +148,20 @@ export function guard({ base, head, bin, allowOwnerStep = false }) {
     }
   }
 
-  // B. Approvals and reviews are recorded by the owner only.
+  // B. Approvals, acceptances and reviews are recorded by the owner only.
   for (const id of headOpen) {
     for (const key of ['approvals', 'reviews']) {
       if (recorded(base, id, key) !== recorded(head, id, key)) {
         found.push(
           `${CHANGES}/${id}/change.yaml: ${key} changed. ` +
-            'Only the repository owner records an approval or a review.',
+            'Only the repository owner records an approval, an acceptance or a review.',
         );
       }
     }
     const dir = `${CHANGES}/${id}/reviews`;
     for (const path of changed(files(base, dir), files(head, dir))) {
-      const by = isFlow2(head, id) ? 'openintend review' : 'openintend fidelity --review';
-      found.push(`${path}: review records are written only by "${by}".`);
+      const what = isFlow2(head, id) ? 'acceptance records are written only by "openintend accept"' : 'review records are written only by "openintend fidelity --review"';
+      found.push(`${path}: ${what}.`);
     }
   }
 
@@ -287,7 +287,7 @@ function main(argv) {
     if (violations.length > 0) {
       console.log(
         `${violations.length} workflow rule violation(s). See "Rules that are never broken" in CLAUDE.md. ` +
-          'If this pull request carries the owner\'s own approval or review, the owner adds the label "owner-step".',
+          'If this pull request carries the owner\'s own approval, acceptance or review, the owner adds the label "owner-step".',
       );
       return 1;
     }
