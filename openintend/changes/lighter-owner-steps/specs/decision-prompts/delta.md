@@ -1,0 +1,89 @@
+# Spec delta: decision-prompts
+
+## ADDED Criteria
+
+### Criterion: The earlier-workflow review asks no scores
+Serves: A plain accept asks for nothing more, No ratings, The formats of the records are unchanged
+`openintend fidelity <change> --review` SHALL ask the person's name and a decision from a numbered list, and SHALL NOT ask for a consistency or alignment score or a "Why". For `accept` it SHALL ask nothing more. For `accept-deviation`, `correct` and `reopen` it SHALL offer one reason per row not `met`, with `Write my own` last. The review record and the ledger line SHALL keep their keys, with `consistency` and `alignment` written as `null`.
+
+#### Scenario: A plain accept
+- GIVEN an earlier-workflow change whose rows are all `met`
+- WHEN the person runs `fidelity --review`, gives a name and picks accept
+- THEN no score or "Why" is asked, and the review is recorded as `accept` with `consistency` and `alignment` `null`
+- CHECK: `npx vitest run tests/commands/fidelity.test.ts -t "review: a plain accept asks no score and no reason"`
+
+#### Scenario: A reason only when it is not a plain accept
+- GIVEN an earlier-workflow change with a row `partial`
+- WHEN the person picks `accept-deviation`
+- THEN the prompt offers a reason naming that row and `Write my own`, and records the text picked
+- CHECK: `npx vitest run tests/commands/fidelity.test.ts -t "review: accept-deviation offers the rows not met as reasons"`
+
+### Criterion: Recorded findings let the person accept
+Serves: Known findings do not block an accept, An accept that relied on findings says so
+When every row of the report that is not `met` has evidence that says "see Findings" or "see finding <label>", and the report has a non-empty section "Findings for later changes", the review SHALL offer accept with no reason asked, and SHALL record it as `accept-deviation` with a reason worded by the tool that names each such row. When a row not `met` has no such pointer, accept SHALL be refused as now.
+
+#### Scenario: Every row not met is a finding
+- GIVEN an earlier-workflow change with one `partial` row whose evidence says "see Findings", and a findings section with one entry
+- WHEN the person picks accept
+- THEN no reason is asked, and `change.yaml` and the review record `accept-deviation` with a reason naming that row as recorded as a finding for later changes
+- CHECK: `npx vitest run tests/commands/fidelity.test.ts tests/fidelity/review.test.ts -t "findings: accept on recorded findings is recorded as accept-deviation naming the rows"`
+
+#### Scenario: A row no finding covers
+- GIVEN the same change with a second `partial` row whose evidence does not point to the findings
+- WHEN the person picks accept
+- THEN accept is refused as today and `accept-deviation` with a reason is named
+- CHECK: `npx vitest run tests/fidelity/review.test.ts -t "findings: a row not met without a finding still refuses accept"`
+
+### Criterion: Approve all asks about each change
+Serves: Every pending approval in one sitting, Each intent is still approved on its own
+`openintend approve --all` SHALL list every open change that `approve <change>` would ask about, skip with a reason each whose intent does not validate, ask the name once, then show each change's ID, risk, purpose, outcome and constraint names and the path to its full text and ask `y` or `n`. It SHALL record, after the last answer, an approval for each change answered `y` whose files are unchanged since shown, and name each change it did not record.
+
+#### Scenario: Two changes, one yes
+- GIVEN two open changes with pending intent approvals
+- WHEN the person answers `y` to the first and `n` to the second
+- THEN only the first has an approval, and the output names both outcomes
+- CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: records only the changes answered yes"`
+
+#### Scenario: No default answer
+- GIVEN one open change with a pending approval
+- WHEN the person answers with an empty line three times
+- THEN nothing is recorded for it
+- CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: an empty answer is asked again and then skipped"`
+
+#### Scenario: A change edited while asked
+- GIVEN two changes answered `y`, one of whose intent is edited before the end
+- WHEN the approvals are recorded
+- THEN the other is approved and the edited one is named as not approved
+- CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: a change edited during the prompt is not approved"`
+
+### Criterion: The earlier-workflow close is one owner command
+Serves: An earlier-workflow change closes with one owner command, The earlier workflow is unchanged
+For a change without `flow: 2` whose plan is approved, `fidelity <change> --review` SHALL, when the decision is `accept` or `accept-deviation`, also record the archive approval in the same run, so that `openintend archive <change>` is the next step. For `correct` and `reopen` it SHALL record no archive approval.
+
+#### Scenario: Accept then archive
+- GIVEN an earlier-workflow change with its plan approved and a prepared report
+- WHEN the person accepts in `fidelity --review`
+- THEN the `fidelity` and `archive` gates are open and `status` names `openintend archive` as the implementer's next step
+- CHECK: `npx vitest run tests/commands/fidelity.test.ts -t "close: an accept also approves the archive"`
+
+#### Scenario: Correct records no archive approval
+- GIVEN the same change
+- WHEN the person picks `correct`
+- THEN the `archive` gate stays closed
+- CHECK: `npx vitest run tests/commands/fidelity.test.ts -t "close: correct approves no archive"`
+
+### Criterion: Only a person at a terminal decides
+Serves: Agents still never record a decision
+`approve --all` SHALL exit `2` and write nothing without an interactive terminal. The Claude Code hook SHALL refuse `openintend approve --all`, and the CI guard SHALL treat approvals and reviews it records as it treats any other.
+
+#### Scenario: Piped input
+- GIVEN an open change with a pending approval
+- WHEN `approve --all` runs with piped input, through the built binary
+- THEN it exits `2` and no `change.yaml` is changed
+- CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: without a terminal it exits 2 and writes nothing"`
+
+#### Scenario: The hook refuses it
+- GIVEN the Claude Code hook
+- WHEN a shell command runs `openintend approve --all`
+- THEN it is refused under Rule 1
+- CHECK: `npx vitest run tests/claude-hook.test.ts -t "approve --all is refused"`
