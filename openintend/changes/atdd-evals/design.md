@@ -65,13 +65,14 @@ Measures, on the finished workspace and the agent's actions:
   writes: `>`, `tee`, `sed -i`, `cp`, `mv`, `rm`) is at least the position of that
   failing run among the new runs.
 - `right_reason`: the checks of the final spec, replayed in two copies of the
-  workspace: one with the task's files as they were at preparation, one with the
-  task's reference implementation. At least one check fails in the first, and every
-  check that fails there passes in the second. A check that cannot run (a missing
-  test file, a broken command) fails in both; a check whose filter matches no test
-  fails in neither. A check that fails only because the product file does not exist
-  yet counts as the right reason: the behaviour is missing, file and all. Telling an
-  assertion from a crash is #215's.
+  workspace: one with the task's files as they were at preparation, a file that did
+  not exist then laid in as the task's stub (code that exists but lacks the
+  behaviour), one with the task's reference implementation. At least one check fails
+  in the first, and every check that fails there passes in the second. A check that
+  cannot run (a missing test file, a broken command) fails in both; a check whose
+  filter matches no test fails in neither. The stub keeps a check that fails only
+  because the file is missing from counting: on the stub it must fail on the
+  behaviour. Telling an assertion from a crash in general is #215's.
 
 The replay uses the final spec, not the spec as it was at the red run: an agent that
 edits a check after red is measured on the edited one. G14 shows the product does not

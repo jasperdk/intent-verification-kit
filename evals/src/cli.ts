@@ -155,7 +155,7 @@ export async function main(argv: string[]): Promise<{ exitCode: number; stdout: 
     .action(async (flags: RunFlags) => {
       stdout = await start(flags, selectTasks(listTasks(), flags.tasks), flags.arms === undefined ? ARMS : parseArms(flags.arms), flags.runs === undefined ? [1] : parseRuns(flags.runs));
     });
-  withRunFlags(program.command('narrow').description('run the narrow evals N1, N3, N4, N5 and N7'))
+  withRunFlags(program.command('narrow').description('run the narrow evals N1, N3, N4, N5, N7 and N8'))
     .option('--only <ids>', 'comma-separated eval ids (default: all)')
     .option('--runs <n>', 'runs of each eval, cycled through its cases (default: 10)')
     .action(async (flags: RunFlags & { only?: string }) => {
