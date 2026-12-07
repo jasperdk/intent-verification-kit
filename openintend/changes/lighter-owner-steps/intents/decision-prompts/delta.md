@@ -46,7 +46,8 @@ that records nothing publishes nothing. The tool never merges the pull request.
 *My call:* the remote is `origin` and the default branch is the one its `HEAD` names;
 the branch is `owner-step/<change>-<step>` (`owner-step/approve-all` for `--all`),
 with a number added when that name exists; the commit subject is
-`change: <step> <change>` as the commit conventions ask for workflow steps. *My call:*
+`change: <step> <change>` as the commit conventions ask for workflow steps, and for
+`--all` it is `change: approve <n> intents`, with the changes listed in the body. *My call:*
 `--no-pr` records the decision and only prints the commands, for a project that does
 not want pull requests, such as the walkthrough's folder inside this repository.
 
