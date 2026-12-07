@@ -3,3 +3,19 @@ events:
     at: 2026-12-07T17:51:02.339Z
     type: round
     run: 3
+  - n: 2
+    at: 2026-12-07T17:51:10.322Z
+    type: block
+    reason: "The outcome asks init to notice a CLAUDE.md that does not mention
+      AGENTS.md and print the line that points to it. Doing that puts the name
+      CLAUDE.md under src/, and the canonical loops constraint 'No harness code
+      in the product' (check: npx vitest run tests/loop,
+      tests/loop/no-harness.test.ts) fails on any line under src/ that names
+      Claude. Both cannot hold. Everything else is built and the change's own 32
+      checks pass. The owner decides: drop the CLAUDE.md note from this intent,
+      or allow this one name in the loops constraint and its test."
+    item: Agents are told the rules
+  - n: 3
+    at: 2026-12-07T17:51:10.579Z
+    type: stop
+    reason: blocked
