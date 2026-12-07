@@ -42,7 +42,7 @@ interface Ran {
 }
 
 function run(program: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, input?: string | Buffer): Ran {
-  const r = spawnSync(program, args, { cwd, env, input, encoding: 'buffer', maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync(program, args, { cwd, env, input, maxBuffer: 64 * 1024 * 1024 });
   const missing = (r.error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT';
   return {
     ok: !r.error && r.status === 0,
@@ -356,7 +356,6 @@ export class OwnerStep {
     const r = spawnSync('git', ['cat-file', 'blob', `${tip}:${this.repoPath(path)}`], {
       cwd: this.mode.kind === 'none' ? this.root : this.mode.top,
       env: this.env,
-      encoding: 'buffer',
       maxBuffer: 64 * 1024 * 1024,
     });
     return r.status === 0 ? r.stdout : null;
