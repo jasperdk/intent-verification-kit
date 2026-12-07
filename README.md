@@ -1833,8 +1833,8 @@ The tool-call hook refuses:
   `intents/`, and for a change without `flow: 2` also `design.md` and `tasks.md`),
   checked at the path given and at its real destination;
 - an edit or write of `.claude/settings.json`, `.claude/settings.local.json`, the guard
-  workflow or the pre-push hook whose result removes or changes an installed hook or
-  turns hooks off. Other edits of the same files, such as an agent's permissions, pass;
+  workflow or the pre-push hook whose result removes or changes an installed hook
+  (its command prefix included) or turns hooks off. Other edits of the same files, such as an agent's permissions, pass;
 - a shell command that removes, moves, overwrites or edits in place one of those
   files or a folder holding one (`rm`, `mv`, `cp`, `tee`, `sed -i`, a `>` redirection,
   `git rm`, `git checkout` of the path, and others), `git push --no-verify`, and
@@ -1855,8 +1855,11 @@ every finding:
   `openintend archive`, or a verdict line was added;
 - **D.** an event in the `loop.yaml` of an open change was removed or altered;
 - **E.** an installed hook (the two Claude Code entries or the guard workflow) was
-  removed, changed or turned off. Adding them, or updating them to what `install`
-  writes, passes.
+  removed, changed or turned off, including a change of only its command prefix (a
+  hook whose command became `true hook claude-code pre-tool-use` checks nothing).
+  Adding them, or updating an out-of-date one to what `install` writes with the same
+  prefix, passes. A deliberate change of prefix with `hooks install --command` is
+  reported too; the owner's `owner-step` label lets it through.
 
 Exit `0` with `Workflow guard: ok`, `1` with one `error:` line per finding, `2` when the
 base cannot be checked out. In GitHub Actions the lines are `::error::` annotations.

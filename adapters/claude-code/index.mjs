@@ -193,9 +193,10 @@ export function seen(texts) {
   const one = (id, event, tail, make) => {
     const found = findEntry(settings, event, tail);
     const text = JSON.stringify({ entry: found?.entry ?? null, off });
+    const prefix = found?.prefix ?? null;
     /** @type {'current' | 'out of date' | 'missing' | 'disabled'} */
     const state = found === null ? 'missing' : off ? 'disabled' : same(found.entry, make(found.prefix)) ? 'current' : 'out of date';
-    return { id, file: SETTINGS, state, text };
+    return { id, file: SETTINGS, state, text, prefix };
   };
   return [one(PRE_TOOL_USE, 'PreToolUse', PRE_TOOL_USE_TAIL, preToolUseEntry), one(STOP, 'Stop', STOP_TAIL, stopEntry)];
 }

@@ -106,9 +106,14 @@ export function hookConfigDirs(): string[] {
   return [...adapters().flatMap((a) => a.dirs), '.github', '.github/workflows', '.git/hooks'];
 }
 
-function own(text: string | null, isOurs: (text: string) => boolean, current: (text: string) => boolean): { state: HookState; text: string } {
-  if (text === null || !isOurs(text)) return { state: 'missing', text: '' };
-  return { state: current(text) ? 'current' : 'out of date', text };
+function own(
+  text: string | null,
+  prefixOf: (text: string) => string | null,
+  current: (text: string) => boolean,
+): { state: HookState; text: string; prefix: string | null } {
+  const prefix = text === null ? null : prefixOf(text);
+  if (text === null || prefix === null) return { state: 'missing', text: '', prefix: null };
+  return { state: current(text) ? 'current' : 'out of date', text, prefix };
 }
 
 /** Every hook as these files hold them, in the order `hooks status` lists them. */
@@ -122,7 +127,7 @@ function seen(files: HookFiles): SeenHook[] {
       file: WORKFLOW,
       ...own(
         workflow,
-        (text) => workflowPrefix(text) !== null,
+        workflowPrefix,
         (text) => text === workflowText(workflowPrefix(text)!),
       ),
     },
@@ -131,7 +136,7 @@ function seen(files: HookFiles): SeenHook[] {
       file: '.git/hooks/pre-push',
       ...own(
         prePush,
-        (text) => prePushParts(text) !== null,
+        (text) => prePushParts(text)?.prefix ?? null,
         (text) => {
           const parts = prePushParts(text)!;
           return text === prePushText(parts.prefix, parts.base);
@@ -142,16 +147,20 @@ function seen(files: HookFiles): SeenHook[] {
 }
 
 /**
- * The hooks a change of these files weakens: a hook that was there before and, after,
- * is no longer current with a different text. Adding a hook, updating it to current,
- * and edits that leave OpenIntend's entries alone weaken nothing.
+ * The hooks a change of these files weakens: a hook that was there before whose text
+ * changed, and that afterwards is not current or runs a different command prefix. A
+ * hook reads as current for whatever prefix it has, so a hand edit that swaps the
+ * prefix for a no-op (`true`, `echo`) is caught by the prefix. Adding a hook, updating
+ * it to current with the same prefix, and edits that leave OpenIntend's entries alone
+ * weaken nothing. Choosing another prefix is `hooks install --command`'s, run by a person.
  */
 export function weakened(before: HookFiles, after: HookFiles): Array<{ id: string; file: string }> {
   const b = new Map(seen(before).map((h) => [h.id, h]));
   return seen(after)
     .filter((a) => {
       const was = b.get(a.id);
-      return was !== undefined && was.state !== 'missing' && a.state !== 'current' && a.text !== was.text;
+      if (was === undefined || was.state === 'missing' || a.text === was.text) return false;
+      return a.state !== 'current' || a.prefix !== was.prefix;
     })
     .map(({ id, file }) => ({ id, file }));
 }

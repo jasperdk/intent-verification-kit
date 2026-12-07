@@ -78,3 +78,28 @@ test('weakened: removing, narrowing or disabling weakens; adding and other edits
     'claude-code stop',
   ]);
 });
+
+test('weakened: changing only the command prefix weakens, even though the hook still reads as current', () => {
+  const root = project();
+  installHooks(root, {});
+  const installed = readHookFiles(root);
+  const withFile = (path: string, text: string | null): HookFiles => ({ ...installed, files: { ...installed.files, [path]: text } });
+  const ids = (after: HookFiles) => weakened(installed, after).map((h) => h.id).sort();
+
+  const settings = installed.files[SETTINGS]!.replace(
+    'npx --no-install openintend hook claude-code pre-tool-use',
+    'true hook claude-code pre-tool-use',
+  );
+  expect(ids(withFile(SETTINGS, settings))).toEqual(['claude-code pre-tool-use']);
+
+  const workflow = installed.files[WORKFLOW]!.replace('npx --no-install openintend guard', 'echo guard');
+  expect(ids(withFile(WORKFLOW, workflow))).toEqual(['ci guard workflow']);
+});
+
+test('weakened: an out-of-date hook updated to current with the same prefix does not weaken', () => {
+  const root = project();
+  installHooks(root, {});
+  const current = readHookFiles(root);
+  const stale = { ...current, files: { ...current.files, [SETTINGS]: current.files[SETTINGS]!.replace(CLAUDE_MATCHER, 'Bash') } };
+  expect(weakened(stale, current)).toEqual([]);
+});

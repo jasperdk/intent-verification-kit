@@ -386,3 +386,11 @@ test('hook: turning hooks off is a finding, and a notice with the owner-step lab
   expect(run(base, head).join('\n')).toMatch(/claude-code pre-tool-use/);
   expect(guard({ base, head, allowOwnerStep: true }).violations).toEqual([]);
 });
+
+test('hook: a branch that changes only the guard workflow\'s command is a finding', () => {
+  const head = project();
+  installHooks(head, {});
+  const base = baseOf(head);
+  writeFileSync(join(head, WORKFLOW), readFileSync(join(head, WORKFLOW), 'utf8').replace('npx --no-install openintend guard', 'echo guard'));
+  expect(run(base, head).join('\n')).toContain('ci guard workflow');
+});

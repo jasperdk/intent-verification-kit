@@ -35,6 +35,13 @@ test('settings: turning hooks off is refused, in either settings file', () => {
   expect(writeFile(root, '.claude/settings.local.json', '{"disableAllHooks": true}')).toMatch(/OpenIntend's hooks/);
 });
 
+test('settings: swapping the hook command for a no-op is refused', () => {
+  const root = installed();
+  expect(edit(root, SETTINGS, 'npx --no-install openintend hook claude-code pre-tool-use', 'true hook claude-code pre-tool-use')).toMatch(
+    /OpenIntend's hooks/,
+  );
+});
+
 test('settings: adding a permission passes', () => {
   const root = installed();
   expect(edit(root, SETTINGS, '{', '{\n  "permissions": { "allow": ["Bash(ls)"] },')).toBeNull();

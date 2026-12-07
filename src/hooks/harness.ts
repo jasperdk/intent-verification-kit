@@ -22,6 +22,8 @@ export interface SeenHook {
   file: string;
   state: HookState;
   text: string;
+  /** How the hook runs the CLI (its command before the words that name the hook); null when missing. */
+  prefix: string | null;
 }
 
 export interface InstallLine {
