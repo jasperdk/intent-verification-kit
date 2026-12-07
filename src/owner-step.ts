@@ -13,6 +13,8 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { isMap, isSeq, parseDocument, type YAMLSeq } from 'yaml';
+import { touchedCapabilities } from './change/capabilities.js';
+import type { Change } from './change/load.js';
 
 /**
  * Publishing an owner step (lighter-owner-steps): after a person's decision is recorded,
@@ -372,10 +374,14 @@ export class OwnerStep {
   private madeOnDiffers(tip: string, input: FinishInput): string[] {
     const out: string[] = [];
     for (const path of input.madeOn) {
-      const here = [...input.before.files.keys()].filter((file) => file === path || file.startsWith(`${path}/`));
+      // A path the step did not watch, such as a canonical intent, is read as it is now:
+      // the command refuses when what it showed changed while the person was asked.
+      const watched = input.before.roots.some((root) => path === root || path.startsWith(`${root}/`));
+      const files = watched ? input.before.files : this.watch([path]).files;
+      const here = [...files.keys()].filter((file) => file === path || file.startsWith(`${path}/`));
       const there = this.tipFiles(tip, path);
       for (const file of [...new Set([...here, ...there])].sort()) {
-        const mine = input.before.files.get(file) ?? null;
+        const mine = files.get(file) ?? null;
         const theirs = this.tipFile(tip, file);
         const same =
           mine !== null && theirs !== null && (file.endsWith('/change.yaml') ? sameFacts(mine, theirs) : mine.equals(theirs));
@@ -458,6 +464,16 @@ export class OwnerStep {
     }
     return lines;
   }
+}
+
+/**
+ * The canonical folders a decision on a change is bound to: `openintend/intents/<cap>`
+ * (its `intent.md`, `spec.md` and `capability.yaml`) for every capability the change
+ * touches. The approval's base, the acceptance's merged hashes and an archive approval
+ * cover them, so they too must be the same on the default branch.
+ */
+export function canonicalFolders(change: Change): string[] {
+  return touchedCapabilities(change).map((capability) => `openintend/intents/${capability}`);
 }
 
 /** What a step says while an open owner-step pull request changes a file it would write. */

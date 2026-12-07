@@ -8,7 +8,7 @@ import { capabilitiesUnder, capabilityFilesIn, type Change, loadChange, type Ste
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, askName, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 import { intentBrief, intentSummary } from '../summary.js';
-import { OwnerStep, type PublishOptions, waitLine } from '../owner-step.js';
+import { canonicalFolders, OwnerStep, type PublishOptions, waitLine } from '../owner-step.js';
 import { validateFiles } from './validate.js';
 import { readEvents } from '../loop/record.js';
 import { loopState } from '../loop/state.js';
@@ -207,7 +207,7 @@ async function approveIntent(
   const approval = recordIntentApproval(current, name, opts.now ?? new Date(), shown);
   const published = step.finish({
     before,
-    madeOn: [`${changeFolder(change.id)}/intents`, changeYaml(change.id)],
+    madeOn: [`${changeFolder(change.id)}/intents`, changeYaml(change.id), ...canonicalFolders(current)],
     branch: `${change.id}-intent`,
     subject: `change: approve ${change.id}`,
     body: prBody(`The owner's approval of the intent of \`${change.id}\`.`, `openintend approve ${change.id}`),
@@ -321,7 +321,7 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
       ? []
       : step.finish({
           before,
-          madeOn: ids.flatMap((id) => [`${changeFolder(id)}/intents`, changeYaml(id)]),
+          madeOn: current.flatMap((s) => [`${changeFolder(s.change.id)}/intents`, changeYaml(s.change.id), ...canonicalFolders(s.current)]),
           branch: 'approve-all',
           subject: `change: approve ${ids.length} intents`,
           body: prBody(
@@ -423,7 +423,7 @@ export async function runApprove(opts: ApproveOptions): Promise<CommandResult> {
     const before = step.watch([changeFolder(change.id)]);
     const recorded = steps.map((s) => recordApproval(change, s, name, now));
     const base = changeFolder(change.id);
-    const madeOn = [`${base}/intents`, `${base}/design.md`, `${base}/tasks.md`, changeYaml(change.id)];
+    const madeOn = [`${base}/intents`, `${base}/design.md`, `${base}/tasks.md`, changeYaml(change.id), ...canonicalFolders(change)];
     if (steps.includes('fidelity') || steps.includes('archive')) madeOn.push(`${base}/fidelity.md`);
     const label = steps.join() === 'intent,design,tasks' ? 'plan' : steps.join('-');
     const published = step.finish({

@@ -1126,7 +1126,9 @@ owner-step` commands with the branch, files, subject and label filled in, when:
   names no default branch (`git remote set-head origin --auto` sets it);
 - a file the decision was made on is not the same on the default branch (the intent,
   and for `accept` the spec, `fidelity.md` and `verify.yaml`; for a change without
-  `flow: 2` also `design.md` and `tasks.md`), or a file the step creates already
+  `flow: 2` also `design.md` and `tasks.md`; and the canonical `openintend/intents/<cap>/`
+  of every capability the change touches, whose text the approval or acceptance is
+  bound to), or a file the step creates already
   exists there: an approval of text that is not on the default branch would not be
   current there. For `approve --all` one such file stops the whole run's pull request.
 

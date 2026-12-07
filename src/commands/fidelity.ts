@@ -15,7 +15,7 @@ import {
 } from '../fidelity/report.js';
 import { findingRows, loadReport, recordReview } from '../fidelity/review.js';
 import { parseIntent } from '../intent/parse.js';
-import { OwnerStep, type PublishOptions } from '../owner-step.js';
+import { canonicalFolders, OwnerStep, type PublishOptions } from '../owner-step.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, askName, askReasons, type Choice, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 
@@ -205,7 +205,7 @@ async function review(opts: ReviewOptions): Promise<CommandResult> {
         ...closeLines(loadChange(change.root, change.id), record.decision, archived),
         ...step.finish({
           before,
-          madeOn: [`${base}/intents`, `${base}/design.md`, `${base}/tasks.md`, `${base}/fidelity.md`, `${base}/change.yaml`],
+          madeOn: [`${base}/intents`, `${base}/design.md`, `${base}/tasks.md`, `${base}/fidelity.md`, `${base}/change.yaml`, ...canonicalFolders(change)],
           branch: `${change.id}-fidelity`,
           subject: `change: fidelity review ${change.id}`,
           body:

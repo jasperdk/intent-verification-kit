@@ -215,8 +215,8 @@ const ARCHIVE_LINE = (id: string) =>
   })}\n`;
 
 /** A clone whose main holds a verified high change `c1` with an unchecked row: an acceptance is asked. */
-function reviewable(): Repo {
-  const r = repo(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec: UNCHECKED_SPEC }));
+function reviewable(extra: Record<string, string> = {}): Repo {
+  const r = repo({ ...flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec: UNCHECKED_SPEC }), ...extra });
   approveIntentAs(r.root, 'c1');
   expect(runVerify({ cwd: r.root, change: 'c1', runner: passingRunner }).exitCode).toBe(0);
   onMain(r, {});
@@ -388,6 +388,29 @@ test('publish: a decision on files that differ from the default branch is not pu
   expect(branchesOf(r, r.clone)).toBe('');
   expect(r.ghCalls().filter((call) => call.startsWith('pr create'))).toEqual([]);
   expect(r.git(r.clone, 'status', '--porcelain')).toBe('M openintend/changes/c1/change.yaml');
+
+  // Only the canonical intent the approval is bound to differs on the tip: an approval
+  // and an acceptance made on the old canonical text are not published either.
+  const canon = repo({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': INTENT_OK });
+  advanceMain(canon, { 'openintend/intents/cap/intent.md': `${INTENT_OK}\nRewritten by another change.\n` });
+  const approved = await approve(canon);
+  expect(approved.exitCode).toBe(0);
+  expect(loadChange(canon.root, 'c1').approvals).toHaveLength(1);
+  expect(approved.stdout).toContain('Not published: openintend/intents/cap/intent.md is not the same on the default branch');
+  expect(canon.git(canon.bare, 'branch', '--list', 'owner-step/*')).toBe('');
+
+  const accepted = reviewable({ 'openintend/intents/cap/intent.md': HIGH_INTENT, 'openintend/intents/cap/capability.yaml': 'risk: high\n' });
+  advanceMain(accepted, {
+    'openintend/intents/cap/intent.md': `${HIGH_INTENT}\nRewritten by another change.\n`,
+    'openintend/intents/cap/capability.yaml': 'risk: high\n',
+  });
+  const answered = await runAccept({
+    cwd: accepted.root, change: 'c1', terminal: fakeTerminal(['', '1', '1']), defaultName: () => NAME, publish: { env: accepted.env },
+  });
+  expect(answered.exitCode).toBe(0);
+  expect(answered.stdout).toContain('openintend/intents/cap/intent.md is not the same on the default branch');
+  expect(accepted.git(accepted.bare, 'branch', '--list', 'owner-step/*')).toBe('');
+  expect(accepted.ghCalls().filter((call) => call.startsWith('pr create'))).toEqual([]);
 });
 
 test('publish: outside a git repository only the files are named', async () => {

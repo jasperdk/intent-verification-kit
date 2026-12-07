@@ -11,7 +11,7 @@ import { changeHashes } from '../change/hashes.js';
 import { type Answer, loadChange, readIfExists } from '../change/load.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, askName, askReasons, type Choice, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
-import { OwnerStep, type PublishOptions } from '../owner-step.js';
+import { canonicalFolders, OwnerStep, type PublishOptions } from '../owner-step.js';
 import { assumptions, changedItems, uncheckedRows } from '../summary.js';
 import { readRuns } from '../verify/record.js';
 import { countChanged } from '../verify/report.js';
@@ -140,7 +140,7 @@ export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
     const record = recordDecision(current, { by, decision, reason }, opts.now ?? new Date(), shown);
     const published = step.finish({
       before,
-      madeOn: [`${base}/intents`, `${base}/specs`, `${base}/fidelity.md`, `${base}/verify.yaml`, `${base}/change.yaml`],
+      madeOn: [`${base}/intents`, `${base}/specs`, `${base}/fidelity.md`, `${base}/verify.yaml`, `${base}/change.yaml`, ...canonicalFolders(current)],
       branch: `${change.id}-accept`,
       subject: `change: accept ${change.id}`,
       body:
