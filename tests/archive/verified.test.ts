@@ -81,6 +81,8 @@ test('a standard change archives: merged files published, folder moved, one v 3 
         outcomes: 1, criteria: 1, checks: 2, unchecked: 0, assumptions: 0,
         verify_runs: 2, failed_runs: 0, rounds: 0, approvals: 1, blocks: 0, spec_versions: 1, review: null, corrects: [],
         run: 2, run_by: 'archive',
+        content: { cap: { intent: expect.stringMatching(/^[0-9a-f]{64}$/), spec: expect.stringMatching(/^[0-9a-f]{64}$/) } },
+        prev: null,
       },
     }),
   ]);

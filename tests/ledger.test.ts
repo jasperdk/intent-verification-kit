@@ -9,6 +9,7 @@ import {
   formatEvent,
   formatLine,
   type LedgerEvent,
+  lineHash,
   readLedger,
   summarise,
   type VerdictEvent,
@@ -118,7 +119,10 @@ test('appendLine appends v 3 lines without touching earlier bytes', () => {
   const file = join(root, 'openintend/ledger.jsonl');
   appendLine(file, JSON.parse(ARCHIVE3) as ArchiveEvent3);
   appendLine(file, JSON.parse(VERDICT) as VerdictEvent);
-  expect(readFileSync(file, 'utf8')).toBe(`${LEGACY}\n${ARCHIVE3}\n${VERDICT}\n`);
+  // Each new line is the old one with `prev`, the hash of the line before it, as its last key.
+  const archive = ARCHIVE3.replace(/\}$/, `,"prev":"${lineHash(LEGACY)}"}`);
+  const verdict = VERDICT.replace(/\}$/, `,"prev":"${lineHash(archive)}"}`);
+  expect(readFileSync(file, 'utf8')).toBe(`${LEGACY}\n${archive}\n${verdict}\n`);
 });
 
 const LOOP_KEYS = '"failed_runs":2,"rounds":3,"approvals":2,"blocks":1,"spec_versions":2,"review":null';

@@ -45,7 +45,7 @@ test('a new capability is published with its risk, history and one ledger event'
         v: 2, id: 'c1', date: '2026-11-22', risk: 'standard', implementer: 'agent:test',
         performers: { intent: 'human', design: 'agent:test', tasks: 'agent:test', implement: 'agent:test' },
         completeness: 100, correctness: 100, consistency: 90, alignment: 95, overall: 90,
-        decision: 'accept', revisions: 1,
+        decision: 'accept', revisions: 1, prev: null,
       },
     }),
   ]);

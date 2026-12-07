@@ -2,7 +2,7 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { runVerdict } from '../../src/commands/verdict.js';
-import { readLedger, summarise } from '../../src/ledger.js';
+import { lineHash, readLedger, summarise } from '../../src/ledger.js';
 import type { Terminal } from '../../src/prompt.js';
 import { cli, fakeTerminal } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, STANDARD_OK } from '../helpers/project.js';
@@ -107,7 +107,7 @@ test('the verdict is picked from three numbered choices; met asks for no note an
   );
   expect(r.shown).not.toMatch(/Note|Reason|\[y\/N\]|0 to 100|score/i);
   const last = ledgerText(root).trimEnd().split('\n').at(-1)!;
-  expect(last).toBe('{"v":3,"type":"verdict","id":"a","date":"2026-12-09","verdict":"met","note":""}');
+  expect(last).toBe(`{"v":3,"type":"verdict","id":"a","date":"2026-12-09","verdict":"met","note":"","prev":"${lineHash(LEDGER.trimEnd())}"}`);
 });
 
 test('partly and missed offer the outcomes as reasons; the picked text is the note', async () => {
@@ -115,7 +115,9 @@ test('partly and missed offer the outcomes as reasons; the picked text is the no
   const r = await verdict(root, undefined, ['2', '1']);
   expect(r.exitCode).toBe(0);
   expect(r.shown).toContain('Reasons:\n  1. Fell short: "O"\n  2. Write my own\nReason (numbers, separated by commas): ');
-  expect(lastLine(root)).toEqual({ v: 3, type: 'verdict', id: 'a', date: '2026-12-09', verdict: 'partly', note: 'Fell short: "O"' });
+  expect(lastLine(root)).toEqual({
+    v: 3, type: 'verdict', id: 'a', date: '2026-12-09', verdict: 'partly', note: 'Fell short: "O"', prev: lineHash(LEDGER.trimEnd()),
+  });
 
   expect((await verdict(root, undefined, ['3', '1,2', '  It broke on day two.  '])).exitCode).toBe(0);
   expect(lastLine(root)).toMatchObject({ verdict: 'missed', note: 'Fell short: "O"; It broke on day two.' });

@@ -92,7 +92,7 @@ test('a reused run is the run the record names: verify.yaml and the ledger line'
   expect(rec.runs.map((run) => run.by)).toEqual(['verify']);
   expect(rec.published).toBe(1);
   expect(ledger(root)[0].data).toMatchObject({ run: 1, run_by: 'verify', verify_runs: 1, failed_runs: 0 });
-  expect(read(root, 'openintend/ledger.jsonl')).toMatch(/"corrects":\[\],"run":1,"run_by":"verify"\}\n$/);
+  expect(read(root, 'openintend/ledger.jsonl')).toMatch(/"corrects":\[\],"run":1,"run_by":"verify","content":\{"cap":\{"intent":"[0-9a-f]{64}","spec":"[0-9a-f]{64}"\}\},"prev":null\}\n$/);
 });
 
 test('archive --json says whether the run was reused', () => {
