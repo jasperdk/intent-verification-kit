@@ -4,6 +4,7 @@ import { type CommandResult, requireProjectRoot, UsageError } from '../project.j
 import { askChoice, askReasons, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 import { OwnerStep, type PublishOptions } from '../owner-step.js';
 import { archivedOutcomes } from '../summary.js';
+import { wrapLines } from '../wrap.js';
 
 const LEDGER = 'openintend/ledger.jsonl';
 
@@ -29,13 +30,13 @@ function rowOf(file: string, id: string): LedgerRow | undefined {
 }
 
 /** What the person is shown before the choice: the ledger's facts and what the change set out to do. */
-function prompt(root: string, row: LedgerRow, verdict: Verdict | undefined): string {
+function prompt(root: string, row: LedgerRow, verdict: Verdict | undefined, width: number): string {
   const { folder, outcomes } = archivedOutcomes(root, row.id, row.date);
   const counts =
     row.v === 3
       ? `${row.checks ?? '-'} check(s), ${row.unchecked ?? '-'} unchecked, ${row.assumptions ?? '-'} assumption(s), ${row.failedRuns ?? '-'} failed verify run(s)`
       : `overall ${row.overall ?? '-'}`;
-  return [
+  const lines = [
     `${verdict ? `Recording the verdict "${verdict}" on` : 'Giving a verdict on'} "${row.id}", archived on ${row.date || 'an unknown date'} (${row.risk || 'unknown risk'}, ${row.implementer || 'unknown implementer'}): ${counts}.`,
     `Current verdict: ${row.verdict === null ? 'none' : `${row.verdict}${row.verdictNote ? ` (${row.verdictNote})` : ''}`}`,
     ...(row.correctedBy.length > 0 ? [`Corrected by: ${row.correctedBy.join(', ')}`] : []),
@@ -43,7 +44,8 @@ function prompt(root: string, row: LedgerRow, verdict: Verdict | undefined): str
       ? ['It set out to make this true:', ...outcomes.map((o) => `  - ${o.name}: ${o.statement}`), `Full text: ${folder}/intents/`]
       : []),
     'The verdict records no name. A later verdict on this change is appended and replaces it in "openintend ledger".',
-  ].join('\n');
+  ];
+  return wrapLines(lines, width).join('\n');
 }
 
 
@@ -72,7 +74,9 @@ export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
     if (wait) return refuse(`${row.id}: ${wait}`);
 
     // The verdict is bound to what is shown here.
-    const shown = prompt(root, row, named);
+    // The width is read once, so a resize while the person answers is not a change.
+    const width = terminal.width();
+    const shown = prompt(root, row, named, width);
     terminal.write(`${shown}\n`);
 
     const abandoned = refuse('No verdict recorded: the answers were incomplete');
@@ -104,7 +108,7 @@ export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
 
     // Reload, so a verdict or archive line written while the person was asked is not overridden unseen.
     const current = rowOf(file, opts.change);
-    if (!current || prompt(root, current, named) !== shown) {
+    if (!current || prompt(root, current, named, width) !== shown) {
       return refuse(
         `No verdict recorded: the ledger entry of "${row.id}" changed while you were asked; run "openintend verdict ${row.id}" again`,
       );
