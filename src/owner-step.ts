@@ -1,0 +1,552 @@
+import { spawnSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmdirSync,
+  rmSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, sep } from 'node:path';
+import { isMap, isSeq, parseDocument, type YAMLSeq } from 'yaml';
+import { touchedCapabilities } from './change/capabilities.js';
+import type { Change } from './change/load.js';
+
+/**
+ * Publishing an owner step (lighter-owner-steps): after a person's decision is recorded,
+ * the files the step wrote are committed on a new branch cut from the remote's default
+ * branch, pushed, and opened as a pull request labelled `owner-step`. Git and `gh` are
+ * programs run when present; without them the commands are printed instead.
+ *
+ * Nothing here records a decision, and nothing publishes on its own: a command calls
+ * `finish` only after it recorded a person's answer at an interactive terminal.
+ */
+
+export interface PublishOptions {
+  /** Record the decision and only print the commands that publish it. */
+  noPr?: boolean;
+  /** The environment git and `gh` run in; the process's own by default. */
+  env?: NodeJS.ProcessEnv;
+}
+
+export const LABEL = 'owner-step';
+
+interface Ran {
+  ok: boolean;
+  stdout: string;
+  stderr: string;
+  /** The program is not installed. */
+  missing: boolean;
+}
+
+function run(program: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, input?: string | Buffer): Ran {
+  const r = spawnSync(program, args, { cwd, env, input, maxBuffer: 64 * 1024 * 1024 });
+  const missing = (r.error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT';
+  return {
+    ok: !r.error && r.status === 0,
+    stdout: r.stdout?.toString('utf8') ?? '',
+    stderr: (r.stderr?.toString('utf8') ?? '').trim() || (r.error ? r.error.message : ''),
+    missing,
+  };
+}
+
+/** A shell word: quoted only when it needs to be. */
+export function shellWord(word: string): string {
+  return /^[A-Za-z0-9_./:=@%+,-]+$/.test(word) ? word : `'${word.replace(/'/g, `'\\''`)}'`;
+}
+const shell = (words: string[]) => words.map(shellWord).join(' ');
+
+/** An open pull request labelled `owner-step`, with the files it changes (relative to the repository). */
+interface OpenPr {
+  number: number;
+  url: string;
+  files: string[];
+}
+
+/** What a step wrote: a file's bytes before and after; `null` is no file. */
+interface Written {
+  /** Relative to the project root, with `/`. */
+  path: string;
+  before: Buffer | null;
+  after: Buffer | null;
+}
+
+/** The files under the watched paths, with their bytes. */
+export interface Snapshot {
+  roots: string[];
+  files: Map<string, Buffer>;
+}
+
+export interface FinishInput {
+  /** What was watched before the decision was recorded (`watch`). */
+  before: Snapshot;
+  /** Project-relative files and folders the decision was made on, compared with the default branch. */
+  madeOn: string[];
+  /** The branch suffix: `owner-step/<branch>`. */
+  branch: string;
+  subject: string;
+  body: string;
+  /** Archived changes whose archive line must be on the default branch's ledger (`verdict`). */
+  ledgerEntries?: string[];
+}
+
+type Mode =
+  | { kind: 'none' }
+  | { kind: 'print'; why: string; top: string; prefix: string }
+  | { kind: 'publish'; top: string; prefix: string; open: OpenPr[] };
+
+const toPosix = (path: string) => path.split(sep).join('/');
+
+export class OwnerStep {
+  private readonly mode: Mode;
+  private readonly env: NodeJS.ProcessEnv;
+
+  /**
+   * Reads where the project is and whether publishing can run: a git repository with a
+   * remote `origin` and a logged-in `gh`, and no `--no-pr`. Runs no git command that writes.
+   */
+  constructor(
+    private readonly root: string,
+    options: PublishOptions = {},
+  ) {
+    this.env = options.env ?? process.env;
+    this.mode = this.detect(options.noPr === true);
+  }
+
+  private git(args: string[], input?: string | Buffer, extraEnv: NodeJS.ProcessEnv = {}): Ran {
+    const top = this.mode.kind === 'none' ? this.root : this.mode.top;
+    return run('git', args, top, { ...this.env, ...extraEnv }, input);
+  }
+
+  private detect(noPr: boolean): Mode {
+    const top = run('git', ['rev-parse', '--show-toplevel'], this.root, this.env);
+    if (!top.ok) return { kind: 'none' };
+    const topDir = top.stdout.trim();
+    const prefix = toPosix(relative(topDir, this.root));
+    const print = (why: string): Mode => ({ kind: 'print', why, top: topDir, prefix });
+    if (noPr) return print('--no-pr was given');
+    if (!run('git', ['remote', 'get-url', 'origin'], topDir, this.env).ok) return print('git has no remote "origin"');
+    const auth = run('gh', ['auth', 'status'], topDir, this.env);
+    if (auth.missing) return print('gh is not installed');
+    if (!auth.ok) return print('gh is not logged in ("gh auth login")');
+    const listed = run(
+      'gh',
+      ['pr', 'list', '--label', LABEL, '--state', 'open', '--json', 'number,url,files', '--limit', '100'],
+      topDir,
+      this.env,
+    );
+    if (!listed.ok) return print(`"gh pr list" failed: ${listed.stderr.split('\n')[0]}`);
+    let open: OpenPr[] = [];
+    try {
+      const data = JSON.parse(listed.stdout || '[]') as Array<{ number: number; url: string; files?: Array<{ path: string }> | null }>;
+      open = data.map((pr) => ({ number: pr.number, url: pr.url, files: (pr.files ?? []).map((f) => f.path) }));
+    } catch {
+      return print('"gh pr list" did not answer with a list');
+    }
+    return { kind: 'publish', top: topDir, prefix, open };
+  }
+
+  /** Whether the step will commit, push and open a pull request. */
+  get publishing(): boolean {
+    return this.mode.kind === 'publish';
+  }
+
+  private repoPath(path: string): string {
+    const prefix = this.mode.kind === 'none' ? '' : this.mode.prefix;
+    return prefix === '' ? path : `${prefix}/${path}`;
+  }
+
+  /**
+   * An open pull request labelled `owner-step` that changes one of these project files,
+   * with the first such file; null when there is none or publishing is off.
+   */
+  openPr(paths: string[]): { number: number; url: string; file: string } | null {
+    if (this.mode.kind !== 'publish') return null;
+    for (const pr of this.mode.open) {
+      const file = paths.find((path) => pr.files.includes(this.repoPath(path)));
+      if (file !== undefined) return { number: pr.number, url: pr.url, file };
+    }
+    return null;
+  }
+
+  /** Why a step waits for an open owner-step pull request on the same files; null when it need not. */
+  waitFor(paths: string[], again: string): string | null {
+    const pr = this.openPr(paths);
+    return pr === null ? null : waitLine(pr, again);
+  }
+
+  /** The bytes of every file under the given project-relative files and folders. */
+  watch(paths: string[]): Snapshot {
+    const out = new Map<string, Buffer>();
+    const walk = (rel: string) => {
+      const abs = join(this.root, ...rel.split('/'));
+      if (!existsSync(abs)) return;
+      const stat = statSync(abs);
+      if (stat.isDirectory()) {
+        for (const entry of readdirSync(abs).sort()) walk(`${rel}/${entry}`);
+      } else if (stat.isFile()) {
+        out.set(rel, readFileSync(abs));
+      }
+    };
+    for (const path of paths) walk(path);
+    return { roots: [...paths], files: out };
+  }
+
+  /** What changed between two snapshots: the files the step wrote. */
+  private written(before: Snapshot, after: Snapshot): Written[] {
+    const paths = [...new Set([...before.files.keys(), ...after.files.keys()])].sort();
+    return paths
+      .map((path) => ({ path, before: before.files.get(path) ?? null, after: after.files.get(path) ?? null }))
+      .filter((w) => !(w.before && w.after && w.before.equals(w.after)));
+  }
+
+  /**
+   * After the decision is recorded: publish what the step wrote, or say what to run.
+   * Returns the lines to print. Never throws for a git or `gh` failure: the decision
+   * stands and its exit code is kept.
+   */
+  finish(input: FinishInput): string[] {
+    const written = this.written(input.before, this.watch(input.before.roots));
+    if (written.length === 0) return [];
+    const files = written.map((w) => w.path);
+    const listed = `Written: ${files.join(', ')}`;
+    if (this.mode.kind === 'none') return [listed];
+
+    const branch = `owner-step/${input.branch}`;
+    if (this.mode.kind === 'print') {
+      return [listed, `Not published: ${this.mode.why}. To publish it:`, ...this.commands(branch, files, input, this.defaultBranch())];
+    }
+    return [listed, ...this.publish(written, input)];
+  }
+
+  private defaultBranch(): string {
+    const head = this.git(['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']);
+    return head.ok ? head.stdout.trim().replace(/^origin\//, '') : 'main';
+  }
+
+  /** The commands that publish the files by hand, with every value filled in. */
+  private commands(branch: string, files: string[], input: FinishInput, base: string, from: 'switch' | 'push' | 'pr' = 'switch'): string[] {
+    const all = [
+      { step: 'switch', line: shell(['git', 'switch', '-c', branch, ...(this.hasOrigin() ? [`origin/${base}`] : [])]) },
+      { step: 'switch', line: shell(['git', 'add', '--', ...files]) },
+      { step: 'switch', line: shell(['git', 'commit', '-m', input.subject, '-m', input.body]) },
+      { step: 'push', line: shell(['git', 'push', '-u', 'origin', branch]) },
+      {
+        step: 'pr',
+        line: shell(['gh', 'pr', 'create', '--base', base, '--head', branch, '--title', input.subject, '--body', input.body, '--label', LABEL]),
+      },
+    ];
+    const at = all.findIndex((c) => c.step === from);
+    return all.slice(at).map((c) => `  ${c.line}`);
+  }
+
+  private hasOrigin(): boolean {
+    return this.git(['remote', 'get-url', 'origin']).ok;
+  }
+
+  private publish(written: Written[], input: FinishInput): string[] {
+    const files = written.map((w) => w.path);
+    const fetched = this.git(['fetch', '--quiet', 'origin']);
+    const base = this.defaultBranch();
+    const fallback = (what: string) => [
+      `Not published: ${what}. Nothing was committed or pushed. To publish it:`,
+      ...this.commands(`owner-step/${input.branch}`, files, input, base),
+    ];
+    if (!fetched.ok) return fallback(`"git fetch origin" failed: ${fetched.stderr.split('\n')[0]}`);
+    const headRef = this.git(['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']);
+    if (!headRef.ok) return fallback('origin/HEAD names no default branch ("git remote set-head origin --auto" sets it)');
+    const tip = this.git(['rev-parse', '--verify', `refs/remotes/origin/${base}^{commit}`]);
+    if (!tip.ok) return fallback(`origin/${base} cannot be read`);
+    const tipSha = tip.stdout.trim();
+
+    // The files the decision was made on must be as they are on the default branch.
+    const differs = this.madeOnDiffers(tipSha, input);
+    // The record is laid onto the tip's version of each file the step writes.
+    const laid: Array<{ path: string; content: Buffer }> = [];
+    const conflicts: string[] = [...differs];
+    for (const w of written) {
+      const result = this.layOnto(tipSha, w);
+      if (typeof result === 'string') conflicts.push(result);
+      else laid.push({ path: w.path, content: result });
+    }
+    if (conflicts.length > 0) {
+      const unique = [...new Set(conflicts)];
+      return [
+        `Not published: ${unique.join('; ')}. An approval or review of files that are not on origin/${base} would not be current there.`,
+        'The decision is recorded in the files above. To publish it after bringing them up to date:',
+        ...this.commands(`owner-step/${input.branch}`, files, input, base),
+      ];
+    }
+
+    const branch = this.freeBranch(`owner-step/${input.branch}`);
+    // Build the commit in a separate index: the owner's branch, index and files stay as they are.
+    const scratch = mkdtempSync(join(tmpdir(), 'openintend-owner-step-'));
+    const index = { GIT_INDEX_FILE: join(scratch, 'index') };
+    let commit: string;
+    try {
+      const steps: Array<() => Ran> = [() => this.git(['read-tree', tipSha], undefined, index)];
+      for (const file of laid) {
+        steps.push(() => {
+          const object = this.git(['hash-object', '-w', '--stdin'], file.content);
+          if (!object.ok) return object;
+          const repo = this.repoPath(file.path);
+          const listed = this.git(['ls-tree', tipSha, '--', repo]);
+          const mode = listed.ok && listed.stdout.trim() !== '' ? listed.stdout.split(' ')[0] : '100644';
+          return this.git(['update-index', '--add', '--cacheinfo', `${mode},${object.stdout.trim()},${repo}`], undefined, index);
+        });
+      }
+      for (const step of steps) {
+        const r = step();
+        if (!r.ok) return fallback(`git could not build the commit: ${r.stderr.split('\n')[0]}`);
+      }
+      const tree = this.git(['write-tree'], undefined, index);
+      if (!tree.ok) return fallback(`git could not build the commit: ${tree.stderr.split('\n')[0]}`);
+      const made = this.git(['commit-tree', tree.stdout.trim(), '-p', tipSha, '-F', '-'], `${input.subject}\n\n${input.body}\n`);
+      if (!made.ok) return fallback(`git could not make the commit: ${made.stderr.split('\n')[0]}`);
+      commit = made.stdout.trim();
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+    const created = this.git(['update-ref', `refs/heads/${branch}`, commit, '']);
+    if (!created.ok) return fallback(`git could not create the branch ${branch}: ${created.stderr.split('\n')[0]}`);
+
+    const done = [`Committed ${commit.slice(0, 12)} on the branch ${branch}, cut from origin/${base}.`];
+    const pushed = this.git(['push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
+    if (!pushed.ok) {
+      return [
+        ...done,
+        `The push failed: ${pushed.stderr.split('\n')[0]}. The written files stay as they are. To finish:`,
+        ...this.commands(branch, files, input, base, 'push'),
+      ];
+    }
+    done.push(`Pushed ${branch} to origin.`);
+    const pr = run(
+      'gh',
+      ['pr', 'create', '--base', base, '--head', branch, '--title', input.subject, '--body', input.body, '--label', LABEL],
+      this.mode.kind === 'publish' ? this.mode.top : this.root,
+      this.env,
+    );
+    if (!pr.ok) {
+      return [
+        ...done,
+        `"gh pr create" failed: ${pr.stderr.split('\n')[0]}. The written files stay as they are. To finish:`,
+        ...this.commands(branch, files, input, base, 'pr'),
+      ];
+    }
+    const url = pr.stdout.trim().split('\n').pop() ?? '';
+    return [
+      ...done,
+      `Opened the pull request ${url} (label ${LABEL}). Merging it is yours.`,
+      ...this.restore(written),
+    ];
+  }
+
+  /** A branch name not yet used here or on origin: the name, or with `-2`, `-3` … added. */
+  private freeBranch(name: string): string {
+    const taken = (candidate: string) =>
+      this.git(['rev-parse', '--verify', '--quiet', `refs/heads/${candidate}`]).ok ||
+      this.git(['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${candidate}`]).ok;
+    if (!taken(name)) return name;
+    for (let n = 2; ; n += 1) if (!taken(`${name}-${n}`)) return `${name}-${n}`;
+  }
+
+  private tipFile(tip: string, path: string): Buffer | null {
+    const r = spawnSync('git', ['cat-file', 'blob', `${tip}:${this.repoPath(path)}`], {
+      cwd: this.mode.kind === 'none' ? this.root : this.mode.top,
+      env: this.env,
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    return r.status === 0 ? r.stdout : null;
+  }
+
+  private tipFiles(tip: string, folder: string): string[] {
+    const r = this.git(['ls-tree', '-r', '--name-only', tip, '--', this.repoPath(folder)]);
+    if (!r.ok) return [];
+    const prefix = this.mode.kind === 'none' || this.mode.prefix === '' ? '' : `${this.mode.prefix}/`;
+    return r.stdout.split('\n').filter((line) => line !== '').map((line) => line.slice(prefix.length));
+  }
+
+  /** The files the decision was made on that are not the same on the tip, as reasons. */
+  private madeOnDiffers(tip: string, input: FinishInput): string[] {
+    const out: string[] = [];
+    for (const path of input.madeOn) {
+      // A path the step did not watch, such as a canonical intent, is read as it is now:
+      // the command refuses when what it showed changed while the person was asked.
+      const watched = input.before.roots.some((root) => path === root || path.startsWith(`${root}/`));
+      const files = watched ? input.before.files : this.watch([path]).files;
+      const here = [...files.keys()].filter((file) => file === path || file.startsWith(`${path}/`));
+      const there = this.tipFiles(tip, path);
+      for (const file of [...new Set([...here, ...there])].sort()) {
+        const mine = files.get(file) ?? null;
+        const theirs = this.tipFile(tip, file);
+        const same =
+          mine !== null && theirs !== null && (file.endsWith('/change.yaml') ? sameFacts(mine, theirs) : mine.equals(theirs));
+        if (!same) out.push(`${file} is not the same on the default branch`);
+      }
+    }
+    const ledger = 'openintend/ledger.jsonl';
+    for (const id of input.ledgerEntries ?? []) {
+      const text = this.tipFile(tip, ledger)?.toString('utf8') ?? '';
+      const archived = text.split('\n').some((line) => {
+        try {
+          const data = JSON.parse(line) as Record<string, unknown>;
+          return (data.id ?? data.change) === id && data.type !== 'verdict';
+        } catch {
+          return false;
+        }
+      });
+      if (!archived) out.push(`${ledger} on the default branch has no archive line for "${id}"`);
+    }
+    return out;
+  }
+
+  /** The tip's version of a written file with only the step's record added, or why it cannot be. */
+  private layOnto(tip: string, w: Written): Buffer | string {
+    const theirs = this.tipFile(tip, w.path);
+    if (w.before === null) {
+      return theirs === null ? w.after ?? Buffer.alloc(0) : `${w.path}, which the step creates, already exists on the default branch`;
+    }
+    if (w.after === null) return `${w.path} was removed by the step`;
+    if (theirs === null) return `${w.path} is not on the default branch`;
+    if (w.path.endsWith('/change.yaml')) return addEntries(w.before, w.after, theirs) ?? `${w.path} cannot take the record on the default branch`;
+    if (w.path === 'openintend/ledger.jsonl') {
+      if (!w.after.subarray(0, w.before.length).equals(w.before)) return `${w.path} was not only appended to`;
+      const added = w.after.subarray(w.before.length);
+      const glue = theirs.length > 0 && theirs[theirs.length - 1] !== 0x0a ? Buffer.from('\n') : Buffer.alloc(0);
+      return Buffer.concat([theirs, glue, added]);
+    }
+    return theirs.equals(w.before) ? w.after : `${w.path} is not the same on the default branch`;
+  }
+
+  /**
+   * Once the pull request is open: put each written file back as it was before the step,
+   * while it still holds exactly what the step wrote; remove the files it created.
+   */
+  private restore(written: Written[]): string[] {
+    const kept: string[] = [];
+    const commands: string[] = [];
+    let saved: string | null = null;
+    for (const w of written) {
+      const abs = join(this.root, ...w.path.split('/'));
+      const now = existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs) : null;
+      const untouched = now !== null && w.after !== null && now.equals(w.after);
+      if (untouched) {
+        if (w.before === null) {
+          unlinkSync(abs);
+          removeEmptyParents(dirname(abs), this.root);
+        } else {
+          writeFileSync(abs, w.before);
+        }
+        continue;
+      }
+      kept.push(w.path);
+      if (w.before === null) {
+        commands.push(`  ${shell(['rm', '--', w.path])}`);
+      } else {
+        saved ??= mkdtempSync(join(tmpdir(), 'openintend-before-'));
+        const copy = join(saved, w.path.split('/').join('__'));
+        writeFileSync(copy, w.before);
+        commands.push(`  ${shell(['cp', copy, w.path])}`);
+      }
+    }
+    const lines = [
+      'Your checkout is as it was before the step: the record arrives with the merge of the pull request.',
+    ];
+    if (kept.length > 0) {
+      lines.push(
+        `Left as it is, because it changed after the step wrote it: ${kept.join(', ')}. To put it back as it was before the step:`,
+        ...commands,
+      );
+    }
+    return lines;
+  }
+}
+
+/**
+ * The canonical folders a decision on a change is bound to: `openintend/intents/<cap>`
+ * (its `intent.md`, `spec.md` and `capability.yaml`) for every capability the change
+ * touches. The approval's base, the acceptance's merged hashes and an archive approval
+ * cover them, so they too must be the same on the default branch.
+ */
+export function canonicalFolders(change: Change): string[] {
+  return touchedCapabilities(change).map((capability) => `openintend/intents/${capability}`);
+}
+
+/** What a step says while an open owner-step pull request changes a file it would write. */
+export function waitLine(pr: { number: number; url: string; file: string }, again: string): string {
+  return (
+    `the open owner-step pull request #${pr.number} (${pr.url}) changes ${pr.file}: ` +
+    `merge it first, then run "${again}" again. Nothing was recorded.`
+  );
+}
+
+/** Remove empty folders from `dir` up to, not including, `stop`. */
+function removeEmptyParents(dir: string, stop: string): void {
+  let current = dir;
+  while (current.startsWith(stop) && current !== stop && readdirSync(current).length === 0) {
+    rmdirSync(current);
+    current = dirname(current);
+  }
+}
+
+const RECORD_KEYS = ['approvals', 'reviews'];
+
+/** Whether two `change.yaml` texts are the same apart from their records. */
+function sameFacts(a: Buffer, b: Buffer): boolean {
+  const facts = (text: Buffer) => {
+    const doc = parseDocument(text.toString('utf8'));
+    if (doc.errors.length > 0) return null;
+    const data = (isMap(doc.contents) ? doc.toJS() : {}) as Record<string, unknown>;
+    for (const key of RECORD_KEYS) delete data[key];
+    return JSON.stringify(data);
+  };
+  const left = facts(a);
+  return left !== null && left === facts(b);
+}
+
+type Entry = Record<string, unknown> & { seq?: unknown; n?: unknown };
+
+/**
+ * The tip's `change.yaml` with the entries the step added (in `before` → `after`) appended,
+ * each numbered after the tip's last entry and kept as it is otherwise. Null when the
+ * texts cannot be read, or a review's number is already taken on the tip.
+ */
+function addEntries(before: Buffer, after: Buffer, tip: Buffer): Buffer | null {
+  const read = (text: Buffer) => {
+    const doc = parseDocument(text.toString('utf8'));
+    return doc.errors.length > 0 || !isMap(doc.contents) ? null : doc;
+  };
+  const was = read(before);
+  const now = read(after);
+  const there = read(tip);
+  if (!was || !now || !there) return null;
+  const entries = (doc: NonNullable<typeof was>, key: string): Entry[] => {
+    const value = doc.toJS()[key];
+    return Array.isArray(value) ? (value as Entry[]) : [];
+  };
+  const seqs = (doc: NonNullable<typeof was>) =>
+    RECORD_KEYS.flatMap((key) => entries(doc, key)).map((e) => (typeof e.seq === 'number' ? e.seq : 0));
+  let last = Math.max(0, ...seqs(there));
+  const known = new Set(seqs(was));
+  const added = RECORD_KEYS.flatMap((key) =>
+    entries(now, key)
+      .filter((e) => typeof e.seq === 'number' && !known.has(e.seq))
+      .map((e) => ({ key, entry: e })),
+  ).sort((x, y) => (x.entry.seq as number) - (y.entry.seq as number));
+
+  for (const { key, entry } of added) {
+    if (key === 'reviews' && typeof entry.n === 'number') {
+      if (entries(there, 'reviews').some((e) => e.n === entry.n)) return null;
+    }
+    last += 1;
+    const renumbered = { ...entry, seq: last };
+    const existing = there.get(key);
+    if (isSeq(existing)) (existing as YAMLSeq).add(there.createNode(renumbered));
+    else there.set(key, there.createNode([renumbered]));
+  }
+  return Buffer.from(there.toString({ lineWidth: 0 }));
+}

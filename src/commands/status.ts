@@ -86,7 +86,7 @@ export function openChangeIds(root: string): string[] {
 }
 
 /** The intent and delta files of a change, as absolute paths. */
-function intentFilesOf(change: Change): string[] {
+export function intentFilesOf(change: Change): string[] {
   const intents = join(change.dir, 'intents');
   return capabilitiesUnder(intents).flatMap((capability) => {
     const folder = join(intents, ...capability.split('/'));

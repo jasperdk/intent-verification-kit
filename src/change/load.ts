@@ -53,8 +53,9 @@ export interface ReviewRecord {
   reason?: string;
   completeness: number;
   correctness: number | null;
-  consistency: number;
-  alignment: number;
+  /** `null`: not asked. `fidelity --review` no longer asks for scores. */
+  consistency: number | null;
+  alignment: number | null;
   overall: number | null;
 }
 

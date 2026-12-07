@@ -195,7 +195,10 @@ test('accept-deviation opens the review gate, keeps a snapshot and records the d
   const root = verified();
   const r = await ask(root, ACCEPT_WITH_GAPS);
   expect(r.exitCode).toBe(0);
-  expect(r.stdout).toBe('c1: acceptance 1 recorded (accept-with-gaps)\nThe accept gate is open. Next: "openintend archive c1".');
+  expect(r.stdout).toBe(
+    'c1: acceptance 1 recorded (accept-with-gaps)\nThe accept gate is open. Next: "openintend archive c1".\n' +
+      'Written: openintend/changes/c1/change.yaml, openintend/changes/c1/reviews/01/fidelity.md, openintend/changes/c1/reviews/01/verify.yaml',
+  );
   const hashes = changeHashes(loadChange(root, 'c1'));
   expect(decisions(root)).toEqual([
     { seq: 2, n: 1, by: 'Ada', at: expect.any(String), decision: 'accept-with-gaps', reason: BY_HAND, intent: hashes.intent, spec: hashes.spec, run: 1 },

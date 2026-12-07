@@ -125,11 +125,19 @@ test('the earlier workflow keeps its words: fidelity --review answers accept, ac
   approveAs(root, 'c1', ['intent', 'design', 'tasks']);
   expect(runFidelity({ cwd: root, change: 'c1' }).exitCode).toBe(0);
   const file = join(root, 'openintend/changes/c1/fidelity.md');
-  writeFileSync(file, readFileSync(file, 'utf8').replace('Implementation:', 'Implementation: commit 1').replaceAll('| not addressed |  |', '| met | test |'));
-  const terminal = fakeTerminal(['85', 'fits', '90', 'fits', 'correct', 'missing test', 'Ada']);
+  // One row is a recorded finding, so all four answers are offered (lighter-owner-steps: a numbered list, no scores).
+  writeFileSync(
+    file,
+    readFileSync(file, 'utf8')
+      .replace('Implementation:', 'Implementation: commit 1')
+      .replace('| not addressed |  |', '| partial | see Findings |')
+      .replaceAll('| not addressed |  |', '| met | test |') + '\n## Findings for later changes\n\n- A finding.\n',
+  );
+  // Name, then 3 (correct), then reasons: 1 the row, 2 "Write my own".
+  const terminal = fakeTerminal(['Ada', '3', '2', 'missing test']);
   const r = await runFidelity({ cwd: root, change: 'c1', review: true, terminal, defaultName: () => null });
   expect(r.exitCode).toBe(0);
-  expect(terminal.output()).toContain('Decision (accept, accept-deviation, correct, reopen): ');
+  expect(terminal.output()).toMatch(/1\. accept: [^\n]*\n {2}2\. accept-deviation: [^\n]*\n {2}3\. correct: [^\n]*\n {2}4\. reopen: /);
   expect(loadChange(root, 'c1').reviews[0]).toMatchObject({ decision: 'correct', reason: 'missing test' });
   expect(runReview({ cwd: root, change: 'c1' }).stderr).toBe('"c1" is not an intent-first change: use "openintend fidelity c1 --review"');
 });

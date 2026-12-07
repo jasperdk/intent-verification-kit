@@ -3,6 +3,7 @@
 //
 // Wired up in .claude/settings.json. Claude Code passes the tool call as JSON on
 // stdin; exit code 2 blocks the call and shows stderr to the agent. It refuses
+//   - a shell command that adds the label `owner-step` with `gh` (rule 1);
 //   - a shell command that runs `openintend approve`, `openintend accept`,
 //     `openintend fidelity --review`, `openintend verdict`, or `openintend review`
 //     (the old name of `accept`) (rule 1), and
@@ -158,6 +159,32 @@ function openintendCall(words) {
   return at === -1 ? null : { command: args[at], args: args.slice(at + 1) };
 }
 
+const LABEL = 'owner-step';
+const LABEL_FLAGS = ['--label', '-l', '--add-label'];
+const hasLabel = (value) => value.split(',').map((v) => v.trim()).includes(LABEL);
+
+/**
+ * Whether a simple command runs `gh` (`create`, `edit` or `api`) with the label `owner-step` as the value of a label
+ * option (`--label`, `-l`, `--add-label`) or a `labels` field of `gh api`. Text that only
+ * mentions the label, such as a pull request body, is not adding it.
+ */
+function addsOwnerStepLabel(words) {
+  const w = commandWords(words);
+  if (basename(w[0] ?? '') !== 'gh') return false;
+  // `gh pr list --label owner-step` only filters by it: what adds a label is create, edit and the API.
+  const writes = w[1] === 'api' || w.slice(1, 3).some((word) => word === 'create' || word === 'edit');
+  if (!writes) return false;
+  for (let i = 1; i < w.length; i++) {
+    const word = w[i];
+    if (LABEL_FLAGS.includes(word) && hasLabel(w[i + 1] ?? '')) return true;
+    const flag = /^(--label|--add-label|-l)=?(.+)$/.exec(word);
+    if (flag && hasLabel(flag[2])) return true;
+    const field = /^labels?(?:\[\])?=(.+)$/.exec(word);
+    if (field && hasLabel(field[1])) return true;
+  }
+  return false;
+}
+
 function checkCommand(command, depth = 0) {
   for (const words of simpleCommands(command)) {
     // `bash -c "<script>"` and `bash <<EOF`: look inside the script too.
@@ -169,6 +196,13 @@ function checkCommand(command, depth = 0) {
         const inner = checkCommand(script, depth + 1);
         if (inner) return inner;
       }
+    }
+    if (addsOwnerStepLabel(words)) {
+      return (
+        'Refused by Rule 1 in CLAUDE.md: never add the label "owner-step". It tells CI that a pull request ' +
+        'holds the owner\'s own decision, and only an owner step run by the owner at a terminal adds it. ' +
+        `${STOP}`
+      );
     }
     const call = openintendCall(words);
     if (!call) continue;

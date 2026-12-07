@@ -10,21 +10,55 @@ import {
   type ReviewRecord,
   saveChange,
 } from '../change/load.js';
-import { formatScore, parseReport, type Report, renderReport, scoreRows, withReviewBlock } from './report.js';
+import { formatScore, parseReport, type Report, renderReport, type Row, scoreRows, withReviewBlock } from './report.js';
 
 export interface ReviewInput {
   by: string;
-  consistency: number;
-  consistencyNote: string;
-  alignment: number;
-  alignmentNote: string;
+  /** Not asked by `fidelity --review` any more: left out, it is recorded as `null`. */
+  consistency?: number | null;
+  consistencyNote?: string;
+  alignment?: number | null;
+  alignmentNote?: string;
   decision: Decision;
   reason?: string;
 }
 
-/** Why `accept` is not available while any row is not `met`; shown by `recordReview` and the review question. */
+const FINDINGS_HEADING = /^## Findings for later changes[ \t]*$/m;
+/** Evidence that points to the findings: "see Findings" or "see finding <label>", in any case. */
+const POINTS_TO_FINDINGS = /\bsee (?:findings\b|finding\s+\S)/i;
+
+/** Whether a report has a section "Findings for later changes" with at least one entry. */
+export function hasFindings(text: string): boolean {
+  const at = text.search(FINDINGS_HEADING);
+  if (at < 0) return false;
+  const body = text.slice(at).replace(FINDINGS_HEADING, '');
+  const end = body.search(/^## /m);
+  return /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\S/m.test(end < 0 ? body : body.slice(0, end));
+}
+
+/**
+ * The rows of a report that are not `met`, split into those recorded as a finding for
+ * later changes (the report has findings and the row's evidence points to them) and
+ * the rest. A row "not addressed" is never a finding: it cannot be accepted at all.
+ */
+export function findingRows(text: string): { findings: Row[]; others: Row[] } {
+  const notMet = parseReport(text).rows.filter((row) => row.status !== 'met');
+  const listed = hasFindings(text);
+  const isFinding = (row: Row) =>
+    listed && row.status !== 'not addressed' && POINTS_TO_FINDINGS.test(row.evidence);
+  return { findings: notMet.filter(isFinding), others: notMet.filter((row) => !isFinding(row)) };
+}
+
+/** The reason the tool records for an accept that relied on recorded findings. */
+export function findingsReason(rows: Row[]): string {
+  return rows
+    .map((row) => `${row.capability} / ${row.kind} "${row.item}" (${row.status}): recorded as a finding for later changes`)
+    .join('; ');
+}
+
+/** Why `accept` is not available while a row is not `met` and not a recorded finding. */
 export const ACCEPT_NEEDS_MET =
-  'every row must be "met" to accept: accept-deviation is needed, with a reason for the rows not met';
+  'every row must be "met", or recorded as a finding for later changes, to accept: accept-deviation is needed, with a reason for the rows not met';
 
 const isScore = (value: number) => Number.isInteger(value) && value >= 0 && value <= 100;
 
@@ -42,15 +76,21 @@ export function loadReport(change: Change): Report {
  * `fidelity --review`, after its interactive-terminal check.
  */
 export function recordReview(change: Change, input: ReviewInput, now: Date): ReviewRecord {
+  const text = readIfExists(join(change.dir, 'fidelity.md'));
   const report = loadReport(change);
   const by = input.by.trim();
-  const reason = input.reason?.trim() ?? '';
+  let reason = input.reason?.trim() ?? '';
+  const consistency = input.consistency ?? null;
+  const alignment = input.alignment ?? null;
 
   if (by === '') throw new Refusal('No review recorded: the reviewer name is empty');
-  if (!isScore(input.consistency) || !isScore(input.alignment)) {
+  if ((consistency !== null && !isScore(consistency)) || (alignment !== null && !isScore(alignment))) {
     throw new Refusal('No review recorded: consistency and alignment must be whole numbers from 0 to 100');
   }
-  if (input.consistencyNote.trim() === '' || input.alignmentNote.trim() === '') {
+  if (
+    (consistency !== null && (input.consistencyNote ?? '').trim() === '') ||
+    (alignment !== null && (input.alignmentNote ?? '').trim() === '')
+  ) {
     throw new Refusal('No review recorded: each score needs a note explaining it');
   }
   if (!(DECISIONS as readonly string[]).includes(input.decision)) {
@@ -65,8 +105,16 @@ export function recordReview(change: Change, input: ReviewInput, now: Date): Rev
   if (isAcceptance(input.decision) && report.rows.some((row) => row.status === 'not addressed')) {
     throw new Refusal('No review recorded: the work cannot be accepted while rows are "not addressed"');
   }
-  if (input.decision === 'accept' && report.rows.some((row) => row.status !== 'met')) {
-    throw new Refusal(`No review recorded: ${ACCEPT_NEEDS_MET}`);
+  // An accept is recorded as `accept` only when every row is met. When the rows not met
+  // are all recorded findings it is kept as `accept-deviation`, with a reason the tool words.
+  let decision: Decision = input.decision;
+  if (decision === 'accept') {
+    const { findings, others } = findingRows(text ?? '');
+    if (others.length > 0) throw new Refusal(`No review recorded: ${ACCEPT_NEEDS_MET}`);
+    if (findings.length > 0) {
+      decision = 'accept-deviation';
+      reason = findingsReason(findings);
+    }
   }
   const previous = latestReview(change);
   if (previous?.decision === 'correct' && previous.implementation === report.implementation) {
@@ -76,23 +124,26 @@ export function recordReview(change: Change, input: ReviewInput, now: Date): Rev
   }
 
   const { completeness, correctness } = scoreRows(report.rows);
-  const overall =
-    correctness === null ? null : Math.min(completeness, correctness, input.consistency, input.alignment);
+  // A score not asked takes no part in the overall score.
+  const asked = [consistency, alignment].filter((score): score is number => score !== null);
+  const overall = correctness === null ? null : Math.min(completeness, correctness, ...asked);
   const record: ReviewRecord = {
     seq: nextSeq(change),
     n: change.reviews.length + 1,
     by,
     at: now.toISOString(),
     implementation: report.implementation,
-    decision: input.decision,
+    decision,
     ...(reason ? { reason } : {}),
     completeness,
     correctness,
-    consistency: input.consistency,
-    alignment: input.alignment,
+    consistency,
+    alignment,
     overall,
   };
 
+  const scoreLine = (score: number | null, note: string | undefined) =>
+    score === null ? 'not asked' : `${score} — ${(note ?? '').trim()}`;
   const reviewed = withReviewBlock(report, [
     `- Revision: ${record.n}`,
     `- Reviewer: ${by}`,
@@ -100,8 +151,8 @@ export function recordReview(change: Change, input: ReviewInput, now: Date): Rev
     `- Implementation: ${record.implementation}`,
     `- Completeness: ${completeness}`,
     `- Correctness: ${formatScore(correctness)}`,
-    `- Consistency: ${input.consistency} — ${input.consistencyNote.trim()}`,
-    `- Alignment: ${input.alignment} — ${input.alignmentNote.trim()}`,
+    `- Consistency: ${scoreLine(consistency, input.consistencyNote)}`,
+    `- Alignment: ${scoreLine(alignment, input.alignmentNote)}`,
     `- Overall: ${formatScore(overall)}`,
     `- Decision: ${record.decision}`,
     ...(reason ? [`- Reason: ${reason}`] : []),

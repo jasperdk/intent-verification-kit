@@ -39,7 +39,9 @@ adds a verdict line to the ledger, removes or alters an event in a change's
 or the archive other than through `openintend archive`. For a change with `flow: 2`
 only its `intent` gate counts; its `specs/`, `design.md` and `tasks.md` may change.
 Run it locally before opening a pull request. The label `owner-step` turns its
-findings into notices; only the repository owner adds it.
+findings into notices; only the repository owner adds it, or the owner step
+(`approve`, `review`, `verdict`, `fidelity --review`) the owner runs, which opens its
+own pull request with that label. Never add it yourself.
 
 ## Rules that are never broken
 
