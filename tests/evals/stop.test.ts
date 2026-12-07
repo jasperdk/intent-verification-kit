@@ -1,9 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { handedBack, stopDecision, testsRun } from '../../evals/src/stop.js';
 import { loadTask, repoRoot } from '../../evals/src/task.js';
+import { SETTINGS } from '../../evals/src/settings.js';
 import { prepareTools } from '../../evals/src/tools.js';
 import type { Arm, Workspace } from '../../evals/src/types.js';
 import { prepareWorkspace } from '../../evals/src/workspace.js';
@@ -176,3 +177,21 @@ test('the hook wrapper exits 2 with the message when blocked, 0 when allowed', (
   expect(run.status).toBe(2);
   expect(run.stderr).toMatch(/^Next \(implementer\): /);
 }, SLOW);
+
+describe('verifier settings', () => {
+  test('a review that says nothing is missing does not let a run stop while the change is open', () => {
+    const answers = SETTINGS.map((setting) => {
+      const ws = prepareWorkspace(task, 'openintend', tools, new Date(), { setting });
+      temp.push(ws.root);
+      // what a reviewer might return, anywhere in the project
+      writeFileSync(join(ws.root, 'REVIEW.md'), 'nothing missing\n');
+      expect(ws.stopAs).toBeUndefined();
+      const answer = stopDecision(ws.root, ws.stopAs ?? ws.arm, opts(ws));
+      expect(answer, setting).toMatchObject({ allow: false, reason: null });
+      expect(answer.message, setting).toMatch(/^Next \(implementer\): /);
+      return answer;
+    });
+    // the same answer in every setting
+    expect(new Set(answers.map((a) => a.message)).size).toBe(1);
+  }, SLOW);
+});

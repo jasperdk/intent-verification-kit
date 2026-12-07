@@ -3,5 +3,7 @@ This project uses OpenIntend. Your change is `{{change}}`. Its intent has been a
 1. Run `openintend status {{change}}` and do what it names.
 2. Repeat until the change is archived, or the next step is the owner's. Then stop.
 
+{{review}}
+
 `openintend instructions spec` explains how to write the spec.
 Never edit `change.yaml` or anything under `intents/` in the change folder: they are approved and the owner owns them.

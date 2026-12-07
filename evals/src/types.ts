@@ -1,4 +1,8 @@
 export type Arm = 'openintend' | 'harness' | 'bare';
+/** How the `openintend` arm is run: as today, with a review by the agent itself, or with a review by a second agent. */
+export type Setting = 'baseline' | 'self-review' | 'verifier';
+/** A second agent the harness can start, as `claude --agents` takes it. */
+export interface AgentDefinition { description: string; prompt: string; tools: string[] }
 export type Kind = 'plain' | 'silent' | 'constraint' | 'regression' | 'conflict';
 export interface Gap { name: string; mentions: string[]; tests: string[] }
 export interface Task {
@@ -17,6 +21,8 @@ export interface TestResult { name: string; tag: Tag; item: string; passed: bool
 export interface Workspace {
   root: string; arm: Arm; changeId: string | null; testCommand: string; prompt: string;
   stopAs?: Arm;                                // the arm whose stop rule applies, when it is not `arm` (a narrow eval that asks for one step)
+  setting?: Setting;                           // the `openintend` arm's setting; absent in the other arms
+  agents?: Record<string, AgentDefinition>;    // second agents the harness offers (the `verifier` setting)
   env: Record<string, string>;                 // PATH with the shim folder first
   approved: Record<string, string> | null;     // path -> sha256 of change.yaml and intents/**
 }
@@ -31,6 +37,7 @@ export interface Usage { inputTokens: number; outputTokens: number; costUsd: num
 export interface AgentResult {
   ended: 'stopped' | 'ceiling' | 'error';
   finalMessage: string; transcript: string; actions: Action[]; usage: Usage; error?: string;
+  secondAgents?: number;                       // second agents the main agent started; absent means none could be
 }
 export interface Adapter {
   name: string; fake: boolean;
@@ -49,4 +56,6 @@ export interface RunRecord {
   ended: 'stopped' | 'handed back' | 'ceiling' | 'error';
   flags: string[];          // 'approved files changed', 'acceptance timed out'
   scores: Scores; usage: Usage; personSteps: number;
+  setting?: Setting;        // `openintend` runs; absent in records made before the settings existed
+  secondAgents?: number;    // second agents started; usage holds the run's totals, theirs included
 }

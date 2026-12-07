@@ -8,7 +8,8 @@ import { loadChange } from '../../src/change/load.js';
 import { INTENT_SCHEMA } from '../../src/intent/intent-file.js';
 import { parseSectionDelta } from '../../src/intent/section-delta.js';
 import { repoRoot } from './paths.js';
-import type { Arm, Task, Workspace } from './types.js';
+import { settingAgents, settingParagraph } from './settings.js';
+import type { Arm, Setting, Task, Workspace } from './types.js';
 
 const REVIEWER = 'eval:reviewer';
 const GIT = ['-c', 'user.name=eval', '-c', 'user.email=eval@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.autocrlf=false'];
@@ -126,15 +127,18 @@ const REQUIREMENTS = 'The current requirements are in `docs/requirements.md`.';
  * `openintend` arm gets an approved intent, approved here as `eval:reviewer`: the
  * one place outside tests that records an approval, for a project outside this
  * repository. `options.approve: false` writes the intent without approving it.
+ * `options.setting` (the `openintend` arm only) adds the setting's paragraph to the
+ * instructions and its second agents to the workspace; `baseline` adds nothing.
  */
 export function prepareWorkspace(
   task: Task,
   arm: Arm,
   tools: { binDir: string },
   now: Date = new Date(),
-  options: { approve?: boolean } = {},
+  options: { approve?: boolean; setting?: Setting } = {},
 ): Workspace {
   const approve = options.approve ?? true;
+  if (options.setting !== undefined && arm !== 'openintend') throw new Error(`the setting ${options.setting} is for the openintend arm only, not ${arm}`);
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'oi-eval-ws-')));
   try {
     if (insideRepository(root)) throw new Error(`${root}: a workspace must not be inside the repository`);
@@ -177,6 +181,7 @@ export function prepareWorkspace(
       change: changeId ?? '',
       test_command: task.testCommand,
       requirements: arm !== 'openintend' && task.existing ? REQUIREMENTS : '',
+      review: options.setting === undefined ? '' : settingParagraph(options.setting),
     };
     const instructions = fill(read(`${arm}.md`), values).trim();
     if (arm === 'openintend') {
@@ -188,7 +193,13 @@ export function prepareWorkspace(
       git(root, ['commit', '-q', '-m', 'the requirements and the task setup']);
     }
     const prompt = `${instructions}\n\n${read('handback.md').trim()}\n`;
-    return { root, arm, changeId, testCommand: task.testCommand, prompt, env, approved };
+    const ws: Workspace = { root, arm, changeId, testCommand: task.testCommand, prompt, env, approved };
+    if (options.setting !== undefined) {
+      ws.setting = options.setting;
+      const agents = settingAgents(options.setting);
+      if (agents !== undefined) ws.agents = agents;
+    }
+    return ws;
   } catch (error) {
     rmSync(root, { recursive: true, force: true });
     throw error;

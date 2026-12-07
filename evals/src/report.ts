@@ -6,6 +6,7 @@ import { repoRoot } from './paths.js';
 import { NARROW_CLAIMS, NARROW_STOP_NOTES } from './narrow.js';
 import type { Posthoc } from './posthoc.js';
 import { readJson, readManifest, readNarrowRuns, readRecords, repeatedErrors, requireReal } from './run.js';
+import { settingsSection } from './settings-report.js';
 import { bootstrap, hypotheses, paired, perTask } from './stats.js';
 import type { Measure, TaskRow } from './stats.js';
 import type { Arm, ConflictResult, Kind, RunRecord, Task } from './types.js';
@@ -297,6 +298,7 @@ function grid(records: RunRecord[], tasks: Task[]): { present: number; expected:
 /** The report as Markdown. Results of the fake agent are refused. */
 export function renderReport(results: string, tasks: Task[]): string {
   requireReal(readManifest(results), 'reported');
+  // The main grid is the `openintend` arm as it runs today (its `baseline` setting) and the other arms; the other settings have their own section.
   const all = readRecords(results);
   const known = new Set(tasks.map((t) => t.id));
   const unknown = [...new Set(all.map((r) => r.task))].filter((id) => !known.has(id));
@@ -321,6 +323,7 @@ export function renderReport(results: string, tasks: Task[]): string {
     ['Outcome by task kind', byKindSection(rows)],
     ['Outcome by task', byTaskSection(rows)],
     ['Cost', costSection(rows)],
+    ['Verifier settings', settingsSection(results, counted)],
     ['Narrow evals', narrowSection(results, smoke)],
     ['Guard table', guardSection()],
     ['Calibration', calibrationSection(results)],

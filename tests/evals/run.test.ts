@@ -2,9 +2,10 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, expect, test } from 'vitest';
+import { afterAll, describe, expect, test } from 'vitest';
 import { fakeAdapter } from '../../evals/src/adapters/fake.js';
-import { readManifest, readRecords, removeWorkspace, repeatedErrors, runOne, runSuite } from '../../evals/src/run.js';
+import { readManifest, readRecords, readSettingRecords, removeWorkspace, repeatedErrors, runOne, runSettings, runSuite } from '../../evals/src/run.js';
+import { NOT_OF_SETTING, SETTINGS } from '../../evals/src/settings.js';
 import type { RunOptions } from '../../evals/src/run.js';
 import { loadTask, repoRoot } from '../../evals/src/task.js';
 import type { Adapter, Arm, Workspace } from '../../evals/src/types.js';
@@ -405,3 +406,37 @@ test('cli: check-tasks exits 0 and names every task', () => {
   expect(r.status).toBe(0);
   expect(r.stdout).toContain('handover');
 }, SLOW);
+
+describe('verifier settings', () => {
+  test('the settings command runs the openintend arm in each setting, baseline in the main grid', async () => {
+    const o = options({ adapter: fakeAdapter(solveFor('openintend')) });
+    const records = await runSettings({ ...o, tasks: [task], settings: [...SETTINGS], runs: [1] });
+    expect(records.map((r) => [r.arm, r.setting, r.ended])).toEqual(SETTINGS.map((s) => ['openintend', s, 'stopped']));
+    expect(existsSync(join(o.out, 'runs/handover/openintend/1/scores.json'))).toBe(true);
+    expect(existsSync(join(o.out, 'settings/self-review/handover/1/scores.json'))).toBe(true);
+    expect(existsSync(join(o.out, 'settings/verifier/handover/1/scores.json'))).toBe(true);
+    // the main grid holds the baseline run only; the settings reader holds all three
+    expect(readRecords(o.out).map((r) => r.setting)).toEqual(['baseline']);
+    expect(readSettingRecords(o.out).map((r) => r.setting).sort()).toEqual([...SETTINGS].sort());
+    // the fake agent starts no second agent: only the verifier run is not a result of its setting
+    for (const r of records) expect(r.flags.includes(NOT_OF_SETTING), r.setting).toBe(r.setting === 'verifier');
+    for (const r of records) expect(r.secondAgents).toBe(0);
+    // a baseline run of the run command is the same folder: the settings command keeps it
+    const kept = await runSettings({ ...o, adapter: fakeAdapter(() => { throw new Error('must not run'); }), tasks: [task], settings: [...SETTINGS], runs: [1] });
+    expect(kept).toEqual(records);
+    // the spending limits count the settings runs too
+    await expect(runSettings({ ...o, maxRuns: 3, tasks: [task], settings: ['verifier'], runs: [2] })).rejects.toThrow(/--max-runs 3 is used up: .* holds 3 finished runs/);
+  }, SLOW);
+
+  test('the run command prepares the openintend arm as baseline', async () => {
+    const record = await runOne(task, 'openintend', 1, fakeAdapter(solveFor('openintend')), options());
+    expect(record.setting).toBe('baseline');
+    expect(record.flags).not.toContain(NOT_OF_SETTING);
+  }, SLOW);
+
+  test('the settings command refuses an unknown setting', () => {
+    const r = spawnSync(process.execPath, [cli, 'settings', '--out', outDir(), '--model', 'm', '--max-runs', '1', '--settings', 'baseline,peer-review'], { encoding: 'utf8' });
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain('--settings: unknown setting "peer-review"; the settings are baseline, self-review, verifier');
+  });
+});

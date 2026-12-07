@@ -2096,7 +2096,10 @@ OpenIntend than with only a test suite, or with neither, on small tasks scored b
 held-out tests, and what that costs. It also holds the narrow evals, the calibration
 against a person's ratings and the guard table. Running the agent needs the owner's
 own model access and a spending limit, so no model run is part of `npm test` or CI;
-`npm run eval -- check-tasks` and the guard suite need no model. How to run it, the
+`npm run eval -- check-tasks` and the guard suite need no model. It also compares the
+`openintend` arm as it runs with the same review of its spec done by the agent itself
+and by a second agent with a fresh context (`npm run eval -- settings`); whether that
+leads to advice here is decided after the owner's model runs. How to run it, the
 hypotheses written down beforehand and the limits are in
 [evals/README.md](evals/README.md). Which failures the CLI, the hook and the CI guard
 catch, and which they miss, is in [evals/GUARDS.md](evals/GUARDS.md).

@@ -10,10 +10,11 @@ import { renderReport } from './report.js';
 import { claudeCodeAdapter } from './adapters/claude-code.js';
 import { runNarrow, NARROW } from './narrow.js';
 import { posthoc } from './posthoc.js';
-import { DEFAULT_CEILINGS, readJson, runSuite, sharedTools } from './run.js';
+import { DEFAULT_CEILINGS, readJson, runSettings, runSuite, sharedTools } from './run.js';
+import { SETTINGS } from './settings.js';
 import type { RunOptions } from './run.js';
 import { checkTask, listTasks, pilotTasks, selectTasks } from './task.js';
-import type { Adapter, Arm, Task } from './types.js';
+import type { Adapter, Arm, Setting, Task } from './types.js';
 
 const ARMS: Arm[] = ['openintend', 'harness', 'bare'];
 
@@ -59,6 +60,13 @@ function parseArms(text: string): Arm[] {
   return text.split(',').map((name) => {
     if (!ARMS.includes(name.trim() as Arm)) throw new UsageError(`--arms: unknown arm "${name}"; the arms are ${ARMS.join(', ')}`);
     return name.trim() as Arm;
+  });
+}
+
+function parseSettings(text: string): Setting[] {
+  return text.split(',').map((name) => {
+    if (!SETTINGS.includes(name.trim() as Setting)) throw new UsageError(`--settings: unknown setting "${name.trim()}"; the settings are ${SETTINGS.join(', ')}`);
+    return name.trim() as Setting;
   });
 }
 
@@ -154,6 +162,17 @@ export async function main(argv: string[]): Promise<{ exitCode: number; stdout: 
     .option('--runs <range>', 'run numbers, 1-5 or 1,3 (default: 1)')
     .action(async (flags: RunFlags) => {
       stdout = await start(flags, selectTasks(listTasks(), flags.tasks), flags.arms === undefined ? ARMS : parseArms(flags.arms), flags.runs === undefined ? [1] : parseRuns(flags.runs));
+    });
+  withRunFlags(program.command('settings').description('run the openintend arm in the settings baseline, self-review and verifier'))
+    .option('--tasks <ids>', 'comma-separated task ids (default: all but the smoke task)')
+    .option('--settings <names>', `comma-separated settings (default: ${SETTINGS.join(',')})`)
+    .option('--runs <range>', 'run numbers, 1-5 or 1,3 (default: 1)')
+    .action(async (flags: RunFlags & { settings?: string }) => {
+      const settings = flags.settings === undefined ? [...SETTINGS] : parseSettings(flags.settings);
+      const tasks = selectTasks(listTasks(), flags.tasks);
+      const runs = flags.runs === undefined ? [1] : parseRuns(flags.runs);
+      const records = await runSettings({ ...runOptions(flags), tasks, settings, runs });
+      stdout = `${records.length} runs finished in ${flags.out}\n`;
     });
   withRunFlags(program.command('narrow').description('run the narrow evals N1, N3, N4, N5 and N7'))
     .option('--only <ids>', 'comma-separated eval ids (default: all)')

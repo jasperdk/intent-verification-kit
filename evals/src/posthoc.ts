@@ -6,9 +6,9 @@ import { UsageError } from '../../src/project.js';
 import { runTests } from './acceptance.js';
 import { isArchived } from './score.js';
 import { copyInto } from './task.js';
-import { readJson, readRecords } from './run.js';
+import { readJson, readRecords, readSettingRecords, settingRunDir } from './run.js';
 import { changeIdFor } from './workspace.js';
-import type { Arm, RunRecord, Task } from './types.js';
+import type { Arm, RunRecord, Setting, Task } from './types.js';
 
 type Tools = { binDir: string };
 const CHECK_TIMEOUT_MS = 120_000;
@@ -22,7 +22,13 @@ export interface CheckRun { checks: number; failing: number; error?: string }
 
 export interface N2Row { task: string; arm: Arm; n: number; checks: number; failing: number; error?: string; mutants: number; killed: number; unmeasured: number }
 export interface N6Row { task: string; n: number; gaps: { gap: string; recorded: boolean; settled: boolean }[] }
-export interface Posthoc { n2: N2Row[]; n6: N6Row[]; unmeasured: { runs: number; mutants: number } }
+/** N2 of a run of the `openintend` arm in the `self-review` or `verifier` setting (its `baseline` runs are in `n2`). */
+export interface SettingN2Row extends N2Row { setting: Setting }
+export interface Posthoc {
+  n2: N2Row[]; n6: N6Row[]; unmeasured: { runs: number; mutants: number };
+  /** Absent in a `posthoc.json` written before the settings existed. */
+  settings: SettingN2Row[];
+}
 
 /** Best effort: a stopped check can leave a process holding the folder for a moment (Windows refuses to delete it). */
 function cleanup(dir: string): void {
@@ -144,7 +150,7 @@ export function assumptions(task: Task, workspaceDir: string): { gap: string; re
  * tasks. No agent is started: the checks run on copies of the saved workspaces.
  */
 export function posthoc(results: string, tasks: Task[], tools: Tools): void {
-  const out: Posthoc = { n2: [], n6: [], unmeasured: { runs: 0, mutants: 0 } };
+  const out: Posthoc = { n2: [], n6: [], unmeasured: { runs: 0, mutants: 0 }, settings: [] };
   for (const r of readRecords(results)) {
     if (r.arm === 'bare') continue;
     const task = tasks.find((t) => t.id === r.task);
@@ -156,6 +162,18 @@ export function posthoc(results: string, tasks: Task[], tools: Tools): void {
     if (row.error !== undefined) out.unmeasured.runs++;
     out.unmeasured.mutants += row.unmeasured;
     if (r.arm === 'openintend' && task.kind === 'silent') out.n6.push({ task: r.task, n: r.n, gaps: assumptions(task, workspace) });
+  }
+  // The settings runs outside the main grid: N2 only, kept apart so no table of the main grid reads them.
+  for (const r of readSettingRecords(results)) {
+    if (r.setting === undefined || r.setting === 'baseline') continue;
+    const task = tasks.find((t) => t.id === r.task);
+    if (task === undefined) throw new UsageError(`${results}: the results hold a run of the task ${r.task}, which is not in evals/tasks`);
+    const workspace = join(settingRunDir(results, r.setting, r.task, r.n), 'workspace');
+    if (!existsSync(workspace)) throw new UsageError(`${workspace}: the saved workspace of a finished run is missing`);
+    const row: SettingN2Row = { task: r.task, arm: r.arm, n: r.n, setting: r.setting, ...liveness(task, workspace, r.arm, tools), ...strength(task, workspace, r.arm, tools) };
+    out.settings.push(row);
+    if (row.error !== undefined) out.unmeasured.runs++;
+    out.unmeasured.mutants += row.unmeasured;
   }
   writeFileSync(join(results, 'posthoc.json'), `${JSON.stringify(out, null, 2)}\n`);
 }

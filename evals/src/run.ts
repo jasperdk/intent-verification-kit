@@ -5,9 +5,10 @@ import { Refusal } from '../../src/change/approvals.js';
 import { UsageError } from '../../src/project.js';
 import { repoRoot } from './paths.js';
 import { scoreRun } from './score.js';
+import { NOT_OF_SETTING, notOfSetting } from './settings.js';
 import { stopDecision } from './stop.js';
 import { prepareTools } from './tools.js';
-import type { Adapter, AgentResult, Arm, Ceilings, RunRecord, Scores, StopAnswer, Task, Workspace } from './types.js';
+import type { Adapter, AgentResult, Arm, Ceilings, RunRecord, Scores, Setting, StopAnswer, Task, Workspace } from './types.js';
 import { prepareWorkspace } from './workspace.js';
 
 export const DEFAULT_CEILINGS: Ceilings = { turns: 60, minutes: 30, tokens: null };
@@ -82,10 +83,24 @@ function diffOf(root: string): string {
 
 /** Run one arm on one task with `adapter`, save the run folder and return its record. An existing folder is replaced. */
 export async function runOne(task: Task, arm: Arm, n: number, adapter: Adapter, opts: RunOptions): Promise<RunRecord> {
-  const dir = runDir(opts.out, task.id, arm, n);
+  // The `openintend` arm as it runs today is its `baseline` setting: the same prompt, recorded as such.
+  return runSetting(task, arm, arm === 'openintend' ? 'baseline' : undefined, n, adapter, opts);
+}
+
+/**
+ * The folder of a run of the `openintend` arm in a setting: `baseline` is the arm's own
+ * folder in the main grid (`runs/<task>/openintend/<n>`), the other settings have
+ * `settings/<setting>/<task>/<n>`, which no table of the main grid reads.
+ */
+export function settingRunDir(out: string, setting: Setting, task: string, n: number): string {
+  return setting === 'baseline' ? runDir(out, task, 'openintend', n) : join(out, 'settings', setting, task, String(n));
+}
+
+async function runSetting(task: Task, arm: Arm, setting: Setting | undefined, n: number, adapter: Adapter, opts: RunOptions): Promise<RunRecord> {
+  const dir = setting === undefined ? runDir(opts.out, task.id, arm, n) : settingRunDir(opts.out, setting, task.id, n);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  return runIn(dir, task, prepareWorkspace(task, arm, sharedTools()), adapter, opts, n);
+  return runIn(dir, task, prepareWorkspace(task, arm, sharedTools(), new Date(), setting === undefined ? {} : { setting }), adapter, opts, n);
 }
 
 /**
@@ -142,16 +157,7 @@ export async function runIn(
         measures = {};
       }
     }
-    const record: RunRecord = {
-      task: task.id,
-      arm,
-      n,
-      ended: measureError === null ? scored.ended : 'error',
-      flags: measureError === null ? scored.flags : [...scored.flags, `measure failed: ${measureError}`],
-      scores: scored.scores,
-      usage: agent.usage,
-      personSteps: scored.personSteps,
-    };
+    const record = recordOf({ task: task.id, n, ws, agent, scored, measureError });
     const { transcript, ...rest } = { ...agent, stopRule: ws.stopAs ?? arm };
     writeFileSync(join(dir, 'transcript.txt'), transcript);
     writeFileSync(join(dir, 'agent.json'), `${JSON.stringify(rest, null, 2)}\n`);
@@ -164,6 +170,38 @@ export async function runIn(
   } finally {
     removeWorkspace(ws.root);
   }
+}
+
+/**
+ * The record of a finished run. An `openintend` run prepared in a setting names it,
+ * records how many second agents it started, and is flagged `not a result of its
+ * setting` when that number does not fit the setting.
+ */
+export function recordOf(input: {
+  task: string;
+  n: number;
+  ws: Workspace;
+  agent: AgentResult;
+  scored: { ended: RunRecord['ended']; flags: string[]; scores: Scores; personSteps: number };
+  measureError?: string | null;
+}): RunRecord {
+  const { ws, agent, scored } = input;
+  const measureError = input.measureError ?? null;
+  const flags = measureError === null ? [...scored.flags] : [...scored.flags, `measure failed: ${measureError}`];
+  const secondAgents = agent.secondAgents ?? 0;
+  if (ws.setting !== undefined && notOfSetting(ws.setting, secondAgents)) flags.push(NOT_OF_SETTING);
+  return {
+    task: input.task,
+    arm: ws.arm,
+    n: input.n,
+    ended: measureError === null ? scored.ended : 'error',
+    flags,
+    scores: scored.scores,
+    usage: agent.usage,
+    personSteps: scored.personSteps,
+    ...(ws.setting === undefined ? {} : { setting: ws.setting }),
+    secondAgents,
+  };
 }
 
 type Remove = (path: string, options: { recursive: true; force: true; maxRetries: number; retryDelay: number }) => void;
@@ -249,9 +287,26 @@ export function readNarrowRuns(out: string): NarrowRun[] {
   return runs;
 }
 
-/** The records of every finished run under `out`, outcome runs and narrow runs: what the spending limits count. */
+/**
+ * Every finished run of the `openintend` arm in a setting: the `baseline` runs of the
+ * main grid (the arm's runs under `runs/`) and every run under `settings/`.
+ */
+export function readSettingRecords(out: string): RunRecord[] {
+  const records = readRecords(out).filter((r) => r.arm === 'openintend');
+  for (const setting of folders(join(out, 'settings')).sort()) {
+    for (const task of folders(join(out, 'settings', setting)).sort()) {
+      for (const n of folders(join(out, 'settings', setting, task)).sort((a, b) => Number(a) - Number(b))) {
+        const file = join(out, 'settings', setting, task, n, 'scores.json');
+        if (existsSync(file)) records.push(readJson<RunRecord>(file));
+      }
+    }
+  }
+  return records;
+}
+
+/** The records of every finished run under `out`, outcome runs, settings runs and narrow runs: what the spending limits count. */
 function finishedRecords(out: string): RunRecord[] {
-  return [...readRecords(out), ...readNarrowRuns(out).map((r) => r.record)];
+  return [...readSettingRecords(out), ...readRecords(out).filter((r) => r.arm !== 'openintend'), ...readNarrowRuns(out).map((r) => r.record)];
 }
 
 export function readManifest(out: string): Manifest {
@@ -442,6 +497,23 @@ export async function runSuite(opts: RunOptions & { tasks: Task[]; arms: Arm[]; 
       opts.runs.map((n): Job => {
         const dir = runDir(opts.out, task.id, arm, n);
         return { label: `${task.id} ${arm} ${n}`, dir, finishedFile: join(dir, 'scores.json'), start: () => runOne(task, arm, n, opts.adapter, opts) };
+      }),
+    ),
+  );
+  return execute(opts, jobs);
+}
+
+/**
+ * Run the `openintend` arm in every setting asked, on every task and run number, one at a
+ * time (see `execute`). A `baseline` run is the arm's run of the main grid, so one made by
+ * `run` is kept.
+ */
+export async function runSettings(opts: RunOptions & { tasks: Task[]; settings: Setting[]; runs: number[] }): Promise<RunRecord[]> {
+  const jobs = opts.tasks.flatMap((task) =>
+    opts.settings.flatMap((setting) =>
+      opts.runs.map((n): Job => {
+        const dir = settingRunDir(opts.out, setting, task.id, n);
+        return { label: `${task.id} openintend ${setting} ${n}`, dir, finishedFile: join(dir, 'scores.json'), start: () => runSetting(task, 'openintend', setting, n, opts.adapter, opts) };
       }),
     ),
   );

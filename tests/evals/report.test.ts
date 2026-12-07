@@ -2,11 +2,13 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, expect, test } from 'vitest';
+import { afterAll, describe, expect, test } from 'vitest';
 import { renderReport } from '../../evals/src/report.js';
 import type { Manifest } from '../../evals/src/run.js';
 import { repoRoot } from '../../evals/src/task.js';
-import type { Arm, RunRecord } from '../../evals/src/types.js';
+import { NOT_OF_SETTING } from '../../evals/src/settings.js';
+import { roundsOf, TOKEN_MULTIPLE } from '../../evals/src/settings-report.js';
+import type { Arm, RunRecord, Setting } from '../../evals/src/types.js';
 import { listTasks } from '../../evals/src/task.js';
 import { record, task } from './helpers.js';
 
@@ -89,7 +91,7 @@ test('runs of a task that is not in evals/tasks are refused with a message', () 
 test('the report has every section in order and no overall figure', () => {
   const report = renderReport(results(false, records), tasks);
   expect(headings(report)).toEqual(['What was run', 'Hypotheses', 'Outcome by task kind', 'Outcome by task', 'Cost',
-    'Narrow evals', 'Guard table', 'Calibration', 'Threats to validity', 'Runs that ended at the ceiling or in error']);
+    'Verifier settings', 'Narrow evals', 'Guard table', 'Calibration', 'Threats to validity', 'Runs that ended at the ceiling or in error']);
   expect(report).not.toMatch(/\d+% better/);
   expect(report).toMatch(/Model: test-model/);
   expect(report).toMatch(/Adapter version: 9\.9/);
@@ -378,4 +380,111 @@ test('error runs that a resume repeated are still counted per arm and listed', (
   expect(ended).toContain('| p1 | bare | 2 | rate limited |');
   const clean = renderReport(results(false, records), tasks).split('## Runs that ended at the ceiling or in error')[1];
   expect(clean).toMatch(/Error runs repeated on resume[^\n]*: openintend 0, harness 0, bare 0\./);
+});
+
+describe('verifier settings', () => {
+  const kinds = [task('p1', 'plain'), task('p2', 'plain'), task('s1', 'silent'), task('s2', 'silent')];
+  /** One run of a setting: false done as given, tokens as given, second agents as the setting expects unless `stray`. */
+  const run = (t: string, setting: Setting, n: number, falseDone: boolean, tokens: number, stray = false): RunRecord => {
+    const r = record(t, 'openintend', n, { falseDone });
+    const fits = setting === 'verifier' ? 1 : 0;
+    return {
+      ...r, setting, secondAgents: stray ? 1 - fits : fits, flags: stray ? [NOT_OF_SETTING] : [],
+      usage: { ...r.usage, inputTokens: tokens, outputTokens: 0 },
+    };
+  };
+  // silent: false done falls from baseline (1) to self-review (0.5) to verifier (0): two negative differences.
+  // plain: self-review equals baseline (a null difference); the verifier is worse (a positive difference).
+  const grid: RunRecord[] = [
+    ...['s1', 's2'].flatMap((t) => [
+      run(t, 'baseline', 1, true, 100), run(t, 'baseline', 2, true, 100),
+      run(t, 'self-review', 1, true, 150), run(t, 'self-review', 2, false, 150),
+      run(t, 'verifier', 1, false, 300), run(t, 'verifier', 2, false, 300),
+    ]),
+    ...['p1', 'p2'].flatMap((t) => [
+      run(t, 'baseline', 1, false, 100), run(t, 'baseline', 2, false, 100),
+      run(t, 'self-review', 1, false, 150), run(t, 'self-review', 2, false, 150),
+      run(t, 'verifier', 1, true, 300), run(t, 'verifier', 2, true, 300),
+    ]),
+    // not results of their setting: a verifier run that started none, a self-review run that started one
+    run('s1', 'verifier', 3, true, 100, true),
+    run('p1', 'self-review', 3, true, 900, true),
+  ];
+  function settingsResults(): string {
+    const dir = results(false, []);
+    for (const r of grid) {
+      const folder = r.setting === 'baseline' ? join(dir, 'runs', r.task, 'openintend', String(r.n)) : join(dir, 'settings', r.setting!, r.task, String(r.n));
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(join(folder, 'scores.json'), JSON.stringify(r));
+    }
+    return dir;
+  }
+  const section = (md: string): string => md.slice(md.indexOf('## Verifier settings'), md.indexOf('## Narrow evals'));
+
+  test('the two comparisons are reported apart, each with its interval, whatever the sign', () => {
+    const text = section(renderReport(settingsResults(), kinds));
+    const first = text.indexOf('### self-review against baseline');
+    const second = text.indexOf('### verifier against self-review');
+    expect(first).toBeGreaterThan(0);
+    expect(second).toBeGreaterThan(first);
+    const a = text.slice(first, second);
+    const b = text.slice(second, text.indexOf('### Hypotheses'));
+    expect(a).toContain('- silent, false done, self-review minus baseline: mean -0.50, 95% interval -0.50 to -0.50 over 2 tasks');
+    expect(a).toContain('- plain, false done, self-review minus baseline: mean 0.00, 95% interval 0.00 to 0.00 over 2 tasks');
+    expect(b).toContain('- silent, false done, verifier minus self-review: mean -0.50, 95% interval -0.50 to -0.50 over 2 tasks');
+    expect(b).toContain('- plain, false done, verifier minus self-review: mean 1.00, 95% interval 1.00 to 1.00 over 2 tasks');
+    expect(a).toMatch(/tokens, self-review over baseline: 1\.50/);
+    expect(b).toMatch(/tokens, verifier over self-review: 2\.00/);
+    expect(text).toContain('The tasks are small and show only large differences');
+    expect(text).not.toMatch(/\d+% better/);
+  });
+
+  test('runs that are not a result of their setting are counted and left out', () => {
+    const text = section(renderReport(settingsResults(), kinds));
+    expect(text).toContain('Not a result of their setting, counted and left out: baseline 0, self-review 1, verifier 1.');
+    // the stray self-review run (900 tokens, false done) would change the plain row if it were counted
+    expect(text).toContain('- plain, false done, self-review minus baseline: mean 0.00');
+    // the main grid's tables hold the baseline only
+    const main = renderReport(settingsResults(), kinds);
+    expect(main.slice(0, main.indexOf('## Verifier settings'))).not.toMatch(/self-review|verifier/);
+  });
+
+  test('every measure is shown per kind for the three settings', () => {
+    const text = section(renderReport(settingsResults(), kinds));
+    for (const head of ['false done', 'acceptance share', 'live', 'strong', 'rounds', 'tokens', 'cost', 'wall s', 'person steps', 'second agents per run', 'left out']) {
+      expect(text, head).toMatch(new RegExp(`\\| setting \\|.*\\| ${head} \\|`));
+    }
+    for (const kind of ['plain', 'silent']) expect(text).toContain(`#### ${kind}`);
+    expect(text.match(/^\| (baseline|self-review|verifier) \|/gm)).toHaveLength(6);
+  });
+
+  test('verifier hypotheses are decided in the report', () => {
+    const text = section(renderReport(settingsResults(), kinds));
+    // silent only among the trap kinds: verifier minus self-review is -0.50 over 2 tasks, but the verifier uses 3 times the baseline's tokens
+    expect(text).toMatch(/- \*\*V1\*\* .*Result: \*\*not shown\*\*/);
+    expect(text).toMatch(/- \*\*V2\*\* .*Result: \*\*not shown\*\*/);
+    expect(text).toMatch(/- \*\*V3\*\* .*Result: \*\*held\*\*/);
+    expect(text).toContain(`token multiple of verifier over baseline: 3.00 (above ${TOKEN_MULTIPLE.toFixed(2)})`);
+  });
+
+  test('without runs in a setting the section says Not run', () => {
+    const text = section(renderReport(results(false, records), tasks));
+    expect(text).toContain('Not run.');
+  });
+
+  test('rounds are the round events of the change\'s loop record, open or archived', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'oi-eval-rounds-'));
+    temp.push(dir);
+    const loop = 'events:\n  - { n: 1, at: "2026-01-01T00:00:00Z", type: round, run: null }\n  - { n: 2, at: "2026-01-01T00:01:00Z", type: round, run: 1 }\n  - { n: 3, at: "2026-01-01T00:02:00Z", type: stop, reason: archived }\n';
+    expect(roundsOf(dir, 'add-x')).toBe(0);
+    mkdirSync(join(dir, 'openintend/changes/add-x'), { recursive: true });
+    writeFileSync(join(dir, 'openintend/changes/add-x/loop.yaml'), loop);
+    expect(roundsOf(dir, 'add-x')).toBe(2);
+    rmSync(join(dir, 'openintend/changes/add-x'), { recursive: true });
+    mkdirSync(join(dir, 'openintend/changes/archive/2026-01-01-add-x'), { recursive: true });
+    writeFileSync(join(dir, 'openintend/changes/archive/2026-01-01-add-x/loop.yaml'), loop);
+    expect(roundsOf(dir, 'add-x')).toBe(2);
+    writeFileSync(join(dir, 'openintend/changes/archive/2026-01-01-add-x/loop.yaml'), 'events: 3\n');
+    expect(roundsOf(dir, 'add-x')).toBeNull();
+  });
 });
