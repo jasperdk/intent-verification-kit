@@ -62,14 +62,18 @@ npm link            # puts `openintend` on your PATH
 ```
 
 A project is any folder that contains `openintend/config.yaml`. Commands look for it
-in the current folder and then upwards, so they work from any subfolder. There is no
-`init` command yet; create the files by hand:
+in the current folder and then upwards, so they work from any subfolder. To turn a
+repository into a project, run [`init`](#openintend-init---risk-class---dry-run---json)
+at its root:
 
 ```sh
-mkdir -p openintend/intents openintend/changes
-printf 'version: 1\ndefault_risk: standard\n' > openintend/config.yaml
-touch openintend/ledger.jsonl
+openintend init --dry-run     # shows what it would write, the text for AGENTS.md included
+openintend init
 ```
+
+It creates `openintend/` with the files the CLI needs and writes the rules for agents
+into `AGENTS.md`, then names the next steps: `openintend new <id>` opens a first
+change.
 
 To try the whole loop on a small example in about ten minutes, follow the
 [handover walkthrough](examples/handover/README.md): a ten-line intent, the agent's
@@ -465,7 +469,8 @@ A change has three gates:
 ## Commands
 
 Every command exits `0` on success, `1` when the workflow refuses or a check fails,
-and `2` for wrong usage, a broken project file, or when no project is found. For
+and `2` for wrong usage, a broken project file, or when no project is found. `init` is
+the one command that runs where no project is found. For
 [`loop`](#openintend-loop-change---json) the exit code is the answer: `0` stop, `1`
 continue. A project
 file that is there but cannot be read, such as a canonical `intent.md` without read
@@ -474,6 +479,7 @@ permission, is a broken project file: the command prints one line,
 
 | Command | What it does | Who |
 |---|---|---|
+| [`init`](#openintend-init---risk-class---dry-run---json) | Turn a folder into a project and tell its agents the rules | anyone |
 | [`new`](#openintend-new-id---risk-class---implementer-who---capability-path---corrects-change---max-rounds-n) | Start a change | anyone |
 | [`validate`](#openintend-validate-path---risk-class---json) | Check intents, specs and deltas | anyone |
 | [`gate`](#openintend-gate-change-step---json) | Is a step open? | anyone |
@@ -494,6 +500,132 @@ permission, is a broken project file: the command prints one line,
 The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --review`,
 commit what they recorded and open a pull request for it: see
 [An owner step opens its own pull request](#an-owner-step-opens-its-own-pull-request).
+
+### `openintend init [--risk <class>] [--dry-run] [--json]`
+
+Turns the current folder into a project, or brings a project up to date. It creates
+what is missing of
+
+- `openintend/config.yaml`, holding `version: 1` and `default_risk` (`standard`, or
+  the class given with `--risk`),
+- `openintend/ledger.jsonl`, empty,
+- `openintend/intents/` and `openintend/changes/`,
+
+and writes the **instructions block** into `AGENTS.md`, the file a harness gives its
+agent at the start of a session. It prints one line per file or folder it created or
+changed, then notes, then the next steps:
+
+```
+$ openintend init
+Created openintend/config.yaml
+Created openintend/ledger.jsonl
+Created openintend/intents/
+Created openintend/changes/
+Created AGENTS.md (the instructions block)
+
+.gitattributes has no line that keeps openintend/** at lf line endings. An approval is a hash of file content,
+byte for byte: where git rewrites line endings on checkout, every approval reads as stale.
+init does not edit .gitattributes; add this line to it:
+  openintend/** text eol=lf
+
+Next:
+- Open a first change: openintend new <id>
+- Install the hooks that check the rules: openintend hooks install (when "openintend --help" lists "hooks"; a version without it has no hooks to install yet)
+```
+
+The project is created in the current folder: `init` does not look upwards for a git
+root. In a subfolder of an existing project it refuses, names that project and exits
+`1`. The two folders are created empty, and git does not keep an empty folder; the
+CLI works without them.
+
+**The instructions block** sits between two marker lines, so that `init` can find its
+own text and leave the rest of the file alone:
+
+```
+<!-- BEGIN OPENINTEND: written by "openintend init"; text between these markers is replaced -->
+## OpenIntend
+...
+<!-- END OPENINTEND -->
+```
+
+It states the rules an agent never breaks (no approval, acceptance or verdict recorded
+by an agent; no edit to the approved files of an open change; the gate checked before
+implementing; no hand edit to the ledger, the canonical intents, the archive or a
+change's `loop.yaml`), the commands an agent runs on a change (`status`, `gate`,
+`validate`, `verify`, `loop`, `block`, `archive`), the commands that are the owner's
+(`approve`, `accept`, `verdict`), that `openintend instructions <artefact>` prints how
+to write each file, and the rules of [`instructions loop`](#openintend-instructions-artefact---json),
+word for word. It names no person and nothing of any one repository, and it is the
+same text in every project: a project cannot replace it yet. The block is built from
+the lists the CLI itself uses, and a test fails when it names a command the CLI does
+not have.
+
+The instructions bind only an agent that cooperates. They are text an agent reads,
+and nothing in `AGENTS.md` stops an agent that ignores it; the block says so itself.
+What checks the rules is hooks and a CI guard. `init` installs neither: it names
+`openintend hooks install` as the next step, a command that is
+[not built yet](#not-built-yet).
+
+- **No `AGENTS.md`:** the file is created with the block.
+- **An `AGENTS.md` without the markers:** the block is added at the end; the text
+  already there is kept byte for byte.
+- **An `AGENTS.md` with the block:** the text between the markers is replaced when it
+  differs from this version's. Text before and after the markers is never touched.
+
+`init` writes no other instructions file. When a `CLAUDE.md` exists that does not
+mention `AGENTS.md`, it says so and prints the line that points to it, `@AGENTS.md`,
+for you to add; it does not edit `CLAUDE.md`. When `.gitattributes` has no line with
+the pattern `openintend/**` and the attribute `eol=lf`, it prints
+`openintend/** text eol=lf` and why approvals need it (see [Limits](#limits)); it does
+not edit `.gitattributes`. Both notes are printed on every run until you have acted
+on them.
+
+**Running it again is safe.** In a folder that is already a project, `init` creates
+what is missing, replaces its own block when the text differs, and says what it did,
+or `Nothing to do: the project files and the instructions block in AGENTS.md are
+current`. It never overwrites `config.yaml`, the ledger, an intent or a change, and
+never deletes a file. `--risk` therefore changes nothing where `config.yaml` exists,
+and `init` says that it was not applied. The next steps are printed only after a run
+that wrote something.
+
+`--dry-run` lists each file it would create or change (`Would create ...`,
+`Would update AGENTS.md (add the instructions block)`), prints the whole block it
+would write, and writes nothing. Read it before the first run: the block changes how
+every agent in the repository behaves.
+
+`--json`, with or without `--dry-run`, prints
+
+```json
+{
+  "root": "/path/to/project",
+  "dry_run": false,
+  "actions": [
+    { "path": "openintend/config.yaml", "action": "create" },
+    { "path": "AGENTS.md", "action": "update", "what": "replace the instructions block" }
+  ],
+  "notes": ["..."],
+  "next": ["Open a first change: openintend new <id>", "..."],
+  "block": "<!-- BEGIN OPENINTEND: ..."
+}
+```
+
+`action` is `create` or `update`; a folder's `path` ends in `/`; `what` is given for
+`AGENTS.md` only (`the instructions block`, `add the instructions block` or
+`replace the instructions block`). `actions` is the same list with and without
+`--dry-run`, and empty when nothing needs doing. `next` is empty on a dry run and
+when nothing was written. `block` is the text of this version's block.
+
+Exit `0` when it wrote, would write, or had nothing to do. Exit `1` in a subfolder of
+an existing project. Exit `2`, with nothing written at all, for:
+
+- an unknown risk class: `Invalid risk "<class>": use low, standard, high`;
+- a damaged block in `AGENTS.md`: one marker without the other, a marker twice, or
+  the end marker before the begin marker. The line names the damage; put both marker
+  lines back around the block, or remove the one that is left, and run it again;
+- a file it cannot read (`Cannot read <path>: <reason>`), `AGENTS.md`, `CLAUDE.md` or
+  `.gitattributes`;
+- a file where it needs a folder, or a folder where it needs a file, under
+  `openintend/`: `<path> is a file, and init needs a folder there; it is left as it is`.
 
 ### `openintend new <id> [--risk <class>] [--implementer <who>] [--capability <path>]... [--corrects <change>]... [--max-rounds <n>] [--no-guide]`
 
@@ -1976,7 +2108,10 @@ These are designed but not in the CLI:
 - **Converting this repository's own intents** to the intent-first format, with specs
   whose checks point at the existing tests. Until then they are old-format, and the
   criteria of the root `openintend` intent describe the earlier workflow.
-- **`init`** and installed agent skills.
+- **Installed agent skills**: harness-specific skills, slash commands and prompt
+  files.
+- **Installed hooks**: `openintend hooks install`, the command a new project is told
+  to run next, and the hooks and CI guard it puts in place.
 - **`force_high`** path rules and inherited intents in `config.yaml`. The keys may
   appear in a config file but are ignored.
 

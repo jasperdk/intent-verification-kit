@@ -6,6 +6,7 @@ import { runBlock } from './commands/block.js';
 import { runArchive } from './commands/archive.js';
 import { runFidelity } from './commands/fidelity.js';
 import { runGate } from './commands/gate.js';
+import { runInit } from './commands/init.js';
 import { runInstructions } from './commands/instructions.js';
 import { runNew, runNewGuided } from './commands/new.js';
 import { interruptOnSigint, shouldGuide } from './guide.js';
@@ -44,6 +45,16 @@ export function buildProgram(): Command {
     .name('openintend')
     .description('Intent-driven development in your repository')
     .version(packageVersion());
+
+  program
+    .command('init')
+    .description('Turn the current folder into an OpenIntend project: the project files and the instructions block in AGENTS.md')
+    .option('--risk <class>', 'the default risk of the project: low, standard or high; standard when left out')
+    .option('--dry-run', 'list what would be created or changed, show the instructions block, and write nothing')
+    .option('--json', 'print what was, or would be, created or changed as JSON')
+    .action((options: { risk?: string; dryRun?: boolean; json?: boolean }) => {
+      finish(runInit({ cwd: process.cwd(), risk: options.risk, dryRun: options.dryRun, json: options.json }));
+    });
 
   program
     .command('validate')
