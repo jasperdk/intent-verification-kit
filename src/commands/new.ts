@@ -14,6 +14,8 @@ import {
   usageGuard,
   UsageError,
 } from '../project.js';
+import { askIntent, guidedIntent, stillEmpty } from '../guide.js';
+import { askValid, type Terminal } from '../prompt.js';
 import { changeYaml, deltaTemplate, intentTemplate } from '../templates.js';
 
 export interface NewOptions {
@@ -67,6 +69,80 @@ function capabilityFile(root: string, capability: string): [string, string] {
     : [`intents/${capability}/intent.md`, intentTemplate(capability)];
 }
 
+interface NewPlan {
+  root: string;
+  risk: Risk;
+  /** The folder of the change, relative to the project root. */
+  rel: string;
+  /** Files to write, relative to the change folder. */
+  files: Array<[string, string]>;
+}
+
+/** Every check that can refuse `new`, and the files it would write. Writes nothing. */
+function planNew(opts: NewOptions): NewPlan | CommandResult {
+  const root = requireProjectRoot(opts.cwd);
+  if (!isChangeId(opts.id)) {
+    throw new UsageError(
+      `Invalid change ID "${opts.id}": start with a letter or digit, use only letters, ` +
+        'digits, ".", "_" and "-", and not "archive"',
+    );
+  }
+  if (opts.risk !== undefined && !(RISKS as readonly string[]).includes(opts.risk)) {
+    throw new UsageError(`Invalid risk "${opts.risk}": use ${RISKS.join(', ')}`);
+  }
+  const risk = opts.risk === undefined ? defaultRisk(root) : (opts.risk as Risk);
+  const implementer = opts.implementer ?? 'human';
+  if (!isPerformer(implementer)) {
+    throw new UsageError(
+      `Invalid implementer "${implementer}": use "human" or "agent:<name>", never a person's name`,
+    );
+  }
+  if (opts.maxRounds !== undefined && !/^[1-9][0-9]*$/.test(opts.maxRounds)) {
+    throw new UsageError(`Invalid --max-rounds "${opts.maxRounds}": use a whole number above zero`);
+  }
+  const maxRounds = opts.maxRounds === undefined ? loopMaxRounds(root) : Number(opts.maxRounds);
+  const capabilities = [...new Set((opts.capabilities ?? []).map(requireCapability))];
+  const corrects = [...new Set(opts.corrects ?? [])];
+  for (const id of corrects) {
+    if (!isChangeId(id)) throw new UsageError(`Invalid change ID "${id}" for --corrects`);
+  }
+
+  const ledger = readLedgerFile(join(root, 'openintend', 'ledger.jsonl'));
+  const refusal = usedBy(root, ledger, opts.id);
+  if (refusal) return { exitCode: 1, stdout: '', stderr: refusal };
+  const unknown = corrects.find((id) => !findEntry(ledger, id));
+  if (unknown !== undefined) return { exitCode: 1, stdout: '', stderr: `"${unknown}" is not an archived change` };
+
+  const files: Array<[string, string]> = [
+    [
+      'change.yaml',
+      changeYaml({
+        id: opts.id,
+        risk,
+        implementer,
+        created: (opts.now ?? new Date()).toISOString().slice(0, 10),
+        corrects,
+        maxRounds,
+      }),
+    ],
+    ...capabilities.map((capability) => capabilityFile(root, capability)),
+  ];
+  return { root, risk, rel: `openintend/changes/${opts.id}`, files };
+}
+
+/** Write the planned files; the change folder must not exist yet. */
+function writePlan(plan: NewPlan): string[] {
+  const dir = join(plan.root, ...plan.rel.split('/'));
+  mkdirSync(changesDir(plan.root), { recursive: true });
+  mkdirSync(dir); // not recursive: fails rather than write into a folder that exists
+  for (const [path, content] of plan.files) {
+    const file = join(dir, ...path.split('/'));
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, content, { flag: 'wx' });
+  }
+  return plan.files.map(([path]) => `${plan.rel}/${path}`);
+}
+
 /**
  * Start a `flow: 2` change: `change.yaml` and an intent or delta template per
  * capability. It writes no `design.md`, `tasks.md` or `progress.md`: a design and a task
@@ -74,63 +150,68 @@ function capabilityFile(root: string, capability: string): [string, string] {
  */
 export function runNew(opts: NewOptions): CommandResult {
   return usageGuard(() => {
-    const root = requireProjectRoot(opts.cwd);
-    if (!isChangeId(opts.id)) {
-      throw new UsageError(
-        `Invalid change ID "${opts.id}": start with a letter or digit, use only letters, ` +
-          'digits, ".", "_" and "-", and not "archive"',
-      );
-    }
-    if (opts.risk !== undefined && !(RISKS as readonly string[]).includes(opts.risk)) {
-      throw new UsageError(`Invalid risk "${opts.risk}": use ${RISKS.join(', ')}`);
-    }
-    const risk = opts.risk === undefined ? defaultRisk(root) : (opts.risk as Risk);
-    const implementer = opts.implementer ?? 'human';
-    if (!isPerformer(implementer)) {
-      throw new UsageError(
-        `Invalid implementer "${implementer}": use "human" or "agent:<name>", never a person's name`,
-      );
-    }
-    if (opts.maxRounds !== undefined && !/^[1-9][0-9]*$/.test(opts.maxRounds)) {
-      throw new UsageError(`Invalid --max-rounds "${opts.maxRounds}": use a whole number above zero`);
-    }
-    const maxRounds = opts.maxRounds === undefined ? loopMaxRounds(root) : Number(opts.maxRounds);
-    const capabilities = [...new Set((opts.capabilities ?? []).map(requireCapability))];
-    const corrects = [...new Set(opts.corrects ?? [])];
-    for (const id of corrects) {
-      if (!isChangeId(id)) throw new UsageError(`Invalid change ID "${id}" for --corrects`);
-    }
-
-    const ledger = readLedgerFile(join(root, 'openintend', 'ledger.jsonl'));
-    const refusal = usedBy(root, ledger, opts.id);
-    if (refusal) return { exitCode: 1, stdout: '', stderr: refusal };
-    const unknown = corrects.find((id) => !findEntry(ledger, id));
-    if (unknown !== undefined) return { exitCode: 1, stdout: '', stderr: `"${unknown}" is not an archived change` };
-
-    const rel = `openintend/changes/${opts.id}`;
-    const files: Array<[string, string]> = [
-      [
-        'change.yaml',
-        changeYaml({
-          id: opts.id,
-          risk,
-          implementer,
-          created: (opts.now ?? new Date()).toISOString().slice(0, 10),
-          corrects,
-          maxRounds,
-        }),
-      ],
-      ...capabilities.map((capability) => capabilityFile(root, capability)),
-    ];
-
-    const dir = join(root, ...rel.split('/'));
-    mkdirSync(changesDir(root), { recursive: true });
-    mkdirSync(dir); // not recursive: fails rather than write into a folder that exists
-    for (const [path, content] of files) {
-      const file = join(dir, ...path.split('/'));
-      mkdirSync(dirname(file), { recursive: true });
-      writeFileSync(file, content, { flag: 'wx' });
-    }
-    return { exitCode: 0, stdout: files.map(([path]) => `${rel}/${path}`).join('\n'), stderr: '' };
+    const plan = planNew(opts);
+    if ('exitCode' in plan) return plan;
+    return { exitCode: 0, stdout: writePlan(plan).join('\n'), stderr: '' };
   });
+}
+
+const INTERRUPTED: CommandResult = { exitCode: 1, stdout: '', stderr: '\nInterrupted: nothing was written' };
+
+/** Ask for the capability's name; `''` for none, `null` when interrupted or never valid. */
+function askCapability(terminal: Terminal): Promise<string | null> {
+  return askValid(terminal, 'Capability this change is about (empty for none): ', (answer) => {
+    const name = answer.trim();
+    if (name === '') return '';
+    try {
+      return requireCapability(name);
+    } catch (cause) {
+      if (cause instanceof UsageError) return { invalid: cause.message };
+      throw cause;
+    }
+  });
+}
+
+/**
+ * `new` with the guided dialogue: every check of `runNew` first, then the questions for
+ * each capability that gets a complete `intent.md`, then all files at once. An
+ * interrupted dialogue writes nothing.
+ */
+export async function runNewGuided(opts: NewOptions & { terminal: Terminal }): Promise<CommandResult> {
+  const { terminal } = opts;
+  try {
+    let plan = planNew(opts);
+    if ('exitCode' in plan) return plan;
+    if ((opts.capabilities ?? []).length === 0) {
+      const capability = await askCapability(terminal);
+      if (capability === null) return INTERRUPTED;
+      if (capability !== '') {
+        plan = planNew({ ...opts, capabilities: [capability] });
+        if ('exitCode' in plan) return plan;
+      }
+    }
+    const empty: string[] = [];
+    for (const entry of plan.files) {
+      const capability = /^intents\/(.+)\/intent\.md$/.exec(entry[0])?.[1];
+      if (capability === undefined) continue;
+      terminal.write(
+        `\nThe intent of "${capability}": answer in your own words.\n` +
+          'End an answer with an empty line. An empty answer skips the question; Ctrl+C stops without writing anything.\n',
+      );
+      const answers = await askIntent(terminal, plan.risk);
+      if (answers === null) return INTERRUPTED;
+      entry[1] = guidedIntent(capability, answers);
+      for (const element of stillEmpty(answers, plan.risk)) {
+        if (!empty.includes(element)) empty.push(element);
+      }
+    }
+    const lines = writePlan(plan);
+    if (empty.length > 0) lines.push(`Still empty, required at risk ${plan.risk}: ${empty.join(', ')}`);
+    return { exitCode: 0, stdout: lines.join('\n'), stderr: '' };
+  } catch (cause) {
+    if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
+    throw cause;
+  } finally {
+    terminal.close();
+  }
 }
