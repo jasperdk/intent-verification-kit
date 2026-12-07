@@ -1708,4 +1708,4 @@ catch, and which they miss, is in [evals/GUARDS.md](evals/GUARDS.md).
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE).

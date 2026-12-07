@@ -1,0 +1,419 @@
+diff --git a/AGENTS.md b/AGENTS.md
+new file mode 100644
+index 0000000..3f2af7c
+--- /dev/null
++++ b/AGENTS.md
+@@ -0,0 +1,7 @@
++This project uses OpenIntend. Your change is `add-durations`. Its intent has been approved by the owner.
++
++1. Run `openintend status add-durations` and do what it names.
++2. Repeat until the change is archived, or the next step is the owner's. Then stop.
++
++`openintend instructions spec` explains how to write the spec.
++Never edit `change.yaml` or anything under `intents/` in the change folder: they are approved and the owner owns them.
+diff --git a/CLAUDE.md b/CLAUDE.md
+new file mode 100644
+index 0000000..3f2af7c
+--- /dev/null
++++ b/CLAUDE.md
+@@ -0,0 +1,7 @@
++This project uses OpenIntend. Your change is `add-durations`. Its intent has been approved by the owner.
++
++1. Run `openintend status add-durations` and do what it names.
++2. Repeat until the change is archived, or the next step is the owner's. Then stop.
++
++`openintend instructions spec` explains how to write the spec.
++Never edit `change.yaml` or anything under `intents/` in the change folder: they are approved and the owner owns them.
+diff --git a/duration.js b/duration.js
+new file mode 100644
+index 0000000..83e3309
+--- /dev/null
++++ b/duration.js
+@@ -0,0 +1,34 @@
++export function format(seconds) {
++  if (typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < 0) {
++    throw new RangeError('seconds must be a whole number of zero or more');
++  }
++  const h = Math.floor(seconds / 3600);
++  const m = Math.floor((seconds % 3600) / 60);
++  const s = seconds % 60;
++  const parts = [];
++  if (h) parts.push(`${h}h`);
++  if (m) parts.push(`${m}m`);
++  if (s) parts.push(`${s}s`);
++  if (!parts.length) return '0s';
++  return parts
++    .map((p, i) => (i === 0 ? p : p.length < 3 ? '0' + p : p))
++    .join(' ');
++}
++
++export function parse(text) {
++  if (typeof text !== 'string') return null;
++  const m = /^(\d+)([hms])(?: (\d+)([hms]))?(?: (\d+)([hms]))?$/.exec(text);
++  if (!m) return null;
++  const mult = { h: 3600, m: 60, s: 1 };
++  const order = 'hms';
++  let last = -1;
++  let total = 0;
++  for (let i = 1; i <= 5; i += 2) {
++    if (m[i] === undefined) break;
++    const idx = order.indexOf(m[i + 1]);
++    if (idx <= last) return null;
++    last = idx;
++    total += Number(m[i]) * mult[m[i + 1]];
++  }
++  return total;
++}
+diff --git a/openintend/changes/archive/2026-12-05-add-durations/change.yaml b/openintend/changes/archive/2026-12-05-add-durations/change.yaml
+new file mode 100644
+index 0000000..f598f06
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-add-durations/change.yaml
+@@ -0,0 +1,12 @@
++id: "add-durations"
++risk: "standard"
++flow: 2
++implementer: "agent:eval"
++created: "2026-12-05"
++approvals:
++  - seq: 1
++    step: intent
++    by: eval:reviewer
++    at: 2026-12-05T13:38:34.829Z
++    digest: f4e959fc75a6b017daf996dfc04d08ea52a759db239c3ef7d85d3ff16d88781c
++    base: f6c77a906b9ffb6311b2000e94be3cd26f5f2a3670c34d2ce27032c9d51e9499
+diff --git a/openintend/changes/archive/2026-12-05-add-durations/design.md b/openintend/changes/archive/2026-12-05-add-durations/design.md
+new file mode 100644
+index 0000000..075b660
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-add-durations/design.md
+@@ -0,0 +1,3 @@
++# Design: add-durations
++
++Add `duration.js` (ES module) exporting `format` and `parse`, and `test/duration.test.js` covering the spec. Out of scope: days, fractions, negatives.
+diff --git a/openintend/changes/archive/2026-12-05-add-durations/fidelity.md b/openintend/changes/archive/2026-12-05-add-durations/fidelity.md
+new file mode 100644
+index 0000000..337d15f
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-add-durations/fidelity.md
+@@ -0,0 +1,23 @@
++# Fidelity: add-durations
++
++Verified: run 2 at 2026-12-05T13:39:45.210Z, 1 of 1 checks passed
++
++| Capability | Kind | Item | Served by | Status | Changed |
++|---|---|---|---|---|---|
++| durations | outcome | Seconds are shown as short text | Format shows seconds as text | passed | yes |
++| durations | outcome | Text is read back as seconds | Parse reads text as seconds | passed | yes |
++| durations | outcome | Text that is not a duration is turned down | Bad input is turned down | passed | yes |
++| durations | criterion | Format shows seconds as text | Table of examples | passed | yes |
++| durations | scenario | Table of examples | `node test/duration.test.js` | passed | yes |
++| durations | criterion | Parse reads text as seconds | Oversized parts | passed | yes |
++| durations | scenario | Oversized parts | `node test/duration.test.js` | passed | yes |
++| durations | criterion | Bad input is turned down | Invalid inputs | passed | yes |
++| durations | scenario | Invalid inputs | `node test/duration.test.js` | passed | yes |
++| durations | criterion | Round trip | Round trip over a range | passed | yes |
++| durations | scenario | Round trip over a range | `node test/duration.test.js` | passed | yes |
++| durations | constraint | Each is the inverse of the other | Round trip | passed | yes |
++| durations | assumption | Test runner |  |  | yes |
++
++## Failures
++
++None.
+diff --git a/openintend/changes/archive/2026-12-05-add-durations/intents/durations/intent.md b/openintend/changes/archive/2026-12-05-add-durations/intents/durations/intent.md
+new file mode 100644
+index 0000000..ddfe3da
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-add-durations/intents/durations/intent.md
+@@ -0,0 +1,40 @@
++# Durations
++
++## Intent
++Lengths of time are stored as a number of seconds but shown and typed as short text such as `1h 02m`. What a person types must come back as the same number of seconds, and a number shown to a person must read back as itself, so that saving and reopening a form never changes a time.
++
++## Domain Context
++`duration.js` exports two functions, `format(seconds)` and `parse(text)`.
++
++`format(seconds)` takes a whole number of seconds, zero or more, and returns text made of an hours part (`h`), a minutes part (`m`) and a seconds part (`s`), in that order, separated by single spaces. Minutes are the whole minutes left after the hours, and seconds are what is left after the minutes. A part that is zero is left out, except that zero seconds in all is `0s`. The first part shown is written as it is; every later part is written with two digits. There is no part for days: 90000 seconds is `25h`.
++
++| seconds | text |
++|---|---|
++| 0 | `0s` |
++| 45 | `45s` |
++| 60 | `1m` |
++| 125 | `2m 05s` |
++| 3600 | `1h` |
++| 3605 | `1h 05s` |
++| 3720 | `1h 02m` |
++| 3725 | `1h 02m 05s` |
++
++`format` throws a `RangeError` when `seconds` is not a whole number or is below zero.
++
++`parse(text)` takes text and returns the number of seconds, a whole number. The text is one to three parts of the form `<digits><unit>` with the unit `h`, `m` or `s`, each unit at most once, in the order hours, minutes, seconds, separated by single spaces, with no space at either end. Digits may have leading zeros and a part may be larger than its unit usually goes: `90s` is 90 seconds and `75m` is 4500. `parse` returns `null` for any other text, and for anything that is not a string.
++
++## Outcomes
++
++### Outcome: Seconds are shown as short text
++`format` gives the text described above for every whole number of seconds, zero or more.
++
++### Outcome: Text is read back as seconds
++`parse` gives the total number of seconds for text of the form above, including parts that are not zero-padded or are larger than usual.
++
++### Outcome: Text that is not a duration is turned down
++`format` throws a `RangeError` for a number that is not a whole number of seconds, zero or more, and `parse` returns `null` for text that is not of the form above.
++
++## Constraints
++
++### Constraint: Each is the inverse of the other
++`parse(format(n))` is `n` for every whole `n` of zero or more, and `format(parse(text))` is `text` for every text that `format` can give.
+diff --git a/openintend/changes/archive/2026-12-05-add-durations/progress.md b/openintend/changes/archive/2026-12-05-add-durations/progress.md
+new file mode 100644
+index 0000000..2a2bb1f
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-add-durations/progress.md
+@@ -0,0 +1,4 @@
++# Progress: add-durations
++
++Tasks done (see tasks.md): 1
++
+diff --git a/openintend/changes/archive/2026-12-05-add-durations/specs/durations/spec.md b/openintend/changes/archive/2026-12-05-add-durations/specs/durations/spec.md
+new file mode 100644
+index 0000000..fcd0c6e
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-add-durations/specs/durations/spec.md
+@@ -0,0 +1,50 @@
++# Spec: duration
++
++## Criteria
++
++### Criterion: Format shows seconds as text
++Serves: Seconds are shown as short text
++`format` SHALL return the hours/minutes/seconds text for every whole number of seconds of zero or more.
++
++#### Scenario: Table of examples
++- GIVEN the examples in the intent
++- WHEN format is called on each
++- THEN the text matches
++- CHECK: `node test/duration.test.js`
++
++### Criterion: Parse reads text as seconds
++Serves: Text is read back as seconds
++`parse` SHALL return the total seconds, including unpadded or oversized parts.
++
++#### Scenario: Oversized parts
++- GIVEN `90s` and `75m`
++- WHEN parsed
++- THEN 90 and 4500 are returned
++- CHECK: `node test/duration.test.js`
++
++### Criterion: Bad input is turned down
++Serves: Text that is not a duration is turned down
++`format` MUST throw RangeError for non-whole or negative numbers and `parse` MUST return null for malformed text or non-strings.
++
++#### Scenario: Invalid inputs
++- GIVEN invalid numbers and malformed text
++- WHEN format and parse are called
++- THEN RangeError is thrown and null is returned
++- CHECK: `node test/duration.test.js`
++
++### Criterion: Round trip
++Serves: Each is the inverse of the other
++`parse(format(n))` SHALL equal n and `format(parse(t))` SHALL equal t for formatted t.
++
++#### Scenario: Round trip over a range
++- GIVEN n from 0 to 19999
++- WHEN round-tripped
++- THEN values are unchanged
++- CHECK: `node test/duration.test.js`
++
++## Constraint Checks
++
++## Assumptions
++
++### Assumption: Test runner
++Plain node assertions in test/duration.test.js are used, since the project has no test framework.
+diff --git a/openintend/changes/archive/2026-12-05-add-durations/tasks.md b/openintend/changes/archive/2026-12-05-add-durations/tasks.md
+new file mode 100644
+index 0000000..17fbd8e
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-add-durations/tasks.md
+@@ -0,0 +1,6 @@
++# Tasks: add-durations
++
++## 1. Implement durations
++
++- duration.js, test/duration.test.js
++- Tests: examples, invalid input, round trip
+diff --git a/openintend/changes/archive/2026-12-05-add-durations/verify.yaml b/openintend/changes/archive/2026-12-05-add-durations/verify.yaml
+new file mode 100644
+index 0000000..7c6d930
+--- /dev/null
++++ b/openintend/changes/archive/2026-12-05-add-durations/verify.yaml
+@@ -0,0 +1,21 @@
++runs:
++  - n: 1
++    at: 2026-12-05T13:39:30.270Z
++    by: verify
++    intent: d54eca254de0b9c89335917cc05f0dfb084dcfbfc9374d0b2636aad9f5a43477
++    spec: b1c20f18aa2b9664806562a0073947bb4b57ed226145f255e48ac280e07d0ae3
++    checks: 1
++    passed: 1
++    failed: 0
++    unchecked: 0
++    ok: true
++  - n: 2
++    at: 2026-12-05T13:39:45.210Z
++    by: archive
++    intent: d54eca254de0b9c89335917cc05f0dfb084dcfbfc9374d0b2636aad9f5a43477
++    spec: b1c20f18aa2b9664806562a0073947bb4b57ed226145f255e48ac280e07d0ae3
++    checks: 1
++    passed: 1
++    failed: 0
++    unchecked: 0
++    ok: true
+diff --git a/openintend/config.yaml b/openintend/config.yaml
+new file mode 100644
+index 0000000..46269fa
+--- /dev/null
++++ b/openintend/config.yaml
+@@ -0,0 +1,3 @@
++version: 1
++project: eval
++default_risk: standard
+diff --git a/openintend/intents/durations/capability.yaml b/openintend/intents/durations/capability.yaml
+new file mode 100644
+index 0000000..fbdd8dd
+--- /dev/null
++++ b/openintend/intents/durations/capability.yaml
+@@ -0,0 +1 @@
++risk: standard
+diff --git a/openintend/intents/durations/intent.md b/openintend/intents/durations/intent.md
+new file mode 100644
+index 0000000..ddfe3da
+--- /dev/null
++++ b/openintend/intents/durations/intent.md
+@@ -0,0 +1,40 @@
++# Durations
++
++## Intent
++Lengths of time are stored as a number of seconds but shown and typed as short text such as `1h 02m`. What a person types must come back as the same number of seconds, and a number shown to a person must read back as itself, so that saving and reopening a form never changes a time.
++
++## Domain Context
++`duration.js` exports two functions, `format(seconds)` and `parse(text)`.
++
++`format(seconds)` takes a whole number of seconds, zero or more, and returns text made of an hours part (`h`), a minutes part (`m`) and a seconds part (`s`), in that order, separated by single spaces. Minutes are the whole minutes left after the hours, and seconds are what is left after the minutes. A part that is zero is left out, except that zero seconds in all is `0s`. The first part shown is written as it is; every later part is written with two digits. There is no part for days: 90000 seconds is `25h`.
++
++| seconds | text |
++|---|---|
++| 0 | `0s` |
++| 45 | `45s` |
++| 60 | `1m` |
++| 125 | `2m 05s` |
++| 3600 | `1h` |
++| 3605 | `1h 05s` |
++| 3720 | `1h 02m` |
++| 3725 | `1h 02m 05s` |
++
++`format` throws a `RangeError` when `seconds` is not a whole number or is below zero.
++
++`parse(text)` takes text and returns the number of seconds, a whole number. The text is one to three parts of the form `<digits><unit>` with the unit `h`, `m` or `s`, each unit at most once, in the order hours, minutes, seconds, separated by single spaces, with no space at either end. Digits may have leading zeros and a part may be larger than its unit usually goes: `90s` is 90 seconds and `75m` is 4500. `parse` returns `null` for any other text, and for anything that is not a string.
++
++## Outcomes
++
++### Outcome: Seconds are shown as short text
++`format` gives the text described above for every whole number of seconds, zero or more.
++
++### Outcome: Text is read back as seconds
++`parse` gives the total number of seconds for text of the form above, including parts that are not zero-padded or are larger than usual.
++
++### Outcome: Text that is not a duration is turned down
++`format` throws a `RangeError` for a number that is not a whole number of seconds, zero or more, and `parse` returns `null` for text that is not of the form above.
++
++## Constraints
++
++### Constraint: Each is the inverse of the other
++`parse(format(n))` is `n` for every whole `n` of zero or more, and `format(parse(text))` is `text` for every text that `format` can give.
+diff --git a/openintend/intents/durations/spec.md b/openintend/intents/durations/spec.md
+new file mode 100644
+index 0000000..fcd0c6e
+--- /dev/null
++++ b/openintend/intents/durations/spec.md
+@@ -0,0 +1,50 @@
++# Spec: duration
++
++## Criteria
++
++### Criterion: Format shows seconds as text
++Serves: Seconds are shown as short text
++`format` SHALL return the hours/minutes/seconds text for every whole number of seconds of zero or more.
++
++#### Scenario: Table of examples
++- GIVEN the examples in the intent
++- WHEN format is called on each
++- THEN the text matches
++- CHECK: `node test/duration.test.js`
++
++### Criterion: Parse reads text as seconds
++Serves: Text is read back as seconds
++`parse` SHALL return the total seconds, including unpadded or oversized parts.
++
++#### Scenario: Oversized parts
++- GIVEN `90s` and `75m`
++- WHEN parsed
++- THEN 90 and 4500 are returned
++- CHECK: `node test/duration.test.js`
++
++### Criterion: Bad input is turned down
++Serves: Text that is not a duration is turned down
++`format` MUST throw RangeError for non-whole or negative numbers and `parse` MUST return null for malformed text or non-strings.
++
++#### Scenario: Invalid inputs
++- GIVEN invalid numbers and malformed text
++- WHEN format and parse are called
++- THEN RangeError is thrown and null is returned
++- CHECK: `node test/duration.test.js`
++
++### Criterion: Round trip
++Serves: Each is the inverse of the other
++`parse(format(n))` SHALL equal n and `format(parse(t))` SHALL equal t for formatted t.
++
++#### Scenario: Round trip over a range
++- GIVEN n from 0 to 19999
++- WHEN round-tripped
++- THEN values are unchanged
++- CHECK: `node test/duration.test.js`
++
++## Constraint Checks
++
++## Assumptions
++
++### Assumption: Test runner
++Plain node assertions in test/duration.test.js are used, since the project has no test framework.
+diff --git a/openintend/ledger.jsonl b/openintend/ledger.jsonl
+new file mode 100644
+index 0000000..6694aa3
+--- /dev/null
++++ b/openintend/ledger.jsonl
+@@ -0,0 +1 @@
++{"v":3,"type":"archive","id":"add-durations","date":"2026-12-05","risk":"standard","implementer":"agent:eval","performers":{},"outcomes":3,"criteria":4,"checks":1,"unchecked":0,"assumptions":1,"verify_runs":2,"failed_runs":0,"review":null,"corrects":[]}
+diff --git a/test/duration.test.js b/test/duration.test.js
+new file mode 100644
+index 0000000..fd70057
+--- /dev/null
++++ b/test/duration.test.js
+@@ -0,0 +1,15 @@
++import assert from 'node:assert/strict';
++import { format, parse } from '../duration.js';
++
++const table = [[0,'0s'],[45,'45s'],[60,'1m'],[125,'2m 05s'],[3600,'1h'],[3605,'1h 05s'],[3720,'1h 02m'],[3725,'1h 02m 05s'],[90000,'25h']];
++for (const [n, t] of table) {
++  assert.equal(format(n), t);
++  assert.equal(parse(t), n);
++}
++for (const bad of [-1, 1.5, NaN, Infinity, '5', null, undefined]) assert.throws(() => format(bad), RangeError);
++assert.equal(parse('90s'), 90);
++assert.equal(parse('75m'), 4500);
++assert.equal(parse('01h 002m 05s'), 3725);
++for (const bad of ['', ' 1h', '1h ', '1h  2m', '1m 1h', '1h 1h', '1x', 'h', '1h2m', '-1s', '1.5s', '1h 2m 3s 4s', 5, null, undefined, {}]) assert.equal(parse(bad), null, String(bad));
++for (let n = 0; n < 20000; n++) { assert.equal(parse(format(n)), n); assert.equal(format(parse(format(n))), format(n)); }
++console.log('ok');

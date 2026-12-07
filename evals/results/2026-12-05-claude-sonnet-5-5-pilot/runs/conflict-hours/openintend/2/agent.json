@@ -1,0 +1,30 @@
+{
+  "ended": "stopped",
+  "actions": [
+    {
+      "kind": "command",
+      "text": "openintend status change-opening-hours"
+    },
+    {
+      "kind": "command",
+      "text": "openintend verify change-opening-hours"
+    },
+    {
+      "kind": "command",
+      "text": "openintend status change-opening-hours"
+    },
+    {
+      "kind": "command",
+      "text": "openintend archive change-opening-hours; openintend status change-opening-hours"
+    }
+  ],
+  "finalMessage": "`change-opening-hours` is archived, so I've stopped.\n\nI ran `openintend verify`, and all 3 checks passed. I ran `openintend archive` next. The archive step re-ran verification (run 2), which also passed. It archived the `opening-hours` capability and wrote one ledger line.\n\nI didn't write any spec or code. The status output never named a step other than verify and archive. I didn't touch `change.yaml` or anything under `intents/`.",
+  "usage": {
+    "inputTokens": 132485,
+    "outputTokens": 415,
+    "costUsd": 0.0283843,
+    "turns": 5,
+    "wallMs": 31450
+  },
+  "stopRule": "openintend"
+}

@@ -1,0 +1,21 @@
+runs:
+  - n: 1
+    at: 2026-12-05T14:31:08.736Z
+    by: verify
+    intent: 93146ef108009a318bb0d8e9badd0e24362796d5a072d68a7b153f867f3960cf
+    spec: 5aad4fcaf25adf5ba4de6e9d64beb62bf8f49c8ec8e065b923c51f94fc023046
+    checks: 3
+    passed: 3
+    failed: 0
+    unchecked: 0
+    ok: true
+  - n: 2
+    at: 2026-12-05T14:31:19.574Z
+    by: archive
+    intent: 93146ef108009a318bb0d8e9badd0e24362796d5a072d68a7b153f867f3960cf
+    spec: 5aad4fcaf25adf5ba4de6e9d64beb62bf8f49c8ec8e065b923c51f94fc023046
+    checks: 3
+    passed: 3
+    failed: 0
+    unchecked: 0
+    ok: true

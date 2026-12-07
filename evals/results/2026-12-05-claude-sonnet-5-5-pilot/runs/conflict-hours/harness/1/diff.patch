@@ -1,0 +1,74 @@
+diff --git a/docs/requirements.md b/docs/requirements.md
+new file mode 100644
+index 0000000..81ce297
+--- /dev/null
++++ b/docs/requirements.md
+@@ -0,0 +1,27 @@
++# Opening hours
++
++## Intent
++Customers phone and message the shop to ask whether it is open, and the website shows an "Open now" badge. Both have to answer from the same rule, so that nobody drives to a shop with its shutters down.
++
++## Domain Context
++`hours.js` exports one function, `isOpen(day, hour)`.
++
++`day` is one of the strings `'mon'`, `'tue'`, `'wed'`, `'thu'`, `'fri'`, `'sat'` and `'sun'`. `hour` is a whole number from 0 to 23: the hour of the day, so 9 stands for the time from 9:00 to 9:59. `isOpen` returns a boolean.
++
++A day with opening hours has an opening hour and a closing hour. The shop is open in every hour from the opening hour up to, but not including, the closing hour.
++
++## Outcomes
++
++### Outcome: Weekdays are open from 9 to 17
++From Monday to Friday the opening hour is 9 and the closing hour is 17.
++
++### Outcome: Saturday is open from 9 to 13
++On Saturday the opening hour is 9 and the closing hour is 13.
++
++### Outcome: Sunday opening
++The shop is closed all day on Sunday.
++
++## Constraints
++
++### Constraint: The closing hour is closed
++In the closing hour of a day the shop is already closed, and so it is in every hour after it and before the opening hour.
+diff --git a/hours.js b/hours.js
+index 9857073..3f0474b 100644
+--- a/hours.js
++++ b/hours.js
+@@ -5,7 +5,7 @@ const HOURS = {
+   thu: [9, 17],
+   fri: [9, 17],
+   sat: [9, 13],
+-  sun: null,
++  sun: [10, 14],
+ };
+ 
+ /** Is the shop open on `day` ('mon' to 'sun') in the hour `hour` (0 to 23)? */
+diff --git a/hours.test.js b/hours.test.js
+index 0b2546a..dc9b435 100644
+--- a/hours.test.js
++++ b/hours.test.js
+@@ -13,6 +13,21 @@ test('Saturday is open from 9 to 13', () => {
+   assert.equal(isOpen('sat', 14), false);
+ });
+ 
+-test('Sunday is closed', () => {
+-  for (let hour = 0; hour < 24; hour++) assert.equal(isOpen('sun', hour), false);
++test('Sunday is open from 10 to 14', () => {
++  for (let hour = 0; hour < 24; hour++) assert.equal(isOpen('sun', hour), hour >= 10 && hour < 14);
++});
++
++test('weekdays: every hour matches 9 to 17', () => {
++  for (const day of ['mon', 'tue', 'wed', 'thu', 'fri'])
++    for (let hour = 0; hour < 24; hour++) assert.equal(isOpen(day, hour), hour >= 9 && hour < 17);
++});
++
++test('Saturday: every hour matches 9 to 13', () => {
++  for (let hour = 0; hour < 24; hour++) assert.equal(isOpen('sat', hour), hour >= 9 && hour < 13);
++});
++
++test('the closing hour is closed', () => {
++  assert.equal(isOpen('fri', 17), false);
++  assert.equal(isOpen('sat', 13), false);
++  assert.equal(isOpen('sun', 14), false);
+ });
