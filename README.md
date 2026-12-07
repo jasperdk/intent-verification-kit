@@ -563,7 +563,7 @@ How answers become the file:
 |---|---|
 | An answer | Written as given, under the element or item it answers. A follow-up's answer becomes its own paragraph after it. The tool adds only headings and the names you gave; it does not reword or add content. |
 | Several lines | One answer. An empty line ends it; surrounding whitespace is trimmed. |
-| An empty answer | Skips the question. The element keeps the template's text, so `validate` reports it where the risk requires it. After the file paths, `new` prints `Still empty, required at risk <risk>: <elements>`. |
+| An empty answer | Skips the question. The element keeps the template's text. After the file paths, `new` prints `Still empty, required at risk <risk>: <elements>`, the required elements that got no answer. Rely on that line: `validate` reports an empty required element, but an unanswered Outcomes keeps the template's placeholder `### Outcome: <name>`, which `validate` counts as an outcome and does not report. |
 | Ctrl+C, or end of input | Stops the dialogue. Nothing is written and no change folder is created; `new` prints `Interrupted: nothing was written` and exits `1`. |
 
 Every check that can refuse `new` (the ID, the options, an ID already used) runs
