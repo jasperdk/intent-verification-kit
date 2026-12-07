@@ -1,0 +1,78 @@
+/** One part of a `Serves:` line: the text between commas, or a name in double quotes. */
+interface Part {
+  text: string;
+  quoted: boolean;
+}
+
+/** A name in double quotes, up to the next comma or the end: it may hold commas itself. */
+const QUOTED_NAME = /^\s*"([^"]+)"\s*(?:,|$)/;
+
+/** The parts of a `Serves:` line, untrimmed; a quoted part without its quotes. */
+function partsOf(line: string): Part[] {
+  const parts: Part[] = [];
+  let rest = line;
+  while (rest.trim() !== '') {
+    const quoted = QUOTED_NAME.exec(rest);
+    if (quoted) {
+      parts.push({ text: quoted[1], quoted: true });
+      rest = rest.slice(quoted[0].length);
+      continue;
+    }
+    const comma = rest.indexOf(',');
+    parts.push({ text: comma < 0 ? rest : rest.slice(0, comma), quoted: false });
+    rest = comma < 0 ? '' : rest.slice(comma + 1);
+  }
+  return parts;
+}
+
+/**
+ * The names on a `Serves:` line read without an intent: split at every comma outside
+ * double quotes and trimmed, empty names dropped.
+ */
+export function splitServes(line: string): string[] {
+  return partsOf(line)
+    .map((part) => part.text.trim())
+    .filter((name) => name !== '');
+}
+
+/** A name compared case-insensitively, whitespace collapsed and ignored around commas. */
+const key = (name: string) =>
+  name
+    .replace(/\s*,\s*/g, ',')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+/**
+ * The names a Serves line names, read against the intent's outcome and constraint
+ * names. From the left, the longest run of consecutive unquoted parts that joined by
+ * their commas is a name of the intent becomes that name, as the intent writes it; a
+ * part that starts no such run is a name on its own, trimmed. A name in double quotes
+ * is one name. Without comma names in `names` this is `splitServes`. Pure.
+ */
+export function servedNames(line: string, names: string[]): string[] {
+  const known = new Map<string, string>();
+  for (const name of names) if (!known.has(key(name))) known.set(key(name), name);
+  const parts = partsOf(line);
+  const out: string[] = [];
+  let i = 0;
+  while (i < parts.length) {
+    let end = i;
+    while (end < parts.length && !parts[end].quoted) end++;
+    let next = i + 1;
+    for (let j = end; j > i + 1; j--) {
+      const name = known.get(key(parts.slice(i, j).map((p) => p.text).join(',')));
+      if (name !== undefined) {
+        out.push(name);
+        next = j;
+        break;
+      }
+    }
+    if (next === i + 1) {
+      const text = parts[i].text.trim();
+      if (text !== '') out.push(text);
+    }
+    i = next;
+  }
+  return out;
+}

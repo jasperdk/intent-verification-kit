@@ -267,3 +267,15 @@ describe('isOldFormat', () => {
     expect(isOldFormat('# T\r\n## Success Criteria\r\n')).toBe(true);
   });
 });
+
+describe('names with commas', () => {
+  test('a comma in a name adds no issue at any risk', () => {
+    const intent = (o: string, c: string) =>
+      EXAMPLE.replace('The next shift knows what is left', o).replace('Read only', c);
+    for (const risk of ['low', 'standard', 'high'] as const) {
+      const plain = validate(intent('A reason is picked not composed', 'Gates verify and archive are unchanged'), risk);
+      const commas = validate(intent('A reason is picked, not composed', 'Gates, verify and archive are unchanged'), risk);
+      expect(commas).toEqual(plain);
+    }
+  });
+});
