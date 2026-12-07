@@ -142,7 +142,7 @@ After `approve`, `approve --all`, `review`, `verdict` or `fidelity --review` rec
 
 ### Criterion: The record is laid onto the default branch's files
 Serves: Only what the step wrote is committed
-The commit SHALL hold the tip's version of each file the step writes with only the step's record added: the approval or review entry, numbered after the tip's last entry, in `change.yaml`, and the verdict line at the end of the ledger. Other content of the owner's copy of those files SHALL NOT be committed. When a file the decision was made on differs between the checkout and the tip, or a file the step creates already exists on the tip, the command SHALL record the decision, create no branch or commit, push nothing, name each such file and print the commands that would publish it. For `approve --all` one such file SHALL stop the publishing of every approval of the run.
+The commit SHALL hold the tip's version of each file the step writes with only the step's record added: the approval or review entry, numbered after the tip's last entry, in `change.yaml`, and the verdict line at the end of the ledger. Other content of the owner's copy of those files SHALL NOT be committed. When a file the decision was made on differs between the checkout and the tip, or a file the step creates already exists on the tip, the command SHALL record the decision, create no branch or commit, push nothing, name each such file and print the commands that would publish it. For `approve --all` one such file SHALL stop the publishing of every approval of the run. When publishing is on and `gh` lists an open pull request labelled `owner-step` that changes a file the step would write, the step SHALL, before asking anything, name that pull request, say to merge it first and run the step again, record nothing and exit `1`; `approve --all` SHALL instead list that change as skipped with the same reason.
 
 #### Scenario: A checkout that is behind
 - GIVEN a clone whose default branch has since gained a commit that adds an approval of a different step to the change's `change.yaml` and a line to the ledger
@@ -151,10 +151,10 @@ The commit SHALL hold the tip's version of each file the step writes with only t
 - CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: the record is laid onto the default branch's version of the file"`
 
 #### Scenario: A second decision before the first is merged
-- GIVEN an approval of a change already published in an open pull request, its `change.yaml` restored in the clone
-- WHEN the person records a second decision on the same change
-- THEN its pull request holds only the second entry, on the default branch's `change.yaml`
-- CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: a second decision publishes only its own record"`
+- GIVEN an approval of a change already published in an open pull request labelled `owner-step`, its `change.yaml` restored in the clone, and a `gh` stub that lists that pull request with its files
+- WHEN the person runs `review` on the same change, and `approve --all` with that change and another waiting
+- THEN `review` asks nothing, records nothing, names the open pull request, says to merge it first and run the step again, and exits `1`; `approve --all` lists the change as skipped with that reason and asks about the other
+- CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: an open owner-step pull request on the same files stops the next step before it asks"`
 
 #### Scenario: The intent differs from the default branch
 - GIVEN a clone whose default branch has since gained a commit that edits the change's intent

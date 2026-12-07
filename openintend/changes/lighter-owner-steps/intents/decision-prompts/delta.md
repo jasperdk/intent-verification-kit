@@ -77,9 +77,15 @@ built on the default branch's tip, fetched first, never on the owner's current
 branch, so a stale branch does not matter. The record is laid onto the tip's version
 of each file the step writes: the approval or review entry is added to the tip's
 `change.yaml`, the verdict line to the tip's ledger, and files the step creates are
-added. So a checkout that is behind, or a second decision on a change whose first is
-still in an open pull request, still publishes only its own record. *My call:* an
-entry is numbered after the tip's last one, and keeps its content otherwise. The
+added. So a checkout that is behind still publishes only its own record. *My call:*
+an entry is numbered after the tip's last one, and keeps its content otherwise. That
+numbering is right only when the tip holds every earlier record, so while an open
+pull request labelled `owner-step` changes a file the step would write (the change's
+`change.yaml`, or the ledger for `verdict`), the step asks nothing and records
+nothing: it names that pull request, says to merge it first and run the step again,
+and exits `1`. `approve --all` lists such a change as skipped with that reason.
+Otherwise two pull requests would give their entries the same number, and an
+approval and a `reopen` sharing one would leave the approval in force. The
 files the decision was made on are different: when one of them is not the same on
 the tip as it was shown, or a file the step creates already exists there, nothing is
 committed or pushed. The step names the file and prints the commands instead,
