@@ -7,7 +7,7 @@ import { changeHashes, type Hashes } from '../change/hashes.js';
 import { canonicalDir, capabilitiesUnder, type Change, readBytesIfExists, reservedNameMessage } from '../change/load.js';
 import { storedRisk } from '../change/merged.js';
 import type { Risk } from '../intent/types.js';
-import { type AcceptingAnswer, type ArchiveEvent3, appendLine, findEntry, readLedgerFile } from '../ledger.js';
+import { type AcceptingAnswer, type ArchiveEvent3, appendLine, findEntry, type PublishedContent, readLedgerFile } from '../ledger.js';
 import { readEvents } from '../loop/record.js';
 import { higherRisk } from '../project.js';
 import { readRuns, recordPublished, type VerifyRun } from '../verify/record.js';
@@ -226,12 +226,27 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
     writeFileSync(join(dir, 'spec.md'), m.spec.text ?? '');
     writeFileSync(join(dir, 'capability.yaml'), `risk: ${after.stored.get(m.capability)}\n`);
   }
+  event.content = publishedContent(change.root, after.merged.map((m) => m.capability));
   recordPublished(change.dir, run.n);
   const target = archiveTarget(change.root, change.id, now);
   mkdirSync(dirname(target), { recursive: true });
   renameSync(change.dir, target);
   appendLine(ledgerFile(change.root), event);
   return { refusals: [], event, capabilities, run, reused: reusable !== undefined };
+}
+
+/** The content hashes of each capability's canonical files as they stand now. */
+function publishedContent(root: string, capabilities: string[]): Record<string, PublishedContent> {
+  const hash = (bytes: Buffer | null) => (bytes === null ? null : createHash('sha256').update(bytes).digest('hex'));
+  const content: Record<string, PublishedContent> = {};
+  for (const capability of capabilities) {
+    const dir = canonicalDir(root, capability);
+    content[capability] = {
+      intent: hash(readBytesIfExists(join(dir, 'intent.md'))),
+      spec: hash(readBytesIfExists(join(dir, 'spec.md'))) ?? '',
+    };
+  }
+  return content;
 }
 
 /**

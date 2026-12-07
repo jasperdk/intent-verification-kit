@@ -37,6 +37,9 @@ jobs:
         env:
           OPENINTEND_TEST_RESULTS: ${{ runner.temp }}/test-results
       - run: node bin/openintend.js validate
+      # The ledger's chain and the canonical files agree with each other (README, The ledger).
+      # Run here, where the editor of a pull request cannot change the check that runs on main.
+      - run: node bin/openintend.js ledger --check
       # Every canonical check: test selections are answered from the reports, other checks
       # run. It also runs when the tests failed, so a failed check is named.
       - name: openintend verify, answered from the test results

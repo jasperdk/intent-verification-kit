@@ -124,14 +124,14 @@ test('mixed ledger: both listed, totals show one partly and one without a verdic
   expect(out[1]).toBe(
     'new  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  failed runs 2  rounds -  partly',
   );
-  expect(out.at(-1)).toBe('met 0, partly 1, missed 0, no verdict 1, corrected 0');
+  expect(out[2]).toBe('met 0, partly 1, missed 0, no verdict 1, corrected 0');
 });
 
 test('a corrected row names what corrected it', () => {
   const r = ledger(lines(v3('a'), v3('b', { corrects: ['a'] }), verdictLine('b', 'met')));
   expect(r.stdout.split('\n')[0]).toMatch(/ -  corrected by b$/);
   expect(r.stdout.split('\n')[1]).toMatch(/ met$/);
-  expect(r.stdout.split('\n').at(-1)).toBe('met 1, partly 0, missed 0, no verdict 1, corrected 1');
+  expect(r.stdout.split('\n')[2]).toBe('met 1, partly 0, missed 0, no verdict 1, corrected 1');
 });
 
 test('an empty ledger', () => {

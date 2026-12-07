@@ -10,6 +10,7 @@ import { runFidelity } from '../../src/commands/fidelity.js';
 import { runAccept } from '../../src/commands/accept.js';
 import { runVerdict } from '../../src/commands/verdict.js';
 import { runVerify } from '../../src/commands/verify.js';
+import { lineHash } from '../../src/ledger.js';
 import { BIN } from '../helpers/build.js';
 import { approveAs, approveIntentAs, fakeTerminal } from '../helpers/cli.js';
 import { changeFiles, flow2Files, HIGH_OK, INTENT_OK, project, SPEC_OK, write } from '../helpers/project.js';
@@ -331,6 +332,16 @@ test("publish: the record is laid onto the default branch's version of the file"
   expect(ledger.slice(0, 2)).toEqual([ARCHIVE_LINE('a').trim(), ARCHIVE_LINE('b').trim()]);
   expect(JSON.parse(ledger[2])).toMatchObject({ type: 'verdict', id: 'a', verdict: 'met' });
   expect(ledger).toHaveLength(3);
+});
+
+test("publish: a verdict laid onto a moved ledger is chained to the default branch's last line", async () => {
+  const r = repo({ 'openintend/ledger.jsonl': ARCHIVE_LINE('a') });
+  advanceMain(r, { 'openintend/ledger.jsonl': `${ARCHIVE_LINE('a')}${ARCHIVE_LINE('b')}` });
+  const judged = await runVerdict({ cwd: r.root, change: 'a', terminal: fakeTerminal(['1']), publish: { env: r.env } });
+  expect(judged.exitCode).toBe(0);
+  const ledger = showOn(r, 'owner-step/a-verdict', 'openintend/ledger.jsonl').trimEnd().split('\n');
+  expect(ledger).toHaveLength(3);
+  expect(JSON.parse(ledger[2]).prev).toBe(lineHash(ledger[1]));
 });
 
 test('publish: an open owner-step pull request on the same files stops the next step before it asks', async () => {

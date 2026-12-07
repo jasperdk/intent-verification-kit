@@ -229,10 +229,11 @@ export function buildProgram(): Command {
 
   program
     .command('ledger')
-    .description('List archived changes with their counts, verdicts and corrections, and the totals')
-    .option('--json', 'print rows and totals as JSON')
-    .action((options: { json?: boolean }) => {
-      finish(runLedger({ cwd: process.cwd(), json: options.json }));
+    .description('List archived changes with their counts, verdicts and corrections, the totals and the figures per risk class')
+    .option('--json', 'print as JSON')
+    .option('--check', 'check the chain of lines and the canonical files against the ledger; exit 1 on any finding')
+    .action((options: { json?: boolean; check?: boolean }) => {
+      finish(runLedger({ cwd: process.cwd(), json: options.json, check: options.check }));
     });
 
   program
