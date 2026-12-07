@@ -109,10 +109,10 @@ names that `validate` uses.
 
 ### Constraint: Specs that are valid today read the same
 - CHECK: `npx vitest run tests/intent/spec-file.test.ts tests/change/coverage.test.ts tests/verify/report.test.ts tests/outline.test.ts`
-- CHECK: `node bin/openintend.js validate`
+- CHECK: `npx vitest run tests/self.test.ts -t "own repository validates"`
 
 ### Constraint: The project's conventions
-- CHECK: `npm run build`
+- CHECK: `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml"`
 - CHECK: none (that the parser and validator stay pure and that README.md describes the rule is read in review)
 
 ## Assumptions
