@@ -25,17 +25,22 @@ registered there, and the registries get three small extensions this change need
 ## Second agents and the mark
 
 - The adapter counts `tool_use` blocks named `Agent` or `Task` in the main agent's
-  messages (events without `parent_tool_use_id`) as `AgentResult.secondAgents`; the
-  runner copies it to `RunRecord.secondAgents`. The fake agent leaves it absent.
+  messages (events without `parent_tool_use_id`) as `AgentResult.secondAgents`, and of
+  those the starts whose `subagent_type` names an agent of `ws.agents` as
+  `reviewerStarts`; the runner copies both to the record. The fake agent leaves them
+  absent.
 - `NOT_OF_SETTING` (`not a result of its setting`) is added by `verifier`'s `flags` when
-  none was started, by `self-review`'s when one was, and, for a run of the `openintend`
-  arm without a setting, by the new `ARM_FLAGS` registry (extension 1): the framework
-  gave flags only to runs of a setting, and the baseline must be marked too.
+  `reviewer` was never started (a built-in agent such as Explore is not the review), by
+  `self-review`'s when any second agent was, and, for a run of the `openintend` arm
+  without a setting, by the new `ARM_FLAGS` registry (extension 1): the framework gave
+  flags only to runs of a setting, and the baseline must be marked too.
 
 ## Report
 
-- Extension 2: a comparison's sides leave out the runs flagged `NOT_OF_SETTING`, and the
-  section says how many on each side when any are.
+- Extension 2: `Comparison.leaveOut`, a flag whose runs a comparison counts and leaves
+  out of both sides; the section says how many on each side when any are. Only the two
+  verifier comparisons set it (`NOT_OF_SETTING`): the Red rule keeps every run, because
+  its `red-rule` side is never flagged and leaving out only baseline runs would skew it.
 - Extension 3: a column's `cell` also gets its `Side` (the setting, the results folder,
   the counted runs and the left-out ones), so a column can read what a `TaskRow` does
   not hold: N2 from `posthoc.json`, second agents, the left-out count. A comparison's

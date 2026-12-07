@@ -42,22 +42,22 @@ In every setting a run SHALL be allowed to stop only by the `openintend` arm's s
 
 ### Criterion: The second agent's use and tokens are recorded
 Serves: The verifier's cost and use are counted
-Every run SHALL record from the transcript how often a second agent was started, its tokens and cost SHALL be the totals the harness reports for the whole run, and a run SHALL be marked as not a result of its setting when a `verifier` run started none or a `baseline` or `self-review` run started one.
+Every run SHALL record from the transcript how often a second agent was started, its tokens and cost SHALL be the totals the harness reports for the whole run, and a run SHALL be marked as not a result of its setting when a `verifier` run never started the setting's own `reviewer` agent or a `baseline` or `self-review` run started any second agent.
 
 #### Scenario: Second-agent calls in a transcript
-- GIVEN transcripts with no, one and three second-agent calls, in each of the three settings
+- GIVEN transcripts with no, one and three `reviewer` calls in each of the three settings, and a `verifier` transcript with only built-in agent calls (Explore, general-purpose)
 - WHEN the adapter reads each
-- THEN the run records the count, the totals are those of the run's result message, and a `verifier` run with none and a `baseline` or `self-review` run with one or more are marked as not a result of their setting
+- THEN the run records the count and the `reviewer` starts, the totals are those of the run's result message, and a `verifier` run without a `reviewer` start and a `baseline` or `self-review` run with any second agent are marked as not a result of their setting
 - CHECK: `npx vitest run tests/evals/claude-code.test.ts -t "verifier settings"`
 
 ### Criterion: The report gives two comparisons with intervals
 Serves: The two comparisons are reported apart, A fresh-context verifier is measured against a same-context review, A null result is published
-The report SHALL show, per task kind, false done, acceptance share, the check-strength measures (N2 live and strong), rounds, tokens, cost, wall time and person steps for the three settings, SHALL give `self-review` against `baseline` and `verifier` against `self-review` as two sections each with its intervals, SHALL leave out of both the runs that are not a result of their setting and count them, and SHALL render a null or negative difference in the same form as a positive one, with the note on task size.
+The report SHALL show, per task kind, false done, acceptance share, the check-strength measures (N2 live and strong), rounds, tokens, cost, wall time and person steps for the three settings, SHALL give `self-review` against `baseline` and `verifier` against `self-review` as two sections each with its intervals, SHALL leave out of both, and of no other comparison, the runs that are not a result of their setting and count them, and SHALL render a null or negative difference in the same form as a positive one, with the note on task size.
 
 #### Scenario: The comparisons from fake results
 - GIVEN results of the three settings with a positive, a null and a negative difference
 - WHEN the report is rendered
-- THEN both comparisons appear as sections apart, each with its intervals, all three kinds of difference in the same form, check strength comes from `posthoc.json`, and runs marked as not a result of their setting are counted and left out
+- THEN both comparisons appear as sections apart, each with its intervals, all three kinds of difference in the same form, check strength comes from `posthoc.json`, runs marked as not a result of their setting are counted and left out of both, and the Red rule comparison keeps them
 - CHECK: `npx vitest run tests/evals/report.test.ts -t "verifier settings"`
 
 #### Scenario: Check strength of the settings runs
