@@ -71,11 +71,12 @@ that covers it in the same pull request. A pull request that changes behaviour w
 that documentation change is not done.
 
 ### Outcome: Canonical intents point at the documentation
-The outcomes and constraints of canonical intents that say the README documents,
-describes, shows or states something say instead that the documentation does, and
-name the page where that helps a reader. Where a canonical intent says so in another
-element, or where a change archived after this one says so, the statement is met by
-the documentation: the README or a documentation page it links to.
+The outcomes and constraints of canonical intents in the new format that say the
+README documents, describes, shows or states something say instead that the
+documentation does, and name the page where that helps a reader. Where a canonical
+intent says so in another element or in an intent in the old format, or where a
+change archived after this one says so, the statement is met by the documentation:
+the README or a documentation page it links to.
 
 ## Constraints
 

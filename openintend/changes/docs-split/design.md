@@ -275,7 +275,13 @@ flight, while a rename is a text sweep that re-runs cleanly over any set of file
     README mentions describe the situation at the time or ask the documentation to
     say something. The intent's reading rule ("the statement is met by the
     documentation: the README or a page it links to") covers them, and covers changes
-    archived after this one, whose approved intents also say "the README".
+    archived after this one, whose approved intents also say "the README". It also
+    covers the two old-format constraints that name the README, which cannot take a
+    delta: `intent-first-workflow`, "Commands run as the user" ("There is no
+    sandbox. The README says so."), and `governed-workflow`, "Not safe against
+    interruption or concurrent use" ("The README says so and says what to check by
+    hand if it happens."). The build keeps both statements true by documenting
+    them in the README's Limits or a page it links to.
 12. **Item names stay**, even "The README says how" (`guided-intent`) and "The README
     documents it" (`project-init`, `process-hooks`): renaming an item means removing
     and adding it, which breaks the `Serves:` lines of the canonical specs.
