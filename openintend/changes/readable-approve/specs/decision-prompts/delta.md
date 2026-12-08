@@ -50,7 +50,7 @@ The text `approve`, `approve --all`, `accept` and `verdict` take from the files 
 - GIVEN an intent, an unchecked row, an assumption and an archived outcome each with a statement longer than 80 characters
 - WHEN `approve`, `accept` and `verdict` show them without a terminal on standard output, and on terminals of other widths
 - THEN no line of the prompt above the name and the choices is wider than the width, except a line holding one word
-- CHECK: `npx vitest run tests/commands/approve.test.ts tests/commands/review.test.ts tests/commands/verdict.test.ts -t "readable-approve: no line wider than the width"`
+- CHECK: `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "readable-approve: no line wider than the width"`
 
 #### Scenario: The README shows the prompts as they are
 - GIVEN the `approve` and `approve --all` examples in `README.md`
@@ -66,13 +66,13 @@ Every decision prompt (`approve`, `approve --all`, `accept`, `verdict`) that bin
 - GIVEN an `approve` prompt, an `approve --all` run over two changes, an `accept` prompt and a `verdict` prompt, each shown at 100 columns
 - WHEN the terminal reports 50 columns before the decision is recorded
 - THEN each decision is recorded
-- CHECK: `npx vitest run tests/commands/approve.test.ts tests/commands/review.test.ts tests/commands/verdict.test.ts -t "readable-approve: a resize does not refuse"`
+- CHECK: `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "readable-approve: a resize does not refuse"`
 
 #### Scenario: An edit is still refused
 - GIVEN an `approve` prompt, an `approve --all` run, an `accept` prompt and a `verdict` prompt being answered
 - WHEN a file shown in it (the intent, the spec or `fidelity.md`, or the ledger entry or archived intent) is edited before the decision is recorded
 - THEN nothing is recorded and the command exits `1`
-- CHECK: `npx vitest run tests/commands/approve.test.ts tests/commands/review.test.ts tests/commands/verdict.test.ts -t "edited during confirmation is not approved|while the person was asked: refused|readable-approve: an edit is still refused"`
+- CHECK: `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "edited during confirmation is not approved|while the person was asked: refused|readable-approve: an edit is still refused"`
 
 ## MODIFIED Assumptions
 
