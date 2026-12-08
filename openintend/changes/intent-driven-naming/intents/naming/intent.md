@@ -63,7 +63,8 @@ In current text the workflow of changes with `flow: 2` is "the intent-driven
 workflow", a change with `flow: 2` is "an intent-driven change", and the intent and
 spec format of such a change is "the intent-driven format". The words "intent-first",
 "Intent-first" and "IntentFirst" no longer appear in current text, except inside an
-identifier. The CLI's messages and help say "intent-driven" where they said
+identifier, in the one README sentence that gives the earlier name (see the next
+outcome), and in the pattern of the check that looks for them. The CLI's messages and help say "intent-driven" where they said
 "intent-first", for example `"<id>" is not an intent-driven change`. Nothing else in
 those messages, and no exit code, changes.
 *My call:* "intent-driven workflow" and "intent-driven change", so that the workflow
@@ -105,10 +106,12 @@ first", is not the old name and stays.
 
 ### Outcome: A check keeps the old name from coming back
 A check fails when "intent-first" (in any capitalisation) appears in current text
-outside an identifier, or "IDD" appears in current text other than the README. It
-names the file and the line. Canonical text and history are outside what it looks at,
-so archiving another change whose approved text still uses the old name does not make
-it fail.
+outside an identifier, the one README sentence that gives the earlier name, and the
+check's own pattern, or when "IDD" appears in current text other than the README. It
+allows exactly one such sentence in the README, so a second mention of the old name
+there fails. It names the file and the line. Canonical text and history are outside
+what it looks at, so archiving another change whose approved text still uses the old
+name does not make it fail.
 
 ## Constraints
 

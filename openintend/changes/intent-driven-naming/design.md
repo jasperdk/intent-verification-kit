@@ -95,8 +95,10 @@ Sorted:
    `CLAUDE.md`, `AGENTS.md`, `src/**`, `tests/**` except its own fixture strings,
    `evals/*.md`, `evals/prompts/**`, `evals/tasks/**`, `examples/**`, `adapters/**`,
    `scripts/**`) and fails on `/intent-first/i` and `IntentFirst` outside the allowed
-   identifiers, and on `\bIDD\b` anywhere but `README.md`, naming file and line.
-   "intent first" as plain English has no hyphen and is not matched. It reads no
+   identifiers, the README's one sentence that gives the earlier name (the check
+   allows exactly one README line that gives the earlier name and fails on a second)
+   and its own pattern, and on `\bIDD\b` anywhere but `README.md`, naming file and
+   line. "intent first" as plain English has no hyphen and is not matched. It reads no
    canonical text and no history. The spec of the new `naming` capability selects it.
 6. Spec deltas for the five capabilities whose specs use the old name, including the
    rewritten `decision-words` check.
