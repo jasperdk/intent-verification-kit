@@ -2,6 +2,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { stringify } from 'yaml';
 import { readYaml, UsageError } from '../project.js';
+import type { CheckRecord } from './evidence.js';
 
 /** One recorded run of `verify` (or of `archive`, which runs the checks itself). */
 export interface VerifyRun {
@@ -23,6 +24,11 @@ export interface VerifyRun {
   failed: number;
   unchecked: number;
   ok: boolean;
+  /**
+   * What each distinct check did, in the order it ran. Absent on runs recorded before
+   * check results existed: such a run has none.
+   */
+  results?: CheckRecord[];
 }
 
 const FILE = 'verify.yaml';

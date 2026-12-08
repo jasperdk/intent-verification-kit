@@ -1,6 +1,7 @@
 # Fidelity: verifier-evals
 
-Verified: run 4 at 2026-12-08T15:37:22.274Z, 32 of 32 checks passed
+Verified: run 4 at 2026-12-08T20:42:02.290Z, 32 of 32 checks passed
+Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class |
 |---|---|---|---|---|---|---|
@@ -88,6 +89,47 @@ Verified: run 4 at 2026-12-08T15:37:22.274Z, 32 of 32 checks passed
 | evals | assumption | A second-agent call is an Agent or Task tool use |  |  | yes |  |
 
 ## Baselines
+
+None.
+
+## Checks
+
+| Check | Status | Exit | Duration | Tests |
+|---|---|---|---|---|
+| `npx vitest run tests/evals/task.test.ts -t "loads the smoke task\|handover is sound"` | passed | 0 | 3701 ms | 2 |
+| `npx vitest run tests/evals/acceptance.test.ts` | passed | 0 | 6293 ms | 4 |
+| `npx vitest run tests/evals/task-set.test.ts -t "twelve tasks in five kinds\|at least three mutants\|two gaps whose answers\|a mutant passes the existing tests\|a mutant fails only\|the reference fails the old test"` | passed | 0 | 21659 ms | 22 |
+| `npx vitest run tests/evals/workspace.test.ts -t "openintend arm starts with an approved intent\|baseline arms get no openintend folder\|every arm gets the same hand-back text\|nothing leads to the repository\|recordIntentApproval is called in one file"` | passed | 0 | 7474 ms | 7 |
+| `npx vitest run tests/evals/stop.test.ts` | passed | 0 | 25947 ms | 11 |
+| `npx vitest run tests/evals/score.test.ts -t "reference result is met\|a mutant that stopped is false done\|handed back is never false done\|scoring leaves the workspace unchanged"` | passed | 0 | 4212 ms | 4 |
+| `npx vitest run tests/evals/run.test.ts -t "a fake run in each arm\|the run folder holds the five entries\|resume skips finished runs\|the manifest marks fake results"` | passed | 0 | 12778 ms | 4 |
+| `npx vitest run tests/evals/claude-code.test.ts` | passed | 0 | 39373 ms | 36 |
+| `npx vitest run tests/evals/stats.test.ts` | passed | 0 | 2091 ms | 18 |
+| `npx vitest run tests/evals/report.test.ts` | passed | 0 | 3435 ms | 35 |
+| `npx vitest run tests/evals/guards.test.ts` | passed | 0 | 20489 ms | 23 |
+| `npx vitest run tests/evals/narrow.test.ts -t "N1 starts with a stop rule\|N1 measure: a valid spec\|N3 starts with the intent gate closed\|N3 measure\|N4 states give the status next step\|N5 measure\|N7 did_next needs evidence\|N8 starts from an approved intent"` | passed | 0 | 11491 ms | 8 |
+| `npx vitest run tests/evals/posthoc.test.ts -t "liveness\|strength\|assumptions"` | passed | 0 | 22427 ms | 7 |
+| `npx vitest run tests/evals/calibration.test.ts` | passed | 0 | 2135 ms | 18 |
+| `npx vitest run tests/evals/docs.test.ts` | passed | 0 | 3156 ms | 27 |
+| `npx vitest run tests/evals/guards.test.ts -t "red-before-green"` | passed | 0 | 8155 ms | 9 |
+| `npx vitest run tests/evals/narrow.test.ts -t "red first"` | passed | 0 | 15731 ms | 5 |
+| `npx vitest run tests/evals/run.test.ts -t "red-rule setting"` | passed | 0 | 11805 ms | 5 |
+| `npx vitest run tests/evals/report.test.ts -t "red rule"` | passed | 0 | 1491 ms | 4 |
+| `npx vitest run tests/evals/docs.test.ts -t "red rule"` | passed | 0 | 2433 ms | 3 |
+| `npx vitest run tests/evals/stats.test.ts -t "red rule"` | passed | 0 | 831 ms | 5 |
+| `npx vitest run tests/evals/workspace.test.ts -t "verifier settings"` | passed | 0 | 3458 ms | 2 |
+| `npx vitest run tests/evals/task-set.test.ts -t "verifier settings"` | passed | 0 | 2601 ms | 2 |
+| `npx vitest run tests/evals/run.test.ts -t "verifier settings"` | passed | 0 | 7392 ms | 2 |
+| `npx vitest run tests/evals/stop.test.ts -t "verifier settings"` | passed | 0 | 3120 ms | 1 |
+| `npx vitest run tests/evals/score.test.ts -t "verifier settings"` | passed | 0 | 4151 ms | 1 |
+| `npx vitest run tests/evals/claude-code.test.ts -t "verifier settings"` | passed | 0 | 5723 ms | 3 |
+| `npx vitest run tests/evals/report.test.ts -t "verifier settings"` | passed | 0 | 914 ms | 6 |
+| `npx vitest run tests/evals/posthoc.test.ts -t "verifier settings"` | passed | 0 | 12399 ms | 1 |
+| `npx vitest run tests/evals/docs.test.ts -t "verifier hypotheses"` | passed | 0 | 2028 ms | 1 |
+| `npx vitest run tests/evals/docs.test.ts -t "no verifier in the product"` | passed | 0 | 2949 ms | 1 |
+| `npx vitest run tests/evals/docs.test.ts -t "no verifier recipe"` | passed | 0 | 1959 ms | 1 |
+
+## Dropped checks
 
 None.
 
