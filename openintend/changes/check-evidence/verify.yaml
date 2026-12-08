@@ -1,0 +1,140 @@
+runs:
+  - n: 1
+    at: 2026-12-08T07:28:08.166Z
+    by: verify
+    intent: 13d2522452a3ecd509abb6a4cb62b6a3b57541f3634cbe07071b7e6a703ca28e
+    spec: 665739c5ee6c31a6a72b63d1523233bd3fe371e31dd6c21a06b7423720e11ca1
+    checks: 21
+    passed: 21
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verify/evidence.test.ts -t "verify records each
+          check"
+        status: passed
+        exit_code: 0
+        duration_ms: 2053
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "a selection is run
+          with the json reporter writing outside the project"
+        status: passed
+        exit_code: 0
+        duration_ms: 849
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "a selection without a
+          readable report"
+        status: passed
+        exit_code: 0
+        duration_ms: 930
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "a command that
+          mentions vitest but is no selection"
+        status: passed
+        exit_code: 0
+        duration_ms: 887
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "a selection that ran
+          no test has the status no tests"
+        status: passed
+        exit_code: 0
+        duration_ms: 861
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "verify fails a
+          selection that ran no test|archive refuses a change whose selection
+          ran no test"
+        status: passed
+        exit_code: 0
+        duration_ms: 890
+        tests: 2
+      - command: npx vitest run tests/verify/evidence.test.ts -t "the report has a row
+          for every removed item"
+        status: passed
+        exit_code: 0
+        duration_ms: 899
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "a removed constraint
+          check is a removed item"
+        status: passed
+        exit_code: 0
+        duration_ms: 944
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "a report in which
+          nothing was removed says so"
+        status: passed
+        exit_code: 0
+        duration_ms: 858
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "the report lists a
+          check an earlier run ran"
+        status: passed
+        exit_code: 0
+        duration_ms: 906
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "the report shows both
+          numbers"
+        status: passed
+        exit_code: 0
+        duration_ms: 1000
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "dropped and fewer are
+          read only from runs that recorded results"
+        status: passed
+        exit_code: 0
+        duration_ms: 849
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "the ledger shows the
+          removed count"
+        status: passed
+        exit_code: 0
+        duration_ms: 931
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "an archive line with
+          the removed key round-trips"
+        status: passed
+        exit_code: 0
+        duration_ms: 884
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "status --json
+          carries|the report has a row for every removed item|the report lists a
+          check an earlier run ran"
+        status: passed
+        exit_code: 0
+        duration_ms: 950
+        tests: 3
+      - command: npx vitest run tests/verify/evidence.test.ts -t "a removed item asks
+          nobody for an acceptance|a high change whose only change is a removal"
+        status: passed
+        exit_code: 0
+        duration_ms: 937
+        tests: 2
+      - command: npx vitest run tests/verify/evidence.test.ts -t "a run recorded before
+          check results existed|the ledger shows the removed count|an archive
+          line with the removed key round-trips"
+        status: passed
+        exit_code: 0
+        duration_ms: 963
+        tests: 3
+      - command: npx vitest run tests/verify/record.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 856
+        tests: 3
+      - command: npx vitest run tests/archive/reuse.test.ts -t "a run recorded without a
+          checked state is read as before and never reused"
+        status: passed
+        exit_code: 0
+        duration_ms: 975
+        tests: 1
+      - command: 'npx vitest run tests/archive/verified.test.ts -t "a change without
+          flow: 2 archives as before"'
+        status: passed
+        exit_code: 0
+        duration_ms: 895
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies
+          stay commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 872
+        tests: 1
