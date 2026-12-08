@@ -91,6 +91,11 @@ The narrow evals N1, N3, N4, N5, N7 and N8 SHALL each prepare their starting sta
 ### Constraint: The task set is not bent toward an arm
 - CHECK: none (seen in each pull request's diff against `evals/CHANGES.md`; the manifest of a results folder names the task-set commit)
 
+## MODIFIED Constraint Checks
+
+### Constraint: No model in the checks
+- CHECK: none (no command can show that no check starts a model; every check above runs tests that use temporary projects, the fake agent or a stand-in executable, the guard scenarios and `check-tasks` included, and model runs of the `red-rule` setting are started by the owner)
+
 ## ADDED Assumptions
 
 ### Assumption: The red rule is an instruction until the product has one
