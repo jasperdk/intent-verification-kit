@@ -19,12 +19,20 @@ export type Check = { line: number } & (
   { command: string } | { none: string } | { malformed: string }
 );
 
+/** One `BASELINE:` line: the agent declares the item's behaviour already exists, and why. */
+export interface Baseline {
+  line: number;
+  /** The text after `BASELINE:`, trimmed; empty when none is given. */
+  reason: string;
+}
+
 export interface SpecScenario extends Range {
   name: string;
   body: string;
   checks: Check[];
   /** Its `THEN` lines outside a fence, with their line numbers. Absent in a file built without `parseSpec`. */
   thens?: Array<{ text: string; line: number }>;
+  baselines: Baseline[];
 }
 
 export interface SpecCriterion extends Range {
@@ -41,7 +49,9 @@ export interface SpecCriterion extends Range {
 
 export interface ConstraintCheck extends Range {
   name: string;
+  body: string;
   checks: Check[];
+  baselines: Baseline[];
 }
 
 export interface SpecFile {
@@ -49,6 +59,8 @@ export interface SpecFile {
   criteria: SpecCriterion[];
   constraintChecks: ConstraintCheck[];
   assumptions: SItem[];
+  /** `BASELINE:` lines outside every scenario and constraint check entry. */
+  strayBaselines: Baseline[];
   /**
    * Line of the `#` title outside a fence. Set by `parseSpec`; a file built without
    * it reports a wrong title without a line.
@@ -58,6 +70,7 @@ export interface SpecFile {
 
 const SERVES = /^serves:\s*(.*)$/i;
 const CHECK = /^\s*[-*]\s*check:\s*(.*)$/i;
+export const BASELINE = /^\s*[-*]\s*baseline:(.*)$/i;
 const COMMAND = /^`([^`]+)`$/;
 const NONE = /^none\s*\((.+)\)$/i;
 const THEN = /^\s*[-*]\s*then\b(.*)$/i;
@@ -120,6 +133,11 @@ export function parseSpec(markdown: string): SpecFile {
       const m = CHECK.exec(text);
       return m ? [toCheck(m[1], line)] : [];
     });
+  const baselinesOf = (from: number, to: number): Baseline[] =>
+    linesOf(from, to).flatMap(({ text, line }) => {
+      const m = BASELINE.exec(text);
+      return m ? [{ line, reason: m[1].trim() }] : [];
+    });
 
   const criteria = (section(doc, 'Criteria')?.items ?? []).map((item): SpecCriterion => {
     const ownEnd = item.children.length > 0 ? item.children[0].line - 1 : item.endLine;
@@ -148,6 +166,7 @@ export function parseSpec(markdown: string): SpecFile {
         thens: linesOf(child.line, child.endLine).flatMap(({ text, line }) =>
           THEN.test(text) ? [{ text, line }] : [],
         ),
+        baselines: baselinesOf(child.line, child.endLine),
       })),
     };
   });
@@ -155,11 +174,17 @@ export function parseSpec(markdown: string): SpecFile {
   const constraintChecks = (section(doc, 'Constraint Checks')?.items ?? []).map(
     (item): ConstraintCheck => ({
       name: item.name,
+      body: item.body,
       line: item.line,
       endLine: item.endLine,
       checks: checksOf(item.line, item.endLine),
+      baselines: baselinesOf(item.line, item.endLine),
     }),
   );
+  const placed = new Set(
+    [...criteria.flatMap((c) => c.scenarios), ...constraintChecks].flatMap((item) => item.baselines.map((b) => b.line)),
+  );
+  const strayBaselines = baselinesOf(0, open.length - 1).filter((b) => !placed.has(b.line));
 
   const titleAt = doc.title === null ? -1 : open.findIndex((l) => l !== null && TITLE.test(l));
   return {
@@ -168,6 +193,7 @@ export function parseSpec(markdown: string): SpecFile {
     criteria,
     constraintChecks,
     assumptions: section(doc, 'Assumptions')?.items ?? [],
+    strayBaselines,
   };
 }
 

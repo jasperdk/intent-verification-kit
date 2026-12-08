@@ -95,7 +95,7 @@ describe('instructions prints guidance and the template for an artefact', () => 
   test('fidelity says verify writes the report', () => {
     const i = instructionsFor('fidelity');
     expect(i.purpose).toContain('openintend verify');
-    expect(i.template).toContain('| Capability | Kind | Item | Served by | Status | Changed |');
+    expect(i.template).toContain('| Capability | Kind | Item | Served by | Status | Changed | Class |');
   });
 
   test('delta names every operation and every delta issue code', () => {

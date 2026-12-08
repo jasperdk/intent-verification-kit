@@ -16,6 +16,7 @@ function formatRow(row: LedgerRow): string {
           `checks ${count(row.checks)}`,
           `unchecked ${count(row.unchecked)}`,
           `assumptions ${count(row.assumptions)}`,
+          `baselines ${count(row.baselines)}`,
           `failed runs ${count(row.failedRuns)}`,
         ]
       : [`overall ${count(row.overall)}`];
