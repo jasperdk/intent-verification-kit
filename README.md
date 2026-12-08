@@ -899,10 +899,13 @@ instead of stopping the list; any other broken project file still exits `2`. A c
 that is not open but is in the ledger prints `<id>: archived on <date>` and exits `0`.
 An unknown change exits `2`.
 
-`--json` prints `{ "change", "risk", "flow", "gates", "run", "decision", "loop",
-"classes", "progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
+`--json` prints `{ "change", "risk", "flow", "gates", "run", "removed", "dropped",
+"fewer_tests", "decision", "loop", "classes", "progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
 `{ "open": true, "by"?, "at"?, "note"? }` or `{ "open": false, "reason" }`; `run` is
-the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`;
+the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`, with
+`results` `null` for a run recorded before check results existed; `removed`,
+`dropped` and `fewer_tests` are as in `verify --json`, computed from the change's
+merged spec and its runs;
 `decision` is the latest acceptance, `{ "n", "decision", "reason"?, "by", "at", "run"? }`
 with `decision` the answer in the current words (an earlier `correct` shows as `fix`), or `null`;
 `loop` is `{ "round", "max_rounds", "blocked", "budget_spent" }`, with `max_rounds`
@@ -1430,6 +1433,16 @@ The CLI checks the files before it runs any commands.
 
 A check **passes** when its command exits `0`. It is `failed` on any other exit and
 `timed out` when it is stopped at the time limit or prints more than 16 MiB. A check
+that OpenIntend reads as a **test selection** (`npx vitest run [filter…] [-t
+<pattern>]`, the shape `--results` reads below) is run with Vitest's json reporter
+added (`--reporter=default --reporter=json "--outputFile.json=<file>"`, the file in a
+temporary folder outside the project), and the number of tests that ran (passed or
+failed; skipped, pending and todo did not run) is recorded. A selection that exits
+`0` having run no test is **`no tests`**, which does not pass: a `-t` pattern that
+matches nothing, or a renamed test, no longer counts as a green check. A selection
+whose report cannot be read is judged by its exit code alone and its count is not
+known; every other command, including one that mentions vitest in another shape, is
+run as written and judged by its exit code, as before. A check
 that is stopped is stopped together with every process it started (the process tree
 on Windows, the process group elsewhere), so a hung test runner or server is not left
 running.
@@ -1443,8 +1456,14 @@ $ openintend verify shift-handover
 shift-handover: run 1, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
 ```
 
-Otherwise it exits `1` and prints each failed command with the end of its output, or
-`no check ran`. `--json` prints `{ "change", "ok", "run", "rows", "failures", "issues" }`.
+Otherwise it exits `1` and prints each failed command with the end of its output
+(``` `<command>`: no tests ``` for a selection that ran no test, followed by `ran no
+test: the selection exited 0 without running one`), or `no check ran`. `--json` prints
+`{ "change", "ok", "run", "rows", "failures", "issues", "removed", "dropped",
+"fewer_tests" }`: `run` is the run as recorded, with its `results`; `removed` is a list
+of `{ "capability", "kind", "item", "checks", "scenarios"? }`, `dropped` of `{
+"command", "run", "status" }` and `fewer_tests` of `{ "command", "run", "before",
+"after" }`, as in [the fidelity report](#the-fidelity-report-and-verifyyaml).
 
 #### Read a project-wide result
 
@@ -1670,7 +1689,9 @@ nothing. Otherwise it:
    `openintend/changes/archive/YYYY-MM-DD-<change>/` (the archived folder keeps the
    deltas, not the merged text);
 3. appends one `v` 3 archive line to `openintend/ledger.jsonl`, with that run as `run`
-   and who made it as `run_by`.
+   and who made it as `run_by`, and last `removed`: how many criteria, scenarios and
+   constraint checks of the canonical specs the change removed. A removal is shown,
+   never refused and never asks for an acceptance.
 
 The output says which of the two happened. After a passing `verify` with nothing
 changed:
@@ -1749,8 +1770,8 @@ Prints one row per archived change, in ledger order, then the totals:
 
 ```text
 streamlined-approval  2026-11-21  high  agent:claude  overall 98  rounds -  -
-shift-handover  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds 7  partly  corrected by shift-handover-fix
-shift-handover-fix  2026-12-12  standard  agent:claude  checks 3  unchecked 0  assumptions 1  baselines 1  failed runs 0  rounds 2  -
+shift-handover  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds 7  removed -  partly  corrected by shift-handover-fix
+shift-handover-fix  2026-12-12  standard  agent:claude  checks 3  unchecked 0  assumptions 1  baselines 1  failed runs 0  rounds 2  removed 1  -
 met 0, partly 1, missed 0, no verdict 2, corrected 1
 ```
 
@@ -1759,13 +1780,15 @@ written before baselines were counted, which is unknown and not `0`) and failed
 verify runs; a
 `v` 1 or 2 row its old `overall` score; an unversioned row neither. Every row then
 shows `rounds`, the rounds of the change's [loop](#loopyaml): `-` when the line was
-written before rounds were counted, which is unknown and not `0`. With `--json` each
-row has `rounds`, a number or `null`. Then the latest
+written before rounds were counted, which is unknown and not `0`. A `v` 3 row then
+shows `removed`, the items the change removed from canonical specs, `-` on a line
+written before they were counted. With `--json` each row has `rounds` and `removed`,
+each a number or `null`. Then the latest
 verdict or `-`, and the archived changes whose `corrects` names it. A verdict for an ID
 with no archive line and lines of an unknown type are not shown. An empty ledger prints
 `No archived changes.` `--json` prints `{ "rows": [...], "totals": {...} }`, each row
 with `id`, `date`, `v`, `risk`, `implementer`, `checks`, `unchecked`, `assumptions`,
-`baselines`, `failedRuns`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
+`baselines`, `failedRuns`, `rounds`, `removed`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
 `partly`, `missed`, `none` and `corrected`. A line that is not JSON exits `2`.
 
 ## Running a change as a loop
@@ -2135,6 +2158,7 @@ checks itself. The same change keeps its run history in `verify.yaml`.
 # Fidelity: shift-handover
 
 Verified: run 1 at 2026-12-04T09:50:08.902Z, 2 of 2 checks passed
+Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class |
 |---|---|---|---|---|---|---|
@@ -2148,6 +2172,17 @@ Verified: run 1 at 2026-12-04T09:50:08.902Z, 2 of 2 checks passed
 
 - shift-handover / constraint / Read only: the note never wrote to the task list; the test predates this change
 
+## Checks
+
+| Check | Status | Exit | Duration | Tests |
+|---|---|---|---|---|
+| `node --test --test-name-pattern="open tasks" handover.test.js` | passed | 0 | 212 ms | - |
+| `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js` | passed | 0 | 198 ms | - |
+
+## Dropped checks
+
+None.
+
 ## Failures
 
 None.
@@ -2156,7 +2191,7 @@ None.
 - There is one row per outcome, criterion, scenario, constraint and assumption of
   every merged capability the change touches.
 - A scenario takes the worst status of its checks (`timed out`, then `failed`, then
-  `passed`); a criterion the worst of its scenarios; an outcome the worst of the
+  `no tests`, then `passed`); a criterion the worst of its scenarios; an outcome the worst of the
   criteria serving it, `unchecked` when none does; a constraint the worst of the
   criteria serving it and its own checks, `unchecked` when all it has is
   `CHECK: none (<reason>)`. An assumption has no status.
@@ -2167,6 +2202,21 @@ None.
   constraint with no constraint check entry, have none.
 - `## Baselines` lists each baseline as `<capability> / <kind> / <item>: <reason>`, or
   `None.`
+- **Removed items.** Every criterion, scenario and constraint check that a canonical
+  spec holds and the change's merged spec does not gets a row of its own after the
+  others, with the status `removed` and the checks it had (a removed criterion is
+  served by its scenarios, each a removed row too). `Removed:` under `Verified:` counts
+  them, or says `none`. A removed item is shown only: it is not `unchecked`, refuses
+  nothing and asks nobody for an acceptance.
+- `## Checks` has one row per distinct check of the run: its status, exit code (`-`
+  when it was stopped or never started), duration and the number of tests it ran,
+  `-` when that is not known (every check that is not a test selection). When a check
+  ran fewer tests than in the run before, the earlier number follows:
+  `2 (5 in run 1)`. A test count says that tests ran, not how good they are.
+- `## Dropped checks` lists each command an earlier run of the change ran and this run
+  did not, with the last run that ran it and how it ended there
+  (``- `<command>`: last run in run 1, passed``), or `None.` Runs recorded before
+  check results existed are passed over.
 - `## Failures` holds each command that did not pass with the last 20 lines of its
   output (stdout, then stderr), or `None.`
 
@@ -2185,8 +2235,19 @@ runs:
     failed: 0
     unchecked: 0
     ok: true
+    results:                  # one entry per distinct check, in the order they ran
+      - command: npx vitest run tests/handover.test.ts -t "open tasks"
+        status: passed        # passed, failed, timed out or no tests
+        exit_code: 0          # null when the command was stopped or never started
+        duration_ms: 1840
+        tests: 3              # tests a test selection ran; null when not known
 published: 1                  # written by archive: the run the change was published on
 ```
+
+`results` holds no output of a check: `verify.yaml` is committed, and what a command
+prints can hold tokens or paths. A run recorded before check results existed has no
+`results` and is read as before; `status --json` shows it as `"results": null`.
+`tests` is never `0` for "not known": `0` means a selection ran no test (`no tests`).
 
 `gate <change> archive`, `status` and `accept` read the latest run. A run made
 against other merged files than the current ones does not count.
@@ -2249,7 +2310,7 @@ the file.
 Lines are only ever appended.
 
 ```json
-{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"baselines":0,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[],"run":3,"run_by":"verify"}
+{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"baselines":0,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[],"run":3,"run_by":"verify","removed":0}
 {"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-09","verdict":"partly","note":"Cancelled tasks should have been listed."}
 ```
 
@@ -2272,6 +2333,10 @@ Lines are only ever appended.
   runs. A change that never ran as a loop has `0` rounds and blocks. An archive line
   written before these keys existed has none of them: its rounds are unknown, and
   `ledger` shows `-`, not `0`.
+- `removed`, written last, counts the criteria, scenarios and constraint checks of the
+  canonical specs that the change removed (the rows marked `removed` in its
+  `fidelity.md`). A line written before it was counted has no `removed`: unknown,
+  shown as `-`, not `0`. It counts items, never people.
 - `review` (the key keeps its earlier name) is `null` when no person accepted the
   result: below `high`, and at `high` when no acceptance was asked. When an acceptance
   opened the `accept` gate it holds that answer and the number of acceptances:

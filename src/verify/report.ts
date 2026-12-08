@@ -5,11 +5,13 @@ import { parseIntentFile } from '../intent/intent-file.js';
 import { section, type SItem } from '../intent/sections.js';
 import { servedNames } from '../intent/serves.js';
 import { type Check, parseSpec } from '../intent/spec-file.js';
+import type { DroppedCheck, FewerTests, RemovedItem } from './evidence.js';
 import type { VerifyRun } from './record.js';
 import type { CheckResult, CheckStatus } from './run.js';
 
 export type RowKind = 'outcome' | 'criterion' | 'scenario' | 'constraint' | 'assumption';
-export type RowStatus = CheckStatus | 'unchecked' | '';
+/** `removed`: an item of the canonical spec that the change removes; it serves nothing. */
+export type RowStatus = CheckStatus | 'unchecked' | 'removed' | '';
 
 export interface VRow {
   capability: string;
@@ -37,7 +39,7 @@ export interface Counts {
 }
 
 /** Worse first: a row takes the worst status of what serves it. */
-const RANK: Record<RowStatus, number> = { 'timed out': 3, failed: 2, passed: 1, unchecked: 0, '': 0 };
+const RANK: Record<RowStatus, number> = { 'timed out': 4, failed: 3, 'no tests': 2, passed: 1, unchecked: 0, removed: 0, '': 0 };
 
 function worst(statuses: RowStatus[]): RowStatus {
   return statuses.reduce<RowStatus>((w, s) => (RANK[s] > RANK[w] ? s : w), 'unchecked');
@@ -192,11 +194,29 @@ function fenced(text: string): string {
   return `${fence}\n${text}\n${fence}`;
 }
 
-export function renderFidelity(id: string, rows: VRow[], run: VerifyRun, failures: CheckResult[]): string {
+/** What `renderFidelity` shows beside the rows: removed items, dropped checks, fewer tests. */
+export interface Evidence {
+  removed: RemovedItem[];
+  dropped: DroppedCheck[];
+  fewer: FewerTests[];
+}
+
+const NO_EVIDENCE: Evidence = { removed: [], dropped: [], fewer: [] };
+
+/** A removed item as a row of the report: status `removed`, served by what it had. */
+function removedRow(item: RemovedItem): string {
+  // A removed criterion is served by its scenarios, as a criterion row is.
+  const via = item.scenarios !== undefined ? item.scenarios.join(', ') : item.checks.map(code).join(', ');
+  return `| ${cell(item.capability)} | ${item.kind} | ${cell(item.item)} | ${cell(via)} | removed | yes |  |`;
+}
+
+export function renderFidelity(id: string, rows: VRow[], run: VerifyRun, failures: CheckResult[], evidence: Evidence = NO_EVIDENCE): string {
+  const { removed, dropped, fewer } = evidence;
   const lines = [
     `# Fidelity: ${id}`,
     '',
     `Verified: run ${run.n} at ${run.at}, ${run.passed} of ${run.checks} checks passed`,
+    `Removed: ${removed.length === 0 ? 'none' : `${removed.length} item(s), in the rows marked removed`}`,
     '',
     '| Capability | Kind | Item | Served by | Status | Changed | Class |',
     '|---|---|---|---|---|---|---|',
@@ -204,6 +224,7 @@ export function renderFidelity(id: string, rows: VRow[], run: VerifyRun, failure
       (r) =>
         `| ${cell(r.capability)} | ${r.kind} | ${cell(r.item)} | ${cell(r.via)} | ${r.status} | ${r.changed ? 'yes' : ''} | ${r.class} |`,
     ),
+    ...removed.map(removedRow),
     '',
     '## Baselines',
     '',
@@ -211,6 +232,20 @@ export function renderFidelity(id: string, rows: VRow[], run: VerifyRun, failure
   const baselines = rows.filter((r) => r.class === 'baseline');
   if (baselines.length === 0) lines.push('None.');
   for (const r of baselines) lines.push(`- ${r.capability} / ${r.kind} / ${r.item}: ${(r.reason ?? '').replace(/\r?\n/g, ' ')}`);
+  lines.push('', '## Checks', '');
+  const results = run.results ?? [];
+  if (results.length === 0) lines.push('None.');
+  else {
+    lines.push('| Check | Status | Exit | Duration | Tests |', '|---|---|---|---|---|');
+    for (const r of results) {
+      const less = fewer.find((f) => f.command === r.command);
+      const tests = r.tests === null ? '-' : less ? `${r.tests} (${less.before} in run ${less.run})` : String(r.tests);
+      lines.push(`| ${cell(code(r.command))} | ${r.status} | ${r.exit_code ?? '-'} | ${r.duration_ms} ms | ${tests} |`);
+    }
+  }
+  lines.push('', '## Dropped checks', '');
+  if (dropped.length === 0) lines.push('None.');
+  for (const d of dropped) lines.push(`- ${code(d.command)}: last run in run ${d.run}, ${d.status}`);
   lines.push('', '## Failures', '');
   if (failures.length === 0) lines.push('None.');
   for (const failure of failures) {

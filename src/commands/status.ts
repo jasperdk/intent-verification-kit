@@ -33,6 +33,7 @@ import {
 } from '../status.js';
 import { readEvents } from '../loop/record.js';
 import { loopState } from '../loop/state.js';
+import { droppedChecks, fewerTests, removedItems } from '../verify/evidence.js';
 import { readRuns } from '../verify/record.js';
 import { changeFiles } from '../verify/verify.js';
 import { validateFiles } from './validate.js';
@@ -236,12 +237,17 @@ function gate2Json(gate: Gate2) {
 function verifiedJson({ change, input, progress, classes, next }: VerifiedStatus) {
   const run = input.lastRun;
   const decision = input.decision;
+  const runs = readRuns(change.dir);
   return {
     change: change.id,
     risk: change.risk,
     flow: 2,
     gates: Object.fromEntries(FLOW2_STEPS.map((step) => [step, gate2Json(input.gates[step])])),
-    run: run ? { ...run, current: input.runCurrent } : null,
+    // A run recorded before check results existed has none: `results: null`.
+    run: run ? { ...run, results: run.results ?? null, current: input.runCurrent } : null,
+    removed: removedItems(mergedCapabilities(change)),
+    dropped: droppedChecks(runs),
+    fewer_tests: fewerTests(runs),
     decision: decision
       ? {
           n: decision.n,

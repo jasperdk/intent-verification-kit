@@ -178,5 +178,5 @@ test('fidelity lists each baseline with its reason', () => {
   const rows = buildRows(baselineChange(), results({ 'check-s': 'passed', 'check-t': 'passed', 'check-a': 'passed' }));
   expect(rows.find((r) => r.item === 'T')?.reason).toBe('the code | did this already');
   const text = renderFidelity('c1', rows, RUN, []);
-  expect(text).toContain('## Baselines\n\n- cap / scenario / T: the code | did this already\n\n## Failures');
+  expect(text).toContain('## Baselines\n\n- cap / scenario / T: the code | did this already\n\n## Checks');
 });
