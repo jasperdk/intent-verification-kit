@@ -10,6 +10,7 @@ import { isOldFormat } from '../intent/intent-file.js';
 import { commands, parseSpec } from '../intent/spec-file.js';
 import type { Issue } from '../intent/types.js';
 import { verifyTimeoutMs } from '../project.js';
+import { type DroppedCheck, droppedChecks, type FewerTests, fewerTests, type RemovedItem, removedItems, runChangeChecks, toRecord } from './evidence.js';
 import { appendRun, readRuns, type VerifyRun } from './record.js';
 import { buildRows, renderFidelity, type VRow } from './report.js';
 import { answerSelection, duplicateTests, failedTests, readReports } from './results.js';
@@ -23,6 +24,12 @@ export interface Verification {
   rows: VRow[];
   run: VerifyRun | null;
   failures: CheckResult[];
+  /** Items of a canonical spec the change removes. */
+  removed: RemovedItem[];
+  /** Commands an earlier run ran and this one did not. */
+  dropped: DroppedCheck[];
+  /** Checks that ran fewer tests than in the run before. */
+  fewer: FewerTests[];
   refusal?: string;
 }
 
@@ -43,7 +50,8 @@ export function changeFiles(change: Change): string[] {
   return found;
 }
 
-const refused = (refusal: string): Verification => ({ ok: false, issues: [], rows: [], run: null, failures: [], refusal });
+const NOTHING = { rows: [], run: null, failures: [], removed: [], dropped: [], fewer: [] };
+const refused = (refusal: string): Verification => ({ ok: false, issues: [], ...NOTHING, refusal });
 
 /**
  * Validate a `flow: 2` change, then run every distinct check of the merged spec of
@@ -65,14 +73,14 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
 
   const { reports, errors } = validateFiles(change.root, changeFiles(change));
   const issues = reports.flatMap((report) => report.issues.map((issue) => ({ file: report.path, issue })));
-  if (errors > 0) return { ok: false, issues, rows: [], run: null, failures: [] };
+  if (errors > 0) return { ok: false, issues, ...NOTHING };
   // Before any command runs: the run records the files its commands came from, even
   // if a check or someone else edits them while it runs.
   const hashes = changeHashes(change);
   const stateBefore = checkedState(change.root, change.id);
 
   const toRun = [...new Set(merged.flatMap((m) => commands(parseSpec(m.spec.text ?? ''))))];
-  const results = runChecks(toRun, change.root, timeoutMs, runner);
+  const results = runChangeChecks(toRun, change.root, timeoutMs, runner);
   const rows = buildRows(merged, results);
   const failures = [...results.values()].filter((r) => r.status !== 'passed');
   const passed = results.size - failures.length;
@@ -91,9 +99,12 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
     failed: failures.length,
     unchecked: rows.filter((r) => r.status === 'unchecked').length,
     ok,
+    results: [...results.values()].map(toRecord),
   });
-  writeFileSync(join(change.dir, 'fidelity.md'), renderFidelity(change.id, rows, run, failures));
-  return { ok, issues, rows, run, failures };
+  const runs = readRuns(change.dir);
+  const evidence = { removed: removedItems(merged), dropped: droppedChecks(runs), fewer: fewerTests(runs) };
+  writeFileSync(join(change.dir, 'fidelity.md'), renderFidelity(change.id, rows, run, failures, evidence));
+  return { ok, issues, rows, run, failures, ...evidence };
 }
 
 export type CapabilityState = 'passed' | 'failed' | 'pending' | 'skipped';
