@@ -20,9 +20,9 @@ test('pre-tool-use: a refused call exits 2 with the rule on stderr; an allowed o
   expect(allowed.stderr).toBe('');
 });
 
-test('pre-tool-use: input it cannot read lets the call through', () => {
+test('pre-tool-use: input it cannot read is refused: the hook fails closed', () => {
   const root = project();
-  expect(cli(root, ['hook', 'claude-code', 'pre-tool-use'], 'not json').exitCode).toBe(0);
+  expect(cli(root, ['hook', 'claude-code', 'pre-tool-use'], 'not json').exitCode).toBe(2);
 });
 
 test('an unknown harness or event is a usage error', () => {

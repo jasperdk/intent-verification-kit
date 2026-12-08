@@ -299,8 +299,9 @@ export function buildProgram(): Command {
     .command('guard')
     .description('Compare this branch with a base and report every way it breaks a process rule: exit 0 ok, 1 findings')
     .argument('<base>', 'the ref to compare with, such as origin/main; the merge base with HEAD is used')
-    .action((base: string) => {
-      finish(runGuard({ cwd: process.cwd(), base }));
+    .option('--head <dir>', 'the project to check, read and never run (default: the current folder)')
+    .action((base: string, options: { head?: string }) => {
+      finish(runGuard({ cwd: process.cwd(), base, head: options.head }));
     });
 
   program

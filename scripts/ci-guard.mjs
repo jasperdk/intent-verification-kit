@@ -5,9 +5,9 @@
 // `node bin/openintend.js guard`; this file keeps `node scripts/ci-guard.mjs <base-ref>`
 // working, and exports `guard` for the evals, which import it from here.
 //
-// Usage: node scripts/ci-guard.mjs <base-ref>
-// GUARD_ALLOW_OWNER_STEP=1 reports the findings as notices and exits 0: for a
-// pull request that carries the owner's own approval, acceptance or review.
+// Usage: node scripts/ci-guard.mjs <base-ref> [--head <dir>]
+// GUARD_ALLOW_OWNER_STEP=1 reports the findings an owner step causes as notices; every
+// other finding still fails.
 
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +25,7 @@ async function main(argv) {
     return 2;
   }
   const { buildProgram } = await import(new URL('../dist/cli.js', import.meta.url).href);
-  await buildProgram().parseAsync(['node', 'openintend', 'guard', argv[0]]);
+  await buildProgram().parseAsync(['node', 'openintend', 'guard', ...argv]);
   return process.exitCode ?? 0;
 }
 
