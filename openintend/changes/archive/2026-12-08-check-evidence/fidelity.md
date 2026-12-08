@@ -1,6 +1,6 @@
 # Fidelity: check-evidence
 
-Verified: run 1 at 2026-12-08T07:28:08.166Z, 21 of 21 checks passed
+Verified: run 2 at 2026-12-08T07:28:32.438Z, 21 of 21 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class |
@@ -53,27 +53,27 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/verify/evidence.test.ts -t "verify records each check"` | passed | 0 | 2053 ms | 1 |
-| `npx vitest run tests/verify/evidence.test.ts -t "a selection is run with the json reporter writing outside the project"` | passed | 0 | 849 ms | 1 |
-| `npx vitest run tests/verify/evidence.test.ts -t "a selection without a readable report"` | passed | 0 | 930 ms | 1 |
-| `npx vitest run tests/verify/evidence.test.ts -t "a command that mentions vitest but is no selection"` | passed | 0 | 887 ms | 1 |
-| `npx vitest run tests/verify/evidence.test.ts -t "a selection that ran no test has the status no tests"` | passed | 0 | 861 ms | 1 |
-| `npx vitest run tests/verify/evidence.test.ts -t "verify fails a selection that ran no test\|archive refuses a change whose selection ran no test"` | passed | 0 | 890 ms | 2 |
-| `npx vitest run tests/verify/evidence.test.ts -t "the report has a row for every removed item"` | passed | 0 | 899 ms | 1 |
-| `npx vitest run tests/verify/evidence.test.ts -t "a removed constraint check is a removed item"` | passed | 0 | 944 ms | 1 |
-| `npx vitest run tests/verify/evidence.test.ts -t "a report in which nothing was removed says so"` | passed | 0 | 858 ms | 1 |
-| `npx vitest run tests/verify/evidence.test.ts -t "the report lists a check an earlier run ran"` | passed | 0 | 906 ms | 1 |
-| `npx vitest run tests/verify/evidence.test.ts -t "the report shows both numbers"` | passed | 0 | 1000 ms | 1 |
-| `npx vitest run tests/verify/evidence.test.ts -t "dropped and fewer are read only from runs that recorded results"` | passed | 0 | 849 ms | 1 |
-| `npx vitest run tests/verify/evidence.test.ts -t "the ledger shows the removed count"` | passed | 0 | 931 ms | 1 |
-| `npx vitest run tests/verify/evidence.test.ts -t "an archive line with the removed key round-trips"` | passed | 0 | 884 ms | 1 |
-| `npx vitest run tests/verify/evidence.test.ts -t "status --json carries\|the report has a row for every removed item\|the report lists a check an earlier run ran"` | passed | 0 | 950 ms | 3 |
-| `npx vitest run tests/verify/evidence.test.ts -t "a removed item asks nobody for an acceptance\|a high change whose only change is a removal"` | passed | 0 | 937 ms | 2 |
-| `npx vitest run tests/verify/evidence.test.ts -t "a run recorded before check results existed\|the ledger shows the removed count\|an archive line with the removed key round-trips"` | passed | 0 | 963 ms | 3 |
-| `npx vitest run tests/verify/record.test.ts` | passed | 0 | 856 ms | 3 |
-| `npx vitest run tests/archive/reuse.test.ts -t "a run recorded without a checked state is read as before and never reused"` | passed | 0 | 975 ms | 1 |
-| `npx vitest run tests/archive/verified.test.ts -t "a change without flow: 2 archives as before"` | passed | 0 | 895 ms | 1 |
-| `npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies stay commander and yaml"` | passed | 0 | 872 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "verify records each check"` | passed | 0 | 1054 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "a selection is run with the json reporter writing outside the project"` | passed | 0 | 946 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "a selection without a readable report"` | passed | 0 | 1074 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "a command that mentions vitest but is no selection"` | passed | 0 | 878 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "a selection that ran no test has the status no tests"` | passed | 0 | 922 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "verify fails a selection that ran no test\|archive refuses a change whose selection ran no test"` | passed | 0 | 969 ms | 2 |
+| `npx vitest run tests/verify/evidence.test.ts -t "the report has a row for every removed item"` | passed | 0 | 1026 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "a removed constraint check is a removed item"` | passed | 0 | 912 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "a report in which nothing was removed says so"` | passed | 0 | 955 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "the report lists a check an earlier run ran"` | passed | 0 | 969 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "the report shows both numbers"` | passed | 0 | 931 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "dropped and fewer are read only from runs that recorded results"` | passed | 0 | 845 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "the ledger shows the removed count"` | passed | 0 | 940 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "an archive line with the removed key round-trips"` | passed | 0 | 927 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "status --json carries\|the report has a row for every removed item\|the report lists a check an earlier run ran"` | passed | 0 | 1022 ms | 3 |
+| `npx vitest run tests/verify/evidence.test.ts -t "a removed item asks nobody for an acceptance\|a high change whose only change is a removal"` | passed | 0 | 977 ms | 2 |
+| `npx vitest run tests/verify/evidence.test.ts -t "a run recorded before check results existed\|the ledger shows the removed count\|an archive line with the removed key round-trips"` | passed | 0 | 971 ms | 3 |
+| `npx vitest run tests/verify/record.test.ts` | passed | 0 | 911 ms | 3 |
+| `npx vitest run tests/archive/reuse.test.ts -t "a run recorded without a checked state is read as before and never reused"` | passed | 0 | 922 ms | 1 |
+| `npx vitest run tests/archive/verified.test.ts -t "a change without flow: 2 archives as before"` | passed | 0 | 937 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies stay commander and yaml"` | passed | 0 | 907 ms | 1 |
 
 ## Dropped checks
 
