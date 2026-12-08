@@ -1,6 +1,6 @@
 # Fidelity: guard-hardening
 
-Verified: run 1 at 2026-12-08T07:33:36.181Z, 14 of 14 checks passed
+Verified: run 2 at 2026-12-08T15:42:14.882Z, 14 of 14 checks passed
 
 | Capability | Kind | Item | Served by | Status | Changed | Class |
 |---|---|---|---|---|---|---|
