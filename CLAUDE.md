@@ -149,8 +149,9 @@ the guard (see Commands).
   change is merged, the owner accepts, and a second pull request archives) or the
   intent gate is closed, and say in the pull request which exception applies. Before a
   review fix or a merge of `main` into a branch that archived, run
-  `openintend archive <change> --undo` (refused for a merged archive), then verify and
-  archive again; never repair the ledger, a canonical file or the archive by hand.
+  `openintend archive <change> --undo` (refused for a merged archive), commit with
+  `git add -A openintend` (the reopened change folder is new to git, so
+  `git commit -a` would leave it out), then verify and archive again; never repair the ledger, a canonical file or the archive by hand.
 - Closing a change without `flow: 2`: the agent prepares `fidelity.md`
   (`openintend fidelity <id>`, fill every row with evidence, set the `Implementation:`
   line), then stops. The owner reviews and approves. Only then does the agent run

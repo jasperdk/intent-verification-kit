@@ -451,7 +451,9 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'implementer who leaves it out says in the pull request which exception applies.',
       'Before a review fix or a merge of the default branch into a branch that archived, run ' +
         '"openintend archive <change> --undo": the change is open again and the canonical files and the ledger ' +
-        'are as they were. Fix or merge, run "openintend verify <change>", and archive again. Undo refuses a ' +
+        'are as they were. Commit everything it changed with "git add -A openintend" (the reopened change ' +
+        'folder is new to git, so "git commit -a" would leave it out), fix or merge, run ' +
+        '"openintend verify <change>", and archive again. Undo refuses a ' +
         'merged archive. Never edit the ledger, a canonical file or the archive by hand.',
     ],
   },

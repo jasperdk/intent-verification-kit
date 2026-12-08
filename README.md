@@ -1776,11 +1776,14 @@ To follow the default branch after archiving:
 ```
 $ openintend archive shift-handover --undo
 shift-handover: archive taken back; the change is open again in openintend/changes/shift-handover, the canonical files of shift-handover and the ledger are as they were before it
-$ git commit -am "take back the archive of shift-handover" && git merge origin/main
+$ git add -A openintend && git commit -m "take back the archive of shift-handover" && git merge origin/main
 $ openintend verify shift-handover && openintend archive shift-handover
 ```
 
-The merge has no conflict on the ledger or the canonical files, because the branch's
+Stage with `git add -A openintend`, not `git commit -a`: the reopened change folder is
+new to git (the archive committed it under `changes/archive/`), and a commit of tracked
+files only would leave it out, so a pushed branch would lose the approved change. The
+merge has no conflict on the ledger or the canonical files, because the branch's
 side of them is the merge base again. `--undo` with `--fresh` exits `2`. `--json`
 prints `{ "change", "undone", "capabilities" }`, or on a refusal
 `{ "change", "undone": false, "refusals" }`.

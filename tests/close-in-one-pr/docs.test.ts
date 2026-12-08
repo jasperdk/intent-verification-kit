@@ -43,3 +43,14 @@ test('instructions intent and elicit say an outcome must be checkable in the clo
     expect(text, artefact).toContain('belongs to the verdict or to a later change');
   }
 });
+
+// After --undo the reopened change folder is new to git: a commit that stages only
+// tracked files would leave it out (review of #315).
+test('every description of following main after an undo stages the reopened change', () => {
+  const readme = words(repo('README.md'));
+  expect(readme).not.toContain('commit -am');
+  expect(readme).toContain('git add -A openintend && git commit -m "take back the archive of shift-handover"');
+  for (const text of [instructions('loop'), words(repo('CLAUDE.md'))]) {
+    expect(text).toContain('git add -A openintend');
+  }
+});
