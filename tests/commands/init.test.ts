@@ -7,7 +7,7 @@ import { runInit } from '../../src/commands/init.js';
 import { AGENT_COMMANDS, BLOCK_BEGIN, BLOCK_END, instructionsBlock, OWNER_COMMANDS } from '../../src/process-rules.js';
 import { ARTEFACTS, instructionsFor } from '../../src/templates.js';
 // @ts-expect-error: a plain ES module without types
-import { check } from '../../scripts/claude-hook.mjs';
+import { check } from '../../adapters/claude-code/index.mjs';
 import { approveIntentAs, cli } from '../helpers/cli.js';
 import { flow2Files, project, snapshot } from '../helpers/project.js';
 
@@ -363,9 +363,16 @@ test('existing commands are unchanged', () => {
       command.options.map((o) => o.flags).join(' | '),
     ];
   }
-  const { init, ...others } = registered;
+  // The commands process-hooks adds are pinned on their own, so the rest stays exactly as it was.
+  const { init, guard, hook, hooks, override, ...others } = registered;
   expect(others).toEqual(BEFORE_INIT);
   expect(init).toEqual(['', '--risk <class> | --dry-run | --json']);
+  expect({ guard, hook, hooks, override }).toEqual({
+    guard: ['<base>', ''],
+    hook: ['<harness> <event>', ''],
+    hooks: ['', ''],
+    override: ['<change> <file>', '--from <path> | --no-pr'],
+  });
 });
 
 test('readme documents init', () => {
