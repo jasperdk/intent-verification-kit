@@ -2,21 +2,22 @@
 
 ## Intent
 
-OpenIntend asks a person for very little: to approve an intent, sometimes to review
+OpenIntend asks a person for very little: to approve an intent, sometimes to accept
 a result, and later to say how well the intent was met. Those moments are the whole
 of the human control, so each one has to be a decision the person can actually make.
-Today two things get in the way.
+Before this capability two things got in the way.
 
-First, a person is asked when there is nothing to decide. Every high-risk change is
-sent to review after its checks pass, also when every check passed and nothing was
-left unchecked. The person has no more to go on than the tool has, so the review is
-filled in to get past it, and the record then claims a judgement nobody made.
+First, a person was asked when there was nothing to decide. Every high-risk change
+was sent to a person after its checks passed, also when every check passed and
+nothing was left unchecked. The person had no more to go on than the tool had, so
+the answer was given to get past the prompt, and the record then claimed a judgement
+nobody made.
 
-Second, when there is something to decide, the prompt makes it hard. `approve` lists
-the files an approval covers and leaves the person to open them. `review` says to
-read `fidelity.md`, then wants a decision typed as a word and a reason written from
-scratch. `verdict` wants a written note. The person finds the context themselves and
-composes text.
+Second, when there was something to decide, the prompt made it hard. `approve`
+listed the files an approval covers and left the person to open them. The second
+decision, now `accept`, said to read `fidelity.md`, then wanted a decision typed as
+a word and a reason written from scratch. `verdict` wanted a written note. The
+person found the context themselves and composed text.
 
 This capability changes both. A person is asked only when there is a real choice,
 and then gets a short summary and a few options to pick from. It succeeds when the
@@ -26,8 +27,11 @@ and every recorded decision is one a person made.
 
 ## Domain Context
 
-- **Decision prompt:** what `approve`, `review` or `verdict` prints and asks in the
+- **Decision prompt:** what `approve`, `accept` or `verdict` prints and asks in the
   terminal before it records a person's decision on an intent-first change.
+- **Acceptance:** the decision on a verified result before it is archived, recorded
+  with `openintend accept`. Its answers are `accept`, `accept-with-gaps`, `fix` and
+  `revise-intent`.
 - **Intent-first change:** a change with `flow: 2` in `change.yaml`.
 - **Real choice:** a point where the files do not settle what should happen and a
   person's answer changes it. Approving an intent is one. Giving a verdict is one.
@@ -36,12 +40,13 @@ and every recorded decision is one a person made.
 - **Nothing to decide:** after a passing verify run, every row passed and none is
   unchecked.
 - **Summary:** the few lines a prompt shows about what is being decided: the purpose,
-  outcomes and constraints of the intent; for a review, what is unchecked and why,
-  and the agent's assumptions; for a verdict, the outcomes of the archived change.
+  outcomes and constraints of the intent; for an acceptance, what is unchecked and
+  why, and the agent's assumptions; for a verdict, the outcomes of the archived
+  change.
 - **Choice:** one entry of a numbered list; the person answers with its number.
 - **Offered reason:** a reason the tool states from the files, such as naming the
   unchecked rows, which the person can pick instead of writing one.
-- **Record:** what is kept of a decision: the approval or review entry in
+- **Record:** what is kept of a decision: the approval or acceptance entry in
   `change.yaml`, or the verdict line in the ledger.
 - **Earlier workflow:** changes without `flow: 2`, with `fidelity --review` and its
   scores. It is due to be removed.
@@ -50,16 +55,17 @@ and every recorded decision is one a person made.
 
 ### Outcome: A person is asked only when there is a real choice
 After a passing verify run with nothing to decide, an intent-first change is archived
-without a review at every risk, high included. A review is asked only at high risk
-when a row is unchecked. `status` and the approval prompt say which it will be.
+without an acceptance at every risk, high included. An acceptance is asked only at
+high risk when a row is unchecked. `status` and the approval prompt say which it
+will be.
 
 ### Outcome: The record shows whether a person decided
-A change archived without a review is recorded as not reviewed, in the same way a
-standard-risk change is today. Nothing in the ledger or the archived change suggests
-a person looked at a result they were never asked about.
+A change archived without an acceptance is recorded as not accepted by anyone, in
+the same way a standard-risk change is. Nothing in the ledger or the archived change
+suggests a person looked at a result they were never asked about.
 
 ### Outcome: The summary is in the prompt
-A person asked to approve, review or give a verdict reads a summary of what they are
+A person asked to approve, accept or give a verdict reads a summary of what they are
 deciding on in the terminal, complete enough to decide on, with the path to the full
 text for whoever wants it. They do not have to open a file first.
 
@@ -133,6 +139,14 @@ with a number added when that name exists; the commit subject is
 `--no-pr` records the decision and only prints the commands, for a project that does
 not want pull requests, such as the walkthrough's folder inside this repository.
 
+### Outcome: The tests use the words of the decision
+The tests of `openintend accept` are in `tests/commands/accept.test.ts`, and their
+titles say accept, `accept-with-gaps`, `fix` and `revise-intent`. So do the titles
+of the other tests of the second decision of an intent-first change.
+`tests/commands/review.test.ts` keeps only the tests of the old name `review`.
+*My call:* "the other tests" are those in `tests/change/gates.test.ts`,
+`tests/commands/status.test.ts` and `tests/task-planning.test.ts`.
+
 ## Constraints
 
 ### Constraint: Failed checks are never a person's choice
@@ -144,7 +158,7 @@ Every intent-first change still needs a person's approval of its intent before a
 work, at every risk. This capability removes no question from before the work.
 
 ### Constraint: A person's act still needs a terminal
-`approve`, `review` and `verdict` refuse to run without an interactive terminal and
+`approve`, `accept` and `verdict` refuse to run without an interactive terminal and
 write nothing when they refuse or when the person stops before the end, exactly as
 now.
 
@@ -163,8 +177,12 @@ verify run. No file lets an agent supply the wording of a person's reason.
 ### Constraint: The formats of the records are unchanged
 The entries in `change.yaml` and the ledger lines keep their keys and meaning. A
 score that was not asked is written as `null`, which means not asked. Records
-written before this capability read as before, and a review already recorded on an
-open change still counts.
+written before this capability read as before, and an acceptance already recorded
+on an open change still counts.
+*My call:* this constraint and the Out of Scope below take the approved text of the
+change `lighter-owner-steps` and change only its words. This change is archived
+after `lighter-owner-steps`. If that change is not archived first, or is abandoned,
+this change is blocked and its intent revised.
 
 ### Constraint: The earlier workflow is unchanged
 Apart from what this capability says about `fidelity --review` (no scores, accepting
@@ -256,33 +274,40 @@ the tool that names each such row as "recorded as a finding for later changes". 
 text of the finding is not copied into the person's reason. A ledger line or a
 `change.yaml` never shows `accept` for work with a row not met.
 
+### Constraint: Every check still tests something
+After the rename, every CHECK of the canonical specs of `decision-prompts`,
+`task-planning` and `decision-words` that runs tests by title selects at least one
+test, and each `-t` alternative matches a test. No check passes because it selects
+nothing.
+
 ## Out of Scope
 
 - Asking a person about the agent's assumptions on their own. They are shown in the
-  summary when a review is asked; an assumption alone does not cause one.
-- A review at low or standard risk, which is not asked today either.
+  summary when an acceptance is asked; an assumption alone does not cause one.
+- An acceptance at low or standard risk, which is not asked either.
 - The intent of the open change `intent-first`, whose criterion "A high-risk change
   is reviewed" says archive requires a review at high risk. This capability replaces
   that rule; the sentence is an approved file of that change and is revised there.
 - A graphical or web interface, and choosing with arrow keys.
 - Summaries, recommendations or reasons written by a model for the person to accept.
-- Which decisions exist (`accept`, `accept-deviation`, `correct`, `reopen`; `met`,
+- Which decisions exist (`accept`, `accept-with-gaps`, `fix`, `revise-intent`; `met`,
   `partly`, `missed`) and what each one does to the gates.
 - What CI asks of the owner and what the `owner-step` label lets through. This
   capability only adds the label to the pull request an owner step opens.
 - Merging that pull request, and `archive`, which is the agent's step and is
   published by the agent's own pull request.
 - Findings for intent-first changes. Their `fidelity.md` is written by `verify` and
-  has no findings section; an unchecked row there still needs `accept-deviation`.
-- The names of the commands and answers. The open change `decision-words` renames
-  `review` and its answers for intent-first changes; this capability uses whichever
-  names are on `main` when it is built.
+  has no findings section; an unchecked row there still needs `accept-with-gaps`.
+- The names of the commands and answers, which the capability `decision-words` sets.
 - Removing the earlier workflow altogether. Retiring `fidelity --review` and closing
   `intent-first` and `deltas-and-authoring` without an owner review is the
   alternative to the one-command close; it would leave their partial rows accepted by
   nobody, so it is not done here.
 - Approving several changes with one answer, or approving from a list without seeing
   each intent.
+- The word "review" where it means the earlier workflow (`fidelity --review`) or a
+  review of a pull request, and the record keys `reviews:`, `reviews/<NN>/` and the
+  ledger's `review`. Records and archived changes are not rewritten.
 
 ## Ethical Considerations
 
