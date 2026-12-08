@@ -184,10 +184,13 @@ verify:
   timeout_seconds: 600    # time limit per check command for verify and archive; 600 when omitted
 loop:
   max_rounds: 20          # the round budget `new` gives a change; 20 when omitted
+  no_progress_rounds: 3   # rounds with the same failing checks before the loop stops; 3 when omitted
 ```
 
 `loop.max_rounds` must be a whole number above zero; anything else is a broken project
-file when `new` reads it.
+file when `new` reads it. `loop.no_progress_rounds` is read when `loop` and `status`
+run (see [`loop`](#openintend-loop-change---json)); it too must be a whole number above
+zero, and anything else is a broken project file.
 
 `capability.yaml` holds one key, `risk`, and is written by `archive`. Do not edit
 `intents/`, `ledger.jsonl` or `changes/archive/` by hand.
@@ -858,8 +861,9 @@ The output is the three gates, the last verify run, the accept line, the loop, t
 `progress.md`: a change that was never split into tasks says nothing about tasks. The `Loop:` line
 says how many rounds [`loop`](#openintend-loop-change---json) has recorded since the
 owner's latest approval or acceptance, `of` the budget when the change has one
-(`Loop: round 4` without), followed by `; blocked` while a block stands and
-`; budget spent` when the rounds are used up. It is `Loop: round 0 of 20` before the
+(`Loop: round 4` without), followed by `; blocked` while a block stands,
+`; budget spent` when the rounds are used up and `; no progress at rounds 2-4: <check>, …`
+while the loop is stopped for no progress. It is `Loop: round 0 of 20` before the
 first round. A change without `flow: 2` has no such line. `who` is `owner` or `implementer`; approvals, acceptances and verdicts are
 always the owner's. The first line adds `effective <risk>` when a capability the
 change touches is stored at a higher risk than the change's. The run line ends with
@@ -884,6 +888,10 @@ step found is the implementer's, with no owner's step after it, and is not the
 archive, the next step is `openintend approve <id>`, the owner's: approving again
 grants the rounds anew. A change whose latest run passed on the files as they are is
 never stopped this way; it goes on to the acceptance or the archive whatever the count.
+Under the same rule a loop that made no progress (see
+[`loop`](#openintend-loop-change---json)) makes the next step `openintend approve <id>`,
+the owner's, with a note naming the rounds, the checks that kept failing and
+`openintend block <id> --reason "<text>"`; a spent budget comes first.
 
 A block ends with a lift or with any later record of the owner, an approval or an
 acceptance. Rounds are counted since the owner's latest record. These two rules
@@ -908,14 +916,16 @@ the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`, wi
 merged spec and its runs;
 `decision` is the latest acceptance, `{ "n", "decision", "reason"?, "by", "at", "run"? }`
 with `decision` the answer in the current words (an earlier `correct` shows as `fix`), or `null`;
-`loop` is `{ "round", "max_rounds", "blocked", "budget_spent" }`, with `max_rounds`
-`null` for a change without a budget and the other two `true` or `false`;
+`loop` is `{ "round", "max_rounds", "blocked", "budget_spent", "no_progress" }`, with `max_rounds`
+`null` for a change without a budget, `blocked` and `budget_spent` `true` or `false`, and
+`no_progress` `{ "rounds", "from", "to", "checks" }` while the loop is stopped for no
+progress, otherwise `null`;
 `classes` lists every item of the merged specs as `{ "capability", "kind", "criterion",
 "name", "class", "reason" }`, with `kind` `scenario` or `constraint`, `criterion`
 `null` for a constraint check entry and `reason` `null` except for a baseline;
 `progress` is the list of tasks done, or `null` when the change has no `progress.md`;
-`next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked` or
-`budget` when one of the two loop rules made the step the owner's.
+`next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked`,
+`budget` or `no-progress` when one of the loop rules made the step the owner's.
 Without `change`: `{ "changes": [{ "change", "risk", "next" }] }`, where `risk` is
 `null` for an unreadable `change.yaml` and `next.note` holds the error; for an
 archived change: `{ "change", "archived": true, "date" }`.
@@ -946,7 +956,9 @@ $ echo $?
 
 The answer follows from the change's files and the ledger, with the same next step as
 [`status`](#openintend-status-change---json); nothing on the command line changes it.
-The agent may stop for one of four reasons, and at no other time:
+The agent may stop for one of four reasons, and at no other time: the change is
+archived, the next step is the owner's, the budget is spent, or a block stands. A stop
+for no progress is the owner's step with a reason of its own:
 
 | Reason | When | Line |
 |---|---|---|
@@ -954,6 +966,7 @@ The agent may stop for one of four reasons, and at no other time:
 | `owner` | the next step, or the step after it, is the owner's | `<id>: stop (owner). Next (owner): <command>` |
 | `budget` | the round budget is spent and there is work left | `<id>: stop (budget: <n> of <n> rounds used). Next (owner): openintend approve <id>` |
 | `blocked` | a block stands | `<id>: stop (blocked). Next (owner): …` |
+| `no-progress` | the latest run failed the same checks at the last rounds, and there is work left | `<id>: stop (no progress: the same checks failed at rounds <a>-<b>: <check>, …). Next (owner): openintend approve <id>. The agent may say why: openintend block <id> --reason "<text>"` |
 
 Otherwise the answer is `<id>: continue (round <n> of <max>). Next (implementer): <command>`,
 without `of <max>` for a change with no budget. When the step is followed by another,
@@ -970,6 +983,28 @@ are counted since the owner's latest approval or acceptance, so approving again
 grants the rounds anew. An edit of `loop.max_rounds` closes the `intent` gate like any
 other edit of `change.yaml`: an agent that raises its own budget gets `stop (owner)`.
 
+**No progress.** A round also records which checks the latest verify run failed and
+the spec it ran on. When the latest run at each of the last `loop.no_progress_rounds`
+rounds (in `config.yaml`, `3` when omitted) failed the same checks on the same spec,
+and the latest run still does, the answer is `stop (no progress)`:
+
+```text
+$ openintend loop shift-handover
+shift-handover: stop (no progress: the same checks failed at rounds 4-6: npx vitest run tests/handover.test.ts). Next (owner): openintend approve shift-handover. The agent may say why: openintend block shift-handover --reason "<text>"
+```
+
+Only rounds since the owner's latest approval or acceptance count, and only rounds
+whose run recorded check results: a round before the first verify run, and a round
+recorded before rounds held what was failing, end the count. The stop stands while the
+latest run still fails the same checks on the same spec. It ends by itself when a later
+run passes or fails other checks, or the owner approves again, and the rounds without
+progress are then counted afresh. The agent should stop and say why with
+`openintend block <id> --reason "<text>"`. Changing a check to get past it is not a way
+out: a run on another spec ends the count, but each round records the spec, and the
+owner reads it. A stop for no progress is a signal about the loop, not a gate: `gate`,
+`verify` and `archive` do not read it, and a change whose latest run passed goes on to
+the archive whatever the rounds before.
+
 `--json` prints the answer on stdout for both exit codes:
 
 ```json
@@ -983,7 +1018,9 @@ other edit of `change.yaml`: an agent that raises its own budget gets `stop (own
 }
 ```
 
-`answer` is `continue` or `stop`; `reason` is `null` when continuing; `round` is the
+`answer` is `continue` or `stop`; `reason` is `null` when continuing, and otherwise
+`owner`, `budget`, `blocked`, `no-progress` or `archived`; a stop for no progress adds a
+seventh key, `no_progress`, as in `status --json`; `round` is the
 round just recorded, or the rounds used when stopping; `max_rounds` is `null` without
 a budget; `next` is as in `status --json`. For an archived change `round`,
 `max_rounds` and `next` are `null`.
@@ -1251,8 +1288,8 @@ For a change with a round budget the prompt also says
 
 When the `intent` gate is already open there is normally nothing to approve: it prints
 `<change>: nothing to approve` and exits `0`. The exception is a stopped
-[loop](#openintend-loop-change---json). When the budget is spent with work left, or a
-block stands, `approve` asks again, and the prompt says why the loop stopped and shows
+[loop](#openintend-loop-change---json). When the budget is spent with work left, a
+block stands, or the loop stopped for no progress, `approve` asks again, and the prompt says why the loop stopped and shows
 the latest verify run as `status` prints it:
 
 ```text
@@ -1268,6 +1305,12 @@ The loop stopped: blocked.
   About: Read only
 Run 3: failed at 2026-12-04T10:20:00.000Z (3 check(s): 2 passed, 1 failed, 0 unchecked)
 Approving again tells the agent to go on with the intent as it is.
+```
+
+```text
+The loop stopped: no progress (the same checks failed at rounds 4-6: npx vitest run tests/handover.test.ts).
+Run 9: failed at 2026-12-04T10:20:00.000Z (3 check(s): 2 passed, 1 failed, 0 unchecked)
+Approving again counts the rounds anew.
 ```
 
 Approving records a new approval of the same content. Rounds are counted since your
@@ -1770,8 +1813,8 @@ Prints one row per archived change, in ledger order, then the totals:
 
 ```text
 streamlined-approval  2026-11-21  high  agent:claude  overall 98  rounds -  -
-shift-handover  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds 7  removed -  partly  corrected by shift-handover-fix
-shift-handover-fix  2026-12-12  standard  agent:claude  checks 3  unchecked 0  assumptions 1  baselines 1  failed runs 0  rounds 2  removed 1  -
+shift-handover  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds 7  removed -  no-progress stops -  partly  corrected by shift-handover-fix
+shift-handover-fix  2026-12-12  standard  agent:claude  checks 3  unchecked 0  assumptions 1  baselines 1  failed runs 0  rounds 2  removed 1  no-progress stops 0  -
 met 0, partly 1, missed 0, no verdict 2, corrected 1
 ```
 
@@ -1782,13 +1825,14 @@ verify runs; a
 shows `rounds`, the rounds of the change's [loop](#loopyaml): `-` when the line was
 written before rounds were counted, which is unknown and not `0`. A `v` 3 row then
 shows `removed`, the items the change removed from canonical specs, `-` on a line
-written before they were counted. With `--json` each row has `rounds` and `removed`,
-each a number or `null`. Then the latest
+written before they were counted, and `no-progress stops`, the times its loop stopped
+for no progress, `-` on a line written before they were counted. With `--json` each
+row has `rounds`, `removed` and `noProgressStops`, each a number or `null`. Then the latest
 verdict or `-`, and the archived changes whose `corrects` names it. A verdict for an ID
 with no archive line and lines of an unknown type are not shown. An empty ledger prints
 `No archived changes.` `--json` prints `{ "rows": [...], "totals": {...} }`, each row
 with `id`, `date`, `v`, `risk`, `implementer`, `checks`, `unchecked`, `assumptions`,
-`baselines`, `failedRuns`, `rounds`, `removed`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
+`baselines`, `failedRuns`, `rounds`, `removed`, `noProgressStops`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
 `partly`, `missed`, `none` and `corrected`. A line that is not JSON exits `2`.
 
 ## Running a change as a loop
@@ -1804,18 +1848,23 @@ openintend loop <change>
 
 | Exit from `loop` | What the harness does |
 |---|---|
-| `0` | The agent may stop when the change is archived, when the next step is the owner's, when the round budget is spent with work left, or when a block stands, and at no other time. |
+| `0` | The agent may stop when the change is archived, when the next step is the owner's, when the round budget is spent with work left, or when a block stands, and at no other time. A loop whose latest run failed the same checks for `loop.no_progress_rounds` rounds is one where the next step is the owner's. |
 | `1` | Continue. Give the agent the next step printed on stderr. |
 | `2` | Surface the error. The CLI could not determine whether the agent may stop. |
 
 The owner approves `loop.max_rounds` with the intent. Rounds count from the
 latest approval or acceptance. Approving again renews the budget. A passing
-change can still proceed to archive when it reaches the budget.
+change can still proceed to archive when it reaches the budget. A loop whose latest
+run fails the same checks round after round stops early for no progress (three rounds
+unless `loop.no_progress_rounds` says otherwise), names the checks, and is handed to
+the owner; it goes on by itself when a later run passes or fails other checks, or the
+owner approves again.
 
 The approved intent stays fixed by hash. If the agent cannot meet it, the
 agent records why with `openintend block`. Weakening a check to make it pass
 would hide the problem. `openintend instructions loop` prints the same rules
-for every harness. The ledger records rounds, approvals, blocks and spec versions.
+for every harness. The ledger records rounds, approvals, blocks, spec versions and
+stops for no progress.
 
 The handover walkthrough includes a failed check, a block, the owner's answer
 and the passing run that follows. [Work through a loop by hand](examples/handover/README.md).
@@ -2225,10 +2274,13 @@ events:
     at: 2026-12-04T10:00:00.000Z
     type: round          # the loop was asked and told to continue
     run: 3               # the latest verify run when asked, or null
+    failing:             # the checks that run did not pass; [] when it passed
+      - npx vitest run tests/handover.test.ts
+    spec: 9f2c41…        # the hash of the merged spec that run checked
   - n: 2
     at: 2026-12-04T10:20:00.000Z
     type: stop           # the loop was asked and told it may stop
-    reason: budget       # archived, owner, budget or blocked
+    reason: budget       # archived, owner, budget, blocked or no-progress
   - n: 3
     at: 2026-12-04T10:25:00.000Z
     type: block          # the agent cannot go on without the owner
@@ -2239,10 +2291,17 @@ events:
     type: lift           # the block was ended without a new approval
 ```
 
+A round holds `failing` and `spec` when its run recorded check results; a check fails
+when its status is anything but `passed` (`failed`, `timed out`, `no tests`). A round
+without a run, a round whose run has no check results, and a round written before
+rounds held these keys have neither: they are read as before and never count as rounds
+without progress.
+
 Events are numbered from `1`. A file that is missing or empty holds no events. A file
 whose `events` is not a list, or that holds an event with a missing or wrong field (no
-`n` or `at`, an unknown `type`, a `round` without `run`, a `stop` with another
-`reason`, a `block` without a `reason`), is a broken project file: exit `2`, naming
+`n` or `at`, an unknown `type`, a `round` without `run`, a `round` whose `failing` is
+not a list of commands or whose `spec` is not text, a `stop` with another `reason`, a
+`block` without a `reason`), is a broken project file: exit `2`, naming
 the file.
 
 [`openintend loop`](#openintend-loop-change---json) writes the rounds and the stops,
@@ -2254,7 +2313,7 @@ the file.
 Lines are only ever appended.
 
 ```json
-{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"baselines":0,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[],"run":3,"run_by":"verify","removed":0}
+{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"baselines":0,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[],"run":3,"run_by":"verify","removed":0,"no_progress_stops":1}
 {"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-09","verdict":"partly","note":"Cancelled tasks should have been listed."}
 ```
 
@@ -2281,6 +2340,10 @@ Lines are only ever appended.
   canonical specs that the change removed (the rows marked `removed` in its
   `fidelity.md`). A line written before it was counted has no `removed`: unknown,
   shown as `-`, not `0`. It counts items, never people.
+- `no_progress_stops`, written after `removed`, counts how many times the change's loop
+  stopped for [no progress](#openintend-loop-change---json): the `stop` events with
+  reason `no-progress` in its `loop.yaml`. A line written before it was counted has
+  none: unknown, shown as `-`, not `0`.
 - `review` (the key keeps its earlier name) is `null` when no person accepted the
   result: below `high`, and at `high` when no acceptance was asked. When an acceptance
   opened the `accept` gate it holds that answer and the number of acceptances:
