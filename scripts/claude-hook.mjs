@@ -8,6 +8,8 @@
 // built yet has no dist/. Then it fails closed for every call the hook would check (an
 // owner command, the owner-step label, an edit under openintend/ or of the hook
 // configuration) and lets the rest through, so `npm ci && npm run build` still runs.
+// Like the hook itself it fails closed: input it cannot read, and a CLI that fails to
+// load or throws, refuse the call (exit 2) instead of letting it through.
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +17,8 @@ import { fileURLToPath } from 'node:url';
 const CLI = new URL('../dist/cli.js', import.meta.url);
 
 const BUILD = 'Refused: OpenIntend is not built in this worktree, so its hook cannot check this call. Run "npm ci && npm run build" first.';
+const FAILED = 'This is the hook failing, not a rule being broken. Check the hook ("npm run build", "openintend hooks status") and say so.';
+const SHELL_TOOLS = ['Bash', 'PowerShell'];
 
 /** Without a build: refuse what the hook would check. */
 function unbuilt(args) {
@@ -23,11 +27,15 @@ function unbuilt(args) {
   try {
     input = JSON.parse(readFileSync(0, 'utf8'));
   } catch {
-    return 0;
+    input = null;
   }
-  const tool = input?.tool_name;
-  const toolInput = input?.tool_input ?? {};
-  if (tool === 'Bash' && typeof toolInput.command === 'string') {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    process.stderr.write(`Refused: OpenIntend's hook could not read its input, so it cannot tell whether this call keeps the rules. ${FAILED}\n`);
+    return 2;
+  }
+  const tool = input.tool_name;
+  const toolInput = input.tool_input ?? {};
+  if (SHELL_TOOLS.includes(tool) && typeof toolInput.command === 'string') {
     const owner = /\b(approve|accept|verdict|review|override|owner-step|core\.hookspath|--no-verify)\b/i;
     const config = /\.claude\/settings|openintend-guard\.yml|hooks\/pre-push/;
     if (owner.test(toolInput.command) || config.test(toolInput.command)) {
@@ -65,6 +73,19 @@ async function main(argv) {
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.exitCode = await main(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  try {
+    process.exitCode = await main(argv);
+  } catch (error) {
+    const args = argv.length > 0 ? argv : ['hook', 'claude-code', 'pre-tool-use'];
+    const message = error instanceof Error ? error.message : String(error);
+    if (args[0] === 'hook' && args[2] === 'pre-tool-use') {
+      process.stderr.write(`Refused: OpenIntend's hook failed while checking this call (${message}). ${FAILED}\n`);
+      process.exitCode = 2;
+    } else {
+      process.stderr.write(`${message}\n`);
+      process.exitCode = 1;
+    }
+  }
 }
 
