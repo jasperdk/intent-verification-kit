@@ -20,7 +20,7 @@ Sorted:
 
 - **(a) Current text, changed by this change.** `README.md` (17 uses, among them the
   heading "Changes opened before the intent-first workflow", its anchor and four links
-  to it, and line 30 "Intent-Driven Development"); `src/` (31 uses in 16 files, one
+  to it; line 30 "Intent-Driven Development" names the framework and stays); `src/` (31 uses in 16 files, one
   of them the digest string kept under (d): the refusal
   `"<id>" is not an intent-first change` in `src/change/gates.ts`, `src/commands/block.ts`, `loop.ts`, `review.ts`, `approve.ts`, `src/verify/verify.ts`;
   the `new` and `approve --all` help in `src/cli.ts`; the delta template in
@@ -79,18 +79,26 @@ Sorted:
    documents and the digest string stay.
 2. README: rename the heading to "Changes opened before the intent-driven workflow" and
    update its four links. Add one sentence where the workflow is introduced: it was
-   called "intent-first" before, and history still uses that name. Line 30 becomes
-   "intent-driven development".
-3. Tests: update expected messages and titles first (they fail), then `src/`.
-4. A new test `tests/naming.test.ts` reads the files of current text (`README.md`,
+   called "intent-first" before, and history still uses that name. Line 30 keeps
+   "Intent-Driven Development" as the framework's name, links it to
+   intentdrivendevelopment.org and spells out "(IDD)" once.
+3. README: a "Terminology" section after line 30 with one table, framework term |
+   OpenIntend | note, with rows for Intent Specification, the six elements, Out of
+   Scope, Human Gates, Autonomy Boundary, Risk Dials, Intent Fidelity, and one row for
+   the concepts not built (Intent Hierarchy, Intent Promotion, Maturity Model, Human
+   and AI Layers). Source: section 6 of the research report from session openintend-97.
+   "Autonomy Boundary" names the owner-only steps (`approve`, `accept`, `verdict`,
+   `fidelity --review`); `force_high` zones join that row only when `risk-zones` is
+   built.
+4. Tests: update expected messages and titles first (they fail), then `src/`.
+5. A new test `tests/naming.test.ts` reads the files of current text (`README.md`,
    `CLAUDE.md`, `AGENTS.md`, `src/**`, `tests/**` except its own fixture strings,
    `evals/*.md`, `evals/prompts/**`, `evals/tasks/**`, `examples/**`, `adapters/**`,
-   `scripts/**`) and fails on `/intent[- ]first/i` outside the allowed identifiers,
-   on `IDD` and on `Intent-Driven Development`, naming file and line. "intent first"
-   as plain English is matched only with the hyphen, so `/intent-first/i` plus
-   `IntentFirst` is what it looks for. It reads no canonical text and no history. The
-   spec of the new `naming` capability selects it.
-5. Spec deltas for the five capabilities whose specs use the old name, including the
+   `scripts/**`) and fails on `/intent-first/i` and `IntentFirst` outside the allowed
+   identifiers, and on `\bIDD\b` anywhere but `README.md`, naming file and line.
+   "intent first" as plain English has no hyphen and is not matched. It reads no
+   canonical text and no history. The spec of the new `naming` capability selects it.
+6. Spec deltas for the five capabilities whose specs use the old name, including the
    rewritten `decision-words` check.
 
 ## Order with other open changes

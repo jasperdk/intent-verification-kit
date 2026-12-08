@@ -6,14 +6,23 @@ OpenIntend is a tool for intent-driven development, but the repository calls the
 method and its workflow by several names: "Intent-Driven Development",
 "intent-driven development", "IDD", and, for the workflow of changes with `flow: 2`,
 "intent-first". A reader, person or agent, meets two names for one thing and has to
-guess whether they differ. After this change the method has one name, written one
-way, and the workflow is named after it. The text people and agents read today says
-so. The record of what was decided earlier stays exactly as it was written.
+guess whether they differ. OpenIntend also borrows terms from the published
+Intent-Driven Development framework without saying which ones it uses as the framework
+does, which it renames, and which it does not build. After this change the practice
+has one name, written one way, the workflow is named after it, and the README maps
+the framework's terms to OpenIntend's. The text people and agents read today says so.
+The record of what was decided earlier stays exactly as it was written.
 
 ## Domain Context
 
-- **The method:** intent-driven development, the practice OpenIntend supports: a
-  person approves a short intent and an agent builds against it.
+- **The practice:** intent-driven development, what OpenIntend supports: a person
+  approves a short intent and an agent builds against it.
+- **The framework:** Intent-Driven Development (IDD) as published at
+  intentdrivendevelopment.org, where OpenIntend's ideas come from. Its glossary is
+  small and fixed: Intent Specification and its six elements (Intent, Domain Context,
+  Success Criteria, Validation, Constraints, Ethical Considerations), Intent Shaping,
+  Risk Dials, Human Gates, Autonomy Boundary, Human Layer and AI Layer, Intent
+  Fidelity, Maturity Model, Intent Hierarchy and Intent Promotion.
 - **The workflow:** what a change with `flow: 2` in `change.yaml` goes through:
   approve the intent, derive the spec, verify, archive. Called "intent-first" until
   this change.
@@ -35,15 +44,19 @@ so. The record of what was decided earlier stays exactly as it was written.
 
 ## Outcomes
 
-### Outcome: The method has one name, written one way
-In current text the method is called intent-driven development, lowercase and
+### Outcome: The practice has one name, written one way
+In current text the practice is called intent-driven development, lowercase and
 hyphenated, as "test-driven development" is written. At the start of a sentence and
-in a heading it is "Intent-driven development" (headings are in sentence case). The
-abbreviation "IDD" is not used in current text, and "Intent-Driven Development" is not
-written with capitals, not even when it names the methodology OpenIntend comes from.
-*My call:* lowercase everywhere, including when naming the methodology, and no
-abbreviation, because an agent or a new reader cannot expand "IDD" without looking it
-up.
+in a heading it is "Intent-driven development" (headings are in sentence case). Where
+current text names the framework it comes from, it writes "Intent-Driven Development",
+as the framework does, and links it to intentdrivendevelopment.org. The abbreviation
+"IDD" appears only in the README, after the name is spelled out there, and never in
+CLI output, help, templates, `instructions` text or a file name.
+*My call:* lowercase for the practice and capitals only for the framework's own name,
+as the research report (openintend-97) recommends, so that OpenIntend neither claims
+the framework's name for itself nor changes how the framework writes it.
+*My call:* "IDD" only in the README, because at least four unrelated things are called
+IDD and a reader of CLI output cannot look the abbreviation up.
 
 ### Outcome: The workflow is named after the method
 In current text the workflow of changes with `flow: 2` is "the intent-driven
@@ -63,6 +76,25 @@ ledger and dated documents still use that name. A reader who meets "intent-first
 history can therefore tell what it means. The README's headings, links and anchors
 use the new name. A link into a dated document keeps the document's file name.
 
+### Outcome: The README maps the framework's terms to OpenIntend's
+`README.md` has a short terminology section with a table. Each row names a term of
+the framework and says what OpenIntend calls it and how it differs, or that
+OpenIntend does not build it. Intent, Domain Context, Constraints and Ethical
+Considerations are the same headings. Success Criteria and Validation become the
+intent's Outcomes and the spec's criteria, scenarios and `CHECK:` lines, and are used
+only by the old format. Out of Scope is OpenIntend's own. The Intent Specification is
+split: the person's intent file and the agent's spec. A Human Gate is a gate. The
+Autonomy Boundary is the steps only the owner may take. A Risk Dial is not a risk
+class, and Red, Amber and Green are not built. Intent Fidelity is not a percentage
+here: it is the fidelity report and the owner's verdict. Intent Hierarchy, Intent
+Promotion, the Maturity Model and the Human and AI Layers are not built, and the table
+says so. A reader who knows the framework can then tell, for each term, what to expect
+from OpenIntend.
+*My call:* a table in the README only. The intent and spec formats, their headings and
+every file name stay as they are, as the research report recommends.
+*My call:* "intent evolution" is left out of the table. It fits deltas, `--corrects`
+and verdicts, but nothing needs it.
+
 ### Outcome: Canonical text uses the new name where a delta can reach it
 The canonical intents and specs of capabilities in the intent-driven format use the
 new name after this change is archived, through the deltas of this change: the
@@ -72,10 +104,11 @@ old name. "The intent first" in ordinary English, as in "edit the budget or the 
 first", is not the old name and stays.
 
 ### Outcome: A check keeps the old name from coming back
-A check fails when "intent-first" (in any capitalisation), "Intent-Driven
-Development" or "IDD" appears in current text outside an identifier. It names the file
-and the line. Canonical text and history are outside what it looks at, so archiving
-another change whose approved text still uses the old name does not make it fail.
+A check fails when "intent-first" (in any capitalisation) appears in current text
+outside an identifier, or "IDD" appears in current text other than the README. It
+names the file and the line. Canonical text and history are outside what it looks at,
+so archiving another change whose approved text still uses the old name does not make
+it fail.
 
 ## Constraints
 
@@ -110,6 +143,16 @@ When a test title is renamed, every canonical `CHECK:` line whose `-t` pattern
 selected that test still selects it. A check whose pattern names the old title is
 updated in the same change, through a spec delta. No check selects nothing.
 
+### Constraint: No term claims what the tool does not do
+Current text uses no term of the framework for something OpenIntend does not build.
+Risk Dials, Red, Amber and Green, Intent Hierarchy, Intent Promotion, the Maturity
+Model and the Human and AI Layers appear only as the framework's concepts, in the
+terminology section. Neither `intent.md` nor the spec is called an Intent
+Specification. No output prints an "Intent Fidelity" score. A row of the terminology
+table describes only behaviour that is on the default branch when this change is
+built. A term that will apply to work not yet built, such as zones that force `high`
+risk, is added to the table by the change that builds that work.
+
 ### Constraint: Behaviour does not change
 Only words change. No command, option, exit code, file format, gate or record changes.
 A message changes only where it said "intent-first".
@@ -127,6 +170,8 @@ A message changes only where it said "intent-first".
   `decision-words-specs`, `publish-new-change` and `close-in-one-pr`). It reaches
   canonical text when those changes are archived, and a later change rewords it.
 - The project's own name, OpenIntend.
+- Any change to the intent or spec format, their headings, or a file name, to match
+  the framework's terms.
 
 ## Ethical Considerations
 
