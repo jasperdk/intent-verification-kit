@@ -364,8 +364,11 @@ test('existing commands are unchanged', () => {
     ];
   }
   // The commands process-hooks adds are pinned on their own, so the rest stays exactly as it was.
-  const { init, guard, hook, hooks, override, ...others } = registered;
-  expect(others).toEqual(BEFORE_INIT);
+  const { init, guard, hook, hooks, override, archive, ...others } = registered;
+  const { archive: archiveBefore, ...before } = BEFORE_INIT;
+  expect(others).toEqual(before);
+  // close-in-one-pr adds --undo to archive; its other options stay as they were.
+  expect(archive).toEqual([archiveBefore[0], `${archiveBefore[1]} | --undo`]);
   expect(init).toEqual(['', '--risk <class> | --dry-run | --json']);
   expect({ guard, hook, hooks, override }).toEqual({
     guard: ['<base>', ''],
