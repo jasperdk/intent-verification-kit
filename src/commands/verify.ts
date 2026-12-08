@@ -56,8 +56,9 @@ export function runVerify(opts: VerifyOptions): CommandResult {
 
     const exitCode = v.ok ? 0 : 1;
     if (opts.json) {
-      const { ok, run, rows, failures, issues } = v;
-      return { exitCode, stdout: JSON.stringify({ change: change.id, ok, run, rows, failures, issues }, null, 2), stderr: '' };
+      const { ok, run, rows, failures, issues, removed, dropped, fewer } = v;
+      const body = { change: change.id, ok, run, rows, failures, issues, removed, dropped, fewer_tests: fewer };
+      return { exitCode, stdout: JSON.stringify(body, null, 2), stderr: '' };
     }
 
     const problems = v.issues

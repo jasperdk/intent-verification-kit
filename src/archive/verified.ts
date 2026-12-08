@@ -11,6 +11,7 @@ import { type AcceptingAnswer, type ArchiveEvent3, appendLine, findEntry, readLe
 import { readEvents } from '../loop/record.js';
 import { higherRisk } from '../project.js';
 import { readRuns, recordPublished, type VerifyRun } from '../verify/record.js';
+import { removedItems } from '../verify/evidence.js';
 import { checkedState } from '../verify/state.js';
 import { countChanged, failureLine } from '../verify/report.js';
 import type { Runner } from '../verify/run.js';
@@ -218,6 +219,7 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
         ? { decision: decision.decision as AcceptingAnswer, revisions: change.decisions.length }
         : null,
     corrects: change.corrects,
+    removed: removedItems(after.merged).length,
   };
 
   // What is replaced, kept for `archive --undo`; read before anything is written.

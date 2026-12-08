@@ -22,6 +22,8 @@ function formatRow(row: LedgerRow): string {
       : [`overall ${count(row.overall)}`];
   // Every row has the column: "-" is a line written before rounds were counted.
   counts.push(`rounds ${count(row.rounds)}`);
+  // Only flow 2 lines can count removed items: "-" is a line written before they were counted.
+  if (row.v === 3) counts.push(`removed ${count(row.removed)}`);
   const fields = [row.id, row.date, row.risk, row.implementer, ...counts, row.verdict ?? '-'];
   if (row.correctedBy.length > 0) fields.push(`corrected by ${row.correctedBy.join(', ')}`);
   return fields.join('  ');

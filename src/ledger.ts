@@ -70,6 +70,11 @@ export interface ArchiveEvent3 {
    */
   review: { decision: AcceptingAnswer; revisions: number } | null;
   corrects: string[];
+  /**
+   * Items of a canonical spec the change removed: criteria, scenarios and constraint
+   * checks. Absent on lines written before it was counted; absent is unknown, never 0.
+   */
+  removed?: number;
 }
 
 /** A person's judgement of an archived change. Key order is the order on disk. */
@@ -191,6 +196,7 @@ export function formatLine(event: LedgerLine): string {
     corrects: event.corrects,
     ...(event.run === undefined ? {} : { run: event.run }),
     ...(event.run_by === undefined ? {} : { run_by: event.run_by }),
+    ...(event.removed === undefined ? {} : { removed: event.removed }),
   };
   return JSON.stringify(ordered);
 }
@@ -223,6 +229,8 @@ export interface LedgerRow {
   failedRuns: number | null;
   /** The rounds of the loop; `null` on a line without the key, which is unknown and not 0. */
   rounds: number | null;
+  /** Items the change removed; `null` on a line before `v` 3 or without the key: unknown, not 0. */
+  removed: number | null;
   /** The old overall score of a `v` 1 or 2 line; `null` on `v` 3. */
   overall: number | null;
   verdict: 'met' | 'partly' | 'missed' | null;
@@ -269,6 +277,7 @@ export function summarise(entries: LedgerEntry[]): { rows: LedgerRow[]; totals: 
       baselines: v3 ? num(data.baselines) : null,
       failedRuns: v3 ? num(data.failed_runs) : null,
       rounds: v3 ? num(data.rounds) : null,
+      removed: v3 ? num(data.removed) : null,
       overall: v3 ? null : num(data.overall),
       verdict: null,
       verdictNote: null,
