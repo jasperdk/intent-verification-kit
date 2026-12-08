@@ -1,0 +1,28 @@
+events:
+  - n: 1
+    at: 2026-12-07T17:52:27.255Z
+    type: round
+    run: 1
+  - n: 2
+    at: 2026-12-07T18:36:11.985Z
+    type: block
+    reason: "The My call of 'Agents are told the rules' requires init to say when a
+      CLAUDE.md does not mention AGENTS.md and print the line that points to it
+      (@AGENTS.md). That puts the name of a harness's instructions file
+      (CLAUDE.md, Claude Code) in src/commands/init.ts, which the canonical
+      loops constraint 'No harness code in the product' forbids; its check
+      (tests/loop/no-harness.test.ts) fails on exactly those lines. Every other
+      check passes (verify project-init: 24 of 24). Options: (a) amend the loops
+      constraint to allow naming an instructions file in init's output; (b) drop
+      the CLAUDE.md note from the project-init intent, leaving a harness-neutral
+      note or none; (c) ship the harness-specific note outside src/ (the same
+      question process-hooks blocked on). Spelling the name so the test misses
+      it would weaken the check, so I stopped."
+    item: Agents are told the rules
+  - n: 3
+    at: 2026-12-07T18:36:12.202Z
+    type: stop
+    reason: blocked
+  - n: 4
+    at: 2026-12-07T18:40:01.669Z
+    type: lift
