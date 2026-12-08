@@ -222,8 +222,8 @@ test('the ledger shows the removed count, and - on a line written before it exis
   approveIntentAs(root, 'c1');
   expect(runArchive({ cwd: root, change: 'c1', now: NOW, runner: counting({}).runner }).exitCode).toBe(0);
   const out = runLedger({ cwd: root }).stdout.split('\n');
-  expect(out[0]).toMatch(/ {2}removed - {2}-$/);
-  expect(out[1]).toMatch(/ {2}removed 3 {2}-$/);
+  expect(out[0]).toMatch(/ {2}removed - {2}no-progress stops - {2}-$/);
+  expect(out[1]).toMatch(/ {2}removed 3 {2}no-progress stops 0 {2}-$/);
   const rows = JSON.parse(runLedger({ cwd: root, json: true }).stdout).rows;
   expect(rows.map((r: { removed: number | null }) => r.removed)).toEqual([null, 3]);
 });
