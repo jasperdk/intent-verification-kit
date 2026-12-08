@@ -111,7 +111,9 @@ those changes and are left to them.
    rule E already lets a `hooks install` refresh through.
 3. **Environment.** One helper reads `IVK_X ?? OPENINTEND_X`; the Stop hook and
    `vitest.config.ts` use it. CI sets `IVK_TEST_RESULTS`.
-4. **Text.** README (title, the "formerly OpenIntend" sentence, every command, the
+4. **Text.** README and the documentation under `docs/` (except `docs/superpowers/`,
+   which is dated history; page names there never contain the product name, so only
+   text changes): the README's title, the "formerly OpenIntend" sentence, every command, the
    install URL, the anchors), `CLAUDE.md` (`node bin/ivk.js …`), `AGENTS.md` (no
    product name today), the `instructions` topics and templates, `init`'s block, the
    evals' README, prompts and runner messages, `examples/handover`, file headers and
@@ -129,12 +131,19 @@ answer.
 
 ## Order with other open changes
 
+- **docs-split** (drafted in session openintend-105) moves detail from `README.md` into
+  `docs/` and is built before both renames: a rename is a text sweep that re-runs
+  cleanly over the moved text, a structural move rebases badly. It also puts deltas
+  on `ci`, `decision-words`, `guided-intent`, `invariant-tests`, `loops`,
+  `process-hooks`, `project-init` and `spec-serves`, which this change restates too,
+  so this change is approved after docs-split is archived (or its deltas are
+  generated again then).
 - **intent-driven-naming (PR #303, issue #302)** renames the method ("intent-first" →
   "intent-driven") and leaves the product name out of scope; this change renames the
   product and leaves the method alone. They touch different words, but some lines
   contain both (for example the refusal `"<id>" is not an intent-first change: use "openintend …"` and the README line that quotes it, and messages in `src/cli.ts` and `src/commands/validate.ts`), and
   both changes restate `spec-serves`' Domain Context. Order:
-  1. intent-driven-naming is approved, built and archived first.
+  1. intent-driven-naming (and docs-split) are approved, built and archived first.
   2. Then this draft is rebased on `main`, its deltas are generated again from the
      canonical text as it is then (so they carry both renames, and gain a delta for
      the new `naming` capability if its text names the product), and the owner

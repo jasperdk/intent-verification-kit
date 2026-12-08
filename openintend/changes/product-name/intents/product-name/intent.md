@@ -37,7 +37,7 @@ the old name stays as it was written.
 - **Owner-only commands:** `approve`, `accept` (and `review`), `verdict`,
   `fidelity --review` and `override`, which the hooks and the guard refuse to an agent.
 - **Current text:** what people and agents read to use the tool today: `README.md`,
-  `CLAUDE.md`, `AGENTS.md`, `package.json`, the CLI's output and help, the
+  the documentation under `docs/` other than `docs/superpowers/`, `CLAUDE.md`, `AGENTS.md`, `package.json`, the CLI's output and help, the
   `instructions` topics and templates, the text `init` and `hooks install` write, the
   evals' documentation and prompts, `examples/`, and comments and names in `src/`,
   `adapters/` and `scripts/`.
@@ -71,6 +71,8 @@ same program: every command, option, output line and exit code is the same under
 either name. Current text, the help and every message that names a command name it
 as `ivk` (for example `Run "ivk hooks install"`), whichever name started the program.
 `node bin/ivk.js` runs the CLI from a clone, and `node bin/openintend.js` still does.
+*Owner decision (2026-12-08):* `ivk` is the documented command and `openintend` stays
+an alias of the same binary.
 *My call:* the alias has no end date. Removing it is a later change that the owner
 approves, announced in the README at least one release before.
 *My call:* the alias prints no deprecation notice, so scripts and tests that read its
@@ -81,15 +83,19 @@ The `name` in `package.json` is `ivk`, and its `repository`, `bugs` and `homepag
 point to the new repository. `homepage` is intentverification.dev once that site
 serves a page, and the repository until then. The README's install instructions use
 the new repository URL.
-*My call:* `ivk`, which is free on npm today and matches the command, so `npx ivk`
-runs it. If it is taken when the package is first published, the name is
-`intent-verification-kit`, with the command unchanged.
+*Owner decision (2026-12-08):* the package is `ivk`, or `intent-verification-kit` if
+`ivk` is taken. `ivk` is free on npm today (checked 2026-12-08); if it is taken when the
+package is first published, the name is `intent-verification-kit`, with the command
+unchanged.
 
 ### Outcome: Environment variables have the new prefix, and the old names still work
 `IVK_CHANGE` and `IVK_TEST_RESULTS` do what `OPENINTEND_CHANGE` and
 `OPENINTEND_TEST_RESULTS` do today. The old names are still read. When both the new
 and the old name are set, the new one is used. Current text names the new ones, and
 this repository's CI sets `IVK_TEST_RESULTS`.
+*Owner decision (2026-12-08):* the `IVK_` prefix, with `OPENINTEND_TEST_RESULTS` and
+`OPENINTEND_CHANGE` still read.
+*My call:* the new name wins when both are set.
 
 ### Outcome: Hooks and blocks written by OpenIntend are still the tool's own
 `hooks install`, `hooks status`, `validate`, `init` and the guard recognise every hook
@@ -129,8 +135,8 @@ the CLI reads no other folder. The markers `<!-- openintend:begin` and
 `.github/workflows/openintend-guard.yml`, the capability ID `openintend`, the eval arm
 `openintend`, every change ID and every ledger field keep their exact text. Where
 current text names one of them, it names it as it is.
-*My call:* the folder is not renamed and there is no `migrate` command. Renaming it
-would change every path in every ledger line, approval and guard rule, and give every
+*Owner decision (2026-12-08):* the folder is not renamed and there is no migration.
+Renaming it would change every path in every ledger line, approval and guard rule, and give every
 project a migration step, for a name that users meet only as a folder.
 *My call:* lowercase `openintend` stays the namespace of what the tool keeps in a
 project (the folder, the markers, the workflow file name); the product name and the
@@ -164,7 +170,8 @@ updated in the same change through a spec delta. No check selects nothing.
   the README and `package.json` to the new places.
 - The website at intentverification.dev (planned in another session).
 - The method's name, "intent-driven development", and the workflow's name, which the
-  change `intent-driven-naming` settles.
+  change `intent-driven-naming` settles. *Owner decision (2026-12-08):* the product name is
+  this separate change, not part of `intent-driven-naming`.
 - The four canonical capabilities still in the old format (`intent-first-workflow`,
   `openintend`, `governed-workflow`, `intent-format`). A delta cannot apply to them, so
   their text keeps the old name until a later change converts them.
