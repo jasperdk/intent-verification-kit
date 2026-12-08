@@ -20,16 +20,22 @@ Sorted:
 
 - **(a) Current text, changed by this change.** `README.md` (17 uses, among them the
   heading "Changes opened before the intent-first workflow", its anchor and four links
-  to it; line 30 "Intent-Driven Development" names the framework and stays); `src/` (31 uses in 16 files, one
-  of them the digest string kept under (d): the refusal
-  `"<id>" is not an intent-first change` in `src/change/gates.ts`, `src/commands/block.ts`, `loop.ts`, `review.ts`, `approve.ts`, `src/verify/verify.ts`;
-  the `new` and `approve --all` help in `src/cli.ts`; the delta template in
-  `src/templates.ts`; the `validate` messages in `src/commands/validate.ts`; comments;
-  and the function `isIntentFirst` in `src/commands/show.ts`); `tests/` (28 uses in
-  19 files: eight test titles, the expected refusal strings, comments). `CLAUDE.md`,
-  `AGENTS.md`, `package.json`, `evals/` docs, `examples/`, `scripts/` and `adapters/`
-  hold no old name; `CLAUDE.md` line 3 and `package.json` already say
-  "intent-driven development".
+  to it; line 30 "Intent-Driven Development" names the framework and stays); `src/`
+  (31 uses in 16 files, one of them the digest string kept under (d): the refusal
+  `"<id>" is not an intent-first change` in `src/change/gates.ts`,
+  `src/commands/block.ts`, `loop.ts`, `review.ts`, `approve.ts`,
+  `src/verify/verify.ts`; the `new` and `approve --all` help in `src/cli.ts`; the
+  delta template in `src/templates.ts`; the `validate` messages in
+  `src/commands/validate.ts`; comments; and the function `isIntentFirst` in
+  `src/commands/show.ts`); `tests/` (28 uses in 19 files: eight test titles, the
+  expected refusal strings, comments); the `description` in `package.json`, which says
+  "intent files, risk dials and fidelity": risk dials are not built, so it becomes
+  "Intent-driven development in your repository: intent files, gates, checks and
+  fidelity, enforced by a CLI". It is the only framework term for an unbuilt feature
+  in current text (`git grep` for Risk Dial, Intent Specification, Intent Hierarchy,
+  Intent Promotion, Maturity Model, Human or AI Layer, Amber and Intent Fidelity).
+  `CLAUDE.md`, `AGENTS.md`, `evals/` docs, `examples/`, `scripts/` and `adapters/`
+  hold no old name; `CLAUDE.md` line 3 already says "intent-driven development".
 - **(b) Canonical text.** New format, reworded through this change's intent deltas:
   `decision-prompts`, `decision-words`, `guided-intent`, `invariant-tests`, `loops`,
   `spec-serves`, `task-planning` (intents), and the specs of `decision-prompts`,
@@ -59,7 +65,8 @@ Sorted:
     `decision-prompts` 7, `task-planning` 3), `publish-new-change` (2),
     `close-in-one-pr` (1). Editing them closes their gates; rule 2.
   - `docs/superpowers/specs/2026-11-21-openintend-design.md` ("IDD" 8 times),
-    `2026-11-23-intent-first-design.md`, `docs/superpowers/plans/2026-11-26-intent-first.md`
+    `2026-11-23-intent-first-design.md`,
+    `docs/superpowers/plans/2026-11-26-intent-first.md`
     and the other dated plans and specs: dated design records; the README links to
     them by file name.
   - `research_notes/**`, `reports/**`: research written at a date, quoted as is.

@@ -30,9 +30,9 @@ The record of what was decided earlier stays exactly as it was written.
   until this change.
 - **The earlier workflow:** changes without `flow: 2`; its name does not change.
 - **Current text:** what people and agents read to use OpenIntend today: `README.md`,
-  `CLAUDE.md`, `AGENTS.md`, the CLI's output and help, the `instructions` topics and
-  templates, the evals' documentation, comments and names in `src/`, and the titles
-  of tests.
+  `CLAUDE.md`, `AGENTS.md`, the `description` in `package.json` (the first text npm
+  shows), the CLI's output and help, the `instructions` topics and templates, the
+  evals' documentation, comments and names in `src/`, and the titles of tests.
 - **History:** what records an earlier decision or state: `openintend/ledger.jsonl`,
   everything under `openintend/changes/archive/`, the approved files of other open
   changes, the dated documents under `docs/superpowers/`, `research_notes/`,
@@ -64,9 +64,9 @@ workflow", a change with `flow: 2` is "an intent-driven change", and the intent 
 spec format of such a change is "the intent-driven format". The words "intent-first",
 "Intent-first" and "IntentFirst" no longer appear in current text, except inside an
 identifier, in the one README sentence that gives the earlier name (see the next
-outcome), and in the pattern of the check that looks for them. The CLI's messages and help say "intent-driven" where they said
-"intent-first", for example `"<id>" is not an intent-driven change`. Nothing else in
-those messages, and no exit code, changes.
+outcome), and in the pattern of the check that looks for them. The CLI's messages and
+help say "intent-driven" where they said "intent-first", for example `"<id>" is not an
+intent-driven change`. Nothing else in those messages, and no exit code, changes.
 *My call:* "intent-driven workflow" and "intent-driven change", so that the workflow
 and the method share one word.
 
