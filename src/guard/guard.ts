@@ -1,8 +1,9 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
 import { readHookFiles, weakened } from '../hooks/installed.js';
+import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
 
 /**
  * The guard for the rules an agent never breaks (moved from this repository's
@@ -20,7 +21,11 @@ import { readHookFiles, weakened } from '../hooks/installed.js';
  *      events is what `openintend loop` and `openintend block` do, and passes; or
  *   E. removes, changes or turns off one of OpenIntend's installed hooks (a harness's
  *      settings entries and the CI guard workflow). Adding them, or updating them to what
- *      `openintend hooks install` writes, passes.
+ *      `openintend hooks install` writes, passes; or
+ *   F. adds, changes or removes a file in a zone (`force_high` in config.yaml) without a
+ *      covering change: one with `flow: 2`, risk `high` and an approved intent that the
+ *      pull request works on (a file in its folder changed) or archives; or
+ *   G. removes or narrows a zone: a zone of the base that no zone of the head covers.
  * With `allowOwnerStep` (the label `owner-step`) the findings are notices.
  */
 
@@ -31,6 +36,7 @@ const CHANGES = 'openintend/changes';
 const ARCHIVE = `${CHANGES}/archive`;
 const INTENTS = 'openintend/intents';
 const LEDGER = 'openintend/ledger.jsonl';
+const CONFIG = 'openintend/config.yaml';
 
 /** Every file under root/rel with its content, keyed by project-relative path. */
 function files(root: string, rel: string): Map<string, string> {
@@ -120,6 +126,32 @@ function ledgerLine(line: string): { id: string; verdict: boolean } {
     return { id: String(entry.id ?? entry.change ?? ''), verdict: entry?.type === 'verdict' };
   } catch {
     return { id: '', verdict: false };
+  }
+}
+
+/** The declared risk of a change: `risk:` in its change.yaml, else the project's `default_risk`. */
+function riskOf(root: string, id: string): string {
+  try {
+    const risk = parse(read(root, `${CHANGES}/${id}/change.yaml`))?.risk;
+    if (risk !== undefined) return String(risk);
+    return String(parse(read(root, CONFIG))?.default_risk ?? 'standard');
+  } catch {
+    return '';
+  }
+}
+
+/** A change that covers zone paths: `flow: 2`, risk `high`, an open `intent` gate. */
+function isCovering(root: string, id: string): boolean {
+  return isFlow2(root, id) && riskOf(root, id) === 'high' && gate(root, id, 'intent').open;
+}
+
+/** What a file is, for comparison: its bytes, or where a link points; null when absent. */
+function fingerprint(root: string, path: string): string | null {
+  const abs = join(root, path);
+  try {
+    return lstatSync(abs).isSymbolicLink() ? `link:${readlinkSync(abs)}` : readFileSync(abs).toString('base64');
+  } catch {
+    return null;
   }
 }
 
@@ -260,6 +292,39 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): { v
       `${file}: the OpenIntend hook "${id}" was removed, changed or turned off. ` +
         'Agents never weaken the hooks; "openintend hooks install" adds or updates them.',
     );
+  }
+
+  // F. A zone path needs a covering change. The zones of the base and the head both count.
+  const baseZones = zonesIn(base).patterns;
+  const headZones = zonesIn(head).patterns;
+  const zones = [...new Set([...headZones, ...baseZones])];
+  const zonePaths = [...new Set(zones.flatMap((zone) => [...matchingFiles(base, zone), ...matchingFiles(head, zone)]))]
+    .filter((path) => fingerprint(base, path) !== fingerprint(head, path))
+    .sort();
+  if (zonePaths.length > 0) {
+    const worksOn = (id: string) => changed(files(base, `${CHANGES}/${id}`), files(head, `${CHANGES}/${id}`)).length > 0;
+    const covered =
+      headOpen.some((id) => worksOn(id) && isCovering(head, id)) ||
+      [...archived.keys()].some((id) => isCovering(base, id));
+    if (!covered) {
+      for (const path of zonePaths) {
+        found.push(
+          `${path}: in the zone "${inZone(zones, path)}" (force_high in ${CONFIG}), and no change at high risk with an ` +
+            'approved intent covers this pull request. Do this work in a change with "flow: 2" and "risk: high"; ' +
+            "raising a change's risk to high is an edit of its change.yaml that the owner approves.",
+        );
+      }
+    }
+  }
+
+  // G. A zone is removed or narrowed only by the owner.
+  for (const zone of baseZones) {
+    if (!headZones.some((kept) => covers(kept, zone))) {
+      found.push(
+        `${CONFIG}: the zone "${zone}" was removed or narrowed. ` +
+          'Zones under force_high are shrunk only by the owner, with the label "owner-step".',
+      );
+    }
   }
 
   return allowOwnerStep ? { violations: [], notices: found } : { violations: found, notices: [] };

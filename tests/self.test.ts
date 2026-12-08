@@ -44,3 +44,34 @@ test('git checks out openintend/ with LF line endings on every platform', () => 
   const rules = readFileSync(join(root, '.gitattributes'), 'utf8').split(/\r?\n/);
   expect(rules).toContain('openintend/** text eol=lf');
 });
+
+test("this repository's zones list its enforcement, and every pattern matches a file", async () => {
+  const { inZone, matchingFiles, zonesIn } = await import('../src/guard/zones.js');
+  const { patterns, issues } = zonesIn(root);
+  expect(issues).toEqual([]);
+  for (const pattern of patterns) expect(matchingFiles(root, pattern), pattern).not.toEqual([]);
+  for (const path of [
+    'src/guard/guard.ts',
+    'src/guard/zones.ts',
+    'src/hooks/rules.ts',
+    'src/hooks/installed.ts',
+    'adapters/claude-code/index.mjs',
+    'scripts/ci-guard.mjs',
+    'scripts/claude-hook.mjs',
+    '.claude/settings.json',
+    '.github/workflows/ci.yml',
+    '.github/workflows/openintend-guard.yml',
+    'src/change/approvals.ts',
+    'src/change/gates.ts',
+    'src/commands/approve.ts',
+    'src/commands/accept.ts',
+    'src/commands/verdict.ts',
+    'src/commands/gate.ts',
+    'src/commands/guard.ts',
+    'src/commands/override.ts',
+  ]) {
+    expect(inZone(patterns, path), path).toBeDefined();
+  }
+  expect(inZone(patterns, 'src/commands/new.ts')).toBeUndefined();
+  expect(inZone(patterns, 'README.md')).toBeUndefined();
+});

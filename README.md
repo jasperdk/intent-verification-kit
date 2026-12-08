@@ -184,6 +184,8 @@ verify:
   timeout_seconds: 600    # time limit per check command for verify and archive; 600 when omitted
 loop:
   max_rounds: 20          # the round budget `new` gives a change; 20 when omitted
+force_high:               # zones: paths only a change at high risk may touch; none when omitted
+  - "src/auth/**"
 ```
 
 `loop.max_rounds` must be a whole number above zero; anything else is a broken project
@@ -444,6 +446,73 @@ change's **effective risk** is the higher of its own risk and the stored risk of
 capability it touches; it decides the elements `validate` requires, whether an acceptance
 is asked, and the `risk` in the ledger. `approve` and `status` show it when it is
 higher than the change's.
+
+## Zones: the Autonomy Boundary
+
+Some decisions and actions are never delegated to an agent alone. Intent-driven
+development calls that line the
+[Autonomy Boundary](https://intentdrivendevelopment.org/concepts/autonomy-boundary/).
+In OpenIntend it has two parts. The owner-only steps, `approve`, `accept` and
+`verdict`, bound the decisions: an agent never records one. **Zones** bound places in
+the code: paths where a mistake is costly, which an agent changes only as part of a
+change whose intent the owner approved at `high` risk.
+
+The owner names the zones once, under `force_high` in `config.yaml`:
+
+```yaml
+force_high:
+  - "src/auth/**"             # security: sign-in, sessions, permissions
+  - "src/billing/tax/**"      # compliance: rules a regulator checks
+  - ".github/workflows/**"    # what runs the checks
+```
+
+Good zones are security and compliance paths, and the code that enforces your own
+process. Keep the list short: a zone makes every change that touches it `high`, and a
+list that covers most of the code brings back the uniform review that risk classes
+exist to remove. Outside the zones nothing changes, and nobody is asked anything new.
+
+A pattern is a path relative to the project root, with `/` between segments:
+
+- `*` matches any characters within one segment, and `?` one character other than `/`;
+- `**` as a whole segment matches any number of segments, none included
+  (`src/**/keys.ts` matches `src/keys.ts` and `src/a/b/keys.ts`); elsewhere it matches
+  any characters;
+- a pattern also matches every file under a folder it matches: `src/auth` and
+  `src/auth/**` are the same zone;
+- matching is case-sensitive, and decided by the path and the patterns alone.
+
+A missing `force_high`, an empty one and `[]` mean no zones. `validate` reports a
+`force_high` that is not a list of patterns, or a pattern that starts with `/`, holds
+a backslash, an empty segment or a `.` or `..` segment, as `force-high-invalid`
+(error), and a pattern that matches no file of the project as `force-high-no-match`
+(warning).
+
+The [guard](#openintend-guard-base) enforces the zones on every pull request:
+
+- **A zone path needs a covering change.** Each file the pull request adds, changes or
+  removes in a zone (of the base branch or of the pull request) is a finding unless a
+  change with `flow: 2`, `risk: high` and an approved intent covers the pull request:
+  one that is open and that the pull request works on (it changes a file in the
+  change's folder, such as its spec or `verify.yaml`), or one the pull request
+  archives. One covering change covers every zone path of the pull request. The
+  finding names the path and the zone:
+
+  ```
+  src/auth/session.ts: in the zone "src/auth/**" (force_high in openintend/config.yaml), and no change at high risk with an approved intent covers this pull request. Do this work in a change with "flow: 2" and "risk: high"; raising a change's risk to high is an edit of its change.yaml that the owner approves.
+  ```
+
+  To resolve it, do the work in a `high` change: start one with
+  `openintend new <id> --risk high`, or set `risk: high` in the change's `change.yaml`,
+  which closes its intent gate until the owner runs `openintend approve <id>` again.
+- **The zones cannot be shrunk unnoticed.** Removing a zone, narrowing it
+  (`src/**` to `src/api/**`), or removing `force_high` is a finding:
+  `openintend/config.yaml: the zone "src/**" was removed or narrowed.` Adding a zone
+  or widening one is not. Whether a new pattern covers an old one is decided from the
+  two patterns; where the guard cannot show it, it reports.
+
+Only the owner's label `owner-step` turns these findings into notices. No option,
+environment variable or file an agent can set waives them. Changes archived before a
+zone existed are never reported: the guard looks only at what a pull request changes.
 
 ## Changes and gates
 
@@ -730,7 +799,9 @@ requires.
 
 - Without `path`: every intent and spec under `openintend/intents/` and every open
   change, including each `delta.md` in a change's `intents/` or `specs/` folder. A
-  `delta.md` anywhere else is ignored.
+  `delta.md` anywhere else is ignored. The [zones](#zones-the-autonomy-boundary) under
+  `force_high` in `config.yaml` are checked too, reported against
+  `openintend/config.yaml`.
 - With `path`: that file, or every `intent.md`, `spec.md`, change `delta.md` and change
   `change.yaml` under that folder.
 - In a change, the intent and the spec are checked merged with the canonical files, at
@@ -787,6 +858,8 @@ if there is any error; warnings do not fail. `--json` prints
 | `delta-duplicate-operation` | error | An operation heading appears twice |
 | `delta-for-new-capability` | error | A delta for a capability with no canonical file: use the complete file |
 | `intent-and-delta` | error | A capability folder holds both a complete file and `delta.md` |
+| `force-high-invalid` | error | `force_high` in `config.yaml` is not a list of path patterns, or an entry is not a valid pattern (empty, starts with `/`, holds a backslash, an empty segment or a `.` or `..` segment) |
+| `force-high-no-match` | warning | A pattern under `force_high` matches no file of the project |
 | `reserved-capability-name` | error | A capability path, in a change (`intents/`, `specs/` or `capabilities:`, reported against `change.yaml`) or under `openintend/intents`, has a segment named `intent.md`, `delta.md`, `spec.md` or `capability.yaml` |
 | `old-format` | warning | A canonical intent in the old format; the next change to it must supply a complete `intent.md` and `spec.md` |
 | `delta-against-old-format` | error | A delta for a capability whose canonical intent is old-format |
@@ -2008,7 +2081,10 @@ every finding:
   hook whose command became `true hook claude-code pre-tool-use` checks nothing).
   Adding them, or updating an out-of-date one to what `install` writes with the same
   prefix, passes. A deliberate change of prefix with `hooks install --command` is
-  reported too; the owner's `owner-step` label lets it through.
+  reported too; the owner's `owner-step` label lets it through;
+- **F.** a file in a [zone](#zones-the-autonomy-boundary) was added, changed or
+  removed without a covering change at `high` risk;
+- **G.** a zone under `force_high` was removed or narrowed.
 
 Exit `0` with `Workflow guard: ok`, `1` with one `error:` line per finding, `2` when the
 base cannot be checked out. In GitHub Actions the lines are `::error::` annotations.
@@ -2367,8 +2443,8 @@ These are designed but not in the CLI:
   [baselines](#scenario-classes). Until then they are old-format, and the
   criteria of the root `openintend` intent describe the earlier workflow.
 - **Installed agent skills** and instructions files other than `AGENTS.md`.
-- **`force_high`** path rules and inherited intents in `config.yaml`. The keys may
-  appear in a config file but are ignored.
+- **Inherited intents** in `config.yaml`. The key may appear in a config file but is
+  ignored.
 
 The intent-first design is in
 [docs/superpowers/specs/2026-11-23-intent-first-design.md](docs/superpowers/specs/2026-11-23-intent-first-design.md);
