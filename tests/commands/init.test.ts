@@ -368,7 +368,7 @@ test('existing commands are unchanged', () => {
   expect(others).toEqual(BEFORE_INIT);
   expect(init).toEqual(['', '--risk <class> | --dry-run | --json']);
   expect({ guard, hook, hooks, override }).toEqual({
-    guard: ['<base>', ''],
+    guard: ['<base>', '--head <dir>'],
     hook: ['<harness> <event>', ''],
     hooks: ['', ''],
     override: ['<change> <file>', '--from <path> | --no-pr'],
