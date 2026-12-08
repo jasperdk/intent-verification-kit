@@ -96,6 +96,18 @@ every file name stay as they are, as the research report recommends.
 *My call:* "intent evolution" is left out of the table. It fits deltas, `--corrects`
 and verdicts, but nothing needs it.
 
+### Outcome: The README says which IDD it means
+Next to the terminology table, `README.md` says that "IDD" and "intent-driven
+development" also name things unrelated to the framework OpenIntend follows, and names
+at least five: intent-driven.dev, intent-driven-development.com and its `intent-cli`,
+the CircleCI article on intent-driven development, the Medium article "5 IDD architect
+decisions", and ArcBlock/idd, a Claude Code plugin that writes "Intent Driven
+Development" without a hyphen. It says that OpenIntend follows only the framework at
+intentdrivendevelopment.org and takes no terms from the others. A reader who knows one
+of them can therefore tell that OpenIntend is not it.
+*My call:* list them in the README once, rather than nowhere, because the
+abbreviation's ambiguity is the reason "IDD" is kept out of everything but the README.
+
 ### Outcome: Canonical text uses the new name where a delta can reach it
 The canonical intents and specs of capabilities in the intent-driven format use the
 new name after this change is archived, through the deltas of this change: the
@@ -154,7 +166,9 @@ terminology section. Neither `intent.md` nor the spec is called an Intent
 Specification. No output prints an "Intent Fidelity" score. A row of the terminology
 table describes only behaviour that is on the default branch when this change is
 built. A term that will apply to work not yet built, such as zones that force `high`
-risk, is added to the table by the change that builds that work.
+risk, is added to the table by the change that builds that work. Current text also
+takes no term from the unrelated IDDs with a different meaning there: "intent review",
+"locked", "reviewed" and "draft" as approval levels, "intent sync" and "critique".
 
 ### Constraint: Behaviour does not change
 Only words change. No command, option, exit code, file format, gate or record changes.

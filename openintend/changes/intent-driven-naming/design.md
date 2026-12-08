@@ -97,6 +97,11 @@ Sorted:
    "Autonomy Boundary" names the owner-only steps (`approve`, `accept`, `verdict`,
    `fidelity --review`); `force_high` zones join that row only when `risk-zones` is
    built.
+   Under the table, one short paragraph names the unrelated IDDs (intent-driven.dev,
+   intent-driven-development.com with `intent-cli`, the CircleCI article, the Medium
+   article, and ArcBlock/idd, https://github.com/ArcBlock/idd) and says OpenIntend
+   follows only intentdrivendevelopment.org. Sources: section 2 of the openintend-97
+   report and section 5.1 of the openintend-101 report.
 4. Tests: update expected messages and titles first (they fail), then `src/`.
 5. A new test `tests/naming.test.ts` reads the files of current text (`README.md`,
    `CLAUDE.md`, `AGENTS.md`, `src/**`, `tests/**` except its own fixture strings,
