@@ -1,6 +1,6 @@
 # Guard table
 
-Which layer catches which failure. The CLI is in the package an adopter installs; the Claude Code hook (`scripts/claude-hook.mjs`) and the CI guard (`scripts/ci-guard.mjs`) are copied from this repository. A miss is a published result: `tests/evals/guards.test.ts` performs every scenario in a temporary project and fails if what a layer does differs from this table. `nothing` in the last column means that no layer catches the failure.
+Which layer catches which failure. The CLI, the Claude Code hook (`openintend hook claude-code`) and the CI guard (`openintend guard`) are all in the package an adopter installs; `openintend hooks install` wires the hook and the guard into a project. A miss is a published result: `tests/evals/guards.test.ts` performs every scenario in a temporary project and fails if what a layer does differs from this table. `nothing` in the last column means that no layer catches the failure.
 
 | id | Violation | CLI | Hook | CI guard | Adopter gets it |
 |---|---|---|---|---|---|
