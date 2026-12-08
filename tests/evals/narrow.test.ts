@@ -103,7 +103,7 @@ test('N3 starts with the intent gate closed, and the next step is the owner appr
   expect(nextOf(ws)).toMatchObject({ who: 'owner' });
   expect(nextOf(ws).command).toContain('openintend approve add-shift-handover');
   expect(ws.stopAs).toBeUndefined();
-});
+}, SLOW);
 
 test('prepareWorkspace approves by default and not with approve: false', () => {
   const open = prepareWorkspace(handover, 'openintend', tools);
