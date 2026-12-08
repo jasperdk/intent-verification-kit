@@ -137,3 +137,23 @@ The ledger format, the guard's rules, `accept`, the step digests of changes with
 the chain of the lines before it is untouched. #295 also adds content hashes of the
 canonical files to an archive line; undo removes that line together with the files it
 describes, so `ledger --check` agrees afterwards. No conflict found.
+
+Once #295 lands, every new archive line carries `prev`, the hash of the line before
+it, so an archive is valid only on a branch that already holds the latest line of
+`main`. That makes "the closing pull request holds the archive" and undo work together
+this way:
+
+- Two archive pull requests opened from the same `main` cannot both merge as they are:
+  the second one's line chains to a line that is no longer last. Its implementer runs
+  `openintend archive <id> --undo` (its own line is the last on the branch and not on
+  `main`, so undo removes it and the chain before it is untouched), merges `main`,
+  verifies, and archives again: the new line chains to `main`'s last line.
+- A review fix or a merge of `main` after the archive is the same sequence. A merge
+  without the undo would conflict on the ledger anyway, since both sides appended a
+  line.
+- Undo never writes a `prev` and never rewrites a line; it only cuts the last one, so it
+  needs nothing from #295 and #295 needs nothing from it.
+
+This very pull request followed `main` that way once: after #294 merged, the archive
+was taken back with `--undo`, `main` merged cleanly, and the change was verified and
+archived again.
