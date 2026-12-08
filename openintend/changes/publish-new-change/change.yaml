@@ -12,3 +12,9 @@ approvals:
     at: 2026-12-07T18:59:43.564Z
     digest: 73c03af700bb21dd6edd13b5c718aa18c35d1c244db19cce991f08f5a3ee6e18
     base: 1ee5a225091313aa55d4c0d8c708db69eecad0ad7d9e0b8581eae81a2ed1edb0
+  - seq: 2
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-08T15:41:52.450Z
+    digest: 73c03af700bb21dd6edd13b5c718aa18c35d1c244db19cce991f08f5a3ee6e18
+    base: 40d1fb50c76c97c04565362c30f982489073f635e2d9b601423d546fcb205562
