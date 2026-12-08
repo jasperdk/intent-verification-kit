@@ -1,6 +1,6 @@
 # Fidelity: readable-approve
 
-Verified: run 1 at 2026-12-07T17:31:58.199Z, 66 of 66 checks passed
+Verified: run 2 at 2026-12-07T19:06:04.901Z, 66 of 66 checks passed
 
 | Capability | Kind | Item | Served by | Status | Changed |
 |---|---|---|---|---|---|
@@ -101,11 +101,11 @@ Verified: run 1 at 2026-12-07T17:31:58.199Z, 66 of 66 checks passed
 | decision-prompts | criterion | Prompt text is wrapped to a bounded width | Widths, Long words and code spans, Every decision prompt wraps, The README shows the prompts as they are | passed | yes |
 | decision-prompts | scenario | Widths | `npx vitest run tests/summary.test.ts -t "readable-approve: wrapping widths\|readable-approve: a terminal reports its width"` | passed | yes |
 | decision-prompts | scenario | Long words and code spans | `npx vitest run tests/summary.test.ts -t "readable-approve: long words and code spans"` | passed | yes |
-| decision-prompts | scenario | Every decision prompt wraps | `npx vitest run tests/commands/approve.test.ts tests/commands/review.test.ts tests/commands/verdict.test.ts -t "readable-approve: no line wider than the width"` | passed | yes |
+| decision-prompts | scenario | Every decision prompt wraps | `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "readable-approve: no line wider than the width"` | passed | yes |
 | decision-prompts | scenario | The README shows the prompts as they are | `npx vitest run tests/commands/approve.test.ts -t "readable-approve: the README shows the approve prompts as they are"` | passed | yes |
 | decision-prompts | criterion | A resize is not an edit | The terminal is resized while the person answers, An edit is still refused | passed | yes |
-| decision-prompts | scenario | The terminal is resized while the person answers | `npx vitest run tests/commands/approve.test.ts tests/commands/review.test.ts tests/commands/verdict.test.ts -t "readable-approve: a resize does not refuse"` | passed | yes |
-| decision-prompts | scenario | An edit is still refused | `npx vitest run tests/commands/approve.test.ts tests/commands/review.test.ts tests/commands/verdict.test.ts -t "edited during confirmation is not approved\|while the person was asked: refused\|readable-approve: an edit is still refused"` | passed | yes |
+| decision-prompts | scenario | The terminal is resized while the person answers | `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "readable-approve: a resize does not refuse"` | passed | yes |
+| decision-prompts | scenario | An edit is still refused | `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "edited during confirmation is not approved\|while the person was asked: refused\|readable-approve: an edit is still refused"` | passed | yes |
 | decision-prompts | constraint | Failed checks are never a person's choice | Failed checks stop the archive whatever was answered | passed |  |
 | decision-prompts | constraint | The intent is always approved by a person | The intent approval and the terminal check stay | passed |  |
 | decision-prompts | constraint | A person's act still needs a terminal | The intent approval and the terminal check stay | passed |  |
