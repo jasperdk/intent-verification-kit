@@ -1,0 +1,14 @@
+id: "publish-new-change"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+implementer: "agent:claude"
+created: "2026-12-07"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-07T18:59:43.564Z
+    digest: 73c03af700bb21dd6edd13b5c718aa18c35d1c244db19cce991f08f5a3ee6e18
+    base: 1ee5a225091313aa55d4c0d8c708db69eecad0ad7d9e0b8581eae81a2ed1edb0

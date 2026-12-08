@@ -1,8 +1,11 @@
-import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, test } from 'vitest';
+import { runHooksInstall } from '../../src/commands/hooks.js';
 import { runValidate } from '../../src/commands/validate.js';
+import { MATCHER as CLAUDE_MATCHER, SETTINGS } from '../../adapters/claude-code/index.mjs';
+import { WORKFLOW } from '../../src/hooks/installed.js';
 import { findProjectRoot } from '../../src/project.js';
 import { changeFiles, flow2Files, INTENT_OK, project as helperProject, SPEC_OK, write } from '../helpers/project.js';
 
@@ -741,6 +744,37 @@ test('flow 2: a spec of a capability with a reserved segment is an error', () =>
   expect(codesOf(root, 'openintend/changes/f/specs/cap/intent.md/spec.md')).toContain('reserved-capability-name');
 });
 
+// Hooks (process-hooks): warnings once a project has installed a hook.
+
+test('hook: a project with no installed hook gets no hook warning', () => {
+  const root = helperProject();
+  expect(json(root)).toEqual({ files: [], errors: 0, warnings: 0 });
+});
+
+test('hook: an out-of-date entry is a warning on the settings file, and validate still exits 0', () => {
+  const root = helperProject();
+  runHooksInstall({ cwd: root });
+  const path = join(root, SETTINGS);
+  writeFileSync(path, readFileSync(path, 'utf8').replace(CLAUDE_MATCHER, 'Bash'));
+  const r = runValidate({ cwd: root, json: true });
+  expect(r.exitCode).toBe(0);
+  const out = JSON.parse(r.stdout);
+  expect(out.warnings).toBe(1);
+  expect(out.files).toEqual([
+    { path: SETTINGS, risk: null, issues: [expect.objectContaining({ level: 'warning', code: 'hook-out-of-date' })] },
+  ]);
+});
+
+test('hook: a removed workflow and disabled hooks are warnings too', () => {
+  const root = helperProject();
+  runHooksInstall({ cwd: root });
+  rmSync(join(root, WORKFLOW));
+  write(root, { '.claude/settings.local.json': '{"disableAllHooks": true}' });
+  const codes = json(root).files.flatMap((f: { issues: { code: string }[] }) => f.issues.map((i) => i.code));
+  expect(codes.sort()).toEqual(['hook-missing', 'hooks-disabled', 'hooks-disabled']);
+  expect(runValidate({ cwd: root }).stdout).toContain(`${WORKFLOW} warning hook-missing`);
+});
+
 test('then-names-code is a warning', () => {
   const root = project({
     'openintend/changes/c/change.yaml': 'name: c\nrisk: standard\nflow: 2\n',
@@ -780,4 +814,67 @@ It SHALL work.
   const r = runValidate({ cwd: root });
   expect(r.exitCode, r.stdout).toBe(0);
   expect(r.stdout).toMatch(/openintend\/changes\/c\/specs\/a\/spec\.md:12 warning then-names-code .*src\/works\.ts/);
+});
+
+// --- BASELINE lines (scenario-classes) --------------------------------------
+
+const BASE_C = 'openintend/changes/c1';
+const issuesOf = (root: string, suffix: string) =>
+  (JSON.parse(runValidate({ cwd: root, json: true }).stdout).files as Array<{ path: string; issues: Array<{ code: string; line?: number; level: string }> }>)
+    .find((f) => f.path.endsWith(suffix))!
+    .issues.map((i) => [i.code, i.line ?? null]);
+
+test('a baseline without a reason is an error with its line', () => {
+  const spec = SPEC_OK.replace('- CHECK: `check-s`\n', '- CHECK: `check-s`\n- BASELINE:   \n');
+  const root = helperProject(flow2Files('c1', { spec }));
+  expect(runValidate({ cwd: root }).exitCode).toBe(1);
+  expect(issuesOf(root, 'specs/cap/spec.md')).toEqual([['baseline-without-reason', 11]]);
+});
+
+test('misplaced and repeated baselines are errors with their lines', () => {
+  const spec = SPEC_OK.replace('It SHALL work.\n', 'It SHALL work.\n- BASELINE: here\n').replace(
+    '- CHECK: `check-a`\n',
+    '- CHECK: `check-a`\n- BASELINE: one\n- BASELINE: two\n',
+  );
+  const root = helperProject(flow2Files('c1', { spec }));
+  expect(runValidate({ cwd: root }).exitCode).toBe(1);
+  expect(issuesOf(root, 'specs/cap/spec.md')).toEqual([
+    ['baseline-misplaced', 6],
+    ['baseline-repeated', 16],
+  ]);
+});
+
+test('a baseline with a reason on a new item is valid', () => {
+  const spec = SPEC_OK.replace('- CHECK: `check-s`\n', '- CHECK: `check-s`\n- BASELINE: the code already does this\n');
+  const root = helperProject(flow2Files('c1', { spec }));
+  const r = runValidate({ cwd: root });
+  expect(r.stdout).not.toContain('baseline');
+  expect(r.exitCode).toBe(0);
+});
+
+test('a baseline on an unchanged item is an error at its line in the delta', () => {
+  const files = flow2Files('c1', { spec: null });
+  delete files[`${BASE_C}/intents/cap/intent.md`];
+  const delta =
+    '# Spec delta: cap\n## MODIFIED Criteria\n### Criterion: C\nServes: O\nIt SHALL work better.\n' +
+    '#### Scenario: S\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: `check-s`\n- BASELINE: it always did\n'; // 11
+  const root = helperProject({
+    ...files,
+    'openintend/intents/cap/intent.md': INTENT_OK,
+    'openintend/intents/cap/spec.md': SPEC_OK,
+    [`${BASE_C}/specs/cap/delta.md`]: delta,
+  });
+  expect(runValidate({ cwd: root }).exitCode).toBe(1);
+  expect(issuesOf(root, 'specs/cap/delta.md')).toEqual([['baseline-on-regression', 11]]);
+  // The same line on a changed scenario is a baseline, and valid.
+  write(root, { [`${BASE_C}/specs/cap/delta.md`]: delta.replace('- THEN c\n', '- THEN c and d\n') });
+  expect(runValidate({ cwd: root }).exitCode).toBe(0);
+});
+
+test('a change without flow 2 ignores BASELINE lines', () => {
+  const intent = STANDARD_OK.replace('WHEN a THEN b\n', 'WHEN a THEN b\n- BASELINE:\n');
+  const root = helperProject(changeFiles('old', { intent }));
+  const r = runValidate({ cwd: root });
+  expect(r.stdout).not.toContain('baseline');
+  expect(r.exitCode).toBe(0);
 });

@@ -1,4 +1,5 @@
 import type { MergedCapability } from '../change/capabilities.js';
+import { type ClassedItem, classifyCapability, classifyItems, type ItemClass, itemKey } from '../change/classes.js';
 import { sameText } from '../fidelity/report.js';
 import { parseIntentFile } from '../intent/intent-file.js';
 import { section, type SItem } from '../intent/sections.js';
@@ -19,6 +20,10 @@ export interface VRow {
   status: RowStatus;
   /** Added or modified by the change. */
   changed: boolean;
+  /** The class of a scenario, or of a constraint's constraint check entry; `''` for any other row. */
+  class: ItemClass | '';
+  /** The reason of a baseline; `null` otherwise. */
+  reason: string | null;
 }
 
 export interface Counts {
@@ -27,6 +32,8 @@ export interface Counts {
   checks: number;
   unchecked: number;
   assumptions: number;
+  /** Items the change declares baselines. */
+  baselines: number;
 }
 
 /** Worse first: a row takes the worst status of what serves it. */
@@ -63,13 +70,24 @@ function analyse(m: MergedCapability, statusOf: (command: string) => RowStatus):
   const oldCriteria = index(oldSpec ? (section(oldSpec.doc, 'Criteria')?.items ?? []) : []);
   const oldChecks = index(oldSpec ? (section(oldSpec.doc, 'Constraint Checks')?.items ?? []) : []);
   const oldAssumptions = index(oldSpec?.assumptions ?? []);
-  const row = (kind: RowKind, item: string, via: string, status: RowStatus, changed: boolean): VRow => ({
+  const classes = new Map<string, ClassedItem>();
+  for (const classed of classifyCapability(m)) if (!classes.has(itemKey(classed))) classes.set(itemKey(classed), classed);
+  const row = (
+    kind: RowKind,
+    item: string,
+    via: string,
+    status: RowStatus,
+    changed: boolean,
+    classed?: ClassedItem,
+  ): VRow => ({
     capability,
     kind,
     item,
     via,
     status,
     changed,
+    class: classed?.class ?? '',
+    reason: classed?.reason ?? null,
   });
 
   // Criteria with their scenarios, in file order.
@@ -80,7 +98,8 @@ function analyse(m: MergedCapability, statusOf: (command: string) => RowStatus):
       const commands = commandsOf(scenario.checks);
       const status = worst(commands.map(statusOf));
       const changed = differs(oldScenarios.get(key(scenario.name)), scenario.body);
-      return { row: row('scenario', scenario.name, commands.map(code).join(', '), status, changed), commands };
+      const classed = classes.get(itemKey({ kind: 'scenario', criterion: criterion.name, name: scenario.name }));
+      return { row: row('scenario', scenario.name, commands.map(code).join(', '), status, changed, classed), commands };
     });
     const status = worst(scenarios.map((s) => s.row.status));
     const via = criterion.scenarios.map((s) => s.name).join(', ');
@@ -120,7 +139,8 @@ function analyse(m: MergedCapability, statusOf: (command: string) => RowStatus):
     const via = [...serving.map((c) => c.criterion.name), ...commands.map(code), ...nonesOf(checks)].join(', ');
     const status = worst([...serving.map((c) => c.analysed.row.status), ...commands.map(statusOf)]);
     const changed = differs(oldConstraints.get(key(constraint.name)), constraint.body) || checkChanged;
-    out.push({ row: row('constraint', constraint.name, via, status, changed), commands, checkChanged });
+    const classed = classes.get(itemKey({ kind: 'constraint', criterion: null, name: constraint.name }));
+    out.push({ row: row('constraint', constraint.name, via, status, changed, classed), commands, checkChanged });
   }
   for (const assumption of spec.assumptions) {
     out.push({
@@ -142,7 +162,9 @@ export function buildRows(merged: MergedCapability[], results: Map<string, Check
  * commands of changed scenarios and constraint checks; changed constraints that are unchecked.
  */
 export function countChanged(merged: MergedCapability[]): Counts {
-  const counts: Counts = { outcomes: 0, criteria: 0, checks: 0, unchecked: 0, assumptions: 0 };
+  // A baseline is never a regression: every one is added or modified by the change.
+  const baselines = classifyItems(merged).filter((item) => item.class === 'baseline').length;
+  const counts: Counts = { outcomes: 0, criteria: 0, checks: 0, unchecked: 0, assumptions: 0, baselines };
   const commands = new Set<string>();
   for (const m of merged) {
     for (const { row, commands: own, checkChanged } of analyse(m, () => 'passed')) {
@@ -176,15 +198,20 @@ export function renderFidelity(id: string, rows: VRow[], run: VerifyRun, failure
     '',
     `Verified: run ${run.n} at ${run.at}, ${run.passed} of ${run.checks} checks passed`,
     '',
-    '| Capability | Kind | Item | Served by | Status | Changed |',
-    '|---|---|---|---|---|---|',
+    '| Capability | Kind | Item | Served by | Status | Changed | Class |',
+    '|---|---|---|---|---|---|---|',
     ...rows.map(
-      (r) => `| ${cell(r.capability)} | ${r.kind} | ${cell(r.item)} | ${cell(r.via)} | ${r.status} | ${r.changed ? 'yes' : ''} |`,
+      (r) =>
+        `| ${cell(r.capability)} | ${r.kind} | ${cell(r.item)} | ${cell(r.via)} | ${r.status} | ${r.changed ? 'yes' : ''} | ${r.class} |`,
     ),
     '',
-    '## Failures',
+    '## Baselines',
     '',
   ];
+  const baselines = rows.filter((r) => r.class === 'baseline');
+  if (baselines.length === 0) lines.push('None.');
+  for (const r of baselines) lines.push(`- ${r.capability} / ${r.kind} / ${r.item}: ${(r.reason ?? '').replace(/\r?\n/g, ' ')}`);
+  lines.push('', '## Failures', '');
   if (failures.length === 0) lines.push('None.');
   for (const failure of failures) {
     lines.push(`### ${failureLine(failure)}`, '', fenced(failure.tail), '');

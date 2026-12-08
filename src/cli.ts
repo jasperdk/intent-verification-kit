@@ -6,6 +6,7 @@ import { runBlock } from './commands/block.js';
 import { runArchive } from './commands/archive.js';
 import { runFidelity } from './commands/fidelity.js';
 import { runGate } from './commands/gate.js';
+import { runInit } from './commands/init.js';
 import { runInstructions } from './commands/instructions.js';
 import { runNew, runNewGuided } from './commands/new.js';
 import { interruptOnSigint, shouldGuide } from './guide.js';
@@ -18,6 +19,10 @@ import { runVerify } from './commands/verify.js';
 import { runVerdict } from './commands/verdict.js';
 import { runLedger } from './commands/ledger.js';
 import { runLoop } from './commands/loop.js';
+import { runGuard } from './commands/guard.js';
+import { runHook } from './commands/hook.js';
+import { runHooksInstall, runHooksStatus } from './commands/hooks.js';
+import { runOverride } from './commands/override.js';
 import type { CommandResult } from './project.js';
 import { findProjectRoot } from './project.js';
 import { createTerminal } from './prompt.js';
@@ -44,6 +49,26 @@ export function buildProgram(): Command {
     .name('openintend')
     .description('Intent-driven development in your repository')
     .version(packageVersion());
+
+  program
+    .command('init')
+    .description('Make the current folder an OpenIntend project and write the agent instructions block into AGENTS.md')
+    .option('--risk <class>', 'the default risk of a new project: low, standard or high', undefined)
+    .option('--dry-run', 'list the files it would create or change, and write nothing')
+    .option('--json', 'print the files as JSON')
+    .action((options: { risk?: string; dryRun?: boolean; json?: boolean }) => {
+      // Named only once the CLI has a hook installer (the process-hooks change).
+      const hasHooks = program.commands.some((c) => c.name() === 'hooks');
+      finish(
+        runInit({
+          cwd: process.cwd(),
+          risk: options.risk,
+          dryRun: options.dryRun,
+          json: options.json,
+          hooksCommand: hasHooks ? 'openintend hooks install' : undefined,
+        }),
+      );
+    });
 
   program
     .command('validate')
@@ -264,6 +289,59 @@ export function buildProgram(): Command {
     .option('--fresh', 'run the checks again, even when the latest verify run passed on the files as they are')
     .action((change: string, options: { json?: boolean; fresh?: boolean }) => {
       finish(runArchive({ cwd: process.cwd(), change, json: options.json, fresh: options.fresh }));
+    });
+
+  program
+    .command('guard')
+    .description('Compare this branch with a base and report every way it breaks a process rule: exit 0 ok, 1 findings')
+    .argument('<base>', 'the ref to compare with, such as origin/main; the merge base with HEAD is used')
+    .action((base: string) => {
+      finish(runGuard({ cwd: process.cwd(), base }));
+    });
+
+  program
+    .command('hook')
+    .description("Answer a harness's hook from its input on stdin (run by the harness, as \"openintend hooks install\" wired it)")
+    .argument('<harness>', 'the harness, as the installed hook names it')
+    .argument('<event>', 'the hook event, as the installed hook names it')
+    .action((harness: string, event: string) => {
+      let input = '';
+      try {
+        input = readFileSync(0, 'utf8');
+      } catch {}
+      finish(runHook({ cwd: process.cwd(), harness, event, input }));
+    });
+
+  const hooks = program.command('hooks').description("Install OpenIntend's hooks into this project, or show their state");
+  hooks
+    .command('install')
+    .description('Write the harness hooks and the CI guard workflow, merged into what is there; with --pre-push also a git pre-push hook')
+    .option('--command <prefix>', 'how the hooks run the CLI (default: "npx --no-install openintend", or the prefix already installed)')
+    .option('--ci-command <prefix>', 'how the CI guard workflow runs the CLI (default: --command)')
+    .option('--pre-push', 'also write a git pre-push hook that runs the guard')
+    .option('--base <ref>', 'the ref the pre-push hook compares with (default: origin/<default branch>)')
+    .option('--dry-run', 'show what would be written and write nothing')
+    .action((options: { command?: string; ciCommand?: string; prePush?: boolean; base?: string; dryRun?: boolean }) => {
+      finish(runHooksInstall({ cwd: process.cwd(), ...options }));
+    });
+  hooks
+    .command('status')
+    .description('Show each hook as current, out of date, missing or disabled: exit 1 when one the project needs is not current')
+    .option('--json', 'print the result as JSON')
+    .action((options: { json?: boolean }) => {
+      finish(runHooksStatus({ cwd: process.cwd(), json: options.json }));
+    });
+
+  program
+    .command('override')
+    .description("Write the owner's own edit of an approved file a hook refuses (interactive terminal only); opens a pull request labelled owner-step")
+    .argument('<change>', 'the change ID')
+    .argument('<file>', 'the approved file, relative to the change folder, such as intents/<capability>/intent.md')
+    .requiredOption('--from <path>', 'a file holding the new text')
+    .option('--no-pr', 'write the file and print the commands that publish it, instead of opening a pull request')
+    .action(async (change: string, file: string, options: { from: string; pr: boolean }) => {
+      const terminal = createTerminal(process.stdin, process.stdout);
+      finish(await runOverride({ cwd: process.cwd(), change, file, from: options.from, terminal, publish: { noPr: !options.pr } }));
     });
 
   return program;

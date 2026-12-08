@@ -233,7 +233,7 @@ test('flow 2, standard: walked from approval to archive', () => {
   archiveAndCheck(root);
 });
 
-test('flow 2, high with every row checked: no review is asked and status says so', () => {
+test('flow 2, high with every row checked: no acceptance is asked and status says so', () => {
   const root = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT }));
   approveIntentAs(root, 'x');
   expect(next2(root)).toEqual({ command: 'openintend verify x', who: 'implementer' });
@@ -245,7 +245,7 @@ test('flow 2, high with every row checked: no review is asked and status says so
   archiveAndCheck(root);
 });
 
-test('flow 2, high: status says whether a review will be asked', () => {
+test('flow 2, high: status says whether an acceptance will be asked', () => {
   const none = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT, spec: null }));
   expect(status(none, 'x').stdout.split('\n')).toContain('Accept: asked only if the spec leaves a row unchecked');
   const unchecked = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
@@ -256,7 +256,7 @@ test('flow 2, high: status says whether a review will be asked', () => {
   expect(status(standard, 'x').stdout).toContain('  accept: open (not asked at this risk)');
 });
 
-test('flow 2, high with an unchecked row: walked through the review, a correction and a reopen to archive', () => {
+test('flow 2, high with an unchecked row: walked through accept, fix and revise-intent to archive', () => {
   const root = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
   expect(next2(root)).toEqual({ command: 'openintend approve x', who: 'owner' });
   approveIntentAs(root, 'x');
@@ -290,7 +290,7 @@ test('flow 2, high with an unchecked row: walked through the review, a correctio
   decideAs(root, 'x', 'accept-with-gaps');
   expect(next2(root)).toEqual({ command: 'openintend archive x', who: 'implementer' });
 
-  // An accepted review goes stale with the spec: verify, then the owner reviews again, never approves.
+  // An acceptance goes stale with the spec: verify, then the owner accepts again, never approves.
   write(root, { [SPEC_FILE]: SPEC_UNCHECKED.replace('It SHALL work.', 'It SHALL work well.') });
   expect(next2(root)).toEqual({ command: 'openintend verify x', who: 'implementer' });
   expect(verifyX(root).exitCode).toBe(0);
@@ -300,7 +300,7 @@ test('flow 2, high with an unchecked row: walked through the review, a correctio
   archiveAndCheck(root);
 });
 
-test('flow 2: a standard change touching a high capability asks for the review when a row is unchecked', () => {
+test('flow 2: a standard change touching a high capability asks for an acceptance when a row is unchecked', () => {
   const root = project({
     'openintend/intents/cap/intent.md': HIGH_INTENT,
     'openintend/intents/cap/capability.yaml': 'risk: high\n',
@@ -325,7 +325,7 @@ test('flow 2: --json has change, risk, flow, gates, run, decision, progress and 
   expect(verifyX(root).exitCode).toBe(0);
   decideAs(root, 'x', 'fix', 'missing test');
   const out = JSON.parse(status(root, 'x', true).stdout);
-  expect(Object.keys(out)).toEqual(['change', 'risk', 'flow', 'gates', 'run', 'decision', 'loop', 'progress', 'next']);
+  expect(Object.keys(out)).toEqual(['change', 'risk', 'flow', 'gates', 'run', 'decision', 'loop', 'classes', 'progress', 'next']);
   expect(out).toMatchObject({ change: 'x', risk: 'high', flow: 2, progress: ['1. do it'] });
   expect(Object.keys(out.gates)).toEqual(['intent', 'accept', 'archive']);
   expect(out.gates.intent).toMatchObject({ open: true, by: 'test:reviewer' });
@@ -347,6 +347,7 @@ test('flow 2: a change without progress.md says nothing about tasks done', () =>
     '  accept: open (not asked at this risk)',
     '  archive: closed (no approval)',
     'Run: none',
+    'Classes: 2 new, 0 baseline, 0 regression',
     'Loop: round 0',
     'Next (owner): openintend approve x',
   ]);
@@ -369,6 +370,7 @@ test('flow 2: human output shows the three gates, the last run, tasks done and t
     '  accept: open (not asked at this risk)',
     '  archive: closed (no approval)',
     'Run: none',
+    'Classes: 2 new, 0 baseline, 0 regression',
     'Loop: round 0',
     'Tasks done: 2',
     'Next (owner): openintend approve x',
@@ -484,7 +486,7 @@ test('status shows the loop line', () => {
   for (const minute of [1, 2, 3, 4]) expect(askLoop(root, minute).exitCode).toBe(1);
   const lines = status(root, 'x').stdout.split('\n');
   // Between the run line and the tasks done.
-  expect(lines.slice(4)).toEqual(['Run: none', 'Loop: round 4 of 20', 'Tasks done: 1', 'Next (implementer): openintend verify x']);
+  expect(lines.slice(4)).toEqual(['Run: none', 'Classes: 2 new, 0 baseline, 0 regression', 'Loop: round 4 of 20', 'Tasks done: 1', 'Next (implementer): openintend verify x']);
 
   const unlimited = loopProject(null);
   expect(loopLineOf(unlimited)).toBe('Loop: round 0');
@@ -567,4 +569,32 @@ test('status writes nothing while a block stands', () => {
   expect(snapshot(root)).toEqual(before);
   // No stop was recorded by asking status: only the round and the block are there.
   expect(readFileSync(join(root, 'openintend/changes/x/loop.yaml'), 'utf8').match(/type: /g)).toHaveLength(2);
+});
+
+const CLASSED_SPEC = SPEC_OK.replace('- CHECK: `check-a`\n', '- CHECK: `check-a`\n- BASELINE: held before\n');
+
+test('status carries the classes', () => {
+  const root = project(flow2Files('x', { spec: CLASSED_SPEC }));
+  const json = JSON.parse(status(root, 'x', true).stdout);
+  expect(json.classes).toEqual([
+    { capability: 'cap', kind: 'scenario', criterion: 'C', name: 'S', class: 'new', reason: null },
+    { capability: 'cap', kind: 'constraint', criterion: null, name: 'A', class: 'baseline', reason: 'held before' },
+  ]);
+  expect(status(root, 'x').stdout.split('\n')).toContain('Classes: 1 new, 1 baseline, 0 regression');
+  // Before there is a spec there is nothing to class.
+  const bare = project(flow2Files('x', { spec: null }));
+  expect(JSON.parse(status(bare, 'x', true).stdout).classes).toEqual([]);
+  expect(status(bare, 'x').stdout).not.toContain('Classes:');
+});
+
+test('baselines add no owner step', () => {
+  for (const risk of ['standard', 'high']) {
+    const intent = risk === 'high' ? `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n` : INTENT_OK;
+    const root = project(flow2Files('x', { risk, intent, spec: CLASSED_SPEC }));
+    approveIntentAs(root, 'x');
+    expect(nextOf(root)).toEqual({ command: 'openintend verify x', who: 'implementer' });
+    expect(runVerify({ cwd: root, change: 'x', runner: passingRunner }).exitCode).toBe(0);
+    expect(nextOf(root)).toEqual({ command: 'openintend archive x', who: 'implementer' });
+    expect(JSON.parse(status(root, 'x', true).stdout).gates.accept.open).toBe(true);
+  }
 });

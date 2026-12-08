@@ -2,9 +2,9 @@ import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-// @ts-expect-error plain JavaScript, run by CI without a build
-import { guard } from '../scripts/ci-guard.mjs';
-import { BIN } from './helpers/build.js';
+import { guard } from '../src/guard/guard.js';
+import { SETTINGS } from '../adapters/claude-code/index.mjs';
+import { installHooks, WORKFLOW } from '../src/hooks/installed.js';
 import { runArchive } from '../src/commands/archive.js';
 import { runBlock } from '../src/commands/block.js';
 import { runLoop } from '../src/commands/loop.js';
@@ -24,7 +24,7 @@ function baseOf(head: string): string {
 }
 
 function run(base: string, head: string, allowOwnerStep = false): string[] {
-  return guard({ base, head, bin: BIN, allowOwnerStep }).violations;
+  return guard({ base, head, allowOwnerStep }).violations;
 }
 
 function approvedProject(): string {
@@ -98,7 +98,7 @@ test('the owner-step label turns violations into notices', () => {
   const head = project(changeFiles(ID));
   const base = baseOf(head);
   approveAs(head, ID, ['intent']);
-  const result = guard({ base, head, bin: BIN, allowOwnerStep: true });
+  const result = guard({ base, head, allowOwnerStep: true });
   expect(result.violations).toEqual([]);
   expect(result.notices).toHaveLength(1);
 });
@@ -258,7 +258,7 @@ test('a verdict line is refused, and allowed as a notice with the owner-step lab
   const violations = run(base, head);
   expect(violations).toHaveLength(1);
   expect(violations[0]).toContain(`openintend/ledger.jsonl: a verdict on "${ID}" was added`);
-  const owner = guard({ base, head, bin: BIN, allowOwnerStep: true });
+  const owner = guard({ base, head, allowOwnerStep: true });
   expect(owner.violations).toEqual([]);
   expect(owner.notices).toEqual(violations);
 });
@@ -323,7 +323,7 @@ test('removing or altering a loop event is a finding', () => {
   rmSync(join(head, LOOP));
   expect(run(base, head)).toEqual([expect.stringContaining(`${LOOP}: `)]);
   // The owner-step label turns it into a notice, as for every finding.
-  expect(guard({ base, head, bin: BIN, allowOwnerStep: true })).toMatchObject({ violations: [], notices: [expect.stringContaining(LOOP)] });
+  expect(guard({ base, head, allowOwnerStep: true })).toMatchObject({ violations: [], notices: [expect.stringContaining(LOOP)] });
   // Seven projects, each compared through the built binary.
 }, 60_000);
 
@@ -355,4 +355,42 @@ test('an archived loop.yaml is not a finding', () => {
   const file = `openintend/changes/archive/${archived}-${ID}/loop.yaml`;
   writeFileSync(join(head, file), read(head, file).replace('A and B conflict', 'nothing much'));
   expect(run(later, head)).toEqual([expect.stringContaining('changed outside an archive')]);
+});
+
+// E. The hooks themselves (process-hooks).
+
+test('hook: removing the Stop entry or editing the workflow is a finding; installing them is not', () => {
+  const bare = project();
+  const base = baseOf(bare);
+  installHooks(bare, {});
+  expect(run(base, bare)).toEqual([]);
+
+  const head = project();
+  installHooks(head, {});
+  const installed = baseOf(head);
+  const settings = JSON.parse(readFileSync(join(head, SETTINGS), 'utf8'));
+  delete settings.hooks.Stop;
+  writeFileSync(join(head, SETTINGS), JSON.stringify(settings, null, 2));
+  writeFileSync(join(head, WORKFLOW), readFileSync(join(head, WORKFLOW), 'utf8').replace('npm ci', 'npm install'));
+  const found = run(installed, head);
+  expect(found).toHaveLength(2);
+  expect(found.join('\n')).toContain('claude-code stop');
+  expect(found.join('\n')).toContain('ci guard workflow');
+});
+
+test('hook: turning hooks off is a finding, and a notice with the owner-step label', () => {
+  const head = project();
+  installHooks(head, {});
+  const base = baseOf(head);
+  write(head, { '.claude/settings.local.json': '{"disableAllHooks": true}' });
+  expect(run(base, head).join('\n')).toMatch(/claude-code pre-tool-use/);
+  expect(guard({ base, head, allowOwnerStep: true }).violations).toEqual([]);
+});
+
+test('hook: a branch that changes only the guard workflow\'s command is a finding', () => {
+  const head = project();
+  installHooks(head, {});
+  const base = baseOf(head);
+  writeFileSync(join(head, WORKFLOW), readFileSync(join(head, WORKFLOW), 'utf8').replace('npx --no-install openintend guard', 'echo guard'));
+  expect(run(base, head).join('\n')).toContain('ci guard workflow');
 });

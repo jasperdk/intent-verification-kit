@@ -43,6 +43,11 @@ export interface ArchiveEvent3 {
   checks: number;
   unchecked: number;
   assumptions: number;
+  /**
+   * The items (scenarios and constraint check entries) the change declared baselines.
+   * Absent on lines written before classes existed; absent is unknown, never 0.
+   */
+  baselines?: number;
   /** Every recorded verify run, the one `archive` made included. */
   verify_runs: number;
   failed_runs: number;
@@ -203,6 +208,7 @@ export function formatLine(event: LedgerLine): string {
     checks: event.checks,
     unchecked: event.unchecked,
     assumptions: event.assumptions,
+    ...(event.baselines === undefined ? {} : { baselines: event.baselines }),
     verify_runs: event.verify_runs,
     failed_runs: event.failed_runs,
     ...(event.rounds === undefined ? {} : { rounds: event.rounds }),
@@ -280,6 +286,8 @@ export interface LedgerRow {
   checks: number | null;
   unchecked: number | null;
   assumptions: number | null;
+  /** Baseline items; `null` on a line without the key, which is unknown and not 0. */
+  baselines: number | null;
   failedRuns: number | null;
   /** The rounds of the loop; `null` on a line without the key, which is unknown and not 0. */
   rounds: number | null;
@@ -344,6 +352,7 @@ export function summarise(entries: LedgerEntry[]): { rows: LedgerRow[]; totals: 
       checks: v3 ? num(data.checks) : null,
       unchecked: v3 ? num(data.unchecked) : null,
       assumptions: v3 ? num(data.assumptions) : null,
+      baselines: v3 ? num(data.baselines) : null,
       failedRuns: v3 ? num(data.failed_runs) : null,
       rounds: v3 ? num(data.rounds) : null,
       overall: v3 ? null : num(data.overall),

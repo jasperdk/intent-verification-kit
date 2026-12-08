@@ -1,143 +1,73 @@
 # OpenIntend
 
-Intent-driven development in your repository: a person approves a short intent, a
-coding agent derives a spec with runnable checks and builds it, the checks decide
-when the work is archived, and a ledger records how well the result met the intent.
-In one sentence: a person approves an intent; the agent loops until the checks pass
-or it hands back; the ledger records what the loop cost and whether the result met
-the intent.
+OpenIntend helps you and a coding agent agree on what a change should do. You
+describe the outcome in a short Markdown file, called an **intent**, and approve
+it. The agent turns that intent into examples and runnable checks. The CLI runs
+the checks and keeps the results in your repository.
 
-When a coding agent does most of the implementation, the person's job is to say what
-must be true and why, and later whether it came out right. OpenIntend makes those two
-moments explicit and leaves the rest to the agent and the checks. It is a small CLI
-plus a folder of Markdown and YAML (`openintend/`) in your repository:
+Suppose the next shift needs a note listing unfinished tasks. The agent can test
+that an open task appears and a finished one stays off the note. What about a
+cancelled task? All the checks can pass while the next shift still needs
+information the agent left out. Once people use the note, you can record that it
+**partly** met the intent and link a correction to the original change.
+[Try the ten-minute handover walkthrough](examples/handover/README.md).
 
-- **Intent files** say what must be true for the people a capability serves: its
-  purpose, outcomes and constraints. A person approves one before anything is built.
-- **Specs** are derived by the agent from the approved intent: criteria, scenarios and
-  the shell commands that check them, plus the assumptions it made where the intent
-  was silent.
-- **`verify`** runs those checks and writes a fidelity report. **`archive`** runs them
-  again and publishes the intent and spec as the source of truth only if they pass.
-- **`loop`** tells a harness whether the agent may stop, so a change can be
-  [run as a loop](#running-a-change-as-a-loop): the owner approves a budget of rounds,
-  and an agent that is stuck hands back with **`block`** instead of bending a check.
-- **The ledger** records one line per archived change, what its loop cost, and a
-  person's **verdict** on it afterwards: `met`, `partly` or `missed`. A change can
-  name the one it corrects.
-
-OpenIntend is built with itself: every change to this repository goes through
-OpenIntend. The concepts come from Intent-Driven Development
-([intentdrivendevelopment.org](https://intentdrivendevelopment.org)).
+This repository uses OpenIntend for its own development. The approach comes from
+[Intent-Driven Development](https://intentdrivendevelopment.org).
 
 ## Contents
 
-- [Install](#install)
-- [The workflow in brief](#the-workflow-in-brief)
-- [Project layout](#project-layout)
-- [Intent files](#intent-files)
-- [Specs](#specs)
-- [Deltas](#deltas)
-- [Risk classes](#risk-classes)
-- [Changes and gates](#changes-and-gates)
-- [Commands](#commands)
-- [Running a change as a loop](#running-a-change-as-a-loop)
-- [The fidelity report and `verify.yaml`](#the-fidelity-report-and-verifyyaml)
-- [The ledger](#the-ledger)
-- [Limits](#limits)
-- [Changes opened before the intent-first workflow](#changes-opened-before-the-intent-first-workflow)
-- [Not built yet](#not-built-yet)
-- [Development](#development)
+**Using OpenIntend**
+
+- [Install](#install) and [follow your first change](#the-workflow-in-brief).
+- [Project layout](#project-layout) shows where to find [intents](#intent-files), [specs](#specs) and [deltas](#deltas).
+- [Risk classes](#risk-classes) and [gates](#changes-and-gates) explain when the owner needs to act.
+- [Commands](#commands) lists the CLI commands and who can run them.
+- [Running a change as a loop](#running-a-change-as-a-loop) shows how to connect an agent.
+- [Hooks](#hooks) keep an agent to the process: install them, check that they are current, and the owner's way through.
+- [Fidelity reports](#the-fidelity-report-and-verifyyaml), [the ledger](#the-ledger) and [limits](#limits) explain what the results tell you.
+
+**Working on OpenIntend**
+
+- [Earlier workflow](#changes-opened-before-the-intent-first-workflow) for changes opened under the original rules
+- [Not built yet](#not-built-yet) for planned features
+- [Development](#development) for tests, CI and contributing
 
 ## Install
 
-Requires Node.js 26 or later. OpenIntend is installed from source:
+**1. Install the CLI from source.** You need Node.js 26 or later.
 
 ```sh
 git clone https://github.com/Simplicitdk/OpenIntend.git
 cd OpenIntend
 npm ci
 npm run build
-npm link            # puts `openintend` on your PATH
+npm link
 ```
 
-A project is any folder that contains `openintend/config.yaml`. Commands look for it
-in the current folder and then upwards, so they work from any subfolder. There is no
-`init` command yet; create the files by hand:
+**2. Open a terminal at the root of the repository where you want to use it.**
+Preview the setup, then apply it.
 
 ```sh
-mkdir -p openintend/intents openintend/changes
-printf 'version: 1\ndefault_risk: standard\n' > openintend/config.yaml
-touch openintend/ledger.jsonl
+openintend init --dry-run
+openintend init
 ```
 
-To try the whole loop on a small example in about ten minutes, follow the
-[handover walkthrough](examples/handover/README.md): a ten-line intent, the agent's
-spec, a passing verify, an archive, a `partly` verdict and a correcting change.
-`tests/walkthrough.test.ts` replays it on every test run.
+`init` creates the `openintend/` folder and writes the agent's instructions in
+`AGENTS.md`. If you need a line in `.gitattributes` or a reference from an
+existing `CLAUDE.md`, it prints the text for you to add.
+
+**3. Start your first change.** Give the change a name and identify the part of
+the system it affects (its **capability**). In a terminal, `new` asks for the
+intent one question at a time. After setup, commands work from any subfolder of
+the project.
+
+```sh
+openintend new shift-handover --capability shift-handover
+openintend status shift-handover
+```
 
 ## The workflow in brief
-
-| Step | What is written | Who |
-|---|---|---|
-| Open | `openintend new <change> --capability <name>`; the intent, or a delta of it. At a terminal it asks the intent one question at a time | A person, or an agent as a draft |
-| Approve | `openintend approve <change>`: the intent and `change.yaml` | A person, once |
-| Derive and build | The spec, the code and its tests; a design when the change calls for one, a task list when the work is split. Not approved | The agent |
-| Loop | `openintend loop <change>` says whether the agent may stop; `openintend block <change>` hands back to the owner | The agent, or the harness that runs it |
-| Verify | `openintend verify <change>` runs every check and writes `fidelity.md` | The agent |
-| Accept (`high` risk, only when a row is unchecked) | `openintend accept <change>` after a passing verify | A person |
-| Archive | `openintend archive <change>` publishes on the latest passing run when no file has changed since; otherwise it runs the checks again and publishes if they pass | The agent |
-| Verdict | `openintend verdict <change> <met\|partly\|missed>` some time later | A person |
-
-```sh
-openintend new shift-handover --capability shift-handover   # at a terminal: answer its questions
-openintend approve shift-handover        # you: the intent is right
-# the agent writes the spec and the code, then:
-openintend verify shift-handover         # every check passes
-openintend archive shift-handover        # intent and spec published on that run
-openintend verdict shift-handover partly # you, later: how well it met the intent
-openintend new shift-handover-fix --capability shift-handover --corrects shift-handover
-```
-
-Who owns which file:
-
-| File | Written by | Approved by a person |
-|---|---|---|
-| `intent.md` (or its delta) and `change.yaml` | a person, or an agent as a draft | yes, once |
-| `spec.md` (or its delta) | the agent | no |
-| `verify.yaml`, `fidelity.md`, `loop.yaml` | the CLI | no |
-| `design.md` (optional) | the agent, when the change calls for one | no |
-| `tasks.md`, `progress.md` (optional) | the agent, when it splits the work | no |
-
-A task list is optional. An agent that works on a change alone plans however it
-likes. It writes `tasks.md` only to split a change across several pull requests, or
-across workers that run in parallel and must not touch the same files, and then
-records each task done as a line in `progress.md`. `openintend new` writes neither
-file, and no gate, check or archive reads them, so a change without them is missing
-nothing. Tasks are not a step of the workflow. `openintend instructions tasks` prints
-the template, and [task issues](#task-issues) are made from a task list.
-
-A design is optional too. `design.md` says how the change will meet its intents: the
-approach, the modules and files it touches, the interfaces between them, and the
-decisions a reader would otherwise have to guess. Whether one is worth writing depends
-on the size of the change and its risk, and the agent decides:
-
-- a change that touches several modules, adds an interface, a file format or an exit
-  code, or carries decisions a reader would otherwise have to guess gets one;
-- so does a change at high risk unless it is trivial, because a reviewer of it
-  otherwise has nothing that explains the approach;
-- a small change does not need one.
-
-`openintend new` does not write it; `openintend instructions design` prints the
-template. A change without a design is built from its intent and spec, and no gate,
-check or archive reads `design.md`, so nothing is missing. Where a change has a design
-and a task description differs from it, the design wins. Neither file is approved, so
-a change without them was not planned or reviewed any less: the approved intent, the
-spec and the checks that ran are the record.
-
-An agent can run `new`, `validate`, `gate`, `status`, `loop`, `block`,
-`instructions`, `show`, `verify`, `archive` and `ledger`. It cannot run `approve`, `accept` or `verdict`: those
-record a person's decision and refuse to run without an interactive terminal.
 
 A person makes three decisions on a change, in this order: **approve** the intent,
 before any work is built; **accept** the verified result, before it is archived (only
@@ -145,7 +75,70 @@ at `high` risk, and only when a check leaves something to judge); and give a
 **verdict** on the archived result once it is in use.
 `openintend status <change>` says at any point what is next and whose step it is.
 
+```mermaid
+sequenceDiagram
+    accTitle: From intent approval to a verdict in use
+    accDescr: The owner approves the intent. The agent builds and asks OpenIntend to verify the work. After checks pass and any required acceptance is recorded, the agent archives the change. Later the owner can record a verdict.
+    actor Owner
+    participant Agent
+    participant CLI as OpenIntend CLI
+    Owner->>CLI: Approve the intent
+    loop While work is needed
+        Agent->>Agent: Write or revise the spec, tests and code
+        Agent->>CLI: Verify the change
+        CLI-->>Agent: Check results and fidelity report
+    end
+    opt High risk and acceptance required
+        Owner->>CLI: Accept the verified result
+    end
+    Agent->>CLI: Archive the passing change
+    opt After people use the change
+        Owner->>CLI: Record a verdict
+    end
+```
+
+- **Before work starts**, you run `openintend approve <change>` in a terminal.
+  That approval covers the intent and the change settings that affect the gate.
+- **While building**, the agent runs `openintend verify <change>` and reads the
+  results in `fidelity.md`. If the intent leaves a question too important to
+  guess, the agent records it with `openintend block` and hands it back to you.
+  A harness can use `openintend loop` to decide whether to start another round.
+- **Before archive**, a high-risk change needs your acceptance if a row is
+  unchecked or your last answer was `fix`. You can accept, request a fix, or
+  reopen the intent. `archive` can reuse a passing run if the checked files still
+  match. Otherwise it runs the checks again.
+- **After people use the change**, you can record a verdict of `met`, `partly`
+  or `missed`. The ledger keeps that judgment alongside the history of the work.
+  For example, start a correction with
+  `openintend new handover-fix --capability shift-handover --corrects shift-handover`.
+
+### Who writes which files?
+
+| Author | Files | What they tell you |
+|---|---|---|
+| You, or an agent drafting for you | `intents/<capability>/intent.md` (or `delta.md`) | What should be true for the people using the capability, and which constraints must hold |
+| The CLI | `change.yaml` | Which change this is, its risk and the owner's recorded decisions |
+| The agent | `specs/<capability>/spec.md` (or `delta.md`) | Which examples and commands check the intent, and what the agent assumed |
+| The CLI | `fidelity.md`, `verify.yaml`, `loop.yaml` | The latest results, the verification history and the rounds or blocks in the loop |
+
+A small change can be built from its intent and spec. A design is optional and
+depends on the size of the change and its risk. Write `design.md` for a change
+that spans several modules, introduces an interface, file format or exit code,
+or carries a decision a reader would have to guess. Write one at high risk
+unless the change is trivial. If a task description differs from it, the design wins.
+
+A task list is optional. Use `tasks.md` to split work across several pull requests
+or workers that run in parallel, and record completed tasks in `progress.md`.
+`openintend new` writes neither the design nor the task list. Tasks are not a step of the workflow.
+The agent can print either template with `openintend instructions design` or
+`openintend instructions tasks`. [Creating issues from a task list](#task-issues).
+
 ## Project layout
+
+Read `openintend/changes/<change>/` to see work in progress. Read
+`openintend/intents/<capability>/` to see the published intent and spec.
+When the agent archives a change, the CLI updates the published files, moves
+the change folder into the archive and appends a line to the ledger.
 
 ```
 openintend/
@@ -295,25 +288,65 @@ The intent does not mention them; nobody has to act on them.
   the intent's purpose to decide instead of guessing unseen.
 - Names are unique, compared without regard to case.
 
-Before writing a criterion's scenarios the agent walks the same discovery list for
-every criterion: boundaries (exactly at a limit, the first value outside it), time
-(time zone, clock, the edges of a day), state (already done, a repeated request),
-errors (what the user observes, what is stored), quantities (rounding, units, zero,
-negative), identity and permission, and quality attributes, which need a number and a
-unit. Each area the criterion leaves open is decided on record: a scenario where the
-intent answers it, an `### Assumption:` where the intent is silent and its purpose
-decides it, and `openintend block` where it is too large to assume. An area that is
-not left open needs nothing. For each limit in a criterion (a number or a time that
-separates accepted from refused, or one behaviour from another) there is one scenario
-exactly at the limit and one just outside it. A scenario describes what a person or
-another system can observe, in the domain's words: `validate` warns
-(`then-names-code`) about a `THEN` line that names a source file (a name ending in a
-programming-language extension such as `.ts` or `.py`; a one-letter one such as `.c`
-only after a stem of two or more characters, so `9 a.m.` is not one) or a code-shaped call
-(`saveInvoice()`, `store.save(order)`, `send_reminder(user)`, but not `row(s)`).
-Data and document files such as `change.yaml` are not flagged, and the warning never
-changes the exit code. All of this is in `openintend instructions spec`, the same
-text for every harness; nothing enforces that the scenarios at a limit exist.
+### Finding the scenarios
+
+For each criterion, look for places where the answer could change. Check the
+edges of a range, times and time zones, repeated requests, errors, quantities
+and units, identity and permissions. Give quality requirements a number and a
+unit. At each limit, write an example exactly at the limit and one just outside.
+
+| When a question comes up | What the agent records |
+|---|---|
+| The intent answers it | A scenario showing what a person or another system can observe |
+| The intent is silent, but its purpose supports an answer | A named `### Assumption:` in the spec |
+| The choice is too important to assume | A block with the question for the owner |
+
+Use the domain's words in `THEN`. For a handover note, “the note lists Restock
+gloves” is something the next shift can check. A call to `saveInvoice()` or a
+reference to a source file describes the implementation.
+
+`openintend instructions spec` prints this guidance for any harness. The agent
+chooses the boundary cases. `validate` warns with `then-names-code` when a
+`THEN` names a source file or a code-shaped call. Examples include `.ts` or
+`.py` files, `store.save(order)` and `send_reminder(user)`. A one-letter
+extension such as `.c` needs a stem of at least two characters. Text such as
+`9 a.m.`, `row(s)` and `change.yaml` passes this check. The warning leaves the
+exit code unchanged.
+
+### Scenario classes
+
+Every scenario, and the checks listed for each constraint under Constraint Checks,
+is an *item*, and each item of a `flow: 2` change has one class:
+
+| Class | When |
+|---|---|
+| `regression` | its text, its `CHECK` lines included, is the same as in the canonical spec (blank lines, trailing whitespace and `BASELINE` lines do not count) |
+| `baseline` | it is not a regression and holds a `- BASELINE: <reason>` line: the agent declares that the code already behaves this way, and says why |
+| `new` | everything else |
+
+```markdown
+#### Scenario: An empty list
+- WHEN the note is written with no tasks
+- THEN it says "nothing open"
+- CHECK: `npx vitest run tests/note.test.ts -t "nothing open"`
+- BASELINE: the note has said this since 0.3; this change only adds a heading
+```
+
+A passing check on a regression or a baseline says nothing about what the change
+built; a new item's check is the one that shows the work. A capability with no
+canonical spec (archived for the first time, or old-format) has no regressions, so
+its existing tests can be taken in as baselines instead of being presented as new.
+
+The `BASELINE` line goes beside the item's `CHECK` lines. `validate` reports a line
+without a reason (`baseline-without-reason`), a second one in one item
+(`baseline-repeated`), one outside a scenario or constraint check entry
+(`baseline-misplaced`), and one on an item that is otherwise unchanged from the
+canonical spec (`baseline-on-regression`), each with its line. `archive` publishes the
+line with the spec; in the canonical spec it is a record, and an unchanged copy of it
+in a later change is not reported. Classes change nothing about what `verify`,
+`gate`, `accept` and `archive` accept: they are shown in
+[`fidelity.md`](#the-fidelity-report-and-verifyyaml), `show`, `status` and the
+[ledger](#the-ledger).
 
 A missing spec is not an error for `validate`; `verify` and `archive` refuse a
 capability that has an intent and no spec.
@@ -494,7 +527,8 @@ permission, is a broken project file: the command prints one line,
 
 | Command | What it does | Who |
 |---|---|---|
-| [`new`](#openintend-new-id---risk-class---implementer-who---capability-path---corrects-change---max-rounds-n) | Start a change | anyone |
+| [`init`](#openintend-init---risk-class---dry-run---json) | Make a folder a project and tell its agents the rules | anyone |
+| [`new`](#openintend-new-id---risk-class---implementer-who---capability-path---corrects-change---max-rounds-n---no-guide) | Start a change | anyone |
 | [`validate`](#openintend-validate-path---risk-class---json) | Check intents, specs and deltas | anyone |
 | [`gate`](#openintend-gate-change-step---json) | Is a step open? | anyone |
 | [`status`](#openintend-status-change---json) | Where a change stands and what is next | anyone |
@@ -508,12 +542,100 @@ permission, is a broken project file: the command prints one line,
 | [`archive`](#openintend-archive-change---fresh---json) | Publish on the latest passing run, or run the checks again first | anyone |
 | [`verdict`](#openintend-verdict-change-metpartlymissed) | Judge an archived result in use | a person |
 | [`ledger`](#openintend-ledger---check---json) | List archived changes, verdicts and corrections per risk class; `--check` the chain and the canonical files | anyone |
+| [`hooks install`](#openintend-hooks-install), [`hooks status`](#openintend-hooks-status---json) | Install the hooks that keep agents to the process, or show their state | anyone |
+| [`hook`](#openintend-hook-harness-event) | Answer a harness's hook (run by the harness) | a harness |
+| [`guard`](#openintend-guard-base) | Report every way a branch breaks a process rule | anyone, CI |
+| [`override`](#openintend-override-change-file---from-path---no-pr) | Write the owner's own edit of an approved file a hook refuses | a person |
 
 `fidelity` belongs to [the earlier workflow](#changes-opened-before-the-intent-first-workflow).
 
 The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --review`,
 commit what they recorded and open a pull request for it: see
 [An owner step opens its own pull request](#an-owner-step-opens-its-own-pull-request).
+
+### `openintend init [--risk <class>] [--dry-run] [--json]`
+
+Makes the current folder an OpenIntend project, or brings one up to date. It creates
+what is missing of:
+
+- `openintend/config.yaml`, with `version: 1` and `default_risk: <class>`
+  (`--risk`, default `standard`);
+- an empty `openintend/ledger.jsonl`;
+- the folders `openintend/intents/` and `openintend/changes/`;
+- the instructions block in `AGENTS.md`, creating the file when there is none.
+
+The instructions block is OpenIntend's text for the agents of the project, between two
+marker lines:
+
+```
+<!-- openintend:begin (written by "openintend init", which replaces the text between these markers: edit outside them) -->
+## OpenIntend
+...
+<!-- openintend:end -->
+```
+
+It states the four rules that are never broken (no approval, acceptance, review or
+verdict recorded by an agent; no edit to an approved file of an open change; the gate
+checked before implementing; no hand edit to the ledger, canonical intents, the
+archive or a `loop.yaml`), the commands an agent runs on a change (`gate`, `status`,
+`validate`, `verify`, `loop`, `block`, `archive`), the owner's commands, the
+[loop contract](#running-a-change-as-a-loop) as `openintend instructions loop`
+prints it, and that `openintend instructions <artefact>` prints how to write each
+file. It names no person and nothing of any one repository. The rules keep the
+numbers the hooks cite when they refuse a call. The block binds only an agent that
+cooperates with it: the hooks and a CI guard, where the project installs them, are
+what check the rules, and the block says so.
+
+Run again, `init` creates only what is missing and replaces its block only when the
+text of this version differs. It never overwrites `config.yaml` (with `--risk` it
+says the option was not applied), the ledger, an intent or a change, and never
+changes text outside its markers. In an `AGENTS.md` without markers it appends the
+block after the existing text. When nothing needs doing it says so.
+
+It never edits `.gitattributes` or `CLAUDE.md`, and it installs no hooks. Instead it
+prints:
+
+- when no line of `.gitattributes` keeps `openintend/**` at `lf` line endings, the
+  line `openintend/** text eol=lf` and why: approvals are hashes of file bytes, so a
+  checkout that converts line endings reads every approval as stale;
+- when a `CLAUDE.md` exists that does not mention `AGENTS.md`, the line `@AGENTS.md`
+  to add to it, since Claude Code reads `CLAUDE.md`. This note comes from the
+  package's `adapters/claude-code/init.json` (`{ "file", "note", "line" }`): `init`
+  reads the `init.json` of every adapter, so nothing under `src/` names a harness;
+- after it has written, the next steps: open a first change with
+  `openintend new <id>`, and install the hooks with `openintend hooks install` when
+  this version of OpenIntend has that command (otherwise it says hooks are not in this
+  version).
+
+```
+$ openintend init
+Created openintend/config.yaml (default risk: standard)
+Created openintend/ledger.jsonl
+Created openintend/intents/
+Created openintend/changes/
+Created AGENTS.md (OpenIntend instructions block)
+
+.gitattributes has no line that keeps openintend/** at lf line endings. ...
+    openintend/** text eol=lf
+
+Next:
+- Open a first change: openintend new <id>
+- ...
+```
+
+`--dry-run` prints the same list as `Would create ...` and `Would update ...` lines and
+writes nothing. `--json`, with or without `--dry-run`, prints
+`{ "root", "dryRun", "files": [{ "path", "action" }], "notes", "next" }`, where
+`action` is `create` or `update`, `notes` holds the `.gitattributes`, `CLAUDE.md` and
+`--risk` notes, and `next` is empty on a dry run or when nothing was written.
+
+Exit codes: `0` when it wrote what was missing, or nothing needed doing; `1` when the
+current folder is inside another project (it names that project's folder: run `init`
+there); `2` for a `--risk` other than `low`, `standard` or `high`, a file it cannot
+read (`Cannot read <path>: <reason>`), an adapter's `init.json` it cannot parse, an `AGENTS.md` whose markers are damaged (one
+marker without the other, a marker twice, or the end before the begin), or an
+`openintend/config.yaml` that is not a file. Every problem is found before anything is
+written, so a run that exits `2` writes nothing.
 
 ### `openintend new <id> [--risk <class>] [--implementer <who>] [--capability <path>]... [--corrects <change>]... [--max-rounds <n>] [--no-guide]`
 
@@ -650,6 +772,9 @@ if there is any error; warnings do not fail. `--json` prints
 | `criterion-without-scenario`, `scenario-not-testable` | error | A criterion without a scenario; a scenario without `WHEN` or `THEN` |
 | `scenario-without-check`, `constraint-without-check` | error | A scenario, or a Constraint Checks item, without a `CHECK:` line |
 | `check-malformed`, `scenario-check-none` | error | A `CHECK:` line that is neither one command in backticks nor `none (reason)`; `none` in a scenario |
+| `baseline-without-reason`, `baseline-repeated` | error | A `BASELINE:` line with no reason; a second one in one item (`flow: 2` changes only; in a `delta.md` the line is the delta's) |
+| `baseline-misplaced` | error | A `BASELINE:` line outside a scenario and a constraint check entry |
+| `baseline-on-regression` | error | A `BASELINE:` line on an item that is otherwise the same as in the canonical spec, and not the canonical item's own line |
 | `criterion-not-normative` | warning | A criterion says neither `SHALL` nor `MUST` |
 | `then-names-code` | warning | A scenario's `THEN` line names a source file or a code-shaped call instead of what can be observed |
 | `spec-without-intent` | error | A spec, or a capability under `capabilities:`, with no intent in the change or under `openintend/intents`; a capability with no file in the change is reported against `change.yaml` |
@@ -701,8 +826,9 @@ itself.
 
 ### `openintend status [change] [--json]`
 
-Shows where a change stands and the single next step, with whose it is. It reads only:
-it writes nothing and records nothing.
+Run `openintend status` for an overview of open changes. Add a change ID for
+details. Read the `Next` line first. It tells you who acts next and which command
+to run. You can check status as often as you like without recording a workflow step.
 
 ```
 $ openintend status shift-handover
@@ -712,10 +838,14 @@ shift-handover (risk high, flow 2)
   archive: closed (no acceptance)
 Run 2: passed at 2026-12-01T11:00:00.000Z (2 check(s): 2 passed, 0 failed, 1 unchecked)
 Accept: asked: 1 row(s) not shown by any check
+Classes: 1 new, 0 baseline, 0 regression
 Loop: round 4 of 20
 Tasks done: 2
 Next (owner): openintend accept shift-handover
 ```
+
+The `Classes:` line counts the [classes](#scenario-classes) of the items of the
+merged specs; a change without a spec yet has none, and no line.
 
 At `high` effective risk the `Accept:` line says whether a person will be asked to
 accept: `asked only if the spec leaves a row unchecked` before there is a spec,
@@ -770,13 +900,16 @@ that is not open but is in the ledger prints `<id>: archived on <date>` and exit
 An unknown change exits `2`.
 
 `--json` prints `{ "change", "risk", "flow", "gates", "run", "decision", "loop",
-"progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
+"classes", "progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
 `{ "open": true, "by"?, "at"?, "note"? }` or `{ "open": false, "reason" }`; `run` is
 the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`;
 `decision` is the latest acceptance, `{ "n", "decision", "reason"?, "by", "at", "run"? }`
 with `decision` the answer in the current words (an earlier `correct` shows as `fix`), or `null`;
 `loop` is `{ "round", "max_rounds", "blocked", "budget_spent" }`, with `max_rounds`
 `null` for a change without a budget and the other two `true` or `false`;
+`classes` lists every item of the merged specs as `{ "capability", "kind", "criterion",
+"name", "class", "reason" }`, with `kind` `scenario` or `constraint`, `criterion`
+`null` for a constraint check entry and `reason` `null` except for a baseline;
 `progress` is the list of tasks done, or `null` when the change has no `progress.md`;
 `next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked` or
 `budget` when one of the two loop rules made the step the owner's.
@@ -995,6 +1128,20 @@ first column:
 | `-` | removed: listed from the canonical file, after the items of its kind that remain |
 | blank | unchanged |
 
+For a `flow: 2` change with a spec, each scenario and each constraint with a
+constraint check entry ends with its [class](#scenario-classes): `[new]`,
+`[regression]` or `[baseline: <reason>]`; a removed item has none:
+
+```
+$ openintend show handover-totals
+shift-handover
+  Outcome: The next shift knows what is left
+  Constraint: Read only  [regression]
+~ Criterion: The note lists outstanding tasks → The next shift knows what is left
+    Scenario: One task done, one open  [regression]
++   Scenario: An empty list  [baseline: the note has said this since 0.3]
+```
+
 Differences in trailing whitespace and blank lines do not count as changes. A
 capability with no canonical intent shows every item as `+`, and so does a change to
 an old-format capability. A change without a spec yet shows its intent only. A
@@ -1019,7 +1166,8 @@ neither, or running outside a project, exits `2`.
 `none`). Each item is `{ "marker", "kind", "name", "serves", "scenarios" }` with
 `kind` `outcome`, `constraint` or `criterion`; `serves` and `scenarios` are empty
 except for a criterion, each scenario is `{ "marker", "name" }`, and an unchanged
-item's marker is `""`. For an old-format capability or a change without `flow: 2`,
+item's marker is `""`. In a change, a scenario and a constraint with a class also
+have `"class"`, and a baseline `"reason"`. For an old-format capability or a change without `flow: 2`,
 each entry is `{ "capability", "source"?, "issues"?, "items" }` and each item
 `{ "marker", "kind", "name", "scenarios" }` with `kind` `criterion` or `constraint`.
 
@@ -1251,7 +1399,15 @@ programs OpenIntend runs when they are there, not dependencies.
 
 ### `openintend verify [change] [--json] [--results <path>]`
 
-Runs the checks of a change. In order:
+| What do you want to check? | Command | Where to read the result |
+|---|---|---|
+| The change you are building | `openintend verify shift-handover` | The change’s `fidelity.md` and `verify.yaml` |
+| The published specs across the project | `openintend verify` | A summary in the terminal, grouped by capability |
+| The published specs using existing CI reports | `openintend verify --results ./test-results` | The same summary, including how many checks the reports answered |
+
+#### Verify an open change
+
+The CLI checks the files before it runs any commands.
 
 1. A change without `flow: 2` is refused (`"<id>" is not an intent-first change: use
    "openintend fidelity <id>"`), exit `1`.
@@ -1290,33 +1446,37 @@ shift-handover: run 1, 2 of 2 checks passed; wrote openintend/changes/shift-hand
 Otherwise it exits `1` and prints each failed command with the end of its output, or
 `no check ran`. `--json` prints `{ "change", "ok", "run", "rows", "failures", "issues" }`.
 
-**Without a change** it runs the checks of every canonical `spec.md` under
-`openintend/intents/`, each distinct command once, with the same time limit, and
-**writes nothing**. This shows when the code has drifted from what was archived; CI
-runs it on every pull request and on `main`. It prints one line per canonical
-capability, then `<passed> of <checks> checks passed`, and each failure with the end
-of its output on stderr:
+#### Read a project-wide result
 
-- `<capability>: passed` when every check of its spec passed;
-- `<capability>: failed` when one did not;
-- `<capability>: pending <change>[, <change>]` when one did not and an open
-  `flow: 2` change whose `intent` gate is open touches the capability. A repository
-  that works on one main branch lands an approved change's code before its archive
-  replaces the canonical spec. A pending capability does not fail the run;
-- `<capability>: skipped (old format)`, `skipped (no spec)` or `skipped (no check)`
-  when its intent is old-format, it has no `spec.md`, or its spec has no command.
+With no change ID, `verify` looks for drift from the canonical specs in
+`openintend/intents/`. It runs each distinct command once with the same time
+limit as a change check. It prints the results without writing files. CI runs
+this check on pull requests and on `main`.
+
+| Capability status | How to read it |
+|---|---|
+| `passed` | Every check in the published spec passed. |
+| `failed` | At least one check failed and no approved open change covers the capability. Read the command and its output on stderr. |
+| `pending <change>[, <change>]` | A check failed, and an open `flow: 2` change with an approved intent touches this capability. Its code and its updated spec can reach the default branch at different times. The CLI names the change and allows the project check to succeed. |
+| `skipped (old format)`, `skipped (no spec)` or `skipped (no check)` | The capability still uses the old intent format, has no published spec, or has no check command. |
+
+The summary prints `<passed> of <checks> checks passed`. Read it alongside
+the exit code. A successful project run can include pending capabilities.
 
 It exits `1` only when a capability is `failed`. When nothing ran (a new project, or
 only skipped capabilities) it prints `Nothing to verify.` and exits `0`: the rule that
 at least one check must run applies to a change, not to the project. `--json` prints
 `{ "ok", "checks", "capabilities", "failures" }`.
 
-**`--results <path>`**, only without a change (with one it is exit `2`), answers the
-canonical checks that are test selections from test results the suite already
-produced, instead of running those tests again. `<path>` is a JSON test report, the
-file the `json` reporter of Vitest (or Jest) writes, or a folder of which every
-`*.json` file directly inside is read. A path that does not exist, a folder without a
-report, or a file that is not one is exit `2`. Each distinct command is placed first:
+#### Reuse test reports in CI
+
+Pass `--results <path>` to answer test selections from the suite's saved
+results. Use a Vitest or Jest JSON report, or a folder containing reports. The
+CLI reads every `*.json` file directly inside that folder. A missing path, an
+empty report folder, an invalid report or a change ID alongside `--results`
+gives exit `2`.
+
+The CLI handles each distinct command as follows.
 
 - a **test selection**, `npx vitest run` followed only by file filters and at most one
   `-t`/`--testNamePattern` pattern, in plain words, `'…'` or `"…"`, is answered from the
@@ -1374,7 +1534,7 @@ every row.
 Accept "shift-handover"? Verify run 2 passed at 2026-12-01T11:00:00.000Z, 2 of 2
 checks passed
 Changed by this change: 1 outcome(s), 1 criterion(s), 2 check(s), 1 unchecked, 1
-assumption(s)
+assumption(s), 0 baseline(s)
 
 Not shown by any check:
   - handover / constraint / The note is plain text: read by hand
@@ -1589,15 +1749,17 @@ Prints one row per archived change, in ledger order, then the totals:
 
 ```text
 streamlined-approval  2026-11-21  high  agent:claude  overall 98  rounds -  -
-shift-handover  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  failed runs 2  rounds 7  partly  corrected by shift-handover-fix
-shift-handover-fix  2026-12-12  standard  agent:claude  checks 3  unchecked 0  assumptions 1  failed runs 0  rounds 2  -
+shift-handover  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds 7  partly  corrected by shift-handover-fix
+shift-handover-fix  2026-12-12  standard  agent:claude  checks 3  unchecked 0  assumptions 1  baselines 1  failed runs 0  rounds 2  -
 met 0, partly 1, missed 0, no verdict 2, corrected 1
 By risk class:
 standard: archived 2, corrected 1 (too few for a rate), met 0, partly 1, missed 0, no verdict 1
 high: archived 1, corrected 0 (too few for a rate), met 0, partly 0, missed 0, no verdict 1
 ```
 
-A `v` 3 row shows its checks, unchecked items, assumptions and failed verify runs; a
+A `v` 3 row shows its checks, unchecked items, assumptions, baselines (`-` on a line
+written before baselines were counted, which is unknown and not `0`) and failed
+verify runs; a
 `v` 1 or 2 row its old `overall` score; an unversioned row neither. Every row then
 shows `rounds`, the rounds of the change's [loop](#loopyaml): `-` when the line was
 written before rounds were counted, which is unknown and not `0`. With `--json` each
@@ -1606,7 +1768,7 @@ verdict or `-`, and the archived changes whose `corrects` names it. A verdict fo
 with no archive line and lines of an unknown type are not shown. An empty ledger prints
 `No archived changes.` `--json` prints `{ "rows": [...], "totals": {...} }`, each row
 with `id`, `date`, `v`, `risk`, `implementer`, `checks`, `unchecked`, `assumptions`,
-`failedRuns`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
+`baselines`, `failedRuns`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
 `partly`, `missed`, `none` and `corrected`. A line that is not JSON exits `2`.
 
 **By risk class** is what you need to see whether a risk class is set right: for each
@@ -1649,40 +1811,32 @@ before. What it proves, and what it does not, is under [The ledger](#the-ledger)
 
 ## Running a change as a loop
 
-A coding agent can work on a change on its own, round after round, when something
-sends it back to work until the change is done. OpenIntend does not start or run
-agents. It provides the contract a harness loops against: one command whose exit code
-says whether the agent may stop.
+Your harness starts the agent. OpenIntend tells the harness whether the agent
+has more work to do. In one round, the agent reads `fidelity.md` (and
+`progress.md` if present), does one piece of work, then runs these commands.
 
 ```sh
-openintend loop <change>    # exit 0: the agent may stop; exit 1: keep working; exit 2: no answer
+openintend verify <change>
+openintend loop <change>
 ```
 
-The parts of the contract:
+| Exit from `loop` | What the harness does |
+|---|---|
+| `0` | The agent may stop when the change is archived, when the next step is the owner's, when the round budget is spent with work left, or when a block stands, and at no other time. |
+| `1` | Continue. Give the agent the next step printed on stderr. |
+| `2` | Surface the error. The CLI could not determine whether the agent may stop. |
 
-- **The goal** is the approved intent, fixed by hash. The agent writes the spec and
-  may change it, but must not remove or weaken a check to get a pass.
-- **The stop condition** is [`openintend loop`](#openintend-loop-change---json). The
-  agent may stop when the change is archived, when the next step is the owner's, when
-  the round budget is spent with work left, or when a block stands, and at no other
-  time. A change whose checks pass is never stopped for its budget.
-- **The budget** is `loop.max_rounds` in `change.yaml`, which the owner approves with
-  the intent. Rounds are counted since the owner's latest approval or acceptance;
-  [approving again](#openintend-approve-change-step) grants them anew.
-- **The way out** is [`openintend block`](#openintend-block-change---reason-text---item-name-openintend-block-change---lift):
-  an agent that is stuck says why and stops, instead of bending a check.
-- **What the agent is told** is `openintend instructions loop`, the same text for
-  every harness.
-- **What it cost** is in the ledger: `rounds`, `approvals`, `blocks` and
-  `spec_versions` on the change's archive line.
+The owner approves `loop.max_rounds` with the intent. Rounds count from the
+latest approval or acceptance. Approving again renews the budget. A passing
+change can still proceed to archive when it reaches the budget.
 
-A round, as the agent sees it: read `fidelity.md` (and `progress.md` when the change
-has one), do one piece of work, run `openintend verify <change>`, then run
-`openintend loop <change>`. Exit `1` prints the next step on stderr, which is where a
-harness shows the agent the reason it may not stop yet.
+The approved intent stays fixed by hash. If the agent cannot meet it, the
+agent records why with `openintend block`. Weakening a check to make it pass
+would hide the problem. `openintend instructions loop` prints the same rules
+for every harness. The ledger records rounds, approvals, blocks and spec versions.
 
-[`examples/handover/`](examples/handover/README.md) walks through a loop by hand: a
-verify that fails, a round, a block, the owner's answer and a pass.
+The handover walkthrough includes a failed check, a block, the owner's answer
+and the passing run that follows. [Work through a loop by hand](examples/handover/README.md).
 
 ### Recipes
 
@@ -1725,36 +1879,14 @@ The tools the agent is allowed are yours to choose: the example needs file edits
 #### A Claude Code Stop hook
 
 One agent session that Claude Code does not let end while `openintend loop` says
-continue. The hook runs the command itself and hands its line to the agent.
+continue. `openintend hooks install` writes the hook into `.claude/settings.json`
+(see [Hooks](#hooks)); it runs `openintend hook claude-code stop`, which runs the loop
+itself and hands its line to the agent.
 
-Run on Claude Code 2.1.336 with bash 5.2: the agent fixed the code, verified and
-tried to stop; the hook answered with the next step, the agent archived the change,
-and the session then ended. The archive line held `"rounds":1`.
-
-`openintend-stop.sh`, in the project folder:
-
-```sh
-#!/bin/sh
-# Claude Code Stop hook: the agent may stop only when OpenIntend says so.
-[ -n "$OPENINTEND_CHANGE" ] || exit 0
-answer=$(openintend loop "$OPENINTEND_CHANGE" 2>&1)
-case $? in
-  1) echo "$answer" >&2; exit 2 ;;   # keep working: Claude Code shows the agent this line
-  *) exit 0 ;;                       # 0: the agent may stop. 2: no answer; let it stop.
-esac
-```
-
-In the project's `.claude/settings.json`:
-
-```json
-{
-  "hooks": {
-    "Stop": [
-      { "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/openintend-stop.sh\"" }] }
-    ]
-  }
-}
-```
+Run on Claude Code 2.1.336 with bash 5.2 (with the hook as a script, before it was
+built in): the agent fixed the code, verified and tried to stop; the hook answered
+with the next step, the agent archived the change, and the session then ended. The
+archive line held `"rounds":1`.
 
 Start the session with the change named in the environment:
 
@@ -1765,9 +1897,8 @@ OPENINTEND_CHANGE=shift-handover claude -p "Work on the OpenIntend change \"shif
 
 Without `OPENINTEND_CHANGE` the hook does nothing, so other sessions in the project
 end as usual. A Stop hook's exit code `2` is what tells Claude Code to keep the agent
-working; that is why the hook turns the loop's `1` into `2`. Both files are
-configuration you add to your own project. This repository's `.claude/settings.json`
-does not hold the hook.
+working; that is why the hook turns the loop's `1` into `2`. When the loop cannot
+answer (exit `2`), the hook lets the agent stop.
 
 ### Limits of the loop
 
@@ -1785,23 +1916,222 @@ does not hold the hook.
 - **A block can be lifted by the agent.** `openintend block <change> --lift` needs no
   terminal. A block is a signal to the owner, not a lock.
 
+## Hooks
+
+The rules an agent never breaks (no approval, acceptance, review or verdict
+recorded by an agent; no edit of an approved file, the ledger, a canonical intent or
+spec, the archive or a `loop.yaml`) hold only where something checks them. OpenIntend
+ships the checks, and one command puts them in a project:
+
+| Hook | Where | What it does |
+|---|---|---|
+| `claude-code pre-tool-use` | `.claude/settings.json`, `PreToolUse` | Before each shell command and file edit of a Claude Code agent: refuses one that breaks a rule, and tells the agent why |
+| `claude-code stop` | `.claude/settings.json`, `Stop` | When the agent tries to end its session: keeps it working while `openintend loop` says continue (only when `OPENINTEND_CHANGE` names a change) |
+| `ci guard workflow` | `.github/workflows/openintend-guard.yml` | On every pull request: runs `openintend guard` and fails the pull request on a finding |
+| `git pre-push` (optional) | the clone's `.git/hooks/pre-push` | Before every push: runs `openintend guard` |
+
+```sh
+npm install --save-dev openintend   # so the hooks and CI find the CLI
+npx openintend hooks install         # Claude Code hooks and the CI guard workflow
+npx openintend hooks install --pre-push   # and a git pre-push hook in this clone
+npx openintend hooks status          # is each one there and current?
+```
+
+Commit `.claude/settings.json` and the workflow. Then make the `guard` check
+required for the default branch in the hosting service's branch protection: a
+workflow that is not required can fail and still be merged.
+
+**Harnesses.** Claude Code is covered through its project settings. Every harness is
+covered through the pre-push hook and the CI guard, which see the files an agent
+wrote, however it wrote them. The rules themselves do not depend on Claude Code: they
+take a shell command, or a file and the text it would be left with, and answer allow
+or refuse with a reason. Another harness is added as an adapter for
+`openintend hook <harness> <event>`, without touching the rules. An adapter is a
+folder in the package's `adapters/` (the Claude Code one is `adapters/claude-code/`),
+outside the product's own code: nothing in `src/` names a harness, so the loop and
+every other command are the same whatever the harness, and a test holds `src/` to
+that.
+
+### `openintend hooks install`
+
+`openintend hooks install [--command <prefix>] [--ci-command <prefix>] [--pre-push] [--base <ref>] [--dry-run]`
+
+Writes the hooks into the project, merged into what is there:
+
+- In `.claude/settings.json`, a `PreToolUse` entry for
+  `Bash|Edit|Write|MultiEdit|NotebookEdit` that runs
+  `<prefix> hook claude-code pre-tool-use` (timeout 10 seconds), and a `Stop` entry
+  that runs `<prefix> hook claude-code stop`. Every other key and entry is kept, in
+  order. An OpenIntend entry that is out of date is replaced where it is. A settings
+  file that is not a JSON object is named and left unchanged.
+- `.github/workflows/openintend-guard.yml`, which runs `npm ci` and then
+  `<ci-command> guard "origin/$BASE_REF"`, with the label `owner-step` passed to the
+  guard. A file at that path that is not OpenIntend's is named and left unchanged.
+- With `--pre-push`, the pre-push hook git names for the clone, which runs
+  `<prefix> guard <base>` from the clone's top folder. `<base>` is `--base`, or `origin/` and the remote's default
+  branch. A pre-push hook that is not OpenIntend's is named and left unchanged.
+
+`<prefix>` is how the hooks run the CLI: `npx --no-install openintend` by default, or
+the prefix already installed; `--ci-command` defaults to it. An entry is recognised by
+the last words of its command (`hook claude-code pre-tool-use`, `hook claude-code
+stop`, `guard "origin/$BASE_REF"`), so a project may run the CLI however it likes.
+Each file is written only when its text changes, and every line of output names a
+file and what was `added`, `updated` or left `unchanged`; run again, it changes
+nothing. `--dry-run` prints the same lines (`would add`, `would update`) and writes
+nothing. Exit `0`, or `2` when it left a file untouched (the reason is on stderr).
+
+```text
+.claude/settings.json: added claude-code pre-tool-use ({"matcher":"Bash|Edit|Write|MultiEdit|NotebookEdit",...})
+.claude/settings.json: added claude-code stop ({"hooks":[{"type":"command","command":"npx --no-install openintend hook claude-code stop"}]})
+.github/workflows/openintend-guard.yml: added ci guard workflow (runs "npx --no-install openintend guard")
+```
+
+### `openintend hooks status [--json]`
+
+One line per hook, as `current`, `out of date` (it differs from what `install` writes
+for the same prefix), `missing` or `disabled` (`"disableAllHooks": true` in
+`.claude/settings.json` or `.claude/settings.local.json` turns both Claude Code hooks
+off). A pre-push hook that is not there is `not installed (optional)`. Exit `1` when
+one of the first three is not current, or the pre-push hook is there and not current;
+otherwise `0`. `--json` prints `{ "hooks": [{ "id", "file", "state" }] }`.
+
+In a project that has installed at least one hook, `openintend validate` reports the
+same as warnings on the file the hook lives in (`hook-missing`, `hook-out-of-date`,
+`hooks-disabled`), without changing its exit code. A project with no hook installed
+gets no such warning.
+
+### `openintend hook <harness> <event>`
+
+Run by the harness, not by a person: it reads the hook input as JSON on stdin and
+answers with the harness's own exit codes. For `claude-code`:
+
+- `pre-tool-use`: exit `2` with the refusal on stderr, which Claude Code shows the
+  agent, or `0`. Input it cannot read lets the call through.
+- `stop`: exit `0` without `OPENINTEND_CHANGE`; otherwise runs `openintend loop` for
+  that change and turns its continue (`1`) into `2` with the loop's line on stderr.
+
+An unknown harness or event exits `2`.
+
+The tool-call hook refuses:
+
+- `openintend approve` (`--all` included), `accept`, `fidelity --review`, `verdict`,
+  `override` and `review` (the old name of `accept`), by any route (`npx`, `node
+  bin/openintend.js`, inside `bash -c` or a here-document), and `gh` commands that add
+  the label `owner-step`;
+- edits of the ledger, canonical intents and specs, the archive, the `loop.yaml` of a
+  change, and the approved files of a change that has an approval (`change.yaml` and
+  `intents/`, and for a change without `flow: 2` also `design.md` and `tasks.md`),
+  checked at the path given and at its real destination;
+- an edit or write of `.claude/settings.json`, `.claude/settings.local.json`, the guard
+  workflow or the pre-push hook whose result removes or changes an installed hook
+  (its command prefix included) or turns hooks off. Other edits of the same files, such as an agent's permissions, pass;
+- a shell command that removes, moves, overwrites or edits in place one of those
+  files or a folder holding one (`rm`, `mv`, `cp`, `tee`, `sed -i`, a `>` redirection,
+  `git rm`, `git checkout` of the path, and others), `git push --no-verify`, and
+  setting `core.hooksPath`.
+
+`openintend new`, `archive`, `loop`, `block` and `hooks install` write protected files
+themselves and pass.
+
+### `openintend guard <base>`
+
+Compares the project as it is (the working tree) with the merge base of `<base>` and
+`HEAD`, checked out in a temporary git worktree that is removed again, and reports
+every finding:
+
+- **A.** a gate that was open is closed (for a `flow: 2` change only `intent` counts);
+- **B.** the approvals or reviews (acceptances) of an open change changed;
+- **C.** the ledger, a canonical intent or spec, or the archive changed other than by
+  `openintend archive`, or a verdict line was added;
+- **D.** an event in the `loop.yaml` of an open change was removed or altered;
+- **E.** an installed hook (the two Claude Code entries or the guard workflow) was
+  removed, changed or turned off, including a change of only its command prefix (a
+  hook whose command became `true hook claude-code pre-tool-use` checks nothing).
+  Adding them, or updating an out-of-date one to what `install` writes with the same
+  prefix, passes. A deliberate change of prefix with `hooks install --command` is
+  reported too; the owner's `owner-step` label lets it through.
+
+Exit `0` with `Workflow guard: ok`, `1` with one `error:` line per finding, `2` when the
+base cannot be checked out. In GitHub Actions the lines are `::error::` annotations.
+With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
+`owner-step`, the findings are notices and it exits `0`.
+
+### `openintend override <change> <file> --from <path> [--no-pr]`
+
+The owner's way through an edit a hook refuses, such as a correction to an approved
+intent file. `<file>` is relative to the change folder and must be an approved file of
+that change (`change.yaml` or a file under `intents/`; for a change without `flow: 2`
+also `design.md` or `tasks.md`). `--from` names a file holding the new text: the agent
+writes its proposal there, outside the change, and the owner runs:
+
+```sh
+openintend override shift-handover intents/handover/intent.md --from proposed-intent.md
+```
+
+It needs an interactive terminal (exit `2` without one) and the tool-call hook refuses
+it to an agent. It shows the diff and the gates the edit will close, asks `Write it` or
+`Do not write`, writes the one file, and opens a pull request labelled `owner-step`
+for it as the other owner steps do (`--no-pr` prints the commands instead). It
+approves nothing: the gates the edit closes stay closed until
+`openintend approve <change>`. A `change.yaml` whose approvals or reviews would change
+is refused. It stores no permission anywhere: there is no flag, variable or file an
+agent can set to let an edit through. Applying the edit in your own shell, outside the
+agent's harness, works too.
+
+### Limits of the hooks
+
+- **A hook sees an agent's tool calls, not every file a program writes.** A script the
+  agent runs (`node -e`, `python`) can write a protected file without a tool call the
+  hook can see. The pre-push hook and the guard in CI catch such writes afterwards;
+  they are why both exist.
+- **Only Claude Code has a tool-call hook today.** Other harnesses rely on the
+  pre-push hook and CI until an adapter is added for them.
+- **Settings outside the project can turn hooks off.** Claude Code's user settings and
+  managed settings can disable hooks; `hooks status` reads only the project's own.
+- **The guard runs the code of the branch it checks.** A pull request that changes
+  OpenIntend itself, or the version it installs, changes the guard that judges it.
+  Make the `guard` check required, and read such a pull request yourself.
+- **The pre-push hook lives in one clone and can be skipped.** It is not committed,
+  and `git push --no-verify` skips it; the tool-call hook refuses that to an agent,
+  and CI does not depend on it.
+- **The hooks bound an agent that cooperates with its harness.** They are not a
+  security boundary, and an approval is still a record, not proof that a person acted.
+
 ## The fidelity report and `verify.yaml`
 
-Every `verify` run, and the run `archive` makes when it runs the checks, rewrites
-`openintend/changes/<change>/fidelity.md`:
+Open `openintend/changes/<change>/fidelity.md` to see what supports each
+outcome. In the handover example, you can trace one row back to a test.
+
+```text
+Outcome     The next shift knows what is left.
+  └─ Criterion  The note lists open tasks.
+       └─ Scenario  One task is open and one is done.
+            └─ Check  Run the “open tasks” test in handover.test.js.
+```
+
+If the check fails, follow its output under **Failures**. If it passes and the
+note still leaves out something important, look at the scenario and the
+assumptions. Here the agent assumed it could leave off cancelled tasks.
+
+Each verification run rewrites the report, including when `archive` runs the
+checks itself. The same change keeps its run history in `verify.yaml`.
 
 ```markdown
 # Fidelity: shift-handover
 
 Verified: run 1 at 2026-12-04T09:50:08.902Z, 2 of 2 checks passed
 
-| Capability | Kind | Item | Served by | Status | Changed |
-|---|---|---|---|---|---|
-| shift-handover | outcome | The next shift knows what is left | The note lists open tasks | passed | yes |
-| shift-handover | criterion | The note lists open tasks | One task open, one done | passed | yes |
-| shift-handover | scenario | One task open, one done | `node --test --test-name-pattern="open tasks" handover.test.js` | passed | yes |
-| shift-handover | constraint | Read only | `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js` | passed | yes |
-| shift-handover | assumption | Cancelled tasks are left off |  |  | yes |
+| Capability | Kind | Item | Served by | Status | Changed | Class |
+|---|---|---|---|---|---|---|
+| shift-handover | outcome | The next shift knows what is left | The note lists open tasks | passed | yes |  |
+| shift-handover | criterion | The note lists open tasks | One task open, one done | passed | yes |  |
+| shift-handover | scenario | One task open, one done | `node --test --test-name-pattern="open tasks" handover.test.js` | passed | yes | new |
+| shift-handover | constraint | Read only | `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js` | passed | yes | baseline |
+| shift-handover | assumption | Cancelled tasks are left off |  |  | yes |  |
+
+## Baselines
+
+- shift-handover / constraint / Read only: the note never wrote to the task list; the test predates this change
 
 ## Failures
 
@@ -1817,6 +2147,11 @@ None.
   `CHECK: none (<reason>)`. An assumption has no status.
 - `Changed` is `yes` for an item that is new or whose text differs from the canonical
   file (blank lines and trailing whitespace do not count).
+- `Class` is the [class](#scenario-classes) of a scenario, or of a constraint's
+  constraint check entry: `new`, `baseline` or `regression`. Other rows, and a
+  constraint with no constraint check entry, have none.
+- `## Baselines` lists each baseline as `<capability> / <kind> / <item>: <reason>`, or
+  `None.`
 - `## Failures` holds each command that did not pass with the last 20 lines of its
   output (stdout, then stderr), or `None.`
 
@@ -1899,7 +2234,7 @@ the file.
 Lines are only ever appended.
 
 ```json
-{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[],"run":3,"run_by":"verify","content":{"shift-handover":{"intent":"9f2c…","spec":"41ab…"}},"prev":null}
+{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"baselines":0,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[],"run":3,"run_by":"verify","content":{"shift-handover":{"intent":"9f2c…","spec":"41ab…"}},"prev":null}
 {"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-09","verdict":"partly","note":"Cancelled tasks should have been listed.","prev":"d07e…"}
 ```
 
@@ -1909,6 +2244,9 @@ Lines are only ever appended.
   capability it touches.
 - `outcomes`, `criteria`, `checks`, `unchecked` and `assumptions` count only what the
   change added or modified.
+- `baselines` counts the items (scenarios and constraint check entries) the change
+  declared [baselines](#scenario-classes). A line written before the key existed has
+  none: its count is unknown, and `ledger` shows `-`, not `0`.
 - `verify_runs` counts every recorded verify run, the one `archive` made when it ran
   the checks included; `failed_runs` those that did not pass.
 - `run` is the number of the verify run the change was published on, and `run_by` who
@@ -2108,9 +2446,10 @@ These are designed but not in the CLI:
   `fidelity --review`, once no open change needs them. Old-format canonical files and
   `v` 1 and 2 ledger lines stay readable after that.
 - **Converting this repository's own intents** to the intent-first format, with specs
-  whose checks point at the existing tests. Until then they are old-format, and the
+  whose checks point at the existing tests, declared as
+  [baselines](#scenario-classes). Until then they are old-format, and the
   criteria of the root `openintend` intent describe the earlier workflow.
-- **`init`** and installed agent skills.
+- **Installed agent skills** and instructions files other than `AGENTS.md`.
 - **`force_high`** path rules and inherited intents in `config.yaml`. The keys may
   appear in a config file but are ignored.
 
@@ -2157,8 +2496,9 @@ What this saved, measured on GitHub's runners (the whole `verify` job):
 - Before: 11 min 30 s (`npm test` 7 min 43 s, `verify` 3 min 40 s) ([run 47805192197](https://github.com/Simplicitdk/OpenIntend/actions/runs/47805192197))
 - After: 4 min 16 s (`npm test` without the invariant tests 3 min 51 s, `verify --results` 17 s) ([run 47814675559](https://github.com/Simplicitdk/OpenIntend/actions/runs/47814675559))
 
-On pull requests a second workflow runs
-`node scripts/ci-guard.mjs origin/main`, which fails a pull request that closes an
+On pull requests a second workflow, `.github/workflows/openintend-guard.yml` (written
+by `openintend hooks install`), builds and runs `node bin/openintend.js guard
+origin/main` (see [`openintend guard`](#openintend-guard-base)), which fails a pull request that closes an
 open gate, changes a change's approvals or reviews (acceptances, for a `flow: 2`
 change), adds a verdict line to the ledger, removes or alters an event in the
 [`loop.yaml`](#loopyaml) of an open change (appending events, as `openintend loop`
@@ -2169,17 +2509,18 @@ request that carries the owner's own approval, acceptance, review or verdict has
 `owner-step`, which turns the findings into notices. The owner step that recorded it
 adds the label when it opens the pull request; only the owner adds it otherwise.
 
-For Claude Code, the checked-in `.claude/settings.json` runs
-`scripts/claude-hook.mjs` before each shell command and file edit. It refuses
-`openintend approve` (`--all` included), `openintend accept`, `openintend fidelity --review`,
-`openintend verdict` and `openintend review` (the old name of `accept`), shell commands
-that add the label `owner-step` with `gh` (`--label`, `--add-label` or a `labels`
-field), and edits to the ledger, canonical intents, the archive, the
-`loop.yaml` of any open change and the
-approved files of a change that has an approval (`change.yaml` and `intents/`, and
-for a change without `flow: 2` also `design.md` and `tasks.md`), so an agent learns
-about a broken rule before a pull request exists. `openintend loop` and
-`openintend block` pass: an agent runs them.
+For Claude Code, the checked-in `.claude/settings.json` holds the hooks
+`hooks install` writes (see [Hooks](#hooks)), run through
+`scripts/claude-hook.mjs`, a thin wrapper over `openintend hook claude-code`. The
+wrapper exists for a worktree that has not been built yet: without `dist/` it refuses
+every call the hook would check and names the build, so an agent learns about a broken
+rule before a pull request exists even there. `scripts/ci-guard.mjs <base-ref>` still
+runs the guard, through the built CLI. This repository was set up with:
+
+```sh
+node bin/openintend.js hooks install --command 'node "$CLAUDE_PROJECT_DIR/scripts/claude-hook.mjs"' \
+  --ci-command 'npm run build --silent && node bin/openintend.js'
+```
 
 ### Task issues
 

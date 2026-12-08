@@ -59,6 +59,7 @@ test('summarise: a v 2 row keeps its overall, a v 3 row its counts', () => {
       checks: null,
       unchecked: null,
       assumptions: null,
+      baselines: null,
       failedRuns: null,
       rounds: null,
       overall: 98,
@@ -75,6 +76,7 @@ test('summarise: a v 2 row keeps its overall, a v 3 row its counts', () => {
       checks: 2,
       unchecked: 0,
       assumptions: 1,
+      baselines: null,
       failedRuns: 2,
       rounds: null,
       overall: null,
@@ -122,7 +124,7 @@ test('mixed ledger: both listed, totals show one partly and one without a verdic
   const out = r.stdout.split('\n');
   expect(out[0]).toBe('old  2026-11-21  high  agent:claude  overall 98  rounds -  -');
   expect(out[1]).toBe(
-    'new  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  failed runs 2  rounds -  partly',
+    'new  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds -  partly',
   );
   expect(out[2]).toBe('met 0, partly 1, missed 0, no verdict 1, corrected 0');
 });
@@ -171,8 +173,8 @@ test('ledger shows a rounds column', () => {
   // Unknown is "-", never 0: lines written by hand, v 2 lines and v 3 lines without the keys.
   expect(out[0]).toMatch(/ {2}rounds - {2}-$/);
   expect(out[1]).toBe('old  2026-11-21  high  agent:claude  overall 98  rounds -  -');
-  expect(out[2]).toBe('before  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  failed runs 2  rounds -  -');
-  expect(out[3]).toBe('looped  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  failed runs 2  rounds 3  -');
+  expect(out[2]).toBe('before  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds -  -');
+  expect(out[3]).toBe('looped  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds 3  -');
   expect(out[4]).toMatch(/ {2}rounds 0 {2}-$/);
 });
 
@@ -187,4 +189,19 @@ test('ledger --json rows carry rounds', () => {
     ['quiet', 0],
   ]);
   for (const row of rows) expect(row).toHaveProperty('rounds');
+});
+
+test('ledger shows the baselines', () => {
+  const text = lines(v3('c1', { baselines: 2 }));
+  expect(ledger(text).stdout.split('\n')[0]).toContain('assumptions 1  baselines 2  failed runs 2');
+  expect(JSON.parse(ledger(text, true).stdout).rows[0]).toMatchObject({ baselines: 2 });
+});
+
+test('a line without baselines shows -', () => {
+  const text = lines(v3('c1'), v2('old'));
+  const out = ledger(text).stdout.split('\n');
+  expect(out[0]).toContain('assumptions 1  baselines -  failed runs 2');
+  expect(out[1]).toBe('old  2026-11-21  high  agent:claude  overall 98  rounds -  -');
+  const rows = JSON.parse(ledger(text, true).stdout).rows;
+  expect(rows.map((r: { baselines: number | null }) => r.baselines)).toEqual([null, null]);
 });

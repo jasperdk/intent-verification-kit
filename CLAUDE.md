@@ -33,11 +33,13 @@ CI (`.github/workflows/ci.yml`) runs the same four on every pull request and on
 JSON report, the test step is `npm test -- --exclude 'tests/invariants/**'`, and the
 last step, `node bin/openintend.js verify --results "$OPENINTEND_TEST_RESULTS"`, runs
 the invariant-tests budget check (which runs those tests) and answers every other
-canonical check from the reports (see `README.md`, Development). On pull requests `.github/workflows/guard.yml` runs `node scripts/ci-guard.mjs origin/main`, which
+canonical check from the reports (see `README.md`, Development). On pull requests `.github/workflows/openintend-guard.yml` runs `node bin/openintend.js guard origin/main`
+(also `node scripts/ci-guard.mjs origin/main`), which
 fails when the pull request closes an open gate, changes `approvals:` or `reviews:`,
 adds a verdict line to the ledger, removes or alters an event in a change's
-`loop.yaml`, or touches the ledger, a canonical intent or spec,
-or the archive other than through `openintend archive`. For a change with `flow: 2`
+`loop.yaml`, touches the ledger, a canonical intent or spec,
+or the archive other than through `openintend archive`, or removes, changes or turns
+off an installed hook (the Claude Code entries or the guard workflow). For a change with `flow: 2`
 only its `intent` gate counts; its `specs/`, `design.md` and `tasks.md` may change.
 Run it locally before opening a pull request. The label `owner-step` turns its
 findings into notices; only the repository owner adds it, or the owner step
@@ -72,15 +74,23 @@ own pull request with that label. Never add it yourself.
 5. **Where a change has a `design.md` and a task description differs from it, the
    design wins.** Do it the design's way and list the difference in the pull request.
 
-Claude Code enforces rules 1, 2 and 4 locally: `.claude/settings.json` runs
-`scripts/claude-hook.mjs` before every shell command and file edit. It refuses
+Claude Code enforces rules 1, 2 and 4 locally: `.claude/settings.json` (written by
+`openintend hooks install`) runs `openintend hook claude-code pre-tool-use` (the
+adapter in `adapters/claude-code/`), through `scripts/claude-hook.mjs`, before every
+shell command and file edit. Nothing under `src/` may name a harness: harness code goes
+in `adapters/`. It refuses
 `openintend approve`, `openintend accept` (and its old name `openintend review`),
-`openintend verdict`, `openintend fidelity --review`, and edits or writes to the ledger, canonical intents,
+`openintend verdict`, `openintend fidelity --review`, `openintend override`, and edits or writes to the ledger, canonical intents,
 the archive, a change's `loop.yaml` and the approved files (rule 2) of a change that
-has an approval. `openintend loop` and `openintend block` are yours to run. A
-refusal names the rule: stop and report, do not work around it. The hook
-does not see files written by a shell command or other harnesses; CI still runs
-`scripts/ci-guard.mjs` (see Commands).
+has an approval. It also refuses removing, changing or turning off the hooks
+themselves (`.claude/settings*.json`, `.github/workflows/openintend-guard.yml`, the
+pre-push hook), `git push --no-verify` and setting `core.hooksPath`. `openintend loop`,
+`openintend block` and `openintend hooks install` are yours to run. A
+refusal names the rule: stop and report, do not work around it. When the owner has
+decided an approved file must change, write the proposal outside the change and name
+`openintend override <change> <file> --from <path>`, which the owner runs. The hook
+does not see files written by a program a shell command runs, or other harnesses; CI still runs
+the guard (see Commands).
 
 ## How work is organised
 
@@ -167,8 +177,11 @@ session for an issue.
 | `src/archive/` | Preflight (reads only) and publish; `verified.ts` archives a `flow: 2` change |
 | `tests/` | Mirrors `src/`; helpers in `tests/helpers/` |
 | `examples/handover/` | The walkthrough, replayed by `tests/walkthrough.test.ts` |
-| `scripts/ci-guard.mjs` | The CI guard for the rules above; tested by `tests/ci-guard.test.ts` |
-| `scripts/claude-hook.mjs` | Claude Code hook for rules 1, 2 and 4, wired in `.claude/settings.json`; tested by `tests/claude-hook.test.ts` |
+| `src/hooks/` | The process rules (`rules.ts`), the installed hooks (`installed.ts`) and the adapter loader (`harness.ts`); harness-neutral; tested by `tests/hooks/` |
+| `adapters/` | One folder per harness, shipped in the package, outside `src/`: `claude-code/` translates Claude Code's hooks and settings; tested by `tests/claude-hook.test.ts` and `tests/hooks/` |
+| `src/guard/` | The guard for the rules above (`openintend guard`); tested by `tests/ci-guard.test.ts` |
+| `scripts/ci-guard.mjs` | Thin wrapper: `openintend guard`, and `guard` for the evals |
+| `scripts/claude-hook.mjs` | Thin wrapper: `openintend hook claude-code`, wired in `.claude/settings.json`; refuses checked calls before a build |
 | `scripts/task-issues.mjs` | Creates or updates one GitHub issue per task of a change; tested by `tests/task-issues.test.ts` |
 | `evals/` | The adoption evals: runner, tasks and prompts; tested by `tests/evals/`; model runs are started by the owner |
 | `docs/superpowers/` | Design spec and implementation plans |
