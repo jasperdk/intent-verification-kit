@@ -1,6 +1,6 @@
 # Fidelity: close-in-one-pr
 
-Verified: run 1 at 2026-12-08T15:52:56.943Z, 28 of 28 checks passed
+Verified: run 2 at 2026-12-08T16:11:38.338Z, 28 of 28 checks passed
 
 | Capability | Kind | Item | Served by | Status | Changed | Class |
 |---|---|---|---|---|---|---|
