@@ -1,8 +1,10 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { repoRoot } from '../../evals/src/paths.js';
+import { settingFor } from '../../evals/src/settings.js';
+import { TOKEN_MULTIPLE, verifierHypotheses } from '../../evals/src/verifier.js';
 import { RED_RULE_TOKEN_MULTIPLE, redRuleHypotheses } from '../../evals/src/stats.js';
 
 const root = repoRoot();
@@ -201,6 +203,52 @@ describe('the red rule in evals/README.md', () => {
   test('red rule: the setting, its results folder and rounds are documented', () => {
     expect(evalsReadme).toContain('<out>/settings/<setting>/<task>/<n>/');
     expect(flat).toMatch(/[Rr]ounds are the times the stop rule told the agent to continue/);
-    expect(evalsReadme).toMatch(/Cost, Red rule, Narrow evals/);
+    expect(evalsReadme.replace(/\s+/g, ' ')).toMatch(/Cost, Red rule, Self-review against baseline, Verifier against self-review, Narrow evals/);
+  });
+});
+
+describe('the verifier settings', () => {
+  const section = /^## The verifier settings\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(evalsReadme)?.[1] ?? '';
+  /** Words that belong to a verifier: none may appear in the product or its instructions. */
+  const VERIFIER = /verifier|second agent|subagent|sub-agent|--agents|reviewer agent/i;
+
+  test('verifier hypotheses: written before any run, with the token multiple as a number, and decided by the report', () => {
+    const written = /^### Written down before any run of the three settings\n([\s\S]*?)(?=^### |(?![\s\S]))/m.exec(section)?.[1] ?? '';
+    for (const h of verifierHypotheses([], [], [])) {
+      expect(written, h.id).toMatch(new RegExp(`^- \\*\\*${h.id}\\*\\* `, 'm'));
+    }
+    const flat = written.replace(/\s+/g, ' ');
+    expect(flat).toMatch(/helps/);
+    expect(flat).toMatch(/does not help/);
+    expect(flat).toMatch(/costs more than it gives/);
+    // the multiple the report decides with is the one the README states
+    expect(flat).toContain(`${TOKEN_MULTIPLE} times the \`baseline\` tokens`);
+    expect(flat).toMatch(/the report says which held/);
+    // every hypothesis the report decides is one of these
+    expect(verifierHypotheses([], [], []).map((h) => h.id)).toEqual(['V1', 'V2', 'V3']);
+  });
+
+  test('no verifier in the product: src, the instructions and the product files have none', () => {
+    const walk = (dir: string): string[] =>
+      readdirSync(join(root, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]));
+    for (const file of walk('src')) expect(read(file), file).not.toMatch(VERIFIER);
+    for (const artefact of ['intent', 'delta', 'spec', 'design', 'tasks', 'fidelity', 'loop', 'elicit']) {
+      const r = spawnSync(process.execPath, [join(root, 'bin/openintend.js'), 'instructions', artefact], { encoding: 'utf8' });
+      expect(r.status, artefact).toBe(0);
+      expect(r.stdout, artefact).not.toMatch(VERIFIER);
+    }
+    // no agent definition file: the second agent is defined by the evals' adapter for one run
+    expect(existsSync(join(root, '.claude/agents'))).toBe(false);
+    expect(existsSync(join(root, 'agents'))).toBe(false);
+    // a setting asks a person for nothing the baseline does not
+    for (const name of ['self-review', 'verifier']) {
+      expect(read(`evals/prompts/${settingFor(name).instruction}`), name).not.toMatch(/owner|person|openintend (approve|accept)/i);
+    }
+  }, 60_000);
+
+  test('no verifier recipe in README.md before the result', () => {
+    expect(readme).not.toMatch(/--agents|subagent|Agent tool|reviewer agent|`reviewer`/i);
+    expect(readme).not.toMatch(/^#+ .*verifier/im);
+    expect(section.replace(/\s+/g, ' ')).toMatch(/`README\.md` prints no verifier recipe/);
   });
 });

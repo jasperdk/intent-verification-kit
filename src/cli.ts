@@ -6,6 +6,7 @@ import { runBlock } from './commands/block.js';
 import { runArchive } from './commands/archive.js';
 import { runFidelity } from './commands/fidelity.js';
 import { runGate } from './commands/gate.js';
+import { runInit } from './commands/init.js';
 import { runInstructions } from './commands/instructions.js';
 import { runNew, runNewGuided } from './commands/new.js';
 import { interruptOnSigint, shouldGuide } from './guide.js';
@@ -44,6 +45,26 @@ export function buildProgram(): Command {
     .name('openintend')
     .description('Intent-driven development in your repository')
     .version(packageVersion());
+
+  program
+    .command('init')
+    .description('Make the current folder an OpenIntend project and write the agent instructions block into AGENTS.md')
+    .option('--risk <class>', 'the default risk of a new project: low, standard or high', undefined)
+    .option('--dry-run', 'list the files it would create or change, and write nothing')
+    .option('--json', 'print the files as JSON')
+    .action((options: { risk?: string; dryRun?: boolean; json?: boolean }) => {
+      // Named only once the CLI has a hook installer (the process-hooks change).
+      const hasHooks = program.commands.some((c) => c.name() === 'hooks');
+      finish(
+        runInit({
+          cwd: process.cwd(),
+          risk: options.risk,
+          dryRun: options.dryRun,
+          json: options.json,
+          hooksCommand: hasHooks ? 'openintend hooks install' : undefined,
+        }),
+      );
+    });
 
   program
     .command('validate')

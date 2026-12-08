@@ -333,6 +333,20 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'Every constraint of the intent is served by a criterion or listed under Constraint Checks ' +
         '(constraint-not-covered).',
       'Names are unique, compared case-insensitively.',
+      'For every criterion, walk the discovery list before writing its scenarios: boundaries (exactly at ' +
+        'a limit, the first value outside it); time (time zone, clock, the edges of a day); state (already ' +
+        'done, a repeated request); errors (what the user observes, what is stored); quantities (rounding, ' +
+        'units, zero, negative); identity and permission; quality attributes, which need a number and a unit.',
+      'An area the criterion leaves open is a finding. Decide each one on record: where the intent answers ' +
+        'it, write a scenario; where the intent is silent and its purpose decides it, write an "### Assumption:" ' +
+        'with the reason; where it is too large to assume, run "openintend block <id> --reason <text>" and stop. ' +
+        'An area the criterion does not leave open needs nothing written.',
+      'A limit is a number or a time in a criterion that separates accepted from refused, or one behaviour ' +
+        'from another. For each limit, write one scenario exactly at the limit and one just outside it.',
+      'A scenario describes an observable outcome: what a person or another system can see or receive, in ' +
+        "the domain's own words, not the files, functions, tables or endpoints that produce it. " +
+        '"openintend validate" warns (then-names-code) about a THEN line that names a source file or a ' +
+        'function of the project; it is a warning, never an error.',
       'A spec runs as a script: its checks run with the permissions of whoever runs verify or archive.',
       'The spec is yours and may change, but a check exists to show that an outcome or a constraint ' +
         'holds. Do not remove or weaken a check to get a pass. When a check and the intent conflict, ' +

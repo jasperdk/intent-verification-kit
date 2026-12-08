@@ -1,0 +1,14 @@
+id: "acceptance-binding"
+risk: "standard"
+flow: 2
+loop:
+  max_rounds: 20
+implementer: "agent:claude"
+created: "2026-12-07"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-07T18:52:59.121Z
+    digest: 475ee9a09402bc8bcb24ac12a5d46eb498f0dd0df998434ee655d0974f9d3a86
+    base: d3754a270387f56293fa769df4ea628148c345314a5c88c57ac62b04f5b6c590

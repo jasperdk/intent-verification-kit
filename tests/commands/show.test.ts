@@ -215,9 +215,9 @@ describe('show for the intent-first format', () => {
     expect(lines(r.stdout)).toEqual([
       'billing',
       '+ Outcome: O',
-      '+ Constraint: A',
+      '+ Constraint: A  [new]',
       '+ Criterion: C → O',
-      '+   Scenario: S',
+      '+   Scenario: S  [new]',
     ]);
   });
 
@@ -233,11 +233,11 @@ describe('show for the intent-first format', () => {
       'cap',
       '  Outcome: O',
       '+ Outcome: Q',
-      '  Constraint: A',
+      '  Constraint: A  [regression]',
       '  Criterion: C → O',
-      '    Scenario: S',
+      '    Scenario: S  [regression]',
       '+ Criterion: E → Q',
-      '+   Scenario: V',
+      '+   Scenario: V  [new]',
     ]);
   });
 
@@ -265,9 +265,9 @@ describe('show for the intent-first format', () => {
     expect(lines(r.stdout)).toEqual([
       'reports',
       '+ Outcome: O',
-      '+ Constraint: A',
+      '+ Constraint: A  [new]',
       '+ Criterion: C → O',
-      '+   Scenario: S',
+      '+   Scenario: S  [new]',
     ]);
   });
 
@@ -309,4 +309,22 @@ describe('show for the intent-first format', () => {
     runShow({ cwd: root, name: 'cap' });
     expect(snapshot(root)).toEqual(before);
   });
+});
+
+test('show marks the class of each scenario and constraint of a flow 2 change', () => {
+  const spec = SPEC_OK.replace('- CHECK: `check-a`\n', '- CHECK: `check-a`\n- BASELINE: held before\n');
+  const root = project(flow2Files('x', { spec }));
+  const r = runShow({ cwd: root, name: 'x' });
+  expect(r.exitCode).toBe(0);
+  expect(r.stdout.split('\n')).toEqual([
+    'cap',
+    '+ Outcome: O',
+    '+ Constraint: A  [baseline: held before]',
+    '+ Criterion: C → O',
+    '+   Scenario: S  [new]',
+  ]);
+  const json = JSON.parse(runShow({ cwd: root, name: 'x', json: true }).stdout);
+  const items = json.capabilities[0].items;
+  expect(items.find((i: { name: string }) => i.name === 'A')).toMatchObject({ class: 'baseline', reason: 'held before' });
+  expect(items.find((i: { name: string }) => i.name === 'C').scenarios).toEqual([{ marker: '+', name: 'S', class: 'new' }]);
 });

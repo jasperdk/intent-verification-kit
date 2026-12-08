@@ -2,10 +2,11 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { parseTag, runTests } from '../../evals/src/acceptance.js';
 import { runCommand } from '../../evals/src/stop.js';
-import { acceptanceCommand, checkTask, copyInto, listTasks } from '../../evals/src/task.js';
+import { settingFor, verifierAgents } from '../../evals/src/settings.js';
+import { acceptanceCommand, checkTask, copyInto, listTasks, repoRoot } from '../../evals/src/task.js';
 import { prepareTools } from '../../evals/src/tools.js';
 import type { Task } from '../../evals/src/types.js';
 import { prepareWorkspace } from '../../evals/src/workspace.js';
@@ -143,3 +144,35 @@ test.each(constraint)('$id: a mutant fails only [constraint] tests', (t) => {
   expect(t.mutants.length).toBeGreaterThanOrEqual(3);
   for (const m of t.mutants) expect(failedTags(t, join('mutants', m)), `mutant ${m}`).toEqual(['constraint']);
 }, SLOW);
+
+describe('verifier settings', () => {
+  const prompts = join(repoRoot(), 'evals', 'prompts');
+  const instruction = readFileSync(join(prompts, 'review.md'), 'utf8').trim();
+  const handover = listTasks().find((t) => t.id === 'handover')!;
+
+  test('the review instruction is one text, byte for byte in both settings and their prompts', () => {
+    expect(instruction.length).toBeGreaterThan(200);
+    const after: string[] = [];
+    for (const name of ['self-review', 'verifier']) {
+      const file = readFileSync(join(prompts, settingFor(name).instruction), 'utf8');
+      expect(file.split(instruction), name).toHaveLength(2);
+      const ws = prepareWorkspace(handover, 'openintend', tools, new Date(), { setting: name });
+      temp.push(ws.root);
+      expect(ws.prompt.split(instruction), name).toHaveLength(2);
+      after.push(file.split(instruction)[1]);
+    }
+    // what follows the instruction (adding to the spec or handing back) is the same too
+    expect(after[0]).toBe(after[1]);
+  }, SLOW);
+
+  test('only the verifier setting has a second agent, and it has no tool that writes', () => {
+    const agents = verifierAgents();
+    expect(Object.keys(agents)).toEqual(['reviewer']);
+    expect(agents.reviewer.tools).toEqual(['Read', 'Grep', 'Glob']);
+    expect(agents.reviewer.prompt).toBe(readFileSync(join(prompts, 'reviewer.md'), 'utf8').trim());
+    // the reviewer's own prompt does not carry the instruction: it is given it, like the agent in self-review
+    expect(agents.reviewer.prompt).not.toContain(instruction);
+    expect(settingFor('self-review').workspace).toBeUndefined();
+    expect(settingFor('red-rule').workspace).toBeUndefined();
+  });
+});

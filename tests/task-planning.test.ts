@@ -60,7 +60,7 @@ describe('a flow 2 change without a task list', () => {
     expect(existsSync(join(root, 'openintend/intents/cap/spec.md'))).toBe(true);
   });
 
-  test('at high risk it is reviewed and archived the same way', async () => {
+  test('at high risk it is accepted and archived the same way', async () => {
     const root = project(flow2Files(ID, { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
     expect(hasTaskFiles(root)).toEqual([]);
     approveIntentAs(root, ID);
@@ -149,7 +149,7 @@ describe('a flow 2 change without a design', () => {
     expect(existsSync(join(root, 'openintend/intents/cap/spec.md'))).toBe(true);
   });
 
-  test.each(['low', 'high'])('at %s risk it is approved, verified, reviewed where needed and archived', async (risk) => {
+  test.each(['low', 'high'])('at %s risk it is approved, verified, accepted where needed and archived', async (risk) => {
     const high = risk === 'high';
     const root = project(flow2Files(ID, high ? { risk, intent: HIGH_INTENT, spec: SPEC_UNCHECKED } : { risk, intent: INTENT_OK }));
     rmSync(join(root, DIR, 'design.md'));

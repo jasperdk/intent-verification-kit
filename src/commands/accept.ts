@@ -85,7 +85,7 @@ export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
     const lines = [
       `Accept "${change.id}"? Verify run ${run.n} passed at ${run.at}, ${run.passed} of ${run.checks} checks passed`,
       `Changed by this change: ${counts.outcomes} outcome(s), ${counts.criteria} criterion(s), ` +
-        `${counts.checks} check(s), ${counts.unchecked} unchecked, ${counts.assumptions} assumption(s)`,
+        `${counts.checks} check(s), ${counts.unchecked} unchecked, ${counts.assumptions} assumption(s), ${counts.baselines} baseline(s)`,
       '',
       ...(unchecked.length === 0
         ? ['Every row is shown by a check. The last acceptance answered fix, so a person says whether it is right now.']

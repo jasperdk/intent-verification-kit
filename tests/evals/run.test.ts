@@ -2,11 +2,11 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, expect, test } from 'vitest';
+import { afterAll, describe, expect, test } from 'vitest';
 import { fakeAdapter } from '../../evals/src/adapters/fake.js';
 import { readManifest, readRecords, readSettingRecords, removeWorkspace, repeatedErrors, runOne, runSuite } from '../../evals/src/run.js';
 import type { RunOptions } from '../../evals/src/run.js';
-import { SETTINGS } from '../../evals/src/settings.js';
+import { NOT_OF_SETTING, SETTINGS } from '../../evals/src/settings.js';
 import { loadTask, repoRoot } from '../../evals/src/task.js';
 import type { Adapter, Arm, Workspace } from '../../evals/src/types.js';
 import { cleanRepo, cliCopy, gitIn } from './helpers.js';
@@ -478,3 +478,33 @@ test('red-rule setting: another setting registers its own workspace data and fla
     SETTINGS.splice(SETTINGS.indexOf(probe), 1);
   }
 }, SLOW);
+
+describe('verifier settings', () => {
+  test('the openintend arm runs as it is and in self-review and verifier, each in its own folder', async () => {
+    const o = options({ adapter: fakeAdapter(solveFor('openintend')) });
+    const baseline = await runSuite({ ...o, tasks: [task], arms: ['openintend'], runs: [1] });
+    const self = await runSuite({ ...o, tasks: [task], arms: ['openintend'], runs: [1], setting: 'self-review' });
+    const verifier = await runSuite({ ...o, tasks: [task], arms: ['openintend'], runs: [1], setting: 'verifier' });
+    expect(existsSync(join(o.out, 'runs/handover/openintend/1/scores.json'))).toBe(true);
+    expect(readSettingRecords(o.out, 'self-review')).toEqual(self);
+    expect(readSettingRecords(o.out, 'verifier')).toEqual(verifier);
+    expect([baseline[0].setting, self[0].setting, verifier[0].setting]).toEqual([undefined, 'self-review', 'verifier']);
+    for (const r of [...baseline, ...self, ...verifier]) expect(r).toMatchObject({ arm: 'openintend', ended: 'stopped', scores: { met: true } });
+    // the fake agent cannot start a second agent: only the verifier run is not a result of its setting
+    expect(baseline[0].flags).not.toContain(NOT_OF_SETTING);
+    expect(self[0].flags).not.toContain(NOT_OF_SETTING);
+    expect(verifier[0].flags).toContain(NOT_OF_SETTING);
+    expect(verifier[0].secondAgents).toBeUndefined();
+    // the main grid holds the arm as it is only
+    expect(readRecords(o.out)).toEqual(baseline);
+    expect(SETTINGS.map((s) => s.name)).toEqual(expect.arrayContaining(['self-review', 'verifier']));
+  }, SLOW);
+
+  test('the run command takes the verifier settings', () => {
+    const r = spawnSync(process.execPath, [cli, 'run', '--help'], { encoding: 'utf8' });
+    expect(r.stdout.replace(/\s+/g, ' ')).toMatch(/self-review, verifier/);
+    const wrong = spawnSync(process.execPath, [cli, 'run', '--out', outDir(), '--model', 'm', '--max-runs', '1', '--setting', 'verifier', '--arms', 'harness'], { encoding: 'utf8' });
+    expect(wrong.status).toBe(2);
+    expect(wrong.stderr).toContain('verifier is a setting of the openintend arm');
+  });
+});
