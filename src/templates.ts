@@ -268,6 +268,9 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'Approving the intent covers change.yaml and everything under the change\'s intents/: any edit ' +
         'afterwards closes the intent gate.',
       'Run "openintend validate" until it reports no errors.',
+      'An outcome must be checkable in the closing pull request, the one that completes the build: a ' +
+        'check or a person can see it hold before the merge. What only shows once the work is merged or in ' +
+        'use, such as adoption or fewer incidents, belongs to the verdict or to a later change.',
       'When a person starts the change through you, lead them through its intent as ' +
         '"openintend instructions elicit" says, and write it from their answers.',
     ],
@@ -440,6 +443,16 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'and "openintend loop" then says stop. Never edit loop.yaml: the CLI writes it.',
       'Approvals, acceptances and verdicts are the owner\'s. When one is next, stop and say which command ' +
         'the owner needs to run.',
+      'The closing pull request of a change ends with "openintend archive <change>": the one that completes ' +
+        'the build (for a change with tasks.md, that of the last task) holds the code, the spec, the passing ' +
+        'verify run and the archive, so merging it finishes the change. Leave the archive out only when an ' +
+        'acceptance is asked (risk high with an unchecked row, or the last acceptance answered fix: the owner ' +
+        'accepts once it is merged, and a second pull request archives) or the intent gate is closed; an ' +
+        'implementer who leaves it out says in the pull request which exception applies.',
+      'Before a review fix or a merge of the default branch into a branch that archived, run ' +
+        '"openintend archive <change> --undo": the change is open again and the canonical files and the ledger ' +
+        'are as they were. Fix or merge, run "openintend verify <change>", and archive again. Undo refuses a ' +
+        'merged archive. Never edit the ledger, a canonical file or the archive by hand.',
     ],
   },
   elicit: {
@@ -458,6 +471,9 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'Where something seems missing, ask instead of filling the gap yourself. An empty answer skips ' +
         'the question: leave that element as the template has it, and tell the user which elements ' +
         'their risk class still requires.',
+      'An outcome the user gives must be checkable in the closing pull request, the one that completes the build: a ' +
+        'check or a person can see it hold before the merge. What only shows once the work is merged or in ' +
+        'use, such as adoption or fewer incidents, belongs to the verdict or to a later change.',
       'Do not ask again what the user\'s own words in their request already answer; say which of ' +
         'their words you used for it.',
       'Create the change with "openintend new <id> --no-guide" (and "--capability <path>"), so the ' +

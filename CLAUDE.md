@@ -143,6 +143,14 @@ the guard (see Commands).
   after a passing `verify` and says so; only after the owner accepts does it run
   `archive`. When every row is checked nobody is asked and the agent archives. The
   owner may later record `openintend verdict <id>`; the agent never does.
+- The closing pull request of a `flow: 2` change (the only one, or for a change with a
+  `tasks.md` that of the last task) ends with `openintend archive <id>`: merging it
+  finishes the change. Leave the archive out only when an acceptance is asked (the
+  change is merged, the owner accepts, and a second pull request archives) or the
+  intent gate is closed, and say in the pull request which exception applies. Before a
+  review fix or a merge of `main` into a branch that archived, run
+  `openintend archive <change> --undo` (refused for a merged archive), then verify and
+  archive again; never repair the ledger, a canonical file or the archive by hand.
 - Closing a change without `flow: 2`: the agent prepares `fidelity.md`
   (`openintend fidelity <id>`, fill every row with evidence, set the `Implementation:`
   line), then stops. The owner reviews and approves. Only then does the agent run
