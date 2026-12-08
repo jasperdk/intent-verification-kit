@@ -349,7 +349,7 @@ const BEFORE_INIT: Record<string, [string, string]> = {
   verdict: ['<change> [verdict]', '--no-pr'],
   loop: ['<change>', '--json'],
   block: ['<change>', '--reason <text> | --item <name> | --lift'],
-  ledger: ['', '--json'],
+  ledger: ['', '--json | --check'],
   fidelity: ['<change>', '--review | --no-pr'],
   archive: ['<change>', '--json | --fresh'],
 };
