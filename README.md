@@ -2254,7 +2254,7 @@ the file.
 Lines are only ever appended.
 
 ```json
-{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"baselines":0,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[],"run":3,"run_by":"verify"}
+{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"baselines":0,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[],"run":3,"run_by":"verify","removed":0}
 {"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-09","verdict":"partly","note":"Cancelled tasks should have been listed."}
 ```
 
@@ -2277,6 +2277,10 @@ Lines are only ever appended.
   runs. A change that never ran as a loop has `0` rounds and blocks. An archive line
   written before these keys existed has none of them: its rounds are unknown, and
   `ledger` shows `-`, not `0`.
+- `removed`, written last, counts the criteria, scenarios and constraint checks of the
+  canonical specs that the change removed (the rows marked `removed` in its
+  `fidelity.md`). A line written before it was counted has no `removed`: unknown,
+  shown as `-`, not `0`. It counts items, never people.
 - `review` (the key keeps its earlier name) is `null` when no person accepted the
   result: below `high`, and at `high` when no acceptance was asked. When an acceptance
   opened the `accept` gate it holds that answer and the number of acceptances:
