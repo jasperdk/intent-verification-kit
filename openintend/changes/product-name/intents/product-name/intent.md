@@ -187,11 +187,16 @@ updated in the same change through a spec delta. No check selects nothing.
 - The canonical `evals` intent, which says OpenIntend once, in its Intent. It has no
   Ethical Considerations, which a merged intent at risk `high` needs, and a rename
   should not write one. *My call:* leave it for the next change to `evals`.
-- Canonical text that names the command as `openintend <command>` outside the sections
-  this change restates. It stays true through the alias, and a later change that
-  touches the section rewords it.
-  *My call:* restate only the sections that name the product, not every section that
-  names a command, so the deltas stay small.
+- Canonical text that names the command as `openintend <command>` in capabilities
+  whose intent does not name the product, and in every canonical spec. It stays true
+  through the alias, and a later change that touches it rewords it.
+  *My call:* a delta is written only for a capability whose intent names the product
+  (11, `evals` aside). In each of those, the delta restates every section and item
+  that names the product or the command (`openintend <command>`, or `openintend`
+  alone as code), with "OpenIntend"
+  replaced by "Intent Verification Kit" and `openintend <command>` by `ivk <command>`,
+  so that no restated section mixes the old and the new command. Other capabilities
+  are not touched for the command alone, so the deltas stay few.
 - Approved text of other open changes that says OpenIntend. It reaches canonical text
   when those changes are archived, and a later change rewords it.
 - A project folder under a new name, and a `migrate` command.
