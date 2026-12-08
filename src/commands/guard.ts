@@ -1,0 +1,70 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { guard } from '../guard/guard.js';
+import { type CommandResult, requireProjectRoot, usageGuard } from '../project.js';
+
+export interface GuardCommandOptions {
+  cwd: string;
+  /** The ref the branch is compared with: the merge base of it and HEAD. */
+  base: string;
+  env?: NodeJS.ProcessEnv;
+}
+
+/**
+ * `openintend guard <base>`: compare the project as it is with the merge base of
+ * `<base>` and `HEAD`, checked out in a temporary git worktree that is removed again.
+ * Exit `0` ok, `1` findings, `2` when the base cannot be checked out.
+ * `GUARD_ALLOW_OWNER_STEP=1` reports findings as notices: the CI guard workflow sets it
+ * from the `owner-step` label, which only the owner adds.
+ */
+export function runGuard(opts: GuardCommandOptions): CommandResult {
+  return usageGuard(() => {
+    const env = opts.env ?? process.env;
+    const head = requireProjectRoot(opts.cwd);
+    const git = (...args: string[]) => {
+      const r = spawnSync('git', args, { cwd: head, encoding: 'utf8' });
+      if (r.error || r.status !== 0) throw new Error((r.stderr || r.error?.message || 'git failed').trim());
+      return r.stdout.trim();
+    };
+
+    let base: string;
+    let worktree: string;
+    try {
+      const top = git('rev-parse', '--show-toplevel');
+      const prefix = relative(realpathSync(top), realpathSync(head));
+      const sha = git('merge-base', opts.base, 'HEAD');
+      worktree = join(realpathSync(mkdtempSync(join(tmpdir(), 'openintend-guard-'))), 'base');
+      git('worktree', 'add', '--detach', '--quiet', worktree, sha);
+      base = join(worktree, prefix);
+    } catch (error) {
+      return { exitCode: 2, stdout: '', stderr: `Cannot check out the base "${opts.base}": ${(error as Error).message}` };
+    }
+
+    try {
+      const { violations, notices } = guard({ base, head, allowOwnerStep: env.GUARD_ALLOW_OWNER_STEP === '1' });
+      const inActions = env.GITHUB_ACTIONS === 'true';
+      const lines = [
+        ...notices.map((line) => (inActions ? `::notice::${line}` : `notice: ${line}`)),
+        ...violations.map((line) => (inActions ? `::error::${line}` : `error: ${line}`)),
+      ];
+      if (notices.length > 0) lines.push(`${notices.length} finding(s) allowed as an owner step.`);
+      if (violations.length > 0) {
+        lines.push(
+          `${violations.length} workflow rule violation(s). See the rules an agent never breaks in the project's agent instructions. ` +
+            'If this pull request carries the owner\'s own approval, acceptance or review, the owner adds the label "owner-step".',
+        );
+        return { exitCode: 1, stdout: lines.join('\n'), stderr: '' };
+      }
+      lines.push('Workflow guard: ok');
+      return { exitCode: 0, stdout: lines.join('\n'), stderr: '' };
+    } finally {
+      try {
+        git('worktree', 'remove', '--force', worktree);
+      } catch {
+        rmSync(worktree, { recursive: true, force: true });
+      }
+    }
+  });
+}

@@ -1,6 +1,6 @@
 # Fidelity: decision-words-specs
 
-Verified: run 5 at 2026-12-08T06:44:31.256Z, 109 of 109 checks passed
+Verified: run 5 at 2026-12-08T06:58:04.142Z, 109 of 109 checks passed
 
 | Capability | Kind | Item | Served by | Status | Changed | Class |
 |---|---|---|---|---|---|---|
