@@ -1,0 +1,30 @@
+events:
+  - n: 1
+    at: 2026-12-07T17:17:42.239Z
+    type: block
+    reason: "Conflicts with the canonical loops constraint 'No harness code in the
+      product' (nothing under src/ is specific to a harness; wiring a harness is
+      a README recipe and configuration the owner adds), checked by
+      tests/loop/no-harness.test.ts. This change's approved outcomes ship
+      'openintend hook claude-code <event>' and have 'hooks install' write
+      .claude/settings.json, so src/ names Claude Code, a Stop hook and
+      CLAUDE_PROJECT_DIR (60 lines). Owner decides: (a) this change also amends
+      the loops constraint (a delta to loops, owner-approved), e.g.
+      'harness-specific code lives only in named adapters
+      (src/hooks/claude-code.ts, the Claude Code part of
+      src/hooks/installed.ts)', and the check names that exception; or (b) keep
+      src/ harness-free and ship the Claude Code adapter and settings writer
+      outside src/ (e.g. a shipped adapters/ folder the CLI loads by name).
+      Everything else is built and tested; only this check fails."
+    item: The package checks the process itself
+  - n: 2
+    at: 2026-12-07T17:17:42.395Z
+    type: stop
+    reason: blocked
+  - n: 3
+    at: 2026-12-07T17:34:26.438Z
+    type: lift
+  - n: 4
+    at: 2026-12-07T18:12:47.792Z
+    type: round
+    run: 1
