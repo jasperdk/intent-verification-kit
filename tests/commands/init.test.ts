@@ -365,6 +365,9 @@ test('existing commands are unchanged', () => {
   }
   // The commands process-hooks adds are pinned on their own, so the rest stays exactly as it was.
   const { init, guard, hook, hooks, override, ...others } = registered;
+  // record-hardening adds verify's --list, last; pinned on its own as well.
+  expect(others.verify[1]).toMatch(/ \| --list$/);
+  others.verify = [others.verify[0], others.verify[1].replace(/ \| --list$/, '')];
   expect(others).toEqual(BEFORE_INIT);
   expect(init).toEqual(['', '--risk <class> | --dry-run | --json']);
   expect({ guard, hook, hooks, override }).toEqual({

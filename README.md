@@ -537,7 +537,7 @@ permission, is a broken project file: the command prints one line,
 | [`instructions`](#openintend-instructions-artefact---json) | Explain a file and print its template | anyone |
 | [`show`](#openintend-show-name---json) | Outline a change or a capability | anyone |
 | [`approve`](#openintend-approve-change-step) | Approve the intent, before any work is built; [`--all`](#openintend-approve---all---no-pr) every intent that waits | a person |
-| [`verify`](#openintend-verify-change---json---results-path) | Run the checks | anyone |
+| [`verify`](#openintend-verify-change---json---results-path-openintend-verify-change---list---json) | Run the checks, or `--list` them | anyone |
 | [`accept`](#openintend-accept-change) | Accept the verified result of a `high` change, before it is archived, when a row is unchecked | a person |
 | [`archive`](#openintend-archive-change---fresh---json) | Publish on the latest passing run, or run the checks again first | anyone |
 | [`verdict`](#openintend-verdict-change-metpartlymissed) | Judge an archived result in use | a person |
@@ -1400,13 +1400,14 @@ Publishing happens only at the end of a run in which a person answered at an
 interactive terminal; no command or option publishes on its own. Git and `gh` are
 programs OpenIntend runs when they are there, not dependencies.
 
-### `openintend verify [change] [--json] [--results <path>]`
+### `openintend verify [change] [--json] [--results <path>]`, `openintend verify <change> --list [--json]`
 
 | What do you want to check? | Command | Where to read the result |
 |---|---|---|
 | The change you are building | `openintend verify shift-handover` | The change’s `fidelity.md` and `verify.yaml` |
 | The published specs across the project | `openintend verify` | A summary in the terminal, grouped by capability |
 | The published specs using existing CI reports | `openintend verify --results ./test-results` | The same summary, including how many checks the reports answered |
+| Which checks a change would run, without running them | `openintend verify shift-handover --list` | The terminal; nothing is written |
 
 #### Verify an open change
 
@@ -1464,6 +1465,29 @@ test: the selection exited 0 without running one`), or `no check ran`. `--json` 
 of `{ "capability", "kind", "item", "checks", "scenarios"? }`, `dropped` of `{
 "command", "run", "status" }` and `fewer_tests` of `{ "command", "run", "before",
 "after" }`, as in [the fidelity report](#the-fidelity-report-and-verifyyaml).
+
+#### List a change's checks
+
+`openintend verify <change> --list` prints the check list of a change: every distinct
+check command of the merged spec of each capability it touches, in the order `verify`
+runs them, each with the scenarios (and their criterion) and constraint checks it
+serves. It runs nothing, writes no file, records no run and leaves the loop untouched;
+it reads only the specs, so a broken `verify.yaml` does not stop it. It exits `0`.
+
+```
+$ openintend verify shift-handover --list
+shift-handover: 2 checks, listed and not run
+`npx vitest run tests/handover.test.ts -t "one done, one open"`
+  shift-handover: scenario One task done, one open (criterion The note lists outstanding tasks)
+`npx vitest run tests/handover.test.ts -t "does not write"`
+  shift-handover: constraint Read only
+```
+
+A spec without a command prints `<id>: no checks`. `--json` prints `{ "change",
+"checks": [{ "command", "items": [{ "capability", "kind", "item", "criterion"? }] }]
+}`, `kind` being `scenario` or `constraint`. A change without `flow: 2` is refused as
+`verify` refuses it (exit `1`); `--list` without a change, or with `--results`, exits
+`2`.
 
 #### Read a project-wide result
 
@@ -2195,6 +2219,27 @@ prints can hold tokens or paths. A run recorded before check results existed has
 
 `gate <change> archive`, `status` and `accept` read the latest run. A run made
 against other merged files than the current ones does not count.
+
+`verify.yaml` is read strictly. Every field of every run must be there with its type:
+`n` a whole number above zero; `at`, `intent` and `spec` text; `by` `verify` or
+`archive`; `checks`, `passed`, `failed` and `unchecked` whole numbers of zero or more;
+`ok` true or false; `state`, when present, text. A run must agree with itself:
+`passed` and `failed` add up to `checks`, and `ok` is true exactly when at least one
+check ran and none failed. `results`, when present, holds one whole entry per check
+(`command`, `status`, `exit_code`, `duration_ms`, `tests`), and as many of them did not
+pass as `failed` says. `published`, when present, names a recorded run. Keys it does
+not know are left alone. A run that breaks any of these makes the file broken: every
+command that reads it (`gate`, `status`, `loop`, `accept`, `verify`, `archive`) exits
+`2` with `Cannot read openintend/changes/<id>/verify.yaml: run <n>: <what is wrong>`,
+for example `run 2: ok is true but 1 of 2 checks failed`, and writes nothing. Every
+`verify.yaml` OpenIntend has written, before and after check results, is read as
+before.
+
+The CLI writes its records, `change.yaml`, `verify.yaml`, `loop.yaml` and
+`openintend/ledger.jsonl`, atomically: to a temporary file beside the record, flushed
+to disk and renamed over it. A command that is killed or fails while writing leaves
+the record as it was; it never leaves half a file. The ledger keeps its earlier bytes
+unchanged and gains one line.
 
 ### The checked state
 
