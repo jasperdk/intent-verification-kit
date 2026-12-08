@@ -143,10 +143,19 @@ project (the folder, the markers, the workflow file name); the product name and 
 command are what change.
 
 ### Constraint: Every approval still holds
-After the change, `gate <change> intent` (or `tasks`) gives the same answer as before
-for every open change in this repository and in a project set up before the change,
-and every recorded approval, acceptance and review digest still matches its files. No
-string that goes into a digest changes.
+What the build of this change alters (code, current text, the names the CLI answers
+to, and every input to a digest other than canonical text) closes no gate. After the
+build, `gate <change> intent` (or `tasks`) gives the same answer as before for every
+open change in this repository and in a project set up before the change, and every
+recorded approval, acceptance and review digest still matches its files. No string the
+code puts into a digest changes.
+
+The one exception is the archive of this change. Its deltas rewrite the canonical
+intents of the capabilities it touches, and canonical text is part of an intent
+approval's base. Archiving it therefore closes, with "canonical changed", the intent
+gate of any approved open change that touches one of those capabilities. That is why
+the changes that touch them are archived before this change is approved, as the
+design's order says, and a change that is still open then is approved again.
 
 ### Constraint: History stays as it was written
 No byte of `openintend/ledger.jsonl`, of anything under `openintend/changes/archive/`,
