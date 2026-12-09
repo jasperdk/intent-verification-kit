@@ -10,7 +10,8 @@ This capability makes those two rules settings in `openintend/config.yaml`, per 
 
 - **Risk class:** `low`, `standard` or `high`, set in a change's `change.yaml`.
 - **Risk policy:** the `risk:` map in `config.yaml`. For each class it can name the required sections and the acceptance rule. A class or a field it leaves out keeps today's rule.
-- **Required section:** an intent section that must be present and not empty at a class. Today: `Intent` at `low`, which also needs at least one outcome or constraint; `Intent`, `Domain Context` and at least one outcome at `standard`; all six sections at `high`.
+- **Required section:** an intent section that must be present and not empty at a class. Today: `Intent` at `low`; `Intent` and `Domain Context` at `standard`; all six sections at `high`.
+- **Outcome rule:** the number of items an intent needs at a class, apart from its sections. Today: at least one outcome or constraint at `low`, and at least one outcome at `standard` and `high`.
 - **Built-in section:** one of `Intent`, `Domain Context`, `Outcomes`, `Constraints`, `Out of Scope` and `Ethical Considerations`.
 - **Project section:** a section named in the risk policy that is not a built-in section, such as `Security`.
 - **Acceptance rule:** when a person is asked to accept a verified change before it is archived: `never`, `when-unchecked` or `always`. Today: `when-unchecked` at `high` (a row is unchecked, or the last acceptance answered `fix`), `never` at `low` and `standard`.
@@ -19,7 +20,7 @@ This capability makes those two rules settings in `openintend/config.yaml`, per 
 ## Outcomes
 
 ### Outcome: The required sections per class are a setting
-`risk.<class>.sections` in `config.yaml` lists the sections an intent of that class must have, present and not empty. `validate` applies that list instead of today's list for the class. *My call:* naming `Outcomes` requires at least one outcome, as today at `standard` and `high`. *My call:* at `low`, the rule that an intent has at least one outcome or constraint always holds and is not a setting, whatever `risk.low.sections` lists; naming `Outcomes` at `low` adds the rule of at least one outcome on top of it.
+`risk.<class>.sections` in `config.yaml` lists the sections an intent of that class must have, present and not empty. `validate` applies that list instead of today's list for the class. *My call:* the outcome rule is not a setting: it holds at each class as today, whatever the list names. Naming `Outcomes` in a list requires only that the `## Outcomes` heading is present and not empty, as any listed section, so the defaults give exactly today's issues.
 
 ### Outcome: A project can add its own section
 A project section is read from an intent like the built-in sections, required at the classes that name it, and shown in `show` and in the summary `approve` prints. The intent that `new` writes includes it as an empty heading for the change's class. *My call:* a project section is free text, with no items; the guided dialogue of `new` does not ask about it.

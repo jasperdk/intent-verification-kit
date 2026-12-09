@@ -20,11 +20,14 @@ that already call it list the project section with the others. `new` writes the
 required project sections of the change's class as empty headings after
 `Ethical Considerations`. Names match case-insensitively, so `security` in the map
 and `## Security` in the intent are the same section; a name equal to a built-in
-section is that section. The `no-outcome-or-constraint` check at `low` stays as it
-is, outside the policy, so the guard has nothing to compare for it; `no-outcome`
-applies at any class whose list names `Outcomes`. `Outcomes` in a list is checked by
-`no-outcome` only, never by `missing-element` or `empty-element`, as today, so an
-intent at `standard` with no `## Outcomes` heading still gets the one issue it gets now.
+section is that section. A listed section, `Outcomes` included, is checked by
+`missing-element` and `empty-element` only. The outcome rule stays outside the policy,
+unchanged: `no-outcome-or-constraint` at `low`, `no-outcome` at `standard` and `high`,
+whatever the lists say, so the guard has nothing to compare for it. The default lists
+are today's `REQUIRED` exactly (`standard` does not list `Outcomes`; `high` lists all
+six), so the default policy reports the same issues as today: at `high` a missing or
+empty `## Outcomes` gets `missing-element` or `empty-element` and `no-outcome`, at
+`standard` it gets `no-outcome` only.
 
 **Approved and canonical intents.** `validateIntentFile` gets the gate state: for an
 intent whose `intent` gate is open, and for a canonical intent, a section that the
