@@ -1,4 +1,4 @@
-// The README's section on loops: what a command can check of it. That each recipe was
+// The documentation page on loops (docs/loops.md), linked from the README: what a command can check of it. That each recipe was
 // really run on the version it names is stated in the pull request that added it and is
 // the reviewer's to accept (see the spec's assumption on recipes).
 import { readFileSync } from 'node:fs';
@@ -7,6 +7,7 @@ import { expect, test } from 'vitest';
 import { REPO } from '../helpers/build.js';
 
 const README = readFileSync(join(REPO, 'README.md'), 'utf8').replace(/\r\n/g, '\n');
+const LOOPS = readFileSync(join(REPO, 'docs/loops.md'), 'utf8').replace(/\r\n/g, '\n');
 
 /** The text under a heading, up to the next heading of the same or a higher level. */
 function under(text: string, heading: string): string {
@@ -25,15 +26,15 @@ function under(text: string, heading: string): string {
   return rest.slice(0, end === -1 ? undefined : end).join('\n');
 }
 
-const section = under(README, '## Running a change as a loop');
-const recipesText = under(section, '### Recipes');
+const section = under(LOOPS, '# Running a change as a loop');
+const recipesText = under(section, '## Recipes');
 const recipes = recipesText
-  .split(/^(?=#### )/m)
-  .filter((part) => part.startsWith('#### '))
-  .map((part) => ({ title: part.slice(5, part.indexOf('\n')), text: part }));
+  .split(/^(?=### )/m)
+  .filter((part) => part.startsWith('### '))
+  .map((part) => ({ title: part.slice(4, part.indexOf('\n')), text: part }));
 
 test('the README has the section, linked from its contents', () => {
-  expect(README).toContain('- [Running a change as a loop](#running-a-change-as-a-loop)');
+  expect(README).toContain('- [Running a change as a loop](docs/loops.md)');
   expect(section).toContain('openintend loop <change>');
   expect(section).toContain('openintend instructions loop');
   expect(section).toContain('examples/handover/');
@@ -62,7 +63,7 @@ test('every recipe names the version it was run on', () => {
 });
 
 test('the four limits of the loop are stated', () => {
-  const limits = under(section, '### Limits of the loop');
+  const limits = under(section, '## Limits of the loop');
   const stated = [...limits.matchAll(/^- \*\*(.+?)\*\*/gm)].map((m) => m[1]);
   expect(stated).toEqual([
     'The round count is a record.',

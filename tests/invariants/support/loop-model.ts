@@ -1,12 +1,12 @@
 /**
  * The reference model of a change's loop, beside the model of its gates in
- * `model.ts`: what the README's section "Running a change as a loop" says must be
- * true after a sequence of steps.
+ * `model.ts`: what the documentation of the loop (`docs/loops.md` and
+ * `docs/commands/loop.md`) says must be true after a sequence of steps.
  *
  * Like `model.ts` it is written from the rules, not from the code under test. It
  * imports nothing from `src/`, and it states for a moment whether the agent may stop
  * and why, without following the order in which the product looks for its next step.
- * `INVARIANTS.md` lists each rule beside the README sentence it restates.
+ * `INVARIANTS.md` lists each rule beside the sentence of the documentation it restates.
  *
  * Time is the step counter of `model.ts`: a round, a block and the owner's records
  * each have a tick, so "since the owner's latest approval" compares two numbers.

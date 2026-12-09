@@ -1,8 +1,11 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { expect, test } from 'vitest';
+import { repoFile } from './helpers/docs.js';
 
-const README = readFileSync(join(import.meta.dirname, '..', 'README.md'), 'utf8');
+// The hooks page and the pages of the commands it names, all linked from the README.
+const README = ['docs/hooks.md', 'docs/commands/hooks.md', 'docs/commands/hook.md', 'docs/commands/guard.md', 'docs/commands/override.md']
+  .map(repoFile)
+  .join('\n');
+const WORKFLOW = repoFile('docs/workflow.md');
 
 test('the README documents the hooks: each command, what is installed, the harnesses and the limits', () => {
   for (const text of [
@@ -14,7 +17,7 @@ test('the README documents the hooks: each command, what is installed, the harne
     '.claude/settings.json',
     '.github/workflows/openintend-guard.yml',
     '--pre-push',
-    '### Limits of the hooks',
+    '\n## Limits of the hooks\n',
     'Claude Code',
   ]) {
     expect(README, text).toContain(text);
@@ -22,9 +25,9 @@ test('the README documents the hooks: each command, what is installed, the harne
 });
 
 test('the README documents the zones as the Autonomy Boundary', () => {
-  const start = README.indexOf('## Zones: the Autonomy Boundary');
+  const start = WORKFLOW.indexOf('## Zones: the Autonomy Boundary');
   expect(start).toBeGreaterThan(-1);
-  const section = README.slice(start, README.indexOf('\n## ', start + 1));
+  const section = WORKFLOW.slice(start, WORKFLOW.indexOf('\n## ', start + 1));
   for (const text of [
     'https://intentdrivendevelopment.org/concepts/autonomy-boundary/',
     'force_high',
@@ -45,6 +48,5 @@ test('the README documents the zones as the Autonomy Boundary', () => {
   ]) {
     expect(section, text).toContain(text);
   }
-  const notBuilt = README.slice(README.indexOf('## Not built yet'), README.indexOf('\n## ', README.indexOf('## Not built yet') + 1));
-  expect(notBuilt).not.toContain('force_high');
+  expect(repoFile('docs/not-built-yet.md')).not.toContain('force_high');
 });

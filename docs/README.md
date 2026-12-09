@@ -1,0 +1,21 @@
+# Documentation
+
+The [README](../README.md) is the overview: what OpenIntend is, how to install it, the
+workflow in brief, the commands and the limits. These pages hold the detail.
+
+| Page | What it holds |
+|---|---|
+| [workflow.md](workflow.md) | Who writes which files, when a design or a task list is worth writing, risk classes, zones, and the gates of a change |
+| [intents-and-specs.md](intents-and-specs.md) | Intent files, specs (finding the scenarios, scenario classes, change coverage) and deltas |
+| [file-formats.md](file-formats.md) | The project layout, `config.yaml`, `capability.yaml`, `change.yaml`, the fidelity report, `verify.yaml`, the checked state, `loop.yaml` and the ledger |
+| [commands.md](commands.md) | Exit codes and unreadable files for every command, the command table, and how an owner step opens its own pull request |
+| [commands/](commands/) | One page per command: [init](commands/init.md), [new](commands/new.md), [validate](commands/validate.md), [gate](commands/gate.md), [status](commands/status.md), [loop](commands/loop.md), [block](commands/block.md), [instructions](commands/instructions.md), [show](commands/show.md), [approve](commands/approve.md), [verify](commands/verify.md), [accept](commands/accept.md), [archive](commands/archive.md), [verdict](commands/verdict.md), [ledger](commands/ledger.md), [hooks](commands/hooks.md), [hook](commands/hook.md), [guard](commands/guard.md), [override](commands/override.md) |
+| [loops.md](loops.md) | Running a change as a loop, the recipes, and the limits of the loop |
+| [hooks.md](hooks.md) | What the hooks are and refuse, the harnesses covered, and the limits of the hooks |
+| [ci.md](ci.md) | What CI runs, the time it saved, the guard workflow and the `owner-step` label |
+| [earlier-workflow.md](earlier-workflow.md) | Changes opened before the intent-first workflow, with `fidelity` |
+| [not-built-yet.md](not-built-yet.md) | What is designed but not in the CLI |
+| [development.md](development.md) | Building and testing OpenIntend, the invariant tests, this repository's hook setup, task issues and the evals |
+
+[superpowers/](superpowers/) is history, not current documentation: dated design specs
+and implementation plans, kept as they were written.

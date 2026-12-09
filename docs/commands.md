@@ -1,0 +1,148 @@
+# Commands
+
+Every command exits `0` on success, `1` when the workflow refuses or a check fails,
+and `2` for wrong usage, a broken project file, or when no project is found. For
+[`loop`](commands/loop.md) the exit code is the answer: `0` stop, `1`
+continue. A project
+file that is there but cannot be read, such as a canonical `intent.md` without read
+permission, is a broken project file: the command prints one line,
+`Cannot read <path>: <reason>`, and writes nothing.
+
+| Command | What it does | Who |
+|---|---|---|
+| [`init`](commands/init.md) | Make a folder a project and tell its agents the rules | anyone |
+| [`new`](commands/new.md) | Start a change | anyone |
+| [`validate`](commands/validate.md) | Check intents, specs and deltas | anyone |
+| [`gate`](commands/gate.md) | Is a step open? | anyone |
+| [`status`](commands/status.md) | Where a change stands and what is next | anyone |
+| [`loop`](commands/loop.md) | May the agent stop? Exit `0` stop, `1` continue | anyone |
+| [`block`](commands/block.md) | Hand a change back to the owner, or lift that block | anyone |
+| [`instructions`](commands/instructions.md) | Explain a file and print its template | anyone |
+| [`show`](commands/show.md) | Outline a change or a capability | anyone |
+| [`approve`](commands/approve.md) | Approve the intent, before any work is built; [`--all`](commands/approve.md#openintend-approve---all---no-pr) every intent that waits | a person |
+| [`verify`](commands/verify.md) | Run the checks, or `--list` them | anyone |
+| [`accept`](commands/accept.md) | Accept the verified result of a `high` change, before it is archived, when a row is unchecked | a person |
+| [`archive`](commands/archive.md) | Publish on the latest passing run, or run the checks again first; `--undo` takes back an unmerged archive | anyone |
+| [`verdict`](commands/verdict.md) | Judge an archived result in use | a person |
+| [`ledger`](commands/ledger.md) | List archived changes, verdicts and corrections per risk class; `--check` the chain and the canonical files | anyone |
+| [`hooks install`](commands/hooks.md#openintend-hooks-install), [`hooks status`](commands/hooks.md#openintend-hooks-status---json) | Install the hooks that keep agents to the process, or show their state | anyone |
+| [`hook`](commands/hook.md) | Answer a harness's hook (run by the harness) | a harness |
+| [`guard`](commands/guard.md) | Report every way a branch breaks a process rule | anyone, CI |
+| [`override`](commands/override.md) | Write the owner's own edit of an approved file a hook refuses | a person |
+
+`fidelity` belongs to [the earlier workflow](earlier-workflow.md).
+
+The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --review`,
+commit what they recorded and open a pull request for it: see
+[An owner step opens its own pull request](#an-owner-step-opens-its-own-pull-request).
+
+## An owner step opens its own pull request
+
+After `approve` (with `--all` too), `accept`, `verdict` or `fidelity --review` has
+recorded your decision, it publishes it, so that you no longer create a branch,
+commit, push, open a pull request or add a label by hand:
+
+1. It fetches `origin` and cuts the branch `owner-step/<change>-<step>` from the tip
+   of the default branch that `origin/HEAD` names, never from your current branch.
+   `<step>` is the approved step for `approve` (`intent`; for a change without
+   `flow: 2` `plan`, or the step), and `accept`, `verdict` or `fidelity`. When the
+   name is taken, `-2`, `-3` … is added.
+2. It commits on that branch only what the step recorded (and, for a change new to
+   the default branch, the files you approved; see below), laid onto the default
+   branch's version of each file it writes: the approval or review entry is added to
+   that `change.yaml`, numbered after its last entry; the verdict line is appended to
+   that ledger; files the step creates, such as `reviews/<nn>/`, are added. The subject
+   is `change: approve <change>`, `change: accept <change>`, `change: verdict <change>`
+   or `change: fidelity review <change>`. The commit is built in a separate index:
+   your branch, `HEAD`, index and every other file, staged or not, stay as they were.
+   Nothing is stashed or reset.
+3. It pushes the branch, opens a pull request against the default branch with the
+   label `owner-step`, and prints its link. It never merges it.
+4. It puts the files the step wrote in your checkout back as they were before the
+   step, and removes the files it created, so that pulling the default branch after
+   the merge does not trip over the same edit. A file changed since the step wrote it
+   is left as it is and named, with the `cp` command that puts it back. Until the
+   merge, the decision is in the pull request, not in your checkout.
+
+```text
+shift-handover intent: approved by A. Reviewer at 2026-12-07T12:00:00.000Z
+Written: openintend/changes/shift-handover/change.yaml
+Committed 3f2a9c1d0b7e on the branch owner-step/shift-handover-intent, cut from origin/main.
+Pushed owner-step/shift-handover-intent to origin.
+Opened the pull request https://github.com/acme/app/pull/42 (label owner-step). Merging it is yours.
+Your checkout is as it was before the step: the record arrives with the merge of the pull request.
+```
+
+**A change that is new to the default branch.** When no file of an intent-first
+change's folder is on the default branch yet, `approve` (with `--all` too) publishes
+the change together with your approval, so a drafted change no longer needs a pull
+request of its own before it can be approved. The commit adds the change's
+`change.yaml`, with the approval, and the `intent.md` or `delta.md` of each capability
+under its `intents/`, exactly as the prompt showed them; the approval covers them by
+hash. Nothing else from the folder is published: a `specs/` file, a `design.md`, or any
+other file, under `intents/` too, stays in your checkout and is named. The branch, the subject and the label are those of any approval, and the
+pull request's body says that it opens the change as well as approving it. Once the
+pull request is open, the published files are removed from your checkout where git
+does not track them, so that pulling the merge does not stop on untracked files: they
+arrive with the merge. A published file you edited after the step is left as it is and
+named with the `rm` command to run before pulling. The prompt,
+its choices and what is recorded are the same as for any approval. A change that is
+partly on the default branch, such as its `change.yaml` without its intent, is not
+treated this way: it is not published (see below). With `--no-pr` the printed commands
+name the same files:
+
+```text
+shift-handover intent: approved by A. Reviewer at 2026-12-07T12:00:00.000Z
+Written: openintend/changes/shift-handover/change.yaml
+Not published, as the approval does not cover them; they stay in your checkout: openintend/changes/shift-handover/design.md
+Not published: --no-pr was given. To publish it:
+  git switch -c owner-step/shift-handover-intent origin/main
+  git add -- openintend/changes/shift-handover/change.yaml openintend/changes/shift-handover/intents/handover/intent.md
+  git commit -m 'change: approve shift-handover' -m 'This pull request also opens the change `shift-handover`, new to the default branch: it adds its `change.yaml` and the intent files under `intents/`, as the owner approved them.
+
+The owner'\''s approval of the intent of `shift-handover`.
+
+Recorded by `openintend approve shift-handover` from a person'\''s answers at an interactive terminal, and published by it. This pull request holds only the files that step wrote and the files it approved. Merging it is the owner'\''s.' -- openintend/changes/shift-handover/change.yaml openintend/changes/shift-handover/intents/handover/intent.md
+  git push -u origin owner-step/shift-handover-intent
+  gh pr create --base main --head owner-step/shift-handover-intent --title 'change: approve shift-handover' --body 'This pull request also opens the change `shift-handover`, new to the default branch: it adds its `change.yaml` and the intent files under `intents/`, as the owner approved them.
+
+The owner'\''s approval of the intent of `shift-handover`.
+
+Recorded by `openintend approve shift-handover` from a person'\''s answers at an interactive terminal, and published by it. This pull request holds only the files that step wrote and the files it approved. Merging it is the owner'\''s.' --label owner-step
+```
+
+It refuses, before asking anything and recording nothing (exit `1`), while an open
+pull request labelled `owner-step` changes a file the step would write, the change's
+`change.yaml` or, for `verdict`, the ledger: it names that pull request and says to
+merge it first and run the step again. Two such pull requests would otherwise number
+their entries the same.
+
+It publishes nothing, leaves the written files as written, says why and prints the
+`git switch`, `git add`, `git commit`, `git push` and `gh pr create … --label
+owner-step` commands with the branch, files, subject and label filled in, when:
+
+- `--no-pr` is given, for a project that does not want pull requests;
+- git has no remote `origin`, `gh` is not installed or not logged in, or `origin/HEAD`
+  names no default branch (`git remote set-head origin --auto` sets it);
+- a file the decision was made on is not the same on the default branch (the intent,
+  and for `accept` the spec, `fidelity.md` and `verify.yaml`; for a change without
+  `flow: 2` also `design.md` and `tasks.md`; and the canonical `openintend/intents/<cap>/`
+  of every capability the change touches, whose text the approval or acceptance is
+  bound to), or a file the step creates already
+  exists there: an approval of text that is not on the default branch would not be
+  current there. A change partly on the default branch is such a case: its missing
+  intent file is named. For `approve --all` one such file stops the whole run's pull
+  request.
+
+The printed `git commit` names its files after `--`, so running the commands as
+printed commits those files and nothing else, whatever else is staged in your
+checkout; a file you had staged stays staged.
+
+Outside a git repository it only names the files it wrote. When a git or `gh` command
+fails part-way, such as a push the remote refuses, it says what was already done (a
+local commit on the branch may stay) and prints the commands that remain. In every
+case the exit code is the decision's: a decision that was recorded exits `0`.
+
+Publishing happens only at the end of a run in which a person answered at an
+interactive terminal; no command or option publishes on its own. Git and `gh` are
+programs OpenIntend runs when they are there, not dependencies.

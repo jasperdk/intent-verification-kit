@@ -6,6 +6,7 @@ import { repoRoot } from '../../evals/src/paths.js';
 import { settingFor } from '../../evals/src/settings.js';
 import { TOKEN_MULTIPLE, verifierHypotheses } from '../../evals/src/verifier.js';
 import { RED_RULE_TOKEN_MULTIPLE, redRuleHypotheses } from '../../evals/src/stats.js';
+import { documentation } from '../helpers/docs.js';
 
 const root = repoRoot();
 const cli = join(root, 'evals', '.build', 'evals', 'src', 'cli.js');
@@ -102,8 +103,11 @@ describe('README.md', () => {
   });
 
   test('has an Evals subsection under Development', () => {
-    const development = readme.slice(readme.indexOf('\n## Development\n'), readme.indexOf('\n## License'));
-    expect(development).toMatch(/^### Evals$/m);
+    // Development moved to docs/development.md, which the README links.
+    expect(readme).toContain('(docs/development.md)');
+    const development = read('docs/development.md');
+    expect(development).toMatch(/^# Development$/m);
+    expect(development).toMatch(/^## Evals$/m);
   });
 });
 
@@ -247,8 +251,10 @@ describe('the verifier settings', () => {
   }, 60_000);
 
   test('no verifier recipe in README.md before the result', () => {
-    expect(readme).not.toMatch(/--agents|subagent|Agent tool|reviewer agent|`reviewer`/i);
-    expect(readme).not.toMatch(/^#+ .*verifier/im);
+    // README.md and the pages under docs/ it links to.
+    const docs = documentation();
+    expect(docs).not.toMatch(/--agents|subagent|Agent tool|reviewer agent|`reviewer`/i);
+    expect(docs).not.toMatch(/^#+ .*verifier/im);
     expect(section.replace(/\s+/g, ' ')).toMatch(/`README\.md` prints no verifier recipe/);
   });
 });
