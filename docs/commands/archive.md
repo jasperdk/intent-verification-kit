@@ -111,6 +111,12 @@ acceptance, is `{ "n", "state", "changed", "files" }` as described in
 [Files changed after an acceptance](#files-changed-after-an-acceptance); or on a refusal
 `{ "change", "archived": false, "refusals", "run" }`, where `run` is the run archive
 recorded or `null`.
+With an `on:` map in `config.yaml`, both shapes hold `"events"`: the
+[event commands](../file-formats.md#event-commands) that ran, each `{ "event",
+"command", "exitCode", "timedOut" }`, `[]` when none ran; without one the key is
+absent. An archive that publishes fires `archived` after the ledger line, the canonical
+files and the archived folder are written; `--undo` and an archive of an archived change
+fire nothing.
 
 ## Files changed after an acceptance
 

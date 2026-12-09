@@ -18,6 +18,7 @@ import { wrapLines } from '../wrap.js';
 import { readRuns, type VerifyRun } from '../verify/record.js';
 import { countChanged } from '../verify/report.js';
 import { failure, ownerNext, refused, terminalHint, waitHint } from '../hints.js';
+import { fireEvent, withWarnings } from '../events.js';
 
 export interface AcceptOptions {
   cwd: string;
@@ -172,10 +173,15 @@ export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
         `Recorded by \`openintend accept ${change.id}\` from a person's answers at an interactive terminal, and published by it. ` +
         "This pull request holds only the files that step wrote. Merging it is the owner's.",
     });
+    // `accepted` fires after the acceptance is recorded and published.
+    const fired = fireEvent(change.root, 'accepted', { change: change.id, risk: current.risk, at: record.at }, {
+      answer: decision,
+      reason: record.reason ?? null,
+    });
     return {
       exitCode: 0,
       stdout: [`${change.id}: acceptance ${record.n} recorded (${record.decision})`, nextLine(change.id, decision), ...published].join('\n'),
-      stderr: '',
+      stderr: withWarnings('', fired),
     };
   } catch (cause) {
     if (cause instanceof UsageError) return failure(2, cause);

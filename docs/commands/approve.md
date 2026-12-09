@@ -163,3 +163,5 @@ It does not ask about, and lists as skipped with why:
 Every approval of the run is published in one pull request, on the branch
 `owner-step/approve-all` with the subject `change: approve <n> intents`; a run that
 records nothing publishes nothing.
+
+Each change an approval is recorded for fires the event `approved` once, after the approval is recorded and its pull request opened (`approve --all` too). A failing event command is a warning; it never changes the step. See [Event commands](../file-formats.md#event-commands).

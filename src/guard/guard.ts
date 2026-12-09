@@ -5,6 +5,7 @@ import { runGate } from '../commands/gate.js';
 import { readHookFiles, weakened } from '../hooks/installed.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
+import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
 
 /**
  * The guard for the rules an agent never breaks (moved from this repository's
@@ -26,9 +27,14 @@ import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
  *   F. adds, changes or removes a file in a zone (`force_high` in config.yaml) without a
  *      covering change: one with `flow: 2`, risk `high` and an approved intent that the
  *      pull request works on (a file in its folder changed) or archives; or
- *   G. removes or narrows a zone: a zone of the base that no zone of the head covers.
+ *   G. removes or narrows a zone: a zone of the base that no zone of the head covers; or
+ *   H. adds or changes a command under an owner event (`on.approved`, `on.accepted` in
+ *      config.yaml), which runs with the owner's permissions when the owner runs that
+ *      step, or adds, changes or removes a file such a command names on the base or the
+ *      head. Removing or reordering commands passes. A changed config.yaml whose `on:`
+ *      map cannot be read is a finding too.
  * With `allowOwnerStep` (the label `owner-step`) only the findings an owner step causes
- * by design are notices (see `ownerStep` below), and the zone findings F and G, which
+ * by design are notices (see `ownerStep` below), and the findings F, G and H, which
  * only the owner's label waives; every other finding still fails.
  */
 
@@ -389,7 +395,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
   }
 
   // F. A zone path needs a covering change. The zones of the base and the head both count.
-  // F and G are waived by the owner's label only, so they count as owner-step findings.
+  // F, G and H are waived by the owner's label only, so they count as owner-step findings.
   const baseZones = zonesIn(base).patterns;
   const headZones = zonesIn(head).patterns;
   const zones = [...new Set([...headZones, ...baseZones])];
@@ -423,6 +429,42 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
           `${putBack(CONFIG, 'the owner shrinks zones')} ${OWNER_LABEL}`,
       );
     }
+  }
+
+  // H. A command that runs at an owner step, and the files it names, change only by the owner.
+  const baseEvents = ownerEventCommands(base);
+  const headEvents = ownerEventCommands(head);
+  const ownerOnly =
+    'A command under an owner event (on.approved, on.accepted) runs with the owner\'s permissions when the owner ' +
+    'runs that step, so only the owner adds or changes it, or a file it names, with the label "owner-step".';
+  if (headEvents.error !== undefined && fingerprint(base, CONFIG) !== fingerprint(head, CONFIG)) {
+    byOwner(
+      `${CONFIG}: its on: map cannot be read (${headEvents.error}), so the commands under owner events cannot be checked. ` +
+        `${ownerOnly} ${putBack(CONFIG, 'or make on: a map of events to commands')} ${OWNER_LABEL}`,
+    );
+  }
+  const named = new Map<string, string>();
+  for (const event of OWNER_EVENTS) {
+    const before = baseEvents.commands.get(event) ?? [];
+    const after = headEvents.commands.get(event) ?? [];
+    for (const command of after.filter((c) => !before.includes(c))) {
+      byOwner(
+        `${CONFIG}: the command "${command}" under on.${event} is new or changed. ${ownerOnly} ` +
+          `${putBack(CONFIG, 'an owner-event command is the owner\'s')} ${OWNER_LABEL}`,
+      );
+    }
+    for (const command of [...before, ...after]) {
+      for (const path of namedFiles(command, [base, head])) {
+        if (!named.has(path)) named.set(path, `"${command}" under on.${event}`);
+      }
+    }
+  }
+  for (const [path, by] of [...named].sort(([a], [b]) => a.localeCompare(b))) {
+    if (fingerprint(base, path) === fingerprint(head, path)) continue;
+    byOwner(
+      `${path}: named by ${by}, and added, changed or removed. ${ownerOnly} ` +
+        `${putBack(path, 'a file an owner-event command runs is the owner\'s')} ${OWNER_LABEL}`,
+    );
   }
 
   const ownerStep = found.filter((f) => owner.has(f));

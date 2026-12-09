@@ -59,6 +59,11 @@ loop:
   no_progress_rounds: 3   # rounds with the same failing checks before the loop stops; 3 when omitted
 force_high:               # zones: paths only a change at high risk may touch; none when omitted
   - "src/auth/**"
+on:                       # event commands: shell commands run after a step; none when omitted
+  verified: ./scripts/notify-chat.sh
+  archived:
+    - ./scripts/notify-chat.sh
+    - ./scripts/move-ticket.sh
 ```
 
 `capability.yaml` holds one key, `risk`, and is written by `archive`. Do not edit
@@ -79,6 +84,11 @@ dotted path.
 | `loop.max_rounds` | The round budget `new` gives a change | `20` | a whole number above zero | `new` |
 | `loop.no_progress_rounds` | Rounds in a row with the same failing checks before the loop stops | `3` | a whole number above zero | `loop`, `status` |
 | `force_high` | The [zones](workflow.md#zones-the-autonomy-boundary): paths only a change at high risk may touch | no zones | a list of path patterns | `guard`, `validate` |
+| `on.approved` | [Event commands](#event-commands) run after `approve` records an approval, once per change | none | a command or a list of commands | `approve`, `guard` |
+| `on.verified` | Event commands run after `verify <change>` records a passing run | none | a command or a list of commands | `verify` |
+| `on.blocked` | Event commands run after `block` records a block | none | a command or a list of commands | `block` |
+| `on.accepted` | Event commands run after `accept` records an acceptance | none | a command or a list of commands | `accept`, `guard` |
+| `on.archived` | Event commands run after `archive` publishes a change | none | a command or a list of commands | `archive` |
 
 A command that reads a key refuses a value it does not accept as a broken project file
 (exit `2`). A project-wide `validate` checks the whole config first: a key that is not
@@ -88,7 +98,67 @@ the error `config-invalid-value`, with that command's message; a `version` other
 `1` is the warning `config-unknown-version`. A key that is designed but not read by
 this version would be the warning `config-not-read`; no key is in that state now.
 Unknown keys are warnings, not errors, so a config written for a newer version still
-works with an older one.
+works with an older one. The exception is a key under `on:` that is not one of the five
+events: it would be a command that never runs, so it is the error `config-unknown-key`.
+
+### Event commands
+
+The `on:` map names shell commands that run when a step has recorded its result, so a
+project can post to its chat, move a ticket or feed a dashboard without polling the
+ledger. There is no plugin interface: an event command is a shell command, like a
+check. Without an `on:` map nothing runs and every command behaves as it does without
+one.
+
+| Event | Fired by | What the payload adds |
+|---|---|---|
+| `approved` | `approve`, once for each change it recorded an approval for (`approve --all` too) | `steps`: the steps approved; `by`: the name given |
+| `verified` | `verify <change>` that records a passing run; not a failing run, a red run or a project-wide `verify` | `run`: `{ "n", "checks", "passed", "failed", "unchecked" }` |
+| `blocked` | `block <change> --reason`; not `--lift` | `reason`, and `item` when given |
+| `accepted` | `accept` | `answer` (`accept`, `accept-with-gaps`, `fix` or `revise-intent`) and `reason` (`null` when none) |
+| `archived` | `archive` that publishes; not `--undo` or an archive of an archived change | `ledger`: the archive line as written to the ledger |
+
+Each event holds one command or a list. The commands run one at a time in the order
+listed, from the project root, after the step has written everything it records (and,
+for `approve` and `accept`, after it has opened its pull request). Each reads the event
+as one line of JSON on stdin:
+
+```json
+{"version":1,"event":"blocked","change":"shift-handover","risk":"high","at":"2026-12-09T10:00:00.000Z","reason":"the intent is silent on retries"}
+```
+
+`version` is `1`; a later shape gets a new version. `risk` is the change's risk as
+`change.yaml` declares it. `at` is the time the step recorded.
+
+An event command informs; it never changes the step. A command that exits other than
+`0`, cannot be started or runs out of time is a warning on stderr,
+`event <event>: "<command>" exited <code>` (or `timed out after <n>s`, or
+`could not start`), followed by the last 20 lines of its output; the next command still
+runs, and the step's own output and exit code stand. A command that exits `0` prints
+nothing. A command has the time limit of a check, `verify.timeout_seconds`: past it, the
+command and every process it started are stopped. An `on:` map a step cannot use (a
+value that is not a command) runs nothing and is one warning; `validate` reports it as
+an error with its line. `verify <change> --json` and `archive --json` list the commands
+that ran under `events`, each `{ "event", "command", "exitCode", "timedOut" }`
+(`exitCode` is `null` for a command stopped or never started); the key is there only
+when `config.yaml` has an `on:` map. `approve`, `accept` and `block` have no `--json`.
+
+**Permissions.** An event command runs as whoever ran the step, with that person's or
+agent's environment and permissions, as a check does. Commands under `approved` and
+`accepted` run on the owner's machine when the owner approves or accepts. Whatever a
+command sends, a block's reason or a change's ID, leaves the project: choose where it
+goes.
+
+**The guard.** Because a command under `approved` or `accepted` (an owner event) runs
+with the owner's permissions, the [guard](commands/guard.md) reports finding **H** when
+a pull request adds or changes such a command, or adds, changes or removes a file such a
+command names on the base or the head; only the label `owner-step` waives it. A file is
+named when a word of the command is the path of a file in the repository, relative to
+the project root; a command that runs `npm` (`npm run <script>`, `npm <script>`) names
+`package.json`. Removing or reordering commands is not a finding, and commands under
+`verified`, `blocked` and `archived` are not either: those steps are run by the agent,
+so a command there gives it nothing it could not run itself. The guard does not follow
+what a named file imports or calls: a command under an owner event should be a program
+outside the repository or a self-contained file that imports nothing else from it.
 
 ## `change.yaml`
 

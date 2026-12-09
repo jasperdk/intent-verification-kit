@@ -6,23 +6,27 @@
 `on.approved`, `on.verified`, `on.blocked`, `on.accepted` and `on.archived`, each with
 the default `none` and a check `eventCommandsOf` that accepts a string or a list of
 non-empty strings. `strict-config`'s `checkConfig` then reports an unknown event key
-(with its nearest name) and a refused value with its line; nothing new is needed in
-`src/config.ts`.
+(with its nearest name) and a refused value with its line. The intent asks for an
+unknown event to be an error, where other unknown keys are warnings: `src/project.ts`
+lists `on` in `CLOSED_MAPS`, and `checkConfig` makes an unknown key under a closed map
+an error. An `on:` that is not a map is refused by the check of `on.approved` only, so
+it is reported once.
 
 **One runner.** A new `src/events.ts` holds
-`fireEvent(root, event, payload, runner = shellRunner): EventRun[]` with
-`EventRun = { command, exitCode, timedOut, tail }`. It reads `on.<event>` from the
+`fireEvent(root, event, base, fields, runner)`, which returns the runs
+(`{ event, command, exitCode, timedOut }`), the warnings and whether the config has an
+`on:` key. It reads `on.<event>` from the
 config, and for each command calls the runner `src/verify/run.ts` already uses for
 checks, with `verifyTimeoutMs(root)` and the payload as stdin (the runner gains an
 optional `input` argument, passed through `src/verify/child.ts` to the shell's
 stdin). It returns the runs; it never throws: a config it cannot read gives no runs
-and one warning. `eventWarnings(runs): string[]` renders one stderr line per failed
+and one warning. Each warning is one stderr text per failed
 run: `event <event>: "<command>" exited <code>` (or `timed out after <n>s`, or
 `could not start`), followed by the last 20 lines of its output.
 
 **Where events fire.** Each step calls `fireEvent` as its last act, after its
 records are written and after any owner-step pull request is opened, and appends
-`eventWarnings` to its `stderr`. The exit code is the step's own.
+the warnings to its `stderr` (`withWarnings`). The exit code is the step's own.
 
 | Event | Fired by | Payload fields beyond the common ones |
 |---|---|---|
@@ -30,7 +34,7 @@ records are written and after any owner-step pull request is opened, and appends
 | `verified` | `src/commands/verify.ts` for `verify <change>` with a passing run | `run`: the run's `n`, `checks`, `passed`, `failed` and `unchecked` |
 | `blocked` | `src/commands/block.ts` when a block is recorded (not `--lift`) | `reason` |
 | `accepted` | `src/commands/accept.ts` after `recordDecision` | `answer`, `reason` |
-| `archived` | `src/commands/archive.ts` after publish (not `--undo`) | `ledger`: the archive line as written |
+| `archived` | `src/commands/archive.ts` after publish (not `--undo`) | `ledger`: the archive line as written, read back from the ledger so it holds `prev` |
 
 **Payload.** One JSON object, keys in this order:
 
@@ -41,21 +45,23 @@ records are written and after any owner-step pull request is opened, and appends
 
 **JSON output.** `verify <change> --json` and `archive --json` gain a top-level
 `events` key: `[{ "event", "command", "exitCode", "timedOut" }]`, `[]` when nothing
-ran. Without an `on:` map the key is still present as `[]`. *My call:* an always
-present key is easier to read than one that appears only sometimes; the output of a
-project without `on:` otherwise stays as today.
+ran. The key is present only when `config.yaml` has an `on:` key: the constraint that
+a project without an `on:` map sees the same output as today decides it (an earlier
+draft of this design had it always present).
 
 **Guard.** `src/guard/guard.ts` gains finding H, in two parts. H1: the commands
 under `on.approved` or `on.accepted` on the head include one that is not on the base.
 H2: the pull request adds, changes or removes a file named by a command under
 `on.approved` or `on.accepted` on the base or on the head. `namedFiles(command, root)`
-splits the command on whitespace (quotes stripped), keeps each word that, relative to
-the project root, is a file in the base or head tree, and adds `package.json` when
-the command starts with `npm run ` or `npm ` followed by a script name. It does not
-follow imports: the README says so. It compares the parsed
+splits the command on whitespace and the shell's `;|&<>()` (quotes stripped), keeps
+each word that, relative to the project root, is a file in the base or head tree, and
+adds `package.json` when a word is `npm` (which covers `npm run <script>` and
+`npm <script>` anywhere in the command). It does not follow imports: the README says
+so. The helpers live in `src/guard/events.ts`. It compares the parsed
 lists, not the text, so reordering or reformatting is not a finding, and removing is
-not either. H is waived only by `owner-step`, like F and G. A head `config.yaml` the
-guard cannot parse is already a finding today and stays one.
+not either. H is waived only by `owner-step`, like F and G. The guard did not report a head `config.yaml` it cannot parse, so H
+also reports a changed `config.yaml` whose `on:` map cannot be read: otherwise an
+unreadable map would hide a new owner-event command.
 
 **Docs.** `README.md` gets a short "Event commands" section and a row in the config
 table; `docs/file-formats.md` holds the `on:` map, the payload per event and the

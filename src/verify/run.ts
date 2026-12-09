@@ -55,11 +55,21 @@ function readReport(stdout: string): ChildReport | undefined {
  * limit or printed more than `maxBytes` (16 MiB) on stdout or stderr. A command that
  * is stopped is stopped together with every process it started: a second process
  * (`child.ts`) watches it, because `spawnSync` alone would end only the shell.
+ * With `input` the command reads it on stdin.
  */
-export const shellRunner = (command: string, cwd: string, timeoutMs: number, maxBytes: number = MAX_BUFFER): CheckResult => {
+export const shellRunner = (
+  command: string,
+  cwd: string,
+  timeoutMs: number,
+  maxBytes: number = MAX_BUFFER,
+  /** Text the command reads on stdin (an event command's payload); without it stdin is empty. */
+  input?: string,
+): CheckResult => {
   const started = performance.now();
-  const r = spawnSync(process.execPath, [CHILD, command, String(timeoutMs), String(maxBytes)], {
+  const args = [CHILD, command, String(timeoutMs), String(maxBytes), ...(input === undefined ? [] : ['stdin'])];
+  const r = spawnSync(process.execPath, args, {
     cwd,
+    ...(input === undefined ? {} : { input }),
     timeout: timeoutMs + GRACE_MS,
     encoding: 'utf8',
     maxBuffer: MAX_BUFFER,

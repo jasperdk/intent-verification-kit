@@ -22,7 +22,13 @@ folder that is not a project exits `2`. The findings:
   that pull request past the check;
 - **F.** a file in a [zone](../workflow.md#zones-the-autonomy-boundary) was added, changed or
   removed without a covering change at `high` risk;
-- **G.** a zone under `force_high` was removed or narrowed.
+- **G.** a zone under `force_high` was removed or narrowed;
+- **H.** a command under an owner event (`on.approved`, `on.accepted` in `config.yaml`)
+  was added or changed, or a file such a command names on the base or the head was
+  added, changed or removed (see [Event commands](../file-formats.md#event-commands));
+  a changed `config.yaml` whose `on:` map cannot be read is reported too. Removing or
+  reordering commands passes. The guard does not follow what a named file imports or
+  calls.
 
 Exit `0` with `Workflow guard: ok`, `1` with one `error:` line per finding, `2` when the
 base cannot be checked out. In GitHub Actions the lines are `::error::` annotations.
@@ -37,7 +43,8 @@ With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
   review (`fidelity.md`, files added under `reviews/`, and a `change.yaml` whose
   approvals and reviews only grew), or one approved file with approvals and reviews
   unchanged, as `openintend override` writes it;
-- the zone findings **F** and **G**, which only the owner's label waives.
+- the zone findings **F** and **G** and the owner-event finding **H**, which only the
+  owner's label waives.
 
 Every other finding stays an `error:` and the guard exits `1`. The output ends with a
 line saying how many findings the label covered; without the label, each finding it
