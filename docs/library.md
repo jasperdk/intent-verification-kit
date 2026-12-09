@@ -44,9 +44,16 @@ Type declarations ship with it (`dist/index.d.ts`).
 | `validateIntentFile(file: IntentFile, risk: Risk): Issue[]` | The issues `openintend validate` reports for that intent at that risk. |
 | `parseSpec(markdown: string): SpecFile` | Parse a spec (`spec.md`). Never throws. |
 | `validateSpec(spec: SpecFile, intent: IntentFile, risk: Risk): Issue[]` | The issues of a spec against its intent. |
-| `parseDelta(markdown: string): Delta` | Parse a delta (`delta.md`). Never throws. |
-| `checkDelta(delta: Delta, canonical: IntentDoc \| null): Issue[]` | The issues of a delta against the canonical intent it changes. |
+| `parseDelta(markdown: string): Delta` | Parse a delta (`delta.md`) of the earlier workflow. Never throws. |
+| `checkDelta(delta: Delta, canonical: IntentDoc \| null): Issue[]` | The issues of such a delta against the canonical intent it changes; `null` when there is none. |
 | `loadChange(root: string, id: string): Change` | Read the open change `id` of the project at `root`. Throws an `Error` whose message names the file for a missing change or a broken `change.yaml`. |
+
+`parseDelta` and `checkDelta` read only the delta format of the
+[earlier workflow](earlier-workflow.md) (operations on `Criteria` and `Constraints`). A
+delta of a `flow: 2` change, such as one with `## ADDED Outcomes`, gets
+`delta-unknown-operation`: check those with `openintend validate --json`. The parser
+that turns an old-format canonical intent into the `IntentDoc` that `checkDelta` takes
+is not exported.
 
 The library gives the same answers as the CLI: `validate` calls these functions.
 `loadChange` reads files; the others read nothing and write nothing.

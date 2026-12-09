@@ -15,7 +15,8 @@ export type { IntentFile } from './intent/intent-file.js';
 export { parseSpec, validateSpec } from './intent/spec-file.js';
 export type { Baseline, Check, ConstraintCheck, SpecCriterion, SpecFile, SpecScenario } from './intent/spec-file.js';
 
-// Deltas: parse and check against the canonical intent they change.
+// Deltas of the earlier workflow: parse and check against the canonical intent they
+// change. A flow 2 delta is read by `intent/section-delta.ts`, which is not exported.
 export { checkDelta, parseDelta } from './intent/delta.js';
 export type { Delta, DeltaItem, DeltaOperation, DeltaScenario, ItemAction, ItemOperation, ItemTarget, ReplaceOperation } from './intent/delta.js';
 

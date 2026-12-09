@@ -176,6 +176,12 @@ added to the code without the schema fails the test. Maps whose keys are names (
 change's `performers`, an approval's `bound`, `content` of an archive line) are open
 in their keys and closed in their values.
 
+### Assumption: The delta functions are the ones the intent names
+The intent names `parseDelta` and `checkDelta`, which read only the delta format of the
+earlier workflow; a flow 2 delta is read by `parseSectionDelta` and `checkSectionDelta`,
+which it does not name. The named functions are exported and their limit is documented.
+Exporting the flow 2 pair is left for the owner to decide.
+
 ### Assumption: The schema validator
 The schema test uses `ajv` as a dev dependency, as the design says; the package's
 runtime dependencies do not change.
