@@ -4,7 +4,7 @@
 
 Nothing happens outside the repository when a change is approved, verified, blocked, accepted or archived. A project that wants a message in its chat, a ticket moved or a dashboard fed has to poll the ledger and the change folders.
 
-This capability lets a project name shell commands per event in `openintend/config.yaml`, in the same way a check is a shell command: no plugin interface and no new dependency. An event command informs; it never changes the step that fired it. Success is that a project hears about each step as it happens, that a project which names nothing sees no difference, and that an agent cannot plant a command that runs when the owner approves or accepts.
+This capability lets a project name shell commands per event in `openintend/config.yaml`, in the same way a check is a shell command: no plugin interface and no new dependency. An event command informs; it never changes the step that fired it. Success is that a project hears about each step as it happens, that a project which names nothing sees no difference, and that an agent cannot, without the owner's label, add or change a command that runs when the owner approves or accepts, or a repository file such a command names.
 
 ## Domain Context
 
@@ -35,10 +35,10 @@ An event command that runs longer than a check may run is stopped, with what it 
 `validate` reports an event key that is not one of the five, and a value that is not a command or a list of commands, as an error with its line. `on` joins the keys that `strict-config` knows.
 
 ### Outcome: An agent cannot add a command to an owner event
-The guard reports a finding when a pull request adds or changes a command under an owner event, unless the pull request carries the owner's `owner-step` label. Removing a command is not a finding. *My call:* commands under `verified`, `blocked` and `archived` are not findings: those steps are run by the agent, so a command there gives it nothing it could not run itself.
+The guard reports a finding when a pull request adds or changes a command under an owner event, or adds, changes or removes a repository file that a command under an owner event names, unless the pull request carries the owner's `owner-step` label. A file is named when a word of the command is the path of a file in the repository, or the command is `npm run <script>` or `npm <script>` (then `package.json` is named). Removing a command is not a finding. *My call:* commands under `verified`, `blocked` and `archived` are not findings: those steps are run by the agent, so a command there gives it nothing it could not run itself. *My call:* the guard does not follow what a named file imports or calls; that limit is documented, not checked (see the README outcome).
 
 ### Outcome: The README documents event commands
-`README.md` and the documentation page for `config.yaml` describe the `on:` map, the events, the payload with an example, the warning, the time limit, the guard finding, and that event commands run with the permissions of whoever runs the step.
+`README.md` and the documentation page for `config.yaml` describe the `on:` map, the events, the payload with an example, the warning, the time limit, the guard finding, and that event commands run with the permissions of whoever runs the step. It says that the guard sees only the files an owner-event command names, not what they import or call, so an owner-event command should be a program outside the repository or a self-contained file that imports nothing else from it.
 
 ## Constraints
 
@@ -63,4 +63,4 @@ A JavaScript plugin API. Commands that can refuse or delay a step. Events for st
 
 ## Ethical Considerations
 
-The people affected are owners, who run `approve` and `accept` on their own machine, and teams who rely on the messages. The harm to avoid is an agent that plants a command that runs with the owner's permissions when the owner approves: that is why commands under owner events are a finding only the owner's label waives. A payload may carry a block's reason or a change's ID to a chat or a ticket outside the repository; the README should say that whatever a command sends leaves the project, so a team chooses where it goes. An event command that silently stops working would mislead a team that relies on it, which is why a failure is always a warning and never silent.
+The people affected are owners, who run `approve` and `accept` on their own machine, and teams who rely on the messages. The harm to avoid is an agent that plants a command that runs with the owner's permissions when the owner approves: that is why commands under owner events, and the files they name, are a finding only the owner's label waives. Code that a named file reaches indirectly is beyond what the guard can see, which the README states so that an owner keeps such commands self-contained. A payload may carry a block's reason or a change's ID to a chat or a ticket outside the repository; the README should say that whatever a command sends leaves the project, so a team chooses where it goes. An event command that silently stops working would mislead a team that relies on it, which is why a failure is always a warning and never silent.

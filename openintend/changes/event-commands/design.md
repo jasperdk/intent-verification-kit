@@ -45,8 +45,14 @@ ran. Without an `on:` map the key is still present as `[]`. *My call:* an always
 present key is easier to read than one that appears only sometimes; the output of a
 project without `on:` otherwise stays as today.
 
-**Guard.** `src/guard/guard.ts` gains finding H: the commands under `on.approved` or
-`on.accepted` on the head include one that is not on the base. It compares the parsed
+**Guard.** `src/guard/guard.ts` gains finding H, in two parts. H1: the commands
+under `on.approved` or `on.accepted` on the head include one that is not on the base.
+H2: the pull request adds, changes or removes a file named by a command under
+`on.approved` or `on.accepted` on the base or on the head. `namedFiles(command, root)`
+splits the command on whitespace (quotes stripped), keeps each word that, relative to
+the project root, is a file in the base or head tree, and adds `package.json` when
+the command starts with `npm run ` or `npm ` followed by a script name. It does not
+follow imports: the README says so. It compares the parsed
 lists, not the text, so reordering or reformatting is not a finding, and removing is
 not either. H is waived only by `owner-step`, like F and G. A head `config.yaml` the
 guard cannot parse is already a finding today and stays one.
