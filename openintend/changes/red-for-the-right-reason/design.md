@@ -18,7 +18,8 @@ goes through it. Passing runs never call it.
 |---|---|
 | `passed` | status `passed` |
 | `timed out` | status `timed out` |
-| `no tests` | status `no tests`, or a selection whose report lists no failed test and no load failure |
+| `no tests` | status `no tests`, or a failed selection whose report lists no test that ran and no load failure |
+| `no failed test` | a failed selection whose report lists tests that ran, none failed, and no load failure, such as Vitest's unhandled errors or a coverage threshold |
 | `not runnable` | exit code `126` or `127` |
 | `load failure` | a selection whose report lists a file that failed to load (none of its tests ran, and it is marked failed or has a message); the first line of the message is kept |
 | `no report` | a selection whose report cannot be read |
@@ -50,15 +51,17 @@ is reported by its failed tests instead of as a file that did not load.
 
 ## The record
 
-On a red run, each check record of `results` that is not red gains
-`not_red: <reason>`; a red check has no key. Older red runs have no key and are read
+On a red run, each check record of `results` that belongs to a new item and is not
+red gains `not_red: <reason>`; a red check, and a check run only for a baseline, has
+no key. A command shared by a new item and a baseline carries the key when it is not
+red. Older red runs have no key and are read
 as before (red when `failed`). `runFault` accepts the key only on a red run and only
 with a value from the table. Passing runs never carry it.
 
 The red run's output line per item names the reason, and for `not runnable` and
 `load failure` adds the last lines of the output (`tail`), which is never recorded.
 The fidelity `Red` column shows `error` for an item whose failing checks all have
-`not_red` of `not runnable`, `load failure` or `no report`.
+`not_red` of `not runnable`, `load failure`, `no failed test` or `no report`.
 
 ## Touches
 

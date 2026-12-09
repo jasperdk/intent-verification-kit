@@ -20,10 +20,10 @@ Success is that a red run counts a check as red only when it failed for a reason
 In a red run, a check that exits `126` (found but not executable) or `127` (not found) is an error, not red. The red run names the item, the command and the reason, with the end of the command's output.
 
 ### Outcome: A test selection is red only when a test failed
-In a red run, a test selection is red only when its report lists at least one failed test and no load failure. A selection whose report lists a load failure, or whose report cannot be read, is an error, and the red run names the file that did not load, or says the report could not be read.
+In a red run, a test selection is red only when its report lists at least one failed test and no load failure. A selection whose report lists a load failure, whose report cannot be read, or whose tests ran without any failing, is an error, and the red run names the file that did not load, or says the report could not be read.
 
 ### Outcome: The red run says why a check did not count
-For each check of a new item that is not red, the red run's output and its record in `verify.yaml` say why, in one of a fixed set of reasons: passed, timed out, ran no test, not found or not executable, a test file did not load, the report could not be read. The fidelity report's `Red` column shows `error` for an item whose only failures were errors, and `no red` as before for one that was never seen failing.
+For each check of a new item that is not red, the red run's output and its record in `verify.yaml` say why, in one of a fixed set of reasons: passed, timed out, ran no test, tests ran but none failed, not found or not executable, a test file did not load, the report could not be read. The fidelity report's `Red` column shows `error` for an item whose only failures were errors, and `no red` as before for one that was never seen failing.
 
 ### Outcome: The README says what counts as red
 The README's description of red runs lists what counts as red and what is an error, for a test selection and for any other command, and says that a command which is not a test selection is still judged by its exit code alone.
