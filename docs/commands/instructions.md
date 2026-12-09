@@ -7,7 +7,8 @@ gates apply to it, and its template. `artefact` is `intent`, `delta`, `spec`,
 approved, `design` the one it fills in when the change calls for a design, and `tasks`
 the one it fills in if it splits the work, with
 `<capability>` or `<id>` in place of the name. `fidelity`
-shows the report `openintend verify` writes. It writes nothing.
+shows the report `openintend verify` writes. A project may replace a template and add
+its own instructions: see [Project guidance](#project-guidance). It writes nothing.
 
 ```
 $ openintend instructions spec
@@ -68,6 +69,57 @@ questions and follow-ups. Its rules tell the agent to:
   nothing;
 - leave approving the intent to the user.
 
-`--json` prints `{ "artefact", "purpose", "contains", "rules", "template" }` in that
-order; `contains` and `rules` are lists of strings, and `template` is `""` for `loop`
-and `elicit`.
+`--json` prints `{ "artefact", "purpose", "contains", "rules", "template",
+"templateSource", "project" }` in that order; `contains` and `rules` are lists of
+strings, and `template` is `""` for `loop` and `elicit`. `templateSource` is
+`"built-in"`, the path of the project template (`"openintend/templates/intent.md"`), or
+`null` for `loop` and `elicit`, which have no template. `project` is `null`, or
+`{ "path", "text" }` of the project instructions, the text as the file holds it.
+
+## Project guidance
+
+A project can change what its agents are told without forking the tool, with two
+folders of Markdown under `openintend/`. `new` and `init` never write into them, and
+the built-in text stays in the tool: it changes with the version you install.
+
+| Folder | Holds | Artefacts |
+|---|---|---|
+| `openintend/templates/` | `<artefact>.md`: a template that replaces the built-in one | `intent`, `delta`, `spec`, `design`, `tasks` |
+| `openintend/instructions/` | `<artefact>.md`: the project's own rules, printed after the built-in ones | all eight: `intent`, `delta`, `spec`, `design`, `tasks`, `fidelity`, `loop`, `elicit` |
+
+- **A project template** is shown by `instructions <artefact>` in place of the built-in
+  one, under the heading `Template (openintend/templates/<artefact>.md):`. The plain
+  `Template:` heading always means the built-in template. `new` writes the project's
+  `intent.md` or `delta.md` template for a capability, with every `<capability>`
+  replaced by the capability's name and nothing else changed (see
+  [`new`](new.md#project-templates)). `fidelity` cannot be replaced: `verify` writes
+  that report.
+- **Project instructions** are printed after the built-in rules and before the
+  template, under `Project instructions (openintend/instructions/<artefact>.md):`, with
+  the file's text as written (trailing blank lines left out). They add and never
+  replace: the rules the tool enforces are always shown, and still decide.
+
+```
+$ openintend instructions spec
+...
+Rules:
+- Every Serves: name exists in the intent (unknown-serves); ...
+
+Project instructions (openintend/instructions/spec.md):
+
+Name the endpoint in every criterion.
+
+Template (openintend/templates/spec.md):
+
+# Spec: <capability>
+...
+```
+
+A project template cannot remove a rule: a change written from a template that leaves
+out a section its risk requires is refused by `validate`, as any other. `validate`
+also checks both folders (`guidance-unknown-file`, `template-unreadable`; see
+[`validate`](validate.md)). HTML comments in a template are not skipped by the
+parsers, so an example heading inside one is fenced, as in the built-in templates.
+The two folders are not guarded by the hooks or the guard; a project that wants a
+pull request touching them to need an approved change lists them under `force_high`
+in `config.yaml`.
