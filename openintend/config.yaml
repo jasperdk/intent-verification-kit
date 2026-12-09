@@ -1,6 +1,31 @@
 version: 1
 project: openintend
 default_risk: standard
+# Zones: a pull request that touches one of these paths needs a change at high risk
+# with an approved intent. Shrinking this list needs the owner's label "owner-step".
 force_high:
-  - "src/gates/**"
-  - "src/ledger/**"
+  # The guard, the hooks and their configuration
+  - "src/guard/**"
+  - "src/hooks/**"
+  - "adapters/**"
+  - "scripts/ci-guard.mjs"
+  - "scripts/claude-hook.mjs"
+  - ".claude/settings.json"
+  # The CI workflows
+  - ".github/workflows/**"
+  # The code that decides gates and approvals
+  - "src/change/approvals.ts"
+  - "src/change/gates.ts"
+  - "src/change/digest.ts"
+  - "src/change/hashes.ts"
+  - "src/fidelity/review.ts"
+  - "src/prompt.ts"
+  - "src/commands/approve.ts"
+  - "src/commands/accept.ts"
+  - "src/commands/verdict.ts"
+  - "src/commands/fidelity.ts"
+  - "src/commands/gate.ts"
+  - "src/commands/guard.ts"
+  - "src/commands/hook.ts"
+  - "src/commands/hooks.ts"
+  - "src/commands/override.ts"

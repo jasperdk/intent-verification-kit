@@ -878,3 +878,52 @@ test('a change without flow 2 ignores BASELINE lines', () => {
   expect(r.stdout).not.toContain('baseline');
   expect(r.exitCode).toBe(0);
 });
+
+const CONFIG = 'openintend/config.yaml';
+const zoned = (forceHigh: string, files: Record<string, string> = {}) =>
+  project({ 'openintend/intents/a/intent.md': STANDARD_OK, ...files }, `version: 1\ndefault_risk: standard\n${forceHigh}`);
+const configIssues = (root: string) => {
+  const r = runValidate({ cwd: root, json: true });
+  const files = JSON.parse(r.stdout).files as { path: string; issues: { level: string; code: string; message: string }[] }[];
+  return { exitCode: r.exitCode, issues: files.find((f) => f.path === CONFIG)?.issues ?? [] };
+};
+
+test.each([
+  ['a string', 'force_high: "src/**"\n'],
+  ['a map', 'force_high:\n  src: true\n'],
+  ['a number entry', 'force_high:\n  - 3\n'],
+  ['an empty string', 'force_high:\n  - ""\n'],
+  ['an absolute path', 'force_high:\n  - "/abs"\n'],
+  ['a dot-dot segment', 'force_high:\n  - "a/../b"\n'],
+  ['an empty segment', 'force_high:\n  - "a//b"\n'],
+])('force_high: not a list of patterns (%s) is an error on config.yaml', (_name, forceHigh) => {
+  const { exitCode, issues } = configIssues(zoned(forceHigh, { 'a/b': 'x' }));
+  expect(exitCode).toBe(1);
+  expect(issues.map((i) => [i.level, i.code])).toEqual([['error', 'force-high-invalid']]);
+  // The human output names the file.
+  expect(runValidate({ cwd: zoned(forceHigh) }).stdout).toContain(`${CONFIG} error force-high-invalid`);
+});
+
+test('force_high: a pattern that matches no file is a warning naming it', () => {
+  const { exitCode, issues } = configIssues(zoned('force_high:\n  - "src/guard/**"\n  - "src/gates/**"\n', { 'src/guard/guard.ts': 'x' }));
+  expect(exitCode).toBe(0);
+  expect(issues).toHaveLength(1);
+  expect(issues[0]).toMatchObject({ level: 'warning', code: 'force-high-no-match' });
+  expect(issues[0].message).toContain('src/gates/**');
+});
+
+test.each([
+  ['no key', ''],
+  ['an empty value', 'force_high:\n'],
+  ['an empty list', 'force_high: []\n'],
+])('force_high: no zones (%s) adds nothing to validate', (_name, forceHigh) => {
+  const before = runValidate({ cwd: zoned('') });
+  const r = runValidate({ cwd: zoned(forceHigh) });
+  expect(r).toEqual(before);
+  expect(r.stdout).not.toContain(CONFIG);
+});
+
+test('force_high: validating one path does not report the config', () => {
+  const root = zoned('force_high: "src/**"\n');
+  expect(runValidate({ cwd: root, path: 'openintend/intents/a/intent.md' }).exitCode).toBe(0);
+});
