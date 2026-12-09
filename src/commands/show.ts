@@ -20,6 +20,7 @@ import {
 } from '../outline.js';
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
 import { type RiskPolicy, riskPolicy } from '../risk-policy.js';
+import { agentNext, hintIssue } from '../hints.js';
 
 export interface ShowOptions {
   cwd: string;
@@ -52,7 +53,7 @@ function isOpenChange(root: string, name: string): boolean {
  * file has errors there is no merged intent to trust, so the canonical outline is shown
  * unmarked, with the issues.
  */
-function changeBlock(merged: MergedIntent): Block {
+function changeBlock(merged: MergedIntent, root: string): Block {
   const canonical = merged.canonical === null ? null : parseIntent(merged.canonical);
   const broken = merged.issues.some((issue) => issue.level === 'error');
   const items = broken
@@ -60,7 +61,8 @@ function changeBlock(merged: MergedIntent): Block {
       ? []
       : outline(canonical)
     : changeOutline(canonical, parseIntent(merged.text));
-  return { capability: merged.capability, source: merged.source, file: merged.file, issues: merged.issues, items };
+  const issues = merged.issues.map((issue) => hintIssue(root, merged.file ?? '', issue));
+  return { capability: merged.capability, source: merged.source, file: merged.file, issues, items };
 }
 
 function itemLines(items: OutlineItem[]): string[] {
@@ -166,7 +168,11 @@ const classLabel = (c: Classed & { name: string }) =>
     : `  [${c.class}${c.class === 'baseline' ? `: ${c.reason ?? ''}` : ''}${c.red === undefined ? '' : `, ${redWords(c.red)}`}]`;
 
 const hasErrors = (file: MergedFile) => file.issues.some((issue) => issue.level === 'error');
-const view = ({ source, file, issues }: MergedFile): FileView => ({ source, file, issues });
+const view = ({ source, file, issues }: MergedFile, root: string): FileView => ({
+  source,
+  file,
+  issues: issues.map((issue) => hintIssue(root, file ?? '', issue)),
+});
 
 /**
  * A capability of a `flow: 2` change: its merged intent and spec marked against the
@@ -175,7 +181,8 @@ const view = ({ source, file, issues }: MergedFile): FileView => ({ source, file
  * cannot be trusted, so the canonical outline is shown unmarked, with the issues; a
  * spec with errors, or none yet, leaves its criteria out and the intent is still shown.
  */
-function flow2Block(merged: MergedCapability, policy: RiskPolicy, reds: RedLabels = new Map()): Block2 {
+function flow2Block(merged: MergedCapability, root: string, reds: RedLabels = new Map()): Block2 {
+  const policy = riskPolicy(root);
   const canonicalIntent =
     merged.oldFormat || merged.intent.canonical === null ? null : parseIntentFile(merged.intent.canonical);
   const canonicalSpec = merged.oldFormat || merged.spec.canonical === null ? null : parseSpec(merged.spec.canonical);
@@ -192,8 +199,8 @@ function flow2Block(merged: MergedCapability, policy: RiskPolicy, reds: RedLabel
       );
   return {
     capability: merged.capability,
-    intent: view(merged.intent),
-    spec: view(merged.spec),
+    intent: view(merged.intent, root),
+    spec: view(merged.spec, root),
     items: specUsable ? withClasses(items, merged, reds) : items,
     ...sectionsOf(intentUsable ? merged.intent.text : null, policy),
   };
@@ -207,9 +214,9 @@ function block2Lines(block: Block2): string[] {
     (file?.issues ?? []).map((issue) => {
       const path = file?.file ?? block.capability;
       const where = issue.line === undefined ? path : `${path}:${issue.line}`;
-      return `  ${where} ${issue.level} ${issue.code} ${issue.message}`;
+      return [`  ${where} ${issue.level} ${issue.code} ${issue.message}`, ...(issue.hint ? [`    ${issue.hint}`] : [])];
     }),
-  );
+  ).flat();
   const items = block.items.flatMap((item) => [
     `${column(item.marker)} ${KIND_LABEL[item.kind]}: ${item.name}${item.serves.length > 0 ? ` → ${item.serves.join(', ')}` : ''}${classLabel(item)}`,
     ...item.scenarios.map((s) => `${column(s.marker)}   Scenario: ${s.name}${classLabel(s)}`),
@@ -222,8 +229,8 @@ function block2Lines(block: Block2): string[] {
 function blockLines(block: Block): string[] {
   const issues = (block.issues ?? []).map((issue) => {
     const where = issue.line === undefined ? block.file : `${block.file}:${issue.line}`;
-    return `  ${where} ${issue.level} ${issue.code} ${issue.message}`;
-  });
+    return [`  ${where} ${issue.level} ${issue.code} ${issue.message}`, ...(issue.hint ? [`    ${issue.hint}`] : [])];
+  }).flat();
   return [block.capability, ...issues, ...itemLines(block.items)];
 }
 
@@ -245,12 +252,12 @@ export function runShow(opts: ShowOptions): CommandResult {
       const change = loadChange(root, name);
       const merged = mergedCapabilities(change);
       const red = redStatus(change, merged);
-      const blocks = merged.map((m) => flow2Block(m, policy, redLabelsOf(red, m.capability)));
+      const blocks = merged.map((m) => flow2Block(m, root, redLabelsOf(red, m.capability)));
       lines.push(...(blocks.length === 0 ? [`${name}: no intents`] : blocks.flatMap(block2Lines)));
       value = { kind: 'change', name, capabilities: blocks };
     } else if (isOpenChange(root, name)) {
       if (canonical !== null) lines.push(`"${name}" is both a change and a capability; showing the change.`);
-      const blocks = mergedIntents(loadChange(root, name)).map(changeBlock);
+      const blocks = mergedIntents(loadChange(root, name)).map((m) => changeBlock(m, root));
       lines.push(...(blocks.length === 0 ? [`${name}: no intents`] : blocks.flatMap(blockLines)));
       value = {
         kind: 'change',
@@ -275,7 +282,10 @@ export function runShow(opts: ShowOptions): CommandResult {
       lines.push(...blockLines(block));
       value = { kind: 'capability', name, capabilities: [{ capability: name, items: block.items }] };
     } else {
-      throw new UsageError(`No open change or capability named "${name}"`);
+      throw new UsageError(
+        `No open change or capability named "${name}"`,
+        agentNext('name an open change (openintend status lists them) or a capability under openintend/intents'),
+      );
     }
 
     return { exitCode: 0, stdout: opts.json ? JSON.stringify(value, null, 2) : lines.join('\n'), stderr: '' };

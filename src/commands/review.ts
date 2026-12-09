@@ -1,5 +1,6 @@
 import { loadChange } from '../change/load.js';
 import { type CommandResult, findProjectRoot } from '../project.js';
+import { ownerNext, refused, usage } from '../hints.js';
 
 export interface ReviewOptions {
   cwd: string;
@@ -25,11 +26,10 @@ export function runReview(opts: ReviewOptions): CommandResult {
     flow = undefined;
   }
   if (flow !== undefined && flow !== 2) {
-    return {
-      exitCode: 1,
-      stdout: '',
-      stderr: `"${opts.change}" is not an intent-first change: use "openintend fidelity ${opts.change} --review"`,
-    };
+    return refused(
+      `"${opts.change}" is not an intent-first change: use "openintend fidelity ${opts.change} --review"`,
+      ownerNext(`openintend fidelity ${opts.change} --review`),
+    );
   }
-  return { exitCode: 2, stdout: '', stderr: renamedLine(opts.change) };
+  return usage(renamedLine(opts.change), ownerNext(`openintend accept ${opts.change}`));
 }

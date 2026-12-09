@@ -3,6 +3,7 @@ import { basename, join } from 'node:path';
 import { stringify } from 'yaml';
 import { writeAtomic } from '../atomic.js';
 import { readYaml, UsageError } from '../project.js';
+import { fileHint } from '../hints.js';
 
 /** Why a loop may stop. */
 export type StopReason = 'archived' | 'owner' | 'budget' | 'blocked' | 'no-progress';
@@ -65,10 +66,10 @@ export function readEvents(changeDir: string): LoopEvent[] {
   const label = labelOf(changeDir);
   const events = readYaml(file, label).events;
   if (events === undefined || events === null) return [];
-  if (!Array.isArray(events)) throw new UsageError(`Cannot read ${label}: events: must be a list of loop events`);
+  if (!Array.isArray(events)) throw new UsageError(`Cannot read ${label}: events: must be a list of loop events`, fileHint(label, 'events: must be a list of loop events'));
   for (const event of events) {
     const why = fault(event);
-    if (why !== null) throw new UsageError(`Cannot read ${label}: ${why}`);
+    if (why !== null) throw new UsageError(`Cannot read ${label}: ${why}`, fileHint(label, why));
   }
   return events as LoopEvent[];
 }

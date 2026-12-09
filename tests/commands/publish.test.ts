@@ -10,11 +10,14 @@ import { runFidelity } from '../../src/commands/fidelity.js';
 import { runAccept } from '../../src/commands/accept.js';
 import { runVerdict } from '../../src/commands/verdict.js';
 import { runVerify } from '../../src/commands/verify.js';
+import { runOverride } from '../../src/commands/override.js';
+import { OwnerStep } from '../../src/owner-step.js';
 import { lineHash } from '../../src/ledger.js';
 import { BIN } from '../helpers/build.js';
 import { approveAs, approveIntentAs, fakeTerminal, words } from '../helpers/cli.js';
 import { changeFiles, flow2Files, HIGH_OK, INTENT_OK, project, SPEC_OK, write } from '../helpers/project.js';
 import { fillReport, passingRunner } from '../helpers/workflow.js';
+import { withoutHint } from '../helpers/hints.js';
 
 // Owner steps publish their record (lighter-owner-steps): a branch cut from the default
 // branch of `origin`, one commit with only what the step wrote, a push, and a pull
@@ -357,7 +360,7 @@ test('publish: an open owner-step pull request on the same files stops the next 
   const terminal = fakeTerminal(['', '1', '1']);
   const review = await runAccept({ cwd: r.root, change: 'c1', terminal, defaultName: () => NAME, publish: { env: r.env } });
   expect(review.exitCode).toBe(1);
-  expect(review.stderr).toBe(
+  expect(withoutHint(review.stderr)).toBe(
     'c1: the open owner-step pull request #5 (https://github.com/o/r/pull/5) changes openintend/changes/c1/change.yaml: ' +
       'merge it first, then run "openintend accept c1" again. Nothing was recorded.',
   );
@@ -723,4 +726,90 @@ test('publish-new-change: only the files the approval hashes are published from 
   const printed = newChange({ ...flow2Files('c1', { spec: null }), 'openintend/changes/c1/intents/cap/notes.md': 'not shown\n' });
   const shown = await approve(printed, ['', '1'], 'c1', { noPr: true });
   expect(shown.stdout).toContain('  git add -- openintend/changes/c1/change.yaml openintend/changes/c1/intents/cap/intent.md\n');
+});
+
+// override-change-yaml: an override's pull request holds the owner's edit, of
+// change.yaml as of any other approved file; no owner step opens an empty pull request.
+
+/** A clone whose main holds `c1` with its intent approved. */
+function approvedOnMain(): Repo {
+  const r = repo(flow2Files('c1'));
+  approveIntentAs(r.root, 'c1');
+  onMain(r, {});
+  return r;
+}
+
+function override(r: Repo, file: string, proposed: string) {
+  const from = join(r.base, 'proposed.txt');
+  writeFileSync(from, proposed);
+  return runOverride({ cwd: r.root, change: 'c1', file, from, terminal: fakeTerminal(['1']), publish: { env: r.env } });
+}
+
+const remoteBranches = (r: Repo) => r.git(r.bare, 'branch', '--list', 'owner-step/*', '--format=%(refname:short)');
+
+test('override: a change.yaml edit is published', async () => {
+  const r = approvedOnMain();
+  const was = yamlOf(r.root);
+  const proposed = was.replace('risk: standard', 'risk: high');
+  expect(proposed).not.toBe(was);
+  const result = await override(r, 'change.yaml', proposed);
+  expect(result.exitCode).toBe(0);
+  expect(result.stdout).toContain('Opened the pull request https://github.com/o/r/pull/7 (label owner-step).');
+  expect(commitsOn(r, 'owner-step/c1-override')).toEqual([['openintend/changes/c1/change.yaml']]);
+  expect(`${showOn(r, 'owner-step/c1-override', 'openintend/changes/c1/change.yaml')}\n`).toBe(proposed);
+  // The checkout is put back once the pull request holds the edit.
+  expect(yamlOf(r.root)).toBe(was);
+});
+
+test('override: a change.yaml edit of no fact is published', async () => {
+  const r = approvedOnMain();
+  const proposed = `# risk was weighed by the owner\n${yamlOf(r.root)}`;
+  const result = await override(r, 'change.yaml', proposed);
+  expect(result.exitCode).toBe(0);
+  expect(commitsOn(r, 'owner-step/c1-override')).toEqual([['openintend/changes/c1/change.yaml']]);
+  expect(r.git(r.bare, 'cat-file', 'blob', 'owner-step/c1-override:openintend/changes/c1/change.yaml') + '\n').toBe(proposed);
+});
+
+test('override: an intent edit is published', async () => {
+  const r = approvedOnMain();
+  const path = 'openintend/changes/c1/intents/cap/intent.md';
+  const proposed = `${readFileSync(join(r.root, path), 'utf8')}\nA corrected line.\n`;
+  const result = await override(r, 'intents/cap/intent.md', proposed);
+  expect(result.exitCode).toBe(0);
+  expect(commitsOn(r, 'owner-step/c1-override')).toEqual([[path]]);
+  expect(`${showOn(r, 'owner-step/c1-override', path)}\n`).toBe(proposed);
+});
+
+test('override: a file changed on the default branch is not published', async () => {
+  const r = approvedOnMain();
+  advanceMain(r, { 'openintend/changes/c1/change.yaml': `${yamlOf(r.root)}# changed meanwhile\n` });
+  const proposed = yamlOf(r.root).replace('risk: standard', 'risk: high');
+  const result = await override(r, 'change.yaml', proposed);
+  expect(result.exitCode).toBe(0);
+  expect(r.ghCalls().some((call) => call.startsWith('pr create'))).toBe(false);
+  expect(remoteBranches(r)).toBe('');
+  expect(yamlOf(r.root)).toBe(proposed);
+  expect(result.stdout).toContain('Not published: openintend/changes/c1/change.yaml is not the same on the default branch');
+  expect(result.stdout).toContain('  git commit -m');
+  expect(result.stdout).toContain('--label owner-step');
+});
+
+test('publish: a commit with no changes opens no pull request', async () => {
+  // A step that rewrote change.yaml's records but added none: laid onto the tip, it is the tip's file.
+  const r = approvedOnMain();
+  const path = 'openintend/changes/c1/change.yaml';
+  const step = new OwnerStep(r.root, { env: r.env });
+  expect(step.publishing).toBe(true);
+  const before = step.watch([path]);
+  const written = yamlOf(r.root).replace(/approvals:[\s\S]*$/, 'approvals: []\n');
+  expect(written).not.toBe(yamlOf(r.root));
+  writeFileSync(join(r.root, path), written);
+  const head = r.git(r.clone, 'rev-parse', 'HEAD');
+  const lines = step.finish({ before, madeOn: [], branch: 'c1-empty', subject: 'change: nothing', body: 'nothing' });
+  expect(lines.join('\n')).toContain('Nothing published: the commit would change nothing on origin/main.');
+  expect(r.ghCalls().some((call) => call.startsWith('pr create'))).toBe(false);
+  expect(branchesOf(r, r.clone)).toBe('');
+  expect(remoteBranches(r)).toBe('');
+  expect(r.git(r.clone, 'rev-parse', 'HEAD')).toBe(head);
+  expect(yamlOf(r.root)).toBe(written);
 });

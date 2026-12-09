@@ -28,10 +28,15 @@ function pr(before: string, after: string, allowOwnerStep = false) {
 test('weaker policy: a dropped section and a lower acceptance rule are findings, one per class and field', () => {
   const weaker = STRONG.replace(', Security', '').replace('acceptance: always', 'acceptance: never');
   const { violations, ownerStep } = pr(STRONG, weaker);
-  expect(violations).toEqual([
-    `${CONFIG}: the risk policy is weaker: high: no longer requires "Security"; high: acceptance always -> never. ` +
-      'The risk policy (risk: in config.yaml) is lowered only by the owner, with the label "owner-step".',
-  ]);
+  expect(violations).toHaveLength(1);
+  expect(violations[0]).toMatch(
+    new RegExp(
+      `^${CONFIG}: the risk policy is weaker: high: no longer requires "Security"; high: acceptance always -> never\\. ` +
+        'The risk policy \\(risk: in config\\.yaml\\) is lowered only by the owner, with the label "owner-step"\\. ',
+    ),
+  );
+  // It says what to do next, as the other findings do.
+  expect(violations[0]).toContain('Next (agent): take the change to openintend/config.yaml out of the pull request');
   expect(ownerStep).toEqual(violations);
 });
 

@@ -26,6 +26,7 @@ import {
   usageGuard,
   UsageError,
 } from '../project.js';
+import { agentNext, fileHint, hintIssue, ownerNext } from '../hints.js';
 
 const INTENT_FILE = 'intent.md';
 const DELTA_FILE = 'delta.md';
@@ -75,7 +76,7 @@ export function hookReports(root: string): FileReport[] {
         : `the OpenIntend hook "${hook.id}" is ${hook.state}: run "openintend hooks install"`;
     byFile.set(hook.file, [...(byFile.get(hook.file) ?? []), { level: 'warning', code: HOOK_CODES[hook.state], message }]);
   }
-  return [...byFile].map(([path, issues]) => ({ path, risk: null, issues }));
+  return [...byFile].map(([path, issues]) => ({ path, risk: null, issues: issues.map((issue) => hintIssue(root, path, issue)) }));
 }
 
 /**
@@ -116,7 +117,9 @@ export function configReport(root: string): { reports: FileReport[]; invalid: st
     ...[...issues, ...policyIssues(text)].sort((a, b) => (a.line ?? 0) - (b.line ?? 0)),
     ...zoneReports(root).flatMap((report) => report.issues),
   ];
-  return { reports: found.length === 0 ? [] : [{ path: 'openintend/config.yaml', risk: null, issues: found }], invalid };
+  const path = 'openintend/config.yaml';
+  const hinted = found.map((issue) => hintIssue(root, path, issue));
+  return { reports: hinted.length === 0 ? [] : [{ path, risk: null, issues: hinted }], invalid };
 }
 
 /**
@@ -229,6 +232,7 @@ function formatHuman(reports: FileReport[], errors: number, warnings: number): s
     for (const issue of report.issues) {
       const where = issue.line === undefined ? report.path : `${report.path}:${issue.line}`;
       lines.push(`${where} ${issue.level} ${issue.code} ${issue.message}`);
+      if (issue.hint) lines.push(`  ${issue.hint}`);
     }
   }
   lines.push(`${reports.length} file(s), ${errors} error(s), ${warnings} warning(s)`);
@@ -307,7 +311,7 @@ export function validateFiles(
     const text = readIfExists(file);
     // A discovered file that is not a readable regular file (a link to nothing,
     // a link to a folder) is a broken project file, not an empty intent.
-    if (text === null) throw new UsageError(`Cannot read ${path}: ${whyNotAFile(file)}`);
+    if (text === null) throw new UsageError(`Cannot read ${path}: ${whyNotAFile(file)}`, fileHint(path, 'make it a readable regular file'));
     return text;
   };
 
@@ -453,6 +457,7 @@ export function validateFiles(
     if (reserved) report.issues.unshift(reserved);
   }
   reports.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  for (const report of reports) report.issues = report.issues.map((issue) => hintIssue(root, report.path, issue));
 
   const count = (level: Issue['level']) =>
     reports.reduce((n, r) => n + r.issues.filter((i) => i.level === level).length, 0);
@@ -526,6 +531,9 @@ function flow2Report(
   if (!capability) {
     throw new UsageError(
       `Cannot validate ${path}: "${place.capability}" is not a capability folder of change "${change.id}" (a link to a folder is not followed)`,
+      place.folder === 'intents'
+        ? ownerNext(`replace the link at openintend/changes/${change.id}/intents/${place.capability} with a folder, then openintend approve ${change.id}`)
+        : agentNext(`replace the link at openintend/changes/${change.id}/specs/${place.capability} with a folder`),
     );
   }
   const fileRisk = override ?? storedRisk(change, place.capability, capability.exists);
@@ -607,7 +615,9 @@ export function runValidate(opts: ValidateOptions): CommandResult {
       files = projectIntentFiles(root);
     } else {
       const target = resolve(opts.cwd, opts.path);
-      if (!existsSync(target)) throw new UsageError(`File not found: ${opts.path}`);
+      if (!existsSync(target)) {
+        throw new UsageError(`File not found: ${opts.path}`, agentNext('name an intent file or folder that exists, or leave the path out to validate the project'));
+      }
       files = statSync(target).isDirectory() ? intentFilesUnder(target) : [target];
     }
 
@@ -621,7 +631,7 @@ export function runValidate(opts: ValidateOptions): CommandResult {
       const errors = count(config.reports, 'error');
       const warnings = count(config.reports, 'warning');
       return {
-        exitCode: 1,
+        exitCode: errors > 0 ? 1 : 0,
         stdout: opts.json
           ? JSON.stringify({ files: config.reports, errors, warnings, skipped: 'default_risk' }, null, 2)
           : `${formatHuman(config.reports, errors, warnings)}, intent files not checked: fix default_risk first`,

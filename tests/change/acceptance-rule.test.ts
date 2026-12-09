@@ -34,7 +34,7 @@ const acceptGate = (root: string) => {
 };
 const blocker = (root: string) => {
   const change = loadChange(root, 'c1');
-  return reviewBlocker(change, changeHashes(change), readRuns(change.dir));
+  return reviewBlocker(change, changeHashes(change), readRuns(change.dir))?.reason ?? null;
 };
 const status = (root: string) => JSON.parse(runStatus({ cwd: root, change: 'c1', json: true }).stdout);
 const ledgerLine = (root: string) => {

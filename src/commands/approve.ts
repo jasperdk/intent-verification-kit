@@ -18,6 +18,7 @@ import { loopState } from '../loop/state.js';
 import { nextStepVerified } from '../status.js';
 import { requireStep } from './gate.js';
 import { intentFilesOf, openChangeIds, runLine, verifiedInputOf } from './status.js';
+import { failure, ownerNext, refused, terminalHint, waitHint } from '../hints.js';
 
 export interface ApproveOptions {
   cwd: string;
@@ -178,12 +179,13 @@ function intentPrompt(change: Change, regrant: boolean, width: number): string {
 async function approveIntent(
   change: Change,
   opts: ApproveOptions,
-  refuse: (message: string) => CommandResult,
+  refuse: (message: string, hint: string) => CommandResult,
 ): Promise<CommandResult> {
   const { terminal } = opts;
   if (opts.step !== undefined && opts.step !== 'intent') {
     throw new UsageError(
       `"${opts.step}" cannot be approved in this change: only its intent is approved ("openintend approve ${change.id}")`,
+      ownerNext(`openintend approve ${change.id}`),
     );
   }
   // The intent gate does not read verify runs, so verify.yaml is not read here.
@@ -197,7 +199,7 @@ async function approveIntent(
 
   const step = new OwnerStep(change.root, opts.publish);
   const wait = step.waitFor([changeYaml(change.id)], `openintend approve ${change.id}`);
-  if (wait) return refuse(`${change.id}: ${wait}`);
+  if (wait) return refuse(`${change.id}: ${wait}`, waitHint(`openintend approve ${change.id}`));
 
   // The approval is bound to what is shown here: the hashes and the listed facts.
   const shown = changeHashes(change);
@@ -206,20 +208,21 @@ async function approveIntent(
   terminal.write(prompt);
 
   const name = await askName(terminal, opts.defaultName?.() ?? null);
-  if (name === null) return refuse('No approval recorded: the reviewer name is empty');
+  const again = ownerNext(`openintend approve ${change.id} again, when the intent should be approved`);
+  if (name === null) return refuse('No approval recorded: the reviewer name is empty', ownerNext(`openintend approve ${change.id}, giving a name`));
   const choice = await askChoice(terminal, [
     { value: 'approve', label: 'Approve', detail: 'the agent may derive the spec and build it' },
     { value: 'no', label: 'Do not approve', detail: 'nothing is recorded' },
   ]);
-  if (choice === null) return refuse('No approval recorded: no choice was made');
-  if (choice !== 'approve') return refuse('No approval recorded: not approved');
+  if (choice === null) return refuse('No approval recorded: no choice was made', again);
+  if (choice !== 'approve') return refuse('No approval recorded: not approved', again);
 
   // Reload, so neither an edit made while the person was asked is approved unseen
   // nor a concurrent edit of change.yaml overwritten by the copy loaded earlier.
   const current = loadChange(change.root, change.id);
   // The stop lines are part of the prompt, so a lift, a round or a run made meanwhile is caught too.
   if (current.flow !== 2 || open(current) !== regrant || (regrant && !loopStopped(current)) || intentPrompt(current, regrant, width) !== prompt) {
-    return refuse(changedWhileAsked(change.id));
+    return refuse(changedWhileAsked(change.id), ownerNext(`openintend approve ${change.id}`));
   }
   const before = step.watch([changeFolder(change.id)]);
   const approval = recordIntentApproval(current, name, opts.now ?? new Date(), shown);
@@ -245,7 +248,7 @@ function skipReason(root: string, id: string, step: OwnerStep): string | null | 
   try {
     change = loadChange(root, id);
   } catch (cause) {
-    if (cause instanceof UsageError) return `${cause.message}`;
+    if (cause instanceof UsageError) return cause.reason;
     throw cause;
   }
   if (change.flow !== 2) {
@@ -270,7 +273,7 @@ function skipReason(root: string, id: string, step: OwnerStep): string | null | 
  * approval, each on its own, with the name asked once. Approvals are recorded together
  * at the end, for the changes answered "approve", and published in one pull request.
  */
-async function approveAll(root: string, opts: ApproveAllOptions, refuse: (message: string) => CommandResult): Promise<CommandResult> {
+async function approveAll(root: string, opts: ApproveAllOptions, refuse: (message: string, hint: string) => CommandResult): Promise<CommandResult> {
   const { terminal } = opts;
   const step = new OwnerStep(root, opts.publish);
   const asked: Change[] = [];
@@ -292,7 +295,9 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
     wrapLines([`${asked.length} intent(s) wait for your approval. Each is asked about on its own.`, ...skipLines, ''], width).join('\n'),
   );
   const name = await askName(terminal, opts.defaultName?.() ?? null);
-  if (name === null) return refuse('No approval recorded for any change: the reviewer name is empty');
+  if (name === null) {
+    return refuse('No approval recorded for any change: the reviewer name is empty', ownerNext('openintend approve --all, giving a name'));
+  }
 
   const shown: Array<{ change: Change; hashes: ReturnType<typeof changeHashes>; prompt: string; approve: boolean }> = [];
   for (const [i, change] of asked.entries()) {
@@ -305,7 +310,12 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
       { value: 'approve', label: 'Approve', detail: 'the agent may derive the spec and build it' },
       { value: 'skip', label: 'Skip', detail: 'nothing is recorded for this change' },
     ]);
-    if (choice === null) return refuse(`No approval recorded for any change: no choice was made for "${change.id}"`);
+    if (choice === null) {
+      return refuse(
+        `No approval recorded for any change: no choice was made for "${change.id}"`,
+        ownerNext('openintend approve --all, answering for each change'),
+      );
+    }
     shown.push({ change, hashes, prompt, approve: choice === 'approve' });
   }
 
@@ -322,6 +332,7 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
     if (!same) {
       return refuse(
         `No approval recorded for any change: "${c.id}" was edited while you were asked; run "openintend approve --all" again`,
+        ownerNext('openintend approve --all'),
       );
     }
   }
@@ -361,13 +372,13 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
  */
 export async function runApproveAll(opts: ApproveAllOptions): Promise<CommandResult> {
   const { terminal } = opts;
-  const refuse = (message: string): CommandResult => ({ exitCode: 1, stdout: '', stderr: message });
+  const refuse = refused;
   try {
-    if (!terminal.isTTY) throw new UsageError(`approve --all ${NEEDS_TERMINAL}`);
+    if (!terminal.isTTY) throw new UsageError(`approve --all ${NEEDS_TERMINAL}`, terminalHint('openintend approve --all'));
     return await approveAll(requireProjectRoot(opts.cwd), opts, refuse);
   } catch (cause) {
-    if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
-    if (cause instanceof Refusal) return refuse(cause.message);
+    if (cause instanceof UsageError) return failure(2, cause);
+    if (cause instanceof Refusal) return failure(1, cause);
     throw cause;
   } finally {
     terminal.close();
@@ -380,9 +391,9 @@ export async function runApproveAll(opts: ApproveAllOptions): Promise<CommandRes
  */
 export async function runApprove(opts: ApproveOptions): Promise<CommandResult> {
   const { terminal } = opts;
-  const refuse = (message: string): CommandResult => ({ exitCode: 1, stdout: '', stderr: message });
+  const refuse = refused;
   try {
-    if (!terminal.isTTY) throw new UsageError(`approve ${NEEDS_TERMINAL}`);
+    if (!terminal.isTTY) throw new UsageError(`approve ${NEEDS_TERMINAL}`, terminalHint(`openintend approve ${opts.change}`));
 
     let change: Change;
     try {
@@ -411,23 +422,24 @@ export async function runApprove(opts: ApproveOptions): Promise<CommandResult> {
             }
           : refuse(
               `${change.id}: nothing to approve yet; the plan is approved and the next step is "openintend fidelity ${change.id} --review"`,
+              ownerNext(`openintend fidelity ${change.id} --review, once the agent has filled fidelity.md`),
             );
       }
     }
 
     const blocker = approvalBlocker(change, digests, steps[0]);
-    if (blocker) return refuse(blocker);
+    if (blocker) return refuse(blocker.reason, blocker.hint);
 
     const step = new OwnerStep(change.root, opts.publish);
     const wait = step.waitFor([changeYaml(change.id)], `openintend approve ${change.id}${named ? ` ${named}` : ''}`);
-    if (wait) return refuse(`${change.id}: ${wait}`);
+    if (wait) return refuse(`${change.id}: ${wait}`, waitHint(`openintend approve ${change.id}${named ? ` ${named}` : ''}`));
 
     const what = describe(steps);
     terminal.write(`Approving ${what} of "${change.id}". This approval covers:\n`);
     for (const step of steps) for (const item of covered(change, step)) terminal.write(`  - ${item}\n`);
 
     const name = await askName(terminal, opts.defaultName?.() ?? null);
-    if (name === null) return refuse('No approval recorded: the reviewer name is empty');
+    if (name === null) return refuse('No approval recorded: the reviewer name is empty', ownerNext(`openintend approve ${change.id}, giving a name`));
 
     // The archive of a high-risk change is the last point at which a mistake
     // can be stopped, so it keeps the typed change ID.
@@ -440,7 +452,7 @@ export async function runApprove(opts: ApproveOptions): Promise<CommandResult> {
     const confirmed = typedId
       ? answer?.trim() === change.id
       : ['y', 'yes'].includes(answer?.trim().toLowerCase() ?? '');
-    if (!confirmed) return refuse('No approval recorded: not confirmed');
+    if (!confirmed) return refuse('No approval recorded: not confirmed', ownerNext(`openintend approve ${change.id} again, when the steps should be approved`));
 
     const now = opts.now ?? new Date();
     const before = step.watch([changeFolder(change.id)]);
@@ -467,8 +479,8 @@ export async function runApprove(opts: ApproveOptions): Promise<CommandResult> {
       stderr: '',
     };
   } catch (cause) {
-    if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
-    if (cause instanceof Refusal) return refuse(cause.message);
+    if (cause instanceof UsageError) return failure(2, cause);
+    if (cause instanceof Refusal) return failure(1, cause);
     throw cause;
   } finally {
     terminal.close();

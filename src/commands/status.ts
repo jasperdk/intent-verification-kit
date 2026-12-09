@@ -391,10 +391,11 @@ function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, c
 
 /** One line of the list for a change whose change.yaml cannot be read: the implementer fixes it. */
 function unreadable(id: string, error: UsageError) {
+  // change.yaml is approved, and rule 2 keeps the implementer out of it: the repair is the owner's.
   const next: Next = {
-    command: `fix openintend/changes/${id}/change.yaml, then openintend status`,
-    who: 'implementer',
-    note: error.message,
+    command: `repair openintend/changes/${id}/change.yaml, then openintend approve ${id}`,
+    who: 'owner',
+    note: error.reason,
   };
   return { id, risk: null, next };
 }

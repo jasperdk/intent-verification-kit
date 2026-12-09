@@ -11,6 +11,7 @@ import { approveAs, approveIntentAs, cli } from '../helpers/cli.js';
 import { REPO } from '../helpers/build.js';
 import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, STANDARD_OK, write } from '../helpers/project.js';
 import { writeReport } from '../helpers/reports.js';
+import { withoutHint } from '../helpers/hints.js';
 
 const C = 'openintend/changes/c1';
 const NOW = new Date('2026-12-01T10:00:00.000Z');
@@ -77,7 +78,7 @@ test('all checks pass: exit 0, fidelity.md and run 1 in verify.yaml', () => {
 test('a verify run opens the archive gate it records', () => {
   const root = project(flow2Files('c1'));
   approveIntentAs(root, 'c1');
-  expect(cli(root, ['gate', 'c1', 'archive']).stdout.trim()).toBe('c1 archive: closed (no verify run)');
+  expect(withoutHint(cli(root, ['gate', 'c1', 'archive']).stdout).trim()).toBe('c1 archive: closed (no verify run)');
   verify(root, fake().runner);
   expect(cli(root, ['gate', 'c1', 'archive']).stdout.trim()).toBe(`c1 archive: open (verify run 1 passed at ${NOW.toISOString()})`);
 });
@@ -158,7 +159,7 @@ test('a capability with an intent and no spec is refused', () => {
   const root = project(flow2Files('c1', { spec: null }));
   const { calls, runner } = fake();
   const r = verify(root, runner);
-  expect(r).toEqual({
+  expect({ ...r, stderr: withoutHint(r.stderr) }).toEqual({
     exitCode: 1,
     stdout: '',
     stderr:
@@ -182,7 +183,7 @@ test('a modified outcome that only the canonical spec serves is refused: nothing
   const before = snapshot(root);
   const { calls, runner } = fake();
   const r = verify(root, runner);
-  expect(r).toEqual({
+  expect({ ...r, stderr: withoutHint(r.stderr) }).toEqual({
     exitCode: 1,
     stdout: '',
     stderr:
@@ -211,7 +212,7 @@ test('an old-flow change is refused', () => {
   const root = project(changeFiles('c1'));
   const r = verify(root, fake().runner);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('"c1" is not an intent-first change: use "openintend fidelity c1"');
+  expect(withoutHint(r.stderr)).toBe('"c1" is not an intent-first change: use "openintend fidelity c1"');
 });
 
 test('a delta runs the checks of the whole merged spec and marks only what it changed', () => {
@@ -311,7 +312,7 @@ test('project: a failing canonical check fails it and is named with its tail', (
   expect(r.exitCode).toBe(1);
   expect(r.stdout).toContain('cap: passed\ncap2: failed');
   expect(r.stdout).toContain('2 of 3 checks passed');
-  expect(r.stderr).toBe('`check-s2`: failed (exit 1)\n    tail of check-s2');
+  expect(withoutHint(r.stderr)).toBe('`check-s2`: failed (exit 1)\n    tail of check-s2');
 });
 
 test('project: a shared failing command fails every capability that uses it', () => {
@@ -409,7 +410,7 @@ test('project: through the built binary, with the real runner', () => {
 // from the suite's results; running it here as well would run every selected test again.
 test.skipIf(Boolean(process.env.OPENINTEND_TEST_RESULTS))('project: this repository verifies', () => {
   const r = cli(REPO, ['verify']);
-  expect(r.stderr).toBe('');
+  expect(withoutHint(r.stderr)).toBe('');
   expect(r.exitCode).toBe(0);
 }, 600_000);
 
@@ -449,7 +450,7 @@ test('results: a test in two reports fails the run', () => {
   const r = verifyResults(root, fake().runner);
   expect(r.exitCode).toBe(1);
   expect(r.stdout).toContain('cap: passed');
-  expect(r.stderr).toBe('tests/a.test.ts > one: in more than one test report');
+  expect(withoutHint(r.stderr)).toBe('tests/a.test.ts > one: in more than one test report');
 });
 
 test('results: a selected test that failed fails its capability and is named', () => {
@@ -458,7 +459,7 @@ test('results: a selected test that failed fails its capability and is named', (
   const r = verifyResults(root, fake().runner);
   expect(r.exitCode).toBe(1);
   expect(r.stdout).toContain('cap: passed\ncap2: failed\n2 of 3 checks passed, 2 answered from the test results, 1 run');
-  expect(r.stderr).toBe(
+  expect(withoutHint(r.stderr)).toBe(
     `\`${SEL2}\`: failed (exit 1)\n    tests/b.test.ts > d > two: failed\ntests/b.test.ts > d > two: failed`,
   );
 });
@@ -471,7 +472,7 @@ test('results: an other check that fails or times out fails the run', () => {
   expect(calls.map((c) => c.command)).toEqual(['fails', 'hangs']);
   expect(r.exitCode).toBe(1);
   expect(r.stdout).toContain('cap: failed\ncap2: failed');
-  expect(r.stderr).toBe('`fails`: failed (exit 1)\n    tail of fails\n`hangs`: timed out\n    tail of hangs');
+  expect(withoutHint(r.stderr)).toBe('`fails`: failed (exit 1)\n    tail of fails\n`hangs`: timed out\n    tail of hangs');
 });
 
 test('results: a failed test fails the run even when no check selects it', () => {
@@ -480,7 +481,7 @@ test('results: a failed test fails the run even when no check selects it', () =>
   const r = verifyResults(root, fake().runner);
   expect(r.exitCode).toBe(1);
   expect(r.stdout).toContain('cap: passed');
-  expect(r.stderr).toBe('tests/z.test.ts > zed: failed');
+  expect(withoutHint(r.stderr)).toBe('tests/z.test.ts > zed: failed');
 });
 
 test('results: a selection that matches no test fails', () => {
@@ -489,7 +490,7 @@ test('results: a selection that matches no test fails', () => {
   const r = verifyResults(root, fake().runner);
   expect(r.exitCode).toBe(1);
   expect(r.stdout).toContain('cap: failed');
-  expect(r.stderr).toBe('`npx vitest run tests/a.test.ts -t "renamed"`: failed (exit 1)\n    selects no test of the suite');
+  expect(withoutHint(r.stderr)).toBe('`npx vitest run tests/a.test.ts -t "renamed"`: failed (exit 1)\n    selects no test of the suite');
 });
 
 test('results: a failing selection of a pending capability is pending', () => {
@@ -512,15 +513,16 @@ test('results: a check that cannot be placed fails, even when pending', () => {
   expect(calls.map((c) => c.command)).toEqual(['other-check']);
   expect(r.exitCode).toBe(1);
   expect(r.stdout).toContain('cap: failed');
-  expect(r.stderr).toBe(`\`${bad}\`: failed\n    cannot be placed: option --bail is not read; it was not run`);
+  expect(withoutHint(r.stderr)).toBe(`\`${bad}\`: failed\n    cannot be placed: option --bail is not read; it was not run`);
 });
 
 test('results: usage errors', () => {
   const root = project({ ...canonical('cap', specWith(SEL, 'other-check')), ...flow2Files('c1') });
   const { calls, runner } = fake();
   const withChange = runVerify({ cwd: root, change: 'c1', now: NOW, runner, results: 'out' });
-  expect(withChange).toEqual({ exitCode: 2, stdout: '', stderr: '--results works only without a change' });
-  expect(verifyResults(root, runner, 'missing')).toMatchObject({ exitCode: 2, stderr: '--results: missing does not exist' });
+  expect({ ...withChange, stderr: withoutHint(withChange.stderr) }).toEqual({ exitCode: 2, stdout: '', stderr: '--results works only without a change' });
+  const missing = verifyResults(root, runner, 'missing');
+  expect({ ...missing, stderr: withoutHint(missing.stderr) }).toMatchObject({ exitCode: 2, stderr: '--results: missing does not exist' });
   write(root, { 'out/x.json': '{"a":1}' });
   expect(verifyResults(root, runner, 'out/x.json').exitCode).toBe(2);
   expect(calls.filter((c) => c.command !== 'other-check')).toEqual([]);

@@ -426,7 +426,7 @@ test('one unreadable change.yaml does not stop the list', () => {
   const lines = r.stdout.split('\n');
   expect(lines[0]).toBe('alpha  standard  owner: openintend approve alpha');
   expect(lines[1]).toMatch(
-    /^broken {2}unreadable {2}implementer: fix openintend\/changes\/broken\/change.yaml, then openintend status \(.*flow.*\)$/,
+    /^broken {2}unreadable {2}owner: repair openintend\/changes\/broken\/change.yaml, then openintend approve broken \(.*flow.*\)$/,
   );
   expect(lines[2]).toBe('x  standard  owner: openintend approve x');
 
@@ -434,7 +434,7 @@ test('one unreadable change.yaml does not stop the list', () => {
   expect(json.changes[1]).toEqual({
     change: 'broken',
     risk: null,
-    next: { command: 'fix openintend/changes/broken/change.yaml, then openintend status', who: 'implementer', note: expect.stringContaining('flow') },
+    next: { command: 'repair openintend/changes/broken/change.yaml, then openintend approve broken', who: 'owner', note: expect.stringContaining('flow') },
   });
   // Asked for by name, the error is still a usage error.
   expect(status(root, 'broken').exitCode).toBe(2);
