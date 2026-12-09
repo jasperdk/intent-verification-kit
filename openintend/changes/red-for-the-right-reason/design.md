@@ -37,16 +37,25 @@ A non-empty `message` alone is not enough: Jest's JSON report fills it with the
 failure messages of the file's failed tests, so that rule would class every Jest
 assertion failure as a load failure and never count it as red.
 
-Today `readOne` (`src/verify/results.ts`) sets `loadError` whenever `message` is
-non-empty. One exported helper reads a file entry for both `readOne` and
-`runSelection`, so `--results` and the red run cannot disagree. For each file it
-returns whether the file is a load failure (the rule above) and its message. `readOne`
-keeps `loadError` for load failures only. A file whose tests ran but which still
-carries a message, such as a Vitest `afterAll` error after passing tests, still fails
-the run under `--results`, as it does today. In a red run that file counts as a
-failed test only if one of its tests failed. Under `--results` no outcome changes:
-every file that fails the run today still fails it, and a Jest file with failed tests
-is reported by its failed tests instead of as a file that did not load.
+One exported helper in `src/verify/results.ts` reads a file entry for both `readOne`
+and `runSelection`, so the two readers cannot disagree. For each file it returns two
+things:
+
+- `fileError`: today's rule, unchanged. It is the first line of `message` whenever
+  `message` is non-empty, or `no test ran` when the file is marked failed with no
+  assertions.
+- `loadFailure`: the narrower rule above. It is true when `fileError` is set and none
+  of the file's tests ran.
+
+`readOne` sets `loadError` from `fileError`, so `answerSelection` (`broken`) and
+`failedTests` fail on exactly the files they fail on today. That includes a file
+whose tests ran but which still carries a message, such as a Vitest `afterAll` error
+after passing tests, or a Jest file with failed tests. `--results`, and every passing
+run, see no change.
+
+Only the red run reads `loadFailure`. A file with `fileError` but no `loadFailure` is
+judged by its tests in a red run. If one of them failed, the check is red. If none
+failed, the reason is `no failed test`.
 `testsInReport` keeps its contract.
 
 ## The record
