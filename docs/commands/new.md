@@ -25,6 +25,14 @@ line. Every change it creates has `flow: 2`.
   must have an archive line in the ledger; otherwise `new` exits `1` with
   `"<change>" is not an archived change` and writes nothing.
 
+## Project templates
+
+When `openintend/templates/intent.md` or `openintend/templates/delta.md` exists, `new`
+writes it in place of the built-in template, with and without the guided dialogue,
+with every `<capability>` replaced by the capability's name and nothing else changed.
+`new` writes nothing into `openintend/templates/` or `openintend/instructions/`. See
+[Project guidance](instructions.md#project-guidance).
+
 The templates hold guidance in HTML comments, which `validate` treats as empty, so a
 fresh change fails `validate` (`empty-element` for an intent template, `delta-empty`
 for a delta template) until the templates are filled in. The intent template carries
@@ -52,7 +60,13 @@ are fixed text in OpenIntend: no model is asked and nothing goes over the networ
    - An empty name means no capability, as without the dialogue.
 2. **Elements.** Each element of the intent template is asked about in the template's
    order. Each question names its element, says when the change's risk requires it,
-   and shows where you are (`3/6 Outcomes (required at risk standard)`).
+   and shows where you are (`3/6 Outcomes (required at risk standard)`). With a
+   project template (`openintend/templates/intent.md`) only the elements it has a
+   `##` heading for are asked, and counted (`3/3`); the answers replace those
+   sections' bodies, the headings stay as the template writes them, and the rest of
+   the template is kept. A required element the template has no heading for gets
+   no answer, is listed as still empty, and `validate` refuses the change. The
+   questions themselves are always the built-in ones.
 3. **Outcomes and constraints.** These are asked for one at a time: a name, then the
    text. An empty name ends the list.
 4. **Follow-ups.** After a non-empty answer, fixed follow-up questions ask you to look

@@ -168,6 +168,11 @@ permission, is a broken project file: the command prints one line,
 The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --review`,
 commit what they recorded and open a pull request for it: see
 [An owner step opens its own pull request](docs/commands.md#an-owner-step-opens-its-own-pull-request).
+A project can replace the templates `new` writes and `instructions` shows, in
+`openintend/templates/`, and add its own rules to the instructions, in
+`openintend/instructions/`; `instructions` marks the project's text by its path and
+`validate` checks both folders: see
+[Project guidance](docs/commands/instructions.md#project-guidance).
 Every option of every command is on its page; [docs/commands.md](docs/commands.md) has
 what all commands share.
 
