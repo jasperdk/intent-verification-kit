@@ -147,3 +147,129 @@ runs:
         exit_code: 0
         duration_ms: 834
         tests: 1
+  - n: 4
+    at: 2026-12-09T11:05:12.017Z
+    by: archive
+    intent: c1c880e67720a10755f08edf199cecbe02a57b37a3afe73cf71e6e682255c76b
+    spec: 276eef4470733f33bfc9aa46d6601ccb23f0ecc5522fd43bdc0352e6f2244691
+    checks: 19
+    passed: 19
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/ledger-chain.test.ts -t "archive writes content
+          hashes of the canonical files it published, and prev"
+        status: passed
+        exit_code: 0
+        duration_ms: 1613
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "a line with prev and
+          content round-trips byte for byte"
+        status: passed
+        exit_code: 0
+        duration_ms: 622
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "lineHash is the SHA-256
+          of the line text|appendLine chains a new line to the line before it"
+        status: passed
+        exit_code: 0
+        duration_ms: 631
+        tests: 2
+      - command: npx vitest run tests/ledger-chain.test.ts -t "a verdict line carries
+          prev"
+        status: passed
+        exit_code: 0
+        duration_ms: 637
+        tests: 1
+      - command: npx vitest run tests/commands/publish.test.ts -t "a verdict laid onto a
+          moved ledger is chained"
+        status: passed
+        exit_code: 0
+        duration_ms: 1119
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "rechain sets prev of each
+          added line against the base"
+        status: passed
+        exit_code: 0
+        duration_ms: 621
+        tests: 1
+      - command: npx vitest run tests/ledger-check.test.ts -t "an intact chain after
+          earlier lines and matching canonical files|an empty or missing ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 621
+        tests: 2
+      - command: npx vitest run tests/ledger-check.test.ts -t "an edited earlier line
+          breaks the chain|a removed line and a null prev|a line without prev
+          after the chain started"
+        status: passed
+        exit_code: 0
+        duration_ms: 627
+        tests: 3
+      - command: npx vitest run tests/ledger-check.test.ts -t "a canonical file that
+          differs|a canonical intent recorded as null|a capability key outside"
+        status: passed
+        exit_code: 0
+        duration_ms: 644
+        tests: 3
+      - command: 'npx vitest run tests/ledger-check.test.ts -t "after a real archive the
+          check passes|through the binary: ledger --check"'
+        status: passed
+        exit_code: 0
+        duration_ms: 908
+        tests: 2
+      - command: npx vitest run tests/ledger-check.test.ts -t "CI runs ledger --check on
+          every pull request and on main"
+        status: passed
+        exit_code: 0
+        duration_ms: 633
+        tests: 1
+      - command: 'npx vitest run tests/ledger-check.test.ts -t "summarise: figures per
+          risk class|ledger prints a line per risk class and names nobody"'
+        status: passed
+        exit_code: 0
+        duration_ms: 627
+        tests: 2
+      - command: npx vitest run tests/commands/ledger.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 874
+        tests: 15
+      - command: npx vitest run tests/ledger-check.test.ts -t "the README documents the
+          new keys"
+        status: passed
+        exit_code: 0
+        duration_ms: 624
+        tests: 1
+      - command: npx vitest run tests/ledger-check.test.ts -t "a ledger written before
+          the chain"
+        status: passed
+        exit_code: 0
+        duration_ms: 621
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "an earlier line stays as
+          it was"
+        status: passed
+        exit_code: 0
+        duration_ms: 629
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "archive and verdict
+          decide as before when the chain is broken|a verdict line carries prev"
+        status: passed
+        exit_code: 0
+        duration_ms: 683
+        tests: 2
+      - command: npx vitest run tests/archive/verified.test.ts
+          tests/commands/verdict.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1569
+        tests: 63
+      - command: npx vitest run tests/ledger-check.test.ts -t "hashing uses node:crypto
+          only"
+        status: passed
+        exit_code: 0
+        duration_ms: 624
+        tests: 1
+published: 4
