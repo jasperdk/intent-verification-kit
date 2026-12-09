@@ -1,6 +1,6 @@
 # Fidelity: red-before-green
 
-Verified: run 1 at 2026-12-09T13:40:42.851Z, 30 of 30 checks passed
+Verified: run 2 at 2026-12-09T14:31:17.114Z, 30 of 30 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -62,36 +62,36 @@ Removed: none
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/verify/red.test.ts -t "a red run records each item"` | passed | 0 | 1073 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "a red run writes no fidelity report"` | passed | 0 | 1200 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "red is wrong usage with list, results or no change"` | passed | 0 | 1578 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "a red run with nothing to run records nothing"` | passed | 0 | 1101 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "a new check that passes is a finding"` | passed | 0 | 1183 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "timed out and no tests are not red"` | passed | 0 | 1269 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "a failing baseline is a finding"` | passed | 0 | 1133 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "verify of a bound change without red exits 1"` | passed | 0 | 1313 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "verify after red passes"` | passed | 0 | 1181 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "archive gate and archive refuse without red"` | passed | 0 | 1233 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "a bound change with red archives"` | passed | 0 | 1256 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "new binds the change to red before green"` | passed | 0 | 977 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "an unknown red value is an error"` | passed | 0 | 1072 ms | 1 |
-| `npx vitest run tests/change/hashes.test.ts -t "the red mark is part of the approval"` | passed | 0 | 931 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "an edit after red makes it stale"` | passed | 0 | 1198 ms | 1 |
-| `npx vitest run tests/change/classes.test.ts -t "item hash leaves BASELINE lines out"` | passed | 0 | 981 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "a new item turned baseline is counted"` | passed | 0 | 1102 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "status and loop name the red run"` | passed | 0 | 1813 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts -t "spec and loop instructions name the red run"` | passed | 0 | 980 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "fidelity shows the red column"` | passed | 0 | 1002 ms | 1 |
-| `npx vitest run tests/commands/ledger.test.ts -t "ledger shows red counts"` | passed | 0 | 910 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "show and status carry red"` | passed | 0 | 1882 ms | 1 |
-| `npx vitest run tests/evals/guards.test.ts` | passed | 0 | 18693 ms | 23 |
-| `npx vitest run tests/verify/red.test.ts -t "regressions and baselines need no red"` | passed | 0 | 955 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "a red run is never the passing run"` | passed | 0 | 1476 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "an unbound change needs no red"` | passed | 0 | 1335 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "the rule binds at every risk"` | passed | 0 | 1087 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "runs without kind read as before"` | passed | 0 | 957 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "red adds no owner step"` | passed | 0 | 1847 ms | 1 |
-| `node -e "const d=Object.keys(require('./package.json').dependencies).sort().join(',');if(d!=='commander,yaml'){console.error(d);process.exit(1)}"` | passed | 0 | 201 ms | - |
+| `npx vitest run tests/verify/red.test.ts -t "a red run records each item"` | passed | 0 | 2870 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "a red run writes no fidelity report"` | passed | 0 | 2784 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "red is wrong usage with list, results or no change"` | passed | 0 | 3304 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "a red run with nothing to run records nothing"` | passed | 0 | 2649 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "a new check that passes is a finding"` | passed | 0 | 3352 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "timed out and no tests are not red"` | passed | 0 | 2658 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "a failing baseline is a finding"` | passed | 0 | 2538 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "verify of a bound change without red exits 1"` | passed | 0 | 2950 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "verify after red passes"` | passed | 0 | 3019 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "archive gate and archive refuse without red"` | passed | 0 | 3214 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "a bound change with red archives"` | passed | 0 | 4664 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "new binds the change to red before green"` | passed | 0 | 3720 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "an unknown red value is an error"` | passed | 0 | 2594 ms | 1 |
+| `npx vitest run tests/change/hashes.test.ts -t "the red mark is part of the approval"` | passed | 0 | 2319 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "an edit after red makes it stale"` | passed | 0 | 3099 ms | 1 |
+| `npx vitest run tests/change/classes.test.ts -t "item hash leaves BASELINE lines out"` | passed | 0 | 2736 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "a new item turned baseline is counted"` | passed | 0 | 2766 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "status and loop name the red run"` | passed | 0 | 4736 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts -t "spec and loop instructions name the red run"` | passed | 0 | 2735 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "fidelity shows the red column"` | passed | 0 | 2790 ms | 1 |
+| `npx vitest run tests/commands/ledger.test.ts -t "ledger shows red counts"` | passed | 0 | 2197 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "show and status carry red"` | passed | 0 | 3858 ms | 1 |
+| `npx vitest run tests/evals/guards.test.ts` | passed | 0 | 34506 ms | 23 |
+| `npx vitest run tests/verify/red.test.ts -t "regressions and baselines need no red"` | passed | 0 | 2312 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "a red run is never the passing run"` | passed | 0 | 2207 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "an unbound change needs no red"` | passed | 0 | 1718 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "the rule binds at every risk"` | passed | 0 | 1182 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "runs without kind read as before"` | passed | 0 | 1080 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "red adds no owner step"` | passed | 0 | 2923 ms | 1 |
+| `node -e "const d=Object.keys(require('./package.json').dependencies).sort().join(',');if(d!=='commander,yaml'){console.error(d);process.exit(1)}"` | passed | 0 | 419 ms | - |
 
 ## Dropped checks
 

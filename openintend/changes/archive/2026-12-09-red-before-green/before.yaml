@@ -1,0 +1,385 @@
+# What "openintend archive" replaced, for "openintend archive <change> --undo". Written by the CLI.
+capabilities:
+  - capability: red-before-green
+    files:
+      intent.md: null
+      spec.md: null
+      capability.yaml: null
+verify.yaml: >
+  runs:
+    - n: 1
+      at: 2026-12-09T13:40:42.851Z
+      by: verify
+      intent: 28763f25c49f0ff407a446a477be7a0523b81086c3954de49b4bc33373642d35
+      spec: 043fc660fb0a217c0517f933676f3b621cd1ab8abc5a1fdb07a65147df0fd460
+      state: 498f1c7d74d8d226d986a2965085445902d726c4c866ac0e5dc81fbcd9b9e645
+      checks: 30
+      passed: 30
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/verify/red.test.ts -t "a red run records each
+            item"
+          status: passed
+          exit_code: 0
+          duration_ms: 1073
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "a red run writes no
+            fidelity report"
+          status: passed
+          exit_code: 0
+          duration_ms: 1200
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "red is wrong usage with
+            list, results or no change"
+          status: passed
+          exit_code: 0
+          duration_ms: 1578
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "a red run with nothing to
+            run records nothing"
+          status: passed
+          exit_code: 0
+          duration_ms: 1101
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "a new check that passes is
+            a finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 1183
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "timed out and no tests are
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 1269
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "a failing baseline is a
+            finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 1133
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "verify of a bound change
+            without red exits 1"
+          status: passed
+          exit_code: 0
+          duration_ms: 1313
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "verify after red passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 1181
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "archive gate and archive
+            refuse without red"
+          status: passed
+          exit_code: 0
+          duration_ms: 1233
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "a bound change with red
+            archives"
+          status: passed
+          exit_code: 0
+          duration_ms: 1256
+          tests: 1
+        - command: npx vitest run tests/commands/new.test.ts -t "new binds the change to
+            red before green"
+          status: passed
+          exit_code: 0
+          duration_ms: 977
+          tests: 1
+        - command: npx vitest run tests/commands/validate.test.ts -t "an unknown red value
+            is an error"
+          status: passed
+          exit_code: 0
+          duration_ms: 1072
+          tests: 1
+        - command: npx vitest run tests/change/hashes.test.ts -t "the red mark is part of
+            the approval"
+          status: passed
+          exit_code: 0
+          duration_ms: 931
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "an edit after red makes it
+            stale"
+          status: passed
+          exit_code: 0
+          duration_ms: 1198
+          tests: 1
+        - command: npx vitest run tests/change/classes.test.ts -t "item hash leaves
+            BASELINE lines out"
+          status: passed
+          exit_code: 0
+          duration_ms: 981
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "a new item turned baseline
+            is counted"
+          status: passed
+          exit_code: 0
+          duration_ms: 1102
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "status and loop name the
+            red run"
+          status: passed
+          exit_code: 0
+          duration_ms: 1813
+          tests: 1
+        - command: npx vitest run tests/commands/instructions.test.ts -t "spec and loop
+            instructions name the red run"
+          status: passed
+          exit_code: 0
+          duration_ms: 980
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "fidelity shows the red
+            column"
+          status: passed
+          exit_code: 0
+          duration_ms: 1002
+          tests: 1
+        - command: npx vitest run tests/commands/ledger.test.ts -t "ledger shows red
+            counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 910
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "show and status carry red"
+          status: passed
+          exit_code: 0
+          duration_ms: 1882
+          tests: 1
+        - command: npx vitest run tests/evals/guards.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 18693
+          tests: 23
+        - command: npx vitest run tests/verify/red.test.ts -t "regressions and baselines
+            need no red"
+          status: passed
+          exit_code: 0
+          duration_ms: 955
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "a red run is never the
+            passing run"
+          status: passed
+          exit_code: 0
+          duration_ms: 1476
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "an unbound change needs no
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 1335
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "the rule binds at every
+            risk"
+          status: passed
+          exit_code: 0
+          duration_ms: 1087
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "runs without kind read as
+            before"
+          status: passed
+          exit_code: 0
+          duration_ms: 957
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "red adds no owner step"
+          status: passed
+          exit_code: 0
+          duration_ms: 1847
+          tests: 1
+        - command: node -e "const
+            d=Object.keys(require('./package.json').dependencies).sort().join(',');if(d!=='commander,yaml'){console.error(d);process.exit(1)}"
+          status: passed
+          exit_code: 0
+          duration_ms: 201
+          tests: null
+    - n: 2
+      at: 2026-12-09T14:31:17.114Z
+      by: verify
+      intent: 28763f25c49f0ff407a446a477be7a0523b81086c3954de49b4bc33373642d35
+      spec: 043fc660fb0a217c0517f933676f3b621cd1ab8abc5a1fdb07a65147df0fd460
+      state: cae0a1c274f9ddea1ca8f90ec3f33ff7255b6e3e98452454e154eaae9de8d8bd
+      checks: 30
+      passed: 30
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/verify/red.test.ts -t "a red run records each
+            item"
+          status: passed
+          exit_code: 0
+          duration_ms: 2870
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "a red run writes no
+            fidelity report"
+          status: passed
+          exit_code: 0
+          duration_ms: 2784
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "red is wrong usage with
+            list, results or no change"
+          status: passed
+          exit_code: 0
+          duration_ms: 3304
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "a red run with nothing to
+            run records nothing"
+          status: passed
+          exit_code: 0
+          duration_ms: 2649
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "a new check that passes is
+            a finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 3352
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "timed out and no tests are
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 2658
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "a failing baseline is a
+            finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 2538
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "verify of a bound change
+            without red exits 1"
+          status: passed
+          exit_code: 0
+          duration_ms: 2950
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "verify after red passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 3019
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "archive gate and archive
+            refuse without red"
+          status: passed
+          exit_code: 0
+          duration_ms: 3214
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "a bound change with red
+            archives"
+          status: passed
+          exit_code: 0
+          duration_ms: 4664
+          tests: 1
+        - command: npx vitest run tests/commands/new.test.ts -t "new binds the change to
+            red before green"
+          status: passed
+          exit_code: 0
+          duration_ms: 3720
+          tests: 1
+        - command: npx vitest run tests/commands/validate.test.ts -t "an unknown red value
+            is an error"
+          status: passed
+          exit_code: 0
+          duration_ms: 2594
+          tests: 1
+        - command: npx vitest run tests/change/hashes.test.ts -t "the red mark is part of
+            the approval"
+          status: passed
+          exit_code: 0
+          duration_ms: 2319
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "an edit after red makes it
+            stale"
+          status: passed
+          exit_code: 0
+          duration_ms: 3099
+          tests: 1
+        - command: npx vitest run tests/change/classes.test.ts -t "item hash leaves
+            BASELINE lines out"
+          status: passed
+          exit_code: 0
+          duration_ms: 2736
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "a new item turned baseline
+            is counted"
+          status: passed
+          exit_code: 0
+          duration_ms: 2766
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "status and loop name the
+            red run"
+          status: passed
+          exit_code: 0
+          duration_ms: 4736
+          tests: 1
+        - command: npx vitest run tests/commands/instructions.test.ts -t "spec and loop
+            instructions name the red run"
+          status: passed
+          exit_code: 0
+          duration_ms: 2735
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "fidelity shows the red
+            column"
+          status: passed
+          exit_code: 0
+          duration_ms: 2790
+          tests: 1
+        - command: npx vitest run tests/commands/ledger.test.ts -t "ledger shows red
+            counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 2197
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "show and status carry red"
+          status: passed
+          exit_code: 0
+          duration_ms: 3858
+          tests: 1
+        - command: npx vitest run tests/evals/guards.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 34506
+          tests: 23
+        - command: npx vitest run tests/verify/red.test.ts -t "regressions and baselines
+            need no red"
+          status: passed
+          exit_code: 0
+          duration_ms: 2312
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "a red run is never the
+            passing run"
+          status: passed
+          exit_code: 0
+          duration_ms: 2207
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "an unbound change needs no
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 1718
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "the rule binds at every
+            risk"
+          status: passed
+          exit_code: 0
+          duration_ms: 1182
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "runs without kind read as
+            before"
+          status: passed
+          exit_code: 0
+          duration_ms: 1080
+          tests: 1
+        - command: npx vitest run tests/verify/red.test.ts -t "red adds no owner step"
+          status: passed
+          exit_code: 0
+          duration_ms: 2923
+          tests: 1
+        - command: node -e "const
+            d=Object.keys(require('./package.json').dependencies).sort().join(',');if(d!=='commander,yaml'){console.error(d);process.exit(1)}"
+          status: passed
+          exit_code: 0
+          duration_ms: 419
+          tests: null
