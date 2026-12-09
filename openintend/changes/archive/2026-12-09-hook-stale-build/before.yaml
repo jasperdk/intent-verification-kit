@@ -1,0 +1,1136 @@
+# What "openintend archive" replaced, for "openintend archive <change> --undo". Written by the CLI.
+capabilities:
+  - capability: guard-hardening
+    files:
+      intent.md: >
+        # Guard hardening
+
+
+        ## Intent
+
+
+        OpenIntend's rules hold where something checks them: a hook that sees an
+        agent's tool calls, and a guard in CI that compares a pull request with
+        its base branch. The guard is the layer every harness passes through, so
+        it is the one that has to hold. Today it has four soft spots. The guard
+        that judges a pull request is that pull request's own copy of the guard
+        script, the CLI build and the workflow, so a pull request can change its
+        own judge. The `owner-step` label turns every finding into a notice, not
+        only the findings an owner step causes. The hook lets a call through
+        when it cannot read its input, and the harness lets a call through when
+        the hook fails for any reason other than a refusal. And the hook has two
+        known gaps: its matcher does not cover every shell tool it has rules
+        for, and it does not protect a `change.yaml` before its first approval,
+        so a hand-written first `approvals:` entry passes locally.
+
+
+        Success is that a pull request is judged by code it cannot edit, that
+        the owner's label waives only what an owner step produces, and that a
+        hook which cannot do its job refuses instead of allowing. None of this
+        asks the owner for a new step.
+
+
+        ## Domain Context
+
+
+        - **Guard:** the check that compares a branch with its base and reports
+        every way the branch breaks a process rule; today
+        `scripts/ci-guard.mjs`, run by `.github/workflows/guard.yml`. The open
+        change `process-hooks` moves it into the package.
+
+        - **Judge:** everything that decides the guard's answer for a pull
+        request: the guard's own code and the CLI build it asks about gates.
+
+        - **Finding:** one rule a branch breaks, as the guard reports it. A
+        finding fails the check.
+
+        - **Owner step:** `approve`, `accept`, `verdict` or `fidelity --review`,
+        run by the owner at a terminal. It opens a pull request with the label
+        `owner-step`.
+
+        - **Owner-step finding:** a finding an owner step causes by design: an
+        added approval, acceptance or review, or a verdict line in the ledger.
+
+        - **Tool-call hook:** the hook a harness runs before an agent's shell
+        command or file edit; today `scripts/claude-hook.mjs`, wired in
+        `.claude/settings.json`.
+
+        - **Shell tool:** a harness tool that runs a command line, such as Bash
+        or PowerShell.
+
+
+        ## Outcomes
+
+
+        ### Outcome: A pull request is judged by the base branch's judge
+
+        The guard's code and the CLI build that answer for a pull request come
+        from the base branch, not from the pull request. A pull request that
+        edits the guard, the gate code or the guard workflow is still judged by
+        the versions on the base branch.
+
+
+        ### Outcome: The owner's label waives only owner-step findings
+
+        With the label `owner-step`, findings that an owner step causes are
+        reported as notices. Every other finding still fails the check, with or
+        without the label, and the output says which findings the label covered.
+
+
+        ### Outcome: A hook that cannot do its job refuses
+
+        When the tool-call hook cannot read or understand its input, or fails
+        while deciding, the call is refused with a message that says so. The
+        hook's failure is never the reason a call goes through.
+
+
+        ### Outcome: The hook covers every shell tool it has rules for
+
+        Every shell tool the hook's rules handle is matched in the hook
+        configuration, and a test fails when the two disagree. *My call:* the
+        edit to `.claude/settings.json` is the owner's to make or approve, since
+        it is permission configuration.
+
+
+        ### Outcome: An unapproved change.yaml cannot be given an approval by
+        hand
+
+        The hook refuses an edit or write that adds `approvals:` or `reviews:`
+        content to a `change.yaml`, whether or not the change has an approval
+        yet.
+
+
+        ### Outcome: The README says what binds
+
+        `README.md` and `CLAUDE.md` describe the guard and the hook as they now
+        behave, name the hook as an early warning and the guard as the check
+        that binds, and say that the guard check has to be a required check on
+        the hosting service for any of this to hold.
+
+
+        ## Constraints
+
+
+        ### Constraint: No new step for a person
+
+        Nothing is added that the owner has to run, approve or tick. Owner steps
+        open the same pull request with the same label as before, and that pull
+        request passes the guard as before.
+
+
+        ### Constraint: No finding is lost
+
+        Every finding the guard reports today it still reports, and every call
+        the hook refuses today it still refuses.
+
+
+        ### Constraint: Never an agent-settable bypass
+
+        No option, environment variable, file or label that an agent can set
+        turns a finding into a notice, or lets a refused call through.
+
+
+        ### Constraint: One source for the rules
+
+        The changes are made where `process-hooks` puts the guard and the hook,
+        so that the package and this repository keep running the same code.
+
+
+        ### Constraint: No new runtime dependency
+
+        The runtime dependencies stay `commander` and `yaml`.
+
+
+        ## Out of Scope
+
+
+        Shipping and installing the hooks and the guard, reporting stale hooks
+        and refusing an agent's edits to hook configuration: the open change
+        `process-hooks` covers those. Raising the risk of a change by the paths
+        it touches: that is the change `risk-zones`. Hooks for harnesses other
+        than Claude Code. Branch protection and required checks on the hosting
+        service, which are the owner's settings. Making it impossible for an
+        agent with shell access to break a rule: the hook sees tool calls, not
+        every file a program writes.
+
+
+        ## Ethical Considerations
+
+
+        The people affected are the owner, who relies on a green guard to mean
+        that what they approved is what is merged, and anyone who reads that
+        green check as evidence. The harm this reduces is false assurance: a
+        guard that passes because the pull request rewrote it, a label that
+        hides more than the owner meant to waive, and a hook that silently stood
+        aside. The opposite harm is a hook that refuses work the rules allow,
+        which makes the owner work around their own tool. A hook that fails
+        closed will sometimes refuse for no good reason, so its message has to
+        say that the hook failed and not that a rule was broken, and the owner's
+        way through that `process-hooks` adds has to cover it. The hooks bound
+        an agent that cooperates with its harness; they are not a security
+        boundary and must not be described as one.
+      spec.md: >
+        # Spec: guard-hardening
+
+
+        ## Criteria
+
+
+        ### Criterion: The guard workflow runs the base branch's judge
+
+        Serves: A pull request is judged by the base branch's judge, Never an
+        agent-settable bypass, One source for the rules
+
+        The guard workflow `openintend hooks install` writes SHALL run on
+        `pull_request_target`,
+
+        SHALL install and build only a checkout of the base branch, SHALL check
+        out the pull
+
+        request into a separate folder without credentials and never run
+        anything from it,
+
+        and SHALL run the guard from the base checkout with `--head` naming that
+        folder.
+
+
+        #### Scenario: The workflow text
+
+        - GIVEN the workflow `hooks install` writes, and this repository's own
+
+        - WHEN it is read
+
+        - THEN it listens to `pull_request_target`, checks the pull request out
+        into `.openintend-pr` without credentials, runs `npm ci` and the guard
+        only in the base checkout, passes `--head .openintend-pr`, and this
+        repository's copy is current
+
+        - CHECK: `npx vitest run tests/guard/judge.test.ts -t "workflow"`
+
+
+        #### Scenario: A pull request that replaces its own judge
+
+        - GIVEN a git branch that records an approval by hand and also replaces
+        `bin/openintend.js`, `node_modules/.bin/openintend`,
+        `scripts/ci-guard.mjs` and the guard workflow with versions that always
+        pass
+
+        - WHEN the guard of the base build runs from another folder with
+        `--head` naming the branch's checkout
+
+        - THEN it exits `1` naming the approval and the weakened workflow, and
+        none of the branch's files was run
+
+        - CHECK: `npx vitest run tests/guard/judge.test.ts -t "judge"`
+
+
+        #### Scenario: The head option
+
+        - GIVEN a folder that is not a project, and a branch with ordinary work
+
+        - WHEN `openintend guard main --head <dir>` runs on each
+
+        - THEN it exits `2` naming the folder, and `0`
+
+        - CHECK: `npx vitest run tests/guard/judge.test.ts -t "head option"`
+
+
+        ### Criterion: The label waives only owner-step findings
+
+        Serves: The owner's label waives only owner-step findings, No new step
+        for a person, No finding is lost, Never an agent-settable bypass
+
+        With the label `owner-step` the guard SHALL report as notices only
+        findings an owner
+
+        step causes (an added approval, acceptance or review, a verdict line, a
+        gate closed
+
+        by an added review or by one overridden approved file), SHALL keep every
+        other finding
+
+        a violation, and SHALL say which findings the label covered.
+
+
+        #### Scenario: Owner steps pass with the label
+
+        - GIVEN branches that add an approval, an acceptance, a review that
+        reopens a change, a verdict line, and an override of one approved file
+
+        - WHEN the guard compares each with its base, with and without the label
+
+        - THEN without it each is a violation; with it each is a notice and
+        there are no violations
+
+        - CHECK: `npx vitest run tests/guard/owner-step.test.ts -t "owner
+        steps"`
+
+
+        #### Scenario: Other findings fail with the label
+
+        - GIVEN branches that remove an approval, change a review record, edit
+        the ledger, change a loop event, weaken a hook, edit two approved files,
+        and add an approval while editing an approved file
+
+        - WHEN the guard compares each with its base with the label
+
+        - THEN each still has the violation it has without the label
+
+        - CHECK: `npx vitest run tests/guard/owner-step.test.ts -t "not owner
+        steps"`
+
+
+        #### Scenario: The output names what the label covered
+
+        - GIVEN a git branch that adds an approval and edits the ledger by hand
+
+        - WHEN `openintend guard` runs with `GUARD_ALLOW_OWNER_STEP=1`, and
+        without it
+
+        - THEN with it it exits `1`, prints the approval as a notice, the ledger
+        edit as an error, and a line saying the label covered one finding;
+        without it the approval is marked as one the label covers
+
+        - CHECK: `npx vitest run tests/guard/owner-step.test.ts -t "output"`
+
+
+        ### Criterion: The tool-call hook fails closed
+
+        Serves: A hook that cannot do its job refuses, Never an agent-settable
+        bypass
+
+        `openintend hook claude-code pre-tool-use` and `scripts/claude-hook.mjs`
+        SHALL exit
+
+        `2` with a message that says the hook failed, not that a rule was
+        broken, when the
+
+        input is not JSON, names no tool, lacks the command or file the tool
+        needs, or when
+
+        checking the call fails.
+
+
+        #### Scenario: Input the hook cannot read
+
+        - GIVEN empty input, text that is not JSON, JSON with no tool name, and
+        a `Bash` call with no command
+
+        - WHEN the hook is asked about each, through the adapter, the built
+        binary and the script
+
+        - THEN each exits `2` saying the hook could not read its input, and a
+        readable allowed call exits `0`
+
+        - CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "cannot
+        read"`
+
+
+        #### Scenario: A hook that fails while deciding
+
+        - GIVEN an adapter whose check throws, a project whose files make the
+        rules throw, and a script whose CLI cannot be loaded
+
+        - WHEN the hook runs
+
+        - THEN it exits `2` saying the hook failed while checking the call
+
+        - CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "fails
+        while"`
+
+
+        #### Scenario: Not built and unreadable
+
+        - GIVEN a copy of the hook script with no `dist/` beside it
+
+        - WHEN its input is not JSON
+
+        - THEN it exits `2`
+
+        - CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "not built"`
+
+
+        ### Criterion: The matcher covers every shell tool
+
+        Serves: The hook covers every shell tool it has rules for, One source
+        for the rules
+
+        The Claude Code adapter SHALL check `Bash` and `PowerShell` commands
+        with the same
+
+        rules, and its matcher, the entry `hooks install` writes and this
+        repository's
+
+        `.claude/settings.json` SHALL name every tool the adapter checks.
+
+
+        #### Scenario: PowerShell
+
+        - GIVEN a `PowerShell` call that runs `openintend approve`, and one that
+        runs `npm test`
+
+        - WHEN the hook is asked
+
+        - THEN the first is refused under rule 1 and the second passes
+
+        - CHECK: `npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"`
+
+
+        #### Scenario: The matcher and the checked tools agree
+
+        - GIVEN the tools Claude Code offers
+
+        - WHEN each is given a call the rules refuse
+
+        - THEN the tools the adapter refuses for are exactly the tools in its
+        matcher, in the entry `hooks install` writes and in this repository's
+        settings
+
+        - CHECK: `npx vitest run tests/hooks/coverage.test.ts -t "matcher"`
+
+
+        ### Criterion: Approvals are never written into a change.yaml by hand
+
+        Serves: An unapproved change.yaml cannot be given an approval by hand,
+        No finding is lost
+
+        The hook SHALL refuse an `Edit`, `MultiEdit`, `Write` or `NotebookEdit`
+        that changes
+
+        the `approvals:` or `reviews:` of an open change's `change.yaml`,
+        whether or not the
+
+        change has an approval, and SHALL let other edits of an unapproved
+        `change.yaml`
+
+        through.
+
+
+        #### Scenario: An unapproved change
+
+        - GIVEN an open change with no approval
+
+        - WHEN an `Edit`, a `MultiEdit` and a `Write` add an `approvals:` entry,
+        a `Write` adds a `reviews:` entry, a `Write` creates a new `change.yaml`
+        with an approval, and an `Edit` changes only `risk:`
+
+        - THEN the first five are refused under rule 1 and the last passes
+
+        - CHECK: `npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"`
+
+
+        ### Criterion: The documentation says what binds
+
+        Serves: The README says what binds
+
+        `README.md` and `CLAUDE.md` SHALL describe the guard as run from the
+        base branch, the
+
+        label as waiving only owner-step findings, the hook as failing closed
+        and covering
+
+        `PowerShell` and hand-written approvals, name the hook an early warning
+        and the guard
+
+        the check that binds, and say that the guard check must be required on
+        the hosting
+
+        service.
+
+
+        #### Scenario: The texts
+
+        - GIVEN `README.md` and `CLAUDE.md`
+
+        - WHEN they are read
+
+        - THEN each names `pull_request_target` or the base branch for the
+        guard, the owner-step findings, the hook failing closed, `PowerShell`,
+        the early warning and the required check
+
+        - CHECK: `npx vitest run tests/guard/docs.test.ts`
+
+
+        ## Constraint Checks
+
+
+        ### Constraint: No new runtime dependency
+
+        - CHECK: `npx vitest run tests/scripts.test.ts -t "dependencies"`
+      capability.yaml: |
+        risk: high
+verify.yaml: >
+  runs:
+    - n: 1
+      at: 2026-12-09T12:06:36.815Z
+      by: verify
+      intent: cd4e372380420d8909088ad04de7bb08adf5506910a73502ec724ea10dda89a9
+      spec: 6c6e1cb60bb4d74f7cb6c8d60b137da46a3b5310bef46625c1165caa8a090ec9
+      state: 3d49fe8c7fb4f7d948c44d91e709da6a2929bac7eeb4d035d7b68bcfc1ec82df
+      checks: 23
+      passed: 23
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/judge.test.ts -t "workflow"
+          status: passed
+          exit_code: 0
+          duration_ms: 1364
+          tests: 4
+        - command: npx vitest run tests/guard/judge.test.ts -t "judge"
+          status: passed
+          exit_code: 0
+          duration_ms: 1054
+          tests: 1
+        - command: npx vitest run tests/guard/judge.test.ts -t "head option"
+          status: passed
+          exit_code: 0
+          duration_ms: 1151
+          tests: 1
+        - command: npx vitest run tests/guard/owner-step.test.ts -t "owner steps"
+          status: passed
+          exit_code: 0
+          duration_ms: 1477
+          tests: 12
+        - command: npx vitest run tests/guard/owner-step.test.ts -t "not owner steps"
+          status: passed
+          exit_code: 0
+          duration_ms: 888
+          tests: 7
+        - command: npx vitest run tests/guard/owner-step.test.ts -t "output"
+          status: passed
+          exit_code: 0
+          duration_ms: 1144
+          tests: 1
+        - command: npx vitest run tests/hooks/fail-closed.test.ts -t "cannot read"
+          status: passed
+          exit_code: 0
+          duration_ms: 2915
+          tests: 9
+        - command: npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"
+          status: passed
+          exit_code: 0
+          duration_ms: 864
+          tests: 1
+        - command: npx vitest run tests/hooks/fail-closed.test.ts -t "not built"
+          status: passed
+          exit_code: 0
+          duration_ms: 837
+          tests: 1
+        - command: npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"
+          status: passed
+          exit_code: 0
+          duration_ms: 683
+          tests: 1
+        - command: npx vitest run tests/hooks/coverage.test.ts -t "matcher"
+          status: passed
+          exit_code: 0
+          duration_ms: 672
+          tests: 1
+        - command: npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 789
+          tests: 1
+        - command: npx vitest run tests/guard/docs.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 634
+          tests: 5
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            the build passes"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1437
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            everything else is refused"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1610
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+            dist that throws on load"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1125
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            unreadable input"'
+          status: passed
+          exit_code: 0
+          duration_ms: 970
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+            deciding failure refuses the build"'
+          status: passed
+          exit_code: 0
+          duration_ms: 750
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            nothing widens"'
+          status: passed
+          exit_code: 0
+          duration_ms: 762
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            the message names the fix"'
+          status: passed
+          exit_code: 0
+          duration_ms: 781
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            stop"'
+          status: passed
+          exit_code: 0
+          duration_ms: 818
+          tests: 1
+        - command: npx vitest run tests/guard/docs.test.ts -t "hook-stale-build"
+          status: passed
+          exit_code: 0
+          duration_ms: 712
+          tests: 2
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 759
+          tests: 1
+    - n: 2
+      at: 2026-12-09T12:31:33.532Z
+      by: verify
+      intent: cd4e372380420d8909088ad04de7bb08adf5506910a73502ec724ea10dda89a9
+      spec: 6c6e1cb60bb4d74f7cb6c8d60b137da46a3b5310bef46625c1165caa8a090ec9
+      checks: 23
+      passed: 23
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/judge.test.ts -t "workflow"
+          status: passed
+          exit_code: 0
+          duration_ms: 8169
+          tests: 4
+        - command: npx vitest run tests/guard/judge.test.ts -t "judge"
+          status: passed
+          exit_code: 0
+          duration_ms: 4605
+          tests: 1
+        - command: npx vitest run tests/guard/judge.test.ts -t "head option"
+          status: passed
+          exit_code: 0
+          duration_ms: 5086
+          tests: 1
+        - command: npx vitest run tests/guard/owner-step.test.ts -t "owner steps"
+          status: passed
+          exit_code: 0
+          duration_ms: 4939
+          tests: 12
+        - command: npx vitest run tests/guard/owner-step.test.ts -t "not owner steps"
+          status: passed
+          exit_code: 0
+          duration_ms: 3885
+          tests: 7
+        - command: npx vitest run tests/guard/owner-step.test.ts -t "output"
+          status: passed
+          exit_code: 0
+          duration_ms: 4581
+          tests: 1
+        - command: npx vitest run tests/hooks/fail-closed.test.ts -t "cannot read"
+          status: passed
+          exit_code: 0
+          duration_ms: 14221
+          tests: 9
+        - command: npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"
+          status: passed
+          exit_code: 0
+          duration_ms: 4689
+          tests: 1
+        - command: npx vitest run tests/hooks/fail-closed.test.ts -t "not built"
+          status: passed
+          exit_code: 0
+          duration_ms: 4880
+          tests: 1
+        - command: npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"
+          status: passed
+          exit_code: 0
+          duration_ms: 3925
+          tests: 1
+        - command: npx vitest run tests/hooks/coverage.test.ts -t "matcher"
+          status: passed
+          exit_code: 0
+          duration_ms: 4016
+          tests: 1
+        - command: npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 3998
+          tests: 1
+        - command: npx vitest run tests/guard/docs.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 3184
+          tests: 5
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            the build passes"'
+          status: passed
+          exit_code: 0
+          duration_ms: 5304
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            everything else is refused"'
+          status: passed
+          exit_code: 0
+          duration_ms: 5338
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+            dist that throws on load"'
+          status: passed
+          exit_code: 0
+          duration_ms: 4160
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            unreadable input"'
+          status: passed
+          exit_code: 0
+          duration_ms: 4187
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+            deciding failure refuses the build"'
+          status: passed
+          exit_code: 0
+          duration_ms: 3504
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            nothing widens"'
+          status: passed
+          exit_code: 0
+          duration_ms: 3602
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            the message names the fix"'
+          status: passed
+          exit_code: 0
+          duration_ms: 3958
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            stop"'
+          status: passed
+          exit_code: 0
+          duration_ms: 3429
+          tests: 1
+        - command: npx vitest run tests/guard/docs.test.ts -t "hook-stale-build"
+          status: passed
+          exit_code: 0
+          duration_ms: 2553
+          tests: 2
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 2656
+          tests: 1
+    - n: 3
+      at: 2026-12-09T12:55:30.021Z
+      by: verify
+      intent: cd4e372380420d8909088ad04de7bb08adf5506910a73502ec724ea10dda89a9
+      spec: 6c6e1cb60bb4d74f7cb6c8d60b137da46a3b5310bef46625c1165caa8a090ec9
+      checks: 23
+      passed: 23
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/judge.test.ts -t "workflow"
+          status: passed
+          exit_code: 0
+          duration_ms: 3330
+          tests: 4
+        - command: npx vitest run tests/guard/judge.test.ts -t "judge"
+          status: passed
+          exit_code: 0
+          duration_ms: 1802
+          tests: 1
+        - command: npx vitest run tests/guard/judge.test.ts -t "head option"
+          status: passed
+          exit_code: 0
+          duration_ms: 1654
+          tests: 1
+        - command: npx vitest run tests/guard/owner-step.test.ts -t "owner steps"
+          status: passed
+          exit_code: 0
+          duration_ms: 1713
+          tests: 12
+        - command: npx vitest run tests/guard/owner-step.test.ts -t "not owner steps"
+          status: passed
+          exit_code: 0
+          duration_ms: 1411
+          tests: 7
+        - command: npx vitest run tests/guard/owner-step.test.ts -t "output"
+          status: passed
+          exit_code: 0
+          duration_ms: 2060
+          tests: 1
+        - command: npx vitest run tests/hooks/fail-closed.test.ts -t "cannot read"
+          status: passed
+          exit_code: 0
+          duration_ms: 4212
+          tests: 9
+        - command: npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"
+          status: passed
+          exit_code: 0
+          duration_ms: 1232
+          tests: 1
+        - command: npx vitest run tests/hooks/fail-closed.test.ts -t "not built"
+          status: passed
+          exit_code: 0
+          duration_ms: 1293
+          tests: 1
+        - command: npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"
+          status: passed
+          exit_code: 0
+          duration_ms: 970
+          tests: 1
+        - command: npx vitest run tests/hooks/coverage.test.ts -t "matcher"
+          status: passed
+          exit_code: 0
+          duration_ms: 1060
+          tests: 1
+        - command: npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 1301
+          tests: 1
+        - command: npx vitest run tests/guard/docs.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 1285
+          tests: 5
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            the build passes"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2264
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            everything else is refused"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2062
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+            dist that throws on load"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1560
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            unreadable input"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1365
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+            deciding failure refuses the build"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1173
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            nothing widens"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1142
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            the message names the fix"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1063
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            stop"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1062
+          tests: 1
+        - command: npx vitest run tests/guard/docs.test.ts -t "hook-stale-build"
+          status: passed
+          exit_code: 0
+          duration_ms: 883
+          tests: 2
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 970
+          tests: 1
+    - n: 4
+      at: 2026-12-09T12:56:13.282Z
+      by: archive
+      intent: cd4e372380420d8909088ad04de7bb08adf5506910a73502ec724ea10dda89a9
+      spec: 6c6e1cb60bb4d74f7cb6c8d60b137da46a3b5310bef46625c1165caa8a090ec9
+      state: a7b69740e7560ab262722d5824a6a368a74181f408f41a9d69859cecca5c850f
+      checks: 23
+      passed: 23
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/judge.test.ts -t "workflow"
+          status: passed
+          exit_code: 0
+          duration_ms: 1955
+          tests: 4
+        - command: npx vitest run tests/guard/judge.test.ts -t "judge"
+          status: passed
+          exit_code: 0
+          duration_ms: 1617
+          tests: 1
+        - command: npx vitest run tests/guard/judge.test.ts -t "head option"
+          status: passed
+          exit_code: 0
+          duration_ms: 1932
+          tests: 1
+        - command: npx vitest run tests/guard/owner-step.test.ts -t "owner steps"
+          status: passed
+          exit_code: 0
+          duration_ms: 1910
+          tests: 12
+        - command: npx vitest run tests/guard/owner-step.test.ts -t "not owner steps"
+          status: passed
+          exit_code: 0
+          duration_ms: 1362
+          tests: 7
+        - command: npx vitest run tests/guard/owner-step.test.ts -t "output"
+          status: passed
+          exit_code: 0
+          duration_ms: 1568
+          tests: 1
+        - command: npx vitest run tests/hooks/fail-closed.test.ts -t "cannot read"
+          status: passed
+          exit_code: 0
+          duration_ms: 4275
+          tests: 9
+        - command: npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"
+          status: passed
+          exit_code: 0
+          duration_ms: 1349
+          tests: 1
+        - command: npx vitest run tests/hooks/fail-closed.test.ts -t "not built"
+          status: passed
+          exit_code: 0
+          duration_ms: 1295
+          tests: 1
+        - command: npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"
+          status: passed
+          exit_code: 0
+          duration_ms: 1227
+          tests: 1
+        - command: npx vitest run tests/hooks/coverage.test.ts -t "matcher"
+          status: passed
+          exit_code: 0
+          duration_ms: 1127
+          tests: 1
+        - command: npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 1308
+          tests: 1
+        - command: npx vitest run tests/guard/docs.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 924
+          tests: 5
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            the build passes"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2018
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            everything else is refused"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2213
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+            dist that throws on load"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1479
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            unreadable input"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1444
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+            deciding failure refuses the build"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1231
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            nothing widens"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1143
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            the message names the fix"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1072
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            stop"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1206
+          tests: 1
+        - command: npx vitest run tests/guard/docs.test.ts -t "hook-stale-build"
+          status: passed
+          exit_code: 0
+          duration_ms: 894
+          tests: 2
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 837
+          tests: 1
+    - n: 5
+      at: 2026-12-09T13:20:56.879Z
+      by: verify
+      intent: cd4e372380420d8909088ad04de7bb08adf5506910a73502ec724ea10dda89a9
+      spec: 6c6e1cb60bb4d74f7cb6c8d60b137da46a3b5310bef46625c1165caa8a090ec9
+      state: 03e868d2bb96e693cb06807e96270cfd2abd98febf83088797dbad9b7d63a71f
+      checks: 23
+      passed: 23
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/judge.test.ts -t "workflow"
+          status: passed
+          exit_code: 0
+          duration_ms: 1376
+          tests: 4
+        - command: npx vitest run tests/guard/judge.test.ts -t "judge"
+          status: passed
+          exit_code: 0
+          duration_ms: 2356
+          tests: 1
+        - command: npx vitest run tests/guard/judge.test.ts -t "head option"
+          status: passed
+          exit_code: 0
+          duration_ms: 1633
+          tests: 1
+        - command: npx vitest run tests/guard/owner-step.test.ts -t "owner steps"
+          status: passed
+          exit_code: 0
+          duration_ms: 1279
+          tests: 12
+        - command: npx vitest run tests/guard/owner-step.test.ts -t "not owner steps"
+          status: passed
+          exit_code: 0
+          duration_ms: 1347
+          tests: 7
+        - command: npx vitest run tests/guard/owner-step.test.ts -t "output"
+          status: passed
+          exit_code: 0
+          duration_ms: 1539
+          tests: 1
+        - command: npx vitest run tests/hooks/fail-closed.test.ts -t "cannot read"
+          status: passed
+          exit_code: 0
+          duration_ms: 3554
+          tests: 9
+        - command: npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"
+          status: passed
+          exit_code: 0
+          duration_ms: 1397
+          tests: 1
+        - command: npx vitest run tests/hooks/fail-closed.test.ts -t "not built"
+          status: passed
+          exit_code: 0
+          duration_ms: 1116
+          tests: 1
+        - command: npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"
+          status: passed
+          exit_code: 0
+          duration_ms: 1147
+          tests: 1
+        - command: npx vitest run tests/hooks/coverage.test.ts -t "matcher"
+          status: passed
+          exit_code: 0
+          duration_ms: 1162
+          tests: 1
+        - command: npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 1220
+          tests: 1
+        - command: npx vitest run tests/guard/docs.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 925
+          tests: 5
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            the build passes"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1787
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            everything else is refused"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1899
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+            dist that throws on load"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1442
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            unreadable input"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1229
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+            deciding failure refuses the build"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1166
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            nothing widens"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1028
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            the message names the fix"'
+          status: passed
+          exit_code: 0
+          duration_ms: 956
+          tests: 1
+        - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+            stop"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1011
+          tests: 1
+        - command: npx vitest run tests/guard/docs.test.ts -t "hook-stale-build"
+          status: passed
+          exit_code: 0
+          duration_ms: 812
+          tests: 2
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 771
+          tests: 1
