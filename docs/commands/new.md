@@ -29,7 +29,10 @@ line. Every change it creates has `flow: 2`.
 The templates hold guidance in HTML comments, which `validate` treats as empty, so a
 fresh change fails `validate` (`empty-element` for an intent template, `delta-empty`
 for a delta template) until the templates are filled in. The intent template carries
-one `### Outcome: <name>` heading to rename. For a capability whose canonical intent
+one `### Outcome: <name>` heading to rename. When the [risk policy](../workflow.md#the-risk-policy) requires project
+sections at the change's risk (such as `Security`), the intent template ends with each as
+an empty `##` heading after Ethical Considerations; the guided dialogue does not ask
+about them and names them in `Still empty, required at risk <risk>: ...`. For a capability whose canonical intent
 is in the old format, `validate` also reports `old-format-needs-complete-files` until
 the change holds a complete `specs/<capability>/spec.md`.
 

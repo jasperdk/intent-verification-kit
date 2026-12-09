@@ -24,7 +24,8 @@ anything, it collects every reason it cannot go ahead:
 - `openintend/changes` can be written, `openintend/changes/archive` is missing or is a
   folder (a link to one counts) that can be written, and nothing, not even a link to
   nothing, stands at the archive folder for today;
-- the `intent` gate is open, and so is the `accept` gate at `high` effective risk
+- the `intent` gate is open, and so is the `accept` gate wherever the effective risk's
+  acceptance rule in the [risk policy](../workflow.md#the-risk-policy) may ask for one (by default at `high`)
   (`intent: <reason>`, `accept: <reason>`, as `gate` reports them); the `accept` gate
   is open without an acceptance when none is asked. When a
   capability's `capability.yaml` cannot be read, it is not read: the effective risk
@@ -74,8 +75,8 @@ nothing. Otherwise it:
    never refused and never asks for an acceptance), and `red` and `red_to_baseline`
    (see [the ledger](../file-formats.md#the-ledger)). Archive never publishes on a red run.
 
-For a change published with an acceptance (at `high` effective risk, the acceptance
-that opened the `accept` gate) it compares, before writing anything, the files now
+For a change published with an acceptance (the acceptance that opened the `accept`
+gate, at an effective risk whose acceptance rule is not `never`; by default `high`) it compares, before writing anything, the files now
 (the published state) with the acceptance's accepted state. It adds a second line to
 its output, a section to `fidelity.md` and two keys to the ledger line, and archives
 the change whatever they say (see

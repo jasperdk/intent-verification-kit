@@ -117,4 +117,10 @@ test('docs: the risk policy is documented with its fields, defaults, an example,
   expect(repoFile('docs/commands/guard.md')).toContain('**H.** the [risk policy]');
   expect(repoFile('docs/commands/show.md')).toContain('Section: <name>');
   expect(repoFile('README.md')).toContain('(docs/workflow.md#the-risk-policy)');
+  // The command pages whose behaviour the policy changes say so and link to it.
+  for (const page of ['gate', 'accept', 'status', 'archive', 'new', 'approve']) {
+    expect(repoFile(`docs/commands/${page}.md`), page).toContain('(../workflow.md#the-risk-policy)');
+  }
+  expect(repoFile('docs/commands/status.md')).toContain('asked: the risk policy asks at risk "<class>"');
+  expect(repoFile('docs/commands/approve.md')).toContain('You will be asked once more, to accept the result after its checks pass.');
 });
