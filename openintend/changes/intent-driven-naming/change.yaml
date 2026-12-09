@@ -1,8 +1,41 @@
 id: "intent-driven-naming"
-risk: "standard"
+risk: "high"
 flow: 2
 loop:
   max_rounds: 20
 implementer: "agent:claude"
 created: "2026-12-08"
-approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-08T15:41:52.450Z, digest: 2a35f7cdf201ff5c392ab6668fb42b083d470db477280c5de096d50d038c5ac4, base: 7665e5ecc999665e44ac76dc876316956108b303078363001b205ff8528ebefd }, { seq: 2, step: intent, by: Jasper Arildslund, at: 2026-12-09T11:17:15.284Z, digest: 2b578b2ee6c2743ec266b38362e81c79dfc0fde8011d127bb70bb8811bd50902, base: 7665e5ecc999665e44ac76dc876316956108b303078363001b205ff8528ebefd } ]
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-08T15:41:52.450Z
+    digest: 2a35f7cdf201ff5c392ab6668fb42b083d470db477280c5de096d50d038c5ac4
+    base: 7665e5ecc999665e44ac76dc876316956108b303078363001b205ff8528ebefd
+  - seq: 2
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-09T11:17:15.284Z
+    digest: 2b578b2ee6c2743ec266b38362e81c79dfc0fde8011d127bb70bb8811bd50902
+    base: 7665e5ecc999665e44ac76dc876316956108b303078363001b205ff8528ebefd
+  - seq: 3
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-09T14:56:59.084Z
+    digest: 422beca52834efd9ccb4eb4b804bce62f9e8067261c9d52ba51b3f1c4e815c6a
+    base: 6b9d16e68a27bec0ad4f3999f43691ea869ae09ddb04fb9eef38d7e0ded408df
+    bound:
+      'decision-prompts: Outcome "A person is asked only when there is a real choice"': ddd528695e4a67d32b860cb10c10d53e44cc169745ff98fea3bf1684698de865
+      'decision-prompts: Outcome "Every pending approval in one sitting"': 230814c9b91eb30609ea767611b8111cbd5475b50bb22a90582fe3deb3997ab5
+      'decision-prompts: Constraint "The intent is always approved by a person"': e50a5f51967c1e2860c13d3eae70494fa5deeb2728efbd7c40095acf6100d4a7
+      'decision-words: Outcome "Each decision has one word"': 59b558edb5084543038e3469b42f901feb9dcc76c88c50af4c9f0ac10de8194c
+      'decision-words: Outcome "The old word leads to the new one"': 0057dfb526ab7eefb3cee71e43e37a3e69ba81d41c88d77d8fe58e61bf50fc06
+      'loops: Constraint "A passing loop asks the owner nothing new"': f405264bdd1c1f53a93da5e0eca90b8add8920403aea237faac733208067ed65
+      naming: null
+      'task-planning: Outcome "A change needs no task list"': 4de85dbecf0f3237aee6dc356a0b4fd7b91d5e3f0cdd1c0ee06a35a05384b0c6
+      'task-planning: Outcome "The documentation presents tasks as a choice"': d16feb651306c6a8d51a62890773baf54278270e3b56990fd6bc585cce54e3a5
+      'task-planning: Outcome "A change needs no design"': 9cd527924a25bdf012b138f8a7dfad418615824bb4837d89ff91d3b2a4b9c7ca
+      'task-planning: Outcome "The guidance says when a design is worth writing"': b9f5c9bcfc313ce1aaaedeeeaf109cd1f7f259acc52a037e95d63e0c45aa48d2
+      'task-planning: Constraint "Nothing about approval changes"': 52e0ab14f4be8077b40a56a737f192b19ca517f196f22765e9b297d56ae9fa47
+      'task-planning: Constraint "Changes that have a task list keep working"': 06cbf61d66f83f3189f4923da16b3caf7a1903773b577a3d769033197ec696eb
+      'task-planning: Constraint "Changes that have a design keep working"': 7d38e55a4ff770aeda5027ed501cf44e2a878dfae298e8ef73723247277826fc
