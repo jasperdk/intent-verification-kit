@@ -25,7 +25,7 @@ closed.
 | `archive` | `intent` and `accept` are open and the latest run in `verify.yaml` passed on the current merged intent and spec | the first closed gate's reason, `no verify run`, `last verify run failed`, `verified against other files` |
 
 An open gate prints what opened it. An edit that changes the merged spec makes an
-earlier `high` acceptance `stale`, and `archive` needs a new passing run on it.
+earlier acceptance `stale`, and `archive` needs a new passing run on it.
 `gate <change> archive` reports the last recorded run; `archive` publishes on that run
 only when no file has changed since it was made, and otherwise runs the checks again
 itself.

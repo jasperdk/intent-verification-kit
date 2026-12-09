@@ -438,7 +438,8 @@ Lines are only ever appended.
   a baseline with a reason. `ledger` shows them as `red <n>` and `red to baseline <n>`.
   A line written before they were counted has neither: unknown, shown as `-`, not `0`.
 - `review` (the key keeps its earlier name) is `null` when no person accepted the
-  result: below `high`, and at `high` when no acceptance was asked. When an acceptance
+  result: at a class whose acceptance rule in the [risk policy](workflow.md#the-risk-policy)
+  is `never` (by default every class below `high`), and wherever no acceptance was asked. When an acceptance
   opened the `accept` gate it holds that answer and the number of acceptances:
   `{"decision":"accept-with-gaps","revisions":1,"changed_after":true,"changed_files":3}`.
   Lines written before these words say `accept-deviation` and are read the same way.
