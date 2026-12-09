@@ -36,7 +36,9 @@ When a project template exists, `openintend new` writes it in place of the built
 template for that artefact, at a terminal and with `--no-guide`, and
 `openintend instructions <artefact>` shows it under "Template". *My call:* `new`
 replaces `<capability>` in a project template with the capability's name, as it does in
-the built-in one; nothing else in the file is changed. *My call:* `fidelity` cannot be
+the built-in one; nothing else in the file is changed. At a terminal, `new` asks only
+the questions for elements the project template has a heading for, so no answer is
+asked for that the file has no place to keep. *My call:* `fidelity` cannot be
 replaced: the tool writes that report from verify runs.
 
 ### Outcome: A project can add to the instructions
@@ -89,9 +91,10 @@ harness.
 ## Out of Scope
 
 The text of the decision prompts (`approve`, `accept`, `verdict`): it comes from the
-files by design. Custom artefact kinds. The questions `new` asks at a terminal: project
-instructions for `elicit` are printed by `instructions elicit`, but the guided dialogue
-asks the built-in questions. *My call:* guarding the two folders in the hook or the CI
+files by design. Custom artefact kinds. The wording of the questions `new` asks at a
+terminal: project instructions for `elicit` are printed by `instructions elicit`, but
+the guided dialogue asks the built-in questions, skipping only those the template has
+no heading for. *My call:* guarding the two folders in the hook or the CI
 guard, which would touch `force_high` zones and make this change high risk; a project
 that wants a pull request touching them to need an approved change lists them under
 `force_high` in its `config.yaml`. A setting in `config.yaml` that moves the folders.

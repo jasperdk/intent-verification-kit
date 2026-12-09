@@ -13,8 +13,11 @@ text and gains no file access.
 `delta` when there is one, with every `<capability>` replaced by the capability's name.
 `guidedIntent` in `src/guide.ts` takes the template text as an argument instead of
 calling `intentTemplate` itself, so a guided `new` fills the project's headings the
-same way: an element whose heading the project template lacks gets no answer written,
-and `stillEmpty` reports it as today.
+same way. `askIntent` takes the template's `##` headings and skips each
+step whose element has no heading there (the step counter counts only the steps it
+asks), so no answer is given that the file has no place for. `stillEmpty` is
+unchanged: a required element whose heading the template lacks gets no answer, so it
+is listed as still empty, and `validate` refuses the change as today.
 
 **instructions.** `instructionsFor(artefact)` stays pure. `runInstructions` adds the
 project parts. `--json` gains two keys after `template`, in this order:
