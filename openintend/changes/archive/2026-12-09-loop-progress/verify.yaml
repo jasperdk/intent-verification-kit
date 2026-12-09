@@ -1,0 +1,463 @@
+runs:
+  - n: 1
+    at: 2026-12-08T21:03:27.011Z
+    by: verify
+    intent: 7f068e6a2172eded8a44476a162af816c482114072b815c4bb2e68db33ffea77
+    spec: 9216476f827b614011f0aec1fe1829aa95f3d9413f0e4d60679e436e3de8cfa6
+    state: 720ec8410d80fd5862821d1c36a8e87e8ba1491b658f26f34025a221da9dfe07
+    checks: 23
+    passed: 23
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "loop stops for
+          no progress after three rounds and names the checks"
+        status: passed
+        exit_code: 0
+        duration_ms: 911
+        tests: 1
+      - command: npx vitest run tests/loop/progress.test.ts -t "three rounds failing the
+          same checks are no progress|two rounds failing the same checks are not
+          yet"
+        status: passed
+        exit_code: 0
+        duration_ms: 757
+        tests: 2
+      - command: npx vitest run tests/loop/progress.test.ts -t "a round without a run
+          does not count"
+        status: passed
+        exit_code: 0
+        duration_ms: 732
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t
+          "loop.no_progress_rounds sets the number of rounds"
+        status: passed
+        exit_code: 0
+        duration_ms: 874
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no
+          progress ends when a run fails other checks"
+        status: passed
+        exit_code: 0
+        duration_ms: 993
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no
+          progress ends when a run passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 924
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no
+          progress ends when the owner approves again"
+        status: passed
+        exit_code: 0
+        duration_ms: 1460
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "the stop stands
+          while the same checks fail"
+        status: passed
+        exit_code: 0
+        duration_ms: 1851
+        tests: 1
+      - command: npx vitest run tests/loop/progress.test.ts -t "another set of failing
+          checks starts the count afresh|another spec starts the count afresh|a
+          passing run is never no progress|rounds before the owner's latest
+          record do not count|the latest run must still fail the same checks"
+        status: passed
+        exit_code: 0
+        duration_ms: 1329
+        tests: 5
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "loop records
+          the failing checks and the spec in each round"
+        status: passed
+        exit_code: 0
+        duration_ms: 1224
+        tests: 1
+      - command: npx vitest run tests/loop/progress.test.ts -t "failing checks are those
+          that did not pass, once each"
+        status: passed
+        exit_code: 0
+        duration_ms: 942
+        tests: 1
+      - command: npx vitest run tests/loop/record.test.ts -t "a round may hold failing
+          and spec"
+        status: passed
+        exit_code: 0
+        duration_ms: 867
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "status shows a
+          stop for no progress"
+        status: passed
+        exit_code: 0
+        duration_ms: 927
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "the archive
+          line counts the stops for no progress"
+        status: passed
+        exit_code: 0
+        duration_ms: 862
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "instructions
+          loop states the rule|the README states the rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 1045
+        tests: 2
+      - command: npx vitest run tests/commands/approve.test.ts -t "approve asks about a
+          loop stopped for no progress"
+        status: passed
+        exit_code: 0
+        duration_ms: 887
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "gate, verify
+          and archive do not read a stop for no progress"
+        status: passed
+        exit_code: 0
+        duration_ms: 839
+        tests: 1
+      - command: npx vitest run tests/loop/progress.test.ts -t "only the recorded rounds
+          and the latest run decide"
+        status: passed
+        exit_code: 0
+        duration_ms: 704
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "the budget
+          still stops a loop whose failing checks change"
+        status: passed
+        exit_code: 0
+        duration_ms: 849
+        tests: 1
+      - command: npx vitest run tests/loop/progress.test.ts -t "rounds recorded before
+          failing was recorded never count"
+        status: passed
+        exit_code: 0
+        duration_ms: 702
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "an earlier
+          loop.yaml is read as before|a ledger line without the count shows it
+          as unknown"
+        status: passed
+        exit_code: 0
+        duration_ms: 825
+        tests: 2
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "a loop whose
+          failing checks change asks the owner nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 883
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+          dependencies are commander and yaml, and nothing else"
+        status: passed
+        exit_code: 0
+        duration_ms: 720
+        tests: 1
+  - n: 2
+    at: 2026-12-09T12:31:45.647Z
+    by: verify
+    intent: 7f068e6a2172eded8a44476a162af816c482114072b815c4bb2e68db33ffea77
+    spec: 9216476f827b614011f0aec1fe1829aa95f3d9413f0e4d60679e436e3de8cfa6
+    checks: 23
+    passed: 23
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "loop stops for
+          no progress after three rounds and names the checks"
+        status: passed
+        exit_code: 0
+        duration_ms: 7963
+        tests: 1
+      - command: npx vitest run tests/loop/progress.test.ts -t "three rounds failing the
+          same checks are no progress|two rounds failing the same checks are not
+          yet"
+        status: passed
+        exit_code: 0
+        duration_ms: 3121
+        tests: 2
+      - command: npx vitest run tests/loop/progress.test.ts -t "a round without a run
+          does not count"
+        status: passed
+        exit_code: 0
+        duration_ms: 2857
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t
+          "loop.no_progress_rounds sets the number of rounds"
+        status: passed
+        exit_code: 0
+        duration_ms: 3378
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no
+          progress ends when a run fails other checks"
+        status: passed
+        exit_code: 0
+        duration_ms: 3408
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no
+          progress ends when a run passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 3735
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no
+          progress ends when the owner approves again"
+        status: passed
+        exit_code: 0
+        duration_ms: 5329
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "the stop stands
+          while the same checks fail"
+        status: passed
+        exit_code: 0
+        duration_ms: 4641
+        tests: 1
+      - command: npx vitest run tests/loop/progress.test.ts -t "another set of failing
+          checks starts the count afresh|another spec starts the count afresh|a
+          passing run is never no progress|rounds before the owner's latest
+          record do not count|the latest run must still fail the same checks"
+        status: passed
+        exit_code: 0
+        duration_ms: 3666
+        tests: 5
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "loop records
+          the failing checks and the spec in each round"
+        status: passed
+        exit_code: 0
+        duration_ms: 4509
+        tests: 1
+      - command: npx vitest run tests/loop/progress.test.ts -t "failing checks are those
+          that did not pass, once each"
+        status: passed
+        exit_code: 0
+        duration_ms: 4197
+        tests: 1
+      - command: npx vitest run tests/loop/record.test.ts -t "a round may hold failing
+          and spec"
+        status: passed
+        exit_code: 0
+        duration_ms: 3521
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "status shows a
+          stop for no progress"
+        status: passed
+        exit_code: 0
+        duration_ms: 4085
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "the archive
+          line counts the stops for no progress"
+        status: passed
+        exit_code: 0
+        duration_ms: 3893
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "instructions
+          loop states the rule|the README states the rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 3262
+        tests: 2
+      - command: npx vitest run tests/commands/approve.test.ts -t "approve asks about a
+          loop stopped for no progress"
+        status: passed
+        exit_code: 0
+        duration_ms: 3630
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "gate, verify
+          and archive do not read a stop for no progress"
+        status: passed
+        exit_code: 0
+        duration_ms: 3127
+        tests: 1
+      - command: npx vitest run tests/loop/progress.test.ts -t "only the recorded rounds
+          and the latest run decide"
+        status: passed
+        exit_code: 0
+        duration_ms: 2425
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "the budget
+          still stops a loop whose failing checks change"
+        status: passed
+        exit_code: 0
+        duration_ms: 3724
+        tests: 1
+      - command: npx vitest run tests/loop/progress.test.ts -t "rounds recorded before
+          failing was recorded never count"
+        status: passed
+        exit_code: 0
+        duration_ms: 2592
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "an earlier
+          loop.yaml is read as before|a ledger line without the count shows it
+          as unknown"
+        status: passed
+        exit_code: 0
+        duration_ms: 3900
+        tests: 2
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "a loop whose
+          failing checks change asks the owner nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 4098
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+          dependencies are commander and yaml, and nothing else"
+        status: passed
+        exit_code: 0
+        duration_ms: 3172
+        tests: 1
+  - n: 3
+    at: 2026-12-09T12:33:14.949Z
+    by: archive
+    intent: 7f068e6a2172eded8a44476a162af816c482114072b815c4bb2e68db33ffea77
+    spec: 9216476f827b614011f0aec1fe1829aa95f3d9413f0e4d60679e436e3de8cfa6
+    state: a296a441764c9218cd93138684e3629ca175ee7905a1a7b08a43a0b361d75e67
+    checks: 23
+    passed: 23
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "loop stops for
+          no progress after three rounds and names the checks"
+        status: passed
+        exit_code: 0
+        duration_ms: 3068
+        tests: 1
+      - command: npx vitest run tests/loop/progress.test.ts -t "three rounds failing the
+          same checks are no progress|two rounds failing the same checks are not
+          yet"
+        status: passed
+        exit_code: 0
+        duration_ms: 2817
+        tests: 2
+      - command: npx vitest run tests/loop/progress.test.ts -t "a round without a run
+          does not count"
+        status: passed
+        exit_code: 0
+        duration_ms: 2807
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t
+          "loop.no_progress_rounds sets the number of rounds"
+        status: passed
+        exit_code: 0
+        duration_ms: 3539
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no
+          progress ends when a run fails other checks"
+        status: passed
+        exit_code: 0
+        duration_ms: 3114
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no
+          progress ends when a run passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 3463
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no
+          progress ends when the owner approves again"
+        status: passed
+        exit_code: 0
+        duration_ms: 3638
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "the stop stands
+          while the same checks fail"
+        status: passed
+        exit_code: 0
+        duration_ms: 3261
+        tests: 1
+      - command: npx vitest run tests/loop/progress.test.ts -t "another set of failing
+          checks starts the count afresh|another spec starts the count afresh|a
+          passing run is never no progress|rounds before the owner's latest
+          record do not count|the latest run must still fail the same checks"
+        status: passed
+        exit_code: 0
+        duration_ms: 2556
+        tests: 5
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "loop records
+          the failing checks and the spec in each round"
+        status: passed
+        exit_code: 0
+        duration_ms: 3120
+        tests: 1
+      - command: npx vitest run tests/loop/progress.test.ts -t "failing checks are those
+          that did not pass, once each"
+        status: passed
+        exit_code: 0
+        duration_ms: 2063
+        tests: 1
+      - command: npx vitest run tests/loop/record.test.ts -t "a round may hold failing
+          and spec"
+        status: passed
+        exit_code: 0
+        duration_ms: 2270
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "status shows a
+          stop for no progress"
+        status: passed
+        exit_code: 0
+        duration_ms: 2672
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "the archive
+          line counts the stops for no progress"
+        status: passed
+        exit_code: 0
+        duration_ms: 2596
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "instructions
+          loop states the rule|the README states the rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 2947
+        tests: 2
+      - command: npx vitest run tests/commands/approve.test.ts -t "approve asks about a
+          loop stopped for no progress"
+        status: passed
+        exit_code: 0
+        duration_ms: 3427
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "gate, verify
+          and archive do not read a stop for no progress"
+        status: passed
+        exit_code: 0
+        duration_ms: 4000
+        tests: 1
+      - command: npx vitest run tests/loop/progress.test.ts -t "only the recorded rounds
+          and the latest run decide"
+        status: passed
+        exit_code: 0
+        duration_ms: 3735
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "the budget
+          still stops a loop whose failing checks change"
+        status: passed
+        exit_code: 0
+        duration_ms: 3866
+        tests: 1
+      - command: npx vitest run tests/loop/progress.test.ts -t "rounds recorded before
+          failing was recorded never count"
+        status: passed
+        exit_code: 0
+        duration_ms: 3460
+        tests: 1
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "an earlier
+          loop.yaml is read as before|a ledger line without the count shows it
+          as unknown"
+        status: passed
+        exit_code: 0
+        duration_ms: 4296
+        tests: 2
+      - command: npx vitest run tests/commands/loop-progress.test.ts -t "a loop whose
+          failing checks change asks the owner nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 4777
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+          dependencies are commander and yaml, and nothing else"
+        status: passed
+        exit_code: 0
+        duration_ms: 3450
+        tests: 1
+published: 3
