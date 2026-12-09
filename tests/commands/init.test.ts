@@ -374,7 +374,7 @@ test('existing commands are unchanged', () => {
   expect(archive).toEqual([archiveBefore[0], `${archiveBefore[1]} | --undo`]);
   expect(init).toEqual(['', '--risk <class> | --dry-run | --json']);
   expect({ guard, hook, hooks, override }).toEqual({
-    guard: ['<base>', ''],
+    guard: ['<base>', '--head <dir>'],
     hook: ['<harness> <event>', ''],
     hooks: ['', ''],
     override: ['<change> <file>', '--from <path> | --no-pr'],

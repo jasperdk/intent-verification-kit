@@ -322,8 +322,8 @@ test('removing or altering a loop event is a finding', () => {
   const base = baseOf(head);
   rmSync(join(head, LOOP));
   expect(run(base, head)).toEqual([expect.stringContaining(`${LOOP}: `)]);
-  // The owner-step label turns it into a notice, as for every finding.
-  expect(guard({ base, head, allowOwnerStep: true })).toMatchObject({ violations: [], notices: [expect.stringContaining(LOOP)] });
+  // No owner step changes a loop record: the owner-step label does not cover it.
+  expect(guard({ base, head, allowOwnerStep: true })).toMatchObject({ violations: [expect.stringContaining(LOOP)], notices: [] });
   // Seven projects, each compared through the built binary.
 }, 60_000);
 
@@ -378,13 +378,13 @@ test('hook: removing the Stop entry or editing the workflow is a finding; instal
   expect(found.join('\n')).toContain('ci guard workflow');
 });
 
-test('hook: turning hooks off is a finding, and a notice with the owner-step label', () => {
+test('hook: turning hooks off is a finding, also with the owner-step label', () => {
   const head = project();
   installHooks(head, {});
   const base = baseOf(head);
   write(head, { '.claude/settings.local.json': '{"disableAllHooks": true}' });
   expect(run(base, head).join('\n')).toMatch(/claude-code pre-tool-use/);
-  expect(guard({ base, head, allowOwnerStep: true }).violations).toEqual([]);
+  expect(guard({ base, head, allowOwnerStep: true }).violations.join('\n')).toMatch(/claude-code pre-tool-use/);
 });
 
 test('hook: a branch that changes only the guard workflow\'s command is a finding', () => {
