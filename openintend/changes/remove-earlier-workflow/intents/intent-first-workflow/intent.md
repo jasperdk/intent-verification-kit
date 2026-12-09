@@ -84,9 +84,24 @@ it instead of repeating the rule.
 
 ### Outcome: Approval is a person's act in every new command
 `approve`, `accept` and `verdict` refuse to run without an interactive terminal and
-write nothing when they refuse.
+write nothing when they refuse. An approval and an acceptance also need a non-empty
+name and a choice made at that terminal, and no flag, environment variable or input
+file records one without them.
 *My call:* the old criterion named `review`, which `decision-words` renamed to
-`accept` and kept as an alias.
+`accept`.
+
+### Outcome: The reviewer's name is offered, not retyped
+Where a decision asks for a name, the question offers the repository's git user name,
+so that pressing Enter accepts it, and requires a typed name when there is none.
+
+### Outcome: Answers are checked as they are typed
+A command that asks a person to decide checks each answer when it is given, explains
+what is expected when the answer is not valid, and asks again. After three invalid
+answers to one question it gives up and records nothing.
+
+### Outcome: The gate answers by exit code
+`gate <change> <step>` exits `0` only when that step is open, and otherwise exits `1`
+and names the step and the reason.
 
 ### Outcome: The approval prompt says what follows
 `approve` shows the effective risk and says whether the person will be asked again.
@@ -121,6 +136,11 @@ stale. Below `high`, and at `high` when every row is checked, no acceptance is a
 every high-risk change; `decision-prompts` limited it to changes with something
 unchecked, and `decision-words` renamed the review to an acceptance.
 
+### Outcome: Every acceptance is kept
+Each recorded acceptance is kept with its answer, its reason and who gave it, beside a
+numbered copy of the report and the verify runs it was given on. Work with an unchecked
+row is never recorded as a plain `accept`.
+
 ### Outcome: Archive publishes only verified work
 `archive` of an intent-first change publishes only on a passing verify run of the
 checked state as it is at archive time, running the checks itself unless a passing run
@@ -130,6 +150,11 @@ change folder to the archive and appends one ledger line. It asks for no approva
 its own.
 *My call:* the old criterion, "Archive runs the checks itself", always ran them;
 `check-reuse` lets archive reuse a run of the same state, which this outcome allows.
+
+### Outcome: Archiving twice changes nothing
+`archive` of a change ID that already has a ledger line exits `0` and writes nothing.
+The ledger line is the last thing an archive writes, and an existing line is never
+rewritten.
 
 ### Outcome: The ledger records what the agent did
 The ledger line of an intent-first change has `v` 3 and `type` `archive`, and records
@@ -191,6 +216,14 @@ Checks run in a shell from the project root with the permissions of whoever runs
 ### Constraint: Old records stay readable
 Archived changes, canonical intents in the old format and ledger lines with `v` 1 or
 2 are read as before.
+
+### Constraint: Git is optional for a name
+The default name is read with `git config user.name`. Without git, or without a name
+there, the command asks for one.
+
+### Constraint: Not safe against interruption or concurrent use
+No command locks the project, and an archive that is killed between its writes is not
+recovered. The documentation says so and says what to check by hand if it happens.
 
 ### Constraint: Example data stays separate
 The handover example runs in its own folder with its own configuration and ledger.

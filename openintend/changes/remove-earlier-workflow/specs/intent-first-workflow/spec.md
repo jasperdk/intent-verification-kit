@@ -40,6 +40,60 @@ The `intent` gate SHALL be open only while the approval matches `change.yaml` an
 - THEN it exits `2` and records nothing
 - CHECK: `npx vitest run tests/commands/approve.test.ts tests/commands/verdict.test.ts`
 
+### Criterion: The decision questions help and hold
+Serves: "The reviewer's name is offered, not retyped", Answers are checked as they are typed, Git is optional for a name, Every acceptance is kept
+`approve` and `accept` SHALL offer the git user name, SHALL require a typed name when there is none, SHALL explain and repeat a question after an invalid answer and record nothing after three, and `accept` SHALL keep a numbered copy of what was accepted and refuse a plain `accept` with an unchecked row.
+
+#### Scenario: Enter accepts the git name
+- GIVEN an intent-first change awaiting approval in a repository with a git user name
+- WHEN the person presses Enter at the name question and approves
+- THEN the approval is recorded under the git user name
+- CHECK: `npx vitest run tests/commands/approve.test.ts -t "flow 2: Enter accepts the git name"`
+- BASELINE: the name has been offered since streamlined-approval
+
+#### Scenario: No git name
+- GIVEN the same change where git gives no name
+- WHEN the person answers the name question with an empty line three times
+- THEN nothing is recorded, and a typed name is accepted on a new run
+- CHECK: `npx vitest run tests/commands/approve.test.ts -t "flow 2: with no git name a name must be typed"`
+- BASELINE: a name has been required since the first approval command
+
+#### Scenario: Three invalid answers
+- GIVEN a question with a limited set of answers
+- WHEN three invalid answers are given
+- THEN each is explained and the question gives up without a value
+- CHECK: `npx vitest run tests/prompt.test.ts -t "three invalid answers give up|an invalid answer is explained once and asked again"`
+- BASELINE: questions have given up after three answers since streamlined-approval
+
+#### Scenario: An acceptance with gaps
+- GIVEN a verified high-risk change with an unchecked row
+- WHEN the person accepts with gaps
+- THEN the answer and reason are recorded, and a numbered copy of the report and the verify runs is kept
+- CHECK: `npx vitest run tests/commands/accept.test.ts -t "accept-with-gaps opens the accept gate, keeps a snapshot"`
+- BASELINE: acceptances have been kept with a copy since intent-first
+
+### Criterion: The gate answers by exit code
+Serves: The gate answers by exit code
+`gate` SHALL exit `0` for an open step and `1` for a closed one, naming the step and the reason.
+
+#### Scenario: Closed, then open
+- GIVEN an intent-first change
+- WHEN the intent gate is asked before and after the approval
+- THEN it exits `1` with the reason, then `0`
+- CHECK: `npx vitest run tests/commands/gate.test.ts -t "flow 2: the intent gate, closed and open"`
+- BASELINE: the gate has answered this way since intent-first
+
+### Criterion: Archiving twice changes nothing
+Serves: Archiving twice changes nothing
+`archive` of an archived ID SHALL exit `0` and write nothing, and SHALL leave earlier ledger lines as they are.
+
+#### Scenario: A second archive
+- GIVEN an archived intent-first change
+- WHEN it is archived again
+- THEN the command says it is already archived, exits `0`, and the ledger is unchanged
+- CHECK: `npx vitest run tests/archive/verified.test.ts -t "a second archive is a no-op"`
+- BASELINE: a second archive has written nothing since governed-walkthrough
+
 ### Criterion: Verify runs the checks
 Serves: Verify runs every check once, An invalid spec runs nothing, A check has a time limit, Project-wide verify shows drift, Commands run as the user
 `verify <change>` SHALL run each distinct check once after validation, stop a check at its time limit, run nothing for an invalid spec, and `verify` alone SHALL run every canonical spec's checks and write nothing.
@@ -112,6 +166,10 @@ The handover walkthrough SHALL be replayed by a test from `new` to `ledger` in i
 
 ### Constraint: Plain files and existing dependencies
 - CHECK: none (the runtime dependencies are checked under the root capability's Minimal dependencies)
+
+### Constraint: Not safe against interruption or concurrent use
+- CHECK: `npx vitest run tests/docs.test.ts -t "the documentation says what to check after an interrupted archive"`
+- BASELINE: the README has stated this limit and the checks by hand since governed-walkthrough
 
 ## Assumptions
 

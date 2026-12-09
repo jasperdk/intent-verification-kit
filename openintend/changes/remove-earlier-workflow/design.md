@@ -13,7 +13,7 @@ is approved after that too.
   format, so a delta against them is an error. This change supplies complete files.
 - A complete file binds the approval to the whole canonical intent. An approval given
   before #259 is archived would go stale at that archive and be asked again.
-- After #259 the approval prompt marks only what differs from the converted texts: 18
+- After #259 the approval prompt marks only what differs from the converted texts: 26
   new or changed items, and the removals below. Before it, everything shows as new.
 
 The complete `intent-format` and `intent-first-workflow` are the texts approved in
@@ -70,13 +70,31 @@ Roughly 1,400 lines of `src/` go as whole files, and more in branches.
 
 | Capability | Change |
 |---|---|
-| `governed-workflow` | rewritten: what is left of the earlier workflow. *My call:* rewritten rather than retired as #259's design foresaw, because `archive` cannot retire a capability, and something must say what stays readable |
+| `governed-workflow` | rewritten: what is left of the earlier workflow. The rules it held that intent-first changes also follow move to `intent-first-workflow` (next table); the rest goes with the five steps. *My call:* rewritten rather than retired as #259's design foresaw, because `archive` cannot retire a capability, and something must say what stays readable |
 | `intent-format` | removed: "Requirements scale with risk", "Deltas describe item-level changes", "Criteria are testable", constraint "The old format only". Added: "An old-format canonical intent is named, not judged". Changed to speak of intent-first files: the two delta outcomes and "Structural mistakes reported", with the Intent, two definitions and Out of Scope to match |
-| `intent-first-workflow` | removed: "Changes of the earlier workflow are unaffected", constraint "The earlier workflow stays until it is removed"; the definition of Flow and one sentence of Out of Scope follow |
+| `intent-first-workflow` | removed: "Changes of the earlier workflow are unaffected", constraint "The earlier workflow stays until it is removed"; the definition of Flow and one sentence of Out of Scope follow. Added or extended: the rules below |
 | `decision-prompts` | removed: three outcomes and two constraints that are only about `fidelity --review`. Changed: "Every pending approval in one sitting" lists an old change with the removal message |
 | `red-before-green` | changed: constraint "Unbound changes behave as before" no longer speaks of changes without `flow: 2` |
 | `decision-words` | removed: "The old word leads to the new one", constraint "The earlier workflow is unchanged" |
 | `task-planning` | removed: constraint "Governed changes are unaffected" |
+
+The old `governed-workflow` text was the only place that stated some rules every change
+follows. Each of its items was checked against the code and the other canonical
+intents. These move to `intent-first-workflow`, with no change in behaviour:
+
+| Rule | From `governed-workflow` | Now |
+|---|---|---|
+| A name and a choice at the terminal; no flag, environment variable or file records a decision | "Approval is a person's act" | added to "Approval is a person's act in every new command" |
+| The git name is offered; a typed name is needed without one | "The reviewer's name is offered, not retyped", "Git is optional" | the same outcome, and constraint "Git is optional for a name" |
+| An invalid answer is explained; three record nothing | "Answers are checked as they are typed" | the same outcome |
+| `gate` exits `0` or `1` and names the reason | "A gate needs a current approval" | "The gate answers by exit code" |
+| Every decision is kept with a numbered copy; never a plain `accept` with something unmet | "Every review is kept", "An accepted deviation stays visible" | "Every acceptance is kept" |
+| A second archive writes nothing; ledger lines are never rewritten | "Archive publishes the reviewed result once", "The ledger keeps its history" | "Archiving twice changes nothing" |
+| No lock, no recovery of a killed archive; the documentation says what to check | "Not safe against interruption or concurrent use" | the same constraint |
+
+Its other shared rules are already stated elsewhere: a failed archive writes nothing,
+Node 26 and the limits of an approval as proof (`openintend`), stored risk
+(`intent-format`), and risk by path (`risk-zones`). No shared rule is retired.
 
 Two items elsewhere required behaviour this change removes, so they change too:
 `red-before-green` promised a change without `flow: 2` the same exit codes as before,
@@ -153,7 +171,10 @@ If #365 is not merged when this is built, it makes the switch instead.
 - **Tests carry the old workflow.** `makeReady`, `fillReport` and `reviewAs` in
   `tests/helpers/workflow.ts` are used widely. Move the tests that only need an archived
   change to `makeVerified` first, then delete code, so a red test always means a lost
-  behaviour.
+  behaviour. Some tests of shared rules run only on an old change today, such as "Enter
+  accepts the git name" and "with no git name a name must be typed" in
+  `tests/commands/approve.test.ts`; port these to an intent-first change first, or the
+  rule loses its test with the fixture.
 
 *My call:* one pull request, no task list. The branches come out of the same files, and
 half a removal leaves a workflow that is neither offered nor refused.
