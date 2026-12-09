@@ -1,6 +1,6 @@
 # Fidelity: verdict-evidence
 
-Verified: run 1 at 2026-12-09T11:36:23.791Z, 17 of 17 checks passed
+Verified: run 2 at 2026-12-09T11:49:11.329Z, 17 of 17 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class |
@@ -54,23 +54,23 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/verdict-evidence.test.ts -t "figures per risk class"` | passed | 0 | 778 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "empty ledger has no classes"` | passed | 0 | 785 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "unknown is left out of the share met"` | passed | 0 | 735 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "corrected change keeps its verdict"` | passed | 0 | 642 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "minimum of five verdicts"` | passed | 0 | 769 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "rounded down"` | passed | 0 | 674 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "standing at 20 verdicts"` | passed | 0 | 731 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "standing below 85%"` | passed | 0 | 707 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "standing at 50 verdicts"` | passed | 0 | 717 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "corrected met does not count toward the standing"` | passed | 0 | 718 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "named as IDD's thresholds"` | passed | 0 | 713 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "json carries the figures"` | passed | 0 | 815 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "earlier lines are counted"` | passed | 0 | 727 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "nobody is named"` | passed | 0 | 714 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "report only"` | passed | 0 | 790 ms | 1 |
-| `npx vitest run tests/readme.test.ts -t "verdict rates"` | passed | 0 | 618 ms | 1 |
-| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 623 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "figures per risk class"` | passed | 0 | 763 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "empty ledger has no classes"` | passed | 0 | 830 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "unknown is left out of the share met"` | passed | 0 | 722 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "corrected change keeps its verdict"` | passed | 0 | 657 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "minimum of five verdicts"` | passed | 0 | 672 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "rounded down"` | passed | 0 | 657 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "standing at 20 verdicts"` | passed | 0 | 690 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "standing below 85%"` | passed | 0 | 649 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "standing at 50 verdicts"` | passed | 0 | 650 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "corrected met does not count toward the standing"` | passed | 0 | 655 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "named as IDD's thresholds"` | passed | 0 | 651 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "json carries the figures"` | passed | 0 | 767 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "earlier lines are counted"` | passed | 0 | 710 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "nobody is named"` | passed | 0 | 780 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "report only"` | passed | 0 | 812 ms | 1 |
+| `npx vitest run tests/readme.test.ts -t "verdict rates"` | passed | 0 | 625 ms | 1 |
+| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 621 ms | 1 |
 
 ## Dropped checks
 
