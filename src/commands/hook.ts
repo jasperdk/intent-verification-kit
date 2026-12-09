@@ -1,6 +1,6 @@
 import { adapter, adapters } from '../hooks/harness.js';
 import type { CommandResult } from '../project.js';
-import { agentNext, usage } from '../hints.js';
+import { agentNext, ownerNext, usage } from '../hints.js';
 
 export interface HookOptions {
   cwd: string;
@@ -22,14 +22,13 @@ export function runHook(opts: HookOptions): CommandResult {
     return answer(opts);
   } catch (error) {
     // A hook that cannot do its job refuses: exit 2, which harnesses read as a refusal.
-    return {
-      exitCode: 2,
-      stdout: '',
-      stderr:
-        `Refused: OpenIntend's hook failed while checking this call (${error instanceof Error ? error.message : String(error)}), ` +
+    // The agent cannot rebuild while the hook refuses its calls: the repair is the owner's.
+    return usage(
+      `Refused: OpenIntend's hook failed while checking this call (${error instanceof Error ? error.message : String(error)}), ` +
         'so it cannot tell whether the call keeps the rules. This is the hook failing, not a rule being broken: ' +
         'check the hook ("npm run build", "openintend hooks status") and say so.',
-    };
+      ownerNext('run npm run build in this worktree (or openintend hooks status to see what is wrong), so the hook loads again'),
+    );
   }
 }
 
