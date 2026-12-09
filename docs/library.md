@@ -1,0 +1,120 @@
+# The library and the schemas
+
+Other tools can use OpenIntend from code, not only through the CLI: the package
+exports the functions that parse and validate intents, specs and deltas and that read
+a change, and it ships a JSON Schema for each file format under `openintend/` and for
+the `--json` output of each command.
+
+## What is public
+
+The public interface of the package is:
+
+- the CLI's commands, options and exit codes, and their `--json` output
+  ([commands.md](commands.md));
+- the library: the functions and types the package's entry point exports, listed
+  below;
+- the JSON Schemas in `schemas/`, listed below.
+
+Everything else in the package may change in any release: the modules under `dist/`,
+their names and what they export. Node refuses an import of any other path of the
+package (`ERR_PACKAGE_PATH_NOT_EXPORTED`). Before version 1 there is no stability
+promise for the public interface either; a change to it is named in the change that
+makes it.
+
+## The library
+
+```js
+import { loadChange, parseIntentFile, validateIntentFile } from 'openintend';
+import { readFileSync } from 'node:fs';
+
+const file = parseIntentFile(readFileSync('openintend/changes/c/intents/cap/intent.md', 'utf8'));
+for (const issue of validateIntentFile(file, 'standard')) {
+  console.log(issue.line, issue.level, issue.code, issue.message);
+}
+const change = loadChange(process.cwd(), 'c');
+console.log(change.id, change.risk, change.flow);
+```
+
+The import is by the package's `name` in `package.json`. The package is ESM only.
+Type declarations ship with it (`dist/index.d.ts`).
+
+| Function | What it does |
+|---|---|
+| `parseIntentFile(markdown: string): IntentFile` | Parse an intent file (`intent.md` of the intent-first format). Never throws: what it cannot place is kept for the validation. |
+| `validateIntentFile(file: IntentFile, risk: Risk): Issue[]` | The issues `openintend validate` reports for that intent at that risk. |
+| `parseSpec(markdown: string): SpecFile` | Parse a spec (`spec.md`). Never throws. |
+| `validateSpec(spec: SpecFile, intent: IntentFile, risk: Risk): Issue[]` | The issues of a spec against its intent. |
+| `parseDelta(markdown: string): Delta` | Parse a delta (`delta.md`). Never throws. |
+| `checkDelta(delta: Delta, canonical: IntentDoc \| null): Issue[]` | The issues of a delta against the canonical intent it changes. |
+| `loadChange(root: string, id: string): Change` | Read the open change `id` of the project at `root`. Throws an `Error` whose message names the file for a missing change or a broken `change.yaml`. |
+
+The library gives the same answers as the CLI: `validate` calls these functions.
+`loadChange` reads files; the others read nothing and write nothing.
+
+Exported types: `IntentFile`, `SpecFile`, `SpecCriterion`, `SpecScenario`,
+`ConstraintCheck`, `Check`, `Baseline`, `Delta`, `DeltaItem`, `DeltaOperation`,
+`DeltaScenario`, `ItemOperation`, `ReplaceOperation`, `ItemAction`, `ItemTarget`,
+`Change`, `Approval`, `Decision`, `Decision2`, `Answer`, `RecordedAnswer`,
+`ReviewRecord`, `Step`, `Issue`, `Risk`, `IntentDoc`, `Criterion`, `Scenario`,
+`Constraint`, `Element`, `ElementName`, `Heading`, `Range`, `Section`, `SectionDoc` and
+`SItem`.
+
+An `Issue` is `{ level: 'error' | 'warning', code, message, line?, hint? }`; the codes
+are those of [validate](commands/validate.md). A `Risk` is `'low'`, `'standard'` or
+`'high'`.
+
+Nothing the library exports records an approval, an acceptance, a review or a
+verdict, or writes a `change.yaml`: those stay with the owner's commands. The old
+intent format's parsers, the gates, the verify runner, the loop and the archive are not
+exported.
+
+## The schemas
+
+Each schema is JSON Schema draft 2020-12, with an `$id` and a `title`, and stands
+alone: it needs no other schema. A program reaches one through the package:
+
+```js
+const url = import.meta.resolve('openintend/schemas/config.schema.json');
+const { default: schema } = await import(url, { with: { type: 'json' } });
+```
+
+A YAML file is checked as the data it parses to. Objects the code writes are closed
+(`additionalProperties: false`), so a key the schema does not name is an error; maps
+keyed by a name (a change's `performers`, an approval's `bound`, an archive line's
+`content`) are open in their keys. A test in this repository checks every schema
+against the files the workflow writes and against each command's output, so a change
+to a format or to a `--json` output changes its schema in the same pull request.
+
+### File formats
+
+| Schema | Describes |
+|---|---|
+| `schemas/config.schema.json` | `openintend/config.yaml`; its keys are exactly those of [Config keys](file-formats.md#config-keys) |
+| `schemas/change.schema.json` | `openintend/changes/<id>/change.yaml`, archived ones included |
+| `schemas/capability.schema.json` | `openintend/intents/<capability>/capability.yaml` |
+| `schemas/verify.schema.json` | `openintend/changes/<id>/verify.yaml` |
+| `schemas/loop.schema.json` | `openintend/changes/<id>/loop.yaml` |
+| `schemas/ledger-line.schema.json` | One line of `openintend/ledger.jsonl`: an unversioned line written by hand, an archive line of the earlier workflow (`v: 2`), an archive line (`v: 3`, `type: archive`) or a verdict (`type: verdict`) |
+
+The formats themselves are described in [file-formats.md](file-formats.md).
+
+### `--json` output
+
+| Schema | Output of |
+|---|---|
+| `schemas/json/init.schema.json` | [`init --json`](commands/init.md) |
+| `schemas/json/validate.schema.json` | [`validate --json`](commands/validate.md) |
+| `schemas/json/gate.schema.json` | [`gate --json`](commands/gate.md) |
+| `schemas/json/status.schema.json` | [`status --json`](commands/status.md), with and without a change |
+| `schemas/json/instructions.schema.json` | [`instructions --json`](commands/instructions.md) |
+| `schemas/json/show.schema.json` | [`show --json`](commands/show.md) |
+| `schemas/json/verify.schema.json` | [`verify --json`](commands/verify.md): the project, `--list`, a change and `--red` |
+| `schemas/json/loop.schema.json` | [`loop --json`](commands/loop.md) |
+| `schemas/json/ledger.schema.json` | [`ledger --json`](commands/ledger.md), with and without `--check` |
+| `schemas/json/archive.schema.json` | [`archive --json`](commands/archive.md), `--undo` included; its `event` is a ledger line |
+| `schemas/json/hooks-status.schema.json` | [`hooks status --json`](commands/hooks.md#openintend-hooks-status---json) |
+
+Each describes the output of a run that passes and of one that refuses, including
+`{ "error": { "exitCode", "message", "hint" } }`, which a refusal or usage error that
+prints nothing else prints with `--json` (see [commands.md](commands.md)). `guard`
+has no `--json`.

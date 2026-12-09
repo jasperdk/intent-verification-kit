@@ -523,7 +523,7 @@ function brokenLedger(): string {
 /* ------------------------------------------------------------------ documentation */
 
 test('documentation names the public interface', () => {
-  const readme = readFileSync(join(REPO, 'README.md'), 'utf8');
+  const readme = readFileSync(join(REPO, 'README.md'), 'utf8').replace(/\s+/g, ' ');
   for (const name of FUNCTIONS) expect(readme, name).toContain(name);
   expect(readme).toContain('schemas/');
   expect(readme).toMatch(new RegExp(`from '${PACKAGE.name}'`));

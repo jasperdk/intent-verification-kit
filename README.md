@@ -178,6 +178,14 @@ A project can replace the templates `new` writes and `instructions` shows, in
 Every option of every command is on its page; [docs/commands.md](docs/commands.md) has
 what all commands share.
 
+**Use from code.** The public interface is the CLI's commands, options, exit codes and
+`--json` output; the library: `import { parseIntentFile } from 'openintend'` gives
+`parseIntentFile`, `validateIntentFile`, `parseSpec`, `validateSpec`, `parseDelta`,
+`checkDelta` and `loadChange`, with their types; and the JSON Schemas in `schemas/`
+(`openintend/schemas/<name>.schema.json`) of every file format and every `--json` output.
+Nothing in it records an approval. Everything else in the package may change in any
+release: see [docs/library.md](docs/library.md).
+
 ## Limits
 
 - **A spec is a script.** `verify` and `archive` run commands taken from files in the

@@ -1,5 +1,7 @@
 # File formats
 
+Each format here has a JSON Schema in the package: see [library.md](library.md#file-formats).
+
 ## Project layout
 
 Read `openintend/changes/<change>/` to see work in progress. Read
