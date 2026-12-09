@@ -523,3 +523,134 @@ runs:
         exit_code: 0
         duration_ms: 5042
         tests: 1
+  - n: 5
+    at: 2026-12-09T15:18:36.131Z
+    by: verify
+    intent: 53371e2a2c9b79ba4d76152ac4acd89d2b2629da817cf79b5b7823b7ca78c7e0
+    spec: aa588e7bc016cbb47d09cfbafe71c6fd167a1b8b5f87ab1c6dd866f7ca4b6925
+    state: bd8313b1cb4cd90ffcec16edbfb8ff68ce3e906a8e081679fcdbe87a49a7fd52
+    checks: 20
+    passed: 20
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/project-guidance.test.ts -t "new writes the
+          project intent template"
+        status: passed
+        exit_code: 0
+        duration_ms: 3158
+        tests: 2
+      - command: npx vitest run tests/project-guidance.test.ts -t "new writes the
+          project delta template"
+        status: passed
+        exit_code: 0
+        duration_ms: 2599
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "the guided dialogue
+          asks only the template's elements"
+        status: passed
+        exit_code: 0
+        duration_ms: 3055
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "instructions shows
+          the project template"
+        status: passed
+        exit_code: 0
+        duration_ms: 4052
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "fidelity cannot be
+          replaced"
+        status: passed
+        exit_code: 0
+        duration_ms: 3299
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "project instructions
+          follow the built-in rules"
+        status: passed
+        exit_code: 0
+        duration_ms: 3231
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "project instructions
+          for loop"
+        status: passed
+        exit_code: 0
+        duration_ms: 3066
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "json without project
+          files"
+        status: passed
+        exit_code: 0
+        duration_ms: 2907
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "json with project
+          files"
+        status: passed
+        exit_code: 0
+        duration_ms: 3028
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "the built-in
+          templates as project templates are valid"
+        status: passed
+        exit_code: 0
+        duration_ms: 2405
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "unknown files in the
+          folders are errors"
+        status: passed
+        exit_code: 0
+        duration_ms: 2165
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "unreadable templates
+          are errors"
+        status: passed
+        exit_code: 0
+        duration_ms: 2316
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "validate of a path
+          does not check the folders"
+        status: passed
+        exit_code: 0
+        duration_ms: 2452
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "the documentation
+          describes the two folders"
+        status: passed
+        exit_code: 0
+        duration_ms: 2050
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "without the folders"
+        status: passed
+        exit_code: 0
+        duration_ms: 2129
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts
+          tests/commands/new.test.ts tests/guide.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 7923
+        tests: 108
+      - command: npx vitest run tests/project-guidance.test.ts -t "new and init write
+          nothing into the folders"
+        status: passed
+        exit_code: 0
+        duration_ms: 1981
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "a change from a
+          template without a required section is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 1801
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "instructions writes
+          nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1502
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "no new runtime
+          dependency"
+        status: passed
+        exit_code: 0
+        duration_ms: 1376
+        tests: 1
