@@ -80,9 +80,9 @@ Runtime dependencies stay `commander` and `yaml`. At most one development depend
 is added, a library that generates cases and reduces failures.
 
 ### Constraint: The model is not a copy of the code
-The reference model states outcomes from the rules in the README. It does not
-reproduce the order of checks in the gate code, because a copy can only agree with
-what it copies.
+The reference model states outcomes from the rules in the documentation (`README.md`
+and the pages under `docs/`). It does not reproduce the order of checks in the gate
+code, because a copy can only agree with what it copies.
 
 ### Constraint: Approvals in tests stay labelled
 Approvals and reviews inside these tests go through the existing test helpers as a
