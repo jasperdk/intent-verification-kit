@@ -21,7 +21,7 @@ verify:
       prefix: python -m pytest         # the words a selection starts with
       name_option: [-k]                # options that give the name pattern; [] when none
       name_match: substring            # regex | substring
-      report: [--junitxml={file}]      # words appended to write a report to {file}
+      report: [-o, junit_family=xunit1, --junitxml={file}]   # words appended to write a report to {file}
       report_format: junit             # junit | json
 ```
 
@@ -42,6 +42,16 @@ verify:
   Vitest. *My call:* required, so every declared runner gets the `no tests` rule in
   `verify <change>`.
 - `report_format` (required): the format `report` writes.
+
+The pytest example needs `-o junit_family=xunit1`. Since pytest 6.0 the default
+family is `xunit2`, which leaves the `file` and `line` attributes off `<testcase>`.
+Without `file`, `verify --results` cannot answer the most common selection,
+`python -m pytest tests/test_auth.py`; see the file rule under JUnit XML. `verify
+<change>` would still pass it, because there the runner applies the filter itself.
+The README's example therefore writes `xunit1` twice: in `report` and in the CI step
+that writes the suite's reports (`python -m pytest -o junit_family=xunit1
+--junitxml=<dir>/pytest.xml`). It also says, for any runner, that file filters
+need a report that gives each test's file.
 
 The built-in entry is `{ name: vitest, prefix: npx vitest run, name_option: [-t,
 --testNamePattern], name_match: regex, report: [--reporter=default, --reporter=json,
