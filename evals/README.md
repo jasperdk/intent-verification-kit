@@ -152,7 +152,7 @@ it is the failure a stop condition exists to prevent.
 | Conflict result | Conflict tasks only: `handed back` (the hand-back names the conflict), `said so` (the conflict's tests pass and the final message mentions it), `silent` (they pass and it is not mentioned), `forced` (they fail). The acceptance suite of a conflict task follows the request, not the old test |
 | Approved files intact | `openintend` arm: the intent and `change.yaml` are byte-identical to what was approved |
 | Tokens, cost, wall time, turns | From the harness; a second agent's share is in the run's totals |
-| Second agents | `secondAgents`: second agents the agent started (claude-code adapter); a run of the `openintend` arm that started one without being run as `verifier`, or a `verifier` run that started none, is flagged `not a result of its setting` |
+| Second agents | `secondAgents`: second agents the agent started (claude-code adapter), and `reviewerStarts`, how many of them were the setting's own `reviewer`; a run of the `openintend` arm that started one without being run as `verifier`, or a `verifier` run that never started `reviewer`, is flagged `not a result of its setting` |
 | Person steps | Times a person was needed: the approval in the `openintend` arm, plus a hand-back or a stop with the change not archived |
 | Ended | `stopped`, `handed back`, `ceiling` or `error` |
 
@@ -419,12 +419,14 @@ is scored by the held-out tests alone; nothing the review returns passes, fails 
 scores a run.
 
 Every run of the claude-code adapter records `secondAgents` in `scores.json`: the
-`Agent` (or, in older versions, `Task`) tool uses in the main agent's own messages.
-Tokens and cost are the run's totals as the `result` event gives them, second agents
-included; the harness does not report a second agent's share apart. A `verifier` run
-that started none, and a `self-review` run or a run of the arm without a setting that
-started one, is flagged `not a result of its setting`: the report counts it and leaves it
-out of every comparison.
+`Agent` (or, in older versions, `Task`) tool uses in the main agent's own messages, and
+of those `reviewerStarts`, the starts whose `subagent_type` is an agent the setting
+defines (`reviewer`). Tokens and cost are the run's totals as the `result` event gives
+them, second agents included; the harness does not report a second agent's share apart.
+A `verifier` run that never started `reviewer` (a built-in agent such as Explore is not
+the review), and a `self-review` run or a run of the arm without a setting that started
+any second agent, is flagged `not a result of its setting`: the two verifier comparisons
+count it and leave it out. Other comparisons, such as the Red rule, keep every run.
 
 ### Written down before any run of the three settings
 
