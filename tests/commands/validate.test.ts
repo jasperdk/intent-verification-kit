@@ -3,10 +3,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, test } from 'vitest';
 import { runHooksInstall } from '../../src/commands/hooks.js';
+import { runGate } from '../../src/commands/gate.js';
+import { runStatus } from '../../src/commands/status.js';
 import { runValidate } from '../../src/commands/validate.js';
 import { MATCHER as CLAUDE_MATCHER, SETTINGS } from '../../adapters/claude-code/index.mjs';
 import { WORKFLOW } from '../../src/hooks/installed.js';
-import { findProjectRoot } from '../../src/project.js';
+import { findProjectRoot, loopMaxRounds, loopNoProgressRounds, UsageError, verifyTimeoutMs } from '../../src/project.js';
 import { changeFiles, flow2Files, INTENT_OK, project as helperProject, SPEC_OK, write } from '../helpers/project.js';
 
 const LOW_OK = '# T\n## Intent\nwhy\n## Constraints\n### Constraint: A\nx\n';
@@ -926,4 +928,105 @@ test.each([
 test('force_high: validating one path does not report the config', () => {
   const root = zoned('force_high: "src/**"\n');
   expect(runValidate({ cwd: root, path: 'openintend/intents/a/intent.md' }).exitCode).toBe(0);
+});
+
+const configured = (config: string) => project({ 'openintend/intents/a/intent.md': STANDARD_OK }, `version: 1\n${config}`);
+const readerMessage = (read: () => unknown): string => {
+  try {
+    read();
+  } catch (cause) {
+    if (cause instanceof UsageError) return cause.message;
+    throw cause;
+  }
+  throw new Error('the reader accepted the value');
+};
+
+test('config: unknown keys at each level are warnings with their line and the nearest key', () => {
+  const root = configured('defualt_risk: high\nverify:\n  timeout_second: 30\nloop:\n  max_round: 5\n');
+  const r = runValidate({ cwd: root, json: true });
+  expect(r.exitCode).toBe(0);
+  const issues = (JSON.parse(r.stdout).files as { path: string; issues: { line?: number; level: string; code: string; message: string }[] }[])
+    .find((f) => f.path === CONFIG)!.issues;
+  expect(issues.map((i) => [i.line, i.level, i.code])).toEqual([
+    [2, 'warning', 'config-unknown-key'],
+    [4, 'warning', 'config-unknown-key'],
+    [6, 'warning', 'config-unknown-key'],
+  ]);
+  expect(issues[0].message).toBe('unknown key "defualt_risk": did you mean "default_risk"?');
+  expect(issues[1].message).toBe('unknown key "verify.timeout_second": did you mean "timeout_seconds"?');
+  expect(issues[2].message).toBe('unknown key "loop.max_round": did you mean "max_rounds"?');
+  expect(runValidate({ cwd: root }).stdout).toContain(`${CONFIG}:2 warning config-unknown-key`);
+});
+
+test.each([
+  ['verify.timeout_seconds: 0', 'verify:\n  timeout_seconds: 0\n', 3, verifyTimeoutMs],
+  ['verify: soon', 'verify: soon\n', 2, verifyTimeoutMs],
+  ['loop.max_rounds: 2.5', 'loop:\n  max_rounds: 2.5\n', 3, loopMaxRounds],
+  ['loop.no_progress_rounds: "x"', 'loop:\n  no_progress_rounds: "x"\n', 3, loopNoProgressRounds],
+  ['loop: 5', 'loop: 5\n', 2, loopMaxRounds],
+])('config: a wrong value (%s) is an error with the command\'s message', (_name, config, line, reader) => {
+  const root = configured(config);
+  const r = runValidate({ cwd: root, json: true });
+  expect(r.exitCode).toBe(1);
+  const files = JSON.parse(r.stdout).files as { path: string; issues: { line?: number; code: string; message: string }[] }[];
+  const errors = files.find((f) => f.path === CONFIG)!.issues.filter((i) => i.code === 'config-invalid-value');
+  expect(errors.map((e) => e.message)).toContain(readerMessage(() => reader(root)));
+  expect(errors.every((e) => e.line === line)).toBe(true);
+  // The intent files are still checked.
+  expect(files.map((f) => f.path)).toContain('openintend/intents/a/intent.md');
+});
+
+test('config: a bad default_risk stops the project-wide run after the config report', () => {
+  const root = helperProject({
+    ...flow2Files('c1', { intent: INTENT_OK, spec: SPEC_OK }),
+    'openintend/config.yaml': 'version: 1\ndefault_risk: hgh\nmax_round: 3\n',
+  });
+  write(root, { 'openintend/changes/c1/change.yaml': 'id: c1\nflow: 2\n' });
+  for (const risk of [undefined, 'low' as const]) {
+    const human = runValidate({ cwd: root, risk });
+    expect(human.exitCode).toBe(1);
+    expect(human.stderr).toBe('');
+    const lines = human.stdout.split('\n');
+    expect(lines.filter((l) => !l.startsWith(`${CONFIG}:`))).toEqual([
+      '1 file(s), 1 error(s), 1 warning(s), intent files not checked: fix default_risk first',
+    ]);
+    expect(human.stdout).toContain(
+      `${CONFIG}:2 error config-invalid-value Invalid risk "hgh" in openintend/config.yaml: use low, standard or high`,
+    );
+    const json = runValidate({ cwd: root, risk, json: true });
+    expect(json.exitCode).toBe(1);
+    const data = JSON.parse(json.stdout);
+    expect(data.skipped).toBe('default_risk');
+    expect(data.files.map((f: { path: string }) => f.path)).toEqual([CONFIG]);
+    expect([data.errors, data.warnings]).toEqual([1, 1]);
+  }
+});
+
+test('config: version and project describe the project; another version is a warning', () => {
+  const ok = runValidate({ cwd: project({ 'openintend/intents/a/intent.md': STANDARD_OK }, 'version: 1\nproject: any text, here\n') });
+  expect(ok.exitCode).toBe(0);
+  expect(ok.stdout).not.toContain(CONFIG);
+  const text = runValidate({ cwd: project({}, 'project: "Any [text]"\n') });
+  expect(text.stdout).not.toContain(CONFIG);
+  const r = runValidate({ cwd: project({ 'openintend/intents/a/intent.md': STANDARD_OK }, 'version: 2\nproject: p\n'), json: true });
+  expect(r.exitCode).toBe(0);
+  const issues = (JSON.parse(r.stdout).files as { path: string; issues: { line?: number; level: string; code: string }[] }[]).find(
+    (f) => f.path === CONFIG,
+  )!.issues;
+  expect(issues.map((i) => [i.line, i.level, i.code])).toEqual([[1, 'warning', 'config-unknown-version']]);
+});
+
+test('config: only a project-wide validate reports the config', () => {
+  const files = flow2Files('c1', { intent: INTENT_OK, spec: SPEC_OK });
+  const plain = helperProject(files);
+  const unknown = helperProject({ ...files, 'openintend/config.yaml': 'version: 1\ndefault_risk: standard\nmax_round: 3\n' });
+  const path = 'openintend/changes/c1/intents';
+  expect(runValidate({ cwd: unknown, path })).toEqual(runValidate({ cwd: plain, path }));
+  expect(runStatus({ cwd: unknown })).toEqual(runStatus({ cwd: plain }));
+  expect(runGate({ cwd: unknown, change: 'c1', step: 'intent' })).toEqual(runGate({ cwd: plain, change: 'c1', step: 'intent' }));
+  const badRisk = helperProject({ ...files, 'openintend/config.yaml': 'version: 1\ndefault_risk: hgh\n' });
+  write(badRisk, { 'openintend/changes/c1/change.yaml': 'id: c1\nflow: 2\n' });
+  const r = runValidate({ cwd: badRisk, path });
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr).toBe('Invalid risk "hgh" in openintend/config.yaml: use low, standard or high');
 });
