@@ -1,0 +1,945 @@
+runs:
+  - n: 1
+    at: 2026-12-09T12:06:36.815Z
+    by: verify
+    intent: cd4e372380420d8909088ad04de7bb08adf5506910a73502ec724ea10dda89a9
+    spec: 6c6e1cb60bb4d74f7cb6c8d60b137da46a3b5310bef46625c1165caa8a090ec9
+    state: 3d49fe8c7fb4f7d948c44d91e709da6a2929bac7eeb4d035d7b68bcfc1ec82df
+    checks: 23
+    passed: 23
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/judge.test.ts -t "workflow"
+        status: passed
+        exit_code: 0
+        duration_ms: 1364
+        tests: 4
+      - command: npx vitest run tests/guard/judge.test.ts -t "judge"
+        status: passed
+        exit_code: 0
+        duration_ms: 1054
+        tests: 1
+      - command: npx vitest run tests/guard/judge.test.ts -t "head option"
+        status: passed
+        exit_code: 0
+        duration_ms: 1151
+        tests: 1
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "owner steps"
+        status: passed
+        exit_code: 0
+        duration_ms: 1477
+        tests: 12
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "not owner steps"
+        status: passed
+        exit_code: 0
+        duration_ms: 888
+        tests: 7
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "output"
+        status: passed
+        exit_code: 0
+        duration_ms: 1144
+        tests: 1
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "cannot read"
+        status: passed
+        exit_code: 0
+        duration_ms: 2915
+        tests: 9
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"
+        status: passed
+        exit_code: 0
+        duration_ms: 864
+        tests: 1
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "not built"
+        status: passed
+        exit_code: 0
+        duration_ms: 837
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"
+        status: passed
+        exit_code: 0
+        duration_ms: 683
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "matcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 672
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 789
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 634
+        tests: 5
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          the build passes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1437
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          everything else is refused"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1610
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+          dist that throws on load"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1125
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          unreadable input"'
+        status: passed
+        exit_code: 0
+        duration_ms: 970
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+          deciding failure refuses the build"'
+        status: passed
+        exit_code: 0
+        duration_ms: 750
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          nothing widens"'
+        status: passed
+        exit_code: 0
+        duration_ms: 762
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          the message names the fix"'
+        status: passed
+        exit_code: 0
+        duration_ms: 781
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          stop"'
+        status: passed
+        exit_code: 0
+        duration_ms: 818
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts -t "hook-stale-build"
+        status: passed
+        exit_code: 0
+        duration_ms: 712
+        tests: 2
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 759
+        tests: 1
+  - n: 2
+    at: 2026-12-09T12:31:33.532Z
+    by: verify
+    intent: cd4e372380420d8909088ad04de7bb08adf5506910a73502ec724ea10dda89a9
+    spec: 6c6e1cb60bb4d74f7cb6c8d60b137da46a3b5310bef46625c1165caa8a090ec9
+    checks: 23
+    passed: 23
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/judge.test.ts -t "workflow"
+        status: passed
+        exit_code: 0
+        duration_ms: 8169
+        tests: 4
+      - command: npx vitest run tests/guard/judge.test.ts -t "judge"
+        status: passed
+        exit_code: 0
+        duration_ms: 4605
+        tests: 1
+      - command: npx vitest run tests/guard/judge.test.ts -t "head option"
+        status: passed
+        exit_code: 0
+        duration_ms: 5086
+        tests: 1
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "owner steps"
+        status: passed
+        exit_code: 0
+        duration_ms: 4939
+        tests: 12
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "not owner steps"
+        status: passed
+        exit_code: 0
+        duration_ms: 3885
+        tests: 7
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "output"
+        status: passed
+        exit_code: 0
+        duration_ms: 4581
+        tests: 1
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "cannot read"
+        status: passed
+        exit_code: 0
+        duration_ms: 14221
+        tests: 9
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"
+        status: passed
+        exit_code: 0
+        duration_ms: 4689
+        tests: 1
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "not built"
+        status: passed
+        exit_code: 0
+        duration_ms: 4880
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"
+        status: passed
+        exit_code: 0
+        duration_ms: 3925
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "matcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 4016
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 3998
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 3184
+        tests: 5
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          the build passes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5304
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          everything else is refused"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5338
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+          dist that throws on load"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4160
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          unreadable input"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4187
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+          deciding failure refuses the build"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3504
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          nothing widens"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3602
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          the message names the fix"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3958
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          stop"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3429
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts -t "hook-stale-build"
+        status: passed
+        exit_code: 0
+        duration_ms: 2553
+        tests: 2
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 2656
+        tests: 1
+  - n: 3
+    at: 2026-12-09T12:55:30.021Z
+    by: verify
+    intent: cd4e372380420d8909088ad04de7bb08adf5506910a73502ec724ea10dda89a9
+    spec: 6c6e1cb60bb4d74f7cb6c8d60b137da46a3b5310bef46625c1165caa8a090ec9
+    checks: 23
+    passed: 23
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/judge.test.ts -t "workflow"
+        status: passed
+        exit_code: 0
+        duration_ms: 3330
+        tests: 4
+      - command: npx vitest run tests/guard/judge.test.ts -t "judge"
+        status: passed
+        exit_code: 0
+        duration_ms: 1802
+        tests: 1
+      - command: npx vitest run tests/guard/judge.test.ts -t "head option"
+        status: passed
+        exit_code: 0
+        duration_ms: 1654
+        tests: 1
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "owner steps"
+        status: passed
+        exit_code: 0
+        duration_ms: 1713
+        tests: 12
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "not owner steps"
+        status: passed
+        exit_code: 0
+        duration_ms: 1411
+        tests: 7
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "output"
+        status: passed
+        exit_code: 0
+        duration_ms: 2060
+        tests: 1
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "cannot read"
+        status: passed
+        exit_code: 0
+        duration_ms: 4212
+        tests: 9
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"
+        status: passed
+        exit_code: 0
+        duration_ms: 1232
+        tests: 1
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "not built"
+        status: passed
+        exit_code: 0
+        duration_ms: 1293
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"
+        status: passed
+        exit_code: 0
+        duration_ms: 970
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "matcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 1060
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 1301
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1285
+        tests: 5
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          the build passes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2264
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          everything else is refused"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2062
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+          dist that throws on load"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1560
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          unreadable input"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1365
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+          deciding failure refuses the build"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1173
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          nothing widens"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1142
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          the message names the fix"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1063
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          stop"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1062
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts -t "hook-stale-build"
+        status: passed
+        exit_code: 0
+        duration_ms: 883
+        tests: 2
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 970
+        tests: 1
+  - n: 4
+    at: 2026-12-09T12:56:13.282Z
+    by: archive
+    intent: cd4e372380420d8909088ad04de7bb08adf5506910a73502ec724ea10dda89a9
+    spec: 6c6e1cb60bb4d74f7cb6c8d60b137da46a3b5310bef46625c1165caa8a090ec9
+    state: a7b69740e7560ab262722d5824a6a368a74181f408f41a9d69859cecca5c850f
+    checks: 23
+    passed: 23
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/judge.test.ts -t "workflow"
+        status: passed
+        exit_code: 0
+        duration_ms: 1955
+        tests: 4
+      - command: npx vitest run tests/guard/judge.test.ts -t "judge"
+        status: passed
+        exit_code: 0
+        duration_ms: 1617
+        tests: 1
+      - command: npx vitest run tests/guard/judge.test.ts -t "head option"
+        status: passed
+        exit_code: 0
+        duration_ms: 1932
+        tests: 1
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "owner steps"
+        status: passed
+        exit_code: 0
+        duration_ms: 1910
+        tests: 12
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "not owner steps"
+        status: passed
+        exit_code: 0
+        duration_ms: 1362
+        tests: 7
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "output"
+        status: passed
+        exit_code: 0
+        duration_ms: 1568
+        tests: 1
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "cannot read"
+        status: passed
+        exit_code: 0
+        duration_ms: 4275
+        tests: 9
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"
+        status: passed
+        exit_code: 0
+        duration_ms: 1349
+        tests: 1
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "not built"
+        status: passed
+        exit_code: 0
+        duration_ms: 1295
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"
+        status: passed
+        exit_code: 0
+        duration_ms: 1227
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "matcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 1127
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 1308
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 924
+        tests: 5
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          the build passes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2018
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          everything else is refused"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2213
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+          dist that throws on load"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1479
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          unreadable input"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1444
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+          deciding failure refuses the build"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1231
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          nothing widens"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1143
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          the message names the fix"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1072
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          stop"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1206
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts -t "hook-stale-build"
+        status: passed
+        exit_code: 0
+        duration_ms: 894
+        tests: 2
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 837
+        tests: 1
+  - n: 5
+    at: 2026-12-09T13:20:56.879Z
+    by: verify
+    intent: cd4e372380420d8909088ad04de7bb08adf5506910a73502ec724ea10dda89a9
+    spec: 6c6e1cb60bb4d74f7cb6c8d60b137da46a3b5310bef46625c1165caa8a090ec9
+    state: 03e868d2bb96e693cb06807e96270cfd2abd98febf83088797dbad9b7d63a71f
+    checks: 23
+    passed: 23
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/judge.test.ts -t "workflow"
+        status: passed
+        exit_code: 0
+        duration_ms: 1376
+        tests: 4
+      - command: npx vitest run tests/guard/judge.test.ts -t "judge"
+        status: passed
+        exit_code: 0
+        duration_ms: 2356
+        tests: 1
+      - command: npx vitest run tests/guard/judge.test.ts -t "head option"
+        status: passed
+        exit_code: 0
+        duration_ms: 1633
+        tests: 1
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "owner steps"
+        status: passed
+        exit_code: 0
+        duration_ms: 1279
+        tests: 12
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "not owner steps"
+        status: passed
+        exit_code: 0
+        duration_ms: 1347
+        tests: 7
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "output"
+        status: passed
+        exit_code: 0
+        duration_ms: 1539
+        tests: 1
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "cannot read"
+        status: passed
+        exit_code: 0
+        duration_ms: 3554
+        tests: 9
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"
+        status: passed
+        exit_code: 0
+        duration_ms: 1397
+        tests: 1
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "not built"
+        status: passed
+        exit_code: 0
+        duration_ms: 1116
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"
+        status: passed
+        exit_code: 0
+        duration_ms: 1147
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "matcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 1162
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 1220
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 925
+        tests: 5
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          the build passes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1787
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          everything else is refused"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1899
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+          dist that throws on load"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1442
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          unreadable input"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1229
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+          deciding failure refuses the build"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1166
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          nothing widens"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1028
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          the message names the fix"'
+        status: passed
+        exit_code: 0
+        duration_ms: 956
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          stop"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1011
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts -t "hook-stale-build"
+        status: passed
+        exit_code: 0
+        duration_ms: 812
+        tests: 2
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 771
+        tests: 1
+  - n: 6
+    at: 2026-12-09T13:35:50.169Z
+    by: verify
+    intent: cd4e372380420d8909088ad04de7bb08adf5506910a73502ec724ea10dda89a9
+    spec: 6c6e1cb60bb4d74f7cb6c8d60b137da46a3b5310bef46625c1165caa8a090ec9
+    state: 12168cf52028a317f23ab346f344abcb64c92571654ccddd61a6b0d4daa04094
+    checks: 23
+    passed: 23
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/judge.test.ts -t "workflow"
+        status: passed
+        exit_code: 0
+        duration_ms: 1395
+        tests: 4
+      - command: npx vitest run tests/guard/judge.test.ts -t "judge"
+        status: passed
+        exit_code: 0
+        duration_ms: 1529
+        tests: 1
+      - command: npx vitest run tests/guard/judge.test.ts -t "head option"
+        status: passed
+        exit_code: 0
+        duration_ms: 1603
+        tests: 1
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "owner steps"
+        status: passed
+        exit_code: 0
+        duration_ms: 1321
+        tests: 12
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "not owner steps"
+        status: passed
+        exit_code: 0
+        duration_ms: 953
+        tests: 7
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "output"
+        status: passed
+        exit_code: 0
+        duration_ms: 1349
+        tests: 1
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "cannot read"
+        status: passed
+        exit_code: 0
+        duration_ms: 4275
+        tests: 9
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"
+        status: passed
+        exit_code: 0
+        duration_ms: 2712
+        tests: 1
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "not built"
+        status: passed
+        exit_code: 0
+        duration_ms: 2374
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"
+        status: passed
+        exit_code: 0
+        duration_ms: 1975
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "matcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 2296
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 3820
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 3525
+        tests: 5
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          the build passes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4984
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          everything else is refused"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4001
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+          dist that throws on load"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2668
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          unreadable input"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2669
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+          deciding failure refuses the build"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1725
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          nothing widens"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1212
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          the message names the fix"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1333
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          stop"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1940
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts -t "hook-stale-build"
+        status: passed
+        exit_code: 0
+        duration_ms: 1886
+        tests: 2
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 1569
+        tests: 1
+  - n: 7
+    at: 2026-12-09T13:36:52.198Z
+    by: verify
+    intent: cd4e372380420d8909088ad04de7bb08adf5506910a73502ec724ea10dda89a9
+    spec: 6c6e1cb60bb4d74f7cb6c8d60b137da46a3b5310bef46625c1165caa8a090ec9
+    state: 99856de2d7db96bc6fe6b34cf389fa2286c17723a6b34f7a7e54e410f8c53a39
+    checks: 23
+    passed: 23
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/judge.test.ts -t "workflow"
+        status: passed
+        exit_code: 0
+        duration_ms: 1527
+        tests: 4
+      - command: npx vitest run tests/guard/judge.test.ts -t "judge"
+        status: passed
+        exit_code: 0
+        duration_ms: 1503
+        tests: 1
+      - command: npx vitest run tests/guard/judge.test.ts -t "head option"
+        status: passed
+        exit_code: 0
+        duration_ms: 1645
+        tests: 1
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "owner steps"
+        status: passed
+        exit_code: 0
+        duration_ms: 1490
+        tests: 12
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "not owner steps"
+        status: passed
+        exit_code: 0
+        duration_ms: 1046
+        tests: 7
+      - command: npx vitest run tests/guard/owner-step.test.ts -t "output"
+        status: passed
+        exit_code: 0
+        duration_ms: 1399
+        tests: 1
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "cannot read"
+        status: passed
+        exit_code: 0
+        duration_ms: 3249
+        tests: 9
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"
+        status: passed
+        exit_code: 0
+        duration_ms: 945
+        tests: 1
+      - command: npx vitest run tests/hooks/fail-closed.test.ts -t "not built"
+        status: passed
+        exit_code: 0
+        duration_ms: 1039
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"
+        status: passed
+        exit_code: 0
+        duration_ms: 1085
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "matcher"
+        status: passed
+        exit_code: 0
+        duration_ms: 1100
+        tests: 1
+      - command: npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 1175
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1255
+        tests: 5
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          the build passes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2430
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          everything else is refused"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2788
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+          dist that throws on load"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2135
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          unreadable input"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1404
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a
+          deciding failure refuses the build"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1019
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          nothing widens"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1469
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          the message names the fix"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1672
+        tests: 1
+      - command: 'npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build:
+          stop"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1222
+        tests: 1
+      - command: npx vitest run tests/guard/docs.test.ts -t "hook-stale-build"
+        status: passed
+        exit_code: 0
+        duration_ms: 772
+        tests: 2
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 868
+        tests: 1
+published: 7
