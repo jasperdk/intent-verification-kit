@@ -10,6 +10,7 @@ import { parseIntent } from '../intent/parse.js';
 import { parseSections } from '../intent/sections.js';
 import { parseSpec, validateSpec } from '../intent/spec-file.js';
 import { matchingFiles, zonesIn } from '../guard/zones.js';
+import { guidanceIssues } from '../guidance.js';
 import { hookStates } from '../hooks/installed.js';
 import type { Issue, Risk } from '../intent/types.js';
 import { validateIntent } from '../intent/validate.js';
@@ -75,6 +76,19 @@ export function hookReports(root: string): FileReport[] {
     byFile.set(hook.file, [...(byFile.get(hook.file) ?? []), { level: 'warning', code: HOOK_CODES[hook.state], message }]);
   }
   return [...byFile].map(([path, issues]) => ({ path, risk: null, issues: issues.map((issue) => hintIssue(root, path, issue)) }));
+}
+
+/**
+ * The project's own templates and instructions (`openintend/templates/`,
+ * `openintend/instructions/`): a file whose name the folder does not accept, and a
+ * template its artefact's parser cannot read as one.
+ */
+export function guidanceReports(root: string): FileReport[] {
+  return guidanceIssues(root).map(({ path, issues }) => ({
+    path,
+    risk: null,
+    issues: issues.map((issue) => hintIssue(root, path, issue)),
+  }));
 }
 
 /**
@@ -622,7 +636,7 @@ export function runValidate(opts: ValidateOptions): CommandResult {
     }
 
     const validated = validateFiles(root, files, opts.risk);
-    const extra = opts.path === undefined ? [...config.reports, ...hookReports(root)] : [];
+    const extra = opts.path === undefined ? [...config.reports, ...hookReports(root), ...guidanceReports(root)] : [];
     const reports = [...validated.reports, ...extra];
     const errors = validated.errors + count(extra, 'error');
     const warnings = validated.warnings + count(extra, 'warning');

@@ -125,6 +125,8 @@ export const ISSUE_FIXES: Record<string, string> = {
   'config-invalid-value': 'give the key a value the message allows',
   'config-not-read': 'nothing now: this version reads no such key; take it out to silence the warning',
   'config-unknown-version': 'set `version` to 1',
+  'guidance-unknown-file': 'rename the file to an artefact the folder accepts, or remove it',
+  'template-unreadable': 'rename or move the heading the message names so the parser can place it, or remove it',
   'red-unknown': 'set `red:` to `required`, or leave the key out',
   'hook-missing': 'run `openintend hooks install`',
   'hook-out-of-date': 'run `openintend hooks install`',

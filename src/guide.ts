@@ -1,3 +1,4 @@
+import { fenceTracker } from './intent/fence.js';
 import { requiredElements } from './intent/intent-file.js';
 import type { Risk } from './intent/types.js';
 import type { Terminal } from './prompt.js';
@@ -121,13 +122,51 @@ async function askWithFollowUps(terminal: Terminal, question: string, followUps:
   return answers;
 }
 
-/** Run the guided dialogue. Resolves `null` when it is interrupted, having asked nothing more. */
-export async function askIntent(terminal: Terminal, risk: Risk): Promise<IntentAnswers | null> {
+/** A `##` heading outside a fence: where a section of the template starts, by character. */
+interface SectionStart {
+  at: number;
+  /** The heading line as the template writes it. */
+  line: string;
+  /** The guided step whose element the heading names, matched case-insensitively. */
+  step: GuideStep | undefined;
+}
+
+const LEVEL_2 = /^##[ \t]+(.*?)[ \t]*#*[ \t]*$/;
+const normalise = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
+
+function sectionStarts(template: string): SectionStart[] {
+  const fenced = fenceTracker();
+  const starts: SectionStart[] = [];
+  let at = 0;
+  for (const raw of template.split('\n')) {
+    const line = raw.replace(/\r$/, '');
+    const heading = fenced(line) ? null : LEVEL_2.exec(line);
+    if (heading) {
+      const step = GUIDE.find((s) => normalise(s.element) === normalise(heading[1]));
+      starts.push({ at, line, step });
+    }
+    at += raw.length + 1;
+  }
+  return starts;
+}
+
+/**
+ * Run the guided dialogue for an intent template: the steps whose element the template
+ * has a heading for, in the dialogue's order, numbered among themselves. Resolves `null`
+ * when it is interrupted, having asked nothing more.
+ */
+export async function askIntent(
+  terminal: Terminal,
+  risk: Risk,
+  template: string = intentTemplate('<capability>'),
+): Promise<IntentAnswers | null> {
   const required = new Set(requiredElements(risk));
+  const present = new Set(sectionStarts(template).map((start) => start.step));
+  const steps = GUIDE.filter((step) => present.has(step));
   const answers: IntentAnswers = {};
-  for (const [index, step] of GUIDE.entries()) {
+  for (const [index, step] of steps.entries()) {
     const mark = required.has(step.element) ? ` (required at risk ${risk})` : '';
-    terminal.write(`\n${index + 1}/${GUIDE.length} ${step.element}${mark}\n`);
+    terminal.write(`\n${index + 1}/${steps.length} ${step.element}${mark}\n`);
     if (step.kind === 'text') {
       const got = await askWithFollowUps(terminal, step.question, step.followUps);
       if (got === null) return null;
@@ -164,19 +203,21 @@ function elementBody(step: GuideStep, got: string[] | ItemAnswers[] | undefined)
 }
 
 /**
- * The intent file the answers give: the intent template, with the body of each answered
- * element replaced by its answers as given. An element with no answer keeps the
- * template's text, so the tool adds only headings and the names the person gave.
+ * The intent file the answers give: the intent template (the project's or the
+ * built-in one, its name filled in), with the body of each answered element replaced
+ * by its answers as given. An element with no answer keeps the template's text, so the
+ * tool adds only the names the person gave. Headings are kept as the template writes them.
  */
-export function guidedIntent(capability: string, answers: IntentAnswers): string {
-  const template = intentTemplate(capability);
-  const starts = [...template.matchAll(/^## (.+)$/gm)].map((m) => ({ at: m.index, name: m[1] }));
+export function guidedIntent(template: string, answers: IntentAnswers): string {
+  const starts = sectionStarts(template);
   let out = template.slice(0, starts[0]?.at ?? template.length);
+  const filled = new Set<GuideStep>();
   starts.forEach((start, i) => {
     const end = starts[i + 1]?.at ?? template.length;
-    const step = GUIDE.find((s) => s.element === start.name);
-    const body = step ? elementBody(step, answers[start.name]) : '';
-    out += body === '' ? template.slice(start.at, end) : `## ${start.name}\n\n${body}\n${i + 1 < starts.length ? '\n' : ''}`;
+    const step = start.step && !filled.has(start.step) ? start.step : undefined;
+    if (step) filled.add(step);
+    const body = step ? elementBody(step, answers[step.element]) : '';
+    out += body === '' ? template.slice(start.at, end) : `${start.line}\n\n${body}\n${i + 1 < starts.length ? '\n' : ''}`;
   });
   return out;
 }
