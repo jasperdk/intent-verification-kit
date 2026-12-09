@@ -22,7 +22,9 @@ required project sections of the change's class as empty headings after
 and `## Security` in the intent are the same section; a name equal to a built-in
 section is that section. The `no-outcome-or-constraint` check at `low` stays as it
 is, outside the policy, so the guard has nothing to compare for it; `no-outcome`
-applies at any class whose list names `Outcomes`.
+applies at any class whose list names `Outcomes`. `Outcomes` in a list is checked by
+`no-outcome` only, never by `missing-element` or `empty-element`, as today, so an
+intent at `standard` with no `## Outcomes` heading still gets the one issue it gets now.
 
 **Approved and canonical intents.** `validateIntentFile` gets the gate state: for an
 intent whose `intent` gate is open, and for a canonical intent, a section that the
