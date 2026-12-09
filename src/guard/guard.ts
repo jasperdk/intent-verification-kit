@@ -22,7 +22,8 @@ import { agentNext, ownerNext } from '../hints.js';
  *   E. removes, changes or turns off one of OpenIntend's installed hooks (a harness's
  *      settings entries and the CI guard workflow). Adding them, or updating them to what
  *      `openintend hooks install` writes, passes.
- * With `allowOwnerStep` (the label `owner-step`) the findings are notices.
+ * With `allowOwnerStep` (the label `owner-step`) only the findings an owner step causes
+ * by design are notices (see `ownerStep` below); every other finding still fails.
  */
 
 const STEPS = ['intent', 'design', 'tasks', 'fidelity', 'archive'];
@@ -114,6 +115,58 @@ function loopEvents(root: string, path: string): string[] | null {
   }
 }
 
+/** The `approvals` or `reviews` list of a change.yaml as parsed values; null when it does not read. */
+function list(root: string, id: string, key: string): unknown[] | null {
+  try {
+    const value = parse(read(root, `${CHANGES}/${id}/change.yaml`) || '{}')?.[key];
+    return value == null ? [] : Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** True when a change.yaml's list only grew: the base list is the start of the head list. */
+function grew(base: string, head: string, id: string, key: string): boolean {
+  const was = list(base, id, key);
+  const now = list(head, id, key);
+  if (was === null || now === null || now.length <= was.length) return false;
+  return was.every((entry, i) => JSON.stringify(entry) === JSON.stringify(now[i]));
+}
+
+/** A change.yaml without its approvals and reviews, as comparable text. */
+function rest(root: string, id: string): string {
+  try {
+    const { approvals: _a, reviews: _r, ...other } = parse(read(root, `${CHANGES}/${id}/change.yaml`) || '{}') ?? {};
+    return JSON.stringify(other);
+  } catch {
+    return 'unreadable';
+  }
+}
+
+/**
+ * True when every file this pull request changed in a change folder is one an owner
+ * step writes, so a gate it closes was closed by that step:
+ *   - an override: exactly one approved file, approvals and reviews unchanged;
+ *   - a review (`fidelity --review`, `accept`): at least one review added, and nothing
+ *     else changed but `fidelity.md`, files added under `reviews/`, and a change.yaml
+ *     whose approvals and reviews only grew.
+ */
+function ownerStepEdit(base: string, head: string, id: string): boolean {
+  const dir = `${CHANGES}/${id}`;
+  const before = files(base, dir);
+  const paths = changed(before, files(head, dir)).map((p) => p.slice(dir.length + 1));
+  const same = (key: string) => recorded(base, id, key) === recorded(head, id, key);
+  const approvedFile = isFlow2(head, id) ? /^(change\.yaml|intents\/.+)$/ : /^(change\.yaml|design\.md|tasks\.md|intents\/.+)$/;
+  if (paths.length === 1 && approvedFile.test(paths[0]) && same('approvals') && same('reviews')) return true;
+  if (!grew(base, head, id, 'reviews')) return false;
+  return paths.every(
+    (p) =>
+      p === 'fidelity.md' ||
+      (p.startsWith('reviews/') && !before.has(`${dir}/${p}`)) ||
+      (p === 'change.yaml' && rest(base, id) === rest(head, id) && (same('approvals') || grew(base, head, id, 'approvals'))),
+  );
+}
+
 /** The change ID of a ledger line and whether it is a verdict. */
 function ledgerLine(line: string): { id: string; verdict: boolean } {
   try {
@@ -136,8 +189,19 @@ const putBack = (path: string, why: string) =>
 const OWNER_LABEL = ownerNext('when this pull request holds the owner\'s own record, the owner adds the label owner-step');
 
 /** Compare two project folders. */
-export function guard({ base, head, allowOwnerStep = false }: GuardOptions): { violations: string[]; notices: string[] } {
+export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
+  violations: string[];
+  notices: string[];
+  /** The findings an owner step causes by design: what the label `owner-step` covers. */
+  ownerStep: string[];
+} {
   const found: string[] = [];
+  /** Findings an owner step causes by design: an added approval, acceptance or review, a verdict line. */
+  const owner = new Set<string>();
+  const byOwner = (finding: string) => {
+    found.push(finding);
+    owner.add(finding);
+  };
   const baseOpen = openChanges(base);
   const headOpen = openChanges(head);
 
@@ -147,7 +211,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): { v
       if (!gate(base, id, step).open) continue;
       const now = gate(head, id, step);
       if (!now.open) {
-        found.push(
+        (ownerStepEdit(base, head, id) ? byOwner : (f: string) => found.push(f))(
           `${id}: the "${step}" gate was open and is now closed (${now.reason}). ` +
             'Approved files of an open change are never edited; say what looks wrong instead. ' +
             agentNext(`put the approved files of "${id}" back as they are on the base branch, and say what looks wrong in the issue`),
@@ -160,7 +224,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): { v
   for (const id of headOpen) {
     for (const key of ['approvals', 'reviews']) {
       if (recorded(base, id, key) !== recorded(head, id, key)) {
-        found.push(
+        (grew(base, head, id, key) ? byOwner : (f: string) => found.push(f))(
           `${CHANGES}/${id}/change.yaml: ${key} changed. ` +
             'Only the repository owner records an approval, an acceptance or a review. ' +
             `${putBack(`${CHANGES}/${id}/change.yaml`, 'the owner records these')} ${OWNER_LABEL}`,
@@ -168,9 +232,12 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): { v
       }
     }
     const dir = `${CHANGES}/${id}/reviews`;
-    for (const path of changed(files(base, dir), files(head, dir))) {
+    const before = files(base, dir);
+    for (const path of changed(before, files(head, dir))) {
       const what = isFlow2(head, id) ? 'acceptance records are written only by "openintend accept"' : 'review records are written only by "openintend fidelity --review"';
-      found.push(`${path}: ${what}. ${putBack(path, 'the owner records these')} ${OWNER_LABEL}`);
+      (before.has(path) ? (f: string) => found.push(f) : byOwner)(
+        `${path}: ${what}. ${putBack(path, 'the owner records these')} ${OWNER_LABEL}`,
+      );
     }
   }
 
@@ -219,7 +286,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): { v
       for (const line of after.slice(before.length).split('\n').filter((l) => l.trim())) {
         const { id, verdict } = ledgerLine(line);
         if (verdict) {
-          found.push(
+          byOwner(
             `${LEDGER}: a verdict on "${id}" was added. Only the repository owner records a verdict, with "openintend verdict". ` +
               `${putBack(LEDGER, 'the owner records a verdict')} ${OWNER_LABEL}`,
           );
@@ -288,6 +355,9 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): { v
     );
   }
 
-  return allowOwnerStep ? { violations: [], notices: found } : { violations: found, notices: [] };
+  const ownerStep = found.filter((f) => owner.has(f));
+  return allowOwnerStep
+    ? { violations: found.filter((f) => !owner.has(f)), notices: ownerStep, ownerStep }
+    : { violations: found, notices: [], ownerStep };
 }
 
