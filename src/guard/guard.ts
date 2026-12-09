@@ -26,7 +26,9 @@ import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
  *      covering change: one with `flow: 2`, risk `high` and an approved intent that the
  *      pull request works on (a file in its folder changed) or archives; or
  *   G. removes or narrows a zone: a zone of the base that no zone of the head covers.
- * With `allowOwnerStep` (the label `owner-step`) the findings are notices.
+ * With `allowOwnerStep` (the label `owner-step`) only the findings an owner step causes
+ * by design are notices (see `ownerStep` below), and the zone findings F and G, which
+ * only the owner's label waives; every other finding still fails.
  */
 
 const STEPS = ['intent', 'design', 'tasks', 'fidelity', 'archive'];
@@ -119,6 +121,58 @@ function loopEvents(root: string, path: string): string[] | null {
   }
 }
 
+/** The `approvals` or `reviews` list of a change.yaml as parsed values; null when it does not read. */
+function list(root: string, id: string, key: string): unknown[] | null {
+  try {
+    const value = parse(read(root, `${CHANGES}/${id}/change.yaml`) || '{}')?.[key];
+    return value == null ? [] : Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** True when a change.yaml's list only grew: the base list is the start of the head list. */
+function grew(base: string, head: string, id: string, key: string): boolean {
+  const was = list(base, id, key);
+  const now = list(head, id, key);
+  if (was === null || now === null || now.length <= was.length) return false;
+  return was.every((entry, i) => JSON.stringify(entry) === JSON.stringify(now[i]));
+}
+
+/** A change.yaml without its approvals and reviews, as comparable text. */
+function rest(root: string, id: string): string {
+  try {
+    const { approvals: _a, reviews: _r, ...other } = parse(read(root, `${CHANGES}/${id}/change.yaml`) || '{}') ?? {};
+    return JSON.stringify(other);
+  } catch {
+    return 'unreadable';
+  }
+}
+
+/**
+ * True when every file this pull request changed in a change folder is one an owner
+ * step writes, so a gate it closes was closed by that step:
+ *   - an override: exactly one approved file, approvals and reviews unchanged;
+ *   - a review (`fidelity --review`, `accept`): at least one review added, and nothing
+ *     else changed but `fidelity.md`, files added under `reviews/`, and a change.yaml
+ *     whose approvals and reviews only grew.
+ */
+function ownerStepEdit(base: string, head: string, id: string): boolean {
+  const dir = `${CHANGES}/${id}`;
+  const before = files(base, dir);
+  const paths = changed(before, files(head, dir)).map((p) => p.slice(dir.length + 1));
+  const same = (key: string) => recorded(base, id, key) === recorded(head, id, key);
+  const approvedFile = isFlow2(head, id) ? /^(change\.yaml|intents\/.+)$/ : /^(change\.yaml|design\.md|tasks\.md|intents\/.+)$/;
+  if (paths.length === 1 && approvedFile.test(paths[0]) && same('approvals') && same('reviews')) return true;
+  if (!grew(base, head, id, 'reviews')) return false;
+  return paths.every(
+    (p) =>
+      p === 'fidelity.md' ||
+      (p.startsWith('reviews/') && !before.has(`${dir}/${p}`)) ||
+      (p === 'change.yaml' && rest(base, id) === rest(head, id) && (same('approvals') || grew(base, head, id, 'approvals'))),
+  );
+}
+
 /** The change ID of a ledger line and whether it is a verdict. */
 function ledgerLine(line: string): { id: string; verdict: boolean } {
   try {
@@ -162,8 +216,19 @@ export interface GuardOptions {
 }
 
 /** Compare two project folders. */
-export function guard({ base, head, allowOwnerStep = false }: GuardOptions): { violations: string[]; notices: string[] } {
+export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
+  violations: string[];
+  notices: string[];
+  /** The findings an owner step causes by design: what the label `owner-step` covers. */
+  ownerStep: string[];
+} {
   const found: string[] = [];
+  /** Findings an owner step causes by design: an added approval, acceptance or review, a verdict line. */
+  const owner = new Set<string>();
+  const byOwner = (finding: string) => {
+    found.push(finding);
+    owner.add(finding);
+  };
   const baseOpen = openChanges(base);
   const headOpen = openChanges(head);
 
@@ -173,7 +238,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): { v
       if (!gate(base, id, step).open) continue;
       const now = gate(head, id, step);
       if (!now.open) {
-        found.push(
+        (ownerStepEdit(base, head, id) ? byOwner : (f: string) => found.push(f))(
           `${id}: the "${step}" gate was open and is now closed (${now.reason}). ` +
             'Approved files of an open change are never edited; say what looks wrong instead.',
         );
@@ -185,16 +250,17 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): { v
   for (const id of headOpen) {
     for (const key of ['approvals', 'reviews']) {
       if (recorded(base, id, key) !== recorded(head, id, key)) {
-        found.push(
+        (grew(base, head, id, key) ? byOwner : (f: string) => found.push(f))(
           `${CHANGES}/${id}/change.yaml: ${key} changed. ` +
             'Only the repository owner records an approval, an acceptance or a review.',
         );
       }
     }
     const dir = `${CHANGES}/${id}/reviews`;
-    for (const path of changed(files(base, dir), files(head, dir))) {
+    const before = files(base, dir);
+    for (const path of changed(before, files(head, dir))) {
       const what = isFlow2(head, id) ? 'acceptance records are written only by "openintend accept"' : 'review records are written only by "openintend fidelity --review"';
-      found.push(`${path}: ${what}.`);
+      (before.has(path) ? (f: string) => found.push(f) : byOwner)(`${path}: ${what}.`);
     }
   }
 
@@ -239,7 +305,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): { v
       for (const line of after.slice(before.length).split('\n').filter((l) => l.trim())) {
         const { id, verdict } = ledgerLine(line);
         if (verdict) {
-          found.push(`${LEDGER}: a verdict on "${id}" was added. Only the repository owner records a verdict, with "openintend verdict".`);
+          byOwner(`${LEDGER}: a verdict on "${id}" was added. Only the repository owner records a verdict, with "openintend verdict".`);
           continue;
         }
         added.push(id);
@@ -295,6 +361,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): { v
   }
 
   // F. A zone path needs a covering change. The zones of the base and the head both count.
+  // F and G are waived by the owner's label only, so they count as owner-step findings.
   const baseZones = zonesIn(base).patterns;
   const headZones = zonesIn(head).patterns;
   const zones = [...new Set([...headZones, ...baseZones])];
@@ -308,7 +375,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): { v
       [...archived.keys()].some((id) => isCovering(base, id));
     if (!covered) {
       for (const path of zonePaths) {
-        found.push(
+        byOwner(
           `${path}: in the zone "${inZone(zones, path)}" (force_high in ${CONFIG}), and no change at high risk with an ` +
             'approved intent covers this pull request. Do this work in a change with "flow: 2" and "risk: high"; ' +
             "raising a change's risk to high is an edit of its change.yaml that the owner approves.",
@@ -320,13 +387,16 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): { v
   // G. A zone is removed or narrowed only by the owner.
   for (const zone of baseZones) {
     if (!headZones.some((kept) => covers(kept, zone))) {
-      found.push(
+      byOwner(
         `${CONFIG}: the zone "${zone}" was removed or narrowed. ` +
           'Zones under force_high are shrunk only by the owner, with the label "owner-step".',
       );
     }
   }
 
-  return allowOwnerStep ? { violations: [], notices: found } : { violations: found, notices: [] };
+  const ownerStep = found.filter((f) => owner.has(f));
+  return allowOwnerStep
+    ? { violations: found.filter((f) => !owner.has(f)), notices: ownerStep, ownerStep }
+    : { violations: found, notices: [], ownerStep };
 }
 

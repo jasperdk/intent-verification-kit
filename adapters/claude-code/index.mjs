@@ -8,18 +8,25 @@
 // Claude Code's hook input and output to the harness-neutral rules, and writes and reads
 // its hooks in `.claude/settings.json`.
 //
-// PreToolUse: exit 2 blocks the call and shows stderr to the agent. Stop: exit 2 keeps
-// the agent working and shows it stderr.
+// PreToolUse: exit 2 blocks the call and shows stderr to the agent. Claude Code lets a
+// call through when a hook fails any other way, so this hook fails closed: input it
+// cannot read, or a failure while it decides, is exit 2 too. Stop: exit 2 keeps the
+// agent working and shows it stderr.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { isAbsolute, resolve } from 'node:path';
-import { checkCommand, checkWrite, isHookConfig } from '../../dist/hooks/rules.js';
+import { checkCommand, checkWrite, needsText } from '../../dist/hooks/rules.js';
 
 export const name = 'claude-code';
 export const SETTINGS = '.claude/settings.json';
 export const LOCAL_SETTINGS = '.claude/settings.local.json';
-export const MATCHER = 'Bash|Edit|Write|MultiEdit|NotebookEdit';
+/** The tools that run a command line: their `command` is checked as a shell command. */
+export const SHELL_TOOLS = ['Bash', 'PowerShell'];
+/** The tools that write a file: their file is checked, with the text they leave where the rules need it. */
+export const EDIT_TOOLS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
+/** The PreToolUse matcher: every tool the hook has rules for, and only those. */
+export const MATCHER = [...SHELL_TOOLS, ...EDIT_TOOLS].join('|');
 export const files = [SETTINGS, LOCAL_SETTINGS];
 export const dirs = ['.claude'];
 
@@ -70,24 +77,38 @@ function after(tool, args, abs) {
   return undefined;
 }
 
+/** Where a refusal of the hook's own failure points: it is not a rule being broken. */
+const FAILED =
+  'This is the hook failing, not a rule being broken. Check the hook ("npm run build", "openintend hooks status") ' +
+  'and say so; if the call is needed meanwhile, the owner makes it in their own shell or with "openintend override". ' +
+  'Do not work around the hook.';
+
+/** @param {string} what */
+const unreadable = (what) =>
+  `Refused: OpenIntend's hook could not read its input (${what}), so it cannot tell whether this call keeps the rules. ${FAILED}`;
+
 /**
- * Check one PreToolUse call against the rules.
- * @param {{ tool_name?: string, tool_input?: Json, cwd?: string }} input
+ * Check one PreToolUse call against the rules. Input it cannot read for a tool it has
+ * rules for is refused.
+ * @param {{ tool_name?: unknown, tool_input?: unknown, cwd?: string }} input
  * @param {string} root the project folder
  * @returns {string | null} the refusal, or null to let the call through
  */
 export function check(input, root) {
   const tool = input?.tool_name;
-  const args = input?.tool_input ?? {};
-  if (tool === 'Bash' && typeof args.command === 'string') return checkCommand(args.command, RULES);
-  if (tool && ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
-    const file = args.file_path ?? args.notebook_path;
-    if (typeof file !== 'string') return null;
-    const abs = isAbsolute(file) ? file : resolve(root, file);
-    // Only a file that wires a hook is compared by what the call leaves in it.
-    return checkWrite(root, file, isHookConfig(root, file) ? after(tool, args, abs) : undefined, RULES);
+  if (typeof tool !== 'string' || tool === '') return unreadable('it names no tool');
+  if (!SHELL_TOOLS.includes(tool) && !EDIT_TOOLS.includes(tool)) return null;
+  const args = input.tool_input;
+  if (!isObject(args)) return unreadable(`the ${tool} call has no input`);
+  if (SHELL_TOOLS.includes(tool)) {
+    if (typeof args.command !== 'string') return unreadable(`the ${tool} call has no command`);
+    return checkCommand(args.command, RULES);
   }
-  return null;
+  const file = args.file_path ?? args.notebook_path;
+  if (typeof file !== 'string') return unreadable(`the ${tool} call names no file`);
+  const abs = isAbsolute(file) ? file : resolve(root, file);
+  // A file the rules judge by its text (hook configuration, a change.yaml) is compared by what the call leaves in it.
+  return checkWrite(root, file, needsText(root, file) ? after(tool, args, abs) : undefined, RULES);
 }
 
 /** @param {string} text */
@@ -105,14 +126,22 @@ function parse(text) {
 const projectDir = (input, env, cwd) => env.CLAUDE_PROJECT_DIR || (typeof input.cwd === 'string' ? input.cwd : '') || cwd;
 
 /**
- * PreToolUse: exit 2 with the refusal, or 0. Input it cannot read lets the call through.
+ * PreToolUse: exit 2 with the refusal, or 0. Input it cannot read, and a failure while
+ * it decides, are refused: the hook's failure is never why a call goes through.
  * @param {string} text @param {NodeJS.ProcessEnv} env @param {string} cwd
  * @returns {CommandResult}
  */
 function preToolUse(text, env, cwd) {
   const input = parse(text);
-  if (input === null) return { exitCode: 0, stdout: '', stderr: '' };
-  const refusal = check(input, projectDir(input, env, cwd));
+  if (input === null) return { exitCode: 2, stdout: '', stderr: unreadable('it is not a JSON object') };
+  let refusal;
+  try {
+    refusal = check(input, projectDir(input, env, cwd));
+  } catch (error) {
+    refusal =
+      `Refused: OpenIntend's hook failed while checking this call (${error instanceof Error ? error.message : String(error)}), ` +
+      `so it cannot tell whether the call keeps the rules. ${FAILED}`;
+  }
   return refusal === null ? { exitCode: 0, stdout: '', stderr: '' } : { exitCode: 2, stdout: '', stderr: refusal };
 }
 

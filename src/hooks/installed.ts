@@ -32,25 +32,37 @@ export interface HookReport {
   state: HookState;
 }
 
-const GUARD_TAIL = 'guard "origin/$BASE_REF"';
+const GUARD_TAIL = 'guard "origin/$BASE_REF" --head .openintend-pr';
 const PRE_PUSH_MARK = '# Written by "openintend hooks install"';
 
-/** The CI guard workflow `install` writes. */
+/** The folder the guard workflow checks the pull request out into: read, never run. */
+export const PR_FOLDER = '.openintend-pr';
+
+/**
+ * The CI guard workflow `install` writes. It runs on `pull_request_target`, so the
+ * workflow, the guard and the CLI build that judge a pull request are the base
+ * branch's: the base is checked out, installed and run; the pull request is checked
+ * out into PR_FOLDER without credentials and only read, by `guard --head`.
+ */
 export function workflowText(prefix: string): string {
   return `name: Guard
 
 # Written by "openintend hooks install": the OpenIntend guard fails a pull request that
-# breaks a process rule. The label owner-step, which only the owner adds, turns its
-# findings into notices. Update it with "openintend hooks install", not by hand.
+# breaks a process rule. It runs from the base branch (pull_request_target): this
+# workflow, the guard and the CLI build that judge a pull request are the base branch's,
+# and the pull request is checked out into ${PR_FOLDER} only to be read, never run. The
+# label owner-step, which only the owner adds, turns the findings an owner step causes
+# into notices; every other finding still fails. Make this check required on the base
+# branch. Update it with "openintend hooks install", not by hand.
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
 
 concurrency:
-  group: guard-\${{ github.ref }}
+  group: guard-\${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
@@ -58,9 +70,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the judge (the base branch)
+        uses: actions/checkout@v4
         with:
+          persist-credentials: false
+      - name: Check out the pull request (read, never run)
+        uses: actions/checkout@v4
+        with:
+          ref: \${{ github.event.pull_request.head.sha }}
+          path: ${PR_FOLDER}
           fetch-depth: 0 # the guard compares with the base branch
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 26
@@ -83,9 +103,13 @@ exec ${prefix} guard ${base}
 `;
 }
 
-/** The command prefix of the guard workflow, or null when the text is not OpenIntend's workflow. */
+/**
+ * The command prefix of the guard workflow, or null when the text is not OpenIntend's
+ * workflow. An older workflow, without `--head`, still reads as OpenIntend's, so
+ * `hooks install` updates it.
+ */
 export function workflowPrefix(text: string): string | null {
-  const m = /^\s*run: (.+) guard "origin\/\$BASE_REF"\s*$/m.exec(text);
+  const m = /^\s*run: (.+) guard "origin\/\$BASE_REF"(?: --head \.openintend-pr)?\s*$/m.exec(text);
   return m ? m[1] : null;
 }
 

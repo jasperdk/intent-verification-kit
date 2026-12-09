@@ -98,7 +98,7 @@ test.each([
 test('approved files of a change with an approval are protected; others are not', () => {
   const root = project(changeFiles(ID));
   const edit = (path: string, tool_name = 'Write') =>
-    check({ tool_name, tool_input: { file_path: join(root, path) } }, root);
+    check({ tool_name, tool_input: { file_path: join(root, path), content: 'id: demo\nrisk: high\n' } }, root);
   // No approval yet: the change is still being written.
   expect(edit(`${DIR}/design.md`)).toBeNull();
   expect(edit(`${DIR}/change.yaml`)).toBeNull();
@@ -181,9 +181,10 @@ test('the hook blocks with exit code 2 and the rule on stderr, and lets other ca
   expect(hook(root, 'Read', { file_path: join(root, DIR, 'design.md') }).exitCode).toBe(0);
 });
 
-test('a hook input it cannot read lets the call through', () => {
+test('a hook input it cannot read is refused: the hook fails closed', () => {
   const r = spawnSync('node', [HOOK], { input: 'not json', encoding: 'utf8' });
-  expect(r.status).toBe(0);
+  expect(r.status).toBe(2);
+  expect(r.stderr).toMatch(/could not read its input/);
 });
 
 test('openintend new and archive, run as commands, still write the protected paths', () => {
