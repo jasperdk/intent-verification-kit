@@ -291,8 +291,9 @@ export function buildProgram(): Command {
     .argument('<change>', 'the change ID')
     .option('--json', 'print the result as JSON')
     .option('--fresh', 'run the checks again, even when the latest verify run passed on the files as they are')
-    .action((change: string, options: { json?: boolean; fresh?: boolean }) => {
-      finish(runArchive({ cwd: process.cwd(), change, json: options.json, fresh: options.fresh }));
+    .option('--undo', 'take back an archive that is not on the default branch: the change is open again')
+    .action((change: string, options: { json?: boolean; fresh?: boolean; undo?: boolean }) => {
+      finish(runArchive({ cwd: process.cwd(), change, json: options.json, fresh: options.fresh, undo: options.undo }));
     });
 
   program

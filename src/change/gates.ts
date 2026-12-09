@@ -6,6 +6,7 @@ import { readRuns, type VerifyRun } from '../verify/record.js';
 import { buildRows, type VRow } from '../verify/report.js';
 import type { CheckResult } from '../verify/run.js';
 import { Refusal } from './approvals.js';
+import { bindingOf, currentReader, hasDelta, movedSinceApproval } from './binding.js';
 import { effectiveRisk, mergedCapabilities } from './capabilities.js';
 import { changeHashes, type Hashes } from './hashes.js';
 import {
@@ -43,7 +44,12 @@ function intentGate(change: Change, hashes: Hashes): Gate2 {
     return { open: false, reason: 'superseded by revise-intent' };
   }
   if (approval.digest !== hashes.approval) return { open: false, reason: 'stale' };
-  if (approval.base !== hashes.base) return { open: false, reason: 'canonical changed' };
+  if (approval.base !== hashes.base) {
+    // A delta is bound to its named items only: an unrelated archive leaves it open.
+    const moved = movedSinceApproval(change, approval);
+    if (moved === null) return { open: false, reason: 'canonical changed' };
+    if (moved.length > 0) return { open: false, reason: `canonical changed: ${moved.join('; ')}` };
+  }
   return { open: true, by: approval.by, at: approval.at };
 }
 
@@ -146,6 +152,7 @@ export function recordIntentApproval(
     at: now.toISOString(),
     digest: hashes.approval,
     base: hashes.base,
+    ...(hasDelta(change) ? { bound: bindingOf(change, currentReader(change)) } : {}),
   };
   change.approvals.push(approval);
   saveChange(change);

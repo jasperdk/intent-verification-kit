@@ -107,6 +107,19 @@ sequenceDiagram
   unchecked or your last answer was `fix`. You can accept, request a fix, or
   reopen the intent. `archive` can reuse a passing run if the checked files still
   match. Otherwise it runs the checks again.
+- **Closing a change.** The closing pull request (the one that completes the build;
+  for a change with a `tasks.md`, that of the last task) ends with
+  `openintend archive <change>`, so merging one pull request finishes the change: the
+  code, the spec, the verify run and the archive land together. There are two
+  exceptions, and an implementer who leaves the archive out says in the pull request
+  which applies: an acceptance is asked (`high` risk with an unchecked row, or the last
+  acceptance answered `fix`; `accept` works on files on the default branch, so the
+  change is merged, accepted, and archived in a second pull request), or the intent
+  gate is closed. A review fix or a merge of the default branch after the archive
+  starts with `openintend archive <change> --undo`, then verify and archive again.
+- **Outcomes are checkable before the merge.** An outcome must be checkable in the
+  closing pull request. What only shows once the work is merged or in use belongs to
+  the verdict or to a later change.
 - **After people use the change**, you can record a verdict of `met`, `partly`
   or `missed`. The ledger keeps that judgment alongside the history of the work.
   For example, start a correction with
@@ -512,9 +525,22 @@ A change has three gates:
   budget is the owner's: an agent that changes it closes the gate. A change without
   the key hashes as it did before the key existed, so approvals recorded earlier hold.
 - The approval also records the hash of each canonical intent the change touches, as
-  it was when approved. If one changes since, the gate is closed
-  (`canonical changed`) and the person approves again, so nothing is published that
-  differs from what they read.
+  it was when approved (`base`). A capability the change supplies a complete
+  `intent.md` for is bound to that whole canonical intent: if it changes, the gate is
+  closed (`canonical changed`) and the person approves again.
+- A capability the change alters with a `delta.md` is bound only to the delta's
+  *named items*: each outcome or constraint it lists under `MODIFIED` or `REMOVED`,
+  and each name it lists under `ADDED`. The approval records, under `bound:`, a hash
+  of each named item's text in the canonical intent (`null` when there is none). The
+  archive of another change that alters the canonical intent without touching a named
+  item is unrelated, and the gate stays open: the owner is not asked to approve the
+  same delta again. When another archive alters or removes a named item, or adds one
+  under a name the change adds, the gate closes and the reason names the item:
+  `canonical changed: <capability>: <Kind> "<name>" altered by another archive`
+  (`removed`, `added`). A `REPLACED` section names no item. An approval recorded
+  before `bound:` existed is bound the same way: the canonical intents it was made on
+  are found in the git history by their `base` hash; without git or that history it
+  closes on any change, as before.
 - Edits to the spec, `design.md` or `tasks.md` close nothing.
 - There is no separate approval of the archive at any risk.
 
@@ -542,7 +568,7 @@ permission, is a broken project file: the command prints one line,
 | [`approve`](#openintend-approve-change-step) | Approve the intent, before any work is built; [`--all`](#openintend-approve---all---no-pr) every intent that waits | a person |
 | [`verify`](#openintend-verify-change---json---results-path-openintend-verify-change---list---json) | Run the checks, or `--list` them | anyone |
 | [`accept`](#openintend-accept-change) | Accept the verified result of a `high` change, before it is archived, when a row is unchecked | a person |
-| [`archive`](#openintend-archive-change---fresh---json) | Publish on the latest passing run, or run the checks again first | anyone |
+| [`archive`](#openintend-archive-change---fresh---undo---json) | Publish on the latest passing run, or run the checks again first; `--undo` takes back an unmerged archive | anyone |
 | [`verdict`](#openintend-verdict-change-metpartlymissed) | Judge an archived result in use | a person |
 | [`ledger`](#openintend-ledger---json) | List archived changes, verdicts and corrections | anyone |
 | [`hooks install`](#openintend-hooks-install), [`hooks status`](#openintend-hooks-status---json) | Install the hooks that keep agents to the process, or show their state | anyone |
@@ -814,7 +840,7 @@ shift-handover intent: closed (no approval)
 
 | Step | Open when | Closed reasons |
 |---|---|---|
-| `intent` | The latest intent approval matches `change.yaml` and `intents/` as they are now, the canonical intents it was made against have not changed, and no later acceptance answered `revise-intent` | `no approval`, `stale`, `canonical changed`, `superseded by revise-intent` |
+| `intent` | The latest intent approval matches `change.yaml` and `intents/` as they are now, the canonical intents it was made against have not changed, and no later acceptance answered `revise-intent` | `no approval`, `stale`, `canonical changed`, `canonical changed: <capability>: <Kind> "<name>" altered by another archive` (or `removed`, `added`; see [Changes and gates](#changes-and-gates)), `superseded by revise-intent` |
 | `accept` | Below `high` effective risk: always (`not asked at this risk`). At `high`: the latest acceptance answered `accept` or `accept-with-gaps` on the current merged intent and spec, or no acceptance is asked because no row is `unchecked` and the latest acceptance did not answer `fix` (`not asked: every row is checked`) | `intent closed`, `no acceptance`, `stale`, `answered <answer>` |
 | `archive` | `intent` and `accept` are open and the latest run in `verify.yaml` passed on the current merged intent and spec | the first closed gate's reason, `no verify run`, `last verify run failed`, `verified against other files` |
 
@@ -1691,7 +1717,7 @@ A recorded acceptance is [published in a pull request](#an-owner-step-opens-its-
 labelled `owner-step`, holding `change.yaml` and `reviews/<nn>/`; with `--no-pr` the
 commands that publish it are printed instead.
 
-### `openintend archive <change> [--fresh] [--json]`
+### `openintend archive <change> [--fresh] [--undo] [--json]`
 
 Publishes a change on passing checks; there is no archive approval. Before running
 anything, it collects every reason it cannot go ahead:
@@ -1754,7 +1780,10 @@ nothing. Otherwise it:
 2. writes the number of the run it publishes on as `published:` in `verify.yaml`, and
    moves the change folder, with its `verify.yaml`, to
    `openintend/changes/archive/YYYY-MM-DD-<change>/` (the archived folder keeps the
-   deltas, not the merged text);
+   deltas, not the merged text), with `before.yaml` beside it: the canonical
+   `intent.md`, `spec.md` and `capability.yaml` of each capability as they were before
+   (`null` for a file that was not there), and `verify.yaml` as it was before
+   `published:` was set, for `--undo`;
 3. appends one `v` 3 archive line to `openintend/ledger.jsonl`, with that run as `run`
    and who made it as `run_by`, and last `removed`: how many criteria, scenarios and
    constraint checks of the canonical specs the change removed. A removal is shown,
@@ -1781,6 +1810,50 @@ the number of the run the change was published on and `reused` is `true` when no
 check was run again, or on a refusal
 `{ "change", "archived": false, "refusals", "run" }`, where `run` is the run archive
 recorded or `null`.
+
+#### Taking back an archive: `--undo`
+
+`openintend archive <change> --undo` takes back an archive that is not on the
+default branch yet, so a pull request that archived can still take a review fix or a
+merge of the default branch. It puts back every canonical file from `before.yaml`
+(removing those that were not there), moves the archive folder back to
+`openintend/changes/<change>/` without `before.yaml`, restores `verify.yaml` without
+`published:` (a run `archive` made itself stays), and removes the change's ledger
+line. The canonical files and the ledger are then as they were before the archive.
+Anyone may run it; nothing is asked or recorded about a person.
+
+It exits `1`, says why and writes nothing when:
+
+- the change has no archive line (`<change> is not archived`);
+- a later line follows its archive line in the ledger: take back the later archive
+  first (only the last line is ever removed, so the lines before it, and any chain
+  between them, are untouched);
+- its archive folder has no `before.yaml` (archived before `--undo` existed);
+- `openintend/changes/<change>/` exists;
+- the default branch cannot be read: it is the branch the local `origin/HEAD` names
+  (`git remote set-head origin --auto` sets it), and nothing is fetched, so fetch
+  first;
+- the default branch's ledger has the change's archive line, or the archive folder is
+  on the default branch (`<change> is archived on origin/main: a merged archive is
+  never taken back`);
+- a canonical file it would write over is, as it is now, the default branch's version.
+
+To follow the default branch after archiving:
+
+```
+$ openintend archive shift-handover --undo
+shift-handover: archive taken back; the change is open again in openintend/changes/shift-handover, the canonical files of shift-handover and the ledger are as they were before it
+$ git add -A openintend && git commit -m "take back the archive of shift-handover" && git merge origin/main
+$ openintend verify shift-handover && openintend archive shift-handover
+```
+
+Stage with `git add -A openintend`, not `git commit -a`: the reopened change folder is
+new to git (the archive committed it under `changes/archive/`), and a commit of tracked
+files only would leave it out, so a pushed branch would lose the approved change. The
+merge has no conflict on the ledger or the canonical files, because the branch's
+side of them is the merge base again. `--undo` with `--fresh` exits `2`. `--json`
+prints `{ "change", "undone", "capabilities" }`, or on a refusal
+`{ "change", "undone": false, "refusals" }`.
 
 ### `openintend verdict <change> [met|partly|missed]`
 
