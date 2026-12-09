@@ -1,6 +1,6 @@
 # Fidelity: strict-config
 
-Verified: run 3 at 2026-12-09T12:45:24.591Z, 12 of 12 checks passed
+Verified: run 4 at 2026-12-09T13:20:08.772Z, 12 of 12 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class |
@@ -43,18 +43,18 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/commands/validate.test.ts -t "config: unknown keys"` | passed | 0 | 4009 ms | 1 |
-| `npx vitest run tests/config.test.ts -t "unknown key without a suggestion"` | passed | 0 | 3078 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "config: a wrong value"` | passed | 0 | 3680 ms | 5 |
-| `npx vitest run tests/commands/validate.test.ts -t "config: a bad default_risk"` | passed | 0 | 2896 ms | 1 |
-| `npx vitest run tests/config.test.ts -t "not-read key"` | passed | 0 | 3269 ms | 1 |
-| `npx vitest run tests/config.test.ts -t "force_high is a read key"` | passed | 0 | 3633 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "config: version and project"` | passed | 0 | 3509 ms | 1 |
-| `npx vitest run tests/readme.test.ts -t "config keys in one table"` | passed | 0 | 3183 ms | 1 |
-| `npx vitest run tests/config.test.ts -t "valid configs"` | passed | 0 | 3698 ms | 4 |
-| `npx vitest run tests/config.test.ts -t "agree with the readers"` | passed | 0 | 3762 ms | 6 |
-| `npx vitest run tests/commands/validate.test.ts -t "config: only a project-wide validate"` | passed | 0 | 3494 ms | 1 |
-| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 2763 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "config: unknown keys"` | passed | 0 | 2472 ms | 1 |
+| `npx vitest run tests/config.test.ts -t "unknown key without a suggestion"` | passed | 0 | 851 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "config: a wrong value"` | passed | 0 | 993 ms | 5 |
+| `npx vitest run tests/commands/validate.test.ts -t "config: a bad default_risk"` | passed | 0 | 1500 ms | 1 |
+| `npx vitest run tests/config.test.ts -t "not-read key"` | passed | 0 | 1760 ms | 1 |
+| `npx vitest run tests/config.test.ts -t "force_high is a read key"` | passed | 0 | 1639 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "config: version and project"` | passed | 0 | 1406 ms | 1 |
+| `npx vitest run tests/readme.test.ts -t "config keys in one table"` | passed | 0 | 1134 ms | 1 |
+| `npx vitest run tests/config.test.ts -t "valid configs"` | passed | 0 | 1304 ms | 4 |
+| `npx vitest run tests/config.test.ts -t "agree with the readers"` | passed | 0 | 1552 ms | 6 |
+| `npx vitest run tests/commands/validate.test.ts -t "config: only a project-wide validate"` | passed | 0 | 1226 ms | 1 |
+| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 1097 ms | 1 |
 
 ## Dropped checks
 
