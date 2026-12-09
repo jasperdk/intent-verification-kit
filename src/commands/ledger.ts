@@ -2,6 +2,7 @@ import { ledgerFile } from '../archive/publish.js';
 import { type LedgerRow, readLedgerFile, type RiskClassFigures, summarise } from '../ledger.js';
 import { checkLedger, formatCheck } from '../ledger-check.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
+import { formatVerdictRates, VERDICT_RATES_HEADING, verdictRates } from '../verdict-evidence.js';
 
 export interface LedgerOptions {
   cwd: string;
@@ -54,9 +55,10 @@ function formatClass(c: RiskClassFigures): string {
 }
 
 /**
- * One row per archived change, the totals of verdicts and corrections, and the figures
- * per risk class; with `check`, the ledger checked against itself and the canonical
- * files. Reads only.
+ * One row per archived change, the totals of verdicts and corrections, the figures per
+ * risk class and the verdict rates per risk class against IDD's thresholds; with
+ * `check`, the ledger checked against itself and the canonical files. Reads only;
+ * decides nothing.
  */
 export function runLedger(opts: LedgerOptions): CommandResult {
   try {
@@ -67,12 +69,22 @@ export function runLedger(opts: LedgerOptions): CommandResult {
       return { exitCode: check.ok ? 0 : 1, stdout, stderr: '' };
     }
     const { rows, totals, classes } = summarise(readLedgerFile(ledgerFile(root)));
-    if (opts.json) return { exitCode: 0, stdout: JSON.stringify({ rows, totals, classes }, null, 2), stderr: '' };
+    const rates = verdictRates(rows);
+    if (opts.json) {
+      return { exitCode: 0, stdout: JSON.stringify({ rows, totals, classes, verdictRates: rates }, null, 2), stderr: '' };
+    }
     if (rows.length === 0) return { exitCode: 0, stdout: 'No archived changes.', stderr: '' };
     const total =
       `met ${totals.met}, partly ${totals.partly}, missed ${totals.missed}, ` +
       `no verdict ${totals.none}, corrected ${totals.corrected}`;
-    const stdout = [...rows.map(formatRow), total, 'By risk class:', ...classes.map(formatClass)].join('\n');
+    const stdout = [
+      ...rows.map(formatRow),
+      total,
+      'By risk class:',
+      ...classes.map(formatClass),
+      VERDICT_RATES_HEADING,
+      ...rates.map(formatVerdictRates),
+    ].join('\n');
     return { exitCode: 0, stdout, stderr: '' };
   } catch (cause) {
     if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
