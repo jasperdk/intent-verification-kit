@@ -12,6 +12,7 @@ import { wrapLines } from '../wrap.js';
 import { canonicalFolders, OwnerStep, type PublishOptions, waitLine } from '../owner-step.js';
 import { validateFiles } from './validate.js';
 import { readEvents } from '../loop/record.js';
+import { describeNoProgress } from '../loop/progress.js';
 import { loopState } from '../loop/state.js';
 import { nextStepVerified } from '../status.js';
 import { requireStep } from './gate.js';
@@ -111,7 +112,7 @@ export function askedNext(change: Change): string {
 /**
  * What the approval says about the change's loop: the budget it grants, and why the
  * loop stopped. With the `intent` gate open (`regrant`) the loop is stopped for its
- * budget or a block, as the next step says, and the latest verify run is shown; with
+ * budget, a block or no progress, as the next step says, and the latest verify run is shown; with
  * the gate closed only a standing block is shown, and `verify.yaml` is not read.
  */
 function loopLines(change: Change, regrant: boolean): string[] {
@@ -129,15 +130,23 @@ function loopLines(change: Change, regrant: boolean): string[] {
     lines.push(...block, runLine(input), 'Approving again tells the agent to go on with the intent as it is.');
   } else if (stop === 'budget') {
     lines.push(`The loop stopped: budget (${round} of ${maxRounds} rounds used).`, runLine(input), 'Approving again grants the rounds anew.');
+  } else if (stop === 'no-progress' && input.noProgress) {
+    lines.push(
+      `The loop stopped: no progress (${describeNoProgress(input.noProgress)}).`,
+      runLine(input),
+      'Approving again counts the rounds anew.',
+    );
   }
   return lines;
 }
 
-/** Whether the loop of a change whose `intent` gate is open is stopped for its budget or a block. */
+/** Whether the loop of a change whose `intent` gate is open is stopped for its budget, a block or no progress. */
 function loopStopped(change: Change): boolean {
   // Read the loop alone first: a change that never looped is answered without reading verify.yaml, as before.
-  const { blocked, budgetSpent } = loopState(change, readEvents(change.dir));
-  if (!blocked && !budgetSpent) return false;
+  const events = readEvents(change.dir);
+  const { blocked, budgetSpent } = loopState(change, events);
+  const counted = events.some((event) => event.type === 'round' && event.failing !== undefined);
+  if (!blocked && !budgetSpent && !counted) return false;
   return nextStepVerified(verifiedInputOf(change)).stop !== undefined;
 }
 
@@ -177,7 +186,7 @@ async function approveIntent(
   // The intent gate does not read verify runs, so verify.yaml is not read here.
   const open = (c: Change) => flowGates(c, changeHashes(c), []).intent.open;
   // With the gate open there is something to approve only when the loop is stopped for
-  // its budget or a block: the state as computed, never a recorded stop event.
+  // its budget, a block or no progress: the state as computed, never a recorded stop event.
   const regrant = open(change);
   if (regrant && !loopStopped(change)) {
     return { exitCode: 0, stdout: `${change.id}: nothing to approve`, stderr: '' };

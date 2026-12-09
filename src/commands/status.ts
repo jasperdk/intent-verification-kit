@@ -22,7 +22,7 @@ import {
 import { formatScore, parseReport, scoreRows } from '../fidelity/report.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
 import type { Risk } from '../intent/types.js';
-import { asText, type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
+import { asText, type CommandResult, loopNoProgressRounds, requireProjectRoot, usageGuard, UsageError } from '../project.js';
 import {
   type Next,
   nextStep,
@@ -32,6 +32,7 @@ import {
   type VerifiedInput,
 } from '../status.js';
 import { readEvents } from '../loop/record.js';
+import { noProgress, roundsText } from '../loop/progress.js';
 import { loopState } from '../loop/state.js';
 import { droppedChecks, fewerTests, removedItems } from '../verify/evidence.js';
 import { readRuns } from '../verify/record.js';
@@ -131,6 +132,7 @@ export function verifiedInputOf(change: Change): VerifiedInput {
   const runs = readRuns(change.dir);
   const lastRun = latestRun(runs) ?? null;
   const merged = mergedCapabilities(change);
+  const events = readEvents(change.dir);
   return {
     id: change.id,
     validationErrors: validateFiles(change.root, changeFiles(change)).errors,
@@ -143,7 +145,8 @@ export function verifiedInputOf(change: Change): VerifiedInput {
     lastRun,
     runCurrent: lastRun !== null && lastRun.intent === hashes.intent && lastRun.spec === hashes.spec,
     decision: change.decisions.reduce<VerifiedInput['decision']>((best, d) => (!best || d.seq > best.seq ? d : best), undefined),
-    loop: loopState(change, readEvents(change.dir)),
+    loop: loopState(change, events),
+    noProgress: noProgress(change, events, lastRun, loopNoProgressRounds(change.root)),
   };
 }
 
@@ -263,6 +266,7 @@ function verifiedJson({ change, input, progress, classes, next }: VerifiedStatus
       max_rounds: input.loop.maxRounds,
       blocked: input.loop.blocked !== null,
       budget_spent: input.loop.budgetSpent,
+      no_progress: input.noProgress ?? null,
     },
     classes: classes.map((c) => ({
       capability: c.capability,
@@ -287,12 +291,18 @@ export function runLine(input: VerifiedInput): string {
     : 'Run: none';
 }
 
-/** `Loop: round 4 of 20`, without `of` for a change with no budget; a standing block and a spent budget are named. */
-function loopLine({ round, maxRounds, blocked, budgetSpent }: VerifiedInput['loop']): string {
+/**
+ * `Loop: round 4 of 20`, without `of` for a change with no budget; a standing block, a
+ * spent budget and a loop without progress are named.
+ */
+function loopLine({ loop, noProgress: stalled }: VerifiedInput): string {
+  const { round, maxRounds, blocked, budgetSpent } = loop;
+  const progress = stalled ? `; no progress at ${roundsText(stalled)}: ${stalled.checks.join(', ')}` : '';
   return (
     `Loop: round ${round}${maxRounds === null ? '' : ` of ${maxRounds}`}` +
     (blocked ? '; blocked' : '') +
-    (budgetSpent ? '; budget spent' : '')
+    (budgetSpent ? '; budget spent' : '') +
+    progress
   );
 }
 
@@ -321,7 +331,7 @@ function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, c
     const n = countClasses(classes);
     lines.push(`Classes: ${n.new} new, ${n.baseline} baseline, ${n.regression} regression`);
   }
-  lines.push(loopLine(input.loop));
+  lines.push(loopLine(input));
   if (progress !== null) lines.push(`Tasks done: ${progress.length}`);
   lines.push(...nextLines(next));
   return lines.join('\n');

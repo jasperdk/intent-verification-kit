@@ -48,8 +48,11 @@ interface Standin { script: string; record: string; hook: string; hookRecord: st
  * `fromSubfolder`: run the hook as Claude Code does after the agent has `cd`-ed into a
  * subfolder: in that folder, with CLAUDE_PROJECT_DIR set to the folder the session started in.
  */
-/** `agentCalls`: second agents the main agent starts (Agent tool uses), each with one nested call of its own that is not the main agent's. */
-function standin(mode: Mode, version = MIN_VERSION, hookMode: HookMode = 'allow', fromSubfolder = false, agentCalls = 0): Standin {
+/**
+ * `agentCalls`: second agents the main agent starts (Agent tool uses) with `subagent_type` `agentType`, each with
+ * one nested `reviewer` call of its own that is not the main agent's.
+ */
+function standin(mode: Mode, version = MIN_VERSION, hookMode: HookMode = 'allow', fromSubfolder = false, agentCalls = 0, agentType = 'reviewer'): Standin {
   const dir = tempDir();
   const record = join(dir, 'record.json');
   const hookRecord = join(dir, 'hook.json');
@@ -99,8 +102,8 @@ process.stdin.on('end', () => {
     { type: 'tool_use', id: 't4', name: 'Read', input: { file_path: 'b.js' } },
   ] } });
   for (let i = 0; i < ${agentCalls}; i++) {
-    line({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'a' + i, name: i % 2 === 0 ? 'Agent' : 'Task', input: { subagent_type: 'reviewer', prompt: 'review' } }] } });
-    line({ type: 'assistant', parent_tool_use_id: 'a' + i, message: { content: [{ type: 'tool_use', id: 'n' + i, name: 'Agent', input: { prompt: 'nested' } }] } });
+    line({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'a' + i, name: i % 2 === 0 ? 'Agent' : 'Task', input: { subagent_type: ${JSON.stringify(agentType)}, prompt: 'review' } }] } });
+    line({ type: 'assistant', parent_tool_use_id: 'a' + i, message: { content: [{ type: 'tool_use', id: 'n' + i, name: 'Agent', input: { subagent_type: 'reviewer', prompt: 'nested' } }] } });
   }
   const max = mode === 'maxturns';
   line({
@@ -562,6 +565,8 @@ describe('verifier settings', () => {
         const ws: Workspace = setting === 'baseline' ? base : settingFor(setting).workspace?.({ ...base, setting }) ?? { ...base, setting };
         const result = await adapterFor(s).run(ws, stop, CEILINGS, 'm');
         expect(result.secondAgents, `${setting} ${calls}`).toBe(calls);
+        // starts of the agent the setting defines: the verifier's `reviewer`, which no other setting has
+        expect(result.reviewerStarts, `${setting} ${calls}`).toBe(setting === 'verifier' ? calls : 0);
         // the totals are those of the result message, whatever second agents ran
         expect(result.usage).toMatchObject({ inputTokens: 80, outputTokens: 20, costUsd: 0.25, turns: 2 });
         // the flags the runner adds to the record: the setting's, or the arm's without one
@@ -571,6 +576,21 @@ describe('verifier settings', () => {
       }
     }
   }, 60_000);
+
+  test('a verifier run that started only another second agent is not a result of its setting', async () => {
+    for (const type of ['Explore', 'general-purpose']) {
+      const s = standin('ok', MIN_VERSION, 'allow', false, 2, type);
+      const base = workspace();
+      const result = await adapterFor(s).run(settingFor('verifier').workspace!({ ...base, setting: 'verifier' }), stop, CEILINGS, 'm');
+      // every start counts as a second agent; only a `reviewer` start is the verifier's review
+      expect(result.secondAgents, type).toBe(2);
+      expect(result.reviewerStarts, type).toBe(0);
+      expect(settingFor('verifier').flags!(result), type).toContain(NOT_OF_SETTING);
+      // in self-review and without a setting any second agent is one too many
+      expect(settingFor('self-review').flags!(result), type).toContain(NOT_OF_SETTING);
+      expect(ARM_FLAGS.openintend!(result), type).toContain(NOT_OF_SETTING);
+    }
+  });
 
   test('only the verifier setting passes its second agent to the harness, as --agents', async () => {
     for (const setting of ['baseline', 'self-review', 'verifier']) {

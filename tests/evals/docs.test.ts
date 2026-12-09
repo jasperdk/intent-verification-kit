@@ -167,7 +167,7 @@ test('every narrowed check of the evals spec still names a test of its file', ()
   const spec = ['openintend/intents/evals/spec.md', 'openintend/changes/adoption-evals/specs/evals/spec.md'].find((p) => existsSync(join(root, p)));
   expect(spec).toBeDefined();
   const checks = [...read(spec!).matchAll(/^- CHECK: `npx vitest run (tests\/evals\/[a-z-]+\.test\.ts)(?: -t "([^"`]+)")?`$/gm)];
-  expect(checks.length).toBe(21);
+  expect(checks.length).toBe(32);
   const missing: string[] = [];
   for (const [, file, pattern] of checks) {
     const source = read(file);

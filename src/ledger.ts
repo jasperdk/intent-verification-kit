@@ -1,4 +1,5 @@
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { writeAtomic } from './atomic.js';
 import type { Risk } from './intent/types.js';
 import { asText, UsageError } from './project.js';
 
@@ -75,6 +76,12 @@ export interface ArchiveEvent3 {
    * checks. Absent on lines written before it was counted; absent is unknown, never 0.
    */
   removed?: number;
+  /**
+   * How many times the loop stopped for no progress: the `stop` events with reason
+   * `no-progress` in `loop.yaml`. Written last. Absent on lines written before it was
+   * counted; absent is unknown, never 0.
+   */
+  no_progress_stops?: number;
 }
 
 /** A person's judgement of an archived change. Key order is the order on disk. */
@@ -197,18 +204,19 @@ export function formatLine(event: LedgerLine): string {
     ...(event.run === undefined ? {} : { run: event.run }),
     ...(event.run_by === undefined ? {} : { run_by: event.run_by }),
     ...(event.removed === undefined ? {} : { removed: event.removed }),
+    ...(event.no_progress_stops === undefined ? {} : { no_progress_stops: event.no_progress_stops }),
   };
   return JSON.stringify(ordered);
 }
 
-/** Append one line. Existing bytes are never rewritten. */
+/** Append one line, atomically: the file is replaced by its old bytes, unchanged, and the new line. */
 export function appendLine(file: string, event: LedgerLine): void {
   const existing = existsSync(file) ? readFileSync(file, 'utf8') : '';
   const separator = existing !== '' && !existing.endsWith('\n') ? '\n' : '';
-  appendFileSync(file, `${separator}${formatLine(event)}\n`);
+  writeAtomic(file, `${existing}${separator}${formatLine(event)}\n`);
 }
 
-/** Append one `v` 2 event. Existing bytes are never rewritten. */
+/** Append one `v` 2 event; see `appendLine`. */
 export function appendEvent(file: string, event: LedgerEvent): void {
   appendLine(file, event);
 }
@@ -231,6 +239,8 @@ export interface LedgerRow {
   rounds: number | null;
   /** Items the change removed; `null` on a line before `v` 3 or without the key: unknown, not 0. */
   removed: number | null;
+  /** Stops for no progress; `null` on a line before `v` 3 or without the key: unknown, not 0. */
+  noProgressStops: number | null;
   /** The old overall score of a `v` 1 or 2 line; `null` on `v` 3. */
   overall: number | null;
   verdict: 'met' | 'partly' | 'missed' | null;
@@ -278,6 +288,7 @@ export function summarise(entries: LedgerEntry[]): { rows: LedgerRow[]; totals: 
       failedRuns: v3 ? num(data.failed_runs) : null,
       rounds: v3 ? num(data.rounds) : null,
       removed: v3 ? num(data.removed) : null,
+      noProgressStops: v3 ? num(data.no_progress_stops) : null,
       overall: v3 ? null : num(data.overall),
       verdict: null,
       verdictNote: null,
