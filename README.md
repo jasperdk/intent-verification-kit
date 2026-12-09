@@ -207,16 +207,12 @@ what all commands share.
   write, like every other record here, and a red run written by hand is not detected.
   Red is bound to the spec's text and commands, not to the files a command runs: a test
   file weakened after its red run, with the command unchanged, is not seen.
-- **What counts as red.** A command that is not a test selection is judged by its exit
-  code alone: any code other than `0` is red, except `126` and `127` (not found or not
-  executable), which are errors, as is a timeout. A test selection is red only when its
-  report lists a failed test and every file loaded; a test file did not load, a report
-  that could not be read, or tests that ran with none failing are errors, not red. The
-  red run names the reason for each check that did not count, and the `Red` column says
-  `error` for an item whose checks failed only that way. A red check is still only a
-  failed test: it can fail for a reason other than the missing behaviour, so it is a
-  sign, not proof, that the check tests it. See
-  [Record a red run](docs/commands/verify.md#record-a-red-run---red).
+- **What counts as red.** A test selection is red only when its report lists a failed
+  test; when a test file did not load, its report could not be read, or no test failed,
+  that is an error, not red. Any other command is judged by its exit code alone: `126`
+  and `127` (not found or not executable) are errors, any other non-zero exit is
+  red. A red check is still only a failed test, not proof that it tests the missing
+  behaviour: see [the red run](docs/commands/verify.md#record-a-red-run---red).
 - **An approval, an acceptance and a verdict are records, not proof.** The commands that
   record them refuse to run without an interactive terminal, but anyone who can write
   to the repository, including an agent with shell access, can edit `change.yaml` or
