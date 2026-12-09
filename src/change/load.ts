@@ -1,7 +1,8 @@
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { type Document, isMap, parseDocument } from 'yaml';
 import type { Risk } from '../intent/types.js';
+import { writeAtomic } from '../atomic.js';
 import { asRisk, asText, defaultRisk, findProjectRoot, UsageError } from '../project.js';
 
 export const STEPS = ['intent', 'design', 'tasks', 'fidelity', 'archive'] as const;
@@ -267,7 +268,7 @@ export function saveChange(change: Change): void {
   if (reviews.length > 0 || change.doc.has('reviews')) {
     change.doc.set('reviews', reviews);
   }
-  writeFileSync(join(change.dir, 'change.yaml'), change.doc.toString({ lineWidth: 0 }));
+  writeAtomic(join(change.dir, 'change.yaml'), change.doc.toString({ lineWidth: 0 }));
 }
 
 export function nextSeq(change: Change): number {

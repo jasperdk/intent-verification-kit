@@ -2,6 +2,7 @@ import { ledgerFile } from '../archive/publish.js';
 import { latestRun } from '../change/gates.js';
 import { loadChange } from '../change/load.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
+import { describeNoProgress, roundFacts } from '../loop/progress.js';
 import { appendEvent, readEvents } from '../loop/record.js';
 import { loopAnswer } from '../loop/state.js';
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
@@ -28,7 +29,9 @@ function nextPart(next: Next): string {
  * line on stdout; `1` continue, with the line on stderr, which is where a harness
  * shows a refusal to the agent. Each answer is recorded in the change's `loop.yaml`
  * before it is given: a round on continue, a stop on stop unless the previous event
- * is the same stop. An archived change stops and writes nothing.
+ * is the same stop. A round also records what the latest run failed and on which spec
+ * (`roundFacts`), from which a loop without progress is judged. An archived change
+ * stops and writes nothing.
  */
 export function runLoop(opts: LoopOptions): CommandResult {
   return usageGuard(() => {
@@ -56,7 +59,8 @@ export function runLoop(opts: LoopOptions): CommandResult {
     const at = (opts.now ?? new Date()).toISOString();
 
     if (answer.answer === 'continue') {
-      appendEvent(change.dir, { at, type: 'round', run: latestRun(readRuns(change.dir))?.n ?? null });
+      const run = latestRun(readRuns(change.dir)) ?? null;
+      appendEvent(change.dir, { at, type: 'round', run: run?.n ?? null, ...roundFacts(run) });
       const now = round + 1;
       const line = `${id}: continue (round ${now}${maxRounds === null ? '' : ` of ${maxRounds}`}). ${nextPart(next)}`;
       return opts.json
@@ -71,6 +75,17 @@ export function runLoop(opts: LoopOptions): CommandResult {
     const last = events.at(-1);
     if (!(last?.type === 'stop' && last.reason === answer.reason)) {
       appendEvent(change.dir, { at, type: 'stop', reason: answer.reason });
+    }
+    const stalled = answer.reason === 'no-progress' ? (input.noProgress ?? null) : null;
+    if (stalled !== null) {
+      return {
+        exitCode: 0,
+        stdout: opts.json
+          ? json({ change: id, answer: 'stop', reason: answer.reason, round, max_rounds: maxRounds, next: nextJson(next), no_progress: stalled })
+          : `${id}: stop (no progress: ${describeNoProgress(stalled)}). ${nextPart(next)}. ` +
+            `The agent may say why: openintend block ${id} --reason "<text>"`,
+        stderr: '',
+      };
     }
     const why = answer.reason === 'budget' ? `budget: ${round} of ${maxRounds} rounds used` : answer.reason;
     return {

@@ -80,7 +80,7 @@ test('a standard change archives: merged files published, folder moved, one v 3 
         performers: { intent: 'human', spec: 'agent:test', implement: 'agent:test' },
         outcomes: 1, criteria: 1, checks: 2, unchecked: 0, assumptions: 0, baselines: 0,
         verify_runs: 2, failed_runs: 0, rounds: 0, approvals: 1, blocks: 0, spec_versions: 1, review: null, corrects: [],
-        run: 2, run_by: 'archive', removed: 0,
+        run: 2, run_by: 'archive', removed: 0, no_progress_stops: 0,
       },
     }),
   ]);

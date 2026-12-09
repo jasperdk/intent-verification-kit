@@ -28,9 +28,9 @@ export interface Setting {
 
 /**
  * The flag of a run whose use of second agents does not fit what it was run as: a
- * `verifier` run that started none, or a `self-review` run, or a run of the `openintend`
- * arm without a setting, that started one. The report counts such a run and leaves it
- * out of every comparison.
+ * `verifier` run that never started `reviewer`, or a `self-review` run, or a run of the
+ * `openintend` arm without a setting, that started any second agent. The verifier
+ * comparisons count such a run and leave it out (`Comparison.leaveOut`).
  */
 export const NOT_OF_SETTING = 'not a result of its setting';
 
@@ -80,7 +80,8 @@ export const SETTINGS: Setting[] = [
     instruction: 'setting-verifier.md',
     description: 'the openintend arm with the same review done by a second agent with a fresh context that cannot write',
     workspace: (ws: Workspace): Workspace => ({ ...ws, agents: verifierAgents() }),
-    flags: (agent: AgentResult): string[] => (secondAgents(agent) === 0 ? [NOT_OF_SETTING] : []),
+    // Only a start of `reviewer` is the review; a built-in agent (Explore, general-purpose) is not.
+    flags: (agent: AgentResult): string[] => ((agent.reviewerStarts ?? 0) === 0 ? [NOT_OF_SETTING] : []),
   },
 ];
 

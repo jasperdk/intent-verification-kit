@@ -5,6 +5,8 @@ import { runApprove, runApproveAll } from './commands/approve.js';
 import { runBlock } from './commands/block.js';
 import { runArchive } from './commands/archive.js';
 import { runFidelity } from './commands/fidelity.js';
+import { FLOW2_STEPS } from './change/gates.js';
+import { STEPS } from './change/load.js';
 import { runGate } from './commands/gate.js';
 import { runInit } from './commands/init.js';
 import { runInstructions } from './commands/instructions.js';
@@ -36,19 +38,17 @@ function finish(result: CommandResult): void {
   process.exitCode = result.exitCode;
 }
 
-function packageVersion(): string {
-  const pkg = JSON.parse(
-    readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
-  ) as { version: string };
-  return pkg.version;
+function packageJson(): { version: string; description: string } {
+  return JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string; description: string };
 }
+
+/** Steps as help names them: "a, b or c". */
+const either = (steps: readonly string[]) => (steps.length === 1 ? steps[0] : `${steps.slice(0, -1).join(', ')} or ${steps.at(-1)}`);
 
 export function buildProgram(): Command {
   const program = new Command();
-  program
-    .name('openintend')
-    .description('Intent-driven development in your repository')
-    .version(packageVersion());
+  const pkg = packageJson();
+  program.name('openintend').description(pkg.description).version(pkg.version);
 
   program
     .command('init')
@@ -137,9 +137,9 @@ export function buildProgram(): Command {
 
   program
     .command('gate')
-    .description('Check whether a step of a change has a current approval')
+    .description('Say whether a step of a change is open: exit 0 open, 1 closed')
     .argument('<change>', 'the change ID')
-    .argument('<step>', 'intent, design, tasks, fidelity or archive')
+    .argument('<step>', `for an intent-first change: ${either(FLOW2_STEPS)}; for a change of the earlier workflow: ${either(STEPS)}`)
     .option('--json', 'print the result as JSON')
     .action((change: string, step: string, options: { json?: boolean }) => {
       finish(runGate({ cwd: process.cwd(), change, step, json: options.json }));
@@ -174,9 +174,11 @@ export function buildProgram(): Command {
 
   program
     .command('approve')
-    .description('Approve the intent, before any work is built; earlier workflow: the plan, then the archive (interactive terminal only); opens a pull request labelled owner-step')
+    .description(
+      "Approve a change's intent, before any work is built; a change of the earlier workflow approves its next steps instead (interactive terminal only); opens a pull request labelled owner-step",
+    )
     .argument('[change]', 'the change ID; leave it out with --all')
-    .argument('[step]', 'approve one step only: intent, design, tasks, fidelity or archive')
+    .argument('[step]', `approve one step only; for an intent-first change: intent; for a change of the earlier workflow: ${either(STEPS)}`)
     .option('--all', 'go through every intent-first change whose intent waits for approval, one after the other')
     .option('--no-pr', 'record the approval and print the commands that publish it, instead of opening a pull request')
     .action(async (change: string | undefined, step: string | undefined, options: { all?: boolean; pr: boolean }) => {
@@ -198,8 +200,9 @@ export function buildProgram(): Command {
     .argument('[change]', 'the change ID')
     .option('--json', 'print the result as JSON')
     .option('--results <path>', 'without a change: answer test selections from a JSON test report, or a folder of them, instead of running them')
-    .action((change: string | undefined, options: { json?: boolean; results?: string }) => {
-      finish(runVerify({ cwd: process.cwd(), change, json: options.json, results: options.results }));
+    .option('--list', "with a change: print its checks and the items each serves, and run nothing")
+    .action((change: string | undefined, options: { json?: boolean; results?: string; list?: boolean }) => {
+      finish(runVerify({ cwd: process.cwd(), change, json: options.json, results: options.results, list: options.list }));
     });
 
   program
@@ -282,7 +285,9 @@ export function buildProgram(): Command {
 
   program
     .command('archive')
-    .description('Publish a verified and, where asked, accepted change: canonical intents, archived history, one ledger event')
+    .description(
+      `Publish a change: an intent-first change once its checks pass and, where "openintend ${FLOW2_STEPS[1]}" is asked, the owner accepted it; a change of the earlier workflow once its archive step is approved. Writes the canonical intents and specs, the archived change and one ledger event`,
+    )
     .argument('<change>', 'the change ID')
     .option('--json', 'print the result as JSON')
     .option('--fresh', 'run the checks again, even when the latest verify run passed on the files as they are')

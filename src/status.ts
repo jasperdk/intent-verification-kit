@@ -1,6 +1,7 @@
 import { type GateStatus, isAcceptance } from './change/approvals.js';
 import type { Gate2, Step2, VerifyRun } from './change/gates.js';
 import { answerOf, type Decision2, type ReviewRecord, type Step } from './change/load.js';
+import { describeNoProgress, type NoProgress } from './loop/progress.js';
 import type { LoopState } from './loop/state.js';
 
 /** Whose a step is. Approvals and reviews are always the owner's. */
@@ -11,8 +12,11 @@ export interface Next {
   who: Who;
   then?: { command: string; who: Who };
   note?: string;
-  /** Flow 2: the step is the owner's because the loop is blocked, or its budget is spent with work left. */
-  stop?: 'blocked' | 'budget';
+  /**
+   * Flow 2: the step is the owner's because the loop is blocked, its budget is spent
+   * with work left, or it made no progress with work left.
+   */
+  stop?: 'blocked' | 'budget' | 'no-progress';
 }
 
 export interface StatusReport {
@@ -100,6 +104,8 @@ export interface VerifiedInput {
   decision: Decision2 | undefined;
   /** Where the change's loop stands: its rounds, its budget and a standing block. */
   loop: LoopState;
+  /** The loop made no progress: the same checks kept failing (`noProgress`); absent or null when it moves. */
+  noProgress?: NoProgress | null;
 }
 
 /** A run is newer than a decision when its number is higher, or, for a decision without one, its time is later. */
@@ -114,11 +120,22 @@ function newerThan(run: VerifyRun | null, decision: Decision2): boolean {
  * while there is work left: when the step would be the implementer's, with no owner's
  * step after it, and is not the archive. A change whose latest run passed and is
  * current therefore goes on to the acceptance or the archive whatever the round count.
+ * A loop that made no progress is handed to the owner under the same rule; the budget
+ * comes first when both hold.
  */
 export function nextStepVerified(input: VerifiedInput): Next {
   const next = stepOf(input);
   const workLeft = next.who === 'implementer' && next.then === undefined && next.command !== `openintend archive ${input.id}`;
-  return input.loop.budgetSpent && workLeft ? { command: `openintend approve ${input.id}`, who: 'owner', stop: 'budget' } : next;
+  if (input.loop.budgetSpent && workLeft) return { command: `openintend approve ${input.id}`, who: 'owner', stop: 'budget' };
+  if (input.noProgress && workLeft) {
+    return {
+      command: `openintend approve ${input.id}`,
+      who: 'owner',
+      stop: 'no-progress',
+      note: `${describeNoProgress(input.noProgress)}. The agent may say why: openintend block ${input.id} --reason "<text>"`,
+    };
+  }
+  return next;
 }
 
 function stepOf(input: VerifiedInput): Next {

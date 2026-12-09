@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { N2Row, Posthoc } from './posthoc.js';
 import type { Comparison, Side } from './report.js';
 import { readJson } from './run.js';
+import { NOT_OF_SETTING } from './settings.js';
 import { bootstrap, pairedSides } from './stats.js';
 import type { TaskRow } from './stats.js';
 import type { Kind } from './types.js';
@@ -78,7 +79,7 @@ const DIFFS: Comparison['diffs'] = [
 const INTRO = (what: string): string =>
   `${what} Means over the tasks of the kind, each task first averaged over its runs; differences are paired per task and have the same form whatever their sign. ` +
   'Rounds are the times the stop rule told the agent to continue; `live` and `strong` are N2 from `posthoc.json` (`n/a` without it). ' +
-  'Tokens and cost are the run\'s totals, second agents included. A run that is not a result of its setting (a `verifier` run that started no second agent, any other run that started one) is counted and left out. ' +
+  'Tokens and cost are the run\'s totals, second agents included. A run that is not a result of its setting (a `verifier` run that never started `reviewer`, any other run that started a second agent) is counted and left out. ' +
   SIZE_NOTE;
 
 export interface VerifierHypothesis { id: 'V1' | 'V2' | 'V3'; text: string; result: 'held' | 'not shown'; detail: string }
@@ -143,6 +144,7 @@ export const VERIFIER_COMPARISONS: Comparison[] = [
     intro: INTRO('The `openintend` arm as it is (its runs of the main grid) and with the review done by the agent itself before it archives (the setting `self-review`): what one more pass and its tokens give.'),
     diffs: DIFFS,
     columns: COLUMNS,
+    leaveOut: NOT_OF_SETTING,
   },
   {
     title: 'Verifier against self-review',
@@ -154,6 +156,7 @@ export const VERIFIER_COMPARISONS: Comparison[] = [
     intro: INTRO('The same review done by the agent itself (`self-review`) and by a second agent with a fresh context that cannot write (`verifier`): what the fresh context gives.'),
     diffs: DIFFS,
     columns: COLUMNS,
+    leaveOut: NOT_OF_SETTING,
     hypotheses: (selfReview, verifier, rowsOf) => verifierHypotheses(selfReview, verifier, rowsOf(null)),
     hypothesesTitle: 'Hypotheses about the verifier',
   },

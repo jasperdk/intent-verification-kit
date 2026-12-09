@@ -95,7 +95,9 @@ import type { Action, Adapter, AgentResult, Ceilings, StopAnswer, Workspace } fr
  * starts one needs no permission, and `--allowedTools` only pre-approves tools, so the
  * flags above do not remove it (documentation, not a run). A second agent's start is a
  * `tool_use` named `Agent` (`Task` in older versions) in an assistant message; messages
- * of the second agent itself carry `parent_tool_use_id` and are not counted. The
+ * of the second agent itself carry `parent_tool_use_id` and are not counted. Starts whose
+ * `subagent_type` names an agent of the workspace's `agents` (the verifier's `reviewer`) are
+ * also counted apart: a built-in agent (Explore, general-purpose) is not the review. The
  * `result` event's usage and cost are the run's totals; the documentation does not say
  * a second agent's share is reported apart, so only the number of starts is recorded.
  *
@@ -240,11 +242,16 @@ function readEvents(stdout: string): Event[] {
 /** The names the harness gives the tool that starts a second agent (`Task` is its older name). */
 const SECOND_AGENT_TOOLS = ['Agent', 'Task'];
 
-function actionsOf(events: Event[]): { actions: Action[]; lastText: string; assistantMessages: number; secondAgents: number } {
+/**
+ * `defined`: the agents the workspace defines (`ws.agents`); a start of one of them, by its
+ * `subagent_type`, is also counted in `definedStarts`.
+ */
+function actionsOf(events: Event[], defined: string[]): { actions: Action[]; lastText: string; assistantMessages: number; secondAgents: number; definedStarts: number } {
   const actions: Action[] = [];
   let lastText = '';
   let assistantMessages = 0;
   let secondAgents = 0;
+  let definedStarts = 0;
   for (const event of events) {
     if (event.type !== 'assistant') continue;
     assistantMessages++;
@@ -255,14 +262,17 @@ function actionsOf(events: Event[]): { actions: Action[]; lastText: string; assi
     for (const block of content as { type?: string; name?: string; text?: string; input?: Record<string, unknown> }[]) {
       if (block.type === 'text' && typeof block.text === 'string') lastText = block.text;
       if (block.type !== 'tool_use' || block.input === undefined) continue;
-      if (main && SECOND_AGENT_TOOLS.includes(block.name ?? '')) secondAgents++;
+      if (main && SECOND_AGENT_TOOLS.includes(block.name ?? '')) {
+        secondAgents++;
+        if (defined.includes(String(block.input.subagent_type ?? ''))) definedStarts++;
+      }
       if (block.name === 'Bash' || block.name === 'PowerShell') actions.push({ kind: 'command', text: String(block.input.command ?? '') });
       else if (block.name === 'Edit' || block.name === 'Write' || block.name === 'MultiEdit' || block.name === 'NotebookEdit') {
         actions.push({ kind: 'edit', text: String(block.input.file_path ?? block.input.notebook_path ?? '') });
       }
     }
   }
-  return { actions, lastText, assistantMessages, secondAgents };
+  return { actions, lastText, assistantMessages, secondAgents, definedStarts };
 }
 
 /** Runs the agent as `claude -p` in the workspace. See the comment at the top for what each choice rests on. */
@@ -405,12 +415,13 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
         if (outcome.spawnError !== null) return fail(redact(`cannot start ${executable}: ${outcome.spawnError}`), { transcript, usage: { inputTokens: 0, outputTokens: 0, costUsd: null, turns: 0, wallMs } });
         const events = readEvents(transcript);
         const result = [...events].reverse().find((e) => e.type === 'result');
-        const { actions, lastText, assistantMessages, secondAgents } = actionsOf(events);
+        const { actions, lastText, assistantMessages, secondAgents, definedStarts } = actionsOf(events, Object.keys(ws.agents ?? {}));
         const usage = (result?.usage ?? {}) as Record<string, unknown>;
         const n = (value: unknown): number => (typeof value === 'number' ? value : 0);
         const done = {
           transcript,
           secondAgents,
+          reviewerStarts: definedStarts,
           actions: actions.map((a) => ({ ...a, text: redact(a.text) })),
           finalMessage: typeof result?.result === 'string' && result.result !== '' ? result.result : lastText,
           usage: {

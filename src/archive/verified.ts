@@ -220,6 +220,7 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
         : null,
     corrects: change.corrects,
     removed: removedItems(after.merged).length,
+    no_progress_stops: loop.filter((e) => e.type === 'stop' && e.reason === 'no-progress').length,
   };
 
   // What is replaced, kept for `archive --undo`; read before anything is written.
