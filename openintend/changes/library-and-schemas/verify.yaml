@@ -1,0 +1,265 @@
+runs:
+  - n: 1
+    kind: red
+    at: 2026-12-09T20:15:05.752Z
+    by: verify
+    intent: d26d89fc23e2cf59ebc63d1708796938dcca35f4df1dac3df32ebb03c0672780
+    spec: b49559fb2fec48ae6937a19b70228b2c11d6af982a67908cea7eaae29fa45bee
+    checks: 20
+    passed: 3
+    failed: 17
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/public-interfaces.test.ts -t "exports exactly the
+          public functions"
+        status: failed
+        exit_code: 1
+        duration_ms: 3569
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "declares the public
+          types"
+        status: failed
+        exit_code: 1
+        duration_ms: 4809
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "library validates as
+          validate does"
+        status: failed
+        exit_code: 1
+        duration_ms: 3302
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "reads a change
+          through the library"
+        status: failed
+        exit_code: 1
+        duration_ms: 3547
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "refuses a deep
+          import"
+        status: failed
+        exit_code: 1
+        duration_ms: 4089
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "file format schemas
+          are shipped"
+        status: failed
+        exit_code: 1
+        duration_ms: 3356
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "the packed package
+          holds the schemas and types"
+        status: failed
+        exit_code: 1
+        duration_ms: 6686
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "every --json command
+          has a schema"
+        status: failed
+        exit_code: 1
+        duration_ms: 5680
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "repository files
+          match their schemas"
+        status: failed
+        exit_code: 1
+        duration_ms: 4178
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "workflow files match
+          their schemas"
+        status: failed
+        exit_code: 1
+        duration_ms: 3665
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "a broken file fails
+          its schema"
+        status: failed
+        exit_code: 1
+        duration_ms: 4087
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "config schema allows
+          exactly the known keys"
+        status: failed
+        exit_code: 1
+        duration_ms: 3857
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "passing --json
+          output matches its schema"
+        status: failed
+        exit_code: 1
+        duration_ms: 3508
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "refusing --json
+          output matches its schema"
+        status: failed
+        exit_code: 1
+        duration_ms: 8312
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "an extra or a
+          missing key fails"
+        status: failed
+        exit_code: 1
+        duration_ms: 5421
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "documentation names
+          the public interface"
+        status: failed
+        exit_code: 1
+        duration_ms: 4003
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "no recording
+          function is exported or reachable"
+        status: failed
+        exit_code: 1
+        duration_ms: 4526
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies
+          stay commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 951
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "the bin entry stays"
+        status: passed
+        exit_code: 0
+        duration_ms: 3914
+        tests: 1
+      - command: npx vitest run tests/walkthrough.test.ts tests/cli.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 18661
+        tests: 5
+    items:
+      - capability: public-interfaces
+        kind: scenario
+        criterion: The library entry point exports exactly the pure functions
+        name: The exported names
+        class: new
+        hash: 6188d873d89aceffad999a7f6fc5cd764735c6a8632d378e1398544627f57444
+        red: true
+      - capability: public-interfaces
+        kind: scenario
+        criterion: The library entry point exports exactly the pure functions
+        name: The types are declared
+        class: new
+        hash: 6b709fa7eea97f6d130305a3f1bfc33ba157410bd02dbe72617b6fc081c0f1de
+        red: true
+      - capability: public-interfaces
+        kind: scenario
+        criterion: The library entry point exports exactly the pure functions
+        name: The same answer as validate
+        class: new
+        hash: 35ec97760891dad770bf12398ff1e3870df62a3f0fc188b0674c38615547af20
+        red: true
+      - capability: public-interfaces
+        kind: scenario
+        criterion: The library entry point exports exactly the pure functions
+        name: Reading a change and a missing change
+        class: new
+        hash: 01a43b7fe1c5d87c4ab2d562a32ad47545aa9179e0279189cb5b43115535b45c
+        red: true
+      - capability: public-interfaces
+        kind: scenario
+        criterion: The library entry point exports exactly the pure functions
+        name: A deep import is refused
+        class: new
+        hash: 8128abcfec7211cd0ecf02cee468a6a117e9b342c809fe1a5e36ab0be156b27d
+        red: true
+      - capability: public-interfaces
+        kind: scenario
+        criterion: The file formats have schemas in the package
+        name: Each file format has a schema
+        class: new
+        hash: 6e1666498d451ab4e05c98e1f3dddaead799e8f7972c09941c1b32a1905573c1
+        red: true
+      - capability: public-interfaces
+        kind: scenario
+        criterion: The file formats have schemas in the package
+        name: The package holds the schemas and the types
+        class: new
+        hash: 32afc44d924119a33bdb33905f98bc0f97bb674fc8531ef3b59350380eaaf9f8
+        red: true
+      - capability: public-interfaces
+        kind: scenario
+        criterion: Every command with --json has an output schema
+        name: A schema per command
+        class: new
+        hash: 7c0071042ba37d85d88092e1d7594c3f6a1916aadbd42241cc671a750514258e
+        red: true
+      - capability: public-interfaces
+        kind: scenario
+        criterion: A test fails when a schema and the code disagree
+        name: The repository's own files
+        class: new
+        hash: 5dc9af8dff7d3495a0f66e0f1db5494e30f10e0dad4b7da37e5d9c5730c9d30d
+        red: true
+      - capability: public-interfaces
+        kind: scenario
+        criterion: A test fails when a schema and the code disagree
+        name: Files written by the workflow
+        class: new
+        hash: 3231982af0a0a46186d2a8f2127074daecd36a312497e88eddcd670f4f2a18ed
+        red: true
+      - capability: public-interfaces
+        kind: scenario
+        criterion: A test fails when a schema and the code disagree
+        name: A broken file fails its schema
+        class: new
+        hash: 332c4a9250b311703a8dd2534b6a5af28b723a72de2de3c5b925eefd86443dfe
+        red: true
+      - capability: public-interfaces
+        kind: scenario
+        criterion: A test fails when a schema and the code disagree
+        name: The config keys
+        class: new
+        hash: 7652fa4e3e50717d1df96641ecd780eab7840eb6fb923f10089e7397dcc10d84
+        red: true
+      - capability: public-interfaces
+        kind: scenario
+        criterion: A test fails when a schema and the code disagree
+        name: Passing --json output
+        class: new
+        hash: 04e966696a44d504bd05236f34bb6ebbcc85712f925ed4cd83b2b384d689ce23
+        red: true
+      - capability: public-interfaces
+        kind: scenario
+        criterion: A test fails when a schema and the code disagree
+        name: Refusing --json output
+        class: new
+        hash: a020461c0504b6867966828b90261b00bd4d2f7e13ce8da766c310e317f1d6f3
+        red: true
+      - capability: public-interfaces
+        kind: scenario
+        criterion: A test fails when a schema and the code disagree
+        name: An extra or a missing key fails
+        class: new
+        hash: 89243cc3f28fc9114af7902b55df89f05fc7d795d4dff49b907c595c87fda754
+        red: true
+      - capability: public-interfaces
+        kind: scenario
+        criterion: The documentation names what is public
+        name: README and the docs page
+        class: new
+        hash: 5a645ef51d76febdeeb420ea6b52d62d9d9710c244c1aa2a8ad763987e39d046
+        red: true
+      - capability: public-interfaces
+        kind: constraint
+        criterion: null
+        name: No recording function is exported
+        class: new
+        hash: 2f91fef43935b52d380d5ad25b135a5e8b3f4ab244683975e24129c6d7ccb7c8
+        red: true
+      - capability: public-interfaces
+        kind: constraint
+        criterion: null
+        name: No new runtime dependency
+        class: baseline
+        hash: 61581101105e55004ac5cb655f7d18026190954f152605a1c62464682804cf07
+        red: true
+      - capability: public-interfaces
+        kind: constraint
+        criterion: null
+        name: The CLI behaves as before
+        class: baseline
+        hash: faf97313b1e72ac277dd8cdc7a17a57df507ef66ce6dc37144ae0fb47c7682e3
+        red: true
