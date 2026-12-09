@@ -2411,7 +2411,9 @@ answers with the harness's own exit codes. For `claude-code`:
   command, an edit without a file) and a failure while it decides (an error in the
   rules, a CLI that cannot be loaded) are exit `2` too, with a message that says the
   hook failed, not that a rule was broken. The way through is to fix the hook
-  (`npm run build`, `openintend hooks status`); meanwhile the owner makes the change in
+  (`npm run build`, `openintend hooks status`); in this repository the wrapper lets the
+  build commands through while the hook cannot load its own code (see
+  [Development](#development)); meanwhile the owner makes the change in
   their own shell or with [`openintend override`](#openintend-override-change-file---from-path---no-pr).
 - `stop`: exit `0` without `OPENINTEND_CHANGE`; otherwise runs `openintend loop` for
   that change and turns its continue (`1`) into `2` with the loop's line on stderr.
@@ -3047,8 +3049,20 @@ For Claude Code, the checked-in `.claude/settings.json` holds the hooks
 `scripts/claude-hook.mjs`, a thin wrapper over `openintend hook claude-code`. The
 wrapper exists for a worktree that has not been built yet: without `dist/` it refuses
 every call the hook would check and names the build, so an agent learns about a broken
-rule before a pull request exists even there. `scripts/ci-guard.mjs <base-ref>` still
-runs the guard, through the built CLI. This repository was set up with:
+rule before a pull request exists even there. It also covers a `dist/` that is present
+but stale: after a merge that changes `src/hooks/` or the adapter without a rebuild,
+the adapter imports an export the old `dist/` lacks. The wrapper loads the hook's code
+(`dist/commands/hook.js` and `adapters/<harness>/index.mjs`) before it asks the hook.
+When the hook cannot load its own code, it lets exactly the build commands through
+(`npm run build`, `npm ci` and `npm ci && npm run build`, as a `Bash` or `PowerShell`
+command apart from leading and trailing spaces) and refuses every other shell command
+and every edit. The message quotes the load error and names `npm run build`. A prefix such as
+`cd <dir> &&`, a chained command or a redirect is refused. No option, environment
+variable or file extends the list. Input it cannot read is still refused, and a hook
+that loads and then fails while it decides still refuses the build too. The `stop`
+hook in that state lets the agent stop and prints the same fix.
+`scripts/ci-guard.mjs <base-ref>` still runs the guard, through the built CLI. This
+repository was set up with:
 
 ```sh
 node bin/openintend.js hooks install --command 'node "$CLAUDE_PROJECT_DIR/scripts/claude-hook.mjs"' \
