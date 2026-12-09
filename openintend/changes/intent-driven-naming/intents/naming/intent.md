@@ -30,7 +30,7 @@ The record of what was decided earlier stays exactly as it was written.
   until this change.
 - **The earlier workflow:** changes without `flow: 2`; its name does not change.
 - **Current text:** what people and agents read to use OpenIntend today: `README.md`,
-  `CLAUDE.md`, `AGENTS.md`, the `description` in `package.json` (the first text npm
+  the pages under `docs/` other than `docs/superpowers/`, `CLAUDE.md`, `AGENTS.md`, the `description` in `package.json` (the first text npm
   shows), the CLI's output and help, the `instructions` topics and templates, the
   evals' documentation, comments and names in `src/`, and the titles of tests.
 - **History:** what records an earlier decision or state: `openintend/ledger.jsonl`,
@@ -50,13 +50,18 @@ hyphenated, as "test-driven development" is written. At the start of a sentence 
 in a heading it is "Intent-driven development" (headings are in sentence case). Where
 current text names the framework it comes from, it writes "Intent-Driven Development",
 as the framework does, and links it to intentdrivendevelopment.org. The abbreviation
-"IDD" appears only in the README, after the name is spelled out there, and never in
-CLI output, help, templates, `instructions` text or a file name.
+"IDD" appears only in the README and the pages under `docs/`, after the name is spelled
+out there, and in the label "IDD's thresholds" that the change `verdict-evidence` adds
+to the ledger output. It never appears elsewhere in CLI output, or in help, templates,
+`instructions` text or a file name.
 *My call:* lowercase for the practice and capitals only for the framework's own name,
 as the research report (openintend-97) recommends, so that OpenIntend neither claims
 the framework's name for itself nor changes how the framework writes it.
-*My call:* "IDD" only in the README, because at least four unrelated things are called
-IDD and a reader of CLI output cannot look the abbreviation up.
+*My call:* "IDD" only in the README and `docs/`, because at least four unrelated things
+are called IDD and a reader of CLI output cannot look the abbreviation up. The owner
+widened "the README" to "the README and `docs/`", since the README's detail moves to
+`docs/`, and allowed the one label "IDD's thresholds" in ledger output, where it names
+the framework's thresholds next to the ones OpenIntend does not adopt.
 
 ### Outcome: The workflow is named after the method
 In current text the workflow of changes with `flow: 2` is "the intent-driven
@@ -106,7 +111,8 @@ Development" without a hyphen. It says that OpenIntend follows only the framewor
 intentdrivendevelopment.org and takes no terms from the others. A reader who knows one
 of them can therefore tell that OpenIntend is not it.
 *My call:* list them in the README once, rather than nowhere, because the
-abbreviation's ambiguity is the reason "IDD" is kept out of everything but the README.
+abbreviation's ambiguity is the reason "IDD" is kept out of everything but the README,
+`docs/` and the one label in ledger output.
 
 ### Outcome: Canonical text uses the new name where a delta can reach it
 The canonical intents and specs of capabilities in the intent-driven format use the
@@ -119,7 +125,8 @@ first", is not the old name and stays.
 ### Outcome: A check keeps the old name from coming back
 A check fails when "intent-first" (in any capitalisation) appears in current text
 outside an identifier, the one README sentence that gives the earlier name, and the
-check's own pattern, or when "IDD" appears in current text other than the README. It
+check's own pattern, or when "IDD" appears in current text other than the README, the pages under `docs/`
+and the label "IDD's thresholds" in the code that prints the ledger output. It
 allows exactly one such sentence in the README, so a second mention of the old name
 there fails. It names the file and the line. Canonical text and history are outside
 what it looks at, so archiving another change whose approved text still uses the old
