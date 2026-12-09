@@ -12,10 +12,8 @@ information the agent left out. Once people use the note, you can record that it
 **partly** met the intent and link a correction to the original change.
 [Try the ten-minute handover walkthrough](examples/handover/README.md).
 
-OpenIntend is a tool for intent-driven development, and this repository uses it for
-its own development. The approach comes from the framework
-[Intent-Driven Development](https://intentdrivendevelopment.org) (IDD);
-[Terminology](#terminology) maps its terms to OpenIntend's.
+OpenIntend is a tool for intent-driven development, and this repository uses it for its
+own development. The approach comes from [Intent-Driven Development](https://intentdrivendevelopment.org) (IDD).
 
 ## Documentation
 
@@ -75,9 +73,7 @@ openintend status shift-handover
 
 ## The workflow in brief
 
-Every change `openintend new` starts, a change with `flow: 2` in its `change.yaml`, goes
-through the intent-driven workflow and is an intent-driven change.
-The workflow was called "intent-first" until this name was chosen; the archive, the ledger and dated documents still use that name.
+Every change `openintend new` starts (`flow: 2`) follows the intent-driven workflow. The workflow was called "intent-first" before; the archive, the ledger and dated documents still use that name.
 
 A person makes three decisions on a change, in this order: **approve** the intent,
 before any work is built; **accept** the verified result, before it is archived (only
@@ -140,29 +136,24 @@ classes, zones and the gates are in [docs/workflow.md](docs/workflow.md).
 
 ## Terminology
 
-OpenIntend takes its ideas from the framework
-[Intent-Driven Development](https://intentdrivendevelopment.org). Some of the
-framework's terms OpenIntend uses as the framework does, some it calls by another name,
-and some it does not build:
+How the terms of [Intent-Driven Development](https://intentdrivendevelopment.org) map to OpenIntend's:
 
 | Framework term | In OpenIntend | Note |
 |---|---|---|
 | Intent Specification | An intent file (`intent.md`) and a spec (`spec.md`) | Split in two: the person writes and approves the intent; the agent derives the spec from it, and nobody approves the spec. |
-| Intent, Domain Context, Constraints, Ethical Considerations | The same headings in `intent.md` | Used as the framework uses them. |
+| Intent, Domain Context, Constraints, Ethical Considerations; Out of Scope (OpenIntend's own) | The same headings in `intent.md` | Used as the framework uses them; Out of Scope is not an element of the framework. |
 | Success Criteria, Validation | The intent's Outcomes; the spec's criteria, scenarios and `CHECK:` lines | The headings Success Criteria and Validation are used only by the old format of the earlier workflow. |
-| Out of Scope (OpenIntend's own) | `## Out of Scope` in `intent.md` | Not an element of the framework. |
 | Human Gate | A gate, asked with `openintend gate <change> <step>` | A step stays closed until a person's recorded decision opens it. |
 | Autonomy Boundary | The owner-only steps `approve`, `accept`, `verdict` and `fidelity --review`, and the zones of `force_high` | See [Zones: the Autonomy Boundary](docs/workflow.md#zones-the-autonomy-boundary). |
 | Risk Dial; Red, Amber and Green | Not built | A Risk Dial is not a risk class: `low`, `standard` and `high` decide what an intent must hold and whether an acceptance can be asked, and do not move with the verdicts. Red, Amber and Green are not built. |
 | Intent Fidelity | The fidelity report (`fidelity.md`) and the owner's verdict (`met`, `partly`, `missed`) | Not a percentage here: the verdict is a word. The overall score of an earlier-workflow fidelity report is computed from the report's rows, not measured in use. |
 | Intent Hierarchy, Intent Promotion, Maturity Model, Human Layer and AI Layer | Not built | OpenIntend has none of these. |
 
-"IDD" and "intent-driven development" also name things unrelated to that framework:
-intent-driven.dev; intent-driven-development.com and its `intent-cli`; the CircleCI
-article on intent-driven development; the Medium article "5 IDD architect decisions";
-and [ArcBlock/idd](https://github.com/ArcBlock/idd), a Claude Code plugin that writes
-"Intent Driven Development" without a hyphen. OpenIntend follows only the framework at
-intentdrivendevelopment.org and takes no terms from the others.
+"IDD" and "intent-driven development" also name unrelated things: intent-driven.dev;
+intent-driven-development.com and its `intent-cli`; the CircleCI article on intent-driven
+development; the Medium article "5 IDD architect decisions"; and [ArcBlock/idd](https://github.com/ArcBlock/idd),
+a Claude Code plugin that writes "Intent Driven Development" without a hyphen. OpenIntend
+follows only the framework at intentdrivendevelopment.org and takes no terms from the others.
 
 ## Commands
 

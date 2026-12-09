@@ -10,14 +10,16 @@ import { loadChange } from '../src/change/load.js';
 import { placeCheck } from '../src/verify/selection.js';
 import { REPO } from './helpers/build.js';
 
-const CHANGE = 'decision-words-specs';
+// This change, and intent-driven-naming, which renames a title one of these specs selects.
+const CHANGES = ['decision-words-specs', 'intent-driven-naming'];
 const CAPABILITIES = ['decision-prompts', 'decision-words', 'task-planning'];
 
-/** The spec of each capability: merged with this change while it is open, canonical once it is archived. */
+/** The spec of each capability: merged with an open change that alters it, canonical once it is archived. */
 function specs(): Map<string, string> {
   const found = new Map<string, string>();
-  if (existsSync(join(REPO, 'openintend/changes', CHANGE))) {
-    for (const merged of mergedCapabilities(loadChange(REPO, CHANGE))) {
+  for (const change of CHANGES) {
+    if (!existsSync(join(REPO, 'openintend/changes', change))) continue;
+    for (const merged of mergedCapabilities(loadChange(REPO, change))) {
       if (CAPABILITIES.includes(merged.capability) && merged.spec.text !== null) found.set(merged.capability, merged.spec.text);
     }
   }
