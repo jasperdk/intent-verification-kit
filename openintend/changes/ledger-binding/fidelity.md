@@ -1,6 +1,6 @@
 # Fidelity: ledger-binding
 
-Verified: run 4 at 2026-12-09T10:52:39.391Z, 19 of 19 checks passed
+Verified: run 3 at 2026-12-09T10:52:11.792Z, 19 of 19 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class |
@@ -51,25 +51,25 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/ledger-chain.test.ts -t "archive writes content hashes of the canonical files it published, and prev"` | passed | 0 | 894 ms | 1 |
-| `npx vitest run tests/ledger-chain.test.ts -t "a line with prev and content round-trips byte for byte"` | passed | 0 | 850 ms | 1 |
-| `npx vitest run tests/ledger-chain.test.ts -t "lineHash is the SHA-256 of the line text\|appendLine chains a new line to the line before it"` | passed | 0 | 817 ms | 2 |
-| `npx vitest run tests/ledger-chain.test.ts -t "a verdict line carries prev"` | passed | 0 | 972 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "a verdict laid onto a moved ledger is chained"` | passed | 0 | 1846 ms | 1 |
-| `npx vitest run tests/ledger-chain.test.ts -t "rechain sets prev of each added line against the base"` | passed | 0 | 798 ms | 1 |
-| `npx vitest run tests/ledger-check.test.ts -t "an intact chain after earlier lines and matching canonical files\|an empty or missing ledger"` | passed | 0 | 811 ms | 2 |
-| `npx vitest run tests/ledger-check.test.ts -t "an edited earlier line breaks the chain\|a removed line and a null prev\|a line without prev after the chain started"` | passed | 0 | 807 ms | 3 |
-| `npx vitest run tests/ledger-check.test.ts -t "a canonical file that differs\|a canonical intent recorded as null\|a capability key outside"` | passed | 0 | 906 ms | 3 |
-| `npx vitest run tests/ledger-check.test.ts -t "after a real archive the check passes\|through the binary: ledger --check"` | passed | 0 | 1140 ms | 2 |
-| `npx vitest run tests/ledger-check.test.ts -t "CI runs ledger --check on every pull request and on main"` | passed | 0 | 804 ms | 1 |
-| `npx vitest run tests/ledger-check.test.ts -t "summarise: figures per risk class\|ledger prints a line per risk class and names nobody"` | passed | 0 | 866 ms | 2 |
-| `npx vitest run tests/commands/ledger.test.ts` | passed | 0 | 1223 ms | 15 |
-| `npx vitest run tests/ledger-check.test.ts -t "the README documents the new keys"` | passed | 0 | 905 ms | 1 |
-| `npx vitest run tests/ledger-check.test.ts -t "a ledger written before the chain"` | passed | 0 | 790 ms | 1 |
-| `npx vitest run tests/ledger-chain.test.ts -t "an earlier line stays as it was"` | passed | 0 | 815 ms | 1 |
-| `npx vitest run tests/ledger-chain.test.ts -t "archive and verdict decide as before when the chain is broken\|a verdict line carries prev"` | passed | 0 | 877 ms | 2 |
-| `npx vitest run tests/archive/verified.test.ts tests/commands/verdict.test.ts` | passed | 0 | 1999 ms | 63 |
-| `npx vitest run tests/ledger-check.test.ts -t "hashing uses node:crypto only"` | passed | 0 | 777 ms | 1 |
+| `npx vitest run tests/ledger-chain.test.ts -t "archive writes content hashes of the canonical files it published, and prev"` | passed | 0 | 924 ms | 1 |
+| `npx vitest run tests/ledger-chain.test.ts -t "a line with prev and content round-trips byte for byte"` | passed | 0 | 896 ms | 1 |
+| `npx vitest run tests/ledger-chain.test.ts -t "lineHash is the SHA-256 of the line text\|appendLine chains a new line to the line before it"` | passed | 0 | 831 ms | 2 |
+| `npx vitest run tests/ledger-chain.test.ts -t "a verdict line carries prev"` | passed | 0 | 851 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "a verdict laid onto a moved ledger is chained"` | passed | 0 | 1576 ms | 1 |
+| `npx vitest run tests/ledger-chain.test.ts -t "rechain sets prev of each added line against the base"` | passed | 0 | 808 ms | 1 |
+| `npx vitest run tests/ledger-check.test.ts -t "an intact chain after earlier lines and matching canonical files\|an empty or missing ledger"` | passed | 0 | 793 ms | 2 |
+| `npx vitest run tests/ledger-check.test.ts -t "an edited earlier line breaks the chain\|a removed line and a null prev\|a line without prev after the chain started"` | passed | 0 | 775 ms | 3 |
+| `npx vitest run tests/ledger-check.test.ts -t "a canonical file that differs\|a canonical intent recorded as null\|a capability key outside"` | passed | 0 | 836 ms | 3 |
+| `npx vitest run tests/ledger-check.test.ts -t "after a real archive the check passes\|through the binary: ledger --check"` | passed | 0 | 1141 ms | 2 |
+| `npx vitest run tests/ledger-check.test.ts -t "CI runs ledger --check on every pull request and on main"` | passed | 0 | 843 ms | 1 |
+| `npx vitest run tests/ledger-check.test.ts -t "summarise: figures per risk class\|ledger prints a line per risk class and names nobody"` | passed | 0 | 897 ms | 2 |
+| `npx vitest run tests/commands/ledger.test.ts` | passed | 0 | 1140 ms | 15 |
+| `npx vitest run tests/ledger-check.test.ts -t "the README documents the new keys"` | passed | 0 | 814 ms | 1 |
+| `npx vitest run tests/ledger-check.test.ts -t "a ledger written before the chain"` | passed | 0 | 895 ms | 1 |
+| `npx vitest run tests/ledger-chain.test.ts -t "an earlier line stays as it was"` | passed | 0 | 814 ms | 1 |
+| `npx vitest run tests/ledger-chain.test.ts -t "archive and verdict decide as before when the chain is broken\|a verdict line carries prev"` | passed | 0 | 939 ms | 2 |
+| `npx vitest run tests/archive/verified.test.ts tests/commands/verdict.test.ts` | passed | 0 | 2320 ms | 63 |
+| `npx vitest run tests/ledger-check.test.ts -t "hashing uses node:crypto only"` | passed | 0 | 834 ms | 1 |
 
 ## Dropped checks
 
