@@ -26,7 +26,9 @@ A red run, in a git repository:
   ...                  # as today
 ```
 
-Both fields are absent outside git and on older runs. `verify.yaml` is excluded from
+Both fields are absent outside git and on older runs. Their absence exempts only a red
+run already on the base branch; CI treats a new red run without them as `cannot
+replay` (see The command). `verify.yaml` is excluded from
 the cleanliness test only when it is the one file changed, since an earlier red run of
 the same change wrote it.
 
@@ -97,8 +99,13 @@ A replay:
 - `openintend verify <change> --replay`: replays one open change, appends the replay,
   exits `0` or `1`. Writes no `fidelity.md`.
 - `openintend verify --replay --since <ref>` (CI): replays every change, open or under
-  `changes/archive/`, whose `verify.yaml` has a red run with a `commit` that is not in
-  that file at `<ref>`. Appends nothing. Exits `0` when there is nothing to replay.
+  `changes/archive/`, whose `verify.yaml` has a red run that is not in that file at
+  `<ref>`, with or without a `commit`. A red run is on the base branch only when that
+  file at `<ref>` (under the change's open or archived path) has a red run equal to it
+  in every field; any other red run is new. A new red run without `commit`, or with
+  `clean: false`, makes its items `cannot replay` and fails CI: a red run written by
+  hand cannot slip past by leaving the fields out. Appends nothing. Exits `0` when
+  there is nothing to replay.
 - Exit `2`: no `verify.test_paths`; not a git repository; `--replay` with `--red`,
   `--list` or `--results`; `--replay` with neither a change nor `--since`.
 
