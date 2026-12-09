@@ -35,7 +35,14 @@ export function changeYaml(o: {
   ].join('\n');
 }
 
-export function intentTemplate(capability: string): string {
+/**
+ * The intent template; `sections` are the project sections the risk policy requires at
+ * the change's class, added as empty headings after Ethical Considerations.
+ */
+export function intentTemplate(capability: string, sections: readonly string[] = []): string {
+  const extra = sections
+    .map((name) => `\n## ${name}\n\n<!--\nRequired by this project's risk policy (risk: in openintend/config.yaml).\n-->\n`)
+    .join('');
   return `# ${capability}
 
 ## Intent
@@ -86,7 +93,7 @@ What this deliberately does not do. Required at risk high.
 Who is affected, what harm could arise, and whether this should exist at all.
 Required at risk high.
 -->
-`;
+${extra}`;
 }
 
 export function deltaTemplate(capability: string): string {

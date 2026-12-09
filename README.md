@@ -108,7 +108,9 @@ sequenceDiagram
   guess, the agent records it with `openintend block` and hands it back to you.
   A harness can use `openintend loop` to decide whether to start another round.
 - **Before archive**, a high-risk change needs your acceptance if a row is
-  unchecked or your last answer was `fix`. You can accept, request a fix, or
+  unchecked or your last answer was `fix`. A project can tune this, and the intent
+  sections each risk class requires, with its
+  [risk policy](docs/workflow.md#the-risk-policy). You can accept, request a fix, or
   reopen the intent. `archive` can reuse a passing run if the checked files still
   match. Otherwise it runs the checks again.
 - **Closing a change.** The closing pull request (the one that completes the build;

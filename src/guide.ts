@@ -1,4 +1,5 @@
 import { requiredElements } from './intent/intent-file.js';
+import { DEFAULT_POLICY, type RiskPolicy } from './risk-policy.js';
 import type { Risk } from './intent/types.js';
 import type { Terminal } from './prompt.js';
 import { intentTemplate } from './templates.js';
@@ -122,8 +123,12 @@ async function askWithFollowUps(terminal: Terminal, question: string, followUps:
 }
 
 /** Run the guided dialogue. Resolves `null` when it is interrupted, having asked nothing more. */
-export async function askIntent(terminal: Terminal, risk: Risk): Promise<IntentAnswers | null> {
-  const required = new Set(requiredElements(risk));
+export async function askIntent(
+  terminal: Terminal,
+  risk: Risk,
+  policy: RiskPolicy = DEFAULT_POLICY,
+): Promise<IntentAnswers | null> {
+  const required = new Set(requiredElements(risk, policy));
   const answers: IntentAnswers = {};
   for (const [index, step] of GUIDE.entries()) {
     const mark = required.has(step.element) ? ` (required at risk ${risk})` : '';
@@ -168,8 +173,8 @@ function elementBody(step: GuideStep, got: string[] | ItemAnswers[] | undefined)
  * element replaced by its answers as given. An element with no answer keeps the
  * template's text, so the tool adds only headings and the names the person gave.
  */
-export function guidedIntent(capability: string, answers: IntentAnswers): string {
-  const template = intentTemplate(capability);
+export function guidedIntent(capability: string, answers: IntentAnswers, sections: readonly string[] = []): string {
+  const template = intentTemplate(capability, sections);
   const starts = [...template.matchAll(/^## (.+)$/gm)].map((m) => ({ at: m.index, name: m[1] }));
   let out = template.slice(0, starts[0]?.at ?? template.length);
   starts.forEach((start, i) => {
@@ -182,8 +187,8 @@ export function guidedIntent(capability: string, answers: IntentAnswers): string
 }
 
 /** The elements the risk requires that got no answer, in the template's order. */
-export function stillEmpty(answers: IntentAnswers, risk: Risk): string[] {
-  return requiredElements(risk).filter((element) => {
+export function stillEmpty(answers: IntentAnswers, risk: Risk, policy: RiskPolicy = DEFAULT_POLICY): string[] {
+  return requiredElements(risk, policy).filter((element) => {
     const step = GUIDE.find((s) => s.element === element);
     return step === undefined || elementBody(step, answers[element]) === '';
   });

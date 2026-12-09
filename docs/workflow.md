@@ -49,6 +49,68 @@ capability it touches; it decides the elements `validate` requires, whether an a
 is asked, and the `risk` in the ledger. `approve` and `status` show it when it is
 higher than the change's.
 
+### The risk policy
+
+The table above is the default **risk policy**. A project can tune it per class with a
+`risk:` map in `openintend/config.yaml`. For each class, `low`, `standard` or `high`,
+it can set two fields:
+
+- `sections`: the intent sections an intent of that class must have, present and not
+  empty. It replaces the default list of the class. A name that is not one of the six
+  built-in sections is a **project section**, such as `Security`.
+- `acceptance`: when a person is asked to accept a verified change before it is
+  archived. `never`, `when-unchecked` (a row is unchecked, or the last acceptance
+  answered `fix`) or `always` (even when every row is checked).
+
+A class or a field the map leaves out keeps the default. A project without `risk:`
+gets exactly the rules above:
+
+| Class | `sections` | `acceptance` |
+|---|---|---|
+| `low` | `[Intent]` | `never` |
+| `standard` | `[Intent, Domain Context]` | `never` |
+| `high` | all six | `when-unchecked` |
+
+```yaml
+risk:
+  high:
+    sections: [Intent, Domain Context, Outcomes, Constraints, Out of Scope, Ethical Considerations, Security]
+  standard:
+    acceptance: when-unchecked
+```
+
+There are always three classes; a fourth cannot be added. The outcome rule is not a
+setting: at `low` an intent needs an outcome or a constraint, at `standard` and `high`
+an outcome, whatever `sections` lists. Names match case-insensitively, so `security`
+and `## Security` are the same section.
+
+A project section is read from an intent like a built-in one: `validate` requires it
+at the classes that list it, `show` prints it as `Section: <name>: <first paragraph>`,
+the summary `approve` prints shows it after the constraints, and `new` writes it as an
+empty heading after Ethical Considerations for a change at a class that requires it. The
+guided dialogue of `new` does not ask about it. A project section is free text: it holds
+no `### <Kind>:` items. A delta replaces it with `## REPLACED <name>`.
+
+A stricter policy does not break approved or archived work: a section the policy
+requires beyond the defaults is a warning, not an error, in an intent whose `intent`
+gate is open and in a canonical intent. `validate` reports a `risk:` value it cannot
+use as the error `risk-policy-invalid`, on its line in `config.yaml`, and uses the
+default for that field: a class that is not one of the three, an unknown field, an
+`acceptance` that is not one of the three rules, or `sections` that is not a list of
+names.
+
+An agent cannot lower the policy it is held to. The [guard](commands/guard.md) reports
+a pull request that makes the policy weaker, including by removing `risk:`: a class
+that no longer requires a section it required, or asks for an acceptance less often
+(`always` is above `when-unchecked`, which is above `never`). It compares the policy in
+effect on both sides, not the text, so rewriting the map without weakening it, or
+making it stronger, passes. Only the owner's label `owner-step` turns the finding into
+a notice.
+
+Raise the bar only where a mistake is costly. An acceptance at every class brings back
+the uniform review that risk classes exist to remove, and every required section is
+one more thing a person writes before work starts.
+
 ## Zones: the Autonomy Boundary
 
 Some decisions and actions are never delegated to an agent alone. Intent-driven

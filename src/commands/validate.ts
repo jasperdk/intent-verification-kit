@@ -4,6 +4,7 @@ import { effectiveRisk, type MergedCapability, mergedCapabilities } from '../cha
 import { baselineIssues, canonicalSpecOf, deltaBaselineIssues, plainIssue } from '../change/classes.js';
 import { type Change, loadChange, readIfExists, reservedSegment } from '../change/load.js';
 import { mergedIntent, storedRisk } from '../change/merged.js';
+import { intentApproved } from '../change/gates.js';
 import { checkConfig } from '../config.js';
 import { isOldFormat, parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
 import { parseIntent } from '../intent/parse.js';
@@ -13,6 +14,7 @@ import { matchingFiles, zonesIn } from '../guard/zones.js';
 import { hookStates } from '../hooks/installed.js';
 import type { Issue, Risk } from '../intent/types.js';
 import { validateIntent } from '../intent/validate.js';
+import { DEFAULT_POLICY, policyIssues, type RiskPolicy, riskPolicy, sectionKey } from '../risk-policy.js';
 import {
   asRisk,
   CONFIG_KEYS,
@@ -110,7 +112,10 @@ export function configReport(root: string): { reports: FileReport[]; invalid: st
     return { reports: [], invalid: [] };
   }
   const { issues, invalid } = checkConfig(text, CONFIG_KEYS);
-  const found = [...issues, ...zoneReports(root).flatMap((report) => report.issues)];
+  const found = [
+    ...[...issues, ...policyIssues(text)].sort((a, b) => (a.line ?? 0) - (b.line ?? 0)),
+    ...zoneReports(root).flatMap((report) => report.issues),
+  ];
   return { reports: found.length === 0 ? [] : [{ path: 'openintend/config.yaml', risk: null, issues: found }], invalid };
 }
 
@@ -241,6 +246,13 @@ export function validateFiles(
   risk?: Risk,
 ): { reports: FileReport[]; errors: number; warnings: number } {
   const defaultRisk = projectDefaultRisk(root);
+  const policy = riskPolicy(root);
+  // Only a policy that requires more than today's rules can soften an issue for a settled intent.
+  const stricter = (['low', 'standard', 'high'] as const).some((r) =>
+    policy[r].sections.some((name) => !DEFAULT_POLICY[r].sections.some((d) => sectionKey(d) === sectionKey(name))),
+  );
+  const parse = (text: string) => parseIntentFile(text, policy);
+  const check = (settled: boolean) => ({ policy, settled });
 
   const changeRisks = new Map<string, Risk>();
   const changeRisk = (change: string): Risk => {
@@ -326,7 +338,7 @@ export function validateFiles(
       if (name !== INTENT_FILE && name !== DELTA_FILE && name !== SPEC_FILE) continue;
       if (place.folder === 'intents' && name === SPEC_FILE) continue;
       if (place.folder === 'specs' && name === INTENT_FILE) continue;
-      reports.push(flow2Report(flow2Change(place.change), place, path, read(file, path), risk));
+      reports.push(flow2Report(flow2Change(place.change), place, path, read(file, path), risk, policy, stricter));
       continue;
     }
 
@@ -382,7 +394,7 @@ export function validateFiles(
         !isOldFormat(text) &&
         (isNewFormat(text) || readIfExists(join(dirname(file), SPEC_FILE)) !== null)
       ) {
-        reports.push({ path, risk: fileRisk, issues: validateIntentFile(parseIntentFile(text), fileRisk) });
+        reports.push({ path, risk: fileRisk, issues: validateIntentFile(parse(text), fileRisk, check(true)) });
         continue;
       }
       const issues = validateIntent(parseIntent(text), fileRisk);
@@ -417,7 +429,7 @@ export function validateFiles(
         .filter((m) => !inChange(m.intent) && !inChange(m.spec))
         .flatMap((m) => {
           const capabilityRisk = risk ?? storedRisk(change, m.capability, m.exists);
-          return [...m.intent.issues, ...inheritedIssues(m, capabilityRisk, true)];
+          return [...m.intent.issues, ...inheritedIssues(m, capabilityRisk, true, policy)];
         }),
     ];
     if (issues.length > 0) {
@@ -443,13 +455,14 @@ export function validateFiles(
  * canonical spec it keeps, against that intent. Nothing for an old-format intent,
  * whose issues `mergedCapabilities` already gives.
  */
-function inheritedIssues(capability: MergedCapability, risk: Risk, withSpec: boolean): Issue[] {
+function inheritedIssues(capability: MergedCapability, risk: Risk, withSpec: boolean, policy: RiskPolicy): Issue[] {
   const { intent, spec } = capability;
   if (intent.source !== 'canonical' || intent.text === null || capability.oldFormat || hasErrors(intent.issues)) {
     return [];
   }
-  const intentFile = parseIntentFile(intent.text);
-  const issues = merged(validateIntentFile(intentFile, risk), MERGED);
+  const intentFile = parseIntentFile(intent.text, policy);
+  // A canonical intent is settled: it may no longer be edited.
+  const issues = merged(validateIntentFile(intentFile, risk, { policy, settled: true }), MERGED);
   if (withSpec && !hasErrors(issues) && spec.source === 'canonical' && spec.text !== null) {
     issues.push(...merged(validateSpec(parseSpec(spec.text), intentFile, risk), MERGED_SPEC));
   }
@@ -493,8 +506,13 @@ function flow2Report(
   path: string,
   text: string,
   override: Risk | undefined,
+  policy: RiskPolicy,
+  stricter: boolean,
 ): FileReport {
   const capability = capabilities.get(place.capability);
+  const parse = (markdown: string) => parseIntentFile(markdown, policy);
+  // An approved intent may no longer be edited: what the policy newly requires of it is a warning.
+  const check = { policy, settled: stricter && intentApproved(change) };
   // A folder the change's capabilities do not include, such as a link to a folder.
   if (!capability) {
     throw new UsageError(
@@ -512,7 +530,7 @@ function flow2Report(
           wrongFormat('This intent is in the old format; a change with "flow: 2" needs an intent-first intent.'),
         );
       } else {
-        issues.push(...validateIntentFile(parseIntentFile(text), fileRisk));
+        issues.push(...validateIntentFile(parse(text), fileRisk, check));
         // An old-format capability needs a complete spec.md as well.
         if (capability.oldFormat && mergedFile.file === path && capability.spec.source === 'none') {
           issues.push(...capability.spec.issues);
@@ -521,7 +539,7 @@ function flow2Report(
     } else {
       issues.push(...mergedFile.issues);
       if (mergedFile.text !== null && !hasErrors(mergedFile.issues)) {
-        issues.push(...merged(validateIntentFile(parseIntentFile(mergedFile.text), fileRisk), MERGED));
+        issues.push(...merged(validateIntentFile(parse(mergedFile.text), fileRisk, check), MERGED));
       }
     }
     // The change keeps the canonical spec: it must still hold for the changed intent.
@@ -543,7 +561,7 @@ function flow2Report(
   // The spec. The intent's issues are reported here when the change has no intent file.
   const intent = capability.intent;
   const intentInChange = intent.source === 'file' || intent.source === 'delta';
-  if (!intentInChange) issues.push(...intent.issues, ...inheritedIssues(capability, fileRisk, false));
+  if (!intentInChange) issues.push(...intent.issues, ...inheritedIssues(capability, fileRisk, false, policy));
   const spec = capability.spec;
   const fileIssues = place.name === DELTA_FILE || spec.file === path ? spec.issues : [];
   issues.push(...fileIssues);

@@ -3,7 +3,7 @@ import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterAcceptance, type AfterAcceptance, withAfterAcceptance } from '../change/accepted.js';
 import { effectiveRisk, type MergedCapability, mergedCapabilities, touchedCapabilities } from '../change/capabilities.js';
-import { acceptingDecision, flowGates, latestRun } from '../change/gates.js';
+import { acceptanceAsked, acceptingDecision, flowGates, latestRun } from '../change/gates.js';
 import { changeHashes, type Hashes } from '../change/hashes.js';
 import { canonicalDir, capabilitiesUnder, type Change, readBytesIfExists, readIfExists, reservedNameMessage } from '../change/load.js';
 import { storedRisk } from '../change/merged.js';
@@ -201,7 +201,9 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
   // An acceptance is on the ledger line (key `review`) only when a person's decision opened the gate.
   const decision = acceptingDecision(change, after.hashes);
   // The published state, compared before anything is written: whether files changed after the acceptance.
-  const accepted = after.risk === 'high' && decision ? afterAcceptance(change, decision) : undefined;
+  // Only where the risk policy may ask for one: an acceptance left from an earlier policy does not count.
+  const asked = acceptanceAsked(change, after.risk);
+  const accepted = asked && decision ? afterAcceptance(change, decision) : undefined;
   const event: ArchiveEvent3 = {
     v: 3,
     type: 'archive',
@@ -220,7 +222,7 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
     run: run.n,
     run_by: run.by,
     review:
-      after.risk === 'high' && decision && accepted
+      asked && decision && accepted
         ? {
             decision: decision.decision as AcceptingAnswer,
             revisions: change.decisions.length,

@@ -57,6 +57,10 @@ loop:
   no_progress_rounds: 3   # rounds with the same failing checks before the loop stops; 3 when omitted
 force_high:               # zones: paths only a change at high risk may touch; none when omitted
   - "src/auth/**"
+risk:                     # the risk policy per class; today's rules when omitted
+  high:
+    sections: [Intent, Domain Context, Outcomes, Constraints, Out of Scope, Ethical Considerations, Security]
+    acceptance: when-unchecked   # never, when-unchecked or always
 ```
 
 `capability.yaml` holds one key, `risk`, and is written by `archive`. Do not edit
@@ -77,6 +81,7 @@ dotted path.
 | `loop.max_rounds` | The round budget `new` gives a change | `20` | a whole number above zero | `new` |
 | `loop.no_progress_rounds` | Rounds in a row with the same failing checks before the loop stops | `3` | a whole number above zero | `loop`, `status` |
 | `force_high` | The [zones](workflow.md#zones-the-autonomy-boundary): paths only a change at high risk may touch | no zones | a list of path patterns | `guard`, `validate` |
+| `risk` | The [risk policy](workflow.md#the-risk-policy): per class `low`, `standard`, `high`, the required intent `sections` and the `acceptance` rule | today's rules | a map of classes, each with `sections` (a list of names) and `acceptance` (`never`, `when-unchecked`, `always`) | `validate`, `new`, `show`, `approve`, `status`, `gate`, `accept`, `archive`, `guard` |
 
 A command that reads a key refuses a value it does not accept as a broken project file
 (exit `2`). A project-wide `validate` checks the whole config first: a key that is not

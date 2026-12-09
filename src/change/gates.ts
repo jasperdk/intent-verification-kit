@@ -2,6 +2,7 @@ import { cpSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { commands, parseSpec } from '../intent/spec-file.js';
 import type { Risk } from '../intent/types.js';
+import { acceptanceRule, riskPolicy } from '../risk-policy.js';
 import { readRuns, type VerifyRun } from '../verify/record.js';
 import { buildRows, type VRow } from '../verify/report.js';
 import type { CheckResult } from '../verify/run.js';
@@ -54,6 +55,11 @@ function intentGate(change: Change, hashes: Hashes): Gate2 {
   return { open: true, by: approval.by, at: approval.at };
 }
 
+/** Whether the `intent` gate of a change is open now, read from its files alone. */
+export function intentApproved(change: Change): boolean {
+  return intentGate(change, changeHashes(change)).open;
+}
+
 const accepts = (decision: Decision2): boolean => {
   const answer = answerOf(decision.decision);
   return answer === 'accept' || answer === 'accept-with-gaps';
@@ -63,14 +69,28 @@ const accepts = (decision: Decision2): boolean => {
 export const REVIEW_NOT_NEEDED = 'not asked: every row is checked';
 
 /**
- * Whether a person must accept a `flow: 2` change before it is archived: its effective
- * risk is `high` and either a row of its merged intent and spec is unchecked, or the
- * latest acceptance answered `fix` (a person found the result wrong although its
- * checks passed, so only a person can say it is right now). Read from the files and
- * `change.yaml` alone; `risk` is the effective risk, computed when omitted.
+ * Whether an acceptance may be asked at all for a change at an effective risk: the
+ * project's risk policy (`risk.<class>.acceptance`) is not `never` for it. Today's rule,
+ * without a policy: only at `high`.
+ */
+export function acceptanceAsked(change: Change, risk: Risk = effectiveRisk(change)): boolean {
+  return change.flow === 2 && acceptanceRule(riskPolicy(change.root), risk) !== 'never';
+}
+
+/**
+ * Whether a person must accept a `flow: 2` change before it is archived, by the
+ * acceptance rule of its effective risk: never at `never`; always at `always`; at
+ * `when-unchecked` (today's rule at `high`) when a row of its merged intent and spec is
+ * unchecked, or the latest acceptance answered `fix` (a person found the result wrong
+ * although its checks passed, so only a person can say it is right now). Read from the
+ * files, `change.yaml` and `config.yaml` alone; `risk` is the effective risk, computed
+ * when omitted.
  */
 export function reviewNeeded(change: Change, risk: Risk = effectiveRisk(change)): boolean {
-  if (change.flow !== 2 || risk !== 'high') return false;
+  if (change.flow !== 2) return false;
+  const rule = acceptanceRule(riskPolicy(change.root), risk);
+  if (rule === 'never') return false;
+  if (rule === 'always') return true;
   const last = latest(change.decisions);
   if (last && answerOf(last.decision) === 'fix') return true;
   return reviewRows(change).some((row) => row.status === 'unchecked');
@@ -84,7 +104,7 @@ export function acceptingDecision(change: Change, hashes: Hashes): Decision2 | u
 }
 
 function reviewGate(change: Change, hashes: Hashes, intent: Gate2, risk: Risk): Gate2 {
-  if (risk !== 'high') return { open: true, note: 'not asked at this risk' };
+  if (!acceptanceAsked(change, risk)) return { open: true, note: 'not asked at this risk' };
   if (!intent.open) return { open: false, reason: 'intent closed' };
   const accepted = acceptingDecision(change, hashes);
   if (accepted) {
@@ -189,7 +209,7 @@ export function reviewBlocker(change: Change, hashes: Hashes, runs: VerifyRun[])
   const id = change.id;
   if (change.flow !== 2) return `"${id}" is not an intent-first change: use "openintend fidelity ${id} --review"`;
   const risk = effectiveRisk(change);
-  if (risk !== 'high') return `${id}: no acceptance is asked at risk "${risk}"`;
+  if (!acceptanceAsked(change, risk)) return `${id}: no acceptance is asked at risk "${risk}"`;
   const intent = intentGate(change, hashes);
   if (!intent.open) return `${id}: the intent gate is closed (${intent.reason}): run "openintend approve ${id}" first`;
   const again = `run "openintend verify ${id}" first`;

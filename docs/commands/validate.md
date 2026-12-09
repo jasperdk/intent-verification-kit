@@ -38,8 +38,8 @@ if there is any error; warnings do not fail. `--json` prints
 | Code | Level | Meaning |
 |---|---|---|
 | `missing-title` | error | No `# <Capability>` or `# Spec: <capability>` title |
-| `missing-element` | error | A required element is absent |
-| `empty-element` | error | A required element has no content |
+| `missing-element` | error | A required element is absent; a warning for a section the [risk policy](../workflow.md#the-risk-policy) requires beyond the defaults, in an approved or canonical intent |
+| `empty-element` | error | A required element has no content; a warning in the same case as `missing-element` |
 | `duplicate-element` | error | An element heading appears twice |
 | `duplicate-item` | error | Two items of one kind share a name |
 | `unknown-heading` | warning | A `##` heading that is not one of the elements |
@@ -69,6 +69,7 @@ if there is any error; warnings do not fail. `--json` prints
 | `intent-and-delta` | error | A capability folder holds both a complete file and `delta.md` |
 | `force-high-invalid` | error | `force_high` in `config.yaml` is not a list of path patterns, or an entry is not a valid pattern (empty, starts with `/`, holds a backslash, an empty segment or a `.` or `..` segment) |
 | `force-high-no-match` | warning | A pattern under `force_high` matches no file of the project |
+| `risk-policy-invalid` | error | A value under `risk:` in `config.yaml` that cannot be used, on its line: a class that is not `low`, `standard` or `high`, an unknown field, an `acceptance` that is not `never`, `when-unchecked` or `always`, or `sections` that is not a list of names; the default is used for it |
 | `config-unknown-key` | warning | A key of `config.yaml` that is not a [known key](../file-formats.md#config-keys), at the top level or under `verify:` or `loop:`; names the nearest known key when one is within two edits |
 | `config-invalid-value` | error | A value of a key in `config.yaml` that the command reading it refuses, with that command's message |
 | `config-not-read` | warning | A key of `config.yaml` that is designed but not read by this version |

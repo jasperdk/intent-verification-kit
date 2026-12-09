@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
 import { readHookFiles, weakened } from '../hooks/installed.js';
+import { riskPolicy, weakerPolicy } from '../risk-policy.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
 
 /**
@@ -25,9 +26,12 @@ import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
  *   F. adds, changes or removes a file in a zone (`force_high` in config.yaml) without a
  *      covering change: one with `flow: 2`, risk `high` and an approved intent that the
  *      pull request works on (a file in its folder changed) or archives; or
- *   G. removes or narrows a zone: a zone of the base that no zone of the head covers.
+ *   G. removes or narrows a zone: a zone of the base that no zone of the head covers; or
+ *   H. makes the risk policy (`risk:` in config.yaml) weaker: the policy in effect on the
+ *      head no longer requires a section the base required at some class, or asks for
+ *      an acceptance less often. The policies in effect are compared, not the text.
  * With `allowOwnerStep` (the label `owner-step`) only the findings an owner step causes
- * by design are notices (see `ownerStep` below), and the zone findings F and G, which
+ * by design are notices (see `ownerStep` below), and the findings F, G and H, which
  * only the owner's label waives; every other finding still fails.
  */
 
@@ -392,6 +396,15 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
           'Zones under force_high are shrunk only by the owner, with the label "owner-step".',
       );
     }
+  }
+
+  // H. The risk policy is lowered only by the owner.
+  const weaker = weakerPolicy(riskPolicy(base), riskPolicy(head));
+  if (weaker.length > 0) {
+    byOwner(
+      `${CONFIG}: the risk policy is weaker: ${weaker.join('; ')}. ` +
+        'The risk policy (risk: in config.yaml) is lowered only by the owner, with the label "owner-step".',
+    );
   }
 
   const ownerStep = found.filter((f) => owner.has(f));

@@ -57,6 +57,11 @@ An open change wins over a capability of the same name; the first line then says
 `"<name>" is both a change and a capability; showing the change.` A name that is
 neither, or running outside a project, exits `2`.
 
+A [project section](../workflow.md#the-risk-policy) of an intent-first intent is shown
+after the items as `  Section: <name>: <first paragraph>`, and in `--json` as
+`"sections": [{ "name", "text" }]` on its capability; without project sections the key
+is absent.
+
 `--json` prints `{ "kind", "name", "capabilities" }`, with `kind` `"change"` or
 `"capability"`. For a `flow: 2` change each entry of `capabilities` is
 `{ "capability", "intent", "spec", "items" }`, where `intent` and `spec` are

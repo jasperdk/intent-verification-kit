@@ -1,0 +1,224 @@
+import { join } from 'node:path';
+import { isMap, isScalar, isSeq, LineCounter, type Node, parseDocument } from 'yaml';
+import type { Issue, Risk } from './intent/types.js';
+import { asText, CONFIG_PATH, readYaml, RISKS } from './project.js';
+
+/**
+ * The risk policy: the `risk:` map in `openintend/config.yaml`. For each of the three
+ * classes it names the intent sections that must be present and not empty, and when a
+ * person is asked to accept a verified change. A class or a field the map leaves out
+ * keeps today's rule (`DEFAULT_POLICY`). The reader never throws: a value it cannot use
+ * is reported (`policyIssues`, for `validate`) and the default for that field is used.
+ */
+
+export const ACCEPTANCE_RULES = ['never', 'when-unchecked', 'always'] as const;
+export type AcceptanceRule = (typeof ACCEPTANCE_RULES)[number];
+
+export interface ClassPolicy {
+  /** The required sections, built-in ones spelled as the schema spells them. */
+  sections: string[];
+  acceptance: AcceptanceRule;
+}
+
+export type RiskPolicy = Record<Risk, ClassPolicy>;
+
+/** The six sections of an intent-first intent. */
+export const BUILT_IN_SECTIONS = [
+  'Intent',
+  'Domain Context',
+  'Outcomes',
+  'Constraints',
+  'Out of Scope',
+  'Ethical Considerations',
+] as const;
+
+/** Today's rules: what a project without a `risk:` map gets. */
+export const DEFAULT_POLICY: RiskPolicy = {
+  low: { sections: ['Intent'], acceptance: 'never' },
+  standard: { sections: ['Intent', 'Domain Context'], acceptance: 'never' },
+  high: { sections: [...BUILT_IN_SECTIONS], acceptance: 'when-unchecked' },
+};
+
+const FIELDS = ['sections', 'acceptance'];
+
+/** A section name as compared: whitespace runs made one space, lower case. */
+export const sectionKey = (name: string) => name.replace(/\s+/g, ' ').trim().toLowerCase();
+
+/** A problem with the policy: the path of the value in config.yaml and the message. */
+interface PolicyProblem {
+  path: Array<string | number>;
+  message: string;
+}
+
+const isPlainMap = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/** A section name as given, or null when it cannot be one: text on one line, not empty, no `#`. */
+function sectionName(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const name = value.replace(/\s+/g, ' ').trim();
+  if (name === '' || /[\r\n#]/.test(value)) return null;
+  const builtIn = BUILT_IN_SECTIONS.find((s) => sectionKey(s) === sectionKey(name));
+  return builtIn ?? name;
+}
+
+/** The policy in effect for a `risk:` value, and what in it cannot be used. */
+function read(value: unknown): { policy: RiskPolicy; problems: PolicyProblem[] } {
+  const policy: RiskPolicy = {
+    low: { ...DEFAULT_POLICY.low, sections: [...DEFAULT_POLICY.low.sections] },
+    standard: { ...DEFAULT_POLICY.standard, sections: [...DEFAULT_POLICY.standard.sections] },
+    high: { ...DEFAULT_POLICY.high, sections: [...DEFAULT_POLICY.high.sections] },
+  };
+  const problems: PolicyProblem[] = [];
+  if (value === undefined || value === null) return { policy, problems };
+  if (!isPlainMap(value)) {
+    problems.push({ path: [], message: `risk must be a map of low, standard and high, not "${asText(value)}"` });
+    return { policy, problems };
+  }
+  for (const [name, classValue] of Object.entries(value)) {
+    if (!(RISKS as readonly string[]).includes(name)) {
+      problems.push({ path: [name], message: `risk: "${name}" is not a risk class: use low, standard or high` });
+      continue;
+    }
+    const risk = name as Risk;
+    if (classValue === undefined || classValue === null) continue;
+    if (!isPlainMap(classValue)) {
+      problems.push({
+        path: [name],
+        message: `risk.${name} must be a map with sections and acceptance, not "${asText(classValue)}"`,
+      });
+      continue;
+    }
+    for (const [field, fieldValue] of Object.entries(classValue)) {
+      const path = [name, field];
+      if (!FIELDS.includes(field)) {
+        problems.push({ path, message: `risk.${name}: unknown field "${field}": use sections or acceptance` });
+      } else if (fieldValue === undefined || fieldValue === null) {
+        continue;
+      } else if (field === 'acceptance') {
+        if ((ACCEPTANCE_RULES as readonly unknown[]).includes(fieldValue)) {
+          policy[risk].acceptance = fieldValue as AcceptanceRule;
+        } else {
+          problems.push({
+            path,
+            message: `risk.${name}.acceptance "${asText(fieldValue)}" is not never, when-unchecked or always`,
+          });
+        }
+      } else if (!Array.isArray(fieldValue)) {
+        problems.push({
+          path,
+          message: `risk.${name}.sections must be a list of section names, not "${asText(fieldValue)}"`,
+        });
+      } else {
+        const sections: string[] = [];
+        (fieldValue as unknown[]).forEach((entry, index) => {
+          const section = sectionName(entry);
+          if (section === null) {
+            problems.push({
+              path: [...path, index],
+              message: `risk.${name}.sections: "${asText(entry)}" is not a section name`,
+            });
+          } else if (!sections.some((s) => sectionKey(s) === sectionKey(section))) {
+            sections.push(section);
+          }
+        });
+        policy[risk].sections = sections;
+      }
+    }
+  }
+  return { policy, problems };
+}
+
+/** The policy in effect for a `risk:` value, and the messages of what in it cannot be used. */
+export function readPolicy(value: unknown): { policy: RiskPolicy; issues: string[] } {
+  const { policy, problems } = read(value);
+  return { policy, issues: problems.map((p) => p.message) };
+}
+
+/**
+ * The `risk-policy-invalid` errors of a config text, each on the line of the value it
+ * names. A config that does not parse, or is not a map, gives none: the commands report it.
+ */
+export function policyIssues(text: string): Issue[] {
+  const lineCounter = new LineCounter();
+  const doc = parseDocument(text, { lineCounter });
+  if (doc.errors.length > 0 || !isMap(doc.contents)) return [];
+  const config = doc.toJS() as Record<string, unknown>;
+  if (!('risk' in config)) return [];
+  const lineOf = (node: Node | null | undefined) =>
+    node?.range ? lineCounter.linePos(node.range[0]).line : undefined;
+
+  /** The line of the deepest part of `path` (under `risk`) the document has. */
+  const lineAt = (path: Array<string | number>): number | undefined => {
+    let current: unknown = doc.contents;
+    let line: number | undefined;
+    for (const segment of ['risk', ...path]) {
+      if (isMap(current)) {
+        const pair = current.items.find((p) => isScalar(p.key) && asText(p.key.value) === String(segment));
+        if (!pair) break;
+        line = lineOf(pair.key as Node) ?? line;
+        current = pair.value;
+      } else if (isSeq(current) && typeof segment === 'number') {
+        const item = current.items[segment] as Node | undefined;
+        if (!item) break;
+        line = lineOf(item) ?? line;
+        current = item;
+      } else break;
+    }
+    return line;
+  };
+
+  return read(config.risk)
+    .problems.map((p): Issue => ({ level: 'error', code: 'risk-policy-invalid', message: p.message, line: lineAt(p.path) }))
+    .sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
+}
+
+/** The policy of the project at `root`. A config that does not read gives today's rules. */
+export function riskPolicy(root: string): RiskPolicy {
+  try {
+    return read(readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml').risk).policy;
+  } catch {
+    return DEFAULT_POLICY;
+  }
+}
+
+/** When a person is asked to accept a verified change at a risk class. */
+export function acceptanceRule(policy: RiskPolicy, risk: Risk): AcceptanceRule {
+  return policy[risk].acceptance;
+}
+
+/** The sections a policy names that are not built-in, in the order first named (low, standard, high). */
+export function projectSections(policy: RiskPolicy): string[] {
+  const found: string[] = [];
+  for (const risk of RISKS) {
+    for (const name of policy[risk].sections) {
+      const builtIn = BUILT_IN_SECTIONS.some((s) => sectionKey(s) === sectionKey(name));
+      if (!builtIn && !found.some((f) => sectionKey(f) === sectionKey(name))) found.push(name);
+    }
+  }
+  return found;
+}
+
+/** The project sections a policy requires at one class, in its order. */
+export function projectSectionsAt(policy: RiskPolicy, risk: Risk): string[] {
+  return policy[risk].sections.filter((name) => !BUILT_IN_SECTIONS.some((s) => sectionKey(s) === sectionKey(name)));
+}
+
+/**
+ * How `head` is weaker than `base`, one line per class and field: a section `base`
+ * required that `head` does not, and an acceptance rule lower than before
+ * (`always` above `when-unchecked` above `never`). Empty when `head` is as strong or stronger.
+ */
+export function weakerPolicy(base: RiskPolicy, head: RiskPolicy): string[] {
+  const found: string[] = [];
+  for (const risk of RISKS) {
+    const kept = new Set(head[risk].sections.map(sectionKey));
+    for (const name of base[risk].sections) {
+      if (!kept.has(sectionKey(name))) found.push(`${risk}: no longer requires "${name}"`);
+    }
+    const was = base[risk].acceptance;
+    const now = head[risk].acceptance;
+    if (ACCEPTANCE_RULES.indexOf(now) < ACCEPTANCE_RULES.indexOf(was)) found.push(`${risk}: acceptance ${was} -> ${now}`);
+  }
+  return found;
+}
