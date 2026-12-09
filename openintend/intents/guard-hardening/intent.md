@@ -15,9 +15,6 @@ Success is that a pull request is judged by code it cannot edit, that the owner'
 - **Owner-step finding:** a finding an owner step causes by design: an added approval, acceptance or review, or a verdict line in the ledger.
 - **Tool-call hook:** the hook a harness runs before an agent's shell command or file edit; today `scripts/claude-hook.mjs`, wired in `.claude/settings.json`.
 - **Shell tool:** a harness tool that runs a command line, such as Bash or PowerShell.
-- **Hook's code:** what the tool-call hook loads to decide: the built CLI under `dist/` and the harness adapter under `adapters/`, which imports from `dist/`. The adapter is source and changes with a merge; `dist/` changes only with a build.
-- **Stale build:** a `dist/` built from older sources than the adapter or the hook script that load it, so that loading it fails (a missing module or export).
-- **Build commands:** the shell commands that rebuild the hook's code in this repository: `npm run build`, `npm ci`, and the two together.
 
 ## Outcomes
 
@@ -28,11 +25,7 @@ The guard's code and the CLI build that answer for a pull request come from the 
 With the label `owner-step`, findings that an owner step causes are reported as notices. Every other finding still fails the check, with or without the label, and the output says which findings the label covered.
 
 ### Outcome: A hook that cannot do its job refuses
-When the tool-call hook cannot read or understand its input, cannot load its own code,
-or fails while deciding, the call is refused with a message that says so. The hook's
-failure never lets through a call that the working hook would refuse: the only calls
-that pass while its code cannot load are the build commands, which the working hook
-allows too.
+When the tool-call hook cannot read or understand its input, or fails while deciding, the call is refused with a message that says so. The hook's failure is never the reason a call goes through.
 
 ### Outcome: The hook covers every shell tool it has rules for
 Every shell tool the hook's rules handle is matched in the hook configuration, and a test fails when the two disagree. *My call:* the edit to `.claude/settings.json` is the owner's to make or approve, since it is permission configuration.
@@ -43,39 +36,13 @@ The hook refuses an edit or write that adds `approvals:` or `reviews:` content t
 ### Outcome: The README says what binds
 `README.md` and `CLAUDE.md` describe the guard and the hook as they now behave, name the hook as an early warning and the guard as the check that binds, and say that the guard check has to be a required check on the hosting service for any of this to hold.
 
-### Outcome: A stale build does not lock the agent out
-When the hook's own code cannot be loaded, as after a merge that changed `src/hooks/`
-or the adapter without a rebuild, the hook lets the build commands through and refuses
-every other shell command and every edit. The agent can repair the hook itself, and no
-person has to rebuild in their own terminal. *My call:* the build commands are exactly
-`npm run build`, `npm ci` and `npm ci && npm run build`; a command passes only when it
-equals one of them apart from leading and trailing spaces, so a prefix such as
-`cd <dir> &&`, a chained command, a redirect or any other text is refused. *My call:*
-the exception covers only a failure to load the hook's code; a hook that loads and
-then cannot read its input, or whose rules throw while deciding, still refuses every
-call, the build included.
-
-### Outcome: The refusal names the fix
-The refusal of a hook whose code cannot be loaded says that the build is stale or
-broken, quotes the load error, and names the exact command that passes. *My call:*
-the Stop hook in the same state lets the agent stop and prints the same fix, as it
-does today when nothing is built, so that a build that does not compile cannot trap
-the agent in a loop it has no way out of.
-
-### Outcome: The README and CLAUDE.md describe the exception
-`README.md` and `CLAUDE.md` say that the hook fails closed, that the build commands
-are the one exception while the hook's code cannot load, and which commands those
-are.
-
 ## Constraints
 
 ### Constraint: No new step for a person
 Nothing is added that the owner has to run, approve or tick. Owner steps open the same pull request with the same label as before, and that pull request passes the guard as before.
 
 ### Constraint: No finding is lost
-Every finding the guard reports today it still reports, and every call the hook
-refuses today it still refuses, except the build commands while the hook's code cannot
-load.
+Every finding the guard reports today it still reports, and every call the hook refuses today it still refuses.
 
 ### Constraint: Never an agent-settable bypass
 No option, environment variable, file or label that an agent can set turns a finding into a notice, or lets a refused call through.
@@ -86,15 +53,9 @@ The changes are made where `process-hooks` puts the guard and the hook, so that 
 ### Constraint: No new runtime dependency
 The runtime dependencies stay `commander` and `yaml`.
 
-### Constraint: The exception cannot be widened
-The build commands are fixed in the hook. No option, environment variable, file,
-label or text in the call adds a command to them or lets another call through while
-the hook's code cannot load, and an agent that breaks the build on purpose gains
-nothing but the build.
-
 ## Out of Scope
 
-Shipping and installing the hooks and the guard, reporting stale hooks and refusing an agent's edits to hook configuration: the open change `process-hooks` covers those. Raising the risk of a change by the paths it touches: that is the change `risk-zones`. Hooks for harnesses other than Claude Code. Branch protection and required checks on the hosting service, which are the owner's settings. Making it impossible for an agent with shell access to break a rule: the hook sees tool calls, not every file a program writes. Rebuilding automatically from inside the hook, judging staleness by file times, and running the hook from source instead of `dist/`: the design weighs these against the build exception. A stale build that still loads and decides with older rules: it refuses no more than before and is fixed by the same build. Installed copies of the package, whose `dist/` and `adapters/` ship together and cannot drift apart.
+Shipping and installing the hooks and the guard, reporting stale hooks and refusing an agent's edits to hook configuration: the open change `process-hooks` covers those. Raising the risk of a change by the paths it touches: that is the change `risk-zones`. Hooks for harnesses other than Claude Code. Branch protection and required checks on the hosting service, which are the owner's settings. Making it impossible for an agent with shell access to break a rule: the hook sees tool calls, not every file a program writes.
 
 ## Ethical Considerations
 
