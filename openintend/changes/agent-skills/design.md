@@ -46,6 +46,17 @@ Both exit `2` outside a project.
 - Its only difference is the skill, so `Setting.instruction` becomes optional and this
   setting has none. `workspace` runs `openintend skills install` through the workspace's
   shim and marks the workspace as one with skills.
+- The shim runs the copy of the tool that `prepareTools()` (`evals/src/tools.ts`) makes,
+  which has no `adapters/` today: `skills install` would find no adapter there, write
+  nothing and exit `0`. So `prepareTools()` also copies `adapters/`, for every arm (the
+  copy is outside the workspace, so the arm without the skill sees the same files).
+- `workspace` fails when `.claude/skills/openintend-spec/SKILL.md` is missing after the
+  install, so no run goes ahead without the skill and reads as "not taken up". It looks
+  for the file: `skills status` exits `0` when there is no adapter to report on. A test
+  prepares a workspace with the setting and finds the file.
+- `adapters` joins `RUNNER_PATHS` in `evals/src/run.ts`, since the skill's path and format
+  come from there: `checkClean` then refuses uncommitted adapter changes, and the
+  manifest's runner commit names them.
 - `evals/src/adapters/claude-code.ts` passes `--disable-slash-commands` today, which
   turns skills off. For a marked workspace only, it leaves that flag out and allows the
   Skill tool. Re-read the harness's documentation for the flags and update the file's
@@ -71,7 +82,7 @@ project. `evals/README.md` says so.
 |---|---|
 | `src/skills.ts`, `src/commands/skills.ts` (new), `src/cli.ts` | |
 | `src/hooks/harness.ts`, `adapters/claude-code/index.mjs` | `force_high` |
-| `evals/src/{settings,types,run,report,stats,workspace}.ts`, `evals/src/adapters/{claude-code,fake}.ts`, `evals/README.md`, `evals/CHANGES.md` | |
+| `evals/src/{settings,tools,types,run,report,stats,workspace}.ts`, `evals/src/adapters/{claude-code,fake}.ts`, `evals/README.md`, `evals/CHANGES.md` | |
 | `tests/skills.test.ts` (new), `tests/evals/` | |
 | The documentation listed above | |
 
