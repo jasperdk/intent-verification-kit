@@ -6,6 +6,7 @@ import { changeHashes } from '../../src/change/hashes.js';
 import { type Decision, loadChange, nextSeq, saveChange } from '../../src/change/load.js';
 import { Refusal } from '../../src/change/approvals.js';
 import { runVerify } from '../../src/commands/verify.js';
+import { checkedState } from '../../src/verify/state.js';
 import { passingRunner } from '../helpers/workflow.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { changeFiles, flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
@@ -346,6 +347,8 @@ test('recordDecision stores the hashes and the run, and snapshots fidelity.md an
     intent: hashes.intent,
     spec: hashes.spec,
     run: 1,
+    state: checkedState(root, 'c1'),
+    files: 'verified',
   });
   expect(loadChange(root, 'c1').decisions).toEqual([decision]);
   for (const name of ['fidelity.md', 'verify.yaml']) {

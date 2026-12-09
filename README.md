@@ -175,7 +175,8 @@ openintend/
       verify.yaml                   every verify run, written by verify and archive
       loop.yaml                     the rounds, stops and blocks of the change's loop
       fidelity.md                   the report written by the last verify run
-      reviews/01/, 02/, ...         what was shown, per acceptance (high risk)
+      reviews/01/, 02/, ...         what was shown, per acceptance (high risk), and
+                                    files.txt: the path and hash of each accepted file
     archive/YYYY-MM-DD-<change>/    finished changes, moved here whole
 ```
 
@@ -567,8 +568,8 @@ reviews: []                   # acceptances, written by `openintend accept`
   [the earlier workflow](#changes-opened-before-the-intent-first-workflow).
   `corrects` must be a list of change IDs, `capabilities` a list of capability paths,
   and every `reviews:` entry a complete acceptance record (`seq`, `n`, `by`, `at`,
-  `decision`, `intent`, `spec`, and optionally `reason` and `run`, a positive whole
-  number); `decision` is an answer, `accept`, `accept-with-gaps`, `fix` or
+  `decision`, `intent`, `spec`, and optionally `reason`, `run`, a positive whole
+  number, `state`, a hash, and `files`, `verified`, `changed` or `unknown`); `decision` is an answer, `accept`, `accept-with-gaps`, `fix` or
   `revise-intent`, or one of the earlier words `accept-deviation`, `correct` and
   `reopen`, read as before. Anything else is a broken project file: every command that reads the change
   exits `2`. For a change without `flow: 2` a `reviews:` entry must at least be a map
@@ -954,6 +955,13 @@ accept: `asked only if the spec leaves a row unchecked` before there is a spec,
 `asked: <n> row(s) not shown by any check`, `asked: the last acceptance answered
 fix`, or `not asked: every row is checked`. Below `high` there is no such line.
 
+At `high` effective risk, when the latest acceptance answered `accept` or
+`accept-with-gaps`, the next line says whether the files now are those it was made on,
+before `archive` runs: one of the lines in
+[Files changed after an acceptance](#files-changed-after-an-acceptance), followed by
+`: <path>, ...` naming up to five changed files and `, and <k> more (status --json
+names them)` for the rest.
+
 The output is the three gates, the last verify run, the accept line, the loop, the number of `- ` lines in
 `progress.md`, then `Next (<who>): <command>`, sometimes with `Then (<who>): …` and a
 `Note:` line. The `Tasks done:` line is shown only when the change has a
@@ -1007,7 +1015,7 @@ that is not open but is in the ledger prints `<id>: archived on <date>` and exit
 An unknown change exits `2`.
 
 `--json` prints `{ "change", "risk", "flow", "gates", "run", "removed", "dropped",
-"fewer_tests", "decision", "loop", "classes", "progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
+"fewer_tests", "decision", "accepted_files", "loop", "classes", "progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
 `{ "open": true, "by"?, "at"?, "note"? }` or `{ "open": false, "reason" }`; `run` is
 the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`, with
 `results` `null` for a run recorded before check results existed; `removed`,
@@ -1015,6 +1023,9 @@ the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`, wi
 merged spec and its runs;
 `decision` is the latest acceptance, `{ "n", "decision", "reason"?, "by", "at", "run"? }`
 with `decision` the answer in the current words (an earlier `correct` shows as `fix`), or `null`;
+`accepted_files` is `{ "n", "state", "changed", "files" }` as in
+[Files changed after an acceptance](#files-changed-after-an-acceptance) when that line
+is shown, or `null`;
 `loop` is `{ "round", "max_rounds", "blocked", "budget_spent", "no_progress" }`, with `max_rounds`
 `null` for a change without a budget, `blocked` and `budget_spent` `true` or `false`, and
 `no_progress` `{ "rounds", "from", "to", "checks" }` while the loop is stopped for no
@@ -1487,7 +1498,8 @@ commit, push, open a pull request or add a label by hand:
    `<step>` is the approved step for `approve` (`intent`; for a change without
    `flow: 2` `plan`, or the step), and `accept`, `verdict` or `fidelity`. When the
    name is taken, `-2`, `-3` … is added.
-2. It commits on that branch only what the step recorded, laid onto the default
+2. It commits on that branch only what the step recorded (and, for a change new to
+   the default branch, the files you approved; see below), laid onto the default
    branch's version of each file it writes: the approval or review entry is added to
    that `change.yaml`, numbered after its last entry; the verdict line is appended to
    that ledger; files the step creates, such as `reviews/<nn>/`, are added. The subject
@@ -1512,6 +1524,44 @@ Opened the pull request https://github.com/acme/app/pull/42 (label owner-step). 
 Your checkout is as it was before the step: the record arrives with the merge of the pull request.
 ```
 
+**A change that is new to the default branch.** When no file of an intent-first
+change's folder is on the default branch yet, `approve` (with `--all` too) publishes
+the change together with your approval, so a drafted change no longer needs a pull
+request of its own before it can be approved. The commit adds the change's
+`change.yaml`, with the approval, and the `intent.md` or `delta.md` of each capability
+under its `intents/`, exactly as the prompt showed them; the approval covers them by
+hash. Nothing else from the folder is published: a `specs/` file, a `design.md`, or any
+other file, under `intents/` too, stays in your checkout and is named. The branch, the subject and the label are those of any approval, and the
+pull request's body says that it opens the change as well as approving it. Once the
+pull request is open, the published files are removed from your checkout where git
+does not track them, so that pulling the merge does not stop on untracked files: they
+arrive with the merge. A published file you edited after the step is left as it is and
+named with the `rm` command to run before pulling. The prompt,
+its choices and what is recorded are the same as for any approval. A change that is
+partly on the default branch, such as its `change.yaml` without its intent, is not
+treated this way: it is not published (see below). With `--no-pr` the printed commands
+name the same files:
+
+```text
+shift-handover intent: approved by A. Reviewer at 2026-12-07T12:00:00.000Z
+Written: openintend/changes/shift-handover/change.yaml
+Not published, as the approval does not cover them; they stay in your checkout: openintend/changes/shift-handover/design.md
+Not published: --no-pr was given. To publish it:
+  git switch -c owner-step/shift-handover-intent origin/main
+  git add -- openintend/changes/shift-handover/change.yaml openintend/changes/shift-handover/intents/handover/intent.md
+  git commit -m 'change: approve shift-handover' -m 'This pull request also opens the change `shift-handover`, new to the default branch: it adds its `change.yaml` and the intent files under `intents/`, as the owner approved them.
+
+The owner'\''s approval of the intent of `shift-handover`.
+
+Recorded by `openintend approve shift-handover` from a person'\''s answers at an interactive terminal, and published by it. This pull request holds only the files that step wrote and the files it approved. Merging it is the owner'\''s.' -- openintend/changes/shift-handover/change.yaml openintend/changes/shift-handover/intents/handover/intent.md
+  git push -u origin owner-step/shift-handover-intent
+  gh pr create --base main --head owner-step/shift-handover-intent --title 'change: approve shift-handover' --body 'This pull request also opens the change `shift-handover`, new to the default branch: it adds its `change.yaml` and the intent files under `intents/`, as the owner approved them.
+
+The owner'\''s approval of the intent of `shift-handover`.
+
+Recorded by `openintend approve shift-handover` from a person'\''s answers at an interactive terminal, and published by it. This pull request holds only the files that step wrote and the files it approved. Merging it is the owner'\''s.' --label owner-step
+```
+
 It refuses, before asking anything and recording nothing (exit `1`), while an open
 pull request labelled `owner-step` changes a file the step would write, the change's
 `change.yaml` or, for `verdict`, the ledger: it names that pull request and says to
@@ -1531,7 +1581,13 @@ owner-step` commands with the branch, files, subject and label filled in, when:
   of every capability the change touches, whose text the approval or acceptance is
   bound to), or a file the step creates already
   exists there: an approval of text that is not on the default branch would not be
-  current there. For `approve --all` one such file stops the whole run's pull request.
+  current there. A change partly on the default branch is such a case: its missing
+  intent file is named. For `approve --all` one such file stops the whole run's pull
+  request.
+
+The printed `git commit` names its files after `--`, so running the commands as
+printed commits those files and nothing else, whatever else is staged in your
+checkout; a file you had staged stays staged.
 
 Outside a git repository it only names the files it wrote. When a git or `gh` command
 fails part-way, such as a push the remote refuses, it says what was already done (a
@@ -1710,7 +1766,8 @@ before it is archived. Needs an interactive terminal. In order, it refuses:
    acceptance did not answer `fix` (`<id>: no acceptance is asked: every row is checked`).
 
 Each of these exits `1`, and a broken `verify.yaml` exits `2`. It then shows a summary
-you can decide on without opening a file: the latest run, the counts of what the
+you can decide on without opening a file: the latest run, whether the files are those
+that run was made on, the counts of what the
 change added or modified, every row no check shows with the reason the spec gives,
 the assumptions the change's spec adds or modifies, and the path to `fidelity.md` for
 every row.
@@ -1718,6 +1775,7 @@ every row.
 ```
 Accept "shift-handover"? Verify run 2 passed at 2026-12-01T11:00:00.000Z, 2 of 2
 checks passed
+Files: the same as verify run 2 was made on
 Changed by this change: 1 outcome(s), 1 criterion(s), 2 check(s), 1 unchecked, 1
 assumption(s), 0 baseline(s)
 
@@ -1769,6 +1827,29 @@ are copied to `reviews/<nn>/`. An acceptance is tied to the merged intent and sp
 another verify run leaves it current, and an edit to either makes it `stale`. If the
 change, its verify runs or `fidelity.md` change while you are being asked, nothing is
 recorded.
+
+**What an acceptance covers.** An acceptance also records its **accepted state**
+(`state:`), the checked state of every file a check could read when it was recorded:
+the same hash a verify run records as its `state` (every file under the project root
+but `.git`, `node_modules` and the change's own records). `reviews/<nn>/files.txt`
+holds the list that hash is made of, one `<hash> <path>` line per file, so the files
+that change later can be named; it holds hashes and paths, never what a file contains.
+The `Files:` line says, before you are asked, whether the files are those the run
+shown was made on, and the acceptance records the answer as `files:`:
+
+| `Files:` line | `files:` |
+|---|---|
+| `the same as verify run <n> was made on` | `verified` |
+| `changed since verify run <n> was made; an acceptance is recorded on the files as they are now` | `changed` |
+| `verify run <n> recorded no state, ...` or `a file cannot be read, ...` | `unknown` |
+
+`accept` refuses nothing here: your checkout may hold other merged work the run did not
+see. Files that change after an acceptance do not close the `accept` gate and ask
+nobody again; [`status`](#openintend-status-change---json),
+[`archive`](#openintend-archive-change---fresh---undo---json), the fidelity report and
+[the ledger](#the-ledger) show it (see [Files changed after an acceptance](#files-changed-after-an-acceptance)).
+Acceptances recorded before the accepted state existed are read as before, open the
+same gates, and are shown as having no accepted state, never as changed.
 
 Acceptances recorded before these words, under `openintend review`, keep their words
 and are read as before: `accept-deviation` as `accept-with-gaps`, `correct` as `fix`
@@ -1862,6 +1943,13 @@ nothing. Otherwise it:
    constraint checks of the canonical specs the change removed. A removal is shown,
    never refused and never asks for an acceptance.
 
+For a change published with an acceptance (at `high` effective risk, the acceptance
+that opened the `accept` gate) it compares, before writing anything, the files now
+(the published state) with the acceptance's accepted state. It adds a second line to
+its output, a section to `fidelity.md` and two keys to the ledger line, and archives
+the change whatever they say (see
+[Files changed after an acceptance](#files-changed-after-an-acceptance)).
+
 The output says which of the two happened. After a passing `verify` with nothing
 changed:
 
@@ -1877,12 +1965,54 @@ $ openintend archive shift-handover --fresh
 shift-handover: archived 1 capability(ies) (shift-handover); verify run 3 passed; one ledger line written
 ```
 
+With an acceptance the output has one more line:
+
+```
+shift-handover: archived 1 capability(ies) (shift-handover); verify run 2 passed earlier and no file has changed since, so no check was run again; one ledger line written
+Acceptance 1: the files are those it was made on
+```
+
 Running it again for an archived change does nothing and exits `0`. `--json` prints
-`{ "change", "archived", "capabilities", "event", "run", "reused" }`, where `run` is
-the number of the run the change was published on and `reused` is `true` when no
-check was run again, or on a refusal
+`{ "change", "archived", "capabilities", "event", "run", "reused", "acceptance"? }`, where `run` is
+the number of the run the change was published on, `reused` is `true` when no
+check was run again, and `acceptance`, only for a change published with an
+acceptance, is `{ "n", "state", "changed", "files" }` as described in
+[Files changed after an acceptance](#files-changed-after-an-acceptance); or on a refusal
 `{ "change", "archived": false, "refusals", "run" }`, where `run` is the run archive
 recorded or `null`.
+
+#### Files changed after an acceptance
+
+An acceptance says which state of the files it was made on (its accepted state, see
+[`accept`](#openintend-accept-change)). For a change with an acceptance, `archive`,
+`status`, the fidelity report and the ledger say whether the files now are those, and
+if not, which changed: a file added, changed or removed between the accepted state and
+the files now. Nothing is refused and nobody is asked anything: the `accept` gate stays
+open and the change is archived when its checks pass, as before. The line is one of:
+
+| `state` | Line |
+|---|---|
+| `same` | `Acceptance <n>: the files are those it was made on` |
+| `changed` | `Acceptance <n>: <k> file(s) changed after it (<a> added, <c> changed, <r> removed)` |
+| `changed` | `Acceptance <n>: files changed after it; they cannot be named`, when `reviews/<nn>/files.txt` is missing or does not hash to the accepted state |
+| `none` | `Acceptance <n>: no accepted state recorded`: an acceptance recorded before the accepted state existed |
+| `unknown` | `Acceptance <n>: whether files changed after it cannot be told: a file cannot be read` |
+
+In `--json` it is `{ "n", "state", "changed", "files" }`: `changed` the number of
+changed files (`0` for `same`, `null` when they cannot be named or the state is `none`
+or `unknown`) and `files` a list of `{ "path", "change" }`, `change` being `added`,
+`changed` or `removed`, or `null` when they cannot be named. `archive` adds
+`: see fidelity.md` when it names files and writes the section
+`## Changed after acceptance` at the end of the change's `fidelity.md`: the line, then
+`- <added|changed|removed>: <path>` per file. The ledger line records
+`changed_after` and `changed_files` in its `review` (see [the ledger](#the-ledger)).
+
+What the line says, and what it does not: `the files are those it was made on` says
+that the person who accepted saw the files that were published, not that the result is
+right. `files changed after it` does not say the result is wrong. The state covers
+every file of the project, so other work merged between the acceptance and the archive
+shows as changed too; the files are named so that you can tell the change's own files
+from other work. A count above zero is not a mark against whoever accepted.
 
 #### Taking back an archive: `--undo`
 
@@ -1940,8 +2070,10 @@ It refuses:
 3. a change that is not archived, open changes included (`"<id>" is not an archived
    change`), exit `1`.
 
-It shows the change's row from the ledger, its current verdict and what the change
-set out to make true: the outcomes in its folder under `openintend/changes/archive/`
+It shows the change's row from the ledger, its current verdict, for a change with an
+acceptance whether files changed after it (`After the acceptance: no file changed.`,
+`<k> file(s) changed.`, `files changed, how many is not known.` or `not known whether
+files changed.`), and what the change set out to make true: the outcomes in its folder under `openintend/changes/archive/`
 (for a change of the earlier workflow, its criteria), with the path to the full text.
 
 ```
@@ -1996,13 +2128,19 @@ shows `rounds`, the rounds of the change's [loop](#loopyaml): `-` when the line 
 written before rounds were counted, which is unknown and not `0`. A `v` 3 row then
 shows `removed`, the items the change removed from canonical specs, `-` on a line
 written before they were counted, and `no-progress stops`, the times its loop stopped
-for no progress, `-` on a line written before they were counted. With `--json` each
-row has `rounds`, `removed` and `noProgressStops`, each a number or `null`. Then the latest
+for no progress, `-` on a line written before they were counted. A `v` 3 row with an
+acceptance then shows `after acceptance` and `unchanged`, `<k> changed`, `changed`
+(the files could not be counted) or `-` (unknown: a line written before it was
+recorded, or an acceptance without an accepted state); a row without an acceptance
+has no such field. With `--json` each
+row has `rounds`, `removed` and `noProgressStops`, each a number or `null`, and
+`acceptance`, `{ "changed", "files" }` (each `null` when unknown) or `null` without an
+acceptance. Then the latest
 verdict or `-`, and the archived changes whose `corrects` names it. A verdict for an ID
 with no archive line and lines of an unknown type are not shown. An empty ledger prints
 `No archived changes.` `--json` prints `{ "rows": [...], "totals": {...} }`, each row
 with `id`, `date`, `v`, `risk`, `implementer`, `checks`, `unchecked`, `assumptions`,
-`baselines`, `failedRuns`, `rounds`, `removed`, `noProgressStops`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
+`baselines`, `failedRuns`, `rounds`, `removed`, `noProgressStops`, `acceptance`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
 `partly`, `missed`, `none` and `corrected`. A line that is not JSON exits `2`.
 
 ## Running a change as a loop
@@ -2598,8 +2736,15 @@ Lines are only ever appended.
 - `review` (the key keeps its earlier name) is `null` when no person accepted the
   result: below `high`, and at `high` when no acceptance was asked. When an acceptance
   opened the `accept` gate it holds that answer and the number of acceptances:
-  `{"decision":"accept-with-gaps","revisions":1}`. Lines written before these words
-  say `accept-deviation` and are read the same way.
+  `{"decision":"accept-with-gaps","revisions":1,"changed_after":true,"changed_files":3}`.
+  Lines written before these words say `accept-deviation` and are read the same way.
+  `changed_after` says whether files changed between the acceptance's accepted state
+  and the files `archive` published, and `changed_files` how many (see
+  [Files changed after an acceptance](#files-changed-after-an-acceptance)).
+  `changed_after` is `null` when the acceptance holds no accepted state or a file could
+  not be read, and `changed_files` is `null` when the files cannot be named. A line
+  written before the keys existed has neither: unknown, never `false` or `0`. They hold
+  a count, never a name, and are not a mark against whoever accepted.
 - `corrects` lists the archived changes this change corrects.
 - A verdict line is written by `openintend verdict`. The latest verdict for an ID is
   the one `openintend ledger` uses; earlier ones stay in the file. It records no name.
@@ -2619,8 +2764,14 @@ name, so it cannot serve as a per-person performance record.
 - **A spec is a script.** `verify` and `archive` run commands taken from files in the
   repository, with the permissions of whoever runs them. Read a spec before you run
   it, as you would a script.
-- **An acceptance is tied to the intent and the spec, not to the code.** Code changed after
-  an acceptance is caught only if a check fails when `archive` runs.
+- **A change after an acceptance is recorded and shown, not refused.** An acceptance
+  records the state of the files it was made on, and `status`, `archive`, the fidelity
+  report and the ledger say whether files changed after it and name them where they
+  can. It does not close the `accept` gate or ask anyone again: code changed after an
+  acceptance is archived when its checks pass. The state covers every file of the
+  project, so other merged work counts as changed too. A line that says nothing changed
+  says only that the person saw the files that were published, not that the result is
+  right; one that says files changed does not say it is wrong.
 - **A `high` change whose checks all pass is archived with nobody looking.** The agent
   that did the work also wrote the checks, and a person is asked only about what the
   spec declares unchecked. Work that is wrong in a way its own checks do not see goes

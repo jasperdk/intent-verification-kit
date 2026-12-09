@@ -20,6 +20,13 @@ export interface VerdictOptions {
 }
 
 const VERDICTS = ['met', 'partly', 'missed'] as const;
+
+/** Whether files changed after the acceptance, in words; a change says nothing about whether the result is right. */
+function afterAcceptanceWords(acceptance: NonNullable<LedgerRow['acceptance']>): string {
+  if (acceptance.changed === null) return 'not known whether files changed';
+  if (!acceptance.changed) return 'no file changed';
+  return acceptance.files === null ? 'files changed, how many is not known' : `${acceptance.files} file(s) changed`;
+}
 type Verdict = (typeof VERDICTS)[number];
 
 /** The archived change's row as `ledger` shows it, or undefined when it is not archived. */
@@ -40,6 +47,7 @@ function prompt(root: string, row: LedgerRow, verdict: Verdict | undefined, widt
     `${verdict ? `Recording the verdict "${verdict}" on` : 'Giving a verdict on'} "${row.id}", archived on ${row.date || 'an unknown date'} (${row.risk || 'unknown risk'}, ${row.implementer || 'unknown implementer'}): ${counts}.`,
     `Current verdict: ${row.verdict === null ? 'none' : `${row.verdict}${row.verdictNote ? ` (${row.verdictNote})` : ''}`}`,
     ...(row.correctedBy.length > 0 ? [`Corrected by: ${row.correctedBy.join(', ')}`] : []),
+    ...(row.acceptance === null ? [] : [`After the acceptance: ${afterAcceptanceWords(row.acceptance)}.`]),
     ...(outcomes.length > 0
       ? ['It set out to make this true:', ...outcomes.map((o) => `  - ${o.name}: ${o.statement}`), `Full text: ${folder}/intents/`]
       : []),

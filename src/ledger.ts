@@ -69,7 +69,18 @@ export interface ArchiveEvent3 {
    * The acceptance that opened the way and the number of acceptances at `high`; `null`
    * below. The key keeps its earlier name; lines before decision-words say `accept-deviation`.
    */
-  review: { decision: AcceptingAnswer; revisions: number } | null;
+  review: {
+    decision: AcceptingAnswer;
+    revisions: number;
+    /**
+     * Whether files changed between the accepted state and the published state: `null`
+     * when the acceptance holds no accepted state or the state now cannot be read.
+     * Absent on lines written before it was recorded; absent is unknown, never false.
+     */
+    changed_after?: boolean | null;
+    /** How many files changed after the acceptance; `null` when they cannot be named. Absent is unknown, never 0. */
+    changed_files?: number | null;
+  } | null;
   corrects: string[];
   /**
    * Items of a canonical spec the change removed: criteria, scenarios and constraint
@@ -199,7 +210,15 @@ export function formatLine(event: LedgerLine): string {
     ...(event.approvals === undefined ? {} : { approvals: event.approvals }),
     ...(event.blocks === undefined ? {} : { blocks: event.blocks }),
     ...(event.spec_versions === undefined ? {} : { spec_versions: event.spec_versions }),
-    review: event.review === null ? null : { decision: event.review.decision, revisions: event.review.revisions },
+    review:
+      event.review === null
+        ? null
+        : {
+            decision: event.review.decision,
+            revisions: event.review.revisions,
+            ...(event.review.changed_after === undefined ? {} : { changed_after: event.review.changed_after }),
+            ...(event.review.changed_files === undefined ? {} : { changed_files: event.review.changed_files }),
+          },
     corrects: event.corrects,
     ...(event.run === undefined ? {} : { run: event.run }),
     ...(event.run_by === undefined ? {} : { run_by: event.run_by }),
@@ -241,6 +260,12 @@ export interface LedgerRow {
   removed: number | null;
   /** Stops for no progress; `null` on a line before `v` 3 or without the key: unknown, not 0. */
   noProgressStops: number | null;
+  /**
+   * For a `v` 3 line with an acceptance: whether files changed after it and how many,
+   * each `null` when unknown (a line written before it was recorded, or no accepted
+   * state). `null` for a line without an acceptance.
+   */
+  acceptance: { changed: boolean | null; files: number | null } | null;
   /** The old overall score of a `v` 1 or 2 line; `null` on `v` 3. */
   overall: number | null;
   verdict: 'met' | 'partly' | 'missed' | null;
@@ -258,6 +283,13 @@ export interface LedgerTotals {
 }
 
 const VERDICTS = ['met', 'partly', 'missed'] as const;
+
+/** What a `v` 3 line's `review` says about files changed after the acceptance; null without an acceptance. */
+function acceptanceOf(review: unknown): LedgerRow['acceptance'] {
+  if (review === null || typeof review !== 'object' || Array.isArray(review)) return null;
+  const r = review as Record<string, unknown>;
+  return { changed: typeof r.changed_after === 'boolean' ? r.changed_after : null, files: num(r.changed_files) };
+}
 const num = (value: unknown): number | null => (typeof value === 'number' ? value : null);
 const str = (value: unknown): string => (typeof value === 'string' ? value : '');
 
@@ -289,6 +321,7 @@ export function summarise(entries: LedgerEntry[]): { rows: LedgerRow[]; totals: 
       rounds: v3 ? num(data.rounds) : null,
       removed: v3 ? num(data.removed) : null,
       noProgressStops: v3 ? num(data.no_progress_stops) : null,
+      acceptance: v3 ? acceptanceOf(data.review) : null,
       overall: v3 ? null : num(data.overall),
       verdict: null,
       verdictNote: null,
