@@ -1,0 +1,83 @@
+# `openintend init [--risk <class>] [--dry-run] [--json]`
+
+Makes the current folder an OpenIntend project, or brings one up to date. It creates
+what is missing of:
+
+- `openintend/config.yaml`, with `version: 1` and `default_risk: <class>`
+  (`--risk`, default `standard`);
+- an empty `openintend/ledger.jsonl`;
+- the folders `openintend/intents/` and `openintend/changes/`;
+- the instructions block in `AGENTS.md`, creating the file when there is none.
+
+The instructions block is OpenIntend's text for the agents of the project, between two
+marker lines:
+
+```
+<!-- openintend:begin (written by "openintend init", which replaces the text between these markers: edit outside them) -->
+## OpenIntend
+...
+<!-- openintend:end -->
+```
+
+It states the four rules that are never broken (no approval, acceptance, review or
+verdict recorded by an agent; no edit to an approved file of an open change; the gate
+checked before implementing; no hand edit to the ledger, canonical intents, the
+archive or a `loop.yaml`), the commands an agent runs on a change (`gate`, `status`,
+`validate`, `verify`, `loop`, `block`, `archive`), the owner's commands, the
+[loop contract](../loops.md) as `openintend instructions loop`
+prints it, and that `openintend instructions <artefact>` prints how to write each
+file. It names no person and nothing of any one repository. The rules keep the
+numbers the hooks cite when they refuse a call. The block binds only an agent that
+cooperates with it: the hooks and a CI guard, where the project installs them, are
+what check the rules, and the block says so.
+
+Run again, `init` creates only what is missing and replaces its block only when the
+text of this version differs. It never overwrites `config.yaml` (with `--risk` it
+says the option was not applied), the ledger, an intent or a change, and never
+changes text outside its markers. In an `AGENTS.md` without markers it appends the
+block after the existing text. When nothing needs doing it says so.
+
+It never edits `.gitattributes` or `CLAUDE.md`, and it installs no hooks. Instead it
+prints:
+
+- when no line of `.gitattributes` keeps `openintend/**` at `lf` line endings, the
+  line `openintend/** text eol=lf` and why: approvals are hashes of file bytes, so a
+  checkout that converts line endings reads every approval as stale;
+- when a `CLAUDE.md` exists that does not mention `AGENTS.md`, the line `@AGENTS.md`
+  to add to it, since Claude Code reads `CLAUDE.md`. This note comes from the
+  package's `adapters/claude-code/init.json` (`{ "file", "note", "line" }`): `init`
+  reads the `init.json` of every adapter, so nothing under `src/` names a harness;
+- after it has written, the next steps: open a first change with
+  `openintend new <id>`, and install the hooks with `openintend hooks install` when
+  this version of OpenIntend has that command (otherwise it says hooks are not in this
+  version).
+
+```
+$ openintend init
+Created openintend/config.yaml (default risk: standard)
+Created openintend/ledger.jsonl
+Created openintend/intents/
+Created openintend/changes/
+Created AGENTS.md (OpenIntend instructions block)
+
+.gitattributes has no line that keeps openintend/** at lf line endings. ...
+    openintend/** text eol=lf
+
+Next:
+- Open a first change: openintend new <id>
+- ...
+```
+
+`--dry-run` prints the same list as `Would create ...` and `Would update ...` lines and
+writes nothing. `--json`, with or without `--dry-run`, prints
+`{ "root", "dryRun", "files": [{ "path", "action" }], "notes", "next" }`, where
+`action` is `create` or `update`, `notes` holds the `.gitattributes`, `CLAUDE.md` and
+`--risk` notes, and `next` is empty on a dry run or when nothing was written.
+
+Exit codes: `0` when it wrote what was missing, or nothing needed doing; `1` when the
+current folder is inside another project (it names that project's folder: run `init`
+there); `2` for a `--risk` other than `low`, `standard` or `high`, a file it cannot
+read (`Cannot read <path>: <reason>`), an adapter's `init.json` it cannot parse, an `AGENTS.md` whose markers are damaged (one
+marker without the other, a marker twice, or the end before the begin), or an
+`openintend/config.yaml` that is not a file. Every problem is found before anything is
+written, so a run that exits `2` writes nothing.

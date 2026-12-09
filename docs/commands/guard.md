@@ -1,0 +1,45 @@
+# `openintend guard <base> [--head <dir>]`
+
+Compares the project as it is (the working tree; with `--head <dir>`, the project in
+that folder) with the merge base of `<base>` and its `HEAD`, checked out in a
+temporary git worktree that is removed again, and reports every finding. Every gate is
+asked with the running CLI's own code, so a project named by `--head` is only read:
+the guard workflow runs the base branch's CLI with `--head` naming the pull request's
+checkout, and the pull request's own copy of the guard never judges it. A `--head`
+folder that is not a project exits `2`. The findings:
+
+- **A.** a gate that was open is closed (for a `flow: 2` change only `intent` counts);
+- **B.** the approvals or reviews (acceptances) of an open change changed;
+- **C.** the ledger, a canonical intent or spec, or the archive changed other than by
+  `openintend archive`, or a verdict line was added;
+- **D.** an event in the `loop.yaml` of an open change was removed or altered;
+- **E.** an installed hook (the two Claude Code entries or the guard workflow) was
+  removed, changed or turned off, including a change of only its command prefix (a
+  hook whose command became `true hook claude-code pre-tool-use` checks nothing).
+  Adding them, or updating an out-of-date one to what `install` writes with the same
+  prefix, passes. A deliberate change of prefix with `hooks install --command` is
+  reported too, and fails with or without the label `owner-step`: the owner merges
+  that pull request past the check;
+- **F.** a file in a [zone](../workflow.md#zones-the-autonomy-boundary) was added, changed or
+  removed without a covering change at `high` risk;
+- **G.** a zone under `force_high` was removed or narrowed.
+
+Exit `0` with `Workflow guard: ok`, `1` with one `error:` line per finding, `2` when the
+base cannot be checked out. In GitHub Actions the lines are `::error::` annotations.
+
+With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
+`owner-step`, only the findings an owner step causes are notices:
+
+- an approval, acceptance or review added to a `change.yaml` (its list only grew) and
+  a file added under a change's `reviews/`;
+- a verdict line added to the ledger;
+- a gate closed in a change where every changed file is one an owner step writes: a
+  review (`fidelity.md`, files added under `reviews/`, and a `change.yaml` whose
+  approvals and reviews only grew), or one approved file with approvals and reviews
+  unchanged, as `openintend override` writes it;
+- the zone findings **F** and **G**, which only the owner's label waives.
+
+Every other finding stays an `error:` and the guard exits `1`. The output ends with a
+line saying how many findings the label covered; without the label, each finding it
+would cover is marked `(an owner step's finding: the label "owner-step" covers it)`.
+Nothing an agent can set waives any other finding.

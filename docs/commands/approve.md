@@ -1,0 +1,165 @@
+# `openintend approve <change> [step]`
+
+Records your approval of a change's intent. Needs an interactive terminal; there is no
+option to skip that. `step` may be left out or be `intent`; any other step exits `2`.
+
+The prompt is a summary you can decide on without opening a file. For each capability
+whose intent the change holds it shows whether the capability is new or changes the
+canonical intent, then under the headings `Purpose`, `Outcomes` and `Constraints`: the
+purpose (the first paragraph of the Intent element), and every outcome and constraint,
+numbered, with its name (marked `[new]` or `[changed]` against the canonical intent) on
+one line and its whole statement below it, a blank line between items. What the change
+removes is named after the sections, then the path to the full text. A delta is shown
+as the intent it results in.
+
+Every word of the summary is from the files; the tool adds only the headings, the
+numbers and the layout. Every decision prompt (`approve`, `approve --all`, `accept` and
+`verdict`) wraps the text it shows at spaces to the width of the terminal, never wider
+than 80 columns and never narrower than 40, and at 80 when standard output is not a
+terminal, so the same files always give the same prompt. A word longer than that, such
+as a long path, stays whole on a line of its own, and a code span in backticks is not
+split when it fits on one line. The numbered choices are not wrapped. The width is read
+once, when the prompt is shown: resizing the terminal while you answer does not make
+the tool refuse your decision, but an edit to a file shown still does.
+
+```
+Approving the intent of "shift-handover" (risk standard).
+
+handover (new)
+
+  Purpose
+    The outgoing shift leaves a note the incoming shift can act on.
+
+  Outcomes
+    1. The next shift knows what is left
+       Someone coming on shift sees what still has to be done without asking
+       anyone.
+
+  Constraints
+    1. The note is plain text
+       It can be read on any terminal.
+
+  Full text: openintend/changes/shift-handover/intents/handover/intent.md
+
+This approval covers:
+  - openintend/changes/shift-handover/change.yaml (id "shift-handover", risk
+    "standard")
+  - openintend/changes/shift-handover/intents/handover/intent.md
+You will not be asked again: the change is archived when its checks pass.
+Your name [A. Reviewer]:
+  1. Approve: the agent may derive the spec and build it
+  2. Do not approve: nothing is recorded
+Choice (1-2):
+```
+
+After the summary it lists what the approval covers, `change.yaml` (ID, risk, the
+effective risk when a touched capability is stored higher, `corrects` and
+`capabilities`) and each file under `intents/`, then says what you will be asked next:
+
+- at `low` and `standard` effective risk: *You will not be asked again: the change is
+  archived when its checks pass.*
+- at `high`: *You will be asked once more only if the agent leaves something
+  unchecked; otherwise the change is archived when its checks pass.*
+
+It offers your git user name (Enter accepts it, or type another) and two numbered
+choices. You answer with a number. Nothing is preselected: an empty answer or anything
+that is not a number of the list is explained and asked again, and after three such
+answers nothing is recorded (`No approval recorded: no choice was made`, exit `1`).
+Choice `2` records nothing (`No approval recorded: not approved`, exit `1`).
+A recorded approval is
+[published in a pull request](../commands.md#an-owner-step-opens-its-own-pull-request) labelled
+`owner-step`; with `--no-pr` the commands that publish it are printed instead.
+
+For a change with a round budget the prompt also says
+*The agent may loop for up to 20 rounds.*: the budget is part of what you approve.
+
+When the `intent` gate is already open there is normally nothing to approve: it prints
+`<change>: nothing to approve` and exits `0`. The exception is a stopped
+[loop](loop.md). When the budget is spent with work left, a
+block stands, or the loop stopped for no progress, `approve` asks again, and the prompt says why the loop stopped and shows
+the latest verify run as `status` prints it:
+
+```text
+The agent may loop for up to 20 rounds.
+The loop stopped: budget (20 of 20 rounds used).
+Run 7: failed at 2026-12-04T10:20:00.000Z (3 check(s): 2 passed, 1 failed, 0 unchecked)
+Approving again grants the rounds anew.
+```
+
+```text
+The loop stopped: blocked.
+  Reason: Read only and One click to hand over cannot both hold
+  About: Read only
+Run 3: failed at 2026-12-04T10:20:00.000Z (3 check(s): 2 passed, 1 failed, 0 unchecked)
+Approving again tells the agent to go on with the intent as it is.
+```
+
+```text
+The loop stopped: no progress (the same checks failed at rounds 4-6: npx vitest run tests/handover.test.ts).
+Run 9: failed at 2026-12-04T10:20:00.000Z (3 check(s): 2 passed, 1 failed, 0 unchecked)
+Approving again counts the rounds anew.
+```
+
+Approving records a new approval of the same content. Rounds are counted since your
+latest approval, so the agent gets the same number again, and the block is answered.
+You have two other moves: edit `loop.max_rounds` or the intent first and then approve,
+or leave the change as it is. `approve` decides this from the state of the change (the
+rounds counted against the budget, a block not lifted), not from what `loop` printed,
+so it also works when `loop` was never asked. A spent budget on a change whose latest
+run passed on the files as they are is not a reason to approve: that change goes on to
+the acceptance or the archive, and `approve` prints `nothing to approve`. When the gate is
+closed and a block stands, the prompt shows the block, since the approval that opens
+the gate answers it too. If the change is edited or the loop moves while you are asked
+(a round, a verify run, a lift), nothing is recorded and you are told to run `approve`
+again.
+
+## `openintend approve --all [--no-pr]`
+
+Goes through every open intent-first change whose `intent` gate is closed, one after
+the other, so that the approvals waiting for you are given in one sitting. Needs an
+interactive terminal: without one it exits `2` and writes nothing. It asks your name
+once, then for each change shows its ID, its risk, and per capability the purpose
+under its heading, the names of its outcomes and constraints numbered under theirs,
+and the path to the full text, wrapped as in `approve`, with two numbered choices:
+
+```
+2 intent(s) wait for your approval. Each is asked about on its own.
+Not asked about:
+  old-change: skipped, not an intent-first change: the archive step is approved
+  with "openintend approve old-change"
+Your name [A. Reviewer]:
+
+[1/2] "shift-handover" (risk standard)
+  handover
+    Purpose
+      The outgoing shift leaves a note the incoming shift can act on.
+    Outcomes
+      1. The next shift knows what is left
+    Constraints
+      1. The note is plain text
+    Full text: openintend/changes/shift-handover/intents/handover/intent.md
+  1. Approve: the agent may derive the spec and build it
+  2. Skip: nothing is recorded for this change
+Choice (1-2):
+```
+
+There is no choice that approves every change: each is answered on its own. Nothing is
+preselected. After three invalid answers to any change, or when input ends, nothing is
+recorded for any change and it exits `1`. The approvals are recorded together after the
+last answer, for the changes answered `1`; if a change answered `1` was edited while
+you were asked, nothing is recorded for any change, the change is named, and it exits
+`1`.
+
+It does not ask about, and lists as skipped with why:
+
+- a change whose intent does not validate;
+- a change without `flow: 2` that has a step to approve, and a change whose
+  [loop](loop.md) stopped: each with the
+  `openintend approve <change>` command that asks about it, so their own prompts, such
+  as the typed change ID for the archive of a `high` change, still apply;
+- a change whose `change.yaml` an open pull request labelled `owner-step` changes
+  (see below).
+
+Every approval of the run is published in one pull request, on the branch
+`owner-step/approve-all` with the subject `change: approve <n> intents`; a run that
+records nothing publishes nothing.
