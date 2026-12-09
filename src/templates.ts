@@ -353,6 +353,12 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         '"openintend validate" warns (then-names-code) about a THEN line that names a source file or a ' +
         'function of the project; it is a warning, never an error.',
       'A spec runs as a script: its checks run with the permissions of whoever runs verify or archive.',
+      'Red before green: once the spec covers the change and before writing product code, run ' +
+        '"openintend verify <change> --red". Every check of a new item must fail and every check of a baseline ' +
+        'must pass. A change whose change.yaml says "red: required" (every change "openintend new" opens) does not ' +
+        'verify or archive until each new item was seen failing for its present text and CHECK lines; an edit ' +
+        'after its red makes it stale. A new check that passes before the code means the behaviour exists ' +
+        'already (declare a baseline with a reason) or the check tests nothing.',
       'The spec is yours and may change, but a check exists to show that an outcome or a constraint ' +
         'holds. Do not remove or weaken a check to get a pass. When a check and the intent conflict, ' +
         'record it with "openintend block <id> --reason <text>" and stop.',
@@ -425,6 +431,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'exit 0 means stop, exit 1 means keep working.',
     contains: [
       'Read progress.md, if the change has one, and fidelity.md: what was done, and what the last check run found.',
+      'Before writing product code, run "openintend verify <change> --red": the checks of the new items must fail.',
       'Do one piece of work.',
       'Run "openintend verify <change>".',
       'Note what you did in progress.md, when the change has one.',
@@ -432,6 +439,12 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
     rules: [
       'The spec is yours and may change, but a check exists to show that an outcome or a constraint ' +
         'holds. Do not remove or weaken a check to get a pass.',
+      'Red before green: once the spec covers the change and before writing product code, run ' +
+        '"openintend verify <change> --red". Every check of a new item must fail and every check of a baseline ' +
+        'must pass. A change whose change.yaml says "red: required" (every change "openintend new" opens) does not ' +
+        'verify or archive until each new item was seen failing for its present text and CHECK lines; an edit ' +
+        'after its red makes it stale. A new check that passes before the code means the behaviour exists ' +
+        'already (declare a baseline with a reason) or the check tests nothing.',
       'When you think you are done, or want to stop, run "openintend loop <change>". Exit 1 means ' +
         'keep working: the line it prints names the next step. Exit 0 means you may stop: the change ' +
         'is archived, the next step is the owner\'s, the round budget is spent, a block stands, or ' +

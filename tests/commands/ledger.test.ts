@@ -211,3 +211,18 @@ test('a line without baselines shows -', () => {
   const rows = JSON.parse(ledger(text, true).stdout).rows;
   expect(rows.map((r: { baselines: number | null }) => r.baselines)).toEqual([null, null]);
 });
+
+test('ledger shows red counts', () => {
+  const text = lines(v3('c1', { red: 1, red_to_baseline: 0 }), v3('c0'), v2('old'));
+  const out = ledger(text).stdout.split('\n');
+  expect(out[0]).toContain('no-progress stops -  red 1  red to baseline 0');
+  // A line written before red was counted: unknown, not 0.
+  expect(out[1]).toContain('no-progress stops -  red -  red to baseline -');
+  expect(out[2]).toBe('old  2026-11-21  high  agent:claude  overall 98  rounds -  -');
+  const rows = JSON.parse(ledger(text, true).stdout).rows;
+  expect(rows.map((r: { red: number | null; redToBaseline: number | null }) => [r.red, r.redToBaseline])).toEqual([
+    [1, 0],
+    [null, null],
+    [null, null],
+  ]);
+});

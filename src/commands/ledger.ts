@@ -33,7 +33,14 @@ function formatRow(row: LedgerRow): string {
   // Every row has the column: "-" is a line written before rounds were counted.
   counts.push(`rounds ${count(row.rounds)}`);
   // Only flow 2 lines can count removed items and stops for no progress: "-" is a line written before they were counted.
-  if (row.v === 3) counts.push(`removed ${count(row.removed)}`, `no-progress stops ${count(row.noProgressStops)}`);
+  if (row.v === 3) {
+    counts.push(
+      `removed ${count(row.removed)}`,
+      `no-progress stops ${count(row.noProgressStops)}`,
+      `red ${count(row.red)}`,
+      `red to baseline ${count(row.redToBaseline)}`,
+    );
+  }
   // Only a line with an acceptance: "-" is a line written before it was recorded, or an acceptance without an accepted state.
   if (row.acceptance !== null) counts.push(`after acceptance ${afterAcceptance(row.acceptance)}`);
   const fields = [row.id, row.date, row.risk, row.implementer, ...counts, row.verdict ?? '-'];

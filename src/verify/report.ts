@@ -7,6 +7,7 @@ import { servedNames } from '../intent/serves.js';
 import { type Check, parseSpec } from '../intent/spec-file.js';
 import type { DroppedCheck, FewerTests, RemovedItem } from './evidence.js';
 import type { VerifyRun } from './record.js';
+import { redLabel, type RedStatus } from './red.js';
 import type { CheckResult, CheckStatus } from './run.js';
 
 export type RowKind = 'outcome' | 'criterion' | 'scenario' | 'constraint' | 'assumption';
@@ -26,6 +27,8 @@ export interface VRow {
   class: ItemClass | '';
   /** The reason of a baseline; `null` otherwise. */
   reason: string | null;
+  /** The red of a classed row (`redLabel`); absent or `''` for any other row. */
+  red?: string;
 }
 
 export interface Counts {
@@ -153,6 +156,16 @@ function analyse(m: MergedCapability, statusOf: (command: string) => RowStatus):
   return out;
 }
 
+/** The rows with the red of each scenario row and each constraint row that has a class. */
+export function withRed(rows: VRow[], status: RedStatus): VRow[] {
+  const labels = new Map(
+    status.items.map(({ item, red }) => [`${item.capability}\u0000${item.kind}\u0000${key(item.name)}`, redLabel(red, status)]),
+  );
+  return rows.map((row) =>
+    row.class === '' ? row : { ...row, red: labels.get(`${row.capability}\u0000${row.kind}\u0000${key(row.item)}`) ?? '' },
+  );
+}
+
 /** One row per outcome, criterion, scenario, constraint and assumption of every merged capability. */
 export function buildRows(merged: MergedCapability[], results: Map<string, CheckResult>): VRow[] {
   const statusOf = (command: string): RowStatus => results.get(command)?.status ?? 'unchecked';
@@ -199,7 +212,14 @@ export interface Evidence {
   removed: RemovedItem[];
   dropped: DroppedCheck[];
   fewer: FewerTests[];
+  /** Say under the table what a red run is: for a bound change, or one with a red run on record. */
+  redNote?: boolean;
 }
+
+/** What the Red column is, and is not. */
+export const RED_NOTE =
+  'A red run is a record the agent writes, not proof that it came before the code. Red: the red run in which a new item was seen failing; ' +
+  'stale: its text or a CHECK line changed since; no red: never seen failing.';
 
 const NO_EVIDENCE: Evidence = { removed: [], dropped: [], fewer: [] };
 
@@ -207,7 +227,7 @@ const NO_EVIDENCE: Evidence = { removed: [], dropped: [], fewer: [] };
 function removedRow(item: RemovedItem): string {
   // A removed criterion is served by its scenarios, as a criterion row is.
   const via = item.scenarios !== undefined ? item.scenarios.join(', ') : item.checks.map(code).join(', ');
-  return `| ${cell(item.capability)} | ${item.kind} | ${cell(item.item)} | ${cell(via)} | removed | yes |  |`;
+  return `| ${cell(item.capability)} | ${item.kind} | ${cell(item.item)} | ${cell(via)} | removed | yes |  |  |`;
 }
 
 export function renderFidelity(id: string, rows: VRow[], run: VerifyRun, failures: CheckResult[], evidence: Evidence = NO_EVIDENCE): string {
@@ -218,13 +238,14 @@ export function renderFidelity(id: string, rows: VRow[], run: VerifyRun, failure
     `Verified: run ${run.n} at ${run.at}, ${run.passed} of ${run.checks} checks passed`,
     `Removed: ${removed.length === 0 ? 'none' : `${removed.length} item(s), in the rows marked removed`}`,
     '',
-    '| Capability | Kind | Item | Served by | Status | Changed | Class |',
-    '|---|---|---|---|---|---|---|',
+    '| Capability | Kind | Item | Served by | Status | Changed | Class | Red |',
+    '|---|---|---|---|---|---|---|---|',
     ...rows.map(
       (r) =>
-        `| ${cell(r.capability)} | ${r.kind} | ${cell(r.item)} | ${cell(r.via)} | ${r.status} | ${r.changed ? 'yes' : ''} | ${r.class} |`,
+        `| ${cell(r.capability)} | ${r.kind} | ${cell(r.item)} | ${cell(r.via)} | ${r.status} | ${r.changed ? 'yes' : ''} | ${r.class} | ${r.red ?? ''} |`,
     ),
     ...removed.map(removedRow),
+    ...(evidence.redNote ? ['', RED_NOTE] : []),
     '',
     '## Baselines',
     '',

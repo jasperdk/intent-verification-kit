@@ -201,8 +201,9 @@ export function buildProgram(): Command {
     .option('--json', 'print the result as JSON')
     .option('--results <path>', 'without a change: answer test selections from a JSON test report, or a folder of them, instead of running them')
     .option('--list', "with a change: print its checks and the items each serves, and run nothing")
-    .action((change: string | undefined, options: { json?: boolean; results?: string; list?: boolean }) => {
-      finish(runVerify({ cwd: process.cwd(), change, json: options.json, results: options.results, list: options.list }));
+    .option('--red', "with a change: record a red run before the code: each new item's checks must fail, each baseline's must pass")
+    .action((change: string | undefined, options: { json?: boolean; results?: string; list?: boolean; red?: boolean }) => {
+      finish(runVerify({ cwd: process.cwd(), change, json: options.json, results: options.results, list: options.list, red: options.red }));
     });
 
   program
