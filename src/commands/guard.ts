@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { guard } from '../guard/guard.js';
 import { type CommandResult, requireProjectRoot, UsageError, usageGuard } from '../project.js';
+import { agentNext, usage } from '../hints.js';
 
 export interface GuardCommandOptions {
   cwd: string;
@@ -30,7 +31,10 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
     const env = opts.env ?? process.env;
     const where = opts.head === undefined ? opts.cwd : resolve(opts.cwd, opts.head);
     if (opts.head !== undefined && !existsSync(join(where, 'openintend', 'config.yaml'))) {
-      throw new UsageError(`No OpenIntend project in ${where} (looked for openintend/config.yaml)`);
+      throw new UsageError(
+        `No OpenIntend project in ${where} (looked for openintend/config.yaml)`,
+        agentNext('give --head the folder of an OpenIntend project'),
+      );
     }
     const head = requireProjectRoot(where);
     const git = (...args: string[]) => {
@@ -49,7 +53,10 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
       git('worktree', 'add', '--detach', '--quiet', worktree, sha);
       base = join(worktree, prefix);
     } catch (error) {
-      return { exitCode: 2, stdout: '', stderr: `Cannot check out the base "${opts.base}": ${(error as Error).message}` };
+      return usage(
+        `Cannot check out the base "${opts.base}": ${(error as Error).message}`,
+        agentNext(`fetch ${opts.base} (git fetch origin), or name a ref this repository has`),
+      );
     }
 
     try {

@@ -84,8 +84,9 @@ reads the file. A block is recorded with [`openintend block`](block.md).
 Without `change` it lists every open change, sorted by ID, as
 `<id>  <risk>  <who>: <command>`, or prints `No open changes.` A change whose
 `change.yaml` cannot be read is listed as
-`<id>  unreadable  implementer: fix openintend/changes/<id>/change.yaml, then openintend status (<error>)`
-instead of stopping the list; any other broken project file still exits `2`. A change
+`<id>  unreadable  owner: repair openintend/changes/<id>/change.yaml, then openintend approve <id> (<error>)`
+instead of stopping the list: `change.yaml` is an approved file, so the repair is the
+owner's, never the implementer's; any other broken project file still exits `2`. A change
 that is not open but is in the ledger prints `<id>: archived on <date>` and exits `0`.
 An unknown change exits `2`.
 

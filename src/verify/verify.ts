@@ -19,6 +19,7 @@ import { answerSelection, duplicateTests, failedTests, readReports } from './res
 import { type CheckResult, type Runner, runChecks } from './run.js';
 import { placeWith, type TestRunner } from './selection.js';
 import { checkedState } from './state.js';
+import { agentNext } from '../hints.js';
 
 export interface Verification {
   ok: boolean;
@@ -33,6 +34,8 @@ export interface Verification {
   /** Checks that ran fewer tests than in the run before. */
   fewer: FewerTests[];
   refusal?: string;
+  /** With `refusal`: what to do next (`src/hints.ts`). */
+  hint?: string;
   /** A green run: the red status of the change once the run is recorded. */
   red?: RedStatus;
 }
@@ -46,6 +49,8 @@ export interface RedVerification {
   /** One line per item and command that did not do what the item's class says. */
   findings: string[];
   refusal?: string;
+  /** With `refusal`: what to do next (`src/hints.ts`). */
+  hint?: string;
 }
 
 const NAMES = ['intent.md', 'delta.md', 'spec.md'];
@@ -66,9 +71,13 @@ export function changeFiles(change: Change): string[] {
 }
 
 const NOTHING = { rows: [], run: null, failures: [], removed: [], dropped: [], fewer: [] };
-const refused = (refusal: string): Verification => ({ ok: false, issues: [], ...NOTHING, refusal });
+const refused = (refusal: string, hint: string): Verification => ({ ok: false, issues: [], ...NOTHING, refusal, hint });
 
 /** Why a change cannot be verified before anything is read for validation: not `flow: 2`, a missing spec, an uncovered change. */
+/** What to do after a refusal for a missing or uncovering spec. */
+const specsHint = (id: string) =>
+  agentNext(`write what is named above under openintend/changes/${id}/specs/, then run openintend verify ${id} again`);
+
 function refusalOf(change: Change, merged: ReturnType<typeof mergedCapabilities>): string | undefined {
   if (change.flow !== 2) return `"${change.id}" is not an intent-first change: use "openintend fidelity ${change.id}"`;
   const missing = merged
@@ -101,7 +110,7 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
   const none = { issues: [], run: null, items: [], findings: [] };
   const merged = mergedCapabilities(change);
   const refusal = refusalOf(change, merged);
-  if (refusal !== undefined) return { ...none, refusal };
+  if (refusal !== undefined) return { ...none, refusal, hint: specsHint(change.id) };
   const { reports, errors } = validateFiles(change.root, changeFiles(change));
   const issues = reports.flatMap((report) => report.issues.map((issue) => ({ file: report.path, issue })));
   if (errors > 0) return { ...none, issues };
@@ -111,7 +120,12 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
     (item): item is typeof item & { class: 'new' | 'baseline' } => item.class !== 'regression' && item.commands.length > 0,
   );
   if (items.length === 0) {
-    return { ...none, issues, refusal: `${change.id}: no new or baseline item has a check to run; a red run would show nothing` };
+    return {
+      ...none,
+      issues,
+      refusal: `${change.id}: no new or baseline item has a check to run; a red run would show nothing`,
+      hint: agentNext('give each new item a check that runs (a command in backticks), then run the red run again'),
+    };
   }
   const results = runChangeChecks(
     [...new Set(items.flatMap((item) => item.commands))],
@@ -160,13 +174,16 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
  */
 export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date, runner: Runner): Verification {
   if (change.flow !== 2) {
-    return refused(`"${change.id}" is not an intent-first change: use "openintend fidelity ${change.id}"`);
+    return refused(
+      `"${change.id}" is not an intent-first change: use "openintend fidelity ${change.id}"`,
+      agentNext(`prepare the fidelity report with openintend fidelity ${change.id}`),
+    );
   }
   const timeoutMs = verifyTimeoutMs(change.root);
   const runners = testRunners(change.root);
   const merged = mergedCapabilities(change);
   const refusal = refusalOf(change, merged);
-  if (refusal !== undefined) return refused(refusal);
+  if (refusal !== undefined) return refused(refusal, specsHint(change.id));
 
   const { reports, errors } = validateFiles(change.root, changeFiles(change));
   const issues = reports.flatMap((report) => report.issues.map((issue) => ({ file: report.path, issue })));

@@ -63,4 +63,6 @@ export interface Issue {
   code: string;
   message: string;
   line?: number;
+  /** What to do next and whose step it is; added where the file is known (`src/hints.ts`). */
+  hint?: string;
 }

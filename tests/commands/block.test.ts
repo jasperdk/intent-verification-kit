@@ -9,6 +9,7 @@ import { readEvents } from '../../src/loop/record.js';
 import { approveIntentAs, cli } from '../helpers/cli.js';
 import { changeFiles, flow2Files, project, snapshot } from '../helpers/project.js';
 import { passingRunner } from '../helpers/workflow.js';
+import { withoutHint } from '../helpers/hints.js';
 
 const DIR = 'openintend/changes/x';
 const LIFT_OR_APPROVE = 'read the block, then openintend approve x or openintend block x --lift';
@@ -78,7 +79,7 @@ test('lifting nothing is refused', () => {
   const root = approved();
   const r = writesNothing(root, () => lift(root, 1));
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('x: no block stands, nothing to lift');
+  expect(withoutHint(r.stderr)).toBe('x: no block stands, nothing to lift');
   expect(existsSync(join(root, DIR, 'loop.yaml'))).toBe(false);
 
   // A block that was lifted cannot be lifted again.
@@ -92,7 +93,7 @@ test('a second block while one stands is refused', () => {
   block(root, 1, 'first');
   const r = writesNothing(root, () => block(root, 2, 'second'));
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('x: a block already stands (first); the owner answers it, or openintend block x --lift');
+  expect(withoutHint(r.stderr)).toBe('x: a block already stands (first); the owner answers it, or openintend block x --lift');
   expect(events(root)).toHaveLength(1);
 });
 

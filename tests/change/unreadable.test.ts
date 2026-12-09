@@ -8,6 +8,7 @@ import { runValidate } from '../../src/commands/validate.js';
 import { cli } from '../helpers/cli.js';
 import { changeFiles, project, snapshot, STANDARD_OK } from '../helpers/project.js';
 import { makeReady } from '../helpers/workflow.js';
+import { withoutHint } from '../helpers/hints.js';
 
 const NOW = new Date('2026-11-26T10:00:00Z');
 const isRoot = process.getuid?.() === 0;
@@ -33,7 +34,7 @@ test.skipIf(isRoot).each(['intent.md', 'capability.yaml'])('an unreadable canoni
   try {
     const r = runArchive({ cwd: root, change: 'c1', now: NOW });
     expect(r).toMatchObject({ exitCode: 2, stdout: '' });
-    expect(r.stderr).toMatch(message(name));
+    expect(withoutHint(r.stderr)).toMatch(message(name));
     expect(existsSync(join(root, 'openintend/intents/abc'))).toBe(false);
     expect(existsSync(join(root, 'openintend/changes/c1'))).toBe(true);
     expect(readdirSync(join(root, 'openintend/changes'))).toEqual(['c1']);
@@ -52,7 +53,7 @@ test.skipIf(isRoot)('an unreadable canonical intent.md: gate, validate and statu
       runStatus({ cwd: root, change: 'c1' }),
     ]) {
       expect(r.exitCode).toBe(2);
-      expect(r.stderr).toMatch(message('intent.md'));
+      expect(withoutHint(r.stderr)).toMatch(message('intent.md'));
     }
   } finally {
     restore();
@@ -64,7 +65,7 @@ test.skipIf(isRoot)('the built binary prints no stack trace', () => {
   try {
     const r = cli(root, ['archive', 'c1']);
     expect(r.exitCode).toBe(2);
-    expect(r.stderr.trim()).toMatch(message('intent.md'));
+    expect(withoutHint(r.stderr).trim()).toMatch(message('intent.md'));
   } finally {
     restore();
   }
@@ -78,6 +79,6 @@ test('validate: a discovered intent.md that is a link to nothing exits 2 naming 
   const before = snapshot(root);
   const r = runValidate({ cwd: root });
   expect(r).toMatchObject({ exitCode: 2, stdout: '' });
-  expect(r.stderr).toMatch(/^Cannot read openintend\/intents\/zed\/intent\.md: ENOENT[^\n]*$/);
+  expect(withoutHint(r.stderr)).toMatch(/^Cannot read openintend\/intents\/zed\/intent\.md: ENOENT[^\n]*$/);
   expect(snapshot(root)).toEqual(before);
 });

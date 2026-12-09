@@ -17,6 +17,7 @@ import { assumptions, changedItems, uncheckedRows } from '../summary.js';
 import { wrapLines } from '../wrap.js';
 import { readRuns, type VerifyRun } from '../verify/record.js';
 import { countChanged } from '../verify/report.js';
+import { failure, ownerNext, refused, terminalHint, waitHint } from '../hints.js';
 
 export interface AcceptOptions {
   cwd: string;
@@ -71,20 +72,21 @@ function nextLine(id: string, answer: Answer): string {
  */
 export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
   const { terminal } = opts;
-  const refuse = (message: string): CommandResult => ({ exitCode: 1, stdout: '', stderr: message });
+  const refuse = refused;
+  const again = `openintend accept ${opts.change}`;
   try {
-    if (!terminal.isTTY) throw new UsageError(`accept ${NEEDS_TERMINAL}`);
+    if (!terminal.isTTY) throw new UsageError(`accept ${NEEDS_TERMINAL}`, terminalHint(again));
 
     const change = loadChange(requireProjectRoot(opts.cwd), opts.change);
     const hashes = changeHashes(change);
     // Only accept reads verify.yaml here; the intent and accept gates never do.
     const runs = change.flow === 2 ? readRuns(change.dir) : [];
     const blocker = reviewBlocker(change, hashes, runs);
-    if (blocker) return refuse(blocker);
+    if (blocker) return refuse(blocker.reason, blocker.hint);
 
     const step = new OwnerStep(change.root, opts.publish);
     const wait = step.waitFor([`openintend/changes/${change.id}/change.yaml`], `openintend accept ${change.id}`);
-    if (wait) return refuse(`${change.id}: ${wait}`);
+    if (wait) return refuse(`${change.id}: ${wait}`, waitHint(again));
 
     const run = latestRun(runs)!;
     const fidelity = readIfExists(join(change.dir, 'fidelity.md'));
@@ -119,7 +121,7 @@ export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
     ];
     terminal.write(`${shownLines.join('\n')}\n`);
 
-    const abandoned = refuse('No acceptance recorded: the answers were incomplete');
+    const abandoned = refuse('No acceptance recorded: the answers were incomplete', ownerNext(`${again}, answering every question`));
     const by = await askName(terminal, opts.defaultName?.() ?? null);
     if (by === null) return abandoned;
     // Always three choices: the accepting one is `accept` only when no row is unchecked.
@@ -176,8 +178,8 @@ export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
       stderr: '',
     };
   } catch (cause) {
-    if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
-    if (cause instanceof Refusal) return refuse(cause.message);
+    if (cause instanceof UsageError) return failure(2, cause);
+    if (cause instanceof Refusal) return failure(1, cause);
     throw cause;
   } finally {
     terminal.close();

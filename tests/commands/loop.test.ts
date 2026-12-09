@@ -10,6 +10,7 @@ import type { Runner } from '../../src/verify/run.js';
 import { approveIntentAs, cli } from '../helpers/cli.js';
 import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_UNCHECKED, write } from '../helpers/project.js';
 import { decideAs, passingRunner } from '../helpers/workflow.js';
+import { withoutHint } from '../helpers/hints.js';
 
 const DIR = 'openintend/changes/x';
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
@@ -220,7 +221,7 @@ test('exit 2: an unknown change, a change without flow 2 and a broken loop.yaml'
 
   const old = runLoop({ cwd: root, change: 'old', now: T(1) });
   expect(old.exitCode).toBe(2);
-  expect(old.stderr).toBe('"old" is not an intent-first change: openintend loop is for changes with flow: 2');
+  expect(withoutHint(old.stderr)).toBe('"old" is not an intent-first change: openintend loop is for changes with flow: 2');
   expect(existsSync(join(root, 'openintend/changes/old/loop.yaml'))).toBe(false);
 
   write(root, { [`${DIR}/loop.yaml`]: 'events: nope\n' });

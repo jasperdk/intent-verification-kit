@@ -67,7 +67,16 @@ function runChecks(task: Task, dir: string, arm: Arm, tools: Tools, timeoutMs: n
   const r = spawnSync(command, { cwd: dir, env, shell: true, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });
   if (r.error !== undefined || r.status === null) return { checks: 0, failing: 0, error: `timed out after ${Math.round(timeoutMs / 1000)} s` };
   try {
-    const out = JSON.parse(r.stdout) as { checks?: number; run?: { checks: number } | null; failures?: { command: string }[] };
+    const out = JSON.parse(r.stdout) as {
+      checks?: number;
+      run?: { checks: number } | null;
+      failures?: { command: string }[];
+      error?: { message?: string };
+    };
+    // A refusal or usage error printed as JSON (with --json) is no answer either.
+    if (out.error !== undefined) {
+      return { checks: 0, failing: 0, error: `unreadable output (exit ${r.status}): ${String(out.error.message ?? '').slice(0, 200)}` };
+    }
     return { checks: out.checks ?? out.run?.checks ?? 0, failing: new Set((out.failures ?? []).map((f) => f.command)).size };
   } catch {
     return { checks: 0, failing: 0, error: `unreadable output (exit ${r.status}): ${(r.stderr || r.stdout).trim().slice(0, 200)}` };

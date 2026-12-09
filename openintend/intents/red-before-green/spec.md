@@ -190,7 +190,7 @@ In `evals/GUARDS.md`, rows G12, G13, G14 and G16 SHALL show the CLI catching the
 - CHECK: `npx vitest run tests/verify/red.test.ts -t "red adds no owner step"`
 
 ### Constraint: No new runtime dependency
-- CHECK: `node -e "const d=Object.keys(require('./package.json').dependencies).sort().join(',');if(d!=='commander,yaml'){console.error(d);process.exit(1)}"`
+- CHECK: `npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies stay commander and yaml"`
 - BASELINE: the runtime dependencies were commander and yaml before this change; the check shows this change adds none
 
 ## Assumptions
