@@ -482,7 +482,7 @@ test('the documentation describes event commands', () => {
   const start = readme.indexOf('## Event commands');
   expect(start).toBeGreaterThan(-1);
   const section = readme.slice(start, readme.indexOf('\n## ', start + 1));
-  for (const text of ['on:', 'permissions', 'guard', 'imports', 'docs/file-formats.md#event-commands']) {
+  for (const text of ['on:', 'permissions', 'guard', 'self-contained', 'docs/file-formats.md#event-commands']) {
     expect(section, text).toContain(text);
   }
   const formats = readFileSync(join(REPO, 'docs/file-formats.md'), 'utf8');
