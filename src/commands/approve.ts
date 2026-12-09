@@ -9,6 +9,7 @@ import { type CommandResult, requireProjectRoot, UsageError } from '../project.j
 import { askChoice, askName, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 import { intentBrief, intentSummary } from '../summary.js';
 import { wrapLines } from '../wrap.js';
+import { acceptanceRule, riskPolicy } from '../risk-policy.js';
 import { canonicalFolders, OwnerStep, type PublishOptions, waitLine, WROTE_ONLY } from '../owner-step.js';
 import { validateFiles } from './validate.js';
 import { readEvents } from '../loop/record.js';
@@ -105,7 +106,9 @@ function coveredIntent(change: Change): string[] {
 
 /** The sentence that tells the person what else they will be asked, at the change's effective risk. */
 export function askedNext(change: Change): string {
-  return effectiveRisk(change) === 'high'
+  const rule = acceptanceRule(riskPolicy(change.root), effectiveRisk(change));
+  if (rule === 'always') return 'You will be asked once more, to accept the result after its checks pass.';
+  return rule === 'when-unchecked'
     ? 'You will be asked once more only if the agent leaves something unchecked; otherwise the change is archived when its checks pass.'
     : 'You will not be asked again: the change is archived when its checks pass.';
 }

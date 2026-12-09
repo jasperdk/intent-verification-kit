@@ -260,6 +260,8 @@ export const CONFIG_KEYS: readonly ConfigKey[] = [
   { path: 'loop.no_progress_rounds', kind: 'read', default: '3', check: loopNoProgressRoundsOf },
   // Checked by the zone checks of `validate` (force-high-invalid, force-high-no-match).
   { path: 'force_high', kind: 'read', default: 'no zones' },
+  // Checked by `policyIssues` in `validate` (risk-policy-invalid), with the line of each value.
+  { path: 'risk', kind: 'read', default: "today's rules" },
 ];
 
 /** Run a command body, turning a UsageError into exit code 2. */

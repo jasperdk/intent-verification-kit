@@ -48,14 +48,14 @@ The hint is the agent's (`Next (agent): <fix>`) for a file the agent writes: a s
 an intent no one has approved yet. For an approved file of an open change it is the
 owner's (`Next (owner): in the approved <path>, <fix>, then openintend approve <id>`),
 for a canonical file the owner's through a new change, and for `openintend/config.yaml`
-(the owner's settings: `force_high` zones and the loop budget) the owner's. The table
+(the owner's settings: `force_high` zones, the risk policy and the loop budget) the owner's. The table
 gives the fix of each code.
 
 | Code | Level | Meaning | Hint (what to do next) |
 |---|---|---|---|
 | `missing-title` | error | No `# <Capability>` or `# Spec: <capability>` title | make the first line `# <Capability>` (an intent) or `# Spec: <capability>` (a spec) |
-| `missing-element` | error | A required element is absent | add the `##` element the message names, with content under it |
-| `empty-element` | error | A required element has no content | write content under the element the message names |
+| `missing-element` | error | A required element is absent; a warning for a section the [risk policy](../workflow.md#the-risk-policy) requires beyond the defaults, in an approved or canonical intent | add the `##` element the message names, with content under it |
+| `empty-element` | error | A required element has no content; a warning in the same case as `missing-element` | write content under the element the message names |
 | `duplicate-element` | error | An element heading appears twice | merge the two headings of the element into one |
 | `duplicate-item` | error | Two items of one kind share a name | rename one of the two items, or merge them into one |
 | `unknown-heading` | warning | A `##` heading that is not one of the elements | rename the heading to one of the elements, or make it an item under one |
@@ -92,6 +92,7 @@ gives the fix of each code.
 | `intent-and-delta` | error | A capability folder holds both a complete file and `delta.md` | keep either the complete file or `delta.md` in the capability folder, not both |
 | `force-high-invalid` | error | `force_high` in `config.yaml` is not a list of path patterns, or an entry is not a valid pattern (empty, starts with `/`, holds a backslash, an empty segment or a `.` or `..` segment) | write `force_high` as a list of path patterns relative to the project, each without a leading `/`, a backslash, an empty segment or a `.` or `..` segment |
 | `force-high-no-match` | warning | A pattern under `force_high` matches no file of the project | correct the pattern so that it matches a file of the project, or take it out of `force_high` |
+| `risk-policy-invalid` | error | A value under `risk:` in `config.yaml` that cannot be used, on its line: a class that is not `low`, `standard` or `high`, an unknown field, an `acceptance` that is not `never`, `when-unchecked` or `always`, or `sections` that is not a list of names; the default is used for it | give the `risk:` value the message names one the risk policy allows: a class low, standard or high, with `sections` a list of names and `acceptance` never, when-unchecked or always |
 | `config-unknown-key` | warning | A key of `config.yaml` that is not a [known key](../file-formats.md#config-keys), at the top level or under `verify:` or `loop:`; names the nearest known key when one is within two edits | rename the key to the known key the message names, or take it out |
 | `config-invalid-value` | error | A value of a key in `config.yaml` that the command reading it refuses, with that command's message | give the key a value the message allows |
 | `config-not-read` | warning | A key of `config.yaml` that is designed but not read by this version | nothing now: this version reads no such key; take it out to silence the warning |
