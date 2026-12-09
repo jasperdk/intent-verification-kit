@@ -38,6 +38,7 @@ import { noProgress, roundsText } from '../loop/progress.js';
 import { loopState } from '../loop/state.js';
 import { droppedChecks, fewerTests, removedItems } from '../verify/evidence.js';
 import { readRuns } from '../verify/record.js';
+import { itemName, redLabel, redStatus, type RedStatus } from '../verify/red.js';
 import { changeFiles } from '../verify/verify.js';
 import { validateFiles } from './validate.js';
 
@@ -67,6 +68,8 @@ interface VerifiedStatus {
   classes: ClassedItem[];
   /** At high effective risk, with an accepting latest acceptance: whether files changed after it. */
   acceptedFiles: AfterAcceptance | null;
+  /** What the red runs say about each item. */
+  red: RedStatus;
   next: Next;
 }
 
@@ -139,6 +142,7 @@ export function verifiedInputOf(change: Change): VerifiedInput {
   const lastRun = latestRun(runs) ?? null;
   const merged = mergedCapabilities(change);
   const events = readEvents(change.dir);
+  const red = redStatus(change, merged);
   return {
     id: change.id,
     validationErrors: validateFiles(change.root, changeFiles(change)).errors,
@@ -153,6 +157,7 @@ export function verifiedInputOf(change: Change): VerifiedInput {
     decision: change.decisions.reduce<VerifiedInput['decision']>((best, d) => (!best || d.seq > best.seq ? d : best), undefined),
     loop: loopState(change, events),
     noProgress: noProgress(change, events, lastRun, loopNoProgressRounds(change.root)),
+    missingRed: red.bound ? red.missing : [],
   };
 }
 
@@ -185,6 +190,7 @@ function verifiedStatusOf(change: Change): VerifiedStatus {
     accept: reviewLine(change, risk, input.hasSpec),
     classes: classifyItems(mergedCapabilities(change)),
     acceptedFiles: acceptedFilesOf(change, risk),
+    red: redStatus(change),
     next: nextStepVerified(input),
   };
 }
@@ -262,7 +268,7 @@ function gate2Json(gate: Gate2) {
   return { open, ...rest };
 }
 
-function verifiedJson({ change, input, progress, classes, acceptedFiles, next }: VerifiedStatus) {
+function verifiedJson({ change, input, progress, classes, acceptedFiles, red, next }: VerifiedStatus) {
   const run = input.lastRun;
   const decision = input.decision;
   const runs = readRuns(change.dir);
@@ -294,14 +300,16 @@ function verifiedJson({ change, input, progress, classes, acceptedFiles, next }:
       budget_spent: input.loop.budgetSpent,
       no_progress: input.noProgress ?? null,
     },
-    classes: classes.map((c) => ({
+    classes: classes.map((c, i) => ({
       capability: c.capability,
       kind: c.kind,
       criterion: c.criterion,
       name: c.name,
       class: c.class,
       reason: c.reason,
+      red: redLabel(red.items[i].red, red),
     })),
+    red: { bound: red.bound, seen: red.seen, missing: red.missing.length, red_to_baseline: red.turnedBaseline },
     progress,
     next: nextJson(next),
   };
@@ -340,7 +348,22 @@ function nextLines(next: Next): string[] {
   ];
 }
 
-function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, classes, acceptedFiles, next }: VerifiedStatus): string {
+/**
+ * `Red: 2 of 3 new item(s) seen red; stale: cap > S` for a bound change or one with a
+ * red run on record; `null` otherwise, so an unbound change shows what it showed before.
+ */
+function redLine(red: RedStatus): string | null {
+  if (!red.bound && !red.recorded) return null;
+  const owed = red.items.filter(({ red: r }) => r.state === 'red' || r.state === 'stale' || r.state === 'none').length;
+  const stale = red.missing.filter(({ red: r }) => r.state === 'stale').map(({ item }) => itemName(item));
+  return (
+    `Red: ${red.seen} of ${owed} new item(s) seen red` +
+    (stale.length > 0 ? `; stale: ${stale.join(', ')}` : '') +
+    (red.bound ? '' : ' (not required: the change is not bound to red before green)')
+  );
+}
+
+function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, classes, acceptedFiles, red, next }: VerifiedStatus): string {
   const effective = risk === change.risk ? '' : `, effective ${risk}`;
   const lines = [`${change.id} (risk ${change.risk}${effective}, flow 2)`];
   for (const step of FLOW2_STEPS) {
@@ -358,6 +381,8 @@ function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, c
     const n = countClasses(classes);
     lines.push(`Classes: ${n.new} new, ${n.baseline} baseline, ${n.regression} regression`);
   }
+  const redText = redLine(red);
+  if (redText !== null) lines.push(redText);
   lines.push(loopLine(input));
   if (progress !== null) lines.push(`Tasks done: ${progress.length}`);
   lines.push(...nextLines(next));

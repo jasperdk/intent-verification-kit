@@ -187,7 +187,7 @@ A change has three gates:
 | `intent` | `openintend approve <change>` by a person | asked | asked | asked |
 | (derive and implement) | the `intent` gate being open | | | |
 | `accept` | `openintend accept <change>` by a person, after a passing verify | | | asked when a row is unchecked |
-| `archive` | the latest run passed and no file has changed since, or every check passes when `archive` runs them | | | |
+| `archive` | the latest run passed and no file has changed since, or every check passes when `archive` runs them; for a change with `red: required`, every new item was also [seen red](intents-and-specs.md#red-before-green) | | | |
 
 - The approval covers `change.yaml` (its `id`, `risk`, `corrects` and `capabilities`,
   not `implementer` or `performers`) and every file under the change's `intents/`, by
@@ -195,6 +195,8 @@ A change has three gates:
 - It also covers the round budget, `loop.max_rounds`, of a change that has one. So the
   budget is the owner's: an agent that changes it closes the gate. A change without
   the key hashes as it did before the key existed, so approvals recorded earlier hold.
+  The same holds for `red: required`: removing or changing it closes the gate, and a
+  change without it hashes as before.
 - The approval also records the hash of each canonical intent the change touches, as
   it was when approved (`base`). A capability the change supplies a complete
   `intent.md` for is bound to that whole canonical intent: if it changes, the gate is

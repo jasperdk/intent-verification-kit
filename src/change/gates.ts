@@ -4,6 +4,7 @@ import { commands, parseSpec } from '../intent/spec-file.js';
 import type { Risk } from '../intent/types.js';
 import { acceptanceRule, riskPolicy } from '../risk-policy.js';
 import { readRuns, type VerifyRun } from '../verify/record.js';
+import { redStatus } from '../verify/red.js';
 import { buildRows, type VRow } from '../verify/report.js';
 import type { CheckResult } from '../verify/run.js';
 import { acceptedStateNow, runFiles, writeAcceptedFiles } from './accepted.js';
@@ -18,6 +19,7 @@ import {
   ANSWERS,
   answerOf,
   type Decision2,
+  isBound,
   nextSeq,
   readIfExists,
   saveChange,
@@ -118,7 +120,7 @@ function reviewGate(change: Change, hashes: Hashes, intent: Gate2, risk: Risk): 
   return { open: false, reason: 'stale' };
 }
 
-function archiveGate(hashes: Hashes, runs: VerifyRun[], before: Gate2[]): Gate2 {
+function archiveGate(change: Change, hashes: Hashes, runs: VerifyRun[], before: Gate2[]): Gate2 {
   const closed = before.find((gate) => !gate.open);
   if (closed && !closed.open) return { open: false, reason: closed.reason };
   const run = latestRun(runs);
@@ -127,6 +129,9 @@ function archiveGate(hashes: Hashes, runs: VerifyRun[], before: Gate2[]): Gate2 
   if (run.intent !== hashes.intent || run.spec !== hashes.spec) {
     return { open: false, reason: 'verified against other files' };
   }
+  // A change bound to red before green: every new item seen red for its present text.
+  const missing = isBound(change) ? redStatus(change).missing.length : 0;
+  if (missing > 0) return { open: false, reason: `no red: ${missing} new item(s)` };
   return { open: true, at: run.at, note: `verify run ${run.n} passed at ${run.at}` };
 }
 
@@ -139,7 +144,7 @@ function archiveGate(hashes: Hashes, runs: VerifyRun[], before: Gate2[]): Gate2 
 export function flowGates(change: Change, hashes: Hashes, runs: VerifyRun[], risk?: Risk): Record<Step2, Gate2> {
   const intent = intentGate(change, hashes);
   const accept = reviewGate(change, hashes, intent, risk ?? effectiveRisk(change));
-  return { intent, accept, archive: archiveGate(hashes, runs, [intent, accept]) };
+  return { intent, accept, archive: archiveGate(change, hashes, runs, [intent, accept]) };
 }
 
 /** Why an approval is refused when what was shown changed before it was confirmed. */
@@ -196,7 +201,7 @@ export function reviewRows(change: Change): VRow[] {
   return buildRows(merged, new Map(all.map((command) => [command, passed(command)])));
 }
 
-/** The latest of a change's verify runs. */
+/** The latest of a change's verify runs. Callers pass green runs (`readRuns`): a red run is never the latest. */
 export function latestRun(runs: VerifyRun[]): VerifyRun | undefined {
   return runs.reduce<VerifyRun | undefined>((best, r) => (!best || r.n > best.n ? r : best), undefined);
 }

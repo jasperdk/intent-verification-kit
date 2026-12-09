@@ -102,7 +102,9 @@ answer (exit `2`), the hook lets the agent stop.
   time or money is still needed.
 - **The agent writes the checks it loops against.** A loop makes that known limit
   sharper: every round is another chance to change the check instead of the code.
-  `spec_versions` and `blocks` in the ledger make it visible; they do not prevent it.
+  `spec_versions` and `blocks` in the ledger make it visible; for a change with
+  `red: required` an edited check also loses its red, so it no longer verifies unless
+  the edit is reverted or the item is declared a baseline with a reason.
   The verdict is still the measurement.
 - **A judge that reads is weaker than a command that runs.** Wiring in which a model
   decides from what the agent shows it whether `openintend loop` exited `0` trusts the

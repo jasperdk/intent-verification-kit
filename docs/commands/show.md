@@ -28,7 +28,9 @@ first column:
 
 For a `flow: 2` change with a spec, each scenario and each constraint with a
 constraint check entry ends with its [class](../intents-and-specs.md#scenario-classes): `[new]`,
-`[regression]` or `[baseline: <reason>]`; a removed item has none:
+`[regression]` or `[baseline: <reason>]`; a removed item has none. For a change with
+`red: required`, or one with a red run, a new item also says what the red runs show:
+`[new, red in run 1]`, `[new, red stale]` or `[new, no red]` (`red` in `--json`):
 
 ```
 $ openintend show handover-totals

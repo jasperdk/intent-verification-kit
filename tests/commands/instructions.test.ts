@@ -296,3 +296,11 @@ describe('scenario discovery in the spec instructions', () => {
     expect(snapshot(root)).toEqual(before);
   });
 });
+
+test('spec and loop instructions name the red run', () => {
+  for (const artefact of ['spec', 'loop'] as const) {
+    const text = runInstructions({ cwd: project(), artefact }).stdout;
+    expect(text).toContain('openintend verify <change> --red');
+    expect(text).toContain('before writing product code');
+  }
+});
