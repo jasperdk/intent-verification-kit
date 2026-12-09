@@ -1,4 +1,5 @@
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { writeAtomic } from './atomic.js';
 import type { Risk } from './intent/types.js';
 import { asText, UsageError } from './project.js';
 
@@ -208,14 +209,14 @@ export function formatLine(event: LedgerLine): string {
   return JSON.stringify(ordered);
 }
 
-/** Append one line. Existing bytes are never rewritten. */
+/** Append one line, atomically: the file is replaced by its old bytes, unchanged, and the new line. */
 export function appendLine(file: string, event: LedgerLine): void {
   const existing = existsSync(file) ? readFileSync(file, 'utf8') : '';
   const separator = existing !== '' && !existing.endsWith('\n') ? '\n' : '';
-  appendFileSync(file, `${separator}${formatLine(event)}\n`);
+  writeAtomic(file, `${existing}${separator}${formatLine(event)}\n`);
 }
 
-/** Append one `v` 2 event. Existing bytes are never rewritten. */
+/** Append one `v` 2 event; see `appendLine`. */
 export function appendEvent(file: string, event: LedgerEvent): void {
   appendLine(file, event);
 }

@@ -1,6 +1,7 @@
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { stringify } from 'yaml';
+import { writeAtomic } from '../atomic.js';
 import { readYaml, UsageError } from '../project.js';
 
 /** Why a loop may stop. */
@@ -76,6 +77,6 @@ export function readEvents(changeDir: string): LoopEvent[] {
 export function appendEvent(changeDir: string, event: NewLoopEvent): LoopEvent {
   const events = readEvents(changeDir);
   const recorded = { n: events.reduce((max, e) => Math.max(max, e.n), 0) + 1, ...event } as LoopEvent;
-  writeFileSync(join(changeDir, FILE), stringify({ events: [...events, recorded] }));
+  writeAtomic(join(changeDir, FILE), stringify({ events: [...events, recorded] }));
   return recorded;
 }
