@@ -182,13 +182,11 @@ what all commands share.
 
 ## Event commands
 
-An `on:` map in `openintend/config.yaml` names shell commands to run after a change is
-`approved`, `verified`, `blocked`, `accepted` or `archived`. Each reads the event as JSON
-on stdin; a failure is a warning and never changes the step. They run with the permissions
-of whoever runs the step, and what they send leaves the project. The guard sees only the
-files an `approved` or `accepted` command names, not what they import or call, so use a
-program outside the repository or a self-contained file that imports nothing else from it:
-see [Event commands](docs/file-formats.md#event-commands).
+An `on:` map in `config.yaml` names shell commands to run after a change is `approved`,
+`verified`, `blocked`, `accepted` or `archived` ([details](docs/file-formats.md#event-commands)).
+They run with the permissions of whoever runs the step; what they send leaves the project. The
+guard sees only the files an `approved` or `accepted` command names, not what they import or
+call: use a program outside the repository or a self-contained file that imports nothing else from it.
 
 ## Limits
 

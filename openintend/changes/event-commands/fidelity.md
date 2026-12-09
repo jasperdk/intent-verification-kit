@@ -1,6 +1,6 @@
 # Fidelity: event-commands
 
-Verified: run 2 at 2026-12-09T20:18:52.701Z, 33 of 33 checks passed
+Verified: run 4 at 2026-12-09T20:28:59.571Z, 33 of 33 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -76,39 +76,39 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/event-commands.test.ts -t "verified runs each command in order from the project root"` | passed | 0 | 1125 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "a single command written as text runs"` | passed | 0 | 923 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "a failing run, a red run and a project-wide verify fire nothing"` | passed | 0 | 968 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "block fires blocked and a lift or a refused block fires nothing"` | passed | 0 | 1334 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "archive fires archived and undo or a second archive fires nothing"` | passed | 0 | 1580 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "approve fires approved once"` | passed | 0 | 1041 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "approve --all fires approved once per approved change"` | passed | 0 | 1105 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "accept fires accepted once"` | passed | 0 | 1089 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "the verified payload carries the run's counts"` | passed | 0 | 996 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "the blocked payload carries the reason"` | passed | 0 | 985 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "the archived payload carries the ledger line"` | passed | 0 | 976 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "a failing command is a warning and the next still runs"` | passed | 0 | 1175 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "a missing program is a warning"` | passed | 0 | 910 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "a succeeding command prints nothing"` | passed | 0 | 922 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "the warning keeps the last 20 lines of output"` | passed | 0 | 1043 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "an on map the step cannot read is one warning"` | passed | 0 | 757 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "a command past the time limit is stopped with what it started"` | passed | 0 | 5882 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "a command within the time limit passes"` | passed | 0 | 1508 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "verify --json lists the event commands that ran"` | passed | 0 | 1212 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "archive --json lists the event commands that ran"` | passed | 0 | 925 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "validate reports an unknown event as an error with its line"` | passed | 0 | 783 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "validate reports a value that is not a command"` | passed | 0 | 809 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "validate accepts commands and lists"` | passed | 0 | 779 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "guard reports an added or changed owner-event command"` | passed | 0 | 839 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "guard passes removed and reordered commands and agent events"` | passed | 0 | 837 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "guard reports a changed file an owner-event command names"` | passed | 0 | 865 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "guard names package.json for an npm script"` | passed | 0 | 867 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "only the owner-step label waives an owner-event finding"` | passed | 0 | 813 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "without an on map nothing changes"` | passed | 0 | 864 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "an event command runs in the step's environment"` | passed | 0 | 949 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "an event command sees the step's records"` | passed | 0 | 1322 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "the documentation describes event commands"` | passed | 0 | 771 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "the runtime dependencies are commander and yaml"` | passed | 0 | 751 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "verified runs each command in order from the project root"` | passed | 0 | 978 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "a single command written as text runs"` | passed | 0 | 800 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "a failing run, a red run and a project-wide verify fire nothing"` | passed | 0 | 738 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "block fires blocked and a lift or a refused block fires nothing"` | passed | 0 | 957 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "archive fires archived and undo or a second archive fires nothing"` | passed | 0 | 1071 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "approve fires approved once"` | passed | 0 | 848 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "approve --all fires approved once per approved change"` | passed | 0 | 1025 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "accept fires accepted once"` | passed | 0 | 872 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "the verified payload carries the run's counts"` | passed | 0 | 827 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "the blocked payload carries the reason"` | passed | 0 | 813 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "the archived payload carries the ledger line"` | passed | 0 | 850 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "a failing command is a warning and the next still runs"` | passed | 0 | 962 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "a missing program is a warning"` | passed | 0 | 915 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "a succeeding command prints nothing"` | passed | 0 | 859 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "the warning keeps the last 20 lines of output"` | passed | 0 | 1019 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "an on map the step cannot read is one warning"` | passed | 0 | 805 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "a command past the time limit is stopped with what it started"` | passed | 0 | 5841 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "a command within the time limit passes"` | passed | 0 | 1378 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "verify --json lists the event commands that ran"` | passed | 0 | 1117 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "archive --json lists the event commands that ran"` | passed | 0 | 880 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "validate reports an unknown event as an error with its line"` | passed | 0 | 726 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "validate reports a value that is not a command"` | passed | 0 | 725 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "validate accepts commands and lists"` | passed | 0 | 701 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "guard reports an added or changed owner-event command"` | passed | 0 | 801 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "guard passes removed and reordered commands and agent events"` | passed | 0 | 796 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "guard reports a changed file an owner-event command names"` | passed | 0 | 769 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "guard names package.json for an npm script"` | passed | 0 | 702 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "only the owner-step label waives an owner-event finding"` | passed | 0 | 709 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "without an on map nothing changes"` | passed | 0 | 735 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "an event command runs in the step's environment"` | passed | 0 | 840 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "an event command sees the step's records"` | passed | 0 | 1125 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "the documentation describes event commands"` | passed | 0 | 676 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "the runtime dependencies are commander and yaml"` | passed | 0 | 694 ms | 1 |
 
 ## Dropped checks
 
