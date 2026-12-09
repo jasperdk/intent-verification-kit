@@ -93,7 +93,7 @@ interface FileView {
 interface Classed {
   class?: ItemClass;
   reason?: string;
-  /** For a new item of a bound change, or of one with a red run: `run <n>`, `stale` or `no red`. */
+  /** For a new item of a bound change, or of one with a red run: `run <n>`, `stale`, `error` or `no red`. */
   red?: string;
 }
 
@@ -149,8 +149,8 @@ function withClasses(items: IntentOutlineItem[], merged: MergedCapability, reds:
   });
 }
 
-/** The red of a new item in words: `red in run 1`, `red stale`, `no red`. */
-const redWords = (red: string) => (red.startsWith('run ') ? `red in ${red}` : red === 'stale' ? 'red stale' : red);
+/** The red of a new item in words: `red in run 1`, `red stale`, `red error`, `no red`. */
+const redWords = (red: string) => (red.startsWith('run ') ? `red in ${red}` : red === 'stale' || red === 'error' ? `red ${red}` : red);
 
 /** `  [new]`, `  [new, red in run 1]`, `  [baseline: <reason>]`, or nothing. */
 const classLabel = (c: Classed & { name: string }) =>

@@ -72,7 +72,7 @@ of `{ "capability", "kind", "item", "checks", "scenarios"? }`, `dropped` of `{
 "command", "run", "status" }` and `fewer_tests` of `{ "command", "run", "before",
 "after" }`, as in [the fidelity report](../file-formats.md#the-fidelity-report-and-verifyyaml).
 `missing_red` lists the new items not seen red of a bound change, each `{ "capability",
-"kind", "criterion", "name", "red" }` with `red` `no red` or `stale`; it is empty
+"kind", "criterion", "name", "red" }` with `red` `no red`, `error` or `stale`; it is empty
 otherwise.
 
 ## Record a red run: `--red`
@@ -99,7 +99,33 @@ shift-handover > Read only: baseline, but `<command>` failed: it is not a baseli
 ```
 
 A new check that timed out says `timed out: a check that timed out is not red`, and a
-selection that ran no test `ran no test: the check tests nothing`. A change with no new
+selection that ran no test `ran no test: the check tests nothing`.
+
+**What counts as red.** A failed check of a new item counts as red only when it failed
+for a reason that could be the missing behaviour:
+
+- A command that is not a test selection is judged by its exit code alone: red on any
+  exit code other than `0`, `126` and `127`. Exit `126` or `127`, or a command that
+  could not start, is an error: `is not red: not found or not executable (exit 127)`,
+  followed by the last lines of its output.
+- A test selection is red only when the test report `verify` adds lists at least one
+  failed test and no file that failed to load. A file failed to load when none of its
+  tests ran and the report marks it failed or gives a message (a syntax error, a missing
+  import). Otherwise it is an error: `is not red: a test file did not load: <file>:
+  <first line of its message>` with the last lines of the output, `is not red: its test
+  report could not be read`, or `is not red: tests ran but none failed` (an unhandled
+  error or a coverage threshold failed the run); a failed selection that ran no test
+  `ran no test`.
+
+An error does not count as red, and nothing counts as red by default. Each check of a
+new item that is not red gets `not_red:` in the run's `results` in `verify.yaml`, and
+the fidelity report's `Red` column says `error` for an item whose checks failed only
+as errors. A red check is still only a failed test: what made it fail is not read, so it
+shows the check can fail, not that it tests the behaviour. Passing runs are not judged
+this way: `verify`, `verify --results` and `archive` give each check the status they
+gave before.
+
+A change with no new
 or baseline item that has a check is refused (exit `1`) and nothing is recorded.
 `--red` with `--list`, with `--results`, or without a change exits `2`. `--json` prints
 `{ "change", "ok", "run", "red": { "run", "items" }, "findings", "issues" }`. It works

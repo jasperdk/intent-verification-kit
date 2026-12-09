@@ -60,7 +60,7 @@ applies:
 | A block is recorded and not ended | `read the block, then openintend approve <id> or openintend block <id> --lift`; the note is the block's reason | owner |
 | A capability with an intent has no spec, or the change's own spec does not cover an outcome or constraint the change adds or modifies | `write the spec for what the change alters, then openintend verify <id>`; the note lists the uncovered items as `<capability>: <kind> "<name>"` | implementer |
 | The latest acceptance answered `fix` and no verify run is newer | `fix the implementation, then openintend verify <id>`; the note is the acceptance's reason | implementer |
-| The change has `red: required` and a new item is not seen red (no red, or a stale one) | `openintend verify <id> --red`; the note starts `before writing product code` and names the items | implementer |
+| The change has `red: required` and a new item is not seen red (no red, an error, or a stale one) | `openintend verify <id> --red`; the note starts `before writing product code` and names the items | implementer |
 | No verify run, or the last one failed or was made against other files | `openintend verify <id>` | implementer |
 | The `accept` gate is closed (effective risk `high`, and a row is unchecked or the latest acceptance answered `fix`) | `openintend accept <id>` | owner |
 | Everything current | `openintend archive <id>` | implementer |

@@ -142,7 +142,7 @@ export function runVerify(opts: VerifyOptions): CommandResult {
         kind: item.kind,
         criterion: item.criterion,
         name: item.name,
-        red: red.state === 'stale' ? 'stale' : 'no red',
+        red: red.state === 'stale' ? 'stale' : red.state === 'error' ? 'error' : 'no red',
       }));
       const body = { change: change.id, ok, run, rows, failures, issues, removed, dropped, fewer_tests: fewer, missing_red: missingRed, ...(ok ? {} : { hint }) };
       return { exitCode, stdout: JSON.stringify(body, null, 2), stderr: '' };

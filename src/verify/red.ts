@@ -6,17 +6,39 @@
 import { type ClassedItem, classifyItems, itemKey } from '../change/classes.js';
 import { type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
 import { type Change, isBound } from '../change/load.js';
-import { readRedRuns, type RedItem, type VerifyRun } from './record.js';
+import { ERROR_REASONS, readRedRuns, type RedItem, type RedReason, type VerifyRun } from './record.js';
+import type { CheckResult } from './run.js';
+
+/**
+ * Whether a check of a new item is red in a red run: `null` when it is, else why not.
+ * A check that is not a test selection is red when it failed with an exit code other
+ * than `126` or `127`; a test selection only when its report lists a failed test and no
+ * file that failed to load. Whatever cannot be classified is not red. Pure.
+ */
+export function redReason(result: CheckResult): RedReason | null {
+  if (result.status === 'passed') return 'passed';
+  if (result.status === 'timed out') return 'timed out';
+  if (result.status === 'no tests') return 'no tests';
+  // Not started (no exit code), not executable or not found: it never reached the behaviour.
+  if (result.exitCode === null || result.exitCode === 126 || result.exitCode === 127) return 'not runnable';
+  if (result.report === undefined) return null;
+  if (result.report === null) return 'no report';
+  if (result.report.loadFailure !== null) return 'load failure';
+  if (result.report.failed > 0) return null;
+  return result.report.ran > 0 ? 'no failed test' : 'no tests';
+}
 
 /**
  * What the red runs say about one item. `red`: seen red in `run` for its present hash;
  * `stale`: a red run (`run`, the latest) saw it red with another hash, none with this one;
- * `none`: never seen red; `nothing`: a new item with no command to run; `baseline` and
- * `regression` need no red.
+ * `error`: not seen red, and the latest red run of its present hash (`run`) saw its
+ * checks fail only as errors; `none`: never seen red; `nothing`: a new item with no
+ * command to run; `baseline` and `regression` need no red.
  */
 export type RedState =
   | { state: 'red'; run: number }
   | { state: 'stale'; run: number }
+  | { state: 'error'; run: number }
   | { state: 'none' }
   | { state: 'nothing' }
   | { state: 'baseline' }
@@ -46,6 +68,21 @@ type RedRun = VerifyRun & { items: RedItem[] };
 const refOf = (capability: string, item: { kind: string; criterion: string | null; name: string }) =>
   `${capability}\u0000${itemKey({ kind: item.kind as 'scenario' | 'constraint', criterion: item.criterion, name: item.name })}`;
 
+/**
+ * The latest red run that ran the item as new with its present hash, when there its
+ * checks that failed all failed as errors (`not_red` an error reason). A red run
+ * recorded before reasons existed has none, and is read as recorded.
+ */
+function erroredIn(item: ClassedItem, entries: Array<{ run: number; entry: RedItem }>, runs: RedRun[]): number | undefined {
+  const latest = entries.find(({ entry }) => entry.class === 'new' && entry.hash === item.hash);
+  if (latest === undefined) return undefined;
+  const run = runs.find((r) => r.n === latest.run);
+  const commands = new Set(item.commands);
+  const failing = (run?.results ?? []).filter((r) => commands.has(r.command) && r.status !== 'passed');
+  const errors = failing.every((r) => r.not_red !== undefined && ERROR_REASONS.includes(r.not_red));
+  return failing.length > 0 && errors ? latest.run : undefined;
+}
+
 /** The rule, over the classed items and the red runs. Pure. */
 export function redStatusOf(items: ClassedItem[], redRuns: RedRun[], bound: boolean): RedStatus {
   // Latest run first: an item seen red in several runs is shown with the latest.
@@ -60,6 +97,8 @@ export function redStatusOf(items: ClassedItem[], redRuns: RedRun[], bound: bool
     const held = entries(item).filter(({ entry }) => entry.class === 'new' && entry.red);
     const now = held.find(({ entry }) => entry.hash === item.hash);
     if (now) return { item, red: { state: 'red', run: now.run } };
+    const error = erroredIn(item, entries(item), runs);
+    if (error !== undefined) return { item, red: { state: 'error', run: error } };
     if (held.length > 0) return { item, red: { state: 'stale', run: held[0].run } };
     return { item, red: { state: 'none' } };
   });
@@ -68,7 +107,7 @@ export function redStatusOf(items: ClassedItem[], redRuns: RedRun[], bound: bool
     bound,
     recorded: redRuns.length > 0,
     items: out,
-    missing: out.filter(({ red }) => red.state === 'none' || red.state === 'stale'),
+    missing: out.filter(({ red }) => red.state === 'none' || red.state === 'stale' || red.state === 'error'),
     seen: out.filter(({ red }) => red.state === 'red').length,
     turnedBaseline,
   };
@@ -93,6 +132,8 @@ export function redLabel(red: RedState, status: Pick<RedStatus, 'bound' | 'recor
       return 'stale';
     case 'none':
       return 'no red';
+    case 'error':
+      return 'error';
     case 'nothing':
       return '-';
     default:
@@ -106,6 +147,9 @@ export const itemName = (item: { capability: string; name: string }) => `${item.
 export function missingLine({ item, red }: ItemRed): string {
   if (red.state === 'stale') {
     return `${itemName(item)}: new, its red is stale: its text or a CHECK line changed after red run ${red.run}`;
+  }
+  if (red.state === 'error') {
+    return `${itemName(item)}: new, no red on record: in red run ${red.run} its checks failed only for a reason that is not red`;
   }
   return `${itemName(item)}: new, no red on record`;
 }
@@ -121,7 +165,7 @@ export function missingAdvice(id: string): string {
 /** The note of the red step in `status` and `loop`. */
 export function redStepNote(missing: ItemRed[]): string {
   const stale = missing.filter(({ red }) => red.state === 'stale').map(({ item }) => itemName(item));
-  const none = missing.filter(({ red }) => red.state === 'none').map(({ item }) => itemName(item));
+  const none = missing.filter(({ red }) => red.state === 'none' || red.state === 'error').map(({ item }) => itemName(item));
   return [
     'before writing product code',
     ...(none.length > 0 ? [`no red: ${none.join('; ')}`] : []),

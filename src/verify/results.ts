@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { UsageError } from '../project.js';
 import { readJunit } from './junit.js';
-import type { CheckResult } from './run.js';
+import type { CheckResult, SelectionReport } from './run.js';
 import { type ReportFormat, type Selection, selects } from './selection.js';
 import { agentNext } from '../hints.js';
 
@@ -75,16 +75,79 @@ function readOne(root: string, path: string, into: Reports): void {
     if (typeof entry?.name !== 'string' || !Array.isArray(entry.assertionResults)) throw notReport(path);
     const file = relativePath(root, entry.name);
     const assertions = entry.assertionResults as JsonAssertion[];
-    const message = typeof entry.message === 'string' ? entry.message.trim() : '';
-    const failedEmpty = entry.status === 'failed' && assertions.length === 0;
-    const loadError = message !== '' || failedEmpty ? (message.split('\n')[0] ?? '') || 'no test ran' : undefined;
-    into.files.push({ file, loadError });
+    into.files.push({ file, loadError: fileErrors(entry).fileError });
     for (const a of assertions) {
       if (typeof a?.title !== 'string' || typeof a.status !== 'string') throw notReport(path);
       const ancestors = Array.isArray(a.ancestorTitles) ? a.ancestorTitles.map(String) : [];
       into.tests.push({ file, name: [...ancestors, a.title].join(' > '), status: a.status, report: path });
     }
   }
+}
+
+/** What a JSON report says went wrong with one file entry, read the same way by every reader. */
+export interface FileErrors {
+  /**
+   * The first line of the entry's `message` when it has one, or `no test ran` when the
+   * file is marked failed with no assertions; `undefined` when neither.
+   */
+  fileError: string | undefined;
+  /** `fileError` is set and none of the file's tests ran (none `passed` or `failed`): the file failed to load. */
+  loadFailure: boolean;
+}
+
+/** The errors of one file entry of a JSON report. A non-empty message alone is no load failure: Jest fills it with the failure messages of the file's tests. */
+export function fileErrors(entry: { status?: unknown; message?: unknown; assertionResults?: unknown }): FileErrors {
+  const assertions = Array.isArray(entry.assertionResults) ? (entry.assertionResults as JsonAssertion[]) : [];
+  const message = typeof entry.message === 'string' ? entry.message.trim() : '';
+  const failedEmpty = entry.status === 'failed' && assertions.length === 0;
+  const fileError = message !== '' || failedEmpty ? (message.split('\n')[0] ?? '') || 'no test ran' : undefined;
+  const ran = assertions.some((a) => a?.status === 'passed' || a?.status === 'failed');
+  return { fileError, loadFailure: fileError !== undefined && !ran };
+}
+
+/**
+ * What the report a test selection wrote says, for a red run: how many tests ran and
+ * failed and the first file that failed to load (`<file>: <first line>`). `null` when
+ * the file is missing or is not a report of the format. Reads only; never throws.
+ */
+export function selectionReport(root: string, path: string, format: ReportFormat): SelectionReport | null {
+  let text: string;
+  try {
+    text = readFileSync(path, 'utf8');
+  } catch {
+    return null;
+  }
+  if (format === 'junit') {
+    const report = readJunit(text);
+    if (report === null) return null;
+    const ran = report.tests.filter((t) => t.status !== 'skipped');
+    // A suite error is a load failure unless a test of its file ran; one without a file always is.
+    const load = report.files.find((f) => f.file === undefined || !ran.some((t) => t.file === f.file));
+    return {
+      ran: ran.length,
+      failed: ran.filter((t) => t.status === 'failed').length,
+      loadFailure: load === undefined ? null : `${load.file === undefined ? (load.suite ?? 'a test suite') : relativePath(root, load.file)}: ${load.loadError}`,
+    };
+  }
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const testResults = (body as { testResults?: unknown } | null)?.testResults;
+  if (!Array.isArray(testResults)) return null;
+  const out: SelectionReport = { ran: 0, failed: 0, loadFailure: null };
+  for (const entry of testResults as JsonFile[]) {
+    if (typeof entry?.name !== 'string' || !Array.isArray(entry.assertionResults)) return null;
+    const errors = fileErrors(entry);
+    if (errors.loadFailure && out.loadFailure === null) out.loadFailure = `${relativePath(root, entry.name)}: ${errors.fileError}`;
+    for (const a of entry.assertionResults as JsonAssertion[]) {
+      if (a?.status === 'passed' || a?.status === 'failed') out.ran++;
+      if (a?.status === 'failed') out.failed++;
+    }
+  }
+  return out;
 }
 
 const relativePath = (root: string, file: string) => relative(root, resolve(root, file)).split(sep).join('/');
