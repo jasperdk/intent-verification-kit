@@ -1,6 +1,7 @@
 import { preflight } from '../archive/preflight.js';
 import { archiveVerified } from '../archive/verified.js';
 import { ledgerFile, publish } from '../archive/publish.js';
+import { afterAcceptanceLine } from '../change/accepted.js';
 import { loadChange } from '../change/load.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
@@ -75,14 +76,19 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
           [`${change.id}: archive refused; ${written}`, ...result.refusals.map((r) => `  - ${r}`)].join('\n'),
         );
       }
+      const { acceptance } = result;
       return out(
         0,
-        { change: change.id, archived: true, capabilities, event, run: run?.n ?? null, reused },
+        { change: change.id, archived: true, capabilities, event, run: run?.n ?? null, reused, ...(acceptance ? { acceptance } : {}) },
         `${change.id}: archived ${capabilities.length} capability(ies) (${capabilities.join(', ')}); ${
           reused
             ? `verify run ${run?.n} passed earlier and no file has changed since, so no check was run again`
             : `verify run ${run?.n} passed`
-        }; one ledger line written`,
+        }; one ledger line written` +
+          // A change with an acceptance says whether the files published are those it was made on.
+          (acceptance
+            ? `\n${afterAcceptanceLine(acceptance)}${acceptance.state === 'changed' && acceptance.files !== null ? ': see fidelity.md' : ''}`
+            : ''),
       );
     }
 

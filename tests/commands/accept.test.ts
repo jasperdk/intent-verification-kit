@@ -196,11 +196,11 @@ test('accept-with-gaps opens the accept gate, keeps a snapshot and records the d
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toBe(
     'c1: acceptance 1 recorded (accept-with-gaps)\nThe accept gate is open. Next: "openintend archive c1".\n' +
-      'Written: openintend/changes/c1/change.yaml, openintend/changes/c1/reviews/01/fidelity.md, openintend/changes/c1/reviews/01/verify.yaml',
+      'Written: openintend/changes/c1/change.yaml, openintend/changes/c1/reviews/01/fidelity.md, openintend/changes/c1/reviews/01/files.txt, openintend/changes/c1/reviews/01/verify.yaml',
   );
   const hashes = changeHashes(loadChange(root, 'c1'));
   expect(decisions(root)).toEqual([
-    { seq: 2, n: 1, by: 'Ada', at: expect.any(String), decision: 'accept-with-gaps', reason: BY_HAND, intent: hashes.intent, spec: hashes.spec, run: 1 },
+    { seq: 2, n: 1, by: 'Ada', at: expect.any(String), decision: 'accept-with-gaps', reason: BY_HAND, intent: hashes.intent, spec: hashes.spec, run: 1, state: expect.any(String), files: 'verified' },
   ]);
   expect(readFileSync(join(root, C, 'change.yaml'), 'utf8')).toContain('decision: accept-with-gaps');
   expect(gates(root).accept).toMatchObject({ open: true, by: 'Ada' });
