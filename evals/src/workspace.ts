@@ -122,6 +122,17 @@ function fill(template: string, values: Record<string, string>): string {
 const REQUIREMENTS = 'The current requirements are in `docs/requirements.md`.';
 
 /**
+ * Take the `red: required` mark that `openintend new` writes out of a prepared change,
+ * before it is approved. The seed is existing behaviour adopted as canonical, and the
+ * main grid measures the `openintend` arm as it was designed, without the red rule
+ * enforced; the `red-rule` setting adds the rule as an instruction.
+ */
+function unbind(root: string, id: string): void {
+  const file = join(root, 'openintend', 'changes', id, 'change.yaml');
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/^red: required\n/m, ''));
+}
+
+/**
  * A new temporary project for one run of one arm: a copy of the task's `repo/`
  * committed to a fresh git repository, plus what the arm adds (see the design). The
  * `openintend` arm gets an approved intent, approved here as `eval:reviewer`: the
@@ -155,6 +166,7 @@ export function prepareWorkspace(
       if (task.existing) {
         const seed = seedIdFor(task);
         openintend(root, env, ['new', seed, '--capability', task.capability, '--implementer', 'agent:eval']);
+        unbind(root, seed);
         write(root, `openintend/changes/${seed}/intents/${task.capability}/intent.md`, canonical('intent.md'));
         write(root, `openintend/changes/${seed}/specs/${task.capability}/spec.md`, canonical('spec.md'));
         recordIntentApproval(loadChange(root, seed), REVIEWER, now);
@@ -162,6 +174,7 @@ export function prepareWorkspace(
         openintend(root, env, ['archive', seed]);
       }
       openintend(root, env, ['new', changeId!, '--capability', task.capability, '--implementer', 'agent:eval']);
+      unbind(root, changeId!);
       write(root, `openintend/changes/${changeId}/intents/${task.capability}/${task.existing ? 'delta.md' : 'intent.md'}`, task.request);
       validateRequest(root, env, task.request);
       // `approve: false` leaves the intent written and the gate closed (the narrow eval N3).

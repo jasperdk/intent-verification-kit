@@ -33,7 +33,10 @@ anything, it collects every reason it cannot go ahead:
   `accept not checked: the risk stored for <capability> cannot be read`;
 - `implementer` and the `intent`, `spec` and `implement` performers are exactly
   `human` or `agent:<name>`;
-- every ID under `corrects:` is an archived change in the ledger.
+- every ID under `corrects:` is an archived change in the ledger;
+- for a change with `red: required`, every new item was [seen red](../intents-and-specs.md#red-before-green)
+  for its present text: each one that was not is named (`<capability> > <item>: new,
+  no red on record`, or `…: its red is stale: …`), with what to do.
 
 If any of these fails it exits `1`, lists every reason, runs nothing and writes
 nothing.
@@ -66,9 +69,10 @@ nothing. Otherwise it:
    (`null` for a file that was not there), and `verify.yaml` as it was before
    `published:` was set, for `--undo`;
 3. appends one `v` 3 archive line to `openintend/ledger.jsonl`, with that run as `run`
-   and who made it as `run_by`, and last `removed`: how many criteria, scenarios and
-   constraint checks of the canonical specs the change removed. A removal is shown,
-   never refused and never asks for an acceptance.
+   and who made it as `run_by`, `removed`: how many criteria, scenarios and
+   constraint checks of the canonical specs the change removed (a removal is shown,
+   never refused and never asks for an acceptance), and `red` and `red_to_baseline`
+   (see [the ledger](../file-formats.md#the-ledger)). Archive never publishes on a red run.
 
 For a change published with an acceptance (at `high` effective risk, the acceptance
 that opened the `accept` gate) it compares, before writing anything, the files now

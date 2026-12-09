@@ -131,7 +131,12 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
 
    ### Constraint: Read only
    - CHECK: `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js`
+   - BASELINE: the note never wrote to the task list; the test predates this change
    ```
+
+   The note already left the task list alone, so the agent declares the read-only
+   check a *baseline*, with the reason: it describes behaviour the code has, not work
+   this change does.
 
    It is in `drafts/spec-first.md`:
 
@@ -141,8 +146,23 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
    openintend validate
    ```
 
-6. **Agent** runs the spec's checks against its first attempt, `handover.js` as it is in
-   this folder:
+6. **Agent** shows red before green. Before it fixes the code, `handover.js` as it is
+   in this folder, it records a *red run*: the check of the new scenario must fail on
+   the code as it is, and the baseline's check must pass:
+
+   ```bash
+   openintend verify shift-handover --red
+   ```
+
+   ```
+   shift-handover: run 1 is a red run; 2 of 2 items did what their class says
+   ```
+
+   `openintend new` wrote `red: required` into `change.yaml`, so `verify` and `archive`
+   will not pass until every new scenario has been seen failing like this, for the text
+   and command it has. A check that passed here would be a finding: the behaviour
+   exists already, or the check tests nothing. Then the agent runs the spec's checks
+   against its first attempt:
 
    ```bash
    node handover.js
@@ -151,7 +171,7 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
 
    ```
    - Count stock
-   shift-handover: run 1, 1 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
+   shift-handover: run 2, 1 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
    `node --test --test-name-pattern="open tasks" handover.test.js`: failed (exit 1)
    ```
 
@@ -250,7 +270,7 @@ itself; it asks:
 
     ```
     - Restock gloves
-    shift-handover: run 2, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
+    shift-handover: run 3, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
     ```
 
 11. **Agent** archives. At `standard` risk nobody is asked to accept the result first. The run
@@ -264,15 +284,15 @@ itself; it asks:
     ```
 
     ```
-    shift-handover: archived 1 capability(ies) (shift-handover); verify run 2 passed earlier and no file has changed since, so no check was run again; one ledger line written
+    shift-handover: archived 1 capability(ies) (shift-handover); verify run 3 passed earlier and no file has changed since, so no check was run again; one ledger line written
     Criterion: The note lists open tasks → The next shift knows what is left
     shift-handover: stop (archived)
     ```
 
     `openintend/intents/shift-handover/` now holds the intent and the spec as the
     source of truth, and `openintend/ledger.jsonl` has one `archive` line with what was
-    checked (one outcome, one criterion, two checks, one assumption) and what the loop
-    cost: two rounds, two approvals, one block. `loop` now exits `0` for good.
+    checked (one outcome, one criterion, two checks, one assumption, one baseline, one
+    item seen red) and what the loop cost: two rounds, two approvals, one block. `loop` now exits `0` for good.
 
 ## The verdict: passing is not the same as right
 
@@ -334,19 +354,17 @@ itself; it asks:
     mkdir -p openintend/changes/handover-cancelled/specs/shift-handover
     cp drafts/correction/spec-delta.md openintend/changes/handover-cancelled/specs/shift-handover/delta.md
     cp drafts/correction/handover.test.js handover.test.js
-    openintend verify handover-cancelled   # exits 1: the new check fails on the old code
+    openintend verify handover-cancelled --red
     ```
 
     ```
-    handover-cancelled: run 1, 2 of 3 checks passed; wrote openintend/changes/handover-cancelled/fidelity.md
-    `node --test --test-name-pattern="cancelled tasks" handover.test.js`: failed (exit 1)
+    handover-cancelled: run 1 is a red run; 1 of 1 items did what their class says
     ```
 
-    It lists each failed check with the end of its output.
-
-    The run is recorded as failed. The checks are those of the whole merged spec, so
-    the open-tasks criterion and the constraint from the first change are checked
-    again too, and pass. Then the correction:
+    The red run shows the new check failing on the old code. It runs only the new
+    scenario: the open-tasks scenario and the read-only constraint are unchanged from
+    the canonical spec, regressions, which `verify` checks again but which need no red.
+    Then the correction:
 
     ```bash
     cp drafts/correction/handover.js handover.js
@@ -383,15 +401,16 @@ itself; it asks:
     ```
 
     ```
-    shift-handover  <date>  standard  agent:example  checks 2  unchecked 0  assumptions 1  baselines 0  failed runs 1  rounds 2  removed 0  no-progress stops 0  partly  corrected by handover-cancelled
-    handover-cancelled  <date>  standard  agent:example  checks 1  unchecked 0  assumptions 0  baselines 0  failed runs 1  rounds 0  removed 0  no-progress stops 0  -
+    shift-handover  <date>  standard  agent:example  checks 2  unchecked 0  assumptions 1  baselines 1  failed runs 1  rounds 2  removed 0  no-progress stops 0  red 1  red to baseline 0  partly  corrected by handover-cancelled
+    handover-cancelled  <date>  standard  agent:example  checks 1  unchecked 0  assumptions 0  baselines 0  failed runs 0  rounds 0  removed 0  no-progress stops 0  red 1  red to baseline 0  -
     met 0, partly 1, missed 0, no verdict 1, corrected 1
     By risk class:
     standard: archived 2, corrected 1 (too few for a rate), met 0, partly 1, missed 0, no verdict 1
     ```
 
     One row per archived change: what it added or modified that was checked, its
-    assumptions, how many verify runs failed, the rounds of its loop, the verdict, and what corrected it. The first change shows `partly` and
+    assumptions and baselines, how many verify runs failed, the rounds of its loop, how
+    many new items were seen red, the verdict, and what corrected it. The first change shows `partly` and
     `corrected by handover-cancelled`; the totals count one `partly` and one corrected,
     and the last line gives the same per risk class. `openintend ledger --check` checks
     that each line is chained to the one before it and that the canonical files are the
@@ -403,6 +422,8 @@ itself; it asks:
 - **A passing check proves only what the command tests.** The agent wrote both the
   scenarios and the checks, so `verify` cannot show that the intent was met. Step 12 is
   the case in point; the verdict is the measurement.
+- **A red run is a record, not proof of order.** `verify.yaml` is a file the agent
+  writes; red before green shows each new check could fail, not when the code was written.
 - **A spec is a script.** `verify` and `archive` run its `CHECK:` commands with your
   permissions. Read a spec before you run it, as you would a script.
 - **The loop is a signal, not a lock.** `loop` counts the rounds it is asked about,
