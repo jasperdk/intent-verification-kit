@@ -1,6 +1,6 @@
 # Fidelity: acceptance-binding
 
-Verified: run 2 at 2026-12-09T08:17:05.943Z, 32 of 32 checks passed
+Verified: run 3 at 2026-12-09T08:55:36.348Z, 32 of 32 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class |
@@ -58,38 +58,38 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/acceptance-binding/record.test.ts -t "an acceptance records the accepted state and the hash of each file"` | passed | 0 | 1034 ms | 1 |
-| `npx vitest run tests/acceptance-binding/record.test.ts -t "an acceptance of an earlier answer keeps its own list"` | passed | 0 | 941 ms | 1 |
-| `npx vitest run tests/acceptance-binding/record.test.ts -t "accept says the files are those the verify run was made on and records it"` | passed | 0 | 961 ms | 1 |
-| `npx vitest run tests/acceptance-binding/record.test.ts -t "accept says the files changed since the verify run, does not refuse, and records it"` | passed | 0 | 918 ms | 1 |
-| `npx vitest run tests/acceptance-binding/record.test.ts -t "accept says when the verify run recorded no state"` | passed | 0 | 916 ms | 1 |
-| `npx vitest run tests/acceptance-binding/show.test.ts -t "archive says the files are those the acceptance was made on"` | passed | 0 | 910 ms | 1 |
-| `npx vitest run tests/acceptance-binding/show.test.ts -t "archive --json says the files are those the acceptance was made on"` | passed | 0 | 922 ms | 1 |
-| `npx vitest run tests/acceptance-binding/show.test.ts -t "archive says files changed after the acceptance, and archives the change"` | passed | 0 | 1036 ms | 1 |
-| `npx vitest run tests/acceptance-binding/show.test.ts -t "archive --json names the files changed after the acceptance"` | passed | 0 | 970 ms | 1 |
-| `npx vitest run tests/acceptance-binding/show.test.ts -t "the fidelity report names each file added, changed or removed after the acceptance"` | passed | 0 | 955 ms | 1 |
-| `npx vitest run tests/acceptance-binding/show.test.ts -t "where the files cannot be named the report says files changed and that they cannot be named"` | passed | 0 | 1171 ms | 1 |
-| `npx vitest run tests/acceptance-binding/show.test.ts -t "a list that does not match the accepted state cannot name the files"` | passed | 0 | 984 ms | 1 |
-| `npx vitest run tests/acceptance-binding/show.test.ts -t "the archive line counts the files changed after the acceptance and ledger shows it"` | passed | 0 | 1051 ms | 1 |
-| `npx vitest run tests/acceptance-binding/show.test.ts -t "the archive line of an unchanged acceptance says no file changed"` | passed | 0 | 1000 ms | 1 |
-| `npx vitest run tests/acceptance-binding/show.test.ts -t "verdict shows the count in its summary"` | passed | 0 | 1000 ms | 1 |
-| `npx vitest run tests/acceptance-binding/show.test.ts -t "status says the files now are the accepted ones"` | passed | 0 | 916 ms | 1 |
-| `npx vitest run tests/acceptance-binding/show.test.ts -t "status says files changed after the acceptance, and which"` | passed | 0 | 1052 ms | 1 |
-| `npx vitest run tests/acceptance-binding/docs.test.ts -t "README documents the accepted state and what accept says about the verified files"` | passed | 0 | 745 ms | 1 |
-| `npx vitest run tests/acceptance-binding/docs.test.ts -t "README says where a change after an acceptance is shown"` | passed | 0 | 765 ms | 1 |
-| `npx vitest run tests/acceptance-binding/docs.test.ts -t "README limit says a change after an acceptance is recorded and shown, not refused"` | passed | 0 | 760 ms | 1 |
-| `npx vitest run tests/acceptance-binding/constraints.test.ts -t "files changed after an acceptance leave the accept gate open and ask nobody again"` | passed | 0 | 937 ms | 1 |
-| `npx vitest run tests/acceptance-binding/constraints.test.ts -t "a change whose files changed after its acceptance is archived with exit 0 when its checks pass"` | passed | 0 | 958 ms | 1 |
-| `npx vitest run tests/commands/accept.test.ts` | passed | 0 | 2723 ms | 32 |
-| `npx vitest run tests/commands/gate.test.ts` | passed | 0 | 1332 ms | 16 |
-| `npx vitest run tests/acceptance-binding/constraints.test.ts -t "an unchanged project prints what it printed, apart from the line that says the files are the accepted ones"` | passed | 0 | 836 ms | 1 |
-| `npx vitest run tests/acceptance-binding/constraints.test.ts -t "an acceptance recorded before this change opens the gate and is shown as having no accepted state"` | passed | 0 | 904 ms | 1 |
-| `npx vitest run tests/acceptance-binding/constraints.test.ts -t "a ledger line written before the count existed shows it as unknown, not as zero\|ledger shows an unknown count as"` | passed | 0 | 888 ms | 2 |
-| `npx vitest run tests/acceptance-binding/record.test.ts -t "the record holds hashes and paths, never the content of a file"` | passed | 0 | 947 ms | 1 |
-| `npx vitest run tests/acceptance-binding/constraints.test.ts -t "a change below high risk is archived exactly as before\|a high change in which every row is checked asks no acceptance and is archived as before"` | passed | 0 | 1005 ms | 2 |
-| `npx vitest run tests/archive/verified.test.ts` | passed | 0 | 2050 ms | 43 |
-| `npx vitest run tests/acceptance-binding/constraints.test.ts -t "the new fields of the ledger hold counts and name nobody"` | passed | 0 | 941 ms | 1 |
-| `npx vitest run tests/acceptance-binding/constraints.test.ts -t "the runtime dependencies stay commander and yaml"` | passed | 0 | 925 ms | 1 |
+| `npx vitest run tests/acceptance-binding/record.test.ts -t "an acceptance records the accepted state and the hash of each file"` | passed | 0 | 674 ms | 1 |
+| `npx vitest run tests/acceptance-binding/record.test.ts -t "an acceptance of an earlier answer keeps its own list"` | passed | 0 | 691 ms | 1 |
+| `npx vitest run tests/acceptance-binding/record.test.ts -t "accept says the files are those the verify run was made on and records it"` | passed | 0 | 704 ms | 1 |
+| `npx vitest run tests/acceptance-binding/record.test.ts -t "accept says the files changed since the verify run, does not refuse, and records it"` | passed | 0 | 696 ms | 1 |
+| `npx vitest run tests/acceptance-binding/record.test.ts -t "accept says when the verify run recorded no state"` | passed | 0 | 727 ms | 1 |
+| `npx vitest run tests/acceptance-binding/show.test.ts -t "archive says the files are those the acceptance was made on"` | passed | 0 | 677 ms | 1 |
+| `npx vitest run tests/acceptance-binding/show.test.ts -t "archive --json says the files are those the acceptance was made on"` | passed | 0 | 679 ms | 1 |
+| `npx vitest run tests/acceptance-binding/show.test.ts -t "archive says files changed after the acceptance, and archives the change"` | passed | 0 | 691 ms | 1 |
+| `npx vitest run tests/acceptance-binding/show.test.ts -t "archive --json names the files changed after the acceptance"` | passed | 0 | 709 ms | 1 |
+| `npx vitest run tests/acceptance-binding/show.test.ts -t "the fidelity report names each file added, changed or removed after the acceptance"` | passed | 0 | 706 ms | 1 |
+| `npx vitest run tests/acceptance-binding/show.test.ts -t "where the files cannot be named the report says files changed and that they cannot be named"` | passed | 0 | 713 ms | 1 |
+| `npx vitest run tests/acceptance-binding/show.test.ts -t "a list that does not match the accepted state cannot name the files"` | passed | 0 | 703 ms | 1 |
+| `npx vitest run tests/acceptance-binding/show.test.ts -t "the archive line counts the files changed after the acceptance and ledger shows it"` | passed | 0 | 710 ms | 1 |
+| `npx vitest run tests/acceptance-binding/show.test.ts -t "the archive line of an unchanged acceptance says no file changed"` | passed | 0 | 714 ms | 1 |
+| `npx vitest run tests/acceptance-binding/show.test.ts -t "verdict shows the count in its summary"` | passed | 0 | 736 ms | 1 |
+| `npx vitest run tests/acceptance-binding/show.test.ts -t "status says the files now are the accepted ones"` | passed | 0 | 759 ms | 1 |
+| `npx vitest run tests/acceptance-binding/show.test.ts -t "status says files changed after the acceptance, and which"` | passed | 0 | 715 ms | 1 |
+| `npx vitest run tests/acceptance-binding/docs.test.ts -t "README documents the accepted state and what accept says about the verified files"` | passed | 0 | 611 ms | 1 |
+| `npx vitest run tests/acceptance-binding/docs.test.ts -t "README says where a change after an acceptance is shown"` | passed | 0 | 628 ms | 1 |
+| `npx vitest run tests/acceptance-binding/docs.test.ts -t "README limit says a change after an acceptance is recorded and shown, not refused"` | passed | 0 | 643 ms | 1 |
+| `npx vitest run tests/acceptance-binding/constraints.test.ts -t "files changed after an acceptance leave the accept gate open and ask nobody again"` | passed | 0 | 713 ms | 1 |
+| `npx vitest run tests/acceptance-binding/constraints.test.ts -t "a change whose files changed after its acceptance is archived with exit 0 when its checks pass"` | passed | 0 | 725 ms | 1 |
+| `npx vitest run tests/commands/accept.test.ts` | passed | 0 | 2090 ms | 32 |
+| `npx vitest run tests/commands/gate.test.ts` | passed | 0 | 1096 ms | 16 |
+| `npx vitest run tests/acceptance-binding/constraints.test.ts -t "an unchanged project prints what it printed, apart from the line that says the files are the accepted ones"` | passed | 0 | 704 ms | 1 |
+| `npx vitest run tests/acceptance-binding/constraints.test.ts -t "an acceptance recorded before this change opens the gate and is shown as having no accepted state"` | passed | 0 | 726 ms | 1 |
+| `npx vitest run tests/acceptance-binding/constraints.test.ts -t "a ledger line written before the count existed shows it as unknown, not as zero\|ledger shows an unknown count as"` | passed | 0 | 675 ms | 2 |
+| `npx vitest run tests/acceptance-binding/record.test.ts -t "the record holds hashes and paths, never the content of a file"` | passed | 0 | 691 ms | 1 |
+| `npx vitest run tests/acceptance-binding/constraints.test.ts -t "a change below high risk is archived exactly as before\|a high change in which every row is checked asks no acceptance and is archived as before"` | passed | 0 | 789 ms | 2 |
+| `npx vitest run tests/archive/verified.test.ts` | passed | 0 | 1645 ms | 43 |
+| `npx vitest run tests/acceptance-binding/constraints.test.ts -t "the new fields of the ledger hold counts and name nobody"` | passed | 0 | 699 ms | 1 |
+| `npx vitest run tests/acceptance-binding/constraints.test.ts -t "the runtime dependencies stay commander and yaml"` | passed | 0 | 646 ms | 1 |
 
 ## Dropped checks
 
