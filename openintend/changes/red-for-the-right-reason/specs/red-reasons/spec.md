@@ -54,6 +54,12 @@ In a red run, a test selection SHALL be red only when its report lists at least 
 - THEN the item is not red, for the load failure
 - CHECK: `npx vitest run tests/verify/red-reasons.test.ts -t "a load failure beside a failed test is not red"`
 
+#### Scenario: A module pytest could not collect
+- GIVEN a new item whose pytest selection's report lists a collection error, alone or beside a failed test
+- WHEN the agent records a red run
+- THEN the item is not red, for the load failure, and the run names the file
+- CHECK: `npx vitest run tests/verify/red-reasons.test.ts -t "a pytest collection error is not red"`
+
 #### Scenario: A file with a message whose test failed
 - GIVEN a selection whose report lists a file with a message and a failed test in it, as Jest writes one
 - WHEN the agent records a red run
@@ -141,3 +147,6 @@ The intent names exit codes `126` and `127`. A command the shell could not start
 
 ### Assumption: A JUnit suite error is a load failure unless a test of its file ran
 A JUnit report marks a suite that failed to load with an `error` or `failure` of its own. It is a load failure when no test of the same file ran; a suite without a file counts as a load failure, so that what cannot be placed is an error, not red.
+
+### Assumption: A pytest collection error is a load failure
+pytest reports a module it could not import or parse as a testcase with an `error` whose message is `collection failure`, not as a suite error. None of the module's tests ran, so it is a load failure. Any other `error` of a testcase, such as a fixture that raised, is in a module that loaded, so the test counts as failed.

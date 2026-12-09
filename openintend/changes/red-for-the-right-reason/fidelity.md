@@ -1,6 +1,6 @@
 # Fidelity: red-for-the-right-reason
 
-Verified: run 4 at 2026-12-09T20:25:51.510Z, 18 of 18 checks passed
+Verified: run 7 at 2026-12-09T20:31:11.993Z, 19 of 19 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -14,10 +14,11 @@ Removed: none
 | red-reasons | scenario | Exit 126, not executable | `npx vitest run tests/verify/red-reasons.test.ts -t "exit 126 is not red"` | passed | yes | new | run 1 |
 | red-reasons | scenario | The exit codes next to the limits are red | `npx vitest run tests/verify/red-reasons.test.ts -t "exits next to 126 and 127 are red"` | passed | yes | baseline | baseline |
 | red-reasons | scenario | A command missing from the shell | `npx vitest run tests/verify/red-reasons.test.ts -t "a missing program in the shell is not red"` | passed | yes | new | run 1 |
-| red-reasons | criterion | A test selection is red only when a test failed and every file loaded | A failed test is red, A file that did not load, A failed test beside a file that did not load, A file with a message whose test failed, An unreadable report, Tests ran and none failed, A failed selection that ran no test | passed | yes |  |  |
+| red-reasons | criterion | A test selection is red only when a test failed and every file loaded | A failed test is red, A file that did not load, A failed test beside a file that did not load, A module pytest could not collect, A file with a message whose test failed, An unreadable report, Tests ran and none failed, A failed selection that ran no test | passed | yes |  |  |
 | red-reasons | scenario | A failed test is red | `npx vitest run tests/verify/red-reasons.test.ts -t "a failed test is red"` | passed | yes | baseline | baseline |
 | red-reasons | scenario | A file that did not load | `npx vitest run tests/verify/red-reasons.test.ts -t "a load failure is not red"` | passed | yes | new | run 1 |
 | red-reasons | scenario | A failed test beside a file that did not load | `npx vitest run tests/verify/red-reasons.test.ts -t "a load failure beside a failed test is not red"` | passed | yes | new | run 1 |
+| red-reasons | scenario | A module pytest could not collect | `npx vitest run tests/verify/red-reasons.test.ts -t "a pytest collection error is not red"` | passed | yes | new | run 6 |
 | red-reasons | scenario | A file with a message whose test failed | `npx vitest run tests/verify/red-reasons.test.ts -t "a file message beside a failed test is red"` | passed | yes | baseline | baseline |
 | red-reasons | scenario | An unreadable report | `npx vitest run tests/verify/red-reasons.test.ts -t "an unreadable report is not red"` | passed | yes | new | run 1 |
 | red-reasons | scenario | Tests ran and none failed | `npx vitest run tests/verify/red-reasons.test.ts -t "no failed test is not red"` | passed | yes | new | run 1 |
@@ -38,6 +39,7 @@ Removed: none
 | red-reasons | constraint | No new runtime dependency | `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml"` | passed | yes | baseline | baseline |
 | red-reasons | assumption | A command that never started is not runnable |  |  | yes |  |  |
 | red-reasons | assumption | A JUnit suite error is a load failure unless a test of its file ran |  |  | yes |  |  |
+| red-reasons | assumption | A pytest collection error is a load failure |  |  | yes |  |  |
 
 A red run is a record the agent writes, not proof that it came before the code. Red: the red run in which a new item was seen failing; stale: its text or a CHECK line changed since; error: its checks failed only for a reason that is not red (not found or not executable, a test file did not load, tests ran but none failed, the test report could not be read); no red: never seen failing.
 
@@ -53,24 +55,25 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/verify/red-reasons.test.ts -t "exit 127 is not red"` | passed | 0 | 676 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "exit 126 is not red"` | passed | 0 | 662 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "exits next to 126 and 127 are red"` | passed | 0 | 646 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "a missing program in the shell is not red"` | passed | 0 | 776 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "a failed test is red"` | passed | 0 | 661 ms | 2 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "a load failure is not red"` | passed | 0 | 644 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "a load failure beside a failed test is not red"` | passed | 0 | 654 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "a file message beside a failed test is red"` | passed | 0 | 652 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "an unreadable report is not red"` | passed | 0 | 653 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "no failed test is not red"` | passed | 0 | 657 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "a failed selection without tests is not red"` | passed | 0 | 648 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "not_red is recorded only for a new check that is not red"` | passed | 0 | 663 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "not_red is refused outside a red run or with an unknown value"` | passed | 0 | 662 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "the red column says error"` | passed | 0 | 664 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "a red run without reasons is read as recorded"` | passed | 0 | 686 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "the README says what counts as red"` | passed | 0 | 639 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "a passing run is judged as before"` | passed | 0 | 657 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml"` | passed | 0 | 588 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "exit 127 is not red"` | passed | 0 | 692 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "exit 126 is not red"` | passed | 0 | 709 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "exits next to 126 and 127 are red"` | passed | 0 | 734 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "a missing program in the shell is not red"` | passed | 0 | 870 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "a failed test is red"` | passed | 0 | 752 ms | 2 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "a load failure is not red"` | passed | 0 | 688 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "a load failure beside a failed test is not red"` | passed | 0 | 688 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "a pytest collection error is not red"` | passed | 0 | 774 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "a file message beside a failed test is red"` | passed | 0 | 732 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "an unreadable report is not red"` | passed | 0 | 735 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "no failed test is not red"` | passed | 0 | 719 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "a failed selection without tests is not red"` | passed | 0 | 696 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "not_red is recorded only for a new check that is not red"` | passed | 0 | 737 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "not_red is refused outside a red run or with an unknown value"` | passed | 0 | 740 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "the red column says error"` | passed | 0 | 697 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "a red run without reasons is read as recorded"` | passed | 0 | 727 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "the README says what counts as red"` | passed | 0 | 662 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "a passing run is judged as before"` | passed | 0 | 698 ms | 1 |
+| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml"` | passed | 0 | 624 ms | 1 |
 
 ## Dropped checks
 

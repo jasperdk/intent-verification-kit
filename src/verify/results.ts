@@ -120,9 +120,13 @@ export function selectionReport(root: string, path: string, format: ReportFormat
   if (format === 'junit') {
     const report = readJunit(text);
     if (report === null) return null;
-    const ran = report.tests.filter((t) => t.status !== 'skipped');
-    // A suite error is a load failure unless a test of its file ran; one without a file always is.
-    const load = report.files.find((f) => f.file === undefined || !ran.some((t) => t.file === f.file));
+    const ran = report.tests.filter((t) => t.status !== 'skipped' && t.loadError === undefined);
+    const load = [
+      // A module that could not be collected is written as a testcase, named after the module.
+      ...report.tests.flatMap((t) => (t.loadError === undefined ? [] : [{ file: t.file, suite: t.name, loadError: t.loadError }])),
+      // A suite error is a load failure unless a test of its file ran; one without a file always is.
+      ...report.files.filter((f) => f.file === undefined || !ran.some((t) => t.file === f.file)),
+    ][0];
     return {
       ran: ran.length,
       failed: ran.filter((t) => t.status === 'failed').length,

@@ -111,7 +111,9 @@ for a reason that could be the missing behaviour:
 - A test selection is red only when the test report `verify` adds lists at least one
   failed test and no file that failed to load. A file failed to load when none of its
   tests ran and the report marks it failed or gives a message (a syntax error, a missing
-  import). Otherwise it is an error: `is not red: a test file did not load: <file>:
+  import); in a JUnit report, a suite with an `<error>` or `<failure>` of its own and
+  no test of its file that ran, or pytest's `collection failure` testcase. Otherwise it
+  is an error: `is not red: a test file did not load: <file>:
   <first line of its message>` with the last lines of the output, `is not red: its test
   report could not be read`, or `is not red: tests ran but none failed` (an unhandled
   error or a coverage threshold failed the run); a failed selection that ran no test

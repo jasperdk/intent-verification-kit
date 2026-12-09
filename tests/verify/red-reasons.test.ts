@@ -186,6 +186,43 @@ test('a JUnit suite error is a load failure unless a test of its file ran', () =
   expect(read('not xml')).toBeNull();
 });
 
+/** The testcases pytest 8.4 writes: a module it could not collect, a failed assertion, a fixture that raised. */
+const PYTEST = {
+  collection:
+    '<testcase classname="" name="tests.test_x" file="tests/test_x.py" time="0.000"><error message="collection failure">' +
+    "ImportError while importing test module '/p/tests/test_x.py'.\nHint: make sure your test modules/packages have valid Python names.\n" +
+    "E   ModuleNotFoundError: No module named 'nope_missing'</error></testcase>",
+  failure:
+    '<testcase classname="tests.test_y" name="test_fail" file="tests/test_y.py" line="3" time="0.000"><failure message="assert 1 == 2">E   assert 1 == 2</failure></testcase>',
+  setup:
+    '<testcase classname="tests.test_y" name="test_setup" file="tests/test_y.py" line="4" time="0.000"><error message="failed on setup with &quot;RuntimeError: setup&quot;">E   RuntimeError: setup</error></testcase>',
+};
+const PYTEST_CONFIG =
+  'version: 1\ndefault_risk: standard\nverify:\n  test_runners:\n    - name: pytest\n      prefix: python -m pytest\n' +
+  '      report: [-o, junit_family=xunit1, "--junitxml={file}"]\n      report_format: junit\n';
+
+test('a pytest collection error is not red', () => {
+  const command = 'python -m pytest tests/test_x.py';
+  const run = (...cases: string[]) => {
+    const root = project(flow2Files('c1', { intent: INTENT_OK, spec: spec([command]) }), PYTEST_CONFIG);
+    const r = red(root, (c): CheckResult => {
+      const path = /--junitxml=([^"]+)"/.exec(c)?.[1];
+      if (path !== undefined) {
+        writeFileSync(path, `<?xml version="1.0"?><testsuites name="pytest tests"><testsuite name="pytest">${cases.join('')}</testsuite></testsuites>`);
+      }
+      return { command: c, status: 'failed', exitCode: path === undefined ? 1 : 2, durationMs: 1, tail: '' };
+    });
+    return { r, s1: itemRed(root, 1).S1, reason: result(root, 1, command).not_red, tests: result(root, 1, command).tests };
+  };
+  // A failed assertion, and a fixture that raised in a module that loaded, are failed tests.
+  for (const cases of [[PYTEST.failure], [PYTEST.setup]]) expect(run(...cases)).toMatchObject({ s1: true, reason: undefined, tests: 1 });
+  for (const cases of [[PYTEST.collection], [PYTEST.failure, PYTEST.collection]]) {
+    const { r, s1, reason } = run(...cases);
+    expect(r.stderr).toContain("a test file did not load: tests/test_x.py: ImportError while importing test module '/p/tests/test_x.py'.");
+    expect([r.exitCode, s1, reason]).toEqual([1, false, 'load failure']);
+  }
+});
+
 // ----- The red run records why a check did not count -----
 
 test('not_red is recorded only for a new check that is not red', () => {
