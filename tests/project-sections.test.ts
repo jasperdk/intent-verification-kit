@@ -8,6 +8,7 @@ import { runValidate } from '../src/commands/validate.js';
 import { guidedIntent, stillEmpty } from '../src/guide.js';
 import { readPolicy } from '../src/risk-policy.js';
 import { intentBrief, intentSummary } from '../src/summary.js';
+import { intentTemplate } from '../src/templates.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK } from './helpers/project.js';
 
 const NOW = new Date('2026-12-09T10:00:00.000Z');
@@ -26,10 +27,21 @@ test('new: the intent includes the project sections of the change\'s class as em
   expect(runValidate({ cwd: root }).stdout).toContain('"## Security" is required at risk "standard" and is empty.');
 });
 
+test('new: a project\'s own intent template gets the project sections it lacks', () => {
+  const own = '# <capability>\n\n## Intent\n\n## Outcomes\n\n## security\n\nours\n';
+  const root = project({ 'openintend/templates/intent.md': own }, POLICY.replace('Security]', 'Security, Privacy]'));
+  expect(runNew({ cwd: root, id: 's', capabilities: ['cap'], now: NOW }).exitCode).toBe(0);
+  const text = readFileSync(join(root, 'openintend/changes/s/intents/cap/intent.md'), 'utf8');
+  expect(text.startsWith('# cap\n')).toBe(true);
+  expect(text).toContain('## security\n\nours\n');
+  expect(text).not.toContain('## Security\n');
+  expect(text).toMatch(/\n## Privacy\n/);
+});
+
 test('new, guided: the dialogue does not ask about a project section, and names it as still empty', () => {
   const policy = readPolicy({ standard: { sections: ['Intent', 'Domain Context', 'Security'] } }).policy;
   const answers = { Intent: ['why'], 'Domain Context': ['terms'], Outcomes: [{ name: 'O', answers: ['true'] }] };
-  expect(guidedIntent('cap', answers, ['Security'])).toMatch(/## Security\n/);
+  expect(guidedIntent(intentTemplate('cap', ['Security']), answers)).toMatch(/## Security\n/);
   expect(stillEmpty(answers, 'standard', policy)).toEqual(['Security']);
 });
 

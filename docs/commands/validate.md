@@ -10,7 +10,14 @@ requires.
   `force_high`, reported against `openintend/config.yaml`. A `default_risk` that is
   not a risk class stops the run there: only the config is reported, the summary ends
   `intent files not checked: fix default_risk first`, `--json` adds
-  `"skipped": "default_risk"`, and `validate` exits `1`.
+  `"skipped": "default_risk"`, and `validate` exits `1`. The project's own
+  [guidance](instructions.md#project-guidance) is checked too: each file in
+  `openintend/templates/` and `openintend/instructions/` whose name the folder does
+  not accept (`guidance-unknown-file`), and each `intent`, `delta` or `spec` template
+  with a section or heading its parser cannot place (`template-unreadable`), reported
+  against the file with `"risk": null`. Only a template's structure is checked, not
+  its placeholder or empty content; `design` and `tasks` templates are accepted as
+  written.
 - With `path`: that file, or every `intent.md`, `spec.md`, change `delta.md` and change
   `change.yaml` under that folder.
 - In a change, the intent and the spec are checked merged with the canonical files, at
@@ -90,6 +97,8 @@ gives the fix of each code.
 | `config-invalid-value` | error | A value of a key in `config.yaml` that the command reading it refuses, with that command's message | give the key a value the message allows |
 | `config-not-read` | warning | A key of `config.yaml` that is designed but not read by this version | nothing now: this version reads no such key; take it out to silence the warning |
 | `config-unknown-version` | warning | `version` in `config.yaml` is not `1` | set `version` to 1 |
+| `guidance-unknown-file` | error | A file in `openintend/templates/` that is not `intent.md`, `delta.md`, `spec.md`, `design.md` or `tasks.md`, or in `openintend/instructions/` that is not `<artefact>.md`; also anything there that is not a file | rename the file to an artefact the folder accepts, or remove it |
+| `template-unreadable` | error | A project template for `intent`, `delta` or `spec` with a section its parser does not know or a heading it cannot place; the message is the parser's | rename or move the heading the message names so the parser can place it, or remove it |
 | `reserved-capability-name` | error | A capability path, in a change (`intents/`, `specs/` or `capabilities:`, reported against `change.yaml`) or under `openintend/intents`, has a segment named `intent.md`, `delta.md`, `spec.md` or `capability.yaml` | rename the capability so that no segment is `intent.md`, `delta.md`, `spec.md` or `capability.yaml` |
 | `old-format` | warning | A canonical intent in the old format; the next change to it must supply a complete `intent.md` and `spec.md` | nothing now; the next change to the capability supplies a complete `intent.md` and `spec.md` |
 | `delta-against-old-format` | error | A delta for a capability whose canonical intent is old-format | write a complete `intent.md` and `spec.md` instead of a delta: the canonical intent is old-format |
