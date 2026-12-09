@@ -19,8 +19,7 @@ verify:
   test_runners:
     - name: pytest                     # the word that marks a command as meant for this runner
       prefix: python -m pytest         # the words a selection starts with
-      name_option: [-k]                # options that give the name pattern; [] when none
-      name_match: substring            # regex | substring
+      name_option: []                  # options that give the name pattern; [] when none
       report: [-o, junit_family=xunit1, --junitxml={file}]   # words appended to write a report to {file}
       report_format: junit             # junit | json
 ```
@@ -34,9 +33,18 @@ verify:
   long option, as `-t`/`--testNamePattern` today.
 - `name_match` (default `regex`): `regex` tests the pattern against the test's name as
   a JavaScript regular expression, as Vitest's `-t`; `substring` tests that the name
-  contains it, case-sensitively. *My call:* only these two; a pattern with spaces,
-  `and`, `or` or `not` under `substring` is unplaceable, so pytest's `-k` expressions
-  are not guessed at.
+  contains it, case-insensitively. *My call:* only these two; a pattern with spaces,
+  `and`, `or` or `not` under `substring` is unplaceable. Only the test's name is
+  matched, never its file, class or markers.
+
+The pytest example declares no name option and selects by file only. pytest's `-k`
+also matches a test's module, class and marker names, so `-k auth` selects every test
+in `test_auth.py`. Matching only the name, `verify --results` would select fewer tests
+than `verify <change>` runs and could fail a check that passes there. That fails
+closed, but the two modes would disagree on one check. The README says so: a runner's
+name option belongs in its setting only when the runner matches the pattern against
+the test's name alone, as Vitest's `-t` does. *My call:* pytest node ids
+(`tests/test_auth.py::test_login`) are not read; a filter with `::` is unplaceable.
 - `report` (required): words appended to the command, with `{file}` replaced by the
   report's path in a temporary folder outside the project, as `withReport` does for
   Vitest. *My call:* required, so every declared runner gets the `no tests` rule in
