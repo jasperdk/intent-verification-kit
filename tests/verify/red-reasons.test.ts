@@ -1,9 +1,11 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { parse, stringify } from 'yaml';
 import { runVerify } from '../../src/commands/verify.js';
 import { readRedRuns, readRuns } from '../../src/verify/record.js';
+import { selectionReport } from '../../src/verify/results.js';
 import { type CheckResult, type CheckStatus, type Runner, shellRunner } from '../../src/verify/run.js';
 import { flow2Files, INTENT_OK, project } from '../helpers/project.js';
 
@@ -166,6 +168,22 @@ test('a failed selection without tests is not red', () => {
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toContain(`\`${SEL}\` ran no test: the check tests nothing`);
   expect(itemRed(root, 1).S1).toBe(false);
+});
+
+test('a JUnit suite error is a load failure unless a test of its file ran', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'openintend-junit-'));
+  const read = (xml: string) => {
+    writeFileSync(join(dir, 'r.xml'), xml);
+    return selectionReport(dir, join(dir, 'r.xml'), 'junit');
+  };
+  const failed = '<testcase name="t"><failure message="no"/></testcase>';
+  const error = '<error message="cannot import x"/>';
+  expect(read(`<testsuite name="s" file="a.py">${failed}</testsuite>`)).toEqual({ ran: 1, failed: 1, loadFailure: null });
+  expect(read(`<testsuite name="s" file="a.py">${error}</testsuite>`)).toEqual({ ran: 0, failed: 0, loadFailure: 'a.py: cannot import x' });
+  expect(read(`<testsuite name="s" file="a.py">${failed}${error}</testsuite>`)).toEqual({ ran: 1, failed: 1, loadFailure: null });
+  // A suite without a file cannot be placed, so it counts as an error even beside a failed test.
+  expect(read(`<testsuite name="s">${failed}${error}</testsuite>`)).toEqual({ ran: 1, failed: 1, loadFailure: 's: cannot import x' });
+  expect(read('not xml')).toBeNull();
 });
 
 // ----- The red run records why a check did not count -----

@@ -1,6 +1,6 @@
 # Fidelity: red-for-the-right-reason
 
-Verified: run 3 at 2026-12-09T20:15:10.826Z, 18 of 18 checks passed
+Verified: run 4 at 2026-12-09T20:25:51.510Z, 18 of 18 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -53,24 +53,24 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/verify/red-reasons.test.ts -t "exit 127 is not red"` | passed | 0 | 2707 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "exit 126 is not red"` | passed | 0 | 783 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "exits next to 126 and 127 are red"` | passed | 0 | 776 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "a missing program in the shell is not red"` | passed | 0 | 908 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "a failed test is red"` | passed | 0 | 836 ms | 2 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "a load failure is not red"` | passed | 0 | 867 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "a load failure beside a failed test is not red"` | passed | 0 | 923 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "a file message beside a failed test is red"` | passed | 0 | 954 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "an unreadable report is not red"` | passed | 0 | 841 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "no failed test is not red"` | passed | 0 | 912 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "a failed selection without tests is not red"` | passed | 0 | 1393 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "not_red is recorded only for a new check that is not red"` | passed | 0 | 981 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "not_red is refused outside a red run or with an unknown value"` | passed | 0 | 813 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "the red column says error"` | passed | 0 | 820 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "a red run without reasons is read as recorded"` | passed | 0 | 934 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "the README says what counts as red"` | passed | 0 | 787 ms | 1 |
-| `npx vitest run tests/verify/red-reasons.test.ts -t "a passing run is judged as before"` | passed | 0 | 809 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml"` | passed | 0 | 738 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "exit 127 is not red"` | passed | 0 | 676 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "exit 126 is not red"` | passed | 0 | 662 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "exits next to 126 and 127 are red"` | passed | 0 | 646 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "a missing program in the shell is not red"` | passed | 0 | 776 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "a failed test is red"` | passed | 0 | 661 ms | 2 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "a load failure is not red"` | passed | 0 | 644 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "a load failure beside a failed test is not red"` | passed | 0 | 654 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "a file message beside a failed test is red"` | passed | 0 | 652 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "an unreadable report is not red"` | passed | 0 | 653 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "no failed test is not red"` | passed | 0 | 657 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "a failed selection without tests is not red"` | passed | 0 | 648 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "not_red is recorded only for a new check that is not red"` | passed | 0 | 663 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "not_red is refused outside a red run or with an unknown value"` | passed | 0 | 662 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "the red column says error"` | passed | 0 | 664 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "a red run without reasons is read as recorded"` | passed | 0 | 686 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "the README says what counts as red"` | passed | 0 | 639 ms | 1 |
+| `npx vitest run tests/verify/red-reasons.test.ts -t "a passing run is judged as before"` | passed | 0 | 657 ms | 1 |
+| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml"` | passed | 0 | 588 ms | 1 |
 
 ## Dropped checks
 
