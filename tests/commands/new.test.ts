@@ -558,3 +558,10 @@ describe('guided', () => {
     expect(readFileSync(changePath(root, 'x', 'intents/reports/intent.md'), 'utf8')).toBe(intentTemplate('reports'));
   });
 });
+
+test('new binds the change to red before green', () => {
+  const root = project();
+  expect(runNew({ cwd: root, id: 'x', capabilities: ['reports'], now: NOW }).exitCode).toBe(0);
+  expect(readFileSync(changePath(root, 'x', 'change.yaml'), 'utf8')).toMatch(/^red: required$/m);
+  expect(loadChange(root, 'x').red).toBe('required');
+});

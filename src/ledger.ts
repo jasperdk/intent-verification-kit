@@ -93,10 +93,17 @@ export interface ArchiveEvent3 {
   removed?: number;
   /**
    * How many times the loop stopped for no progress: the `stop` events with reason
-   * `no-progress` in `loop.yaml`. Only `content` and `prev` follow it. Absent on lines written before it was
-   * counted; absent is unknown, never 0.
+   * `no-progress` in `loop.yaml`. Absent on lines written before it was counted;
+   * absent is unknown, never 0.
    */
   no_progress_stops?: number;
+  /**
+   * Red before green: the new items seen red for their published text (`red`), and the
+   * baselines a red run held as new (`red_to_baseline`). Only `content` and `prev`
+   * follow them. Absent on lines written before red runs existed; absent is unknown, never 0.
+   */
+  red?: number;
+  red_to_baseline?: number;
   /**
    * The canonical files the change published, per capability: the SHA-256 of
    * `intent.md` (`null` when the capability has none) and of `spec.md` as they stand
@@ -253,6 +260,8 @@ export function formatLine(event: LedgerLine): string {
     ...(event.run_by === undefined ? {} : { run_by: event.run_by }),
     ...(event.removed === undefined ? {} : { removed: event.removed }),
     ...(event.no_progress_stops === undefined ? {} : { no_progress_stops: event.no_progress_stops }),
+    ...(event.red === undefined ? {} : { red: event.red }),
+    ...(event.red_to_baseline === undefined ? {} : { red_to_baseline: event.red_to_baseline }),
     ...(event.content === undefined ? {} : { content: event.content }),
     ...prevOf(event),
   };
@@ -332,6 +341,10 @@ export interface LedgerRow {
   removed: number | null;
   /** Stops for no progress; `null` on a line before `v` 3 or without the key: unknown, not 0. */
   noProgressStops: number | null;
+  /** New items seen red; `null` on a line before `v` 3 or without the key: unknown, not 0. */
+  red: number | null;
+  /** Items a red run held as new and archived as baselines; `null` when unknown. */
+  redToBaseline: number | null;
   /**
    * For a `v` 3 line with an acceptance: whether files changed after it and how many,
    * each `null` when unknown (a line written before it was recorded, or no accepted
@@ -411,6 +424,8 @@ export function summarise(entries: LedgerEntry[]): { rows: LedgerRow[]; totals: 
       rounds: v3 ? num(data.rounds) : null,
       removed: v3 ? num(data.removed) : null,
       noProgressStops: v3 ? num(data.no_progress_stops) : null,
+      red: v3 ? num(data.red) : null,
+      redToBaseline: v3 ? num(data.red_to_baseline) : null,
       acceptance: v3 ? acceptanceOf(data.review) : null,
       overall: v3 ? null : num(data.overall),
       verdict: null,

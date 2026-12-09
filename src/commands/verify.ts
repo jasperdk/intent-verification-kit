@@ -4,7 +4,8 @@ import { type CommandResult, requireProjectRoot, UsageError, usageGuard } from '
 import { checkList, renderCheckList } from '../verify/list.js';
 import { failureLine } from '../verify/report.js';
 import { type CheckResult, type Runner, shellRunner } from '../verify/run.js';
-import { verifyChange, verifyProject } from '../verify/verify.js';
+import { missingAdvice, missingLine } from '../verify/red.js';
+import { verifyChange, verifyProject, verifyRed } from '../verify/verify.js';
 import { agentNext, refused } from '../hints.js';
 
 export interface VerifyOptions {
@@ -15,6 +16,8 @@ export interface VerifyOptions {
   results?: string;
   /** With a change: print its check list and run nothing. */
   list?: boolean;
+  /** With a change: record a red run, expecting each new item's checks to fail and each baseline's to pass. */
+  red?: boolean;
   now?: Date;
   runner?: Runner;
 }
@@ -65,36 +68,87 @@ function listResult(change: Change, json: boolean | undefined): CommandResult {
   return { exitCode: 0, stdout: renderCheckList(change.id, checks), stderr: '' };
 }
 
-/** Run a change's checks. Exit 0 only when validation is clean, a check ran and every check passed. */
+const problemLines = (issues: Array<{ file: string; issue: { line?: number; level: string; code: string; message: string; hint?: string } }>, all: boolean) =>
+  issues
+    .filter(({ issue }) => issue.level === 'error' || all)
+    .flatMap(({ file, issue }) => [
+      `${issue.line === undefined ? file : `${file}:${issue.line}`} ${issue.level} ${issue.code} ${issue.message}`,
+      ...(issue.hint ? [`  ${issue.hint}`] : []),
+    ]);
+
+/** Record a red run. Exit 0 when every item did what its class says. Writes no fidelity.md. */
+function redResult(change: Change, opts: VerifyOptions): CommandResult {
+  const v = verifyRed(change, opts.now ?? new Date(), opts.runner ?? shellRunner);
+  if (v.refusal !== undefined) return refused(v.refusal, v.hint ?? agentNext(`run openintend status ${change.id}`));
+  if (v.run === null) {
+    return refused(
+      [...problemLines(v.issues, true), `${change.id}: validation failed; no check was run`].join('\n'),
+      agentNext(`resolve each error above (openintend validate prints the fix of each), then run openintend verify ${change.id} --red again`),
+    );
+  }
+  const exitCode = v.run.ok ? 0 : 1;
+  const hint = agentNext(
+    `make each check named above test what its item says (a new item's check fails before the work is built, a baseline's passes), then run openintend verify ${change.id} --red again`,
+  );
+  if (opts.json) {
+    const body = {
+      change: change.id,
+      ok: v.run.ok,
+      run: v.run,
+      red: { run: v.run.n, items: v.items },
+      findings: v.findings,
+      issues: v.issues,
+      ...(v.run.ok ? {} : { hint }),
+    };
+    return { exitCode, stdout: JSON.stringify(body, null, 2), stderr: '' };
+  }
+  const did = v.items.filter((item) => item.red).length;
+  const stdout = `${change.id}: run ${v.run.n} is a red run; ${did} of ${v.items.length} items did what their class says`;
+  return { exitCode, stdout, stderr: [...v.findings, ...(exitCode === 0 ? [] : [hint])].join('\n') };
+}
+
+/**
+ * Run a change's checks. Exit 0 only when validation is clean, a check ran, every check
+ * passed and, for a change bound to red before green, every new item was seen red.
+ */
 export function runVerify(opts: VerifyOptions): CommandResult {
   return usageGuard(() => {
     const root = requireProjectRoot(opts.cwd);
     if (opts.list && opts.change === undefined) throw new UsageError('--list works only with a change', agentNext('run openintend verify <change> --list'));
+    if (opts.red && opts.change === undefined) throw new UsageError('--red works only with a change', agentNext('run openintend verify <change> --red'));
     if (opts.change === undefined) return projectResult(root, opts);
     if (opts.results !== undefined) {
       throw new UsageError('--results works only without a change', agentNext(`run openintend verify ${opts.change} without --results`));
     }
+    if (opts.red && opts.list) {
+      throw new UsageError('--red and --list cannot be given together', agentNext(`run openintend verify ${opts.change} with --red or --list, not both`));
+    }
     const change = loadChange(root, opts.change);
     if (opts.list) return listResult(change, opts.json);
+    if (opts.red) return redResult(change, opts);
     const v = verifyChange(change, 'verify', opts.now ?? new Date(), opts.runner ?? shellRunner);
     if (v.refusal !== undefined) return refused(v.refusal, v.hint ?? agentNext(`run openintend status ${change.id}`));
     const hint = v.run === null
       ? agentNext(`resolve each error above (openintend validate prints the fix of each), then run openintend verify ${change.id} again`)
       : agentNext(`make the failing checks pass without weakening them, then run openintend verify ${change.id} again`);
 
-    const exitCode = v.ok ? 0 : 1;
+    // Missing red is a property of the change, not of the run: the run keeps what its checks did.
+    const missing = v.red?.bound ? v.red.missing : [];
+    const exitCode = v.ok && missing.length === 0 ? 0 : 1;
     if (opts.json) {
       const { ok, run, rows, failures, issues, removed, dropped, fewer } = v;
-      const body = { change: change.id, ok, run, rows, failures, issues, removed, dropped, fewer_tests: fewer, ...(ok ? {} : { hint }) };
+      const missingRed = missing.map(({ item, red }) => ({
+        capability: item.capability,
+        kind: item.kind,
+        criterion: item.criterion,
+        name: item.name,
+        red: red.state === 'stale' ? 'stale' : 'no red',
+      }));
+      const body = { change: change.id, ok, run, rows, failures, issues, removed, dropped, fewer_tests: fewer, missing_red: missingRed, ...(ok ? {} : { hint }) };
       return { exitCode, stdout: JSON.stringify(body, null, 2), stderr: '' };
     }
 
-    const problems = v.issues
-      .filter(({ issue }) => issue.level === 'error' || v.run === null)
-      .flatMap(({ file, issue }) => [
-        `${issue.line === undefined ? file : `${file}:${issue.line}`} ${issue.level} ${issue.code} ${issue.message}`,
-        ...(issue.hint ? [`  ${issue.hint}`] : []),
-      ]);
+    const problems = problemLines(v.issues, v.run === null);
     if (v.run === null) {
       return { exitCode, stdout: '', stderr: [...problems, `${change.id}: validation failed; no check was run`, hint].join('\n') };
     }
@@ -105,6 +159,8 @@ export function runVerify(opts: VerifyOptions): CommandResult {
     const stderr = [
       ...(v.failures.length > 0 ? [failureText(v.failures)] : []),
       ...(run.checks === 0 ? [`${change.id}: no check ran; at least one check must run`] : []),
+      ...missing.map(missingLine),
+      ...(missing.length > 0 ? [`${change.id}: ${missing.length} new item(s) not seen red: ${missingAdvice(change.id)}`] : []),
       ...(exitCode === 0 ? [] : [hint]),
     ].join('\n');
     return { exitCode, stdout, stderr };

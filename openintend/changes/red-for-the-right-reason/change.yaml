@@ -1,0 +1,8 @@
+id: "red-for-the-right-reason"
+risk: "standard"
+flow: 2
+loop:
+  max_rounds: 20
+implementer: "agent:claude"
+created: "2026-12-09"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-09T13:48:27.784Z, digest: d11e754e0d25319947cff590fdaa498052a44b3bc20acbccb0f77b59787f1d75, base: 590127a8474925be7806d2065462889823825cde003f1e405068e20b94fa8a87 } ]

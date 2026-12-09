@@ -10,7 +10,10 @@ answers with the harness's own exit codes. For `claude-code`:
   command, an edit without a file) and a failure while it decides (an error in the
   rules, a CLI that cannot be loaded) are exit `2` too, with a message that says the
   hook failed, not that a rule was broken. The way through is to fix the hook
-  (`npm run build`, `openintend hooks status`); meanwhile the owner makes the change in
+  (`npm run build`, `openintend hooks status`). In this repository, while the hook
+  cannot load its own code (a stale `dist/`), the wrapper `scripts/claude-hook.mjs`
+  lets exactly `npm run build`, `npm ci` and `npm ci && npm run build` through and
+  refuses every other call (see [Development](../development.md)); meanwhile the owner makes the change in
   their own shell or with [`openintend override`](override.md).
 - `stop`: exit `0` without `OPENINTEND_CHANGE`; otherwise runs `openintend loop` for
   that change and turns its continue (`1`) into `2` with the loop's line on stderr.

@@ -941,6 +941,14 @@ test('force_high: validating one path does not report the config', () => {
   expect(runValidate({ cwd: root, path: 'openintend/intents/a/intent.md' }).exitCode).toBe(0);
 });
 
+test('an unknown red value is an error', () => {
+  const root = helperProject(flow2Files('f', { extra: 'red: optional\n' }));
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout).toMatch(new RegExp(`^${F2}/change\\.yaml error red-unknown `, 'm'));
+  expect(runValidate({ cwd: helperProject(flow2Files('f', { extra: 'red: required\n' })) }).exitCode).toBe(0);
+});
+
 const configured = (config: string) => project({ 'openintend/intents/a/intent.md': STANDARD_OK }, `version: 1\n${config}`);
 const readerMessage = (read: () => unknown): string => {
   try {

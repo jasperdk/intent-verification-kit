@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { effectiveRisk, type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
 import { baselineIssues, canonicalSpecOf, deltaBaselineIssues, plainIssue } from '../change/classes.js';
-import { type Change, loadChange, readIfExists, reservedSegment } from '../change/load.js';
+import { type Change, loadChange, RED_REQUIRED, readIfExists, reservedSegment } from '../change/load.js';
 import { mergedIntent, storedRisk } from '../change/merged.js';
 import { checkConfig } from '../config.js';
 import { isOldFormat, parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
@@ -415,7 +415,16 @@ export function validateFiles(
   // will be stored with. Only for a change.yaml among `files`.
   for (const id of manifests) {
     const { change, capabilities } = flow2.get(id)!;
-    const issues = [
+    const issues: Issue[] = [
+      ...(change.red !== null && change.red !== RED_REQUIRED
+        ? [
+            {
+              level: 'error' as const,
+              code: 'red-unknown',
+              message: `red: "${change.red}" is not a value OpenIntend knows: write "red: required", or leave the key out.`,
+            },
+          ]
+        : []),
       ...change.capabilities.flatMap((capability) => reservedIssue(capability) ?? []),
       ...[...capabilities.values()]
         .filter((m) => !inChange(m.intent) && !inChange(m.spec))

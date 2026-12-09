@@ -9,13 +9,15 @@ import { validateFiles } from '../commands/validate.js';
 import { isOldFormat } from '../intent/intent-file.js';
 import { commands, parseSpec } from '../intent/spec-file.js';
 import type { Issue } from '../intent/types.js';
-import { verifyTimeoutMs } from '../project.js';
+import { testRunners, verifyTimeoutMs } from '../project.js';
 import { type DroppedCheck, droppedChecks, type FewerTests, fewerTests, type RemovedItem, removedItems, runChangeChecks, toRecord } from './evidence.js';
-import { appendRun, readRuns, type VerifyRun } from './record.js';
-import { buildRows, renderFidelity, type VRow } from './report.js';
+import { classifyItems } from '../change/classes.js';
+import { appendRun, readRuns, type RedItem, type VerifyRun } from './record.js';
+import { redStatus, type RedStatus } from './red.js';
+import { buildRows, renderFidelity, type VRow, withRed } from './report.js';
 import { answerSelection, duplicateTests, failedTests, readReports } from './results.js';
 import { type CheckResult, type Runner, runChecks } from './run.js';
-import { placeCheck } from './selection.js';
+import { placeWith, type TestRunner } from './selection.js';
 import { checkedState } from './state.js';
 import { agentNext } from '../hints.js';
 
@@ -31,6 +33,21 @@ export interface Verification {
   dropped: DroppedCheck[];
   /** Checks that ran fewer tests than in the run before. */
   fewer: FewerTests[];
+  refusal?: string;
+  /** With `refusal`: what to do next (`src/hints.ts`). */
+  hint?: string;
+  /** A green run: the red status of the change once the run is recorded. */
+  red?: RedStatus;
+}
+
+/** What `verify <change> --red` found. */
+export interface RedVerification {
+  issues: Array<{ file: string; issue: Issue }>;
+  /** The red run recorded; `null` when nothing ran. */
+  run: VerifyRun | null;
+  items: RedItem[];
+  /** One line per item and command that did not do what the item's class says. */
+  findings: string[];
   refusal?: string;
   /** With `refusal`: what to do next (`src/hints.ts`). */
   hint?: string;
@@ -56,6 +73,100 @@ export function changeFiles(change: Change): string[] {
 const NOTHING = { rows: [], run: null, failures: [], removed: [], dropped: [], fewer: [] };
 const refused = (refusal: string, hint: string): Verification => ({ ok: false, issues: [], ...NOTHING, refusal, hint });
 
+/** Why a change cannot be verified before anything is read for validation: not `flow: 2`, a missing spec, an uncovered change. */
+/** What to do after a refusal for a missing or uncovering spec. */
+const specsHint = (id: string) =>
+  agentNext(`write what is named above under openintend/changes/${id}/specs/, then run openintend verify ${id} again`);
+
+function refusalOf(change: Change, merged: ReturnType<typeof mergedCapabilities>): string | undefined {
+  if (change.flow !== 2) return `"${change.id}" is not an intent-first change: use "openintend fidelity ${change.id}"`;
+  const missing = merged
+    .filter((m) => m.intent.source !== 'none' && m.spec.source === 'none')
+    .map((m) => `${m.capability} has an intent but no spec: write openintend/changes/${change.id}/specs/${m.capability}/spec.md`);
+  // A changed outcome or constraint is checked by the change's own spec, never by the canonical one alone.
+  const refusals = [...missing, ...coverageRefusals(change, merged)];
+  return refusals.length > 0 ? refusals.join('\n') : undefined;
+}
+
+/** Why a check of an item did not do what the item's class says. */
+function finding(item: { capability: string; name: string }, cls: 'new' | 'baseline', command: string, status: string): string {
+  const what = `${item.capability} > ${item.name}: ${cls}, but \`${command}\``;
+  if (cls === 'baseline') return `${what} ${status}: it is not a baseline`;
+  if (status === 'passed') {
+    return `${what} passed before the code: the behaviour exists already (declare a baseline with a reason) or the check tests nothing`;
+  }
+  if (status === 'no tests') return `${what} ran no test: the check tests nothing`;
+  return `${what} timed out: a check that timed out is not red`;
+}
+
+/**
+ * Record a red run of a `flow: 2` change (`verify <change> --red`): validate and refuse
+ * as `verifyChange` does, run each distinct command of its new and baseline items once,
+ * expect every check of a new item to fail and every check of a baseline to pass, and
+ * append the run to `verify.yaml` with `kind: red` and one entry per item. Regressions
+ * and items whose only check is `none` are not run. Writes no `fidelity.md`.
+ */
+export function verifyRed(change: Change, now: Date, runner: Runner): RedVerification {
+  const none = { issues: [], run: null, items: [], findings: [] };
+  const merged = mergedCapabilities(change);
+  const refusal = refusalOf(change, merged);
+  if (refusal !== undefined) return { ...none, refusal, hint: specsHint(change.id) };
+  const { reports, errors } = validateFiles(change.root, changeFiles(change));
+  const issues = reports.flatMap((report) => report.issues.map((issue) => ({ file: report.path, issue })));
+  if (errors > 0) return { ...none, issues };
+
+  const hashes = changeHashes(change);
+  const items = classifyItems(merged).filter(
+    (item): item is typeof item & { class: 'new' | 'baseline' } => item.class !== 'regression' && item.commands.length > 0,
+  );
+  if (items.length === 0) {
+    return {
+      ...none,
+      issues,
+      refusal: `${change.id}: no new or baseline item has a check to run; a red run would show nothing`,
+      hint: agentNext('give each new item a check that runs (a command in backticks), then run the red run again'),
+    };
+  }
+  const results = runChangeChecks(
+    [...new Set(items.flatMap((item) => item.commands))],
+    change.root,
+    verifyTimeoutMs(change.root),
+    runner,
+    testRunners(change.root),
+  );
+  const findings: string[] = [];
+  const recorded = items.map((item): RedItem => {
+    const expected = item.class === 'new' ? 'failed' : 'passed';
+    const wrong = [...new Set(item.commands)].filter((c) => results.get(c)!.status !== expected);
+    for (const command of wrong) findings.push(finding(item, item.class, command, results.get(command)!.status));
+    return {
+      capability: item.capability,
+      kind: item.kind,
+      criterion: item.criterion,
+      name: item.name,
+      class: item.class,
+      hash: item.hash,
+      red: wrong.length === 0,
+    };
+  });
+  const failed = [...results.values()].filter((r) => r.status !== 'passed').length;
+  const run = appendRun(change.dir, {
+    kind: 'red',
+    at: now.toISOString(),
+    by: 'verify',
+    intent: hashes.intent,
+    spec: hashes.spec,
+    checks: results.size,
+    passed: results.size - failed,
+    failed,
+    unchecked: 0,
+    ok: recorded.every((item) => item.red),
+    results: [...results.values()].map(toRecord),
+    items: recorded,
+  });
+  return { issues, run, items: recorded, findings };
+}
+
 /**
  * Validate a `flow: 2` change, then run every distinct check of the merged spec of
  * each capability it touches, write `fidelity.md` and append the run to `verify.yaml`.
@@ -69,18 +180,10 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
     );
   }
   const timeoutMs = verifyTimeoutMs(change.root);
+  const runners = testRunners(change.root);
   const merged = mergedCapabilities(change);
-  const missing = merged
-    .filter((m) => m.intent.source !== 'none' && m.spec.source === 'none')
-    .map((m) => `${m.capability} has an intent but no spec: write openintend/changes/${change.id}/specs/${m.capability}/spec.md`);
-  // A changed outcome or constraint is checked by the change's own spec, never by the canonical one alone.
-  const refusals = [...missing, ...coverageRefusals(change, merged)];
-  if (refusals.length > 0) {
-    return refused(
-      refusals.join('\n'),
-      agentNext(`write what is named above under openintend/changes/${change.id}/specs/, then run openintend verify ${change.id} again`),
-    );
-  }
+  const refusal = refusalOf(change, merged);
+  if (refusal !== undefined) return refused(refusal, specsHint(change.id));
 
   const { reports, errors } = validateFiles(change.root, changeFiles(change));
   const issues = reports.flatMap((report) => report.issues.map((issue) => ({ file: report.path, issue })));
@@ -91,8 +194,9 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   const stateBefore = checkedState(change.root, change.id);
 
   const toRun = [...new Set(merged.flatMap((m) => commands(parseSpec(m.spec.text ?? ''))))];
-  const results = runChangeChecks(toRun, change.root, timeoutMs, runner);
-  const rows = buildRows(merged, results);
+  const results = runChangeChecks(toRun, change.root, timeoutMs, runner, runners);
+  const red = redStatus(change, merged);
+  const rows = withRed(buildRows(merged, results), red);
   const failures = [...results.values()].filter((r) => r.status !== 'passed');
   const passed = results.size - failures.length;
   const ok = results.size > 0 && failures.length === 0;
@@ -114,8 +218,9 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   });
   const runs = readRuns(change.dir);
   const evidence = { removed: removedItems(merged), dropped: droppedChecks(runs), fewer: fewerTests(runs) };
-  writeFileSync(join(change.dir, 'fidelity.md'), renderFidelity(change.id, rows, run, failures, evidence));
-  return { ok, issues, rows, run, failures, ...evidence };
+  const shown = { ...evidence, redNote: red.bound || red.recorded };
+  writeFileSync(join(change.dir, 'fidelity.md'), renderFidelity(change.id, rows, run, failures, shown));
+  return { ok, issues, rows, run, failures, ...evidence, red };
 }
 
 export type CapabilityState = 'passed' | 'failed' | 'pending' | 'skipped';
@@ -141,7 +246,7 @@ export interface ResultsSummary {
   answered: number;
   /** Other checks run. */
   run: number;
-  /** Commands that mention vitest but are no selection that can be read; never run. */
+  /** Commands meant for a test runner that are no selection that can be read; never run. */
   unplaceable: string[];
   /** `<file> > <name>` of each test in more than one report. */
   duplicates: string[];
@@ -183,6 +288,7 @@ function approvedTouches(root: string): Map<string, string[]> {
  */
 export function verifyProject(root: string, runner: Runner, resultsPath?: string): ProjectVerification {
   const timeoutMs = verifyTimeoutMs(root);
+  const runners = testRunners(root);
   // Read every spec before any command runs, so a check cannot change what is run.
   const plan = canonicalCapabilities(root).map((capability) => {
     const dir = canonicalDir(root, capability);
@@ -196,7 +302,7 @@ export function verifyProject(root: string, runner: Runner, resultsPath?: string
   });
 
   const distinct = [...new Set(plan.flatMap((p) => p.commands))];
-  const answered = resultsPath === undefined ? undefined : answerFromResults(root, distinct, resultsPath, timeoutMs, runner);
+  const answered = resultsPath === undefined ? undefined : answerFromResults(root, distinct, resultsPath, timeoutMs, runner, runners);
   const results = answered?.results ?? runChecks(distinct, root, timeoutMs, runner);
   const unplaceable = new Set(answered?.summary.unplaceable ?? []);
   const failures = [...results.values()].filter((r) => r.status !== 'passed');
@@ -217,8 +323,8 @@ export function verifyProject(root: string, runner: Runner, resultsPath?: string
 
 /**
  * Place each command: run the other checks, then read the test reports (a check may
- * write one) and answer the selections from them. A command that mentions vitest but
- * cannot be read as a selection is not run and fails.
+ * write one) and answer each selection from the reports of its runner's format. A
+ * command meant for a runner that cannot be read as a selection is not run and fails.
  */
 function answerFromResults(
   root: string,
@@ -226,19 +332,20 @@ function answerFromResults(
   resultsPath: string,
   timeoutMs: number,
   runner: Runner,
+  runners: readonly TestRunner[],
 ): { results: Map<string, CheckResult>; summary: ResultsSummary } {
-  const placed = commands.map((command) => ({ command, placement: placeCheck(command) }));
+  const placed = commands.map((command) => ({ command, ...placeWith(command, runners) }));
   const others = runChecks(
     placed.filter((p) => p.placement.kind === 'other').map((p) => p.command),
     root,
     timeoutMs,
     runner,
   );
-  const reports = readReports(root, resultsPath);
+  const reports = readReports(root, resultsPath, [...new Set(runners.map((r) => r.reportFormat))]);
   const results = new Map<string, CheckResult>();
-  for (const { command, placement } of placed) {
+  for (const { command, placement, runner: testRunner } of placed) {
     if (placement.kind === 'other') results.set(command, others.get(command)!);
-    else if (placement.kind === 'selection') results.set(command, answerSelection(command, placement, reports));
+    else if (placement.kind === 'selection') results.set(command, answerSelection(command, placement, reports, testRunner!.reportFormat));
     else {
       const tail = `cannot be placed: ${placement.reason}; it was not run`;
       results.set(command, { command, status: 'failed', exitCode: null, durationMs: 0, tail });

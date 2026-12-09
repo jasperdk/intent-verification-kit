@@ -1,0 +1,1148 @@
+runs:
+  - n: 1
+    at: 2026-12-09T12:22:58.412Z
+    by: verify
+    intent: f2ebfcf03064ecd5645f9054062a1823b151058455089be8b895618091c3d13e
+    spec: 0023117df520b523ce30ca220a56800c79243b0c6bf1963570aaab25459eebc0
+    state: 56628ce5ad40dd0d2338fc322669488f4b339e80a1bbcc5bb8502f4d6a084d99
+    checks: 29
+    passed: 29
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verify/junit.test.ts -t "a pytest report"
+        status: passed
+        exit_code: 0
+        duration_ms: 1257
+        tests: 1
+      - command: npx vitest run tests/verify/junit.test.ts -t "an error is a failed
+          test|the classname is never part of the name|comments, processing
+          instructions"
+        status: passed
+        exit_code: 0
+        duration_ms: 1141
+        tests: 3
+      - command: npx vitest run tests/verify/junit.test.ts -t "a suite with an error or
+          failure of its own"
+        status: passed
+        exit_code: 0
+        duration_ms: 1194
+        tests: 1
+      - command: npx vitest run tests/verify/junit.test.ts -t "is not a test report"
+        status: passed
+        exit_code: 0
+        duration_ms: 1003
+        tests: 11
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a single .xml file
+          is read as JUnit"
+        status: passed
+        exit_code: 0
+        duration_ms: 1062
+        tests: 1
+      - command: 'npx vitest run tests/verify/test-runners.test.ts -t "a folder: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 988
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "declared runners are
+          read after the built-in one"
+        status: passed
+        exit_code: 0
+        duration_ms: 973
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "is a selection of a
+          declared runner|a declared name option is read|a long name option may
+          be written with ="
+        status: passed
+        exit_code: 0
+        duration_ms: 992
+        tests: 5
+      - command: npx vitest run tests/verify/runners.test.ts -t "is unplaceable"
+        status: passed
+        exit_code: 0
+        duration_ms: 947
+        tests: 14
+      - command: npx vitest run tests/verify/runners.test.ts -t "a substring pattern
+          matches the name|a test without a file is selected only"
+        status: passed
+        exit_code: 0
+        duration_ms: 941
+        tests: 2
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify --results
+          answers a pytest selection|verify --results with a pytest setting,
+          through the built binary"
+        status: passed
+        exit_code: 0
+        duration_ms: 1375
+        tests: 2
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection is
+          answered only from reports in its"
+        status: passed
+        exit_code: 0
+        duration_ms: 1121
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a declared
+          runner's selection runs with its report added"
+        status: passed
+        exit_code: 0
+        duration_ms: 1007
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a declared
+          runner's selection that ran no test"
+        status: passed
+        exit_code: 0
+        duration_ms: 1020
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify <change>
+          and archive read the setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 1171
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "the safety rules
+          hold for JUnit reports"
+        status: passed
+        exit_code: 0
+        duration_ms: 1469
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection with a
+          file filter over JUnit tests that have no file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1698
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify --results
+          fails a pytest command it cannot place"
+        status: passed
+        exit_code: 0
+        duration_ms: 1558
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "the documentation
+          describes the report formats"
+        status: passed
+        exit_code: 0
+        duration_ms: 1457
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "a project without a
+          setting has only the built-in Vitest runner|the built-in runner is
+          unchanged by declared ones|report words are added"
+        status: passed
+        exit_code: 0
+        duration_ms: 1285
+        tests: 3
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a Vitest project
+          without a setting reads no .xml file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1322
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts
+          tests/verify/results.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 9021
+        tests: 48
+      - command: npx vitest run tests/verify/evidence.test.ts -t "a selection|verify
+          records each check|archive refuses a change whose selection ran no
+          test"
+        status: passed
+        exit_code: 0
+        duration_ms: 2799
+        tests: 6
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 3139
+        tests: 12
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection with a
+          file filter over JUnit tests that have no file|verify --results fails
+          a pytest command it cannot place"
+        status: passed
+        exit_code: 0
+        duration_ms: 2312
+        tests: 2
+      - command: npx vitest run tests/verify/runners.test.ts -t "is a broken project
+          file"
+        status: passed
+        exit_code: 0
+        duration_ms: 2290
+        tests: 17
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a broken runner
+          setting is exit 2 before any check runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 2503
+        tests: 1
+      - command: npx vitest run tests/verify/record.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 3054
+        tests: 8
+      - command: npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies
+          stay commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 2532
+        tests: 1
+  - n: 2
+    at: 2026-12-09T12:52:36.812Z
+    by: verify
+    intent: f2ebfcf03064ecd5645f9054062a1823b151058455089be8b895618091c3d13e
+    spec: 6380dfb1eb21fe616517ec7af33a0397962f7f2b239a4892fa9eabee40463432
+    state: be0110c568c39bdf2771229a59ae280fccbae170f15d9eccbbd506eb3728fb1d
+    checks: 30
+    passed: 30
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verify/junit.test.ts -t "a pytest report"
+        status: passed
+        exit_code: 0
+        duration_ms: 1026
+        tests: 1
+      - command: npx vitest run tests/verify/junit.test.ts -t "an error is a failed
+          test|the classname is never part of the name|comments, processing
+          instructions"
+        status: passed
+        exit_code: 0
+        duration_ms: 1136
+        tests: 3
+      - command: npx vitest run tests/verify/junit.test.ts -t "a suite with an error or
+          failure of its own"
+        status: passed
+        exit_code: 0
+        duration_ms: 842
+        tests: 1
+      - command: npx vitest run tests/verify/junit.test.ts -t "is not a test report"
+        status: passed
+        exit_code: 0
+        duration_ms: 1202
+        tests: 11
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a single .xml file
+          is read as JUnit"
+        status: passed
+        exit_code: 0
+        duration_ms: 1358
+        tests: 1
+      - command: 'npx vitest run tests/verify/test-runners.test.ts -t "a folder: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 1271
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "declared runners are
+          read after the built-in one"
+        status: passed
+        exit_code: 0
+        duration_ms: 1373
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "is a selection of a
+          declared runner|a declared name option is read|a long name option may
+          be written with ="
+        status: passed
+        exit_code: 0
+        duration_ms: 1134
+        tests: 5
+      - command: npx vitest run tests/verify/runners.test.ts -t "is unplaceable"
+        status: passed
+        exit_code: 0
+        duration_ms: 1505
+        tests: 14
+      - command: npx vitest run tests/verify/runners.test.ts -t "a substring pattern
+          matches the name|a test without a file is selected only"
+        status: passed
+        exit_code: 0
+        duration_ms: 1122
+        tests: 2
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify --results
+          answers a pytest selection|verify --results with a pytest setting,
+          through the built binary"
+        status: passed
+        exit_code: 0
+        duration_ms: 2675
+        tests: 2
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection is
+          answered only from reports in its"
+        status: passed
+        exit_code: 0
+        duration_ms: 1836
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a declared
+          runner's selection runs with its report added"
+        status: passed
+        exit_code: 0
+        duration_ms: 1751
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a declared
+          runner's selection that ran no test"
+        status: passed
+        exit_code: 0
+        duration_ms: 1550
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify <change>
+          and archive read the setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 1863
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "the safety rules
+          hold for JUnit reports"
+        status: passed
+        exit_code: 0
+        duration_ms: 1178
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection with a
+          file filter over JUnit tests that have no file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1274
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify --results
+          fails a pytest command it cannot place"
+        status: passed
+        exit_code: 0
+        duration_ms: 1197
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "the documentation
+          describes the report formats"
+        status: passed
+        exit_code: 0
+        duration_ms: 1096
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "a project without a
+          setting has only the built-in Vitest runner|the built-in runner is
+          unchanged by declared ones|report words are added"
+        status: passed
+        exit_code: 0
+        duration_ms: 988
+        tests: 3
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a Vitest project
+          without a setting reads no .xml file"
+        status: passed
+        exit_code: 0
+        duration_ms: 936
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts
+          tests/verify/results.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 6830
+        tests: 48
+      - command: npx vitest run tests/verify/evidence.test.ts -t "a selection|verify
+          records each check|archive refuses a change whose selection ran no
+          test"
+        status: passed
+        exit_code: 0
+        duration_ms: 1239
+        tests: 6
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 1615
+        tests: 12
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection with a
+          file filter over JUnit tests that have no file|verify --results fails
+          a pytest command it cannot place"
+        status: passed
+        exit_code: 0
+        duration_ms: 1157
+        tests: 2
+      - command: npx vitest run tests/verify/runners.test.ts -t "is a broken project
+          file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1175
+        tests: 17
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a broken runner
+          setting is exit 2 before any check runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 1155
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "validate reports a
+          broken runner setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 1136
+        tests: 1
+      - command: npx vitest run tests/verify/record.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1274
+        tests: 8
+      - command: npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies
+          stay commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 1214
+        tests: 1
+  - n: 3
+    at: 2026-12-09T13:21:05.681Z
+    by: verify
+    intent: f2ebfcf03064ecd5645f9054062a1823b151058455089be8b895618091c3d13e
+    spec: 6380dfb1eb21fe616517ec7af33a0397962f7f2b239a4892fa9eabee40463432
+    state: cc0c62bae4e863aa4c795ac67701bc9c62dfeb281b08dc2f61b90462191d5b79
+    checks: 30
+    passed: 30
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verify/junit.test.ts -t "a pytest report"
+        status: passed
+        exit_code: 0
+        duration_ms: 807
+        tests: 1
+      - command: npx vitest run tests/verify/junit.test.ts -t "an error is a failed
+          test|the classname is never part of the name|comments, processing
+          instructions"
+        status: passed
+        exit_code: 0
+        duration_ms: 802
+        tests: 3
+      - command: npx vitest run tests/verify/junit.test.ts -t "a suite with an error or
+          failure of its own"
+        status: passed
+        exit_code: 0
+        duration_ms: 805
+        tests: 1
+      - command: npx vitest run tests/verify/junit.test.ts -t "is not a test report"
+        status: passed
+        exit_code: 0
+        duration_ms: 807
+        tests: 11
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a single .xml file
+          is read as JUnit"
+        status: passed
+        exit_code: 0
+        duration_ms: 980
+        tests: 1
+      - command: 'npx vitest run tests/verify/test-runners.test.ts -t "a folder: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 927
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "declared runners are
+          read after the built-in one"
+        status: passed
+        exit_code: 0
+        duration_ms: 1184
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "is a selection of a
+          declared runner|a declared name option is read|a long name option may
+          be written with ="
+        status: passed
+        exit_code: 0
+        duration_ms: 804
+        tests: 5
+      - command: npx vitest run tests/verify/runners.test.ts -t "is unplaceable"
+        status: passed
+        exit_code: 0
+        duration_ms: 1167
+        tests: 14
+      - command: npx vitest run tests/verify/runners.test.ts -t "a substring pattern
+          matches the name|a test without a file is selected only"
+        status: passed
+        exit_code: 0
+        duration_ms: 1108
+        tests: 2
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify --results
+          answers a pytest selection|verify --results with a pytest setting,
+          through the built binary"
+        status: passed
+        exit_code: 0
+        duration_ms: 1548
+        tests: 2
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection is
+          answered only from reports in its"
+        status: passed
+        exit_code: 0
+        duration_ms: 881
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a declared
+          runner's selection runs with its report added"
+        status: passed
+        exit_code: 0
+        duration_ms: 933
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a declared
+          runner's selection that ran no test"
+        status: passed
+        exit_code: 0
+        duration_ms: 827
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify <change>
+          and archive read the setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 1081
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "the safety rules
+          hold for JUnit reports"
+        status: passed
+        exit_code: 0
+        duration_ms: 920
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection with a
+          file filter over JUnit tests that have no file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1019
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify --results
+          fails a pytest command it cannot place"
+        status: passed
+        exit_code: 0
+        duration_ms: 917
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "the documentation
+          describes the report formats"
+        status: passed
+        exit_code: 0
+        duration_ms: 1035
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "a project without a
+          setting has only the built-in Vitest runner|the built-in runner is
+          unchanged by declared ones|report words are added"
+        status: passed
+        exit_code: 0
+        duration_ms: 980
+        tests: 3
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a Vitest project
+          without a setting reads no .xml file"
+        status: passed
+        exit_code: 0
+        duration_ms: 887
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts
+          tests/verify/results.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 5153
+        tests: 48
+      - command: npx vitest run tests/verify/evidence.test.ts -t "a selection|verify
+          records each check|archive refuses a change whose selection ran no
+          test"
+        status: passed
+        exit_code: 0
+        duration_ms: 798
+        tests: 6
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 1122
+        tests: 12
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection with a
+          file filter over JUnit tests that have no file|verify --results fails
+          a pytest command it cannot place"
+        status: passed
+        exit_code: 0
+        duration_ms: 916
+        tests: 2
+      - command: npx vitest run tests/verify/runners.test.ts -t "is a broken project
+          file"
+        status: passed
+        exit_code: 0
+        duration_ms: 783
+        tests: 17
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a broken runner
+          setting is exit 2 before any check runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 879
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "validate reports a
+          broken runner setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 813
+        tests: 1
+      - command: npx vitest run tests/verify/record.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 838
+        tests: 8
+      - command: npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies
+          stay commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 759
+        tests: 1
+  - n: 4
+    at: 2026-12-09T13:38:21.210Z
+    by: verify
+    intent: f2ebfcf03064ecd5645f9054062a1823b151058455089be8b895618091c3d13e
+    spec: 6380dfb1eb21fe616517ec7af33a0397962f7f2b239a4892fa9eabee40463432
+    state: 72a89321f8eff327fec34a67d991e1fa67e89dd9454534bf2bacddd869e641a7
+    checks: 30
+    passed: 30
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verify/junit.test.ts -t "a pytest report"
+        status: passed
+        exit_code: 0
+        duration_ms: 2060
+        tests: 1
+      - command: npx vitest run tests/verify/junit.test.ts -t "an error is a failed
+          test|the classname is never part of the name|comments, processing
+          instructions"
+        status: passed
+        exit_code: 0
+        duration_ms: 2016
+        tests: 3
+      - command: npx vitest run tests/verify/junit.test.ts -t "a suite with an error or
+          failure of its own"
+        status: passed
+        exit_code: 0
+        duration_ms: 1822
+        tests: 1
+      - command: npx vitest run tests/verify/junit.test.ts -t "is not a test report"
+        status: passed
+        exit_code: 0
+        duration_ms: 1743
+        tests: 11
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a single .xml file
+          is read as JUnit"
+        status: passed
+        exit_code: 0
+        duration_ms: 1954
+        tests: 1
+      - command: 'npx vitest run tests/verify/test-runners.test.ts -t "a folder: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 2064
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "declared runners are
+          read after the built-in one"
+        status: passed
+        exit_code: 0
+        duration_ms: 2127
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "is a selection of a
+          declared runner|a declared name option is read|a long name option may
+          be written with ="
+        status: passed
+        exit_code: 0
+        duration_ms: 1865
+        tests: 5
+      - command: npx vitest run tests/verify/runners.test.ts -t "is unplaceable"
+        status: passed
+        exit_code: 0
+        duration_ms: 2197
+        tests: 14
+      - command: npx vitest run tests/verify/runners.test.ts -t "a substring pattern
+          matches the name|a test without a file is selected only"
+        status: passed
+        exit_code: 0
+        duration_ms: 2227
+        tests: 2
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify --results
+          answers a pytest selection|verify --results with a pytest setting,
+          through the built binary"
+        status: passed
+        exit_code: 0
+        duration_ms: 2726
+        tests: 2
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection is
+          answered only from reports in its"
+        status: passed
+        exit_code: 0
+        duration_ms: 2133
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a declared
+          runner's selection runs with its report added"
+        status: passed
+        exit_code: 0
+        duration_ms: 2327
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a declared
+          runner's selection that ran no test"
+        status: passed
+        exit_code: 0
+        duration_ms: 2243
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify <change>
+          and archive read the setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 2193
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "the safety rules
+          hold for JUnit reports"
+        status: passed
+        exit_code: 0
+        duration_ms: 2110
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection with a
+          file filter over JUnit tests that have no file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1955
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify --results
+          fails a pytest command it cannot place"
+        status: passed
+        exit_code: 0
+        duration_ms: 2039
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "the documentation
+          describes the report formats"
+        status: passed
+        exit_code: 0
+        duration_ms: 1955
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "a project without a
+          setting has only the built-in Vitest runner|the built-in runner is
+          unchanged by declared ones|report words are added"
+        status: passed
+        exit_code: 0
+        duration_ms: 2291
+        tests: 3
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a Vitest project
+          without a setting reads no .xml file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1892
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts
+          tests/verify/results.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 15142
+        tests: 48
+      - command: npx vitest run tests/verify/evidence.test.ts -t "a selection|verify
+          records each check|archive refuses a change whose selection ran no
+          test"
+        status: passed
+        exit_code: 0
+        duration_ms: 2308
+        tests: 6
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 3276
+        tests: 12
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection with a
+          file filter over JUnit tests that have no file|verify --results fails
+          a pytest command it cannot place"
+        status: passed
+        exit_code: 0
+        duration_ms: 2326
+        tests: 2
+      - command: npx vitest run tests/verify/runners.test.ts -t "is a broken project
+          file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1914
+        tests: 17
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a broken runner
+          setting is exit 2 before any check runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 2580
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "validate reports a
+          broken runner setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 2315
+        tests: 1
+      - command: npx vitest run tests/verify/record.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2594
+        tests: 8
+      - command: npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies
+          stay commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 2215
+        tests: 1
+  - n: 5
+    at: 2026-12-09T13:40:38.826Z
+    by: verify
+    intent: f2ebfcf03064ecd5645f9054062a1823b151058455089be8b895618091c3d13e
+    spec: 6380dfb1eb21fe616517ec7af33a0397962f7f2b239a4892fa9eabee40463432
+    state: a407708dbc6e62848652235468dca98999e065f60062eacee74da3805cd7bb15
+    checks: 30
+    passed: 30
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verify/junit.test.ts -t "a pytest report"
+        status: passed
+        exit_code: 0
+        duration_ms: 1303
+        tests: 1
+      - command: npx vitest run tests/verify/junit.test.ts -t "an error is a failed
+          test|the classname is never part of the name|comments, processing
+          instructions"
+        status: passed
+        exit_code: 0
+        duration_ms: 1331
+        tests: 3
+      - command: npx vitest run tests/verify/junit.test.ts -t "a suite with an error or
+          failure of its own"
+        status: passed
+        exit_code: 0
+        duration_ms: 1157
+        tests: 1
+      - command: npx vitest run tests/verify/junit.test.ts -t "is not a test report"
+        status: passed
+        exit_code: 0
+        duration_ms: 1114
+        tests: 11
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a single .xml file
+          is read as JUnit"
+        status: passed
+        exit_code: 0
+        duration_ms: 1147
+        tests: 1
+      - command: 'npx vitest run tests/verify/test-runners.test.ts -t "a folder: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 1342
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "declared runners are
+          read after the built-in one"
+        status: passed
+        exit_code: 0
+        duration_ms: 1014
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "is a selection of a
+          declared runner|a declared name option is read|a long name option may
+          be written with ="
+        status: passed
+        exit_code: 0
+        duration_ms: 1088
+        tests: 5
+      - command: npx vitest run tests/verify/runners.test.ts -t "is unplaceable"
+        status: passed
+        exit_code: 0
+        duration_ms: 1083
+        tests: 14
+      - command: npx vitest run tests/verify/runners.test.ts -t "a substring pattern
+          matches the name|a test without a file is selected only"
+        status: passed
+        exit_code: 0
+        duration_ms: 1086
+        tests: 2
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify --results
+          answers a pytest selection|verify --results with a pytest setting,
+          through the built binary"
+        status: passed
+        exit_code: 0
+        duration_ms: 1614
+        tests: 2
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection is
+          answered only from reports in its"
+        status: passed
+        exit_code: 0
+        duration_ms: 1332
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a declared
+          runner's selection runs with its report added"
+        status: passed
+        exit_code: 0
+        duration_ms: 1114
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a declared
+          runner's selection that ran no test"
+        status: passed
+        exit_code: 0
+        duration_ms: 971
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify <change>
+          and archive read the setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 1036
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "the safety rules
+          hold for JUnit reports"
+        status: passed
+        exit_code: 0
+        duration_ms: 995
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection with a
+          file filter over JUnit tests that have no file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1027
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify --results
+          fails a pytest command it cannot place"
+        status: passed
+        exit_code: 0
+        duration_ms: 923
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "the documentation
+          describes the report formats"
+        status: passed
+        exit_code: 0
+        duration_ms: 1015
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "a project without a
+          setting has only the built-in Vitest runner|the built-in runner is
+          unchanged by declared ones|report words are added"
+        status: passed
+        exit_code: 0
+        duration_ms: 964
+        tests: 3
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a Vitest project
+          without a setting reads no .xml file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1081
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts
+          tests/verify/results.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 6023
+        tests: 48
+      - command: npx vitest run tests/verify/evidence.test.ts -t "a selection|verify
+          records each check|archive refuses a change whose selection ran no
+          test"
+        status: passed
+        exit_code: 0
+        duration_ms: 1063
+        tests: 6
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 1613
+        tests: 12
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection with a
+          file filter over JUnit tests that have no file|verify --results fails
+          a pytest command it cannot place"
+        status: passed
+        exit_code: 0
+        duration_ms: 1006
+        tests: 2
+      - command: npx vitest run tests/verify/runners.test.ts -t "is a broken project
+          file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1201
+        tests: 17
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a broken runner
+          setting is exit 2 before any check runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 1152
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "validate reports a
+          broken runner setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 1071
+        tests: 1
+      - command: npx vitest run tests/verify/record.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1163
+        tests: 8
+      - command: npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies
+          stay commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 1037
+        tests: 1
+  - n: 6
+    at: 2026-12-09T13:48:08.654Z
+    by: verify
+    intent: f2ebfcf03064ecd5645f9054062a1823b151058455089be8b895618091c3d13e
+    spec: 6380dfb1eb21fe616517ec7af33a0397962f7f2b239a4892fa9eabee40463432
+    state: a734910f6ae778d638f15ef59f5721a9f0d113182ab108eb648870fbf3072724
+    checks: 30
+    passed: 30
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verify/junit.test.ts -t "a pytest report"
+        status: passed
+        exit_code: 0
+        duration_ms: 803
+        tests: 1
+      - command: npx vitest run tests/verify/junit.test.ts -t "an error is a failed
+          test|the classname is never part of the name|comments, processing
+          instructions"
+        status: passed
+        exit_code: 0
+        duration_ms: 721
+        tests: 3
+      - command: npx vitest run tests/verify/junit.test.ts -t "a suite with an error or
+          failure of its own"
+        status: passed
+        exit_code: 0
+        duration_ms: 804
+        tests: 1
+      - command: npx vitest run tests/verify/junit.test.ts -t "is not a test report"
+        status: passed
+        exit_code: 0
+        duration_ms: 886
+        tests: 11
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a single .xml file
+          is read as JUnit"
+        status: passed
+        exit_code: 0
+        duration_ms: 948
+        tests: 1
+      - command: 'npx vitest run tests/verify/test-runners.test.ts -t "a folder: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 938
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "declared runners are
+          read after the built-in one"
+        status: passed
+        exit_code: 0
+        duration_ms: 1065
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "is a selection of a
+          declared runner|a declared name option is read|a long name option may
+          be written with ="
+        status: passed
+        exit_code: 0
+        duration_ms: 829
+        tests: 5
+      - command: npx vitest run tests/verify/runners.test.ts -t "is unplaceable"
+        status: passed
+        exit_code: 0
+        duration_ms: 893
+        tests: 14
+      - command: npx vitest run tests/verify/runners.test.ts -t "a substring pattern
+          matches the name|a test without a file is selected only"
+        status: passed
+        exit_code: 0
+        duration_ms: 1043
+        tests: 2
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify --results
+          answers a pytest selection|verify --results with a pytest setting,
+          through the built binary"
+        status: passed
+        exit_code: 0
+        duration_ms: 1680
+        tests: 2
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection is
+          answered only from reports in its"
+        status: passed
+        exit_code: 0
+        duration_ms: 971
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a declared
+          runner's selection runs with its report added"
+        status: passed
+        exit_code: 0
+        duration_ms: 958
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a declared
+          runner's selection that ran no test"
+        status: passed
+        exit_code: 0
+        duration_ms: 1046
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify <change>
+          and archive read the setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 1060
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "the safety rules
+          hold for JUnit reports"
+        status: passed
+        exit_code: 0
+        duration_ms: 953
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection with a
+          file filter over JUnit tests that have no file"
+        status: passed
+        exit_code: 0
+        duration_ms: 927
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "verify --results
+          fails a pytest command it cannot place"
+        status: passed
+        exit_code: 0
+        duration_ms: 868
+        tests: 1
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "the documentation
+          describes the report formats"
+        status: passed
+        exit_code: 0
+        duration_ms: 1037
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "a project without a
+          setting has only the built-in Vitest runner|the built-in runner is
+          unchanged by declared ones|report words are added"
+        status: passed
+        exit_code: 0
+        duration_ms: 1017
+        tests: 3
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a Vitest project
+          without a setting reads no .xml file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1056
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts
+          tests/verify/results.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 5740
+        tests: 48
+      - command: npx vitest run tests/verify/evidence.test.ts -t "a selection|verify
+          records each check|archive refuses a change whose selection ran no
+          test"
+        status: passed
+        exit_code: 0
+        duration_ms: 1065
+        tests: 6
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 1333
+        tests: 12
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a selection with a
+          file filter over JUnit tests that have no file|verify --results fails
+          a pytest command it cannot place"
+        status: passed
+        exit_code: 0
+        duration_ms: 908
+        tests: 2
+      - command: npx vitest run tests/verify/runners.test.ts -t "is a broken project
+          file"
+        status: passed
+        exit_code: 0
+        duration_ms: 988
+        tests: 17
+      - command: npx vitest run tests/verify/test-runners.test.ts -t "a broken runner
+          setting is exit 2 before any check runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 963
+        tests: 1
+      - command: npx vitest run tests/verify/runners.test.ts -t "validate reports a
+          broken runner setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 856
+        tests: 1
+      - command: npx vitest run tests/verify/record.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1440
+        tests: 8
+      - command: npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies
+          stay commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 1112
+        tests: 1
+published: 6

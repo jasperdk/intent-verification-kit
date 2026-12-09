@@ -19,7 +19,10 @@ Next (owner): openintend accept shift-handover
 ```
 
 The `Classes:` line counts the [classes](../intents-and-specs.md#scenario-classes) of the items of the
-merged specs; a change without a spec yet has none, and no line.
+merged specs; a change without a spec yet has none, and no line. For a change with
+`red: required`, or one with a red run on record, a `Red:` line follows:
+`Red: <n> of <m> new item(s) seen red`, with `; stale: <capability> > <item>, …` when a
+red is stale (see [Red before green](../intents-and-specs.md#red-before-green)).
 
 At `high` effective risk the `Accept:` line says whether a person will be asked to
 accept: `asked only if the spec leaves a row unchecked` before there is a spec,
@@ -57,6 +60,7 @@ applies:
 | A block is recorded and not ended | `read the block, then openintend approve <id> or openintend block <id> --lift`; the note is the block's reason | owner |
 | A capability with an intent has no spec, or the change's own spec does not cover an outcome or constraint the change adds or modifies | `write the spec for what the change alters, then openintend verify <id>`; the note lists the uncovered items as `<capability>: <kind> "<name>"` | implementer |
 | The latest acceptance answered `fix` and no verify run is newer | `fix the implementation, then openintend verify <id>`; the note is the acceptance's reason | implementer |
+| The change has `red: required` and a new item is not seen red (no red, or a stale one) | `openintend verify <id> --red`; the note starts `before writing product code` and names the items | implementer |
 | No verify run, or the last one failed or was made against other files | `openintend verify <id>` | implementer |
 | The `accept` gate is closed (effective risk `high`, and a row is unchecked or the latest acceptance answered `fix`) | `openintend accept <id>` | owner |
 | Everything current | `openintend archive <id>` | implementer |
@@ -87,7 +91,7 @@ that is not open but is in the ledger prints `<id>: archived on <date>` and exit
 An unknown change exits `2`.
 
 `--json` prints `{ "change", "risk", "flow", "gates", "run", "removed", "dropped",
-"fewer_tests", "decision", "accepted_files", "loop", "classes", "progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
+"fewer_tests", "decision", "accepted_files", "loop", "classes", "red", "progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
 `{ "open": true, "by"?, "at"?, "note"? }` or `{ "open": false, "reason" }`; `run` is
 the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`, with
 `results` `null` for a run recorded before check results existed; `removed`,
@@ -104,7 +108,9 @@ is shown, or `null`;
 progress, otherwise `null`;
 `classes` lists every item of the merged specs as `{ "capability", "kind", "criterion",
 "name", "class", "reason" }`, with `kind` `scenario` or `constraint`, `criterion`
-`null` for a constraint check entry and `reason` `null` except for a baseline;
+`null` for a constraint check entry and `reason` `null` except for a baseline, and
+`red` as the fidelity report's `Red` column says it;
+`red` is `{ "bound", "seen", "missing", "red_to_baseline" }`;
 `progress` is the list of tasks done, or `null` when the change has no `progress.md`;
 `next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked`,
 `budget` or `no-progress` when one of the loop rules made the step the owner's.

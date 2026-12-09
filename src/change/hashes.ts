@@ -11,7 +11,8 @@ import { canonicalDir, capabilitiesUnder, type Change } from './load.js';
 export interface Hashes {
   /**
    * What a person approves: `id`, `risk`, `corrects`, `capabilities`, the files under
-   * `intents/` and, when the change has one, the round budget `loop.max_rounds`.
+   * `intents/` and, when the change has them, the round budget `loop.max_rounds` and
+   * the `red:` mark.
    */
   approval: string;
   /** The canonical intent of every capability under the change's `intents/`, as it is now. */
@@ -58,6 +59,8 @@ export function changeHashes(change: Change): Hashes {
     byKey(intents, (i) => i.key).map((i) => i.entry),
     // Only when set: a change without a budget hashes as it did before the key existed.
     ...(change.maxRounds === null ? [] : [['loop', change.maxRounds]]),
+    // The same for the red mark: an unbound change hashes as before; removing the mark closes the gate.
+    ...(change.red === null ? [] : [['red', change.red]]),
   ]);
   const base = sha(
     capabilities.map((capability) => [

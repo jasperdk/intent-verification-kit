@@ -1,0 +1,178 @@
+/**
+ * JUnit XML test reports, read with a small reader and no dependency: the XML a test
+ * runner writes (a prolog, comments, processing instructions, CDATA, the five
+ * predefined entities and numeric character references), with `<testsuites>` or one
+ * `<testsuite>` at the root and suites nested at any depth. Anything else, a DOCTYPE
+ * among it, is not a test report. Pure.
+ */
+
+export interface JunitTest {
+  /** The `file` of the testcase, else of the nearest suite that has one, as written. */
+  file?: string;
+  classname?: string;
+  name: string;
+  status: 'passed' | 'failed' | 'skipped';
+}
+
+/** A suite with an `<error>` or `<failure>` of its own: a file that failed to load. */
+export interface JunitLoadError {
+  file?: string;
+  suite?: string;
+  loadError: string;
+}
+
+export interface JunitReport {
+  tests: JunitTest[];
+  files: JunitLoadError[];
+}
+
+interface Element {
+  name: string;
+  attrs: Map<string, string>;
+  children: Element[];
+  text: string;
+}
+
+const ENTITIES: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
+const NAME = /[A-Za-z_:][-A-Za-z0-9_:.]*/y;
+
+class NotXml extends Error {}
+
+/** Replace entity and character references; a bare `&` or an unknown entity is not XML. */
+function decode(text: string): string {
+  return text.replace(/&([^;&]*);|&/g, (_whole, ref: string | undefined) => {
+    if (ref === undefined) throw new NotXml();
+    if (ref in ENTITIES) return ENTITIES[ref]!;
+    const num = /^#(?:x([0-9A-Fa-f]+)|([0-9]+))$/.exec(ref);
+    if (!num) throw new NotXml();
+    const code = num[1] !== undefined ? parseInt(num[1], 16) : parseInt(num[2]!, 10);
+    if (!(code > 0 && code <= 0x10ffff) || (code >= 0xd800 && code <= 0xdfff)) throw new NotXml();
+    return String.fromCodePoint(code);
+  });
+}
+
+/** Parse one XML document into its root element. */
+function parseDocument(source: string): Element {
+  const s = source.startsWith('﻿') ? source.slice(1) : source;
+  let i = 0;
+  const stack: Element[] = [];
+  let root: Element | null = null;
+  const skipPast = (end: string, from: number) => {
+    const at = s.indexOf(end, from);
+    if (at < 0) throw new NotXml();
+    i = at + end.length;
+  };
+  const name = (): string => {
+    NAME.lastIndex = i;
+    const m = NAME.exec(s);
+    if (!m) throw new NotXml();
+    i += m[0].length;
+    return m[0];
+  };
+  const spaces = () => {
+    const start = i;
+    while (i < s.length && ' \t\r\n'.includes(s[i]!)) i++;
+    return i > start;
+  };
+  while (i < s.length) {
+    if (s.startsWith('<!--', i)) skipPast('-->', i + 4);
+    else if (s.startsWith('<?', i)) skipPast('?>', i + 2);
+    else if (s.startsWith('<![CDATA[', i)) {
+      const top = stack.at(-1);
+      if (top === undefined) throw new NotXml();
+      const end = s.indexOf(']]>', i + 9);
+      if (end < 0) throw new NotXml();
+      top.text += s.slice(i + 9, end);
+      i = end + 3;
+    } else if (s.startsWith('<!', i)) throw new NotXml();
+    else if (s.startsWith('</', i)) {
+      i += 2;
+      const closed = name();
+      spaces();
+      if (s[i] !== '>' || stack.pop()?.name !== closed) throw new NotXml();
+      i++;
+    } else if (s[i] === '<') {
+      if (root !== null && stack.length === 0) throw new NotXml();
+      i++;
+      const el: Element = { name: name(), attrs: new Map(), children: [], text: '' };
+      for (;;) {
+        const spaced = spaces();
+        if (s.startsWith('/>', i) || s[i] === '>') break;
+        if (!spaced) throw new NotXml();
+        const key = name();
+        spaces();
+        if (s[i] !== '=') throw new NotXml();
+        i++;
+        spaces();
+        const quote = s[i];
+        if (quote !== '"' && quote !== "'") throw new NotXml();
+        const end = s.indexOf(quote, i + 1);
+        if (end < 0) throw new NotXml();
+        const raw = s.slice(i + 1, end);
+        if (raw.includes('<') || el.attrs.has(key)) throw new NotXml();
+        el.attrs.set(key, decode(raw));
+        i = end + 1;
+      }
+      const top = stack.at(-1);
+      if (top) top.children.push(el);
+      else root = el;
+      if (s[i] === '/') i += 2;
+      else {
+        i++;
+        stack.push(el);
+      }
+    } else {
+      const end = s.indexOf('<', i);
+      const text = s.slice(i, end < 0 ? s.length : end);
+      const top = stack.at(-1);
+      if (top === undefined) {
+        if (text.trim() !== '') throw new NotXml();
+      } else top.text += decode(text);
+      i += text.length;
+    }
+  }
+  if (root === null || stack.length > 0) throw new NotXml();
+  return root;
+}
+
+const firstLine = (text: string) => text.trim().split('\n')[0]!.trim();
+
+function readSuite(suite: Element, inherited: string | undefined, into: JunitReport): void {
+  const file = suite.attrs.get('file') ?? inherited;
+  for (const child of suite.children) {
+    if (child.name === 'testsuite') readSuite(child, file, into);
+    else if (child.name === 'testcase') {
+      const name = child.attrs.get('name');
+      if (name === undefined) throw new NotXml();
+      const has = (n: string) => child.children.some((c) => c.name === n);
+      const status = has('failure') || has('error') ? 'failed' : has('skipped') ? 'skipped' : 'passed';
+      const at = child.attrs.get('file') ?? file;
+      const classname = child.attrs.get('classname');
+      into.tests.push({ ...(at === undefined ? {} : { file: at }), ...(classname === undefined ? {} : { classname }), name, status });
+    } else if (child.name === 'error' || child.name === 'failure') {
+      const loadError = firstLine(child.attrs.get('message') ?? '') || firstLine(child.text) || 'failed to load';
+      const suiteName = suite.attrs.get('name');
+      into.files.push({
+        ...(file === undefined ? {} : { file }),
+        ...(suiteName === undefined ? {} : { suite: suiteName }),
+        loadError,
+      });
+    }
+  }
+}
+
+/** The tests and load errors of a JUnit XML report; `null` when the text is not one. */
+export function readJunit(text: string): JunitReport | null {
+  try {
+    const root = parseDocument(text);
+    const report: JunitReport = { tests: [], files: [] };
+    if (root.name === 'testsuite') readSuite(root, undefined, report);
+    else if (root.name === 'testsuites') {
+      for (const child of root.children) if (child.name === 'testsuite') readSuite(child, undefined, report);
+    } else return null;
+    return report;
+  } catch (cause) {
+    if (cause instanceof NotXml) return null;
+    throw cause;
+  }
+}
