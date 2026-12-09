@@ -25,7 +25,7 @@ const thrown = (read: () => unknown): string | null => {
     read();
     return null;
   } catch (cause) {
-    if (cause instanceof UsageError) return cause.message;
+    if (cause instanceof UsageError) return cause.reason;
     throw cause;
   }
 };

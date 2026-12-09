@@ -946,7 +946,7 @@ const readerMessage = (read: () => unknown): string => {
   try {
     read();
   } catch (cause) {
-    if (cause instanceof UsageError) return cause.message;
+    if (cause instanceof UsageError) return cause.reason;
     throw cause;
   }
   throw new Error('the reader accepted the value');
@@ -998,7 +998,7 @@ test('config: a bad default_risk stops the project-wide run after the config rep
     expect(human.exitCode).toBe(1);
     expect(human.stderr).toBe('');
     const lines = human.stdout.split('\n');
-    expect(lines.filter((l) => !l.startsWith(`${CONFIG}:`))).toEqual([
+    expect(lines.filter((l) => !l.startsWith(`${CONFIG}:`) && !l.startsWith('  Next ('))).toEqual([
       '1 file(s), 1 error(s), 1 warning(s), intent files not checked: fix default_risk first',
     ]);
     expect(human.stdout).toContain(
@@ -1039,5 +1039,5 @@ test('config: only a project-wide validate reports the config', () => {
   write(badRisk, { 'openintend/changes/c1/change.yaml': 'id: c1\nflow: 2\n' });
   const r = runValidate({ cwd: badRisk, path });
   expect(r.exitCode).toBe(2);
-  expect(r.stderr).toBe('Invalid risk "hgh" in openintend/config.yaml: use low, standard or high');
+  expect(withoutHint(r.stderr)).toBe('Invalid risk "hgh" in openintend/config.yaml: use low, standard or high');
 });

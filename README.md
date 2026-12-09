@@ -908,8 +908,9 @@ warnings do not fail. `--json` prints
 The hint is the agent's (`Next (agent): <fix>`) for a file the agent writes: a spec, or
 an intent no one has approved yet. For an approved file of an open change it is the
 owner's (`Next (owner): in the approved <path>, <fix>, then openintend approve <id>`),
-and for a canonical file the owner's through a new change. The table gives the fix of
-each code.
+for a canonical file the owner's through a new change, and for `openintend/config.yaml`
+(the owner's settings: `force_high` zones and the loop budget) the owner's. The table
+gives the fix of each code.
 
 | Code | Level | Meaning | Hint (what to do next) |
 |---|---|---|---|

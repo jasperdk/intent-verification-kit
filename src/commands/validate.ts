@@ -112,7 +112,9 @@ export function configReport(root: string): { reports: FileReport[]; invalid: st
   }
   const { issues, invalid } = checkConfig(text, CONFIG_KEYS);
   const found = [...issues, ...zoneReports(root).flatMap((report) => report.issues)];
-  return { reports: found.length === 0 ? [] : [{ path: 'openintend/config.yaml', risk: null, issues: found }], invalid };
+  const path = 'openintend/config.yaml';
+  const hinted = found.map((issue) => hintIssue(root, path, issue));
+  return { reports: hinted.length === 0 ? [] : [{ path, risk: null, issues: hinted }], invalid };
 }
 
 /**
@@ -602,7 +604,7 @@ export function runValidate(opts: ValidateOptions): CommandResult {
       const errors = count(config.reports, 'error');
       const warnings = count(config.reports, 'warning');
       return {
-        exitCode: 1,
+        exitCode: errors > 0 ? 1 : 0,
         stdout: opts.json
           ? JSON.stringify({ files: config.reports, errors, warnings, skipped: 'default_risk' }, null, 2)
           : `${formatHuman(config.reports, errors, warnings)}, intent files not checked: fix default_risk first`,

@@ -406,7 +406,9 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
         byOwner(
           `${path}: in the zone "${inZone(zones, path)}" (force_high in ${CONFIG}), and no change at high risk with an ` +
             'approved intent covers this pull request. Do this work in a change with "flow: 2" and "risk: high"; ' +
-            "raising a change's risk to high is an edit of its change.yaml that the owner approves.",
+            "raising a change's risk to high is an edit of its change.yaml that the owner approves. " +
+            `${putBack(path, 'work in a zone needs a high-risk change')} ` +
+            ownerNext('open or raise a change at risk high for this work and approve its intent'),
         );
       }
     }
@@ -417,7 +419,8 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
     if (!headZones.some((kept) => covers(kept, zone))) {
       byOwner(
         `${CONFIG}: the zone "${zone}" was removed or narrowed. ` +
-          'Zones under force_high are shrunk only by the owner, with the label "owner-step".',
+          'Zones under force_high are shrunk only by the owner, with the label "owner-step". ' +
+          `${putBack(CONFIG, 'the owner shrinks zones')} ${OWNER_LABEL}`,
       );
     }
   }

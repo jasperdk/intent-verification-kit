@@ -70,6 +70,7 @@ is:
 | a spec, a draft intent of a change with no approval, anything else | `agentNext(<fix>)` |
 | an approved file of an open change (`change.yaml`, `intents/`, and for a change without `flow: 2` `design.md` and `tasks.md`) | `ownerNext(<fix> in <path>, then openintend approve <id>)` |
 | a canonical file under `openintend/intents/` | `ownerNext(open a change for <capability> (openintend new <change> --capability <capability>), and in it <fix>)` |
+| `openintend/config.yaml` (risk zones, loop budget) | `ownerNext(<fix>, in openintend/config.yaml)`; `config-not-read` stays the agent's |
 | a hook file | `agentNext(run openintend hooks install)`; turned off by `disableAllHooks`: the owner's |
 
 `validateFiles` adds the hint to each issue after it has gathered them, so `validate`,
