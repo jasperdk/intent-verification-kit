@@ -1,6 +1,6 @@
 # Fidelity: loop-progress
 
-Verified: run 1 at 2026-12-08T21:03:27.011Z, 23 of 23 checks passed
+Verified: run 3 at 2026-12-09T12:33:14.949Z, 23 of 23 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class |
@@ -52,29 +52,29 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/commands/loop-progress.test.ts -t "loop stops for no progress after three rounds and names the checks"` | passed | 0 | 911 ms | 1 |
-| `npx vitest run tests/loop/progress.test.ts -t "three rounds failing the same checks are no progress\|two rounds failing the same checks are not yet"` | passed | 0 | 757 ms | 2 |
-| `npx vitest run tests/loop/progress.test.ts -t "a round without a run does not count"` | passed | 0 | 732 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "loop.no_progress_rounds sets the number of rounds"` | passed | 0 | 874 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no progress ends when a run fails other checks"` | passed | 0 | 993 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no progress ends when a run passes"` | passed | 0 | 924 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no progress ends when the owner approves again"` | passed | 0 | 1460 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "the stop stands while the same checks fail"` | passed | 0 | 1851 ms | 1 |
-| `npx vitest run tests/loop/progress.test.ts -t "another set of failing checks starts the count afresh\|another spec starts the count afresh\|a passing run is never no progress\|rounds before the owner's latest record do not count\|the latest run must still fail the same checks"` | passed | 0 | 1329 ms | 5 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "loop records the failing checks and the spec in each round"` | passed | 0 | 1224 ms | 1 |
-| `npx vitest run tests/loop/progress.test.ts -t "failing checks are those that did not pass, once each"` | passed | 0 | 942 ms | 1 |
-| `npx vitest run tests/loop/record.test.ts -t "a round may hold failing and spec"` | passed | 0 | 867 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "status shows a stop for no progress"` | passed | 0 | 927 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "the archive line counts the stops for no progress"` | passed | 0 | 862 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "instructions loop states the rule\|the README states the rule"` | passed | 0 | 1045 ms | 2 |
-| `npx vitest run tests/commands/approve.test.ts -t "approve asks about a loop stopped for no progress"` | passed | 0 | 887 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "gate, verify and archive do not read a stop for no progress"` | passed | 0 | 839 ms | 1 |
-| `npx vitest run tests/loop/progress.test.ts -t "only the recorded rounds and the latest run decide"` | passed | 0 | 704 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "the budget still stops a loop whose failing checks change"` | passed | 0 | 849 ms | 1 |
-| `npx vitest run tests/loop/progress.test.ts -t "rounds recorded before failing was recorded never count"` | passed | 0 | 702 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "an earlier loop.yaml is read as before\|a ledger line without the count shows it as unknown"` | passed | 0 | 825 ms | 2 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "a loop whose failing checks change asks the owner nothing"` | passed | 0 | 883 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml, and nothing else"` | passed | 0 | 720 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "loop stops for no progress after three rounds and names the checks"` | passed | 0 | 3068 ms | 1 |
+| `npx vitest run tests/loop/progress.test.ts -t "three rounds failing the same checks are no progress\|two rounds failing the same checks are not yet"` | passed | 0 | 2817 ms | 2 |
+| `npx vitest run tests/loop/progress.test.ts -t "a round without a run does not count"` | passed | 0 | 2807 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "loop.no_progress_rounds sets the number of rounds"` | passed | 0 | 3539 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no progress ends when a run fails other checks"` | passed | 0 | 3114 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no progress ends when a run passes"` | passed | 0 | 3463 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no progress ends when the owner approves again"` | passed | 0 | 3638 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "the stop stands while the same checks fail"` | passed | 0 | 3261 ms | 1 |
+| `npx vitest run tests/loop/progress.test.ts -t "another set of failing checks starts the count afresh\|another spec starts the count afresh\|a passing run is never no progress\|rounds before the owner's latest record do not count\|the latest run must still fail the same checks"` | passed | 0 | 2556 ms | 5 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "loop records the failing checks and the spec in each round"` | passed | 0 | 3120 ms | 1 |
+| `npx vitest run tests/loop/progress.test.ts -t "failing checks are those that did not pass, once each"` | passed | 0 | 2063 ms | 1 |
+| `npx vitest run tests/loop/record.test.ts -t "a round may hold failing and spec"` | passed | 0 | 2270 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "status shows a stop for no progress"` | passed | 0 | 2672 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "the archive line counts the stops for no progress"` | passed | 0 | 2596 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "instructions loop states the rule\|the README states the rule"` | passed | 0 | 2947 ms | 2 |
+| `npx vitest run tests/commands/approve.test.ts -t "approve asks about a loop stopped for no progress"` | passed | 0 | 3427 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "gate, verify and archive do not read a stop for no progress"` | passed | 0 | 4000 ms | 1 |
+| `npx vitest run tests/loop/progress.test.ts -t "only the recorded rounds and the latest run decide"` | passed | 0 | 3735 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "the budget still stops a loop whose failing checks change"` | passed | 0 | 3866 ms | 1 |
+| `npx vitest run tests/loop/progress.test.ts -t "rounds recorded before failing was recorded never count"` | passed | 0 | 3460 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "an earlier loop.yaml is read as before\|a ledger line without the count shows it as unknown"` | passed | 0 | 4296 ms | 2 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "a loop whose failing checks change asks the owner nothing"` | passed | 0 | 4777 ms | 1 |
+| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml, and nothing else"` | passed | 0 | 3450 ms | 1 |
 
 ## Dropped checks
 
