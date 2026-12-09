@@ -45,9 +45,10 @@ the built-in rules, under a heading that names the file. *My call:* they add and
 replace, so the rules the tool enforces are always shown.
 
 ### Outcome: The source of every part is shown
-`openintend instructions <artefact>` says whether its template is built in or which
-project file it came from, and `--json` gives the source of the template and the
-project instructions as separate keys. An agent can tell the tool's text from the
+`openintend instructions <artefact>` names the project file a template or the project
+instructions came from in the heading above them; a template under the plain
+`Template:` heading, as printed today, is the built-in one. `--json` gives the source
+of the template and the project instructions as separate keys. An agent can tell the tool's text from the
 project's without reading the folders.
 
 ### Outcome: validate checks the project's files

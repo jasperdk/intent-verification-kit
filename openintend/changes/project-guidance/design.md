@@ -27,7 +27,9 @@ project parts. `--json` gains two keys after `template`, in this order:
 With project files they read `"templateSource": "openintend/templates/intent.md"` and
 `"project": { "path": "openintend/instructions/intent.md", "text": "…" }`. For an
 artefact without a template, `templateSource` is `null`. The human output shows the
-source in the template heading (`Template (openintend/templates/intent.md):`) and, after
+source in the template heading (`Template (openintend/templates/intent.md):`); a
+built-in template keeps today's plain `Template:` heading, so the human output without
+the folders is unchanged. After
 the rules and before the template, the project instructions under
 `Project instructions (openintend/instructions/intent.md):` with the file's text as
 written.
