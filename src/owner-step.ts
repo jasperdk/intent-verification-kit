@@ -411,7 +411,7 @@ export class OwnerStep {
     return [
       ...done,
       `Opened the pull request ${url} (label ${LABEL}). Merging it is yours.`,
-      ...this.restore(written),
+      ...this.restore(written, opening),
     ];
   }
 
@@ -494,23 +494,51 @@ export class OwnerStep {
 
   /**
    * Once the pull request is open: put each written file back as it was before the step,
-   * while it still holds exactly what the step wrote; remove the files it created.
+   * while it still holds exactly what the step wrote; remove the files it created. The
+   * files of a change new to the default branch that are untracked here are removed
+   * instead, while they hold what was published: the merge adds them, and git would
+   * refuse to pull it over untracked files (publish-new-change).
    */
-  private restore(written: Written[]): string[] {
+  private restore(written: Written[], opening: Opening): string[] {
+    const untracked = (path: string) => !this.git(['ls-files', '--error-unmatch', '--', this.repoPath(path)]).ok;
+    const published = new Map<string, Buffer>();
+    for (const w of written) {
+      const inOpened = opening.folders.some((folder) => w.path.startsWith(`${folder}/`));
+      if (inOpened && w.after !== null && untracked(w.path)) published.set(w.path, w.after);
+    }
+    for (const e of opening.extra) if (untracked(e.path)) published.set(e.path, e.content);
+
+    const removed: string[] = [];
     const kept: string[] = [];
     const commands: string[] = [];
+    const keptPublished: string[] = [];
     let saved: string | null = null;
+    const current = (path: string) => {
+      const abs = join(this.root, ...path.split('/'));
+      return existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs) : null;
+    };
+    const remove = (path: string) => {
+      const abs = join(this.root, ...path.split('/'));
+      unlinkSync(abs);
+      removeEmptyParents(dirname(abs), this.root);
+    };
+    for (const [path, content] of [...published].sort(([a], [b]) => a.localeCompare(b))) {
+      const now = current(path);
+      if (now === null) continue;
+      if (now.equals(content)) {
+        remove(path);
+        removed.push(path);
+      } else {
+        keptPublished.push(path);
+      }
+    }
     for (const w of written) {
-      const abs = join(this.root, ...w.path.split('/'));
-      const now = existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs) : null;
+      if (published.has(w.path)) continue;
+      const now = current(w.path);
       const untouched = now !== null && w.after !== null && now.equals(w.after);
       if (untouched) {
-        if (w.before === null) {
-          unlinkSync(abs);
-          removeEmptyParents(dirname(abs), this.root);
-        } else {
-          writeFileSync(abs, w.before);
-        }
+        if (w.before === null) remove(w.path);
+        else writeFileSync(join(this.root, ...w.path.split('/')), w.before);
         continue;
       }
       kept.push(w.path);
@@ -523,9 +551,19 @@ export class OwnerStep {
         commands.push(`  ${shell(['cp', copy, w.path])}`);
       }
     }
-    const lines = [
-      'Your checkout is as it was before the step: the record arrives with the merge of the pull request.',
-    ];
+    const lines =
+      opening.folders.length === 0
+        ? ['Your checkout is as it was before the step: the record arrives with the merge of the pull request.']
+        : removed.length > 0
+          ? [`Removed from your checkout, as the pull request adds them and they arrive with its merge: ${removed.join(', ')}`]
+          : [];
+    if (keptPublished.length > 0) {
+      lines.push(
+        `Left as it is, because it changed after the step wrote it: ${keptPublished.join(', ')}. ` +
+          'The pull request adds it, so remove it before you pull the merge:',
+        ...keptPublished.map((path) => `  ${shell(['rm', '--', path])}`),
+      );
+    }
     if (kept.length > 0) {
       lines.push(
         `Left as it is, because it changed after the step wrote it: ${kept.join(', ')}. To put it back as it was before the step:`,

@@ -43,6 +43,14 @@ change `<id>`, new to the default branch: it adds its `change.yaml` and every fi
 under `intents/`, as the owner approved them." The branch, subject and label stay as
 for any approval (the intent's *My call*).
 
+Once the pull request is open, `restore` removes the published files that git does
+not track in the checkout and that still hold what was published (`change.yaml` with
+the approval, the intent files as shown), and removes folders left empty. It does not
+put the pre-approval `change.yaml` back: an untracked file at a path the merge adds
+would make git refuse the pull. A published file changed since is left and named with
+`rm --`. Tracked files (a folder committed on the owner's branch) are restored as
+before.
+
 Files left behind are named on one line, `Not published, as the approval does not
 cover them; they stay in your checkout: …`, printed in every mode that can tell (not
 outside git).

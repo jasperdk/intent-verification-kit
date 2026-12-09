@@ -1448,7 +1448,11 @@ request of its own before it can be approved. The commit adds the change's
 prompt showed them; the approval covers them by hash. Nothing else from the folder is
 published: a `specs/` file, a `design.md` or any other file stays in your checkout and
 is named. The branch, the subject and the label are those of any approval, and the
-pull request's body says that it opens the change as well as approving it. The prompt,
+pull request's body says that it opens the change as well as approving it. Once the
+pull request is open, the published files are removed from your checkout where git
+does not track them, so that pulling the merge does not stop on untracked files: they
+arrive with the merge. A published file you edited after the step is left as it is and
+named with the `rm` command to run before pulling. The prompt,
 its choices and what is recorded are the same as for any approval. A change that is
 partly on the default branch, such as its `change.yaml` without its intent, is not
 treated this way: it is not published (see below). With `--no-pr` the printed commands

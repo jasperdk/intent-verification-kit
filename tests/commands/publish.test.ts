@@ -539,9 +539,8 @@ test('publish-new-change: a change absent from the default branch is published w
   expect(create[0]).toContain('opens the change `c1`');
   expect(r.git(r.bare, 'log', '-1', '--format=%b', 'owner-step/c1-intent')).toContain('opens the change `c1`');
   expect(result.stdout).toContain('Opened the pull request https://github.com/o/r/pull/7 (label owner-step).');
-  // The intent stays in the checkout as it was; change.yaml is put back as before the step.
-  expect(readFileSync(join(r.root, 'openintend/changes/c1/intents/cap/intent.md'), 'utf8')).toBe(INTENT_OK);
-  expect(yamlOf(r.root)).not.toContain('approvals');
+  // The published files leave the checkout: they arrive with the merge.
+  expect(existsSync(join(r.root, 'openintend/changes/c1'))).toBe(false);
 });
 
 test('publish-new-change: files the approval does not cover are left and named', async () => {
@@ -655,4 +654,34 @@ test('publish-new-change: the README describes a new change and shows the printe
   expect(section.slice(0, section.indexOf('\n### ', 5))).toContain(printed.join('\n'));
   expect(words(section)).toContain('new to the default branch');
   expect(words(section)).toContain('partly on the default branch');
+});
+
+test('publish-new-change: the checkout takes the merge of the pull request', async () => {
+  const r = newChange(flow2Files('c1'));
+  const result = await approve(r);
+  expect(result.exitCode).toBe(0);
+  expect(result.stdout).toContain(
+    'Removed from your checkout, as the pull request adds them and they arrive with its merge: ' +
+      'openintend/changes/c1/change.yaml, openintend/changes/c1/intents/cap/intent.md',
+  );
+  expect(result.stdout).not.toContain('Your checkout is as it was before the step');
+  // Files the approval does not cover stay.
+  expect(existsSync(join(r.root, 'openintend/changes/c1/design.md'))).toBe(true);
+  expect(existsSync(join(r.root, 'openintend/changes/c1/specs/cap/spec.md'))).toBe(true);
+  // The merge of the pull request is pulled without touching a file by hand.
+  r.git(r.clone, 'fetch', '-q', 'origin');
+  r.git(r.clone, 'merge', '-q', '--ff-only', 'origin/owner-step/c1-intent');
+  expect(loadChange(r.root, 'c1').approvals).toEqual([expect.objectContaining({ step: 'intent', by: NAME })]);
+  expect(readFileSync(join(r.root, 'openintend/changes/c1/intents/cap/intent.md'), 'utf8')).toBe(INTENT_OK);
+
+  // A published file edited after the step is left, with the command that removes it.
+  const s = newChange(flow2Files('c1'));
+  const intent = join(s.root, 'openintend/changes/c1/intents/cap/intent.md');
+  writeFileSync(join(s.base, 'on-create.sh'), `printf 'edited after the step\\n' >> '${intent}'\n`);
+  const edited = await approve(s);
+  expect(edited.stdout).toContain(
+    'Left as it is, because it changed after the step wrote it: openintend/changes/c1/intents/cap/intent.md.',
+  );
+  expect(edited.stdout).toContain('  rm -- openintend/changes/c1/intents/cap/intent.md');
+  expect(existsSync(intent)).toBe(true);
 });
