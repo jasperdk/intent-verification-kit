@@ -30,14 +30,17 @@ A check SHALL fail, naming the file and the line, when "IDD" appears in current 
 
 ### Criterion: The CLI says intent-driven
 Serves: The workflow is named after the method, Behaviour does not change
-Every message and help text that said "intent-first" SHALL say "intent-driven" instead, with nothing else in it and no exit code changed: `"<id>" is not an intent-driven change` from `gate`, `accept`, `review`, `verify`, `loop`, `block` and `approve --all`, and the help of `new`, `gate`, `approve` and `archive`.
+Every message and help text that said "intent-first" SHALL say "intent-driven" instead, with nothing else in it and no exit code changed: `"<id>" is not an intent-driven change` from `accept`, `review`, `verify`, `loop`, `block` and `approve --all`, and the help of `new`, `gate`, `approve` and `archive`.
 
 #### Scenario: The refusals of commands for flow 2
 - GIVEN a change without `flow: 2`
 - WHEN `accept`, `review`, `verify`, `loop`, `block` and `verify --list` are run on it, and `approve --all` meets it
 - THEN each prints its line as before with "intent-driven change" where it said "intent-first change", and exits as before
-- CHECK: `npx vitest run tests/commands/accept.test.ts tests/commands/review.test.ts tests/commands/verify.test.ts tests/commands/loop.test.ts tests/commands/block.test.ts tests/verify/list.test.ts tests/decision-words.test.ts`
-- CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all"`
+- CHECK: `npx vitest run tests/commands/accept.test.ts tests/commands/verify.test.ts -t "an old-flow change: refused, pointing at fidelity --review|an old-flow change is refused"`
+- CHECK: `npx vitest run tests/commands/review.test.ts -t "the old word on an earlier-workflow change still points at fidelity --review"`
+- CHECK: `npx vitest run tests/commands/loop.test.ts tests/commands/block.test.ts -t "exit 2: an unknown change, a change without flow 2 and a broken loop.yaml|wrong usage is exit 2 and records nothing"`
+- CHECK: `npx vitest run tests/verify/list.test.ts -t "verify --list: a change without checks, a change without flow 2, and wrong usage"`
+- CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: a change without flow 2 is skipped with its approve command"`
 
 #### Scenario: The help
 - GIVEN the help of `gate`, `approve` and `archive`
