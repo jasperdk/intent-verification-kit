@@ -366,8 +366,9 @@ test('existing commands are unchanged', () => {
   // The commands process-hooks adds are pinned on their own, so the rest stays exactly as it was.
   const { init, guard, hook, hooks, override, archive, ...others } = registered;
   // record-hardening adds verify's --list, last; pinned on its own as well.
-  expect(others.verify[1]).toMatch(/ \| --list$/);
-  others.verify = [others.verify[0], others.verify[1].replace(/ \| --list$/, '')];
+  // red-before-green adds verify's --red, after --list.
+  expect(others.verify[1]).toMatch(/ \| --list \| --red$/);
+  others.verify = [others.verify[0], others.verify[1].replace(/ \| --list \| --red$/, '')];
   const { archive: archiveBefore, ...before } = BEFORE_INIT;
   expect(others).toEqual(before);
   // close-in-one-pr adds --undo to archive; its other options stay as they were.

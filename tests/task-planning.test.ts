@@ -8,6 +8,7 @@ import { runAccept } from '../src/commands/accept.js';
 import { runStatus } from '../src/commands/status.js';
 import { runValidate } from '../src/commands/validate.js';
 import { runVerify } from '../src/commands/verify.js';
+import type { Runner } from '../src/verify/run.js';
 import type { CommandResult } from '../src/project.js';
 import { REPO } from './helpers/build.js';
 import { approveIntentAs, fakeTerminal } from './helpers/cli.js';
@@ -40,6 +41,9 @@ function archived(root: string): string {
   return `openintend/changes/archive/${folder}`;
 }
 
+/** A runner under which every check fails: the code is not written yet. */
+const failingRunner: Runner = (command) => ({ command, status: 'failed', exitCode: 1, durationMs: 1, tail: '' });
+
 describe('a flow 2 change without a task list', () => {
   test('goes from new to archive with nothing reported as missing', () => {
     const root = project();
@@ -51,6 +55,8 @@ describe('a flow 2 change without a task list', () => {
     quiet(runStatus({ cwd: root, change: ID }));
     approveIntentAs(root, ID);
     quiet(runGate({ cwd: root, change: ID, step: 'intent' }));
+    // Red before green: the new checks fail before the code.
+    quiet(runVerify({ cwd: root, change: ID, runner: failingRunner, red: true }));
     quiet(runVerify({ cwd: root, change: ID, runner: passingRunner }));
     quiet(runStatus({ cwd: root, change: ID }));
     quiet(runStatus({ cwd: root }));
@@ -140,6 +146,8 @@ describe('a flow 2 change without a design', () => {
     quietOnDesign(runStatus({ cwd: root, change: ID }));
     approveIntentAs(root, ID);
     quietOnDesign(runGate({ cwd: root, change: ID, step: 'intent' }));
+    // Red before green: the new checks fail before the code.
+    quietOnDesign(runVerify({ cwd: root, change: ID, runner: failingRunner, red: true }));
     quietOnDesign(runVerify({ cwd: root, change: ID, runner: passingRunner }));
     quietOnDesign(runStatus({ cwd: root, change: ID }));
     quietOnDesign(runStatus({ cwd: root }));

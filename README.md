@@ -383,13 +383,61 @@ without a reason (`baseline-without-reason`), a second one in one item
 (`baseline-misplaced`), and one on an item that is otherwise unchanged from the
 canonical spec (`baseline-on-regression`), each with its line. `archive` publishes the
 line with the spec; in the canonical spec it is a record, and an unchanged copy of it
-in a later change is not reported. Classes change nothing about what `verify`,
-`gate`, `accept` and `archive` accept: they are shown in
+in a later change is not reported. Apart from [red before green](#red-before-green),
+which asks for a red run of each `new` item, classes change nothing about what
+`verify`, `gate`, `accept` and `archive` accept: they are shown in
 [`fidelity.md`](#the-fidelity-report-and-verifyyaml), `show`, `status` and the
 [ledger](#the-ledger).
 
 A missing spec is not an error for `validate`; `verify` and `archive` refuse a
 capability that has an intent and no spec.
+
+### Red before green
+
+A check counts when it exits `0`, and on its own nothing shows that it could ever have
+failed: a command that matches no test passes, and a check written after the code can
+be fitted to it. So each `new` item's checks are seen failing before the code exists,
+then seen passing.
+
+1. Once the spec covers the change, and **before writing product code**, the agent runs
+   [`openintend verify <change> --red`](#record-a-red-run---red). It runs the checks of
+   the change's `new` and `baseline` items: each check of a new item must fail, each
+   check of a baseline must pass. The run is recorded in `verify.yaml` as a red run.
+2. The agent writes the code and runs `openintend verify <change>`, as before.
+
+A new item is **seen red** when every one of its checks ended `failed` in one red run,
+recorded against a hash of its text and `CHECK` lines (`BASELINE` lines left out). A
+check that timed out, or a test selection that ran no test, is not red. A new check that
+passes in a red run is a finding: the behaviour exists already (declare the item a
+baseline with a reason) or the check tests nothing (a mistyped test name, a missing
+assertion). A baseline whose check fails in a red run is not a baseline.
+
+**Which changes it binds.** `openintend new` writes `red: required` into every
+`change.yaml` it creates; the intent approval covers it, so removing or changing it
+closes the `intent` gate. For such a *bound* change:
+
+- `verify <change>` still runs every check, records the run and writes `fidelity.md`,
+  but exits `1` while a new item is not seen red, naming each (`<capability> > <item>:
+  new, no red on record`) and `openintend verify <change> --red`;
+- `gate <change> archive` is closed with `no red: <n> new item(s)`, and `archive`
+  refuses before any check runs, naming the same items;
+- `status` and `loop` name `openintend verify <change> --red` as the implementer's next
+  step, with the note `before writing product code`.
+
+**An edit after red takes it away.** When a new item's text or `CHECK` lines change
+after it was seen red, its red is *stale* and it counts as not seen red
+(`<capability> > <item>: new, its red is stale: its text or a CHECK line changed after
+red run <n>`). Before the code, run the red run again. Once the code passes, a check
+cannot be shown failing any more: revert the edit, or declare the item a baseline with
+a reason, which the owner reads. The ledger counts the items that ended that way.
+
+Regressions and baselines never need a failing run; a red run does not run a
+regression, and an item whose only check is `CHECK: none (<reason>)` has nothing to
+run. The rule binds at every risk, and adds no step for a person. A change without
+`red: required` (every change opened before the rule existed, and every change without
+`flow: 2`) verifies, gates and archives as before; `verify --red` may be run on it and
+is recorded and shown, but nothing requires it. A red run is a record the agent writes,
+not proof that it came before the code: see [Limits](#limits).
 
 ### Change coverage
 
@@ -562,6 +610,7 @@ risk: standard
 flow: 2                       # every change new writes has it
 loop:
   max_rounds: 20              # optional: how many rounds the change's loop gets
+red: required                 # written by new: red before green binds the change
 implementer: agent:claude     # "human" or "agent:<name>", never a person's name
 created: 2026-12-01
 corrects: [shift-handover-old] # optional: archived changes this change corrects
@@ -585,6 +634,10 @@ reviews: []                   # acceptances, written by `openintend accept`
   not a map, is a broken project file (exit `2`). It is read only for a change with
   `flow: 2`. The key is approved with the intent, and
   [`openintend loop`](#openintend-loop-change---json) counts the rounds against it.
+- `red: required` binds a `flow: 2` change to [red before green](#red-before-green).
+  `new` writes it into every change it creates. It is read only for a change with
+  `flow: 2`; without the key the change is unbound. Any other value is a `validate`
+  error (`red-unknown`) on `change.yaml`.
 - `flow` may only be `1` or `2`; a change without `flow: 2` follows
   [the earlier workflow](#changes-opened-before-the-intent-first-workflow).
   `corrects` must be a list of change IDs, `capabilities` a list of capability paths,
@@ -607,7 +660,7 @@ A change has three gates:
 | `intent` | `openintend approve <change>` by a person | asked | asked | asked |
 | (derive and implement) | the `intent` gate being open | | | |
 | `accept` | `openintend accept <change>` by a person, after a passing verify | | | asked when a row is unchecked |
-| `archive` | the latest run passed and no file has changed since, or every check passes when `archive` runs them | | | |
+| `archive` | the latest run passed and no file has changed since, or every check passes when `archive` runs them; for a change with `red: required`, every new item was also [seen red](#red-before-green) | | | |
 
 - The approval covers `change.yaml` (its `id`, `risk`, `corrects` and `capabilities`,
   not `implementer` or `performers`) and every file under the change's `intents/`, by
@@ -615,6 +668,8 @@ A change has three gates:
 - It also covers the round budget, `loop.max_rounds`, of a change that has one. So the
   budget is the owner's: an agent that changes it closes the gate. A change without
   the key hashes as it did before the key existed, so approvals recorded earlier hold.
+  The same holds for `red: required`: removing or changing it closes the gate, and a
+  change without it hashes as before.
 - The approval also records the hash of each canonical intent the change touches, as
   it was when approved (`base`). A capability the change supplies a complete
   `intent.md` for is bound to that whole canonical intent: if it changes, the gate is
@@ -764,7 +819,8 @@ line. Every change it creates has `flow: 2`.
 
 - `change.yaml` with `id`, `risk` (default: the project's `default_risk`), `flow: 2`,
   `loop.max_rounds` (the round budget: `--max-rounds <n>`, otherwise `loop.max_rounds`
-  in `config.yaml`, otherwise `20`),
+  in `config.yaml`, otherwise `20`), `red: required` (the change is bound to
+  [red before green](#red-before-green); no option turns it off),
   `implementer` (default `human`; otherwise `agent:<name>` with no space in the name,
   never a person's name), `created` (today's date), `corrects` when given, and
   `approvals: []`. Every value is written quoted, so an ID such as `123` or `true`
@@ -976,7 +1032,10 @@ Next (owner): openintend accept shift-handover
 ```
 
 The `Classes:` line counts the [classes](#scenario-classes) of the items of the
-merged specs; a change without a spec yet has none, and no line.
+merged specs; a change without a spec yet has none, and no line. For a change with
+`red: required`, or one with a red run on record, a `Red:` line follows:
+`Red: <n> of <m> new item(s) seen red`, with `; stale: <capability> > <item>, …` when a
+red is stale (see [Red before green](#red-before-green)).
 
 At `high` effective risk the `Accept:` line says whether a person will be asked to
 accept: `asked only if the spec leaves a row unchecked` before there is a spec,
@@ -1014,6 +1073,7 @@ applies:
 | A block is recorded and not ended | `read the block, then openintend approve <id> or openintend block <id> --lift`; the note is the block's reason | owner |
 | A capability with an intent has no spec, or the change's own spec does not cover an outcome or constraint the change adds or modifies | `write the spec for what the change alters, then openintend verify <id>`; the note lists the uncovered items as `<capability>: <kind> "<name>"` | implementer |
 | The latest acceptance answered `fix` and no verify run is newer | `fix the implementation, then openintend verify <id>`; the note is the acceptance's reason | implementer |
+| The change has `red: required` and a new item is not seen red (no red, or a stale one) | `openintend verify <id> --red`; the note starts `before writing product code` and names the items | implementer |
 | No verify run, or the last one failed or was made against other files | `openintend verify <id>` | implementer |
 | The `accept` gate is closed (effective risk `high`, and a row is unchecked or the latest acceptance answered `fix`) | `openintend accept <id>` | owner |
 | Everything current | `openintend archive <id>` | implementer |
@@ -1043,7 +1103,7 @@ that is not open but is in the ledger prints `<id>: archived on <date>` and exit
 An unknown change exits `2`.
 
 `--json` prints `{ "change", "risk", "flow", "gates", "run", "removed", "dropped",
-"fewer_tests", "decision", "accepted_files", "loop", "classes", "progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
+"fewer_tests", "decision", "accepted_files", "loop", "classes", "red", "progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
 `{ "open": true, "by"?, "at"?, "note"? }` or `{ "open": false, "reason" }`; `run` is
 the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`, with
 `results` `null` for a run recorded before check results existed; `removed`,
@@ -1060,7 +1120,9 @@ is shown, or `null`;
 progress, otherwise `null`;
 `classes` lists every item of the merged specs as `{ "capability", "kind", "criterion",
 "name", "class", "reason" }`, with `kind` `scenario` or `constraint`, `criterion`
-`null` for a constraint check entry and `reason` `null` except for a baseline;
+`null` for a constraint check entry and `reason` `null` except for a baseline, and
+`red` as the fidelity report's `Red` column says it;
+`red` is `{ "bound", "seen", "missing", "red_to_baseline" }`;
 `progress` is the list of tasks done, or `null` when the change has no `progress.md`;
 `next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked`,
 `budget` or `no-progress` when one of the loop rules made the step the owner's.
@@ -1109,7 +1171,9 @@ for no progress is the owner's step with a reason of its own:
 Otherwise the answer is `<id>: continue (round <n> of <max>). Next (implementer): <command>`,
 without `of <max>` for a change with no budget. When the step is followed by another,
 as after a `revise-intent`, the line ends with `. Then (<who>): <command>`: the agent revises
-the intent and then waits for the approval. A change whose latest run passed on the
+the intent and then waits for the approval. When the step has a note, it follows in
+parentheses: `Next (implementer): openintend verify <id> --red (before writing product
+code; no red: <capability> > <item>)`. A change whose latest run passed on the
 files as they are is never stopped for its budget: the answer is `continue` with
 `openintend archive <id>`, or `stop (owner)` with the acceptance.
 
@@ -1308,7 +1372,9 @@ first column:
 
 For a `flow: 2` change with a spec, each scenario and each constraint with a
 constraint check entry ends with its [class](#scenario-classes): `[new]`,
-`[regression]` or `[baseline: <reason>]`; a removed item has none:
+`[regression]` or `[baseline: <reason>]`; a removed item has none. For a change with
+`red: required`, or one with a red run, a new item also says what the red runs show:
+`[new, red in run 1]`, `[new, red stale]` or `[new, no red]` (`red` in `--json`):
 
 ```
 $ openintend show handover-totals
@@ -1626,7 +1692,7 @@ Publishing happens only at the end of a run in which a person answered at an
 interactive terminal; no command or option publishes on its own. Git and `gh` are
 programs OpenIntend runs when they are there, not dependencies.
 
-### `openintend verify [change] [--json] [--results <path>]`, `openintend verify <change> --list [--json]`
+### `openintend verify [change] [--json] [--results <path>]`, `openintend verify <change> --list [--json]`, `openintend verify <change> --red [--json]`
 
 | What do you want to check? | Command | Where to read the result |
 |---|---|---|
@@ -1634,6 +1700,7 @@ programs OpenIntend runs when they are there, not dependencies.
 | The published specs across the project | `openintend verify` | A summary in the terminal, grouped by capability |
 | The published specs using existing CI reports | `openintend verify --results ./test-results` | The same summary, including how many checks the reports answered |
 | Which checks a change would run, without running them | `openintend verify shift-handover --list` | The terminal; nothing is written |
+| That the new checks fail before the code exists | `openintend verify shift-handover --red` | The terminal and `verify.yaml`; no `fidelity.md` |
 
 #### Verify an open change
 
@@ -1683,7 +1750,11 @@ $ openintend verify shift-handover
 shift-handover: run 1, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
 ```
 
-Otherwise it exits `1` and prints each failed command with the end of its output
+For a change with `red: required` it also exits `1` while a new item is not
+[seen red](#red-before-green), after recording the run and writing `fidelity.md`: stderr
+names each such item (`<capability> > <item>: new, no red on record`, or `…: new, its
+red is stale: …`) and `openintend verify <change> --red`. The run itself is recorded as
+what its checks did. Otherwise it exits `1` and prints each failed command with the end of its output
 (``` `<command>`: no tests ``` for a selection that ran no test, followed by `ran no
 test: the selection exited 0 without running one`), or `no check ran`. `--json` prints
 `{ "change", "ok", "run", "rows", "failures", "issues", "removed", "dropped",
@@ -1691,6 +1762,39 @@ test: the selection exited 0 without running one`), or `no check ran`. `--json` 
 of `{ "capability", "kind", "item", "checks", "scenarios"? }`, `dropped` of `{
 "command", "run", "status" }` and `fewer_tests` of `{ "command", "run", "before",
 "after" }`, as in [the fidelity report](#the-fidelity-report-and-verifyyaml).
+`missing_red` lists the new items not seen red of a bound change, each `{ "capability",
+"kind", "criterion", "name", "red" }` with `red` `no red` or `stale`; it is empty
+otherwise.
+
+#### Record a red run: `--red`
+
+`openintend verify <change> --red` is the step before the code (see
+[Red before green](#red-before-green)). It refuses and validates exactly as `verify`
+does, then runs each distinct command of the change's `new` and `baseline` items once:
+regressions and items whose only check is `none` are not run. Each check of a new item
+is expected to end `failed`; each check of a baseline to end `passed`. It appends the
+run to `verify.yaml` with `kind: red` and one entry per item, and writes no
+`fidelity.md`.
+
+```
+$ openintend verify shift-handover --red
+shift-handover: run 1 is a red run; 2 of 2 items did what their class says
+```
+
+It exits `0` when every item did what its class says and `1` otherwise, with one line
+per item and command that did not:
+
+```
+shift-handover > One task open, one done: new, but `<command>` passed before the code: the behaviour exists already (declare a baseline with a reason) or the check tests nothing
+shift-handover > Read only: baseline, but `<command>` failed: it is not a baseline
+```
+
+A new check that timed out says `timed out: a check that timed out is not red`, and a
+selection that ran no test `ran no test: the check tests nothing`. A change with no new
+or baseline item that has a check is refused (exit `1`) and nothing is recorded.
+`--red` with `--list`, with `--results`, or without a change exits `2`. `--json` prints
+`{ "change", "ok", "run", "red": { "run", "items" }, "findings", "issues" }`. It works
+the same way on a change without `red: required`; nothing there requires it.
 
 #### List a change's checks
 
@@ -1934,7 +2038,10 @@ anything, it collects every reason it cannot go ahead:
   `accept not checked: the risk stored for <capability> cannot be read`;
 - `implementer` and the `intent`, `spec` and `implement` performers are exactly
   `human` or `agent:<name>`;
-- every ID under `corrects:` is an archived change in the ledger.
+- every ID under `corrects:` is an archived change in the ledger;
+- for a change with `red: required`, every new item was [seen red](#red-before-green)
+  for its present text: each one that was not is named (`<capability> > <item>: new,
+  no red on record`, or `…: its red is stale: …`), with what to do.
 
 If any of these fails it exits `1`, lists every reason, runs nothing and writes
 nothing.
@@ -1967,9 +2074,10 @@ nothing. Otherwise it:
    (`null` for a file that was not there), and `verify.yaml` as it was before
    `published:` was set, for `--undo`;
 3. appends one `v` 3 archive line to `openintend/ledger.jsonl`, with that run as `run`
-   and who made it as `run_by`, and last `removed`: how many criteria, scenarios and
-   constraint checks of the canonical specs the change removed. A removal is shown,
-   never refused and never asks for an acceptance.
+   and who made it as `run_by`, `removed`: how many criteria, scenarios and
+   constraint checks of the canonical specs the change removed (a removal is shown,
+   never refused and never asks for an acceptance), and `red` and `red_to_baseline`
+   (see [the ledger](#the-ledger)). Archive never publishes on a red run.
 
 For a change published with an acceptance (at `high` effective risk, the acceptance
 that opened the `accept` gate) it compares, before writing anything, the files now
@@ -2370,7 +2478,9 @@ answer (exit `2`), the hook lets the agent stop.
   time or money is still needed.
 - **The agent writes the checks it loops against.** A loop makes that known limit
   sharper: every round is another chance to change the check instead of the code.
-  `spec_versions` and `blocks` in the ledger make it visible; they do not prevent it.
+  `spec_versions` and `blocks` in the ledger make it visible; for a change with
+  `red: required` an edited check also loses its red, so it no longer verifies unless
+  the edit is reverted or the item is declared a baseline with a reason.
   The verdict is still the measurement.
 - **A judge that reads is weaker than a command that runs.** Wiring in which a model
   decides from what the agent shows it whether `openintend loop` exited `0` trusts the
@@ -2641,16 +2751,18 @@ checks itself. The same change keeps its run history in `verify.yaml`.
 ```markdown
 # Fidelity: shift-handover
 
-Verified: run 1 at 2026-12-04T09:50:08.902Z, 2 of 2 checks passed
+Verified: run 2 at 2026-12-04T09:50:08.902Z, 2 of 2 checks passed
 Removed: none
 
-| Capability | Kind | Item | Served by | Status | Changed | Class |
-|---|---|---|---|---|---|---|
-| shift-handover | outcome | The next shift knows what is left | The note lists open tasks | passed | yes |  |
-| shift-handover | criterion | The note lists open tasks | One task open, one done | passed | yes |  |
-| shift-handover | scenario | One task open, one done | `node --test --test-name-pattern="open tasks" handover.test.js` | passed | yes | new |
-| shift-handover | constraint | Read only | `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js` | passed | yes | baseline |
-| shift-handover | assumption | Cancelled tasks are left off |  |  | yes |  |
+| Capability | Kind | Item | Served by | Status | Changed | Class | Red |
+|---|---|---|---|---|---|---|---|
+| shift-handover | outcome | The next shift knows what is left | The note lists open tasks | passed | yes |  |  |
+| shift-handover | criterion | The note lists open tasks | One task open, one done | passed | yes |  |  |
+| shift-handover | scenario | One task open, one done | `node --test --test-name-pattern="open tasks" handover.test.js` | passed | yes | new | run 1 |
+| shift-handover | constraint | Read only | `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js` | passed | yes | baseline | baseline |
+| shift-handover | assumption | Cancelled tasks are left off |  |  | yes |  |  |
+
+A red run is a record the agent writes, not proof that it came before the code. Red: the red run in which a new item was seen failing; stale: its text or a CHECK line changed since; no red: never seen failing.
 
 ## Baselines
 
@@ -2684,6 +2796,14 @@ None.
 - `Class` is the [class](#scenario-classes) of a scenario, or of a constraint's
   constraint check entry: `new`, `baseline` or `regression`. Other rows, and a
   constraint with no constraint check entry, have none.
+- `Red` says, for each row with a class, what the red runs show (see
+  [Red before green](#red-before-green)): `run <n>` for a new item seen red in red run
+  `n` (the latest), `stale` when its text or `CHECK` lines changed since, `no red` when
+  it was never seen red, and `baseline` or `regression`, which need none. It is `-` for
+  a new item with nothing to run (`CHECK: none`), and on every row of a change without
+  `red: required` that has no red run. For a bound change, or one with a red run, a line
+  under the table says that a red run is a record the agent writes, not proof that it
+  came before the code.
 - `## Baselines` lists each baseline as `<capability> / <kind> / <item>: <reason>`, or
   `None.`
 - **Removed items.** Every criterion, scenario and constraint check that a canonical
@@ -2736,12 +2856,47 @@ prints can hold tokens or paths. A run recorded before check results existed has
 `gate <change> archive`, `status` and `accept` read the latest run. A run made
 against other merged files than the current ones does not count.
 
+A **red run** (`verify <change> --red`) is recorded in the same list with `kind: red`
+and `items`, one entry per new and baseline item it ran:
+
+```yaml
+  - n: 1
+    kind: red                 # absent on every other run
+    at: 2026-12-04T09:41:12.004Z
+    by: verify
+    intent: f504ee0e…
+    spec: 1b33486c…
+    checks: 2
+    passed: 1
+    failed: 1
+    unchecked: 0
+    ok: true                  # every item did what its class says
+    results: [...]            # as on any run
+    items:
+      - capability: shift-handover
+        kind: scenario        # or constraint
+        criterion: The note lists open tasks   # null for a constraint
+        name: One task open, one done
+        class: new            # new or baseline
+        hash: 3e1f9a…         # the item's text and CHECK lines, BASELINE lines left out
+        red: true             # new: every check failed; baseline: every check passed
+```
+
+A red run is never the latest run, a passing run or a run to compare with: `gate`,
+`status`, `accept`, `archive`'s reuse of a passing run, and the dropped-check and
+fewer-test comparisons read only the other runs, and `verify_runs`, `failed_runs` and
+`spec_versions` in the ledger count only those. A run without `kind` is not a red run,
+so every `verify.yaml` written before red runs existed reads as before.
+
 `verify.yaml` is read strictly. Every field of every run must be there with its type:
 `n` a whole number above zero; `at`, `intent` and `spec` text; `by` `verify` or
 `archive`; `checks`, `passed`, `failed` and `unchecked` whole numbers of zero or more;
-`ok` true or false; `state`, when present, text. A run must agree with itself:
+`ok` true or false; `state`, when present, text; `kind`, when present, `red`. A run must agree with itself:
 `passed` and `failed` add up to `checks`, and `ok` is true exactly when at least one
-check ran and none failed. `results`, when present, holds one whole entry per check
+check ran and none failed. On a red run `ok` is true exactly when every entry of
+`items` has `red: true`, and `items` is a non-empty list whose entries each have
+`capability`, `kind`, `criterion`, `name`, `class`, `hash` and `red`; only a red run has
+`items`. `results`, when present, holds one whole entry per check
 (`command`, `status`, `exit_code`, `duration_ms`, `tests`), and as many of them did not
 pass as `failed` says. `published`, when present, names a recorded run. Keys it does
 not know are left alone. A run that breaks any of these makes the file broken: every
@@ -2839,7 +2994,8 @@ Lines are only ever appended.
   declared [baselines](#scenario-classes). A line written before the key existed has
   none: its count is unknown, and `ledger` shows `-`, not `0`.
 - `verify_runs` counts every recorded verify run, the one `archive` made when it ran
-  the checks included; `failed_runs` those that did not pass.
+  the checks included; `failed_runs` those that did not pass. Red runs are not counted
+  in either.
 - `run` is the number of the verify run the change was published on, and `run_by` who
   made it: `verify` when `archive` reused a passing run and ran no check, `archive`
   when it ran the checks itself. An archive line written before these keys existed has
@@ -2858,6 +3014,12 @@ Lines are only ever appended.
   stopped for [no progress](#openintend-loop-change---json): the `stop` events with
   reason `no-progress` in its `loop.yaml`. A line written before it was counted has
   none: unknown, shown as `-`, not `0`.
+- `red`, written after `no_progress_stops`, counts the new items
+  [seen red](#red-before-green) for the text they were published with, and
+  `red_to_baseline` the items a red run held as `new` that were archived as baselines:
+  a new check that passed before the code, or an item edited after its red, turned into
+  a baseline with a reason. `ledger` shows them as `red <n>` and `red to baseline <n>`.
+  A line written before they were counted has neither: unknown, shown as `-`, not `0`.
 - `review` (the key keeps its earlier name) is `null` when no person accepted the
   result: below `high`, and at `high` when no acceptance was asked. When an acceptance
   opened the `accept` gate it holds that answer and the number of acceptances:
@@ -2944,8 +3106,14 @@ name, so it cannot serve as a per-person performance record.
   at `high` says nobody was asked to accept the result.
 - **A passing check proves only what the command tests.** The agent writes both the
   scenario and the check, so `verify` cannot show that the intent was met. A command
-  that matches no test, such as a mistyped test name, can still exit `0` and pass. The
-  verdict is the measurement.
+  that matches no test, such as a mistyped test name, can still exit `0` and pass; for
+  a change with `red: required` such a check passes in the red run too, so it is never
+  seen red and the change does not verify. The verdict is the measurement.
+- **A red run is a record, not proof of order.** `verify.yaml` is a file an agent can
+  write, like every other record here, and a red run written by hand is not detected.
+  Red is bound to the spec's text and commands, not to the files a command runs: a test
+  file weakened after its red run, with the command unchanged, is not seen. Any `failed`
+  status counts as red, a crash or a missing module included.
 - **An approval, an acceptance and a verdict are records, not proof.** The commands that
   record them refuse to run without an interactive terminal, but anyone who can write
   to the repository, including an agent with shell access, can edit `change.yaml` or

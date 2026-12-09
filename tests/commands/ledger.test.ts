@@ -64,6 +64,8 @@ test('summarise: a v 2 row keeps its overall, a v 3 row its counts', () => {
       rounds: null,
       removed: null,
       noProgressStops: null,
+      red: null,
+      redToBaseline: null,
       acceptance: null,
       overall: 98,
       verdict: null,
@@ -84,6 +86,8 @@ test('summarise: a v 2 row keeps its overall, a v 3 row its counts', () => {
       rounds: null,
       removed: null,
       noProgressStops: null,
+      red: null,
+      redToBaseline: null,
       acceptance: null,
       overall: null,
       verdict: null,
@@ -130,7 +134,7 @@ test('mixed ledger: both listed, totals show one partly and one without a verdic
   const out = r.stdout.split('\n');
   expect(out[0]).toBe('old  2026-11-21  high  agent:claude  overall 98  rounds -  -');
   expect(out[1]).toBe(
-    'new  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds -  removed -  no-progress stops -  partly',
+    'new  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds -  removed -  no-progress stops -  red -  red to baseline -  partly',
   );
   expect(out[2]).toBe('met 0, partly 1, missed 0, no verdict 1, corrected 0');
 });
@@ -179,9 +183,9 @@ test('ledger shows a rounds column', () => {
   // Unknown is "-", never 0: lines written by hand, v 2 lines and v 3 lines without the keys.
   expect(out[0]).toMatch(/ {2}rounds - {2}-$/);
   expect(out[1]).toBe('old  2026-11-21  high  agent:claude  overall 98  rounds -  -');
-  expect(out[2]).toBe('before  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds -  removed -  no-progress stops -  -');
-  expect(out[3]).toBe('looped  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds 3  removed -  no-progress stops -  -');
-  expect(out[4]).toMatch(/ {2}rounds 0 {2}removed - {2}no-progress stops - {2}-$/);
+  expect(out[2]).toBe('before  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds -  removed -  no-progress stops -  red -  red to baseline -  -');
+  expect(out[3]).toBe('looped  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds 3  removed -  no-progress stops -  red -  red to baseline -  -');
+  expect(out[4]).toMatch(/ {2}rounds 0 {2}removed - {2}no-progress stops - {2}red - {2}red to baseline - {2}-$/);
 });
 
 test('ledger --json rows carry rounds', () => {
