@@ -356,3 +356,123 @@ runs:
         exit_code: 0
         duration_ms: 661
         tests: 1
+  - n: 4
+    at: 2026-12-09T13:36:17.904Z
+    by: verify
+    intent: eef6bf338a2a5d6f02a98ad0ee58088b193ca13639c3b67441fd16734691497b
+    spec: 4172ee7de7c82972a3a25d903b1b1f48df442c4b4f7fa8bc579d5c8b60218881
+    state: 1a0cdacdd41ba03a33b0f115e91da06110be2e89b3abbc4fab462f7cd8eedf28
+    checks: 18
+    passed: 18
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/hints/output.test.ts -t "validate shows the
+          agent's hint under an issue in a spec"
+        status: passed
+        exit_code: 0
+        duration_ms: 3172
+        tests: 1
+      - command: npx vitest run tests/hints/output.test.ts -t "an issue in an approved
+          intent is the owner's"
+        status: passed
+        exit_code: 0
+        duration_ms: 3176
+        tests: 1
+      - command: npx vitest run tests/hints/output.test.ts -t "a usage error ends with
+          the next step"
+        status: passed
+        exit_code: 0
+        duration_ms: 2424
+        tests: 1
+      - command: npx vitest run tests/hints/output.test.ts -t "a closed intent gate
+          names the owner's command"
+        status: passed
+        exit_code: 0
+        duration_ms: 1938
+        tests: 1
+      - command: npx vitest run tests/hints/output.test.ts -t "an owner command without
+          a terminal gives the step to the owner"
+        status: passed
+        exit_code: 0
+        duration_ms: 1900
+        tests: 1
+      - command: npx vitest run tests/hints/output.test.ts -t "a refused archive ends
+          with the next step"
+        status: passed
+        exit_code: 0
+        duration_ms: 1803
+        tests: 1
+      - command: npx vitest run tests/hints/rules.test.ts -t "no agent hint names an
+          owner command or a protected edit"
+        status: passed
+        exit_code: 0
+        duration_ms: 1855
+        tests: 1
+      - command: npx vitest run tests/hints/rules.test.ts -t "an unreadable change.yaml
+          is the owner's to repair"
+        status: passed
+        exit_code: 0
+        duration_ms: 1313
+        tests: 1
+      - command: npx vitest run tests/hints/output.test.ts -t "JSON carries the hint"
+        status: passed
+        exit_code: 0
+        duration_ms: 1332
+        tests: 1
+      - command: npx vitest run tests/hints/output.test.ts -t "a usage error with --json
+          prints the error as JSON"
+        status: passed
+        exit_code: 0
+        duration_ms: 1500
+        tests: 1
+      - command: npx vitest run tests/hints/output.test.ts -t "each hook refusal carries
+          a hint"
+        status: passed
+        exit_code: 0
+        duration_ms: 2570
+        tests: 1
+      - command: npx vitest run tests/hints/output.test.ts -t "each guard finding
+          carries a hint"
+        status: passed
+        exit_code: 0
+        duration_ms: 2249
+        tests: 1
+      - command: npx vitest run tests/hints/complete.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1059
+        tests: 5
+      - command: npx vitest run tests/invariants/command-exits.test.ts
+          tests/invariants/gate-sequences.test.ts
+          tests/invariants/archive-sequences.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 8415
+        tests: 3
+      - command: npx vitest run tests/commands/gate.test.ts
+          tests/commands/publish.test.ts tests/commands/validate.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 32870
+        tests: 142
+      - command: npx vitest run tests/hints/rules.test.ts -t "the same state gives the
+          same hint"
+        status: passed
+        exit_code: 0
+        duration_ms: 1054
+        tests: 1
+      - command: npx vitest run tests/hints/output.test.ts -t "existing JSON fields
+          stay"
+        status: passed
+        exit_code: 0
+        duration_ms: 889
+        tests: 1
+      - command: npx vitest run tests/hints/rules.test.ts -t "runtime dependencies stay
+          commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 823
+        tests: 1
+published: 4

@@ -1,6 +1,6 @@
 # Fidelity: fix-hints
 
-Verified: run 3 at 2026-12-09T13:25:33.895Z, 18 of 18 checks passed
+Verified: run 4 at 2026-12-09T13:36:17.904Z, 18 of 18 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class |
@@ -43,24 +43,24 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/hints/output.test.ts -t "validate shows the agent's hint under an issue in a spec"` | passed | 0 | 767 ms | 1 |
-| `npx vitest run tests/hints/output.test.ts -t "an issue in an approved intent is the owner's"` | passed | 0 | 759 ms | 1 |
-| `npx vitest run tests/hints/output.test.ts -t "a usage error ends with the next step"` | passed | 0 | 756 ms | 1 |
-| `npx vitest run tests/hints/output.test.ts -t "a closed intent gate names the owner's command"` | passed | 0 | 749 ms | 1 |
-| `npx vitest run tests/hints/output.test.ts -t "an owner command without a terminal gives the step to the owner"` | passed | 0 | 742 ms | 1 |
-| `npx vitest run tests/hints/output.test.ts -t "a refused archive ends with the next step"` | passed | 0 | 750 ms | 1 |
-| `npx vitest run tests/hints/rules.test.ts -t "no agent hint names an owner command or a protected edit"` | passed | 0 | 703 ms | 1 |
-| `npx vitest run tests/hints/rules.test.ts -t "an unreadable change.yaml is the owner's to repair"` | passed | 0 | 739 ms | 1 |
-| `npx vitest run tests/hints/output.test.ts -t "JSON carries the hint"` | passed | 0 | 824 ms | 1 |
-| `npx vitest run tests/hints/output.test.ts -t "a usage error with --json prints the error as JSON"` | passed | 0 | 881 ms | 1 |
-| `npx vitest run tests/hints/output.test.ts -t "each hook refusal carries a hint"` | passed | 0 | 803 ms | 1 |
-| `npx vitest run tests/hints/output.test.ts -t "each guard finding carries a hint"` | passed | 0 | 1069 ms | 1 |
-| `npx vitest run tests/hints/complete.test.ts` | passed | 0 | 688 ms | 5 |
-| `npx vitest run tests/invariants/command-exits.test.ts tests/invariants/gate-sequences.test.ts tests/invariants/archive-sequences.test.ts` | passed | 0 | 6293 ms | 3 |
-| `npx vitest run tests/commands/gate.test.ts tests/commands/publish.test.ts tests/commands/validate.test.ts` | passed | 0 | 24898 ms | 142 |
-| `npx vitest run tests/hints/rules.test.ts -t "the same state gives the same hint"` | passed | 0 | 782 ms | 1 |
-| `npx vitest run tests/hints/output.test.ts -t "existing JSON fields stay"` | passed | 0 | 703 ms | 1 |
-| `npx vitest run tests/hints/rules.test.ts -t "runtime dependencies stay commander and yaml"` | passed | 0 | 661 ms | 1 |
+| `npx vitest run tests/hints/output.test.ts -t "validate shows the agent's hint under an issue in a spec"` | passed | 0 | 3172 ms | 1 |
+| `npx vitest run tests/hints/output.test.ts -t "an issue in an approved intent is the owner's"` | passed | 0 | 3176 ms | 1 |
+| `npx vitest run tests/hints/output.test.ts -t "a usage error ends with the next step"` | passed | 0 | 2424 ms | 1 |
+| `npx vitest run tests/hints/output.test.ts -t "a closed intent gate names the owner's command"` | passed | 0 | 1938 ms | 1 |
+| `npx vitest run tests/hints/output.test.ts -t "an owner command without a terminal gives the step to the owner"` | passed | 0 | 1900 ms | 1 |
+| `npx vitest run tests/hints/output.test.ts -t "a refused archive ends with the next step"` | passed | 0 | 1803 ms | 1 |
+| `npx vitest run tests/hints/rules.test.ts -t "no agent hint names an owner command or a protected edit"` | passed | 0 | 1855 ms | 1 |
+| `npx vitest run tests/hints/rules.test.ts -t "an unreadable change.yaml is the owner's to repair"` | passed | 0 | 1313 ms | 1 |
+| `npx vitest run tests/hints/output.test.ts -t "JSON carries the hint"` | passed | 0 | 1332 ms | 1 |
+| `npx vitest run tests/hints/output.test.ts -t "a usage error with --json prints the error as JSON"` | passed | 0 | 1500 ms | 1 |
+| `npx vitest run tests/hints/output.test.ts -t "each hook refusal carries a hint"` | passed | 0 | 2570 ms | 1 |
+| `npx vitest run tests/hints/output.test.ts -t "each guard finding carries a hint"` | passed | 0 | 2249 ms | 1 |
+| `npx vitest run tests/hints/complete.test.ts` | passed | 0 | 1059 ms | 5 |
+| `npx vitest run tests/invariants/command-exits.test.ts tests/invariants/gate-sequences.test.ts tests/invariants/archive-sequences.test.ts` | passed | 0 | 8415 ms | 3 |
+| `npx vitest run tests/commands/gate.test.ts tests/commands/publish.test.ts tests/commands/validate.test.ts` | passed | 0 | 32870 ms | 142 |
+| `npx vitest run tests/hints/rules.test.ts -t "the same state gives the same hint"` | passed | 0 | 1054 ms | 1 |
+| `npx vitest run tests/hints/output.test.ts -t "existing JSON fields stay"` | passed | 0 | 889 ms | 1 |
+| `npx vitest run tests/hints/rules.test.ts -t "runtime dependencies stay commander and yaml"` | passed | 0 | 823 ms | 1 |
 
 ## Dropped checks
 
