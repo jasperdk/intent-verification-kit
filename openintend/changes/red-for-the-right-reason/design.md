@@ -20,7 +20,7 @@ goes through it. Passing runs never call it.
 | `timed out` | status `timed out` |
 | `no tests` | status `no tests`, or a selection whose report lists no failed test and no load failure |
 | `not runnable` | exit code `126` or `127` |
-| `load failure` | a selection whose report lists a file that failed to load; the first line of its message is kept |
+| `load failure` | a selection whose report lists a file that failed to load (none of its tests ran, and it is marked failed or has a message); the first line of the message is kept |
 | `no report` | a selection whose report cannot be read |
 
 Any other `failed` check is red. A check that is not a test selection is judged by
@@ -30,9 +30,23 @@ its exit code alone.
 
 `runSelection` (`src/verify/evidence.ts`) already reads the report it wrote to count
 tests. It also keeps, on the `CheckResult`, the number of failed tests and the first
-load failure, read with the same per-file logic `readOne` (`src/verify/results.ts`)
-uses for `loadError`. That logic moves into one exported helper both use, so the two
-readers cannot disagree. `testsInReport` keeps its contract.
+load failure. A file is a load failure only when none of its tests ran (no assertion
+with status `passed` or `failed`) and the report marks it failed or gives a message.
+A non-empty `message` alone is not enough: Jest's JSON report fills it with the
+failure messages of the file's failed tests, so that rule would class every Jest
+assertion failure as a load failure and never count it as red.
+
+Today `readOne` (`src/verify/results.ts`) sets `loadError` whenever `message` is
+non-empty. One exported helper reads a file entry for both `readOne` and
+`runSelection`, so `--results` and the red run cannot disagree. For each file it
+returns whether the file is a load failure (the rule above) and its message. `readOne`
+keeps `loadError` for load failures only. A file whose tests ran but which still
+carries a message, such as a Vitest `afterAll` error after passing tests, still fails
+the run under `--results`, as it does today. In a red run that file counts as a
+failed test only if one of its tests failed. Under `--results` no outcome changes:
+every file that fails the run today still fails it, and a Jest file with failed tests
+is reported by its failed tests instead of as a file that did not load.
+`testsInReport` keeps its contract.
 
 ## The record
 
