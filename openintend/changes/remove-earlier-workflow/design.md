@@ -1,0 +1,145 @@
+# Design: remove-earlier-workflow
+
+Refs #258 (tracking: #250). Risk `high`: it changes files in `force_high` zones
+(`src/guard/`, `src/hooks/`, `src/change/`, and the `approve`, `accept`, `fidelity`,
+`gate` and `override` commands).
+
+## Order: built after convert-own-intents
+
+**This change is built after `convert-own-intents` (#259) is archived**, and its intent
+is approved after that too.
+
+- Today `governed-workflow`, `intent-format` and `intent-first-workflow` are in the old
+  format, so a delta against them is an error. This change supplies complete files.
+- A complete file binds the approval to the whole canonical intent. An approval given
+  before #259 is archived would go stale at that archive and be asked again.
+- After #259 the approval prompt marks only what differs from the converted texts: 16
+  new or changed items, and the removals below. Before it, everything shows as new.
+
+The complete `intent-format` and `intent-first-workflow` are the texts approved in
+`convert-own-intents`, with only the edits listed here. Before the owner approves,
+compare each with its canonical file
+(`git diff --no-index openintend/intents/<c>/intent.md openintend/changes/remove-earlier-workflow/intents/<c>/intent.md`):
+a difference not listed here means the canonical text moved and must be carried over.
+This draft was validated against a copy of the project with #259's drafts as canonical.
+
+Other dependencies:
+
+| Change | State on 2026-12-09 | Effect |
+|---|---|---|
+| `convert-own-intents` (#259) | approved, not built | must be archived first; it waits for the three below |
+| `intent-driven-naming`, `docs-split`, `product-name` | open | archived before #259. The first and last modify items of `decision-prompts` and `decision-words` that this change removes; a removal holds whatever the text is |
+| `library-and-schemas` (#257, PR #365) | built, not archived | see "The delta parsers"; whichever is second makes the switch |
+| `publish-new-change`, `publish-providers`, `override-change-yaml`, `acceptance-binding`, `replay-red` | open | same files, no dependency. Where they say a change without `flow: 2` is unaffected, that stays true of nothing |
+
+**Open changes that still need the earlier workflow: none.** All 16 open changes on
+`main` at 56f4745 have `flow: 2`. The build lists them again first, and a test keeps it so.
+
+## What stays readable
+
+| Record | Here today | Read by |
+|---|---|---|
+| Archived changes without `flow: 2` | 5 (`intent-format-and-validate`, `governed-walkthrough`, `streamlined-approval`, `deltas-and-authoring`, `intent-first`) | `status`, `verdict`, `new --corrects`; the files as they are |
+| Old ledger lines | 5: one without a version, four with `v` 2 (`v` 1 is read too) | `ledger`, `ledger --json`, `ledger --check` |
+| Old-format canonical intents | none after #259; other projects may have some | `show` outlines them, `validate` warns `old-format`, `verify` skips them, a change replaces them whole |
+
+So these stay: `parseIntent` (`src/intent/parse.ts`) and its outline, `isOldFormat`,
+the `oldFormat` branch of `src/change/capabilities.ts`, and the reading of old
+lines in `src/ledger.ts`. `show` does not outline archived changes today and still does
+not.
+
+## What is removed
+
+| Path | What goes | What stays |
+|---|---|---|
+| `src/commands/fidelity.ts`, `src/commands/review.ts`, `src/fidelity/review.ts` | the files | |
+| `src/fidelity/report.ts` | the hand-filled report and its scores | `sameText`, moved to a neutral place |
+| `src/intent/delta.ts`, `src/intent/validate.ts` | the files | `capabilityFileIssues` and the shared item types, moved to `section-delta.ts` |
+| `src/change/approvals.ts`, `digest.ts`, `merged.ts` | the five gates, the digest chain, old merges | `Refusal`, `readDigestContent`, `storedRisk` |
+| `src/change/load.ts` | `STEPS`, the old `reviews:` reader, `flow` as a case | one place that refuses an old change |
+| `src/archive/preflight.ts`, `src/commands/archive.ts` | the old preflight and the `v` 2 writer | the target, link and performer checks the intent-first archive uses |
+| `approve`, `gate`, `status`, `show`, `validate`, `new`, `override`, `accept`, `block`, `loop`, `verify` | the branch for a change without `flow: 2` | |
+| `src/guard/guard.ts`, `src/hooks/rules.ts` | the five-step list; `design.md` and `tasks.md` as approved files | rules 1, 2 and 4 for intent-first changes; the refusal of hand-written approvals in any open change |
+| Documentation, `CLAUDE.md`, the instructions block of `init` | every second path | `docs/earlier-workflow.md`, cut to how to read the old records |
+
+One refusal gives the one message: `loadChange` throws a `UsageError` (exit `2`) for a
+`change.yaml` without `flow: 2`. Commands over every open change catch it per change.
+Roughly 1,400 lines of `src/` go as whole files, and more in branches.
+
+## Canonical items, for the owner
+
+| Capability | Change |
+|---|---|
+| `governed-workflow` | rewritten: what is left of the earlier workflow. *My call:* rewritten rather than retired as #259's design foresaw, because `archive` cannot retire a capability, and something must say what stays readable |
+| `intent-format` | removed: "Requirements scale with risk", "Deltas describe item-level changes", "Criteria are testable", constraint "The old format only". Added: "An old-format canonical intent is named, not judged". Changed to speak of intent-first files: the two delta outcomes and "Structural mistakes reported", with the Intent, two definitions and Out of Scope to match |
+| `intent-first-workflow` | removed: "Changes of the earlier workflow are unaffected", constraint "The earlier workflow stays until it is removed"; the definition of Flow and one sentence of Out of Scope follow |
+| `decision-prompts` | removed: three outcomes and two constraints that are only about `fidelity --review` |
+| `decision-words` | removed: "The old word leads to the new one", constraint "The earlier workflow is unchanged" |
+| `task-planning` | removed: constraint "Governed changes are unaffected" |
+
+*My call:* passing mentions elsewhere stay. `change-coverage`, `scenario-classes`,
+`check-reuse`, `check-evidence` and `red-before-green` say their rule applies to
+`flow: 2` changes only, which is still true; `decision-prompts` and `process-hooks` name
+`fidelity --review` in lists. Rewording them would collide with three open changes and
+give the owner more to read for no change in behaviour.
+
+Several canonical specs have checks that run tests of the earlier workflow (at least
+`scenario-classes`, `check-reuse`, `check-evidence`, `change-coverage`,
+`record-hardening`, `loops`, `decision-prompts`, `risk-zones`). The build gives each a
+spec delta that points at a test that still exists, and lists them in the pull request.
+The specs in this folder are drafts; only the intents are approved.
+
+## The delta parsers library-and-schemas exports
+
+PR #365 exports `parseDelta` and `checkDelta` because its approved intent names them.
+They read only the old delta format, so an intent-first delta gives
+`delta-unknown-operation`. After this change that parser is gone.
+
+**Decision: the library exports the intent-first delta functions, under the same two
+names.**
+
+```ts
+parseDelta(markdown: string, kind: 'intent' | 'spec'): SectionDelta
+checkDelta(delta: SectionDelta, canonicalText: string | null, kind: 'intent' | 'spec'): Issue[]
+```
+
+They are thin wrappers in `src/index.ts` over `parseSectionDelta` and
+`checkSectionDelta` with the intent or the spec schema.
+
+- *My call:* same names, because `public-interfaces` fixes the list of exported names.
+  Keeping the list means no delta to that intent and no extra approval, and #365 can
+  merge as it is. `parseSectionDelta` and the schemas stay internal.
+- *My call:* `kind` is required, with no guess from the title. An old call fails to
+  compile instead of changing meaning in silence. The package is in no registry and
+  promises no stability yet.
+- The old `Delta` types and `IntentDoc` with its parts leave the exported types.
+  `docs/library.md` and the comment in `src/index.ts` drop the limit they state.
+- The published schemas of `change.yaml` and of a ledger line keep accepting the old
+  records, which the test of #257 checks against this archive. Those of `status`,
+  `gate`, `show` and `validate` `--json` lose the old shape.
+
+If #365 is not merged when this is built, it makes the switch instead.
+
+## Points kept from #34 and #37
+
+- **A file for deviations** (#34): no. Assumptions in the spec already carry them into
+  the report.
+- **A fixed first step** (#37): yes, in the agent instructions: `status <change>`, then
+  the intent gate.
+
+## Risks
+
+- **A zone that matches no file.** Deleting `src/commands/fidelity.ts` and
+  `src/fidelity/review.ts` leaves two `force_high` lines that match nothing: two
+  warnings from `validate`, exit `0`. *My call:* the build leaves them, because taking a
+  zone out needs the owner's label. The owner may trim them later.
+- **The guard runs from the base branch**, so the removing pull request is judged by the
+  old guard, and the new one first judges the next pull request. The guard's tests cover
+  intent-first changes before and after.
+- **Tests carry the old workflow.** `makeReady`, `fillReport` and `reviewAs` in
+  `tests/helpers/workflow.ts` are used widely. Move the tests that only need an archived
+  change to `makeVerified` first, then delete code, so a red test always means a lost
+  behaviour.
+
+*My call:* one pull request, no task list. The branches come out of the same files, and
+half a removal leaves a workflow that is neither offered nor refused.
