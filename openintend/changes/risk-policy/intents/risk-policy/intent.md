@@ -14,7 +14,7 @@ This capability makes those two rules settings in `openintend/config.yaml`, per 
 - **Built-in section:** one of `Intent`, `Domain Context`, `Outcomes`, `Constraints`, `Out of Scope` and `Ethical Considerations`.
 - **Project section:** a section named in the risk policy that is not a built-in section, such as `Security`.
 - **Acceptance rule:** when a person is asked to accept a verified change before it is archived: `never`, `when-unchecked` or `always`. Today: `when-unchecked` at `high` (a row is unchecked, or the last acceptance answered `fix`), `never` at `low` and `standard`.
-- **Weaker policy:** a policy under which some class requires a section it required before, or has an acceptance rule lower than before (`always` is above `when-unchecked`, which is above `never`).
+- **Weaker policy:** a policy under which some class no longer requires a section it required before, or has an acceptance rule lower than before (`always` is above `when-unchecked`, which is above `never`).
 
 ## Outcomes
 
