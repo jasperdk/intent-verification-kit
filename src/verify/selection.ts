@@ -1,15 +1,45 @@
 /**
- * Placing a canonical check for `verify --results`: a test selection, answered from
- * test reports; an other check, run as usual; or a command that mentions vitest but
- * cannot be read as a selection, which is never run and never passes. Pure.
+ * Placing a canonical check: a test selection of a test runner, answered from test
+ * reports by `verify --results` and counted by `verify <change>`; an other check, run
+ * as usual; or a command meant for a runner that cannot be read as a selection, which
+ * `verify --results` never runs and never passes. Pure.
  */
+
+export type ReportFormat = 'json' | 'junit';
+
+/** How a test runner's selections are written: the built-in Vitest, or a runner setting. */
+export interface TestRunner {
+  /** A word that marks a command as meant for this runner. */
+  name: string;
+  /** The words a selection starts with. */
+  prefix: string[];
+  /** Options that give the name pattern; none when empty. */
+  nameOption: string[];
+  /** `regex`: a JavaScript regular expression; `substring`: the name contains it, case-insensitively. */
+  nameMatch: 'regex' | 'substring';
+  /** Words added to a selection to write a report to `{file}`. */
+  report: string[];
+  reportFormat: ReportFormat;
+}
+
+/** The built-in runner: Vitest, as `verify` has always read it. */
+export const VITEST: TestRunner = {
+  name: 'vitest',
+  prefix: ['npx', 'vitest', 'run'],
+  nameOption: ['-t', '--testNamePattern'],
+  nameMatch: 'regex',
+  report: ['--reporter=default', '--reporter=json', '--outputFile.json={file}'],
+  reportFormat: 'json',
+};
 
 export interface Selection {
   kind: 'selection';
   /** File filters; none selects every file. */
   filters: string[];
-  /** The test-name pattern, a regular expression; none selects every test. */
+  /** The test-name pattern; none selects every test. */
   pattern: string | undefined;
+  /** How the pattern is matched: a regular expression unless `substring`. */
+  match?: 'substring';
 }
 
 export type Placement = Selection | { kind: 'other' } | { kind: 'unplaceable'; reason: string };
@@ -17,10 +47,10 @@ export type Placement = Selection | { kind: 'other' } | { kind: 'unplaceable'; r
 /** Characters `sh` gives a meaning outside quotes. */
 const SPECIAL = new Set([...'|&;<>()$`*?[]{}~#']);
 
-type Words = { words: string[] } | { error: string };
+export type Words = { words: string[] } | { error: string };
 
 /** Split a command into words as `sh` would for plain words, `'…'`, `"…"` and `\`; refuse anything it would expand. */
-function shellWords(command: string): Words {
+export function shellWords(command: string): Words {
   const words: string[] = [];
   let word: string | null = null;
   let i = 0;
@@ -74,58 +104,95 @@ function shellWords(command: string): Words {
 
 const unplaceable = (reason: string): Placement => ({ kind: 'unplaceable', reason });
 
-/** Does the command mention vitest at all: a word `vitest`, or the text in a form the words do not show? */
-const mentionsVitest = (command: string) => /(^|[^A-Za-z0-9_-])vitest($|[^A-Za-z0-9_-])/.test(command);
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/**
- * `npx vitest run [filter…] [-t <pattern>]` is a selection; any other command that
- * mentions vitest is unplaceable, with the reason; everything else is an other check.
- */
-export function placeCheck(command: string): Placement {
-  if (!mentionsVitest(command)) return { kind: 'other' };
-  const split = shellWords(command);
-  if ('error' in split) return unplaceable(`${split.error} in a vitest command`);
-  const [npx, vitest, run, ...rest] = split.words;
-  if (npx !== 'npx' || vitest !== 'vitest' || run !== 'run') {
-    return unplaceable('a vitest command that does not start with "npx vitest run"');
-  }
+/** Does the command mention the runner's name: as a word, or in a form the words do not show? */
+const mentions = (command: string, name: string) =>
+  new RegExp(`(^|[^A-Za-z0-9_-])${escape(name)}($|[^A-Za-z0-9_-])`).test(command);
+
+const startsWith = (words: string[], prefix: string[]) => prefix.every((w, i) => words[i] === w);
+
+/** Read the words after a runner's prefix as file filters and at most one name pattern. */
+function readSelection(runner: TestRunner, rest: string[]): Placement {
+  const builtIn = runner === VITEST;
   const filters: string[] = [];
   let pattern: string | undefined;
   let patterns = 0;
   for (let i = 0; i < rest.length; i++) {
     const word = rest[i]!;
-    const option = /^(-t|--testNamePattern)(=(.*))?$/s.exec(word);
-    if (option) {
+    const option = runner.nameOption.find((o) => word === o || (word.startsWith(`${o}=`) && (builtIn || o.startsWith('--'))));
+    if (option !== undefined) {
       patterns++;
-      if (option[2] !== undefined) pattern = option[3];
+      if (word !== option) pattern = word.slice(option.length + 1);
       else if (i + 1 < rest.length) pattern = rest[++i];
       else return unplaceable(`${word} without a pattern`);
     } else if (word.startsWith('-')) {
       return unplaceable(`option ${word} is not read`);
     } else if (/:\d+$/.test(word)) {
       return unplaceable(`a filter with a line number, ${word}`);
+    } else if (!builtIn && word.includes('::')) {
+      return unplaceable(`a filter that names a test, ${word}`);
     } else {
       filters.push(word);
     }
   }
   if (patterns > 1) return unplaceable('more than one test-name pattern');
-  if (pattern !== undefined) {
+  if (pattern !== undefined && runner.nameMatch === 'regex') {
     try {
       new RegExp(pattern);
     } catch {
       return unplaceable(`the test-name pattern ${JSON.stringify(pattern)} is not a regular expression`);
     }
   }
+  if (pattern !== undefined && runner.nameMatch === 'substring') {
+    if (/[\s()]/.test(pattern) || /^(and|or|not)$/i.test(pattern)) {
+      return unplaceable(`the test-name pattern ${JSON.stringify(pattern)} is an expression, not a part of a name`);
+    }
+    return { kind: 'selection', filters, pattern, match: 'substring' };
+  }
   return { kind: 'selection', filters, pattern };
 }
 
 /**
- * Whether Vitest would run a test for this selection: its file path, relative to the
- * project root with `/`, contains a filter (case-insensitively), and its name, the
- * describe titles and the title joined by ` > `, matches the pattern.
+ * Place a command against the runners, the built-in Vitest first: a command whose
+ * words start with a runner's prefix is that runner's selection, or unplaceable when
+ * the rest cannot be read; any other command that mentions a runner's name (or, when
+ * it cannot be split into words, starts with its prefix) is unplaceable; everything
+ * else is an other check.
  */
-export function selects(selection: Selection, file: string, name: string): boolean {
-  const path = file.toLowerCase();
-  if (selection.filters.length > 0 && !selection.filters.some((f) => path.includes(f.toLowerCase()))) return false;
-  return selection.pattern === undefined || new RegExp(selection.pattern).test(name);
+export function placeWith(command: string, runners: readonly TestRunner[]): { placement: Placement; runner?: TestRunner } {
+  const split = shellWords(command);
+  if (!('error' in split)) {
+    const runner = runners.find((r) => startsWith(split.words, r.prefix));
+    if (runner) return { placement: readSelection(runner, split.words.slice(runner.prefix.length)), runner };
+  }
+  const text = command.trimStart();
+  const meant = runners.find(
+    (r) => mentions(command, r.name) || ('error' in split && new RegExp(`^${r.prefix.map(escape).join('[ \t]+')}($|[ \t])`).test(text)),
+  );
+  if (meant === undefined) return { placement: { kind: 'other' } };
+  if ('error' in split) return { placement: unplaceable(`${split.error} in a ${meant.name} command`) };
+  return { placement: unplaceable(`a ${meant.name} command that does not start with "${meant.prefix.join(' ')}"`) };
+}
+
+/** `placeWith`, without the runner; the built-in Vitest runner only when none are given. */
+export function placeCheck(command: string, runners: readonly TestRunner[] = [VITEST]): Placement {
+  return placeWith(command, runners).placement;
+}
+
+/**
+ * Whether the runner would run a test for this selection: its file path, relative to
+ * the project root with `/`, contains a filter (case-insensitively), and its name
+ * matches the pattern (for Vitest the describe titles and the title joined by ` > `).
+ * A test without a file is selected only by a selection without filters.
+ */
+export function selects(selection: Selection, file: string | undefined, name: string): boolean {
+  if (selection.filters.length > 0) {
+    if (file === undefined) return false;
+    const path = file.toLowerCase();
+    if (!selection.filters.some((f) => path.includes(f.toLowerCase()))) return false;
+  }
+  if (selection.pattern === undefined) return true;
+  if (selection.match === 'substring') return name.toLowerCase().includes(selection.pattern.toLowerCase());
+  return new RegExp(selection.pattern).test(name);
 }

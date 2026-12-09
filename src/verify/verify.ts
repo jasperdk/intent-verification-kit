@@ -9,13 +9,13 @@ import { validateFiles } from '../commands/validate.js';
 import { isOldFormat } from '../intent/intent-file.js';
 import { commands, parseSpec } from '../intent/spec-file.js';
 import type { Issue } from '../intent/types.js';
-import { verifyTimeoutMs } from '../project.js';
+import { testRunners, verifyTimeoutMs } from '../project.js';
 import { type DroppedCheck, droppedChecks, type FewerTests, fewerTests, type RemovedItem, removedItems, runChangeChecks, toRecord } from './evidence.js';
 import { appendRun, readRuns, type VerifyRun } from './record.js';
 import { buildRows, renderFidelity, type VRow } from './report.js';
 import { answerSelection, duplicateTests, failedTests, readReports } from './results.js';
 import { type CheckResult, type Runner, runChecks } from './run.js';
-import { placeCheck } from './selection.js';
+import { placeWith, type TestRunner } from './selection.js';
 import { checkedState } from './state.js';
 
 export interface Verification {
@@ -63,6 +63,7 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
     return refused(`"${change.id}" is not an intent-first change: use "openintend fidelity ${change.id}"`);
   }
   const timeoutMs = verifyTimeoutMs(change.root);
+  const runners = testRunners(change.root);
   const merged = mergedCapabilities(change);
   const missing = merged
     .filter((m) => m.intent.source !== 'none' && m.spec.source === 'none')
@@ -80,7 +81,7 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   const stateBefore = checkedState(change.root, change.id);
 
   const toRun = [...new Set(merged.flatMap((m) => commands(parseSpec(m.spec.text ?? ''))))];
-  const results = runChangeChecks(toRun, change.root, timeoutMs, runner);
+  const results = runChangeChecks(toRun, change.root, timeoutMs, runner, runners);
   const rows = buildRows(merged, results);
   const failures = [...results.values()].filter((r) => r.status !== 'passed');
   const passed = results.size - failures.length;
@@ -130,7 +131,7 @@ export interface ResultsSummary {
   answered: number;
   /** Other checks run. */
   run: number;
-  /** Commands that mention vitest but are no selection that can be read; never run. */
+  /** Commands meant for a test runner that are no selection that can be read; never run. */
   unplaceable: string[];
   /** `<file> > <name>` of each test in more than one report. */
   duplicates: string[];
@@ -172,6 +173,7 @@ function approvedTouches(root: string): Map<string, string[]> {
  */
 export function verifyProject(root: string, runner: Runner, resultsPath?: string): ProjectVerification {
   const timeoutMs = verifyTimeoutMs(root);
+  const runners = testRunners(root);
   // Read every spec before any command runs, so a check cannot change what is run.
   const plan = canonicalCapabilities(root).map((capability) => {
     const dir = canonicalDir(root, capability);
@@ -185,7 +187,7 @@ export function verifyProject(root: string, runner: Runner, resultsPath?: string
   });
 
   const distinct = [...new Set(plan.flatMap((p) => p.commands))];
-  const answered = resultsPath === undefined ? undefined : answerFromResults(root, distinct, resultsPath, timeoutMs, runner);
+  const answered = resultsPath === undefined ? undefined : answerFromResults(root, distinct, resultsPath, timeoutMs, runner, runners);
   const results = answered?.results ?? runChecks(distinct, root, timeoutMs, runner);
   const unplaceable = new Set(answered?.summary.unplaceable ?? []);
   const failures = [...results.values()].filter((r) => r.status !== 'passed');
@@ -206,8 +208,8 @@ export function verifyProject(root: string, runner: Runner, resultsPath?: string
 
 /**
  * Place each command: run the other checks, then read the test reports (a check may
- * write one) and answer the selections from them. A command that mentions vitest but
- * cannot be read as a selection is not run and fails.
+ * write one) and answer each selection from the reports of its runner's format. A
+ * command meant for a runner that cannot be read as a selection is not run and fails.
  */
 function answerFromResults(
   root: string,
@@ -215,19 +217,20 @@ function answerFromResults(
   resultsPath: string,
   timeoutMs: number,
   runner: Runner,
+  runners: readonly TestRunner[],
 ): { results: Map<string, CheckResult>; summary: ResultsSummary } {
-  const placed = commands.map((command) => ({ command, placement: placeCheck(command) }));
+  const placed = commands.map((command) => ({ command, ...placeWith(command, runners) }));
   const others = runChecks(
     placed.filter((p) => p.placement.kind === 'other').map((p) => p.command),
     root,
     timeoutMs,
     runner,
   );
-  const reports = readReports(root, resultsPath);
+  const reports = readReports(root, resultsPath, [...new Set(runners.map((r) => r.reportFormat))]);
   const results = new Map<string, CheckResult>();
-  for (const { command, placement } of placed) {
+  for (const { command, placement, runner: testRunner } of placed) {
     if (placement.kind === 'other') results.set(command, others.get(command)!);
-    else if (placement.kind === 'selection') results.set(command, answerSelection(command, placement, reports));
+    else if (placement.kind === 'selection') results.set(command, answerSelection(command, placement, reports, testRunner!.reportFormat));
     else {
       const tail = `cannot be placed: ${placement.reason}; it was not run`;
       results.set(command, { command, status: 'failed', exitCode: null, durationMs: 0, tail });
