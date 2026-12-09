@@ -1414,7 +1414,8 @@ commit, push, open a pull request or add a label by hand:
    `<step>` is the approved step for `approve` (`intent`; for a change without
    `flow: 2` `plan`, or the step), and `accept`, `verdict` or `fidelity`. When the
    name is taken, `-2`, `-3` … is added.
-2. It commits on that branch only what the step recorded, laid onto the default
+2. It commits on that branch only what the step recorded (and, for a change new to
+   the default branch, the files you approved; see below), laid onto the default
    branch's version of each file it writes: the approval or review entry is added to
    that `change.yaml`, numbered after its last entry; the verdict line is appended to
    that ledger; files the step creates, such as `reviews/<nn>/`, are added. The subject
@@ -1439,6 +1440,44 @@ Opened the pull request https://github.com/acme/app/pull/42 (label owner-step). 
 Your checkout is as it was before the step: the record arrives with the merge of the pull request.
 ```
 
+**A change that is new to the default branch.** When no file of an intent-first
+change's folder is on the default branch yet, `approve` (with `--all` too) publishes
+the change together with your approval, so a drafted change no longer needs a pull
+request of its own before it can be approved. The commit adds the change's
+`change.yaml`, with the approval, and the `intent.md` or `delta.md` of each capability
+under its `intents/`, exactly as the prompt showed them; the approval covers them by
+hash. Nothing else from the folder is published: a `specs/` file, a `design.md`, or any
+other file, under `intents/` too, stays in your checkout and is named. The branch, the subject and the label are those of any approval, and the
+pull request's body says that it opens the change as well as approving it. Once the
+pull request is open, the published files are removed from your checkout where git
+does not track them, so that pulling the merge does not stop on untracked files: they
+arrive with the merge. A published file you edited after the step is left as it is and
+named with the `rm` command to run before pulling. The prompt,
+its choices and what is recorded are the same as for any approval. A change that is
+partly on the default branch, such as its `change.yaml` without its intent, is not
+treated this way: it is not published (see below). With `--no-pr` the printed commands
+name the same files:
+
+```text
+shift-handover intent: approved by A. Reviewer at 2026-12-07T12:00:00.000Z
+Written: openintend/changes/shift-handover/change.yaml
+Not published, as the approval does not cover them; they stay in your checkout: openintend/changes/shift-handover/design.md
+Not published: --no-pr was given. To publish it:
+  git switch -c owner-step/shift-handover-intent origin/main
+  git add -- openintend/changes/shift-handover/change.yaml openintend/changes/shift-handover/intents/handover/intent.md
+  git commit -m 'change: approve shift-handover' -m 'This pull request also opens the change `shift-handover`, new to the default branch: it adds its `change.yaml` and the intent files under `intents/`, as the owner approved them.
+
+The owner'\''s approval of the intent of `shift-handover`.
+
+Recorded by `openintend approve shift-handover` from a person'\''s answers at an interactive terminal, and published by it. This pull request holds only the files that step wrote and the files it approved. Merging it is the owner'\''s.' -- openintend/changes/shift-handover/change.yaml openintend/changes/shift-handover/intents/handover/intent.md
+  git push -u origin owner-step/shift-handover-intent
+  gh pr create --base main --head owner-step/shift-handover-intent --title 'change: approve shift-handover' --body 'This pull request also opens the change `shift-handover`, new to the default branch: it adds its `change.yaml` and the intent files under `intents/`, as the owner approved them.
+
+The owner'\''s approval of the intent of `shift-handover`.
+
+Recorded by `openintend approve shift-handover` from a person'\''s answers at an interactive terminal, and published by it. This pull request holds only the files that step wrote and the files it approved. Merging it is the owner'\''s.' --label owner-step
+```
+
 It refuses, before asking anything and recording nothing (exit `1`), while an open
 pull request labelled `owner-step` changes a file the step would write, the change's
 `change.yaml` or, for `verdict`, the ledger: it names that pull request and says to
@@ -1458,7 +1497,13 @@ owner-step` commands with the branch, files, subject and label filled in, when:
   of every capability the change touches, whose text the approval or acceptance is
   bound to), or a file the step creates already
   exists there: an approval of text that is not on the default branch would not be
-  current there. For `approve --all` one such file stops the whole run's pull request.
+  current there. A change partly on the default branch is such a case: its missing
+  intent file is named. For `approve --all` one such file stops the whole run's pull
+  request.
+
+The printed `git commit` names its files after `--`, so running the commands as
+printed commits those files and nothing else, whatever else is staged in your
+checkout; a file you had staged stays staged.
 
 Outside a git repository it only names the files it wrote. When a git or `gh` command
 fails part-way, such as a push the remote refuses, it says what was already done (a
