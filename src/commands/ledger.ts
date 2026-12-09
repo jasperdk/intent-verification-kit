@@ -1,10 +1,13 @@
 import { ledgerFile } from '../archive/publish.js';
-import { type LedgerRow, readLedgerFile, summarise } from '../ledger.js';
+import { type LedgerRow, readLedgerFile, type RiskClassFigures, summarise } from '../ledger.js';
+import { checkLedger, formatCheck } from '../ledger-check.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 
 export interface LedgerOptions {
   cwd: string;
   json?: boolean;
+  /** Check the chain and the canonical files instead of listing: exit 1 on any finding. */
+  check?: boolean;
 }
 
 const count = (value: number | null) => (value === null ? '-' : String(value));
@@ -38,16 +41,32 @@ function formatRow(row: LedgerRow): string {
   return fields.join('  ');
 }
 
-/** One row per archived change and the totals of verdicts and corrections. Reads only. */
+function formatClass(c: RiskClassFigures): string {
+  const rate = c.rate === null ? '(too few for a rate)' : `(${c.rate}%)`;
+  return `${c.risk}: archived ${c.archived}, corrected ${c.corrected} ${rate}, met ${c.met}, partly ${c.partly}, missed ${c.missed}, no verdict ${c.none}`;
+}
+
+/**
+ * One row per archived change, the totals of verdicts and corrections, and the figures
+ * per risk class; with `check`, the ledger checked against itself and the canonical
+ * files. Reads only.
+ */
 export function runLedger(opts: LedgerOptions): CommandResult {
   try {
-    const { rows, totals } = summarise(readLedgerFile(ledgerFile(requireProjectRoot(opts.cwd))));
-    if (opts.json) return { exitCode: 0, stdout: JSON.stringify({ rows, totals }, null, 2), stderr: '' };
+    const root = requireProjectRoot(opts.cwd);
+    if (opts.check) {
+      const check = checkLedger(root);
+      const stdout = opts.json ? JSON.stringify(check, null, 2) : formatCheck(check);
+      return { exitCode: check.ok ? 0 : 1, stdout, stderr: '' };
+    }
+    const { rows, totals, classes } = summarise(readLedgerFile(ledgerFile(root)));
+    if (opts.json) return { exitCode: 0, stdout: JSON.stringify({ rows, totals, classes }, null, 2), stderr: '' };
     if (rows.length === 0) return { exitCode: 0, stdout: 'No archived changes.', stderr: '' };
     const total =
       `met ${totals.met}, partly ${totals.partly}, missed ${totals.missed}, ` +
       `no verdict ${totals.none}, corrected ${totals.corrected}`;
-    return { exitCode: 0, stdout: [...rows.map(formatRow), total].join('\n'), stderr: '' };
+    const stdout = [...rows.map(formatRow), total, 'By risk class:', ...classes.map(formatClass)].join('\n');
+    return { exitCode: 0, stdout, stderr: '' };
   } catch (cause) {
     if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
     throw cause;

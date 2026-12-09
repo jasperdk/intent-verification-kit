@@ -21,6 +21,7 @@ node bin/openintend.js gate <change> <step>   # is a step approved? exit 0 = ope
 node bin/openintend.js verify <change>   # run a flow 2 change's checks; writes fidelity.md
 node bin/openintend.js loop <change>     # may I stop? exit 0 = stop, exit 1 = keep working
 node bin/openintend.js block <change> --reason "<text>"   # hand the change back to the owner
+node bin/openintend.js ledger --check    # the ledger's chain and the canonical files agree; CI runs it
 npm run eval -- check-tasks              # the adoption evals' tasks are sound; no model is started
 ```
 
@@ -28,7 +29,7 @@ Before saying a task is done: `npm run build`, `npm test`,
 `node bin/openintend.js validate` and `node bin/openintend.js verify` all exit `0`.
 
 CI (`.github/workflows/ci.yml`) runs the same four on every pull request and on
-`main`, each test once: with `OPENINTEND_TEST_RESULTS` set every vitest run writes a
+`main`, each test once, plus `node bin/openintend.js ledger --check` after `validate`: with `OPENINTEND_TEST_RESULTS` set every vitest run writes a
 JSON report, the test step is `npm test -- --exclude 'tests/invariants/**'`, and the
 last step, `node bin/openintend.js verify --results "$OPENINTEND_TEST_RESULTS"`, runs
 the invariant-tests budget check (which runs those tests) and answers every other

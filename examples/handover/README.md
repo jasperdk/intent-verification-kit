@@ -386,11 +386,16 @@ itself; it asks:
     shift-handover  <date>  standard  agent:example  checks 2  unchecked 0  assumptions 1  baselines 0  failed runs 1  rounds 2  removed 0  no-progress stops 0  partly  corrected by handover-cancelled
     handover-cancelled  <date>  standard  agent:example  checks 1  unchecked 0  assumptions 0  baselines 0  failed runs 1  rounds 0  removed 0  no-progress stops 0  -
     met 0, partly 1, missed 0, no verdict 1, corrected 1
+    By risk class:
+    standard: archived 2, corrected 1 (too few for a rate), met 0, partly 1, missed 0, no verdict 1
     ```
 
     One row per archived change: what it added or modified that was checked, its
     assumptions, how many verify runs failed, the rounds of its loop, the verdict, and what corrected it. The first change shows `partly` and
-    `corrected by handover-cancelled`; the totals count one `partly` and one corrected.
+    `corrected by handover-cancelled`; the totals count one `partly` and one corrected,
+    and the last line gives the same per risk class. `openintend ledger --check` checks
+    that each line is chained to the one before it and that the canonical files are the
+    ones the ledger says were published.
     You can give the correcting change a verdict of its own later.
 
 ## Limits you should know about

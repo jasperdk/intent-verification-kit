@@ -15,6 +15,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { isMap, isSeq, parseDocument, type YAMLSeq } from 'yaml';
 import { touchedCapabilities } from './change/capabilities.js';
 import { CAPABILITY_FILES, type Change } from './change/load.js';
+import { rechain } from './ledger.js';
 
 /**
  * Publishing an owner step (lighter-owner-steps): after a person's decision is recorded,
@@ -485,8 +486,9 @@ export class OwnerStep {
     if (w.path.endsWith('/change.yaml')) return addEntries(w.before, w.after, theirs) ?? `${w.path} cannot take the record on the default branch`;
     if (w.path === 'openintend/ledger.jsonl') {
       if (!w.after.subarray(0, w.before.length).equals(w.before)) return `${w.path} was not only appended to`;
-      const added = w.after.subarray(w.before.length);
       const glue = theirs.length > 0 && theirs[theirs.length - 1] !== 0x0a ? Buffer.from('\n') : Buffer.alloc(0);
+      // Each added line is chained to the line before it on the default branch.
+      const added = Buffer.from(rechain(theirs.toString('utf8'), w.after.subarray(w.before.length).toString('utf8')));
       return Buffer.concat([theirs, glue, added]);
     }
     return theirs.equals(w.before) ? w.after : `${w.path} is not the same on the default branch`;

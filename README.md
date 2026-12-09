@@ -640,7 +640,7 @@ permission, is a broken project file: the command prints one line,
 | [`accept`](#openintend-accept-change) | Accept the verified result of a `high` change, before it is archived, when a row is unchecked | a person |
 | [`archive`](#openintend-archive-change---fresh---undo---json) | Publish on the latest passing run, or run the checks again first; `--undo` takes back an unmerged archive | anyone |
 | [`verdict`](#openintend-verdict-change-metpartlymissed) | Judge an archived result in use | a person |
-| [`ledger`](#openintend-ledger---json) | List archived changes, verdicts and corrections | anyone |
+| [`ledger`](#openintend-ledger---check---json) | List archived changes, verdicts and corrections per risk class; `--check` the chain and the canonical files | anyone |
 | [`hooks install`](#openintend-hooks-install), [`hooks status`](#openintend-hooks-status---json) | Install the hooks that keep agents to the process, or show their state | anyone |
 | [`hook`](#openintend-hook-harness-event) | Answer a harness's hook (run by the harness) | a harness |
 | [`guard`](#openintend-guard-base---head-dir) | Report every way a branch breaks a process rule | anyone, CI |
@@ -2109,7 +2109,7 @@ else. A later verdict on the same change is appended too; `ledger` uses the late
 To fix what a verdict found, open a correcting change with
 `openintend new <id> --corrects <archived-change>`.
 
-### `openintend ledger [--json]`
+### `openintend ledger [--check] [--json]`
 
 Prints one row per archived change, in ledger order, then the totals:
 
@@ -2118,6 +2118,9 @@ streamlined-approval  2026-11-21  high  agent:claude  overall 98  rounds -  -
 shift-handover  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds 7  removed -  no-progress stops -  partly  corrected by shift-handover-fix
 shift-handover-fix  2026-12-12  standard  agent:claude  checks 3  unchecked 0  assumptions 1  baselines 1  failed runs 0  rounds 2  removed 1  no-progress stops 0  -
 met 0, partly 1, missed 0, no verdict 2, corrected 1
+By risk class:
+standard: archived 2, corrected 1 (too few for a rate), met 0, partly 1, missed 0, no verdict 1
+high: archived 1, corrected 0 (too few for a rate), met 0, partly 0, missed 0, no verdict 1
 ```
 
 A `v` 3 row shows its checks, unchecked items, assumptions, baselines (`-` on a line
@@ -2142,6 +2145,44 @@ with no archive line and lines of an unknown type are not shown. An empty ledger
 with `id`, `date`, `v`, `risk`, `implementer`, `checks`, `unchecked`, `assumptions`,
 `baselines`, `failedRuns`, `rounds`, `removed`, `noProgressStops`, `acceptance`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
 `partly`, `missed`, `none` and `corrected`. A line that is not JSON exits `2`.
+
+**By risk class** is what you need to see whether a risk class is set right: for each
+class (`low`, `standard`, `high`, then any other), how many changes were archived, how
+many of them a later change corrected (its `corrects` names them), and the verdicts
+recorded for them. The share corrected is printed as a percentage only when the class
+has at least 5 archived changes; below that the line says `(too few for a rate)` and
+gives the counts. With `--json` the same figures are `classes`, each with `risk`,
+`archived`, `corrected`, `rate` (a whole percent or `null`), `met`, `partly`, `missed`
+and `none`. The figures are per risk class only, never per implementer or person: they
+are there to tune how much oversight a class of change gets, not to rate anyone.
+Nothing acts on them; changing a default risk is yours to decide.
+
+**`--check`** checks the ledger against itself and against the canonical files, and
+writes nothing:
+
+- every line carrying [`prev`](#the-ledger) whose value is not the hash of the line
+  before it (an earlier line was edited, removed or put in another order);
+- every line without `prev` after the first line that carries one (the CLI writes
+  `prev` on every line, so such a line was not written by it);
+- every capability whose canonical `intent.md` or `spec.md` differs from what the
+  latest line with [`content`](#the-ledger) for it published, is missing, or exists
+  where that line published none.
+
+```text
+21 line(s); chained from line 19; 2 capability(ies) checked
+lines 1-18 written before the chain: not chained, no content hashes
+line 20: prev does not match the hash of line 19
+line 21: openintend/intents/shift-handover/spec.md differs from what line 21 published for shift-handover
+ledger: 2 problem(s)
+```
+
+Lines written before the chain are listed as not chained and without content hashes;
+they are never a problem. It exits `0` when there is nothing to report and `1`
+otherwise; a line that is not JSON exits `2`. With `--json` it prints `{ "ok", "lines",
+"chainStart", "unchained", "capabilities", "problems" }`, each problem with `line`,
+`kind` (`chain`, `unchained` or `content`), `message` and, for `content`, `capability`
+and `file`. A failing check blocks no command: `archive` and `verdict` decide as
+before. What it proves, and what it does not, is under [The ledger](#the-ledger).
 
 ## Running a change as a loop
 
@@ -2702,9 +2743,11 @@ the file.
 Lines are only ever appended.
 
 ```json
-{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"baselines":0,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[],"run":3,"run_by":"verify","removed":0,"no_progress_stops":1}
-{"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-09","verdict":"partly","note":"Cancelled tasks should have been listed."}
+{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"baselines":0,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[],"run":3,"run_by":"verify","removed":0,"no_progress_stops":1,"content":{"shift-handover":{"intent":"9f2c…","spec":"41ab…"}},"prev":null}
+{"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-09","verdict":"partly","note":"Cancelled tasks should have been listed.","prev":"d07e…"}
 ```
+
+(The hashes are cut short here; on disk each is 64 hexadecimal characters.)
 
 - `risk` is the effective risk: the higher of the change's and the stored risk of every
   capability it touches.
@@ -2725,7 +2768,7 @@ Lines are only ever appended.
   runs. A change that never ran as a loop has `0` rounds and blocks. An archive line
   written before these keys existed has none of them: its rounds are unknown, and
   `ledger` shows `-`, not `0`.
-- `removed`, written last, counts the criteria, scenarios and constraint checks of the
+- `removed`, written after `run_by`, counts the criteria, scenarios and constraint checks of the
   canonical specs that the change removed (the rows marked `removed` in its
   `fidelity.md`). A line written before it was counted has no `removed`: unknown,
   shown as `-`, not `0`. It counts items, never people.
@@ -2748,6 +2791,46 @@ Lines are only ever appended.
 - `corrects` lists the archived changes this change corrects.
 - A verdict line is written by `openintend verdict`. The latest verdict for an ID is
   the one `openintend ledger` uses; earlier ones stay in the file. It records no name.
+- `content`, on an archive line, names what the change published: for each capability,
+  the SHA-256 of the canonical `intent.md` (`null` when the capability has none) and
+  of `spec.md`, as they stand once `archive` wrote them. A change without `flow: 2`
+  writes no `content`.
+- `prev`, the last key of every line the CLI appends (archive and verdict lines), is
+  the SHA-256 of the line before it: the previous non-blank line's text, without its
+  line ending. It is `null` when no line comes before. So an edit to any line is found
+  from the line after it, and the chain starts at the first line that carries `prev`.
+  A verdict published as a pull request is chained to the last line on the default
+  branch, not to the owner's possibly older copy.
+
+### What the chain proves
+
+[`openintend ledger --check`](#openintend-ledger---check---json) shows that the ledger
+and the canonical files agree with each other: no chained line was edited, removed or
+reordered, and every capability's canonical files are the ones its latest archive line
+published. It does not show who wrote a line, and it is not tamper-proof. Anyone who
+can write to the repository, an agent with shell access included, can rewrite the
+ledger and the canonical files together so that they agree again; no key or signature
+stops that. The check is evidence against a later edit only when
+something the editor cannot reach runs it on a version they cannot change, such as CI on the base branch,
+or a copy of the ledger's last line kept elsewhere. Run in the same place, by the same
+agent that could have edited the files, it shows only that they are consistent.
+
+To run it in your own project's CI, add a step after `npm ci` (or wherever OpenIntend is
+installed), for example in a GitHub Actions job that runs on pull requests and on your
+default branch:
+
+```yaml
+      - run: npx openintend ledger --check
+```
+
+This repository runs `node bin/openintend.js ledger --check` in `.github/workflows/ci.yml`.
+
+**Two archives that race.** Each line's `prev` names the line that was last when it was
+written. If two archive pull requests are opened from the same default branch, the one
+merged second no longer chains, and `ledger --check` fails on it. No command repairs a
+line: drop the archive commit, merge the default branch and run `openintend archive`
+again. A change without `flow: 2` writes no `content`; if one publishes a capability
+after a line that hashed it, the check reports that capability.
 
 Lines with `v` 1 or 2, written by [the earlier workflow](#changes-opened-before-the-intent-first-workflow),
 stay readable and appear in `ledger` with their old scores and no verdict. A verdict
@@ -2927,7 +3010,9 @@ CI (`.github/workflows/ci.yml`) runs on every pull request and on `main`, and ru
 each test once. It sets `OPENINTEND_TEST_RESULTS` to a folder, and with it set every
 vitest run writes a JSON report there (`vitest.config.ts`). After `npm ci` and
 `npm run build` it runs `npm test -- --exclude 'tests/invariants/**'`, then
-`validate`, then `node bin/openintend.js verify --results "$OPENINTEND_TEST_RESULTS"`.
+`validate`, then `node bin/openintend.js ledger --check` (see
+[What the chain proves](#what-the-chain-proves)), then
+`node bin/openintend.js verify --results "$OPENINTEND_TEST_RESULTS"`.
 That last step runs the one canonical check that is not a test selection,
 `node tests/invariants/support/budget.mjs`, which runs and times the invariant tests
 the suite step left out, and answers every other canonical check from the reports.

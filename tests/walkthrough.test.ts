@@ -145,7 +145,7 @@ test(
     const [first, , second] = read('openintend/ledger.jsonl').trimEnd().split('\n');
     // The archive published on the passing run: it ran no check and recorded no run of its own.
     expect(first).toContain('"verify_runs":2,"failed_runs":1,"rounds":2,"approvals":2,"blocks":1,"spec_versions":2,');
-    expect(first).toContain('"run":2,"run_by":"verify","removed":0,"no_progress_stops":0}');
+    expect(first).toContain('"run":2,"run_by":"verify","removed":0,"no_progress_stops":0,"content":{"shift-handover":{');
     expect(second).toContain('"rounds":0,"approvals":1,"blocks":0,');
     // The loop record went into the archive with the change, in the order it happened.
     const loopYaml = read(`openintend/changes/archive/${archived.find((name) => name.slice(11) === ID)}/loop.yaml`);
@@ -155,6 +155,10 @@ test(
     expect(totals).toEqual({ met: 0, partly: 1, missed: 0, none: 1, corrected: 1 });
     expect(cli(dir, ['validate']).exitCode).toBe(0);
     expect(cli(dir, ['verify']).exitCode).toBe(0);
+    // Archive, verdict and correcting archive form one chain that agrees with the canonical files.
+    const checked = cli(dir, ['ledger', '--check']);
+    expect(checked.stdout).toContain('3 line(s); chained from line 1; 1 capability(ies) checked');
+    expect(checked.exitCode).toBe(0);
 
     // The example never touches OpenIntend's own ledger.
     expect(readFileSync(join(REPO, 'openintend/ledger.jsonl'), 'utf8')).toBe(repoLedger);
