@@ -94,6 +94,7 @@ gives the fix of each code.
 | `delta-against-old-format` | error | A delta for a capability whose canonical intent is old-format | write a complete `intent.md` and `spec.md` instead of a delta: the canonical intent is old-format |
 | `old-format-needs-complete-files` | error | A change touches an old-format capability without a complete `intent.md` and `spec.md` | supply a complete `intent.md` and `spec.md` for the capability |
 | `wrong-format-for-flow` | error | An old-format intent in a `flow: 2` change; an intent-first intent, a spec or a spec delta in a change without `flow: 2`; a canonical spec beside an old-format intent | write the file in the format of the change's flow: intent-first, with a spec, for `flow: 2`; the earlier format otherwise |
+| `red-unknown` | error | `red:` in a `flow: 2` change's `change.yaml` holds a value other than `required` (reported against `change.yaml`) | set `red:` to `required`, or leave the key out |
 | `no-criterion-items` | error | Old format: Success Criteria has text but no `### Criterion:` | add a `### Criterion:` under `## Success Criteria` |
 | `no-constraint-items` | error | Old format: Constraints has text but no `### Constraint:` | add a `### Constraint:` under `## Constraints` |
 | `hook-missing` | warning | An OpenIntend hook the project installed is missing (on the file it lives in) | run `openintend hooks install` |

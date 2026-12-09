@@ -125,6 +125,7 @@ export const ISSUE_FIXES: Record<string, string> = {
   'config-invalid-value': 'give the key a value the message allows',
   'config-not-read': 'nothing now: this version reads no such key; take it out to silence the warning',
   'config-unknown-version': 'set `version` to 1',
+  'red-unknown': 'set `red:` to `required`, or leave the key out',
   'hook-missing': 'run `openintend hooks install`',
   'hook-out-of-date': 'run `openintend hooks install`',
   'hooks-disabled': 'take `disableAllHooks` out of the settings file, so the hooks run again',

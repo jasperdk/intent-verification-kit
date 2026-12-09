@@ -139,7 +139,11 @@ export function testRunnersOf(config: Record<string, unknown>): TestRunner[] {
   if (verify === null || typeof verify !== 'object' || Array.isArray(verify)) return [VITEST];
   const list = (verify as Record<string, unknown>).test_runners;
   if (list === undefined || list === null) return [VITEST];
-  const broken = (what: string) => new UsageError(`Invalid verify.test_runners in openintend/config.yaml: ${what}`);
+  const broken = (what: string) =>
+    new UsageError(
+      `Invalid verify.test_runners in openintend/config.yaml: ${what}`,
+      agentNext('correct verify.test_runners in openintend/config.yaml: a list of runner settings, each a map'),
+    );
   if (!Array.isArray(list)) throw broken('it must be a list of runner settings');
   const runners: TestRunner[] = [VITEST];
   list.forEach((entry: unknown, index) => {

@@ -181,7 +181,7 @@ test('validate reports a broken runner setting with the message the commands giv
   try {
     runnersOf(text);
   } catch (e) {
-    message = (e as Error).message;
+    message = (e as { reason: string }).reason;
   }
   const errors = configIssues(text, CONFIG_KEYS).filter((i) => i.code === 'config-invalid-value');
   expect(errors).toEqual([{ level: 'error', code: 'config-invalid-value', message, line: 3 }]);
