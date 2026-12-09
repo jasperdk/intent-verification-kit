@@ -32,9 +32,7 @@ own development. The approach comes from [Intent-Driven Development](https://int
 - [Not built yet](docs/not-built-yet.md) for planned features.
 - [Development](docs/development.md) for tests, task issues and the evals.
 
-The [ten-minute handover walkthrough](examples/handover/README.md) shows a change from
-start to verdict; [evals/README.md](evals/README.md) holds the adoption evals and
-[CLAUDE.md](CLAUDE.md) the rules for working on OpenIntend. [docs/README.md](docs/README.md)
+[evals/README.md](evals/README.md) holds the adoption evals. [docs/README.md](docs/README.md)
 indexes the pages; `docs/superpowers/` holds dated design history.
 
 ## Install
@@ -138,8 +136,6 @@ classes, zones and the gates are in [docs/workflow.md](docs/workflow.md).
 
 ## Terminology
 
-How the terms of [Intent-Driven Development](https://intentdrivendevelopment.org) map to OpenIntend's:
-
 | Framework term | In OpenIntend | Note |
 |---|---|---|
 | Intent Specification | An intent file (`intent.md`) and a spec (`spec.md`) | Split in two: the person writes and approves the intent; the agent derives the spec from it, and nobody approves the spec. |
@@ -155,17 +151,13 @@ How the terms of [Intent-Driven Development](https://intentdrivendevelopment.org
 intent-driven-development.com and its `intent-cli`; the CircleCI article on intent-driven
 development; the Medium article "5 IDD architect decisions"; and [ArcBlock/idd](https://github.com/ArcBlock/idd),
 a Claude Code plugin that writes "Intent Driven Development" without a hyphen. OpenIntend
-follows only the framework at intentdrivendevelopment.org and takes no terms from the others.
+follows only [intentdrivendevelopment.org](https://intentdrivendevelopment.org) and takes no terms from the others.
 
 ## Commands
 
-Every command exits `0` on success, `1` when the workflow refuses or a check fails,
-and `2` for wrong usage, a broken project file, or when no project is found. For
-[`loop`](docs/commands/loop.md) the exit code is the answer: `0` stop, `1`
-continue. A project
-file that is there but cannot be read, such as a canonical `intent.md` without read
-permission, is a broken project file: the command prints one line,
-`Cannot read <path>: <reason>`, and writes nothing.
+Every command exits `0` on success, `1` when the workflow refuses or a check fails, and
+`2` for wrong usage or a project file it cannot use; for [`loop`](docs/commands/loop.md)
+the exit code is the answer. Every option is on its command's page; what they share is in [docs/commands.md](docs/commands.md).
 
 | Command | What it does | Who |
 |---|---|---|
@@ -193,13 +185,8 @@ permission, is a broken project file: the command prints one line,
 The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --review`,
 commit what they recorded and open a pull request for it: see
 [An owner step opens its own pull request](docs/commands.md#an-owner-step-opens-its-own-pull-request).
-A project can replace the templates `new` writes and `instructions` shows, in
-`openintend/templates/`, and add its own rules to the instructions, in
-`openintend/instructions/`; `instructions` marks the project's text by its path and
-`validate` checks both folders: see
-[Project guidance](docs/commands/instructions.md#project-guidance).
-Every option of every command is on its page; [docs/commands.md](docs/commands.md) has
-what all commands share.
+A project can replace the templates in `openintend/templates/` and add its own rules in
+`openintend/instructions/`: see [Project guidance](docs/commands/instructions.md#project-guidance).
 
 ## Limits
 
