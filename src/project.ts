@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import type { Risk } from './intent/types.js';
+import { shellWords, type TestRunner, VITEST } from './verify/selection.js';
 
 export const CONFIG_PATH = join('openintend', 'config.yaml');
 export const RISKS: readonly Risk[] = ['low', 'standard', 'high'];
@@ -90,6 +91,64 @@ export function verifyTimeoutMs(root: string): number {
   }
   // spawnSync treats 0 as no limit.
   return Math.max(1, Math.round(seconds * 1000));
+}
+
+const RUNNER_KEYS = ['name', 'prefix', 'name_option', 'name_match', 'report', 'report_format'];
+
+/**
+ * The test runners of the project: the built-in Vitest runner, then the entries of
+ * `verify.test_runners` in config.yaml in order. A setting that cannot be used is a
+ * broken project file, reported before any check runs.
+ */
+export function testRunners(root: string): TestRunner[] {
+  const config = readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml');
+  const verify = config.verify;
+  if (verify === null || typeof verify !== 'object' || Array.isArray(verify)) return [VITEST];
+  const list = (verify as Record<string, unknown>).test_runners;
+  if (list === undefined || list === null) return [VITEST];
+  const broken = (what: string) => new UsageError(`Invalid verify.test_runners in openintend/config.yaml: ${what}`);
+  if (!Array.isArray(list)) throw broken('it must be a list of runner settings');
+  const runners: TestRunner[] = [VITEST];
+  list.forEach((entry: unknown, index) => {
+    const at = `entry ${index + 1}`;
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) throw broken(`${at} must be a map`);
+    const e = entry as Record<string, unknown>;
+    const label = typeof e.name === 'string' ? `${at} (${e.name})` : at;
+    const unknown = Object.keys(e).filter((k) => !RUNNER_KEYS.includes(k));
+    if (unknown.length > 0) throw broken(`${label} has an unknown key ${unknown.join(', ')}: use ${RUNNER_KEYS.join(', ')}`);
+    for (const key of ['name', 'prefix', 'report', 'report_format']) {
+      if (e[key] === undefined || e[key] === null) throw broken(`${label} has no ${key}`);
+    }
+    if (typeof e.name !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.+]*(-[A-Za-z0-9_.+]+)*$/.test(e.name)) {
+      throw broken(`${label}: name must be one word`);
+    }
+    const prefix = typeof e.prefix === 'string' ? shellWords(e.prefix) : { error: 'not text' };
+    if ('error' in prefix || prefix.words.length === 0) {
+      throw broken(`${label}: prefix must be words sh would not expand (${'error' in prefix ? prefix.error : 'it is empty'})`);
+    }
+    const words = (key: string, value: unknown): string[] => {
+      if (!Array.isArray(value) || !value.every((w) => typeof w === 'string')) throw broken(`${label}: ${key} must be a list of words`);
+      return value as string[];
+    };
+    const nameOption = e.name_option === undefined || e.name_option === null ? [] : words('name_option', e.name_option);
+    if (!nameOption.every((o) => /^--?[A-Za-z0-9][-A-Za-z0-9_]*$/.test(o))) throw broken(`${label}: name_option must list options such as -k or --grep`);
+    const nameMatch = e.name_match === undefined || e.name_match === null ? 'regex' : e.name_match;
+    if (nameMatch !== 'regex' && nameMatch !== 'substring') throw broken(`${label}: name_match "${asText(nameMatch)}" is not regex or substring`);
+    const report = words('report', e.report);
+    if (!report.some((w) => w.includes('{file}'))) throw broken(`${label}: report must hold {file}, where the report is written`);
+    if (e.report_format !== 'junit' && e.report_format !== 'json') {
+      throw broken(`${label}: report_format "${asText(e.report_format)}" is not junit or json`);
+    }
+    const runner: TestRunner = { name: e.name, prefix: prefix.words, nameOption, nameMatch, report, reportFormat: e.report_format };
+    const same = (a: string[], b: string[]) => a.length === b.length && a.every((w, i) => w === b[i]);
+    if (same(runner.prefix, VITEST.prefix)) throw broken(`${label}: prefix "${runner.prefix.join(' ')}" is the built-in Vitest runner's`);
+    const clash = runners.find((r) => r.name === runner.name);
+    if (clash) throw broken(`${label} has the same name as ${clash === VITEST ? 'the built-in vitest runner' : `another entry, ${clash.name}`}`);
+    const twin = runners.find((r) => same(r.prefix, runner.prefix));
+    if (twin) throw broken(`${label} has the same prefix as ${twin.name}`);
+    runners.push(runner);
+  });
+  return runners;
 }
 
 /** The round budget `new` gives a change: `loop.max_rounds` in config.yaml, default 20. */
