@@ -111,9 +111,11 @@ function read(value: unknown): { policy: RiskPolicy; problems: PolicyProblem[] }
         });
       } else {
         const sections: string[] = [];
+        let usable = true;
         (fieldValue as unknown[]).forEach((entry, index) => {
           const section = sectionName(entry);
           if (section === null) {
+            usable = false;
             problems.push({
               path: [...path, index],
               message: `risk.${name}.sections: "${asText(entry)}" is not a section name`,
@@ -122,7 +124,8 @@ function read(value: unknown): { policy: RiskPolicy; problems: PolicyProblem[] }
             sections.push(section);
           }
         });
-        policy[risk].sections = sections;
+        // One bad entry makes the list unusable: the names left could require less than today's rules.
+        if (usable) policy[risk].sections = sections;
       }
     }
   }

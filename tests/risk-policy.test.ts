@@ -77,7 +77,11 @@ test('policy issues: each value that cannot be used, with its line, and the defa
   ]);
   const { policy } = readPolicy({ high: { acceptance: 'sometimes', sections: 'Security' }, standard: { sections: ['Intent', 3] } });
   expect(policy.high).toEqual(DEFAULT_POLICY.high);
-  expect(policy.standard.sections).toEqual(['Intent']);
+  // One entry that is not a name makes the whole list unusable: keeping the rest would
+  // require less than today's rules.
+  expect(policy.standard.sections).toEqual(DEFAULT_POLICY.standard.sections);
+  const root = project({}, 'risk:\n  standard: { sections: [Intent, Domain Context: ] }\n  high: { sections: [3] }\n');
+  expect(riskPolicy(root)).toEqual(DEFAULT_POLICY);
 });
 
 test('policy issues: a risk value that is not a map, and none for a good policy or none at all', () => {

@@ -98,7 +98,7 @@ gate is open and in a canonical intent. `validate` reports a `risk:` value it ca
 use as the error `risk-policy-invalid`, on its line in `config.yaml`, and uses the
 default for that field: a class that is not one of the three, an unknown field, an
 `acceptance` that is not one of the three rules, or `sections` that is not a list of
-names.
+names. One entry that is not a name makes the whole list unusable.
 
 An agent cannot lower the policy it is held to. The [guard](commands/guard.md) reports
 a pull request that makes the policy weaker, including by removing `risk:`: a class
