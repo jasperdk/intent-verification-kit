@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { CONFIG_KEYS } from '../src/project.js';
 import { repoFile, section as docSection } from './helpers/docs.js';
 
 // The hooks page and the pages of the commands it names, all linked from the README.
@@ -49,6 +50,22 @@ test('the README documents the zones as the Autonomy Boundary', () => {
     expect(section, text).toContain(text);
   }
   expect(repoFile('docs/not-built-yet.md')).not.toContain('force_high');
+});
+
+test('the README lists the config keys in one table and the config codes of validate', () => {
+  // The table is in docs/file-formats.md, the codes on the page of `openintend validate`.
+  const formats = repoFile('docs/file-formats.md');
+  const start = formats.indexOf('### Config keys');
+  expect(start).toBeGreaterThan(-1);
+  const table = formats.slice(start, formats.indexOf('\n#', start + 1));
+  for (const key of CONFIG_KEYS) {
+    expect(table, key.path).toContain(`| \`${key.path}\` |`);
+  }
+  const validate = repoFile('docs/commands/validate.md');
+  for (const code of ['config-unknown-key', 'config-invalid-value', 'config-not-read', 'config-unknown-version']) {
+    expect(validate, code).toContain(`| \`${code}\` |`);
+  }
+  expect(repoFile('docs/not-built-yet.md')).not.toContain('ignored');
 });
 
 test('the README documents the verdict rates per risk class', () => {

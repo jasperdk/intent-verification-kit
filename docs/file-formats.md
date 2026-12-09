@@ -47,6 +47,7 @@ that already has such a capability must rename it. A **change** is a folder unde
 
 ```yaml
 version: 1
+project: my-app            # a label for people; not read
 default_risk: standard    # low, standard or high; standard when omitted
 verify:
   timeout_seconds: 600    # time limit per check command for verify and archive; 600 when omitted
@@ -57,13 +58,33 @@ force_high:               # zones: paths only a change at high risk may touch; n
   - "src/auth/**"
 ```
 
-`loop.max_rounds` must be a whole number above zero; anything else is a broken project
-file when `new` reads it. `loop.no_progress_rounds` is read when `loop` and `status`
-run (see [`loop`](commands/loop.md)); it too must be a whole number above
-zero, and anything else is a broken project file.
-
 `capability.yaml` holds one key, `risk`, and is written by `archive`. Do not edit
 `intents/`, `ledger.jsonl` or `changes/archive/` by hand.
+
+### Config keys
+
+Every key `config.yaml` may hold. A key under `verify:` or `loop:` is written here as a
+dotted path.
+
+| Key | What it does | Default | Accepted values | Read by |
+|---|---|---|---|---|
+| `version` | The config format | `1` | `1` | nobody; `validate` warns about another value |
+| `project` | A label for people | none | any text | nobody |
+| `default_risk` | The risk of a change or canonical capability that declares none | `standard` | `low`, `standard`, `high` | `new`, `validate`, `status`, `verify`, `archive` and every command that loads a change |
+| `verify.timeout_seconds` | The time limit per check command; `verify: <seconds>` is a short form | `600` | a number above zero | `verify`, `archive` |
+| `loop.max_rounds` | The round budget `new` gives a change | `20` | a whole number above zero | `new` |
+| `loop.no_progress_rounds` | Rounds in a row with the same failing checks before the loop stops | `3` | a whole number above zero | `loop`, `status` |
+| `force_high` | The [zones](workflow.md#zones-the-autonomy-boundary): paths only a change at high risk may touch | no zones | a list of path patterns | `guard`, `validate` |
+
+A command that reads a key refuses a value it does not accept as a broken project file
+(exit `2`). A project-wide `validate` checks the whole config first: a key that is not
+in the table is the warning `config-unknown-key`, naming the nearest key when one is
+spelled close to it (`did you mean "max_rounds"?`); a value a command would refuse is
+the error `config-invalid-value`, with that command's message; a `version` other than
+`1` is the warning `config-unknown-version`. A key that is designed but not read by
+this version would be the warning `config-not-read`; no key is in that state now.
+Unknown keys are warnings, not errors, so a config written for a newer version still
+works with an older one.
 
 ## `change.yaml`
 

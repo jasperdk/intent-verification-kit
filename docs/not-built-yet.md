@@ -10,8 +10,8 @@ These are designed but not in the CLI:
   [baselines](intents-and-specs.md#scenario-classes). Until then they are old-format, and the
   criteria of the root `openintend` intent describe the earlier workflow.
 - **Installed agent skills** and instructions files other than `AGENTS.md`.
-- **Inherited intents** in `config.yaml`. The key may appear in a config file but is
-  ignored.
+- **Inherited intents** in `config.yaml`. There is no key for them yet; one written
+  in a config file is reported by `validate` as `config-unknown-key`.
 
 The intent-first design is in
 [docs/superpowers/specs/2026-11-23-intent-first-design.md](superpowers/specs/2026-11-23-intent-first-design.md);

@@ -5,9 +5,12 @@ requires.
 
 - Without `path`: every intent and spec under `openintend/intents/` and every open
   change, including each `delta.md` in a change's `intents/` or `specs/` folder. A
-  `delta.md` anywhere else is ignored. The [zones](../workflow.md#zones-the-autonomy-boundary) under
-  `force_high` in `config.yaml` are checked too, reported against
-  `openintend/config.yaml`.
+  `delta.md` anywhere else is ignored. `config.yaml` is checked too, every
+  [key](../file-formats.md#config-keys) and the [zones](../workflow.md#zones-the-autonomy-boundary) under
+  `force_high`, reported against `openintend/config.yaml`. A `default_risk` that is
+  not a risk class stops the run there: only the config is reported, the summary ends
+  `intent files not checked: fix default_risk first`, `--json` adds
+  `"skipped": "default_risk"`, and `validate` exits `1`.
 - With `path`: that file, or every `intent.md`, `spec.md`, change `delta.md` and change
   `change.yaml` under that folder.
 - In a change, the intent and the spec are checked merged with the canonical files, at
@@ -66,6 +69,10 @@ if there is any error; warnings do not fail. `--json` prints
 | `intent-and-delta` | error | A capability folder holds both a complete file and `delta.md` |
 | `force-high-invalid` | error | `force_high` in `config.yaml` is not a list of path patterns, or an entry is not a valid pattern (empty, starts with `/`, holds a backslash, an empty segment or a `.` or `..` segment) |
 | `force-high-no-match` | warning | A pattern under `force_high` matches no file of the project |
+| `config-unknown-key` | warning | A key of `config.yaml` that is not a [known key](../file-formats.md#config-keys), at the top level or under `verify:` or `loop:`; names the nearest known key when one is within two edits |
+| `config-invalid-value` | error | A value of a key in `config.yaml` that the command reading it refuses, with that command's message |
+| `config-not-read` | warning | A key of `config.yaml` that is designed but not read by this version |
+| `config-unknown-version` | warning | `version` in `config.yaml` is not `1` |
 | `reserved-capability-name` | error | A capability path, in a change (`intents/`, `specs/` or `capabilities:`, reported against `change.yaml`) or under `openintend/intents`, has a segment named `intent.md`, `delta.md`, `spec.md` or `capability.yaml` |
 | `old-format` | warning | A canonical intent in the old format; the next change to it must supply a complete `intent.md` and `spec.md` |
 | `delta-against-old-format` | error | A delta for a capability whose canonical intent is old-format |
