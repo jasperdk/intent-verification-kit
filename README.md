@@ -504,7 +504,7 @@ a backslash, an empty segment or a `.` or `..` segment, as `force-high-invalid`
 (error), and a pattern that matches no file of the project as `force-high-no-match`
 (warning).
 
-The [guard](#openintend-guard-base) enforces the zones on every pull request:
+The [guard](#openintend-guard-base---head-dir) enforces the zones on every pull request:
 
 - **A zone path needs a covering change.** Each file the pull request adds, changes or
   removes in a zone (of the base branch or of the pull request) is a finding unless a
