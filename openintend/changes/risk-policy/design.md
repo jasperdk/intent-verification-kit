@@ -20,7 +20,9 @@ that already call it list the project section with the others. `new` writes the
 required project sections of the change's class as empty headings after
 `Ethical Considerations`. Names match case-insensitively, so `security` in the map
 and `## Security` in the intent are the same section; a name equal to a built-in
-section is that section.
+section is that section. The `no-outcome-or-constraint` check at `low` stays as it
+is, outside the policy, so the guard has nothing to compare for it; `no-outcome`
+applies at any class whose list names `Outcomes`.
 
 **Approved and canonical intents.** `validateIntentFile` gets the gate state: for an
 intent whose `intent` gate is open, and for a canonical intent, a section that the
