@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
+import { CONFIG_KEYS } from '../src/project.js';
 
 const README = readFileSync(join(import.meta.dirname, '..', 'README.md'), 'utf8');
 
@@ -47,4 +48,18 @@ test('the README documents the zones as the Autonomy Boundary', () => {
   }
   const notBuilt = README.slice(README.indexOf('## Not built yet'), README.indexOf('\n## ', README.indexOf('## Not built yet') + 1));
   expect(notBuilt).not.toContain('force_high');
+});
+
+test('the README lists the config keys in one table and the config codes of validate', () => {
+  const start = README.indexOf('### Config keys');
+  expect(start).toBeGreaterThan(-1);
+  const table = README.slice(start, README.indexOf('\n#', start + 1));
+  for (const key of CONFIG_KEYS) {
+    expect(table, key.path).toContain(`| \`${key.path}\` |`);
+  }
+  for (const code of ['config-unknown-key', 'config-invalid-value', 'config-not-read', 'config-unknown-version']) {
+    expect(README, code).toContain(`| \`${code}\` |`);
+  }
+  const notBuilt = README.slice(README.indexOf('## Not built yet'), README.indexOf('\n## ', README.indexOf('## Not built yet') + 1));
+  expect(notBuilt).not.toContain('ignored');
 });
