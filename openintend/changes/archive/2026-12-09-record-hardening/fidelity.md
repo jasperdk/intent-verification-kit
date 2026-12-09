@@ -1,6 +1,6 @@
 # Fidelity: record-hardening
 
-Verified: run 3 at 2026-12-09T11:18:38.840Z, 21 of 21 checks passed
+Verified: run 4 at 2026-12-09T11:52:42.264Z, 21 of 21 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class |
@@ -45,27 +45,27 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/verify/record.test.ts -t "a run whose ok disagrees with its counts is refused"` | passed | 0 | 638 ms | 1 |
-| `npx vitest run tests/verify/strict-commands.test.ts` | passed | 0 | 1461 ms | 1 |
-| `npx vitest run tests/verify/record.test.ts -t "a run with a missing or mistyped field is refused"` | passed | 0 | 631 ms | 1 |
-| `npx vitest run tests/verify/record.test.ts -t "results must be whole and agree with the counts"` | passed | 0 | 646 ms | 1 |
-| `npx vitest run tests/verify/record.test.ts -t "published must name a recorded run"` | passed | 0 | 646 ms | 1 |
-| `npx vitest run tests/atomic.test.ts -t "a write that fails half way leaves every record as it was"` | passed | 0 | 642 ms | 1 |
-| `npx vitest run tests/atomic.test.ts -t "a process killed while writing leaves either the old record or the new one"` | passed | 0 | 792 ms | 1 |
-| `npx vitest run tests/atomic.test.ts -t "every record writer in src writes through writeAtomic\|writeAtomic replaces the whole file"` | passed | 0 | 629 ms | 2 |
-| `npx vitest run tests/verify/list.test.ts -t "verify --list prints each distinct check"` | passed | 0 | 641 ms | 1 |
-| `npx vitest run tests/verify/list.test.ts -t "verify --list --json gives the check list as JSON"` | passed | 0 | 644 ms | 1 |
-| `npx vitest run tests/verify/list.test.ts -t "verify --list writes no file, records no run and leaves the loop untouched"` | passed | 0 | 1045 ms | 1 |
-| `npx vitest run tests/verify/list.test.ts -t "a change without checks, a change without flow 2, and wrong usage"` | passed | 0 | 652 ms | 1 |
-| `npx vitest run tests/help.test.ts -t "gate help names the steps\|approve help"` | passed | 0 | 870 ms | 2 |
-| `npx vitest run tests/help.test.ts -t "archive help names what opens it\|the package description"` | passed | 0 | 868 ms | 2 |
-| `npx vitest run tests/verify/record.test.ts -t "strict reading accepts every verify.yaml OpenIntend wrote"` | passed | 0 | 693 ms | 1 |
-| `npx vitest run tests/loop` | passed | 0 | 989 ms | 69 |
-| `npx vitest run tests/archive/reuse.test.ts -t "a run recorded without a checked state is read as before and never reused"` | passed | 0 | 720 ms | 1 |
-| `npx vitest run tests/verify/evidence.test.ts -t "a run recorded before check results existed"` | passed | 0 | 682 ms | 1 |
-| `npx vitest run tests/commands/gate.test.ts tests/commands/status.test.ts tests/commands/loop.test.ts tests/commands/block.test.ts` | passed | 0 | 1950 ms | 76 |
-| `npx vitest run tests/archive/verified.test.ts tests/ledger.test.ts` | passed | 0 | 1550 ms | 55 |
-| `npx vitest run tests/atomic.test.ts -t "atomic writes use only Node"` | passed | 0 | 628 ms | 1 |
+| `npx vitest run tests/verify/record.test.ts -t "a run whose ok disagrees with its counts is refused"` | passed | 0 | 670 ms | 1 |
+| `npx vitest run tests/verify/strict-commands.test.ts` | passed | 0 | 1491 ms | 1 |
+| `npx vitest run tests/verify/record.test.ts -t "a run with a missing or mistyped field is refused"` | passed | 0 | 658 ms | 1 |
+| `npx vitest run tests/verify/record.test.ts -t "results must be whole and agree with the counts"` | passed | 0 | 703 ms | 1 |
+| `npx vitest run tests/verify/record.test.ts -t "published must name a recorded run"` | passed | 0 | 683 ms | 1 |
+| `npx vitest run tests/atomic.test.ts -t "a write that fails half way leaves every record as it was"` | passed | 0 | 650 ms | 1 |
+| `npx vitest run tests/atomic.test.ts -t "a process killed while writing leaves either the old record or the new one"` | passed | 0 | 758 ms | 1 |
+| `npx vitest run tests/atomic.test.ts -t "every record writer in src writes through writeAtomic\|writeAtomic replaces the whole file"` | passed | 0 | 638 ms | 2 |
+| `npx vitest run tests/verify/list.test.ts -t "verify --list prints each distinct check"` | passed | 0 | 672 ms | 1 |
+| `npx vitest run tests/verify/list.test.ts -t "verify --list --json gives the check list as JSON"` | passed | 0 | 661 ms | 1 |
+| `npx vitest run tests/verify/list.test.ts -t "verify --list writes no file, records no run and leaves the loop untouched"` | passed | 0 | 1056 ms | 1 |
+| `npx vitest run tests/verify/list.test.ts -t "a change without checks, a change without flow 2, and wrong usage"` | passed | 0 | 667 ms | 1 |
+| `npx vitest run tests/help.test.ts -t "gate help names the steps\|approve help"` | passed | 0 | 922 ms | 2 |
+| `npx vitest run tests/help.test.ts -t "archive help names what opens it\|the package description"` | passed | 0 | 915 ms | 2 |
+| `npx vitest run tests/verify/record.test.ts -t "strict reading accepts every verify.yaml OpenIntend wrote"` | passed | 0 | 727 ms | 1 |
+| `npx vitest run tests/loop` | passed | 0 | 1114 ms | 69 |
+| `npx vitest run tests/archive/reuse.test.ts -t "a run recorded without a checked state is read as before and never reused"` | passed | 0 | 713 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "a run recorded before check results existed"` | passed | 0 | 777 ms | 1 |
+| `npx vitest run tests/commands/gate.test.ts tests/commands/status.test.ts tests/commands/loop.test.ts tests/commands/block.test.ts` | passed | 0 | 2010 ms | 76 |
+| `npx vitest run tests/archive/verified.test.ts tests/ledger.test.ts` | passed | 0 | 1676 ms | 55 |
+| `npx vitest run tests/atomic.test.ts -t "atomic writes use only Node"` | passed | 0 | 627 ms | 1 |
 
 ## Dropped checks
 

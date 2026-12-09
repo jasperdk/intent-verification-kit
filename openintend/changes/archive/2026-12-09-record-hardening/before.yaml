@@ -1,0 +1,548 @@
+# What "openintend archive" replaced, for "openintend archive <change> --undo". Written by the CLI.
+capabilities:
+  - capability: record-hardening
+    files:
+      intent.md: null
+      spec.md: null
+      capability.yaml: null
+verify.yaml: >
+  runs:
+    - n: 1
+      at: 2026-12-08T21:10:57.030Z
+      by: verify
+      intent: 8783b7995c496bc6fa129f54d0e7a3b2a371f4010ef9f9e5a03f7855deb3fddf
+      spec: 03e761b9390fedffef67aac1af1a52025aed21a923da75b710cd31726674add3
+      state: 7198ae6d9b5a51f750d5b77a2cdd31140f9c708ea1781954c522a81a2658fa2b
+      checks: 21
+      passed: 21
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/verify/record.test.ts -t "a run whose ok disagrees
+            with its counts is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 706
+          tests: 1
+        - command: npx vitest run tests/verify/strict-commands.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 1451
+          tests: 1
+        - command: npx vitest run tests/verify/record.test.ts -t "a run with a missing or
+            mistyped field is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 641
+          tests: 1
+        - command: npx vitest run tests/verify/record.test.ts -t "results must be whole
+            and agree with the counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 632
+          tests: 1
+        - command: npx vitest run tests/verify/record.test.ts -t "published must name a
+            recorded run"
+          status: passed
+          exit_code: 0
+          duration_ms: 619
+          tests: 1
+        - command: npx vitest run tests/atomic.test.ts -t "a write that fails half way
+            leaves every record as it was"
+          status: passed
+          exit_code: 0
+          duration_ms: 643
+          tests: 1
+        - command: npx vitest run tests/atomic.test.ts -t "a process killed while writing
+            leaves either the old record or the new one"
+          status: passed
+          exit_code: 0
+          duration_ms: 792
+          tests: 1
+        - command: npx vitest run tests/atomic.test.ts -t "every record writer in src
+            writes through writeAtomic|writeAtomic replaces the whole file"
+          status: passed
+          exit_code: 0
+          duration_ms: 634
+          tests: 2
+        - command: npx vitest run tests/verify/list.test.ts -t "verify --list prints each
+            distinct check"
+          status: passed
+          exit_code: 0
+          duration_ms: 640
+          tests: 1
+        - command: npx vitest run tests/verify/list.test.ts -t "verify --list --json gives
+            the check list as JSON"
+          status: passed
+          exit_code: 0
+          duration_ms: 655
+          tests: 1
+        - command: npx vitest run tests/verify/list.test.ts -t "verify --list writes no
+            file, records no run and leaves the loop untouched"
+          status: passed
+          exit_code: 0
+          duration_ms: 1033
+          tests: 1
+        - command: npx vitest run tests/verify/list.test.ts -t "a change without checks, a
+            change without flow 2, and wrong usage"
+          status: passed
+          exit_code: 0
+          duration_ms: 631
+          tests: 1
+        - command: npx vitest run tests/help.test.ts -t "gate help names the steps|approve
+            help"
+          status: passed
+          exit_code: 0
+          duration_ms: 847
+          tests: 2
+        - command: npx vitest run tests/help.test.ts -t "archive help names what opens
+            it|the package description"
+          status: passed
+          exit_code: 0
+          duration_ms: 859
+          tests: 2
+        - command: npx vitest run tests/verify/record.test.ts -t "strict reading accepts
+            every verify.yaml OpenIntend wrote"
+          status: passed
+          exit_code: 0
+          duration_ms: 663
+          tests: 1
+        - command: npx vitest run tests/loop
+          status: passed
+          exit_code: 0
+          duration_ms: 986
+          tests: 57
+        - command: npx vitest run tests/archive/reuse.test.ts -t "a run recorded without a
+            checked state is read as before and never reused"
+          status: passed
+          exit_code: 0
+          duration_ms: 687
+          tests: 1
+        - command: npx vitest run tests/verify/evidence.test.ts -t "a run recorded before
+            check results existed"
+          status: passed
+          exit_code: 0
+          duration_ms: 662
+          tests: 1
+        - command: npx vitest run tests/commands/gate.test.ts
+            tests/commands/status.test.ts tests/commands/loop.test.ts
+            tests/commands/block.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 2056
+          tests: 76
+        - command: npx vitest run tests/archive/verified.test.ts tests/ledger.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 1641
+          tests: 55
+        - command: npx vitest run tests/atomic.test.ts -t "atomic writes use only Node"
+          status: passed
+          exit_code: 0
+          duration_ms: 603
+          tests: 1
+    - n: 2
+      at: 2026-12-09T11:18:16.537Z
+      by: verify
+      intent: 8783b7995c496bc6fa129f54d0e7a3b2a371f4010ef9f9e5a03f7855deb3fddf
+      spec: 03e761b9390fedffef67aac1af1a52025aed21a923da75b710cd31726674add3
+      checks: 21
+      passed: 21
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/verify/record.test.ts -t "a run whose ok disagrees
+            with its counts is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 1768
+          tests: 1
+        - command: npx vitest run tests/verify/strict-commands.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 1563
+          tests: 1
+        - command: npx vitest run tests/verify/record.test.ts -t "a run with a missing or
+            mistyped field is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 666
+          tests: 1
+        - command: npx vitest run tests/verify/record.test.ts -t "results must be whole
+            and agree with the counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 633
+          tests: 1
+        - command: npx vitest run tests/verify/record.test.ts -t "published must name a
+            recorded run"
+          status: passed
+          exit_code: 0
+          duration_ms: 635
+          tests: 1
+        - command: npx vitest run tests/atomic.test.ts -t "a write that fails half way
+            leaves every record as it was"
+          status: passed
+          exit_code: 0
+          duration_ms: 684
+          tests: 1
+        - command: npx vitest run tests/atomic.test.ts -t "a process killed while writing
+            leaves either the old record or the new one"
+          status: passed
+          exit_code: 0
+          duration_ms: 751
+          tests: 1
+        - command: npx vitest run tests/atomic.test.ts -t "every record writer in src
+            writes through writeAtomic|writeAtomic replaces the whole file"
+          status: passed
+          exit_code: 0
+          duration_ms: 647
+          tests: 2
+        - command: npx vitest run tests/verify/list.test.ts -t "verify --list prints each
+            distinct check"
+          status: passed
+          exit_code: 0
+          duration_ms: 798
+          tests: 1
+        - command: npx vitest run tests/verify/list.test.ts -t "verify --list --json gives
+            the check list as JSON"
+          status: passed
+          exit_code: 0
+          duration_ms: 744
+          tests: 1
+        - command: npx vitest run tests/verify/list.test.ts -t "verify --list writes no
+            file, records no run and leaves the loop untouched"
+          status: passed
+          exit_code: 0
+          duration_ms: 1127
+          tests: 1
+        - command: npx vitest run tests/verify/list.test.ts -t "a change without checks, a
+            change without flow 2, and wrong usage"
+          status: passed
+          exit_code: 0
+          duration_ms: 752
+          tests: 1
+        - command: npx vitest run tests/help.test.ts -t "gate help names the steps|approve
+            help"
+          status: passed
+          exit_code: 0
+          duration_ms: 953
+          tests: 2
+        - command: npx vitest run tests/help.test.ts -t "archive help names what opens
+            it|the package description"
+          status: passed
+          exit_code: 0
+          duration_ms: 895
+          tests: 2
+        - command: npx vitest run tests/verify/record.test.ts -t "strict reading accepts
+            every verify.yaml OpenIntend wrote"
+          status: passed
+          exit_code: 0
+          duration_ms: 754
+          tests: 1
+        - command: npx vitest run tests/loop
+          status: passed
+          exit_code: 0
+          duration_ms: 1168
+          tests: 69
+        - command: npx vitest run tests/archive/reuse.test.ts -t "a run recorded without a
+            checked state is read as before and never reused"
+          status: passed
+          exit_code: 0
+          duration_ms: 738
+          tests: 1
+        - command: npx vitest run tests/verify/evidence.test.ts -t "a run recorded before
+            check results existed"
+          status: passed
+          exit_code: 0
+          duration_ms: 716
+          tests: 1
+        - command: npx vitest run tests/commands/gate.test.ts
+            tests/commands/status.test.ts tests/commands/loop.test.ts
+            tests/commands/block.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 2080
+          tests: 76
+        - command: npx vitest run tests/archive/verified.test.ts tests/ledger.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 1747
+          tests: 55
+        - command: npx vitest run tests/atomic.test.ts -t "atomic writes use only Node"
+          status: passed
+          exit_code: 0
+          duration_ms: 638
+          tests: 1
+    - n: 3
+      at: 2026-12-09T11:18:38.840Z
+      by: archive
+      intent: 8783b7995c496bc6fa129f54d0e7a3b2a371f4010ef9f9e5a03f7855deb3fddf
+      spec: 03e761b9390fedffef67aac1af1a52025aed21a923da75b710cd31726674add3
+      state: 7c8a35221a94049ee622bdbfac6bba0107603f1b1ebe24896c8ab9aa1e6bfb15
+      checks: 21
+      passed: 21
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/verify/record.test.ts -t "a run whose ok disagrees
+            with its counts is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 638
+          tests: 1
+        - command: npx vitest run tests/verify/strict-commands.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 1461
+          tests: 1
+        - command: npx vitest run tests/verify/record.test.ts -t "a run with a missing or
+            mistyped field is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 631
+          tests: 1
+        - command: npx vitest run tests/verify/record.test.ts -t "results must be whole
+            and agree with the counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 646
+          tests: 1
+        - command: npx vitest run tests/verify/record.test.ts -t "published must name a
+            recorded run"
+          status: passed
+          exit_code: 0
+          duration_ms: 646
+          tests: 1
+        - command: npx vitest run tests/atomic.test.ts -t "a write that fails half way
+            leaves every record as it was"
+          status: passed
+          exit_code: 0
+          duration_ms: 642
+          tests: 1
+        - command: npx vitest run tests/atomic.test.ts -t "a process killed while writing
+            leaves either the old record or the new one"
+          status: passed
+          exit_code: 0
+          duration_ms: 792
+          tests: 1
+        - command: npx vitest run tests/atomic.test.ts -t "every record writer in src
+            writes through writeAtomic|writeAtomic replaces the whole file"
+          status: passed
+          exit_code: 0
+          duration_ms: 629
+          tests: 2
+        - command: npx vitest run tests/verify/list.test.ts -t "verify --list prints each
+            distinct check"
+          status: passed
+          exit_code: 0
+          duration_ms: 641
+          tests: 1
+        - command: npx vitest run tests/verify/list.test.ts -t "verify --list --json gives
+            the check list as JSON"
+          status: passed
+          exit_code: 0
+          duration_ms: 644
+          tests: 1
+        - command: npx vitest run tests/verify/list.test.ts -t "verify --list writes no
+            file, records no run and leaves the loop untouched"
+          status: passed
+          exit_code: 0
+          duration_ms: 1045
+          tests: 1
+        - command: npx vitest run tests/verify/list.test.ts -t "a change without checks, a
+            change without flow 2, and wrong usage"
+          status: passed
+          exit_code: 0
+          duration_ms: 652
+          tests: 1
+        - command: npx vitest run tests/help.test.ts -t "gate help names the steps|approve
+            help"
+          status: passed
+          exit_code: 0
+          duration_ms: 870
+          tests: 2
+        - command: npx vitest run tests/help.test.ts -t "archive help names what opens
+            it|the package description"
+          status: passed
+          exit_code: 0
+          duration_ms: 868
+          tests: 2
+        - command: npx vitest run tests/verify/record.test.ts -t "strict reading accepts
+            every verify.yaml OpenIntend wrote"
+          status: passed
+          exit_code: 0
+          duration_ms: 693
+          tests: 1
+        - command: npx vitest run tests/loop
+          status: passed
+          exit_code: 0
+          duration_ms: 989
+          tests: 69
+        - command: npx vitest run tests/archive/reuse.test.ts -t "a run recorded without a
+            checked state is read as before and never reused"
+          status: passed
+          exit_code: 0
+          duration_ms: 720
+          tests: 1
+        - command: npx vitest run tests/verify/evidence.test.ts -t "a run recorded before
+            check results existed"
+          status: passed
+          exit_code: 0
+          duration_ms: 682
+          tests: 1
+        - command: npx vitest run tests/commands/gate.test.ts
+            tests/commands/status.test.ts tests/commands/loop.test.ts
+            tests/commands/block.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 1950
+          tests: 76
+        - command: npx vitest run tests/archive/verified.test.ts tests/ledger.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 1550
+          tests: 55
+        - command: npx vitest run tests/atomic.test.ts -t "atomic writes use only Node"
+          status: passed
+          exit_code: 0
+          duration_ms: 628
+          tests: 1
+    - n: 4
+      at: 2026-12-09T11:52:42.264Z
+      by: verify
+      intent: 8783b7995c496bc6fa129f54d0e7a3b2a371f4010ef9f9e5a03f7855deb3fddf
+      spec: 03e761b9390fedffef67aac1af1a52025aed21a923da75b710cd31726674add3
+      state: d3ddaf47b54b95be1dc1e97150010efad137e21e5745f5a60ecee33fe1ddc0c2
+      checks: 21
+      passed: 21
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/verify/record.test.ts -t "a run whose ok disagrees
+            with its counts is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 670
+          tests: 1
+        - command: npx vitest run tests/verify/strict-commands.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 1491
+          tests: 1
+        - command: npx vitest run tests/verify/record.test.ts -t "a run with a missing or
+            mistyped field is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 658
+          tests: 1
+        - command: npx vitest run tests/verify/record.test.ts -t "results must be whole
+            and agree with the counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 703
+          tests: 1
+        - command: npx vitest run tests/verify/record.test.ts -t "published must name a
+            recorded run"
+          status: passed
+          exit_code: 0
+          duration_ms: 683
+          tests: 1
+        - command: npx vitest run tests/atomic.test.ts -t "a write that fails half way
+            leaves every record as it was"
+          status: passed
+          exit_code: 0
+          duration_ms: 650
+          tests: 1
+        - command: npx vitest run tests/atomic.test.ts -t "a process killed while writing
+            leaves either the old record or the new one"
+          status: passed
+          exit_code: 0
+          duration_ms: 758
+          tests: 1
+        - command: npx vitest run tests/atomic.test.ts -t "every record writer in src
+            writes through writeAtomic|writeAtomic replaces the whole file"
+          status: passed
+          exit_code: 0
+          duration_ms: 638
+          tests: 2
+        - command: npx vitest run tests/verify/list.test.ts -t "verify --list prints each
+            distinct check"
+          status: passed
+          exit_code: 0
+          duration_ms: 672
+          tests: 1
+        - command: npx vitest run tests/verify/list.test.ts -t "verify --list --json gives
+            the check list as JSON"
+          status: passed
+          exit_code: 0
+          duration_ms: 661
+          tests: 1
+        - command: npx vitest run tests/verify/list.test.ts -t "verify --list writes no
+            file, records no run and leaves the loop untouched"
+          status: passed
+          exit_code: 0
+          duration_ms: 1056
+          tests: 1
+        - command: npx vitest run tests/verify/list.test.ts -t "a change without checks, a
+            change without flow 2, and wrong usage"
+          status: passed
+          exit_code: 0
+          duration_ms: 667
+          tests: 1
+        - command: npx vitest run tests/help.test.ts -t "gate help names the steps|approve
+            help"
+          status: passed
+          exit_code: 0
+          duration_ms: 922
+          tests: 2
+        - command: npx vitest run tests/help.test.ts -t "archive help names what opens
+            it|the package description"
+          status: passed
+          exit_code: 0
+          duration_ms: 915
+          tests: 2
+        - command: npx vitest run tests/verify/record.test.ts -t "strict reading accepts
+            every verify.yaml OpenIntend wrote"
+          status: passed
+          exit_code: 0
+          duration_ms: 727
+          tests: 1
+        - command: npx vitest run tests/loop
+          status: passed
+          exit_code: 0
+          duration_ms: 1114
+          tests: 69
+        - command: npx vitest run tests/archive/reuse.test.ts -t "a run recorded without a
+            checked state is read as before and never reused"
+          status: passed
+          exit_code: 0
+          duration_ms: 713
+          tests: 1
+        - command: npx vitest run tests/verify/evidence.test.ts -t "a run recorded before
+            check results existed"
+          status: passed
+          exit_code: 0
+          duration_ms: 777
+          tests: 1
+        - command: npx vitest run tests/commands/gate.test.ts
+            tests/commands/status.test.ts tests/commands/loop.test.ts
+            tests/commands/block.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 2010
+          tests: 76
+        - command: npx vitest run tests/archive/verified.test.ts tests/ledger.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 1676
+          tests: 55
+        - command: npx vitest run tests/atomic.test.ts -t "atomic writes use only Node"
+          status: passed
+          exit_code: 0
+          duration_ms: 627
+          tests: 1
