@@ -19,6 +19,7 @@ import { coverageRefusals } from '../change/coverage.js';
 import { verifyChange } from '../verify/verify.js';
 import { archiveTarget, blockedTargets, destinationRefusals, isPerformer } from './preflight.js';
 import { ledgerFile } from './publish.js';
+import { readBefore, writeBefore } from './undo.js';
 
 export interface VerifiedArchive {
   refusals: string[];
@@ -222,6 +223,8 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
     no_progress_stops: loop.filter((e) => e.type === 'stop' && e.reason === 'no-progress').length,
   };
 
+  // What is replaced, kept for `archive --undo`; read before anything is written.
+  const replaced = readBefore(change, after.merged.map((m) => m.capability));
   for (const m of after.merged) {
     const dir = canonicalDir(change.root, m.capability);
     mkdirSync(dir, { recursive: true });
@@ -233,6 +236,7 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
   const target = archiveTarget(change.root, change.id, now);
   mkdirSync(dirname(target), { recursive: true });
   renameSync(change.dir, target);
+  writeBefore(target, replaced);
   appendLine(ledgerFile(change.root), event);
   return { refusals: [], event, capabilities, run, reused: reusable !== undefined };
 }

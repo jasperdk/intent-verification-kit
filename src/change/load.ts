@@ -42,6 +42,11 @@ export interface Approval {
   digest: string;
   /** Archive approvals also record the canonical base they were made against. */
   base?: string;
+  /**
+   * Intent approvals of a `flow: 2` change with a delta: the named items the approval is
+   * bound to and their hashes in the canonical intent (`src/change/binding.ts`).
+   */
+  bound?: Record<string, string | null>;
 }
 
 export interface ReviewRecord {
