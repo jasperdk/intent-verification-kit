@@ -39,7 +39,9 @@ for no progress is the owner's step with a reason of its own:
 Otherwise the answer is `<id>: continue (round <n> of <max>). Next (implementer): <command>`,
 without `of <max>` for a change with no budget. When the step is followed by another,
 as after a `revise-intent`, the line ends with `. Then (<who>): <command>`: the agent revises
-the intent and then waits for the approval. A change whose latest run passed on the
+the intent and then waits for the approval. When the step has a note, it follows in
+parentheses: `Next (implementer): openintend verify <id> --red (before writing product
+code; no red: <capability> > <item>)`. A change whose latest run passed on the
 files as they are is never stopped for its budget: the answer is `continue` with
 `openintend archive <id>`, or `stop (owner)` with the acceptance.
 

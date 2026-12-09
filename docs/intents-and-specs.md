@@ -151,13 +151,61 @@ without a reason (`baseline-without-reason`), a second one in one item
 (`baseline-misplaced`), and one on an item that is otherwise unchanged from the
 canonical spec (`baseline-on-regression`), each with its line. `archive` publishes the
 line with the spec; in the canonical spec it is a record, and an unchanged copy of it
-in a later change is not reported. Classes change nothing about what `verify`,
-`gate`, `accept` and `archive` accept: they are shown in
+in a later change is not reported. Apart from [red before green](#red-before-green),
+which asks for a red run of each `new` item, classes change nothing about what
+`verify`, `gate`, `accept` and `archive` accept: they are shown in
 [`fidelity.md`](file-formats.md#the-fidelity-report-and-verifyyaml), `show`, `status` and the
 [ledger](file-formats.md#the-ledger).
 
 A missing spec is not an error for `validate`; `verify` and `archive` refuse a
 capability that has an intent and no spec.
+
+### Red before green
+
+A check counts when it exits `0`, and on its own nothing shows that it could ever have
+failed: a command that matches no test passes, and a check written after the code can
+be fitted to it. So each `new` item's checks are seen failing before the code exists,
+then seen passing.
+
+1. Once the spec covers the change, and **before writing product code**, the agent runs
+   [`openintend verify <change> --red`](commands/verify.md#record-a-red-run---red). It runs the checks of
+   the change's `new` and `baseline` items: each check of a new item must fail, each
+   check of a baseline must pass. The run is recorded in `verify.yaml` as a red run.
+2. The agent writes the code and runs `openintend verify <change>`, as before.
+
+A new item is **seen red** when every one of its checks ended `failed` in one red run,
+recorded against a hash of its text and `CHECK` lines (`BASELINE` lines left out). A
+check that timed out, or a test selection that ran no test, is not red. A new check that
+passes in a red run is a finding: the behaviour exists already (declare the item a
+baseline with a reason) or the check tests nothing (a mistyped test name, a missing
+assertion). A baseline whose check fails in a red run is not a baseline.
+
+**Which changes it binds.** `openintend new` writes `red: required` into every
+`change.yaml` it creates; the intent approval covers it, so removing or changing it
+closes the `intent` gate. For such a *bound* change:
+
+- `verify <change>` still runs every check, records the run and writes `fidelity.md`,
+  but exits `1` while a new item is not seen red, naming each (`<capability> > <item>:
+  new, no red on record`) and `openintend verify <change> --red`;
+- `gate <change> archive` is closed with `no red: <n> new item(s)`, and `archive`
+  refuses before any check runs, naming the same items;
+- `status` and `loop` name `openintend verify <change> --red` as the implementer's next
+  step, with the note `before writing product code`.
+
+**An edit after red takes it away.** When a new item's text or `CHECK` lines change
+after it was seen red, its red is *stale* and it counts as not seen red
+(`<capability> > <item>: new, its red is stale: its text or a CHECK line changed after
+red run <n>`). Before the code, run the red run again. Once the code passes, a check
+cannot be shown failing any more: revert the edit, or declare the item a baseline with
+a reason, which the owner reads. The ledger counts the items that ended that way.
+
+Regressions and baselines never need a failing run; a red run does not run a
+regression, and an item whose only check is `CHECK: none (<reason>)` has nothing to
+run. The rule binds at every risk, and adds no step for a person. A change without
+`red: required` (every change opened before the rule existed, and every change without
+`flow: 2`) verifies, gates and archives as before; `verify --red` may be run on it and
+is recorded and shown, but nothing requires it. A red run is a record the agent writes,
+not proof that it came before the code: see [Limits](../README.md#limits).
 
 ### Change coverage
 

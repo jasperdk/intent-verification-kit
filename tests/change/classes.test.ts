@@ -109,3 +109,18 @@ test('baselineIssues: no reason, misplaced, repeated and on a regression, each w
   expect(issues[3].item).toEqual({ kind: 'constraint', criterion: null, name: 'A' });
   expect(baselineIssues(parseSpec(SPEC_OK), null)).toEqual([]);
 });
+
+test('item hash leaves BASELINE lines out', () => {
+  const hashOf = (spec: string) => {
+    const root = project(flow2Files('c1', { spec }));
+    return classifyItems(mergedCapabilities(loadChange(root, 'c1'))).map((item) => item.hash);
+  };
+  const plain = hashOf(SPEC_OK);
+  const withBaseline = hashOf(SPEC_OK.replace('- CHECK: `check-s`', '- BASELINE: it exists\n- CHECK: `check-s`'));
+  const edited = hashOf(SPEC_OK.replace('- CHECK: `check-s`', '- CHECK: `check-s2`'));
+  expect(plain).toHaveLength(2);
+  expect(plain[0]).toMatch(/^[0-9a-f]{64}$/);
+  expect(withBaseline).toEqual(plain);
+  expect(edited[0]).not.toBe(plain[0]);
+  expect(edited[1]).toBe(plain[1]);
+});

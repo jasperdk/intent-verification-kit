@@ -18,6 +18,7 @@ import { countChanged, failureLine } from '../verify/report.js';
 import type { Runner } from '../verify/run.js';
 import { coverageRefusals } from '../change/coverage.js';
 import { verifyChange } from '../verify/verify.js';
+import { missingAdvice, missingLine, redStatus } from '../verify/red.js';
 import { archiveTarget, blockedTargets, destinationRefusals, isPerformer } from './preflight.js';
 import { ledgerFile } from './publish.js';
 import { readBefore, writeBefore } from './undo.js';
@@ -77,6 +78,12 @@ function check(change: Change, now: Date): Checked {
   }
 
   refusals.push(...coverageRefusals(change, merged));
+
+  // Red before green, for a bound change: before any check runs.
+  const red = redStatus(change, merged);
+  if (red.bound && red.missing.length > 0) {
+    refusals.push(...red.missing.map(missingLine), `${red.missing.length} new item(s) not seen red: ${missingAdvice(id)}`);
+  }
 
   // 1. Publish targets. 1a. The effective risk, without reading a blocked path.
   const intents = new Set(capabilitiesUnder(join(change.dir, 'intents')));
@@ -195,6 +202,7 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
   }
 
   const runs = readRuns(change.dir);
+  const red = redStatus(change, after.merged);
   // Read before the folder moves. Only counted: a block or a spent budget is no gate.
   const loop = readEvents(change.dir);
   const counts = countChanged(after.merged);
@@ -231,6 +239,8 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
     corrects: change.corrects,
     removed: removedItems(after.merged).length,
     no_progress_stops: loop.filter((e) => e.type === 'stop' && e.reason === 'no-progress').length,
+    red: red.seen,
+    red_to_baseline: red.turnedBaseline,
   };
 
   // What is replaced, kept for `archive --undo`; read before anything is written.

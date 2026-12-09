@@ -62,7 +62,8 @@ export function runLoop(opts: LoopOptions): CommandResult {
       const run = latestRun(readRuns(change.dir)) ?? null;
       appendEvent(change.dir, { at, type: 'round', run: run?.n ?? null, ...roundFacts(run) });
       const now = round + 1;
-      const line = `${id}: continue (round ${now}${maxRounds === null ? '' : ` of ${maxRounds}`}). ${nextPart(next)}`;
+      const note = next.note === undefined ? '' : ` (${next.note})`;
+      const line = `${id}: continue (round ${now}${maxRounds === null ? '' : ` of ${maxRounds}`}). ${nextPart(next)}${note}`;
       return opts.json
         ? {
             exitCode: 1,

@@ -16,6 +16,7 @@ The handover note SHALL list the title of every open task, one per line, and SHA
 
 ### Constraint: Read only
 - CHECK: `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js`
+- BASELINE: the note never wrote to the task list; the test predates this change
 
 ## Assumptions
 
