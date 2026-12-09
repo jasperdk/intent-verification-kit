@@ -27,6 +27,8 @@ export function changeYaml(o: {
     `risk: ${quote(o.risk)}`,
     'flow: 2',
     ...(o.maxRounds === undefined ? [] : ['loop:', `  max_rounds: ${o.maxRounds}`]),
+    // Binds the change to red before green; covered by the intent approval.
+    'red: required',
     `implementer: ${quote(o.implementer)}`,
     `created: ${quote(o.created)}`,
     ...(o.corrects && o.corrects.length > 0 ? [`corrects: [${o.corrects.map(quote).join(', ')}]`] : []),

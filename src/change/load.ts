@@ -109,7 +109,21 @@ export interface Change {
   decisions: Decision2[];
   /** Flow 2: the round budget of the change's loop, from `loop.max_rounds`; null when the key is absent. */
   maxRounds: number | null;
+  /**
+   * Flow 2: the `red:` key as written; `required` binds the change to red before green.
+   * `null` when the key is absent (an unbound change). Any other value is kept for
+   * `validate` to report (`red-unknown`).
+   */
+  red: string | null;
   doc: Document;
+}
+
+/** The value of `red:` that binds a `flow: 2` change to red before green. */
+export const RED_REQUIRED = 'required';
+
+/** A `flow: 2` change bound to red before green: its `change.yaml` says `red: required`. */
+export function isBound(change: Change): boolean {
+  return change.flow === 2 && change.red === RED_REQUIRED;
 }
 
 export function isStep(value: string): value is Step {
@@ -178,6 +192,7 @@ export function loadChange(root: string, id: string): Change {
     capabilities: flow === 2 ? readList(data.capabilities, 'capabilities', label, isCapabilityPath) : [],
     decisions: flow === 2 ? readDecisions(data.reviews, label) : [],
     maxRounds: flow === 2 ? readMaxRounds(data.loop, label) : null,
+    red: flow === 2 && data.red !== undefined && data.red !== null ? asText(data.red) : null,
     doc,
   };
 }
