@@ -12,6 +12,7 @@ import { REPO } from '../helpers/build.js';
 import { approveIntentAs, cli } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK, write } from '../helpers/project.js';
 import { writeReport } from '../helpers/reports.js';
+import { withoutHint } from '../helpers/hints.js';
 
 const NOW = new Date('2026-12-01T10:00:00.000Z');
 const C = 'openintend/changes/c1';
@@ -66,7 +67,7 @@ test('a single .xml file is read as JUnit; a broken one or an empty folder is a 
   expect(readReports(r, 'one.xml', ['json', 'junit']).tests).toHaveLength(1);
   expect(() => readReports(r, 'bad.xml', ['json', 'junit'])).toThrow(/bad\.xml is not a JUnit XML test report/);
   expect(() => readReports(r, 'empty', ['json', 'junit'])).toThrow(/holds no test report \(\*\.json or \*\.xml\)/);
-  expect(() => readReports(r, 'empty')).toThrow(/holds no test report \(\*\.json\)$/);
+  expect(() => readReports(r, 'empty')).toThrow(/holds no test report \(\*\.json\)(\n|$)/);
 });
 
 test("a selection is answered only from reports in its runner's format", () => {
@@ -149,7 +150,7 @@ test('verify --results fails a pytest command it cannot place, and a failed JUni
   const r = runVerify({ cwd: root, now: NOW, runner, json: false, results: 'out' });
   expect(calls).toEqual(['other-check']);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe(
+  expect(withoutHint(r.stderr)).toBe(
     `\`${bad}\`: failed\n    cannot be placed: option -k is not read; it was not run\ntests/test_z.py > c > z: failed`,
   );
 });
@@ -231,7 +232,7 @@ test('a Vitest project without a setting reads no .xml file and gets the answers
   expect(r.exitCode).toBe(0);
   expect(JSON.parse(r.stdout).results).toEqual({ reports: 1, tests: 1, answered: 1, run: 1, unplaceable: [], duplicates: [], failedTests: [] });
   const direct = runVerify({ cwd: root, now: NOW, runner: fake().runner, json: false, results: 'broken.xml' });
-  expect(direct).toMatchObject({ exitCode: 2, stderr: `${join(root, 'broken.xml')} is not a JSON test report (a file the json reporter of Vitest or Jest writes)` });
+  expect({ ...direct, stderr: withoutHint(direct.stderr) }).toMatchObject({ exitCode: 2, stderr: `${join(root, 'broken.xml')} is not a JSON test report (a file the json reporter of Vitest or Jest writes)` });
 });
 
 test('verify --results with a pytest setting, through the built binary', () => {

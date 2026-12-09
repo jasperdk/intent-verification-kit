@@ -8,6 +8,29 @@ file that is there but cannot be read, such as a canonical `intent.md` without r
 permission, is a broken project file: the command prints one line,
 `Cannot read <path>: <reason>`, and writes nothing.
 
+Every refusal and usage error ends with a fix hint, a line that says what to do next
+and whose step it is:
+
+```
+$ openintend gate shift-handover implement
+Unknown step "implement": use intent, accept or archive
+Next (agent): ask for one of the steps intent, accept or archive
+```
+
+`Next (agent): …` is a step the agent (or whoever ran the command) takes.
+`Next (owner): <command>. An agent stops here and says so.` is the owner's: an owner
+command, or an edit of a file only the owner changes (an approved file of an open
+change, `change.yaml` included, a canonical file, the ledger, a loop record). No agent
+hint names an owner command or tells the agent to edit such a file. Each issue
+`validate` reports carries a hint the same way (see [its table of codes](commands/validate.md)), and so does
+each finding of [`guard`](commands/guard.md) and each call the
+[hook](commands/hook.md) refuses. A hint is fixed text with names and paths
+filled in from the files: the same state gives the same hint. With `--json`, a refusal
+or usage error that prints nothing else on stdout prints
+`{ "error": { "exitCode", "message", "hint" } }` there; its text on stderr is as
+without `--json`. Where a command's JSON already describes the refusal (`gate`,
+`archive`, `verify`), it gains a field `hint`.
+
 | Command | What it does | Who |
 |---|---|---|
 | [`init`](commands/init.md) | Make a folder a project and tell its agents the rules | anyone |

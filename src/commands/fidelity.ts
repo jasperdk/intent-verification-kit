@@ -18,6 +18,7 @@ import { parseIntent } from '../intent/parse.js';
 import { canonicalFolders, OwnerStep, type PublishOptions } from '../owner-step.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, askName, askReasons, type Choice, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { agentNext, failure, ownerNext, refused, terminalHint, usage, waitHint } from '../hints.js';
 
 export interface FidelityOptions {
   cwd: string;
@@ -36,8 +37,8 @@ function guard(body: () => CommandResult): CommandResult {
   try {
     return body();
   } catch (cause) {
-    if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
-    if (cause instanceof Refusal) return { exitCode: 1, stdout: '', stderr: cause.message };
+    if (cause instanceof UsageError) return failure(2, cause);
+    if (cause instanceof Refusal) return failure(1, cause);
     throw cause;
   }
 }
@@ -46,7 +47,10 @@ function guard(body: () => CommandResult): CommandResult {
 function intentRows(change: Change) {
   const merged = mergedIntents(change);
   if (merged.some(({ issues }) => issues.some((issue) => issue.level === 'error'))) {
-    throw new Refusal(`"${change.id}" has delta errors: run "openintend validate"`);
+    throw new Refusal(
+      `"${change.id}" has delta errors: run "openintend validate"`,
+      agentNext('run openintend validate and resolve each error it names, or stop when the delta is approved'),
+    );
   }
   return merged.flatMap(({ capability, text, canonical }) =>
     changedRows(capability, canonical === null ? null : parseIntent(canonical), parseIntent(text)),
@@ -104,7 +108,7 @@ async function review(opts: ReviewOptions): Promise<CommandResult> {
   const { terminal } = opts;
   try {
     if (!terminal.isTTY) {
-      return { exitCode: 2, stdout: '', stderr: `fidelity --review ${NEEDS_TERMINAL}` };
+      return usage(`fidelity --review ${NEEDS_TERMINAL}`, terminalHint(`openintend fidelity ${opts.change} --review`));
     }
     return await guardAsync(async () => {
       const change = loadChange(requireProjectRoot(opts.cwd), opts.change);
@@ -116,7 +120,7 @@ async function review(opts: ReviewOptions): Promise<CommandResult> {
       const notAddressed = report.rows.some((row) => row.status === 'not addressed');
       const step = new OwnerStep(change.root, opts.publish);
       const wait = step.waitFor([`openintend/changes/${change.id}/change.yaml`], `openintend fidelity ${change.id} --review`);
-      if (wait) return { exitCode: 1, stdout: '', stderr: `${change.id}: ${wait}` };
+      if (wait) return refused(`${change.id}: ${wait}`, waitHint(`openintend fidelity ${change.id} --review`));
 
       const lines = [
         `Reviewing "${change.id}" (implementation: ${report.implementation || 'none recorded'})`,
@@ -135,11 +139,10 @@ async function review(opts: ReviewOptions): Promise<CommandResult> {
       ];
       terminal.write(`${lines.join('\n')}\n`);
 
-      const abandoned: CommandResult = {
-        exitCode: 1,
-        stdout: '',
-        stderr: 'No review recorded: the answers were incomplete',
-      };
+      const abandoned = refused(
+        'No review recorded: the answers were incomplete',
+        ownerNext(`openintend fidelity ${change.id} --review, answering every question`),
+      );
       const by = await askName(terminal, opts.defaultName?.() ?? null);
       if (by === null) return abandoned;
 

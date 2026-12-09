@@ -11,6 +11,7 @@ import {
   saveChange,
 } from '../change/load.js';
 import { formatScore, parseReport, type Report, renderReport, type Row, scoreRows, withReviewBlock } from './report.js';
+import { agentNext, ownerNext } from '../hints.js';
 
 export interface ReviewInput {
   by: string;
@@ -65,7 +66,10 @@ const isScore = (value: number) => Number.isInteger(value) && value >= 0 && valu
 export function loadReport(change: Change): Report {
   const text = readIfExists(join(change.dir, 'fidelity.md'));
   if (text === null) {
-    throw new Refusal(`"${change.id}" has no fidelity report yet: run "openintend fidelity ${change.id}"`);
+    throw new Refusal(
+      `"${change.id}" has no fidelity report yet: run "openintend fidelity ${change.id}"`,
+      agentNext(`prepare the report with openintend fidelity ${change.id} and fill every row with evidence`),
+    );
   }
   return parseReport(text);
 }
@@ -83,34 +87,41 @@ export function recordReview(change: Change, input: ReviewInput, now: Date): Rev
   const consistency = input.consistency ?? null;
   const alignment = input.alignment ?? null;
 
-  if (by === '') throw new Refusal('No review recorded: the reviewer name is empty');
+  const again = (what: string) => ownerNext(`openintend fidelity ${change.id} --review, ${what}`);
+  if (by === '') throw new Refusal('No review recorded: the reviewer name is empty', again('giving a name'));
   if ((consistency !== null && !isScore(consistency)) || (alignment !== null && !isScore(alignment))) {
-    throw new Refusal('No review recorded: consistency and alignment must be whole numbers from 0 to 100');
+    throw new Refusal('No review recorded: consistency and alignment must be whole numbers from 0 to 100', again('scoring each from 0 to 100'));
   }
   if (
     (consistency !== null && (input.consistencyNote ?? '').trim() === '') ||
     (alignment !== null && (input.alignmentNote ?? '').trim() === '')
   ) {
-    throw new Refusal('No review recorded: each score needs a note explaining it');
+    throw new Refusal('No review recorded: each score needs a note explaining it', again('with a note for each score'));
   }
   if (!(DECISIONS as readonly string[]).includes(input.decision)) {
-    throw new Refusal(`No review recorded: the decision must be one of ${DECISIONS.join(', ')}`);
+    throw new Refusal(`No review recorded: the decision must be one of ${DECISIONS.join(', ')}`, again(`deciding ${DECISIONS.join(', ')}`));
   }
   if (input.decision !== 'accept' && reason === '') {
-    throw new Refusal(`No review recorded: "${input.decision}" needs a reason`);
+    throw new Refusal(`No review recorded: "${input.decision}" needs a reason`, again(`with a reason for "${input.decision}"`));
   }
   if (report.implementation === '') {
-    throw new Refusal('No review recorded: fidelity.md has no implementation reference (the "Implementation:" line)');
+    throw new Refusal(
+      'No review recorded: fidelity.md has no implementation reference (the "Implementation:" line)',
+      agentNext(`set the Implementation: line of openintend/changes/${change.id}/fidelity.md`),
+    );
   }
   if (isAcceptance(input.decision) && report.rows.some((row) => row.status === 'not addressed')) {
-    throw new Refusal('No review recorded: the work cannot be accepted while rows are "not addressed"');
+    throw new Refusal(
+      'No review recorded: the work cannot be accepted while rows are "not addressed"',
+      agentNext(`address every row of openintend/changes/${change.id}/fidelity.md, with evidence`),
+    );
   }
   // An accept is recorded as `accept` only when every row is met. When the rows not met
   // are all recorded findings it is kept as `accept-deviation`, with a reason the tool words.
   let decision: Decision = input.decision;
   if (decision === 'accept') {
     const { findings, others } = findingRows(text ?? '');
-    if (others.length > 0) throw new Refusal(`No review recorded: ${ACCEPT_NEEDS_MET}`);
+    if (others.length > 0) throw new Refusal(`No review recorded: ${ACCEPT_NEEDS_MET}`, again('deciding accept-deviation with a reason'));
     if (findings.length > 0) {
       decision = 'accept-deviation';
       reason = findingsReason(findings);
@@ -120,6 +131,7 @@ export function recordReview(change: Change, input: ReviewInput, now: Date): Rev
   if (previous?.decision === 'correct' && previous.implementation === report.implementation) {
     throw new Refusal(
       'No review recorded: the last review asked for a correction, and the implementation reference has not changed since',
+      agentNext(`correct the work and set the new Implementation: line of openintend/changes/${change.id}/fidelity.md`),
     );
   }
 

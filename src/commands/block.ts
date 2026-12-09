@@ -5,6 +5,7 @@ import { appendEvent, readEvents } from '../loop/record.js';
 import { loopState } from '../loop/state.js';
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
 import { openChangeIds } from './status.js';
+import { agentNext, ownerNext, refused } from '../hints.js';
 
 export interface BlockOptions {
   cwd: string;
@@ -33,39 +34,49 @@ export function runBlock(opts: BlockOptions): CommandResult {
 
     if (opts.lift) {
       if (opts.reason !== undefined || opts.item !== undefined) {
-        throw new UsageError('Use --lift alone: a lift takes no --reason and no --item');
+        throw new UsageError('Use --lift alone: a lift takes no --reason and no --item', agentNext(`run openintend block ${id} --lift with no other option`));
       }
     } else {
       if (reason === undefined || reason === '') {
-        throw new UsageError(`Give the reason: openintend block ${id} --reason "<text>", or --lift to end a block`);
+        throw new UsageError(
+          `Give the reason: openintend block ${id} --reason "<text>", or --lift to end a block`,
+          agentNext(`run openintend block ${id} --reason "<text>", saying why the change cannot go on`),
+        );
       }
-      if (item === '') throw new UsageError('--item is empty: name the outcome, constraint, criterion or scenario, or leave it out');
+      if (item === '') {
+        throw new UsageError(
+          '--item is empty: name the outcome, constraint, criterion or scenario, or leave it out',
+          agentNext('give --item the name of an outcome, constraint, criterion or scenario, or leave it out'),
+        );
+      }
     }
 
     if (!openChangeIds(root).includes(id) && findEntry(readLedgerFile(ledgerFile(root)), id)) {
-      throw new UsageError(`"${id}" is archived: a block is for an open change`);
+      throw new UsageError(`"${id}" is archived: a block is for an open change`, agentNext('nothing to block: correct an archived change with openintend new <id> --corrects ' + id));
     }
     // Not open and not in the ledger: loadChange reports it as unknown.
     const change = loadChange(root, id);
     if (change.flow !== 2) {
-      throw new UsageError(`"${id}" is not an intent-first change: openintend block is for changes with flow: 2`);
+      throw new UsageError(
+        `"${id}" is not an intent-first change: openintend block is for changes with flow: 2`,
+        agentNext('stop and say in the issue or to the owner why the change cannot go on'),
+      );
     }
 
     const standing = loopState(change, readEvents(change.dir)).blocked;
     const at = (opts.now ?? new Date()).toISOString();
 
     if (opts.lift) {
-      if (standing === null) return { exitCode: 1, stdout: '', stderr: `${id}: no block stands, nothing to lift` };
+      if (standing === null) return refused(`${id}: no block stands, nothing to lift`, agentNext(`nothing to lift: openintend loop ${id} names the next step`));
       appendEvent(change.dir, { at, type: 'lift' });
       return { exitCode: 0, stdout: `${id}: block lifted`, stderr: '' };
     }
 
     if (standing !== null) {
-      return {
-        exitCode: 1,
-        stdout: '',
-        stderr: `${id}: a block already stands (${standing.reason}); the owner answers it, or openintend block ${id} --lift`,
-      };
+      return refused(
+        `${id}: a block already stands (${standing.reason}); the owner answers it, or openintend block ${id} --lift`,
+        ownerNext(`read the block, then openintend approve ${id} or openintend block ${id} --lift`),
+      );
     }
     appendEvent(change.dir, { at, type: 'block', reason: reason as string, ...(item === undefined ? {} : { item }) });
     return {

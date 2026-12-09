@@ -9,6 +9,7 @@ import { UsageError } from '../project.js';
 import { readJunit } from './junit.js';
 import type { CheckResult } from './run.js';
 import { type ReportFormat, type Selection, selects } from './selection.js';
+import { agentNext } from '../hints.js';
 
 export interface ReportedTest {
   /** Relative to the project root, with `/`; none when a JUnit report gives none. */
@@ -55,7 +56,11 @@ interface JsonFile {
   assertionResults?: unknown;
 }
 
-const notReport = (path: string) => new UsageError(`${path} is not a JSON test report (a file the json reporter of Vitest or Jest writes)`);
+const notReport = (path: string) =>
+  new UsageError(
+    `${path} is not a JSON test report (a file the json reporter of Vitest or Jest writes)`,
+    agentNext('give --results the JSON report of a test run (vitest --reporter=json), or a folder of them'),
+  );
 
 function readOne(root: string, path: string, into: Reports): void {
   let body: unknown;
@@ -86,7 +91,9 @@ const relativePath = (root: string, file: string) => relative(root, resolve(root
 
 function readOneJunit(root: string, path: string, into: Reports): void {
   const report = readJunit(readFileSync(path, 'utf8'));
-  if (report === null) throw new UsageError(`${path} is not a JUnit XML test report`);
+  if (report === null) {
+    throw new UsageError(`${path} is not a JUnit XML test report`, agentNext('give --results a JUnit XML report a test run wrote, or a JSON one'));
+  }
   const file = (f: string | undefined) => (f === undefined ? {} : { file: relativePath(root, f) });
   for (const t of report.tests) {
     into.tests.push({
@@ -113,14 +120,21 @@ function readOneJunit(root: string, path: string, into: Reports): void {
 export function readReports(root: string, path: string, formats: readonly ReportFormat[] = ['json']): Reports {
   const junit = formats.includes('junit');
   const at = resolve(root, path);
-  if (!existsSync(at)) throw new UsageError(`--results: ${path} does not exist`);
+  if (!existsSync(at)) {
+    throw new UsageError(`--results: ${path} does not exist`, agentNext('give --results the JSON report of a test run, or a folder of them'));
+  }
   const files = statSync(at).isDirectory()
     ? readdirSync(at, { withFileTypes: true })
         .filter((e) => e.isFile() && (e.name.endsWith('.json') || (junit && e.name.endsWith('.xml'))))
         .map((e) => join(at, e.name))
         .sort()
     : [at];
-  if (files.length === 0) throw new UsageError(`--results: ${path} holds no test report (${junit ? '*.json or *.xml' : '*.json'})`);
+  if (files.length === 0) {
+    throw new UsageError(
+      `--results: ${path} holds no test report (${junit ? '*.json or *.xml' : '*.json'})`,
+      agentNext('run the tests with a JSON (or JUnit XML) reporter into that folder first'),
+    );
+  }
   const reports: Reports = { reports: files, tests: [], files: [] };
   for (const file of files) {
     if (junit && file.endsWith('.xml')) readOneJunit(root, file, reports);

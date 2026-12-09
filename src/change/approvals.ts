@@ -1,8 +1,17 @@
 import { baseDigest, computeDigests, readDigestInputs } from './digest.js';
 import { type Approval, type Change, nextSeq, saveChange, type Step, STEPS } from './load.js';
+import { ownerNext } from '../hints.js';
 
-/** A request the workflow does not allow right now: exit 1. */
-export class Refusal extends Error {}
+/** A request the workflow does not allow right now: exit 1. `hint` says what to do next (see `src/hints.ts`). */
+export class Refusal extends Error {
+  readonly reason: string;
+  readonly hint: string;
+  constructor(reason: string, hint = '') {
+    super(hint === '' ? reason : `${reason}\n${hint}`);
+    this.reason = reason;
+    this.hint = hint;
+  }
+}
 
 export type GateReason = 'no approval' | 'stale' | 'superseded by reopen';
 export type GateStatus = { ok: true; approval: Approval } | { ok: false; reason: GateReason };
@@ -38,17 +47,23 @@ export function gateStatus(change: Change, digests: Record<Step, string>, step: 
 }
 
 /** Why a step cannot be approved right now, or null if it can. */
-export function approvalBlocker(change: Change, digests: Record<Step, string>, step: Step): string | null {
+export function approvalBlocker(change: Change, digests: Record<Step, string>, step: Step): { reason: string; hint: string } | null {
   const index = STEPS.indexOf(step);
   if (index > 0) {
     const previous = STEPS[index - 1];
     const status = gateStatus(change, digests, previous);
     if (!status.ok) {
-      return `"${step}" cannot be approved yet: the ${previous} step is not approved (${status.reason})`;
+      return {
+        reason: `"${step}" cannot be approved yet: the ${previous} step is not approved (${status.reason})`,
+        hint: ownerNext(`approve the ${previous} step first: openintend approve ${change.id} ${previous}`),
+      };
     }
   }
   if (step === 'fidelity' && !isAcceptance(latestReview(change)?.decision)) {
-    return '"fidelity" cannot be approved yet: the latest review must accept the work (run "fidelity --review")';
+    return {
+      reason: '"fidelity" cannot be approved yet: the latest review must accept the work (run "fidelity --review")',
+      hint: ownerNext(`openintend fidelity ${change.id} --review`),
+    };
   }
   return null;
 }
@@ -74,12 +89,14 @@ export function approvalTargets(change: Change, digests: Record<Step, string>): 
  */
 export function recordApproval(change: Change, step: Step, by: string, now: Date): Approval {
   const reviewer = by.trim();
-  if (reviewer === '') throw new Refusal('No approval recorded: the reviewer name is empty');
+  if (reviewer === '') {
+    throw new Refusal('No approval recorded: the reviewer name is empty', ownerNext(`openintend approve ${change.id}, giving a name`));
+  }
 
   const inputs = readDigestInputs(change);
   const digests = computeDigests(inputs);
   const blocker = approvalBlocker(change, digests, step);
-  if (blocker) throw new Refusal(blocker);
+  if (blocker) throw new Refusal(blocker.reason, blocker.hint);
 
   const approval: Approval = {
     seq: nextSeq(change),

@@ -9,6 +9,7 @@ import type { CheckResult, CheckStatus, Runner } from '../../src/verify/run.js';
 import { UsageError } from '../../src/project.js';
 import { approveIntentAs, cli } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
+import { withoutHint } from '../helpers/hints.js';
 
 const C = 'openintend/changes/c1';
 const NOW = new Date('2026-12-09T10:00:00.000Z');
@@ -162,7 +163,7 @@ test('archive gate and archive refuse without red', () => {
   // S is seen red, A is not: its check passed before the code.
   expect(red(root, { 'check-s': 'failed', 'check-a': 'passed' }).exitCode).toBe(1);
   green(root);
-  expect(cli(root, ['gate', 'c1', 'archive']).stdout.trim()).toBe('c1 archive: closed (no red: 1 new item(s))');
+  expect(withoutHint(cli(root, ['gate', 'c1', 'archive']).stdout).trim()).toBe('c1 archive: closed (no red: 1 new item(s))');
   const { calls, runner } = fake();
   const r = archive(root, runner);
   expect(r.exitCode).toBe(1);
@@ -302,7 +303,7 @@ test('a red run is never the passing run', () => {
   const only = project(flow2Files('c1'));
   approveIntentAs(only, 'c1');
   red(only);
-  expect(cli(only, ['gate', 'c1', 'archive']).stdout.trim()).toBe('c1 archive: closed (no verify run)');
+  expect(withoutHint(cli(only, ['gate', 'c1', 'archive']).stdout).trim()).toBe('c1 archive: closed (no verify run)');
 });
 
 test('an unbound change needs no red', () => {

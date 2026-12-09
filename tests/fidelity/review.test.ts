@@ -9,6 +9,7 @@ import { runFidelity } from '../../src/commands/fidelity.js';
 import { recordReview, type ReviewInput } from '../../src/fidelity/review.js';
 import { approveAs, cli, fakeTerminal } from '../helpers/cli.js';
 import { changeFiles, LOW_OK, project, snapshot, STANDARD_OK, write } from '../helpers/project.js';
+import { withoutHint } from '../helpers/hints.js';
 
 const dir = (root: string) => join(root, 'openintend/changes/c1');
 const report = (root: string) => readFileSync(join(dir(root), 'fidelity.md'), 'utf8');
@@ -463,6 +464,6 @@ test('a delta with an error is refused, pointing to validate, and writes no repo
   const root = onExisting({ delta: '# Delta: cap\n\n## ADDED Constraints\n\n### Constraint: A\nagain\n' });
   const r = runFidelity({ cwd: root, change: 'c1' });
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('"c1" has delta errors: run "openintend validate"');
+  expect(withoutHint(r.stderr)).toBe('"c1" has delta errors: run "openintend validate"');
   expect(existsSync(join(dir(root), 'fidelity.md'))).toBe(false);
 });

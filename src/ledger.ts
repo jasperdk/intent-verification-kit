@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { writeAtomic } from './atomic.js';
 import type { Risk } from './intent/types.js';
 import { asText, UsageError } from './project.js';
+import { fileHint } from './hints.js';
 
 /** One archived change, as written by `archive`. Key order is the order on disk. */
 export interface LedgerEvent {
@@ -159,10 +160,10 @@ export function readLedger(text: string): LedgerEntry[] {
     try {
       data = JSON.parse(raw);
     } catch {
-      throw new UsageError(`openintend/ledger.jsonl line ${line} is not valid JSON`);
+      throw new UsageError(`openintend/ledger.jsonl line ${line} is not valid JSON`, fileHint('openintend/ledger.jsonl', `line ${line} must be valid JSON`));
     }
     if (data === null || typeof data !== 'object' || Array.isArray(data)) {
-      throw new UsageError(`openintend/ledger.jsonl line ${line} is not a JSON object`);
+      throw new UsageError(`openintend/ledger.jsonl line ${line} is not a JSON object`, fileHint('openintend/ledger.jsonl', `line ${line} must be a JSON object`));
     }
     const record = data as Record<string, unknown>;
     entries.push({ kind: kindOf(record), id: asText(record.id ?? record.change ?? ''), line, raw, data: record });

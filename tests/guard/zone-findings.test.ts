@@ -144,8 +144,9 @@ test.each([
   write(head, { [CONFIG]: config(headZones) });
   const violations = run(base, head);
   const line = violations.find((v) => v.includes(`the zone "${zone}"`));
-  expect(line, violations.join('\n')).toBe(
-    `${CONFIG}: the zone "${zone}" was removed or narrowed. Zones under force_high are shrunk only by the owner, with the label "owner-step".`,
+  // The finding, then its fix hint.
+  expect(line, violations.join('\n')).toContain(
+    `${CONFIG}: the zone "${zone}" was removed or narrowed. Zones under force_high are shrunk only by the owner, with the label "owner-step". Next (`,
   );
 });
 
