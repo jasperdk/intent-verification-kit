@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Simplicitdk/OpenIntend/schemas/json/validate.schema.json",
+  "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/validate.schema.json",
   "title": "openintend validate --json",
   "description": "One report per file checked, and the totals. Exit 1 when an error is found.",
   "oneOf": [

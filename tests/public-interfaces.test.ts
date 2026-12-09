@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, normalize, relative } from 'node:path';
 import Ajv2020Module from 'ajv/dist/2020.js';
 import { parse } from 'yaml';
-import { beforeAll, describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { runArchive } from '../src/commands/archive.js';
 import { runVerify } from '../src/commands/verify.js';
 import { appendLine, type VerdictEvent } from '../src/ledger.js';
@@ -13,6 +13,9 @@ import { REPO } from './helpers/build.js';
 import { approveIntentAs, cli } from './helpers/cli.js';
 import { changeFiles, flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED } from './helpers/project.js';
 import { decideAs, makeReady, passingRunner } from './helpers/workflow.js';
+
+// Most tests here start the built binary, some of them twenty times over.
+vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 
 /* ------------------------------------------------------------------ the public interface */
 

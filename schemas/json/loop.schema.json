@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Simplicitdk/OpenIntend/schemas/json/loop.schema.json",
+  "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/loop.schema.json",
   "title": "openintend loop <change> --json",
   "description": "May the agent stop? Exit 0 stop, exit 1 continue.",
   "oneOf": [

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Simplicitdk/OpenIntend/schemas/json/show.schema.json",
+  "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/show.schema.json",
   "title": "openintend show <change|capability> --json",
   "description": "The outline of a change or a capability.",
   "oneOf": [

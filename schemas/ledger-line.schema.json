@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Simplicitdk/OpenIntend/schemas/ledger-line.schema.json",
+  "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/ledger-line.schema.json",
   "title": "One line of openintend/ledger.jsonl",
   "description": "A ledger line, written only by openintend archive and openintend verdict. A ledger keeps lines of every earlier format: an unversioned line written by hand, an archive line of a change without flow 2 (v 2), an archive line of a flow 2 change (v 3, type archive) and a verdict (v 3, type verdict).",
   "oneOf": [

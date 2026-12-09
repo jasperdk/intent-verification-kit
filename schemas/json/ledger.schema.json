@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Simplicitdk/OpenIntend/schemas/json/ledger.schema.json",
+  "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/ledger.schema.json",
   "title": "openintend ledger [--check] --json",
   "description": "The archived changes with their verdicts and figures; with --check, whether the ledger's chain and the canonical files agree.",
   "oneOf": [

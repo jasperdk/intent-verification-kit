@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Simplicitdk/OpenIntend/schemas/config.schema.json",
+  "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/config.schema.json",
   "title": "openintend/config.yaml",
   "description": "The project's settings. Every key is optional; validate warns about a key this version does not know.",
   "type": "object",

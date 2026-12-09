@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Simplicitdk/OpenIntend/schemas/json/init.schema.json",
+  "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/init.schema.json",
   "title": "openintend init --json",
   "description": "What init writes, or would write with --dry-run.",
   "oneOf": [

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Simplicitdk/OpenIntend/schemas/verify.schema.json",
+  "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/verify.schema.json",
   "title": "openintend/changes/<id>/verify.yaml",
   "description": "The verify runs of a flow 2 change, written by openintend verify and openintend archive.",
   "type": "object",
