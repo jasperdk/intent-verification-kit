@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { testRunners, UsageError } from '../../src/project.js';
+import { configIssues } from '../../src/config.js';
+import { CONFIG_KEYS, testRunners, UsageError } from '../../src/project.js';
 import { withReport } from '../../src/verify/evidence.js';
 import { placeCheck, type Selection, selects, type TestRunner, VITEST } from '../../src/verify/selection.js';
 import { project } from '../helpers/project.js';
@@ -172,4 +173,17 @@ test("a declared runner's report words are added, {file} replaced and quoted", (
     `npx mocha --opt 'a b' 'it'\\''s' "mochaFile=/tmp/x/r.xml"`,
   );
   expect(withReport('npx vitest run', '/tmp/x/report.json', VITEST)).toBe(withReport('npx vitest run', '/tmp/x/report.json'));
+});
+
+test('validate reports a broken runner setting with the message the commands give, on its line', () => {
+  const text = configWith('    - name: pytest\n      prefix: python -m pytest\n      report: ["--junitxml={file}"]\n      report_format: tap\n');
+  let message = '';
+  try {
+    runnersOf(text);
+  } catch (e) {
+    message = (e as Error).message;
+  }
+  const errors = configIssues(text, CONFIG_KEYS).filter((i) => i.code === 'config-invalid-value');
+  expect(errors).toEqual([{ level: 'error', code: 'config-invalid-value', message, line: 3 }]);
+  expect(configIssues(PYTEST_YAML, CONFIG_KEYS)).toEqual([]);
 });
