@@ -10,6 +10,8 @@ the change folder into the archive and appends a line to the ledger.
 ```
 openintend/
   config.yaml                       project settings
+  templates/<artefact>.md           optional: the project's own template for intent, delta, spec, design or tasks
+  instructions/<artefact>.md        optional: the project's own rules, printed after the built-in ones
   ledger.jsonl                      one line per archived change and per verdict; append-only
   intents/
     <capability>/intent.md          the source of truth: what a person asked for

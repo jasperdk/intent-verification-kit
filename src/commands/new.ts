@@ -15,6 +15,7 @@ import {
   usageFailure,
   UsageError,
 } from '../project.js';
+import { projectTemplate } from '../guidance.js';
 import { askIntent, guidedIntent, stillEmpty } from '../guide.js';
 import { askValid, type Terminal } from '../prompt.js';
 import { changeYaml, deltaTemplate, intentTemplate } from '../templates.js';
@@ -63,13 +64,16 @@ function usedBy(root: string, ledger: LedgerEntry[], id: string): string | null 
 /**
  * The template for a capability: a delta against a canonical intent in the intent-first
  * format; a complete intent for a new capability or one whose canonical intent is in
- * the old format, which a delta cannot apply to.
+ * the old format, which a delta cannot apply to. The project's own template for that
+ * artefact, when it has one, with `<capability>` filled in.
  */
 function capabilityFile(root: string, capability: string): [string, string] {
   const canonical = readIfExists(join(canonicalDir(root, capability), 'intent.md'));
-  return canonical !== null && !isOldFormat(canonical)
-    ? [`intents/${capability}/delta.md`, deltaTemplate(capability)]
-    : [`intents/${capability}/intent.md`, intentTemplate(capability)];
+  const artefact = canonical !== null && !isOldFormat(canonical) ? 'delta' : 'intent';
+  const own = projectTemplate(root, artefact)?.text.replaceAll('<capability>', capability);
+  return artefact === 'delta'
+    ? [`intents/${capability}/delta.md`, own ?? deltaTemplate(capability)]
+    : [`intents/${capability}/intent.md`, own ?? intentTemplate(capability)];
 }
 
 interface NewPlan {
@@ -205,9 +209,9 @@ export async function runNewGuided(opts: NewOptions & { terminal: Terminal }): P
         `\nThe intent of "${capability}": answer in your own words.\n` +
           'End an answer with an empty line. An empty answer skips the question; Ctrl+C stops without writing anything.\n',
       );
-      const answers = await askIntent(terminal, plan.risk);
+      const answers = await askIntent(terminal, plan.risk, entry[1]);
       if (answers === null) return INTERRUPTED;
-      entry[1] = guidedIntent(capability, answers);
+      entry[1] = guidedIntent(entry[1], answers);
       for (const element of stillEmpty(answers, plan.risk)) {
         if (!empty.includes(element)) empty.push(element);
       }

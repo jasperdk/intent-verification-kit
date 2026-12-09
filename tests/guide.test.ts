@@ -78,7 +78,7 @@ describe('Outcomes and constraints one by one', () => {
     ]);
     const answers = await askIntent(terminal, 'standard');
     expect(answers).not.toBeNull();
-    const file = parseIntentFile(guidedIntent('reports', answers!));
+    const file = parseIntentFile(guidedIntent(intentTemplate('reports'), answers!));
     expect(file.outcomes.map((o) => o.name)).toEqual(['Fast', 'Cheap']);
     expect(file.outcomes[0].body.trim()).toBe('It is fast.\n\nA timer shows it.');
     expect(file.outcomes[1].body.trim()).toBe('It costs little.');
@@ -91,7 +91,7 @@ describe('Outcomes and constraints one by one', () => {
 describe('Answers are written as given', () => {
   test('answers are written as given under their element', () => {
     const answers: IntentAnswers = { Intent: ['Why it exists.', 'Success is this.', ''] };
-    const text = guidedIntent('reports', answers);
+    const text = guidedIntent(intentTemplate('reports'), answers);
     expect(body(text, 'Intent')).toBe('Why it exists.\n\nSuccess is this.');
     expect(text.startsWith('# reports\n')).toBe(true);
   });
@@ -100,14 +100,14 @@ describe('Answers are written as given', () => {
     const terminal = fakeTerminal(['   First line,', '  second line.   ', '', '', '', '', '', '', '', '']);
     const answers = await askIntent(terminal, 'low');
     expect(answers!.Intent).toEqual(['First line,\n  second line.', '', '']);
-    expect(body(guidedIntent('x', answers!), 'Intent')).toBe('First line,\n  second line.');
+    expect(body(guidedIntent(intentTemplate('x'), answers!), 'Intent')).toBe('First line,\n  second line.');
   });
 });
 
 describe('An empty answer is skipped', () => {
   test("an element with no answer keeps the template's text", async () => {
     const answers = await askIntent(fakeTerminal(ALL_EMPTY), 'high');
-    expect(guidedIntent('reports', answers!)).toBe(intentTemplate('reports'));
+    expect(guidedIntent(intentTemplate('reports'), answers!)).toBe(intentTemplate('reports'));
   });
 
   test('names the required elements still empty', () => {
