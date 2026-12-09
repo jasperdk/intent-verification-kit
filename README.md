@@ -2149,6 +2149,9 @@ met 0, partly 1, missed 0, no verdict 2, corrected 1
 By risk class:
 standard: archived 2, corrected 1 (too few for a rate), met 0, partly 1, missed 0, no verdict 1
 high: archived 1, corrected 0 (too few for a rate), met 0, partly 0, missed 0, no verdict 1
+Verdicts per risk class, against IDD's thresholds (85% over 20, 95% over 50), which OpenIntend does not adopt:
+standard: archived 2, verdicts 1, met 0 of 1, corrected 1 of 2, unknown 1; IDD's thresholds: fewer than 20 verdicts, met and not corrected 0 of 1
+high: archived 1, verdicts 0, met 0 of 0, corrected 0 of 1, unknown 1; IDD's thresholds: fewer than 20 verdicts, met and not corrected 0 of 0
 ```
 
 A `v` 3 row shows its checks, unchecked items, assumptions, baselines (`-` on a line
@@ -2169,7 +2172,9 @@ row has `rounds`, `removed` and `noProgressStops`, each a number or `null`, and
 acceptance. Then the latest
 verdict or `-`, and the archived changes whose `corrects` names it. A verdict for an ID
 with no archive line and lines of an unknown type are not shown. An empty ledger prints
-`No archived changes.` `--json` prints `{ "rows": [...], "totals": {...} }`, each row
+`No archived changes.` The figures by risk class and the verdict rates per risk class
+follow the totals (see below). `--json` prints `{ "rows": [...], "totals": {...},
+"classes": [...], "verdictRates": [...] }`, each row
 with `id`, `date`, `v`, `risk`, `implementer`, `checks`, `unchecked`, `assumptions`,
 `baselines`, `failedRuns`, `rounds`, `removed`, `noProgressStops`, `acceptance`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
 `partly`, `missed`, `none` and `corrected`. A line that is not JSON exits `2`.
@@ -2211,6 +2216,55 @@ otherwise; a line that is not JSON exits `2`. With `--json` it prints `{ "ok", "
 `kind` (`chain`, `unchained` or `content`), `message` and, for `content`, `capability`
 and `file`. A failing check blocks no command: `archive` and `verdict` decide as
 before. What it proves, and what it does not, is under [The ledger](#the-ledger).
+
+#### Verdict rates per risk class
+
+After **By risk class**, `ledger` prints one more line per effective risk class (`low`,
+`standard`, `high`, then any other value in the order it appears): how many changes
+were archived at that risk, how many have a verdict, how many of those are `met`, how
+many a later archived change corrected, and how many have no verdict (`unknown`). The
+risk is the one the archive line records, after raising for the capabilities the
+change touched. Archive lines written before `flow: 2` count with the risk they
+record; a line without a risk is labelled `unknown` and counted, never dropped.
+
+How each share is counted:
+
+- **met** is taken over the changes of the class that have a verdict, by their latest
+  verdict. `partly` and `missed` are not `met`. A change without a verdict counts
+  neither for nor against: unknown is never `met`, and the `unknown` count is on every
+  class line. A change that a later change corrected keeps its verdict here.
+- **corrected** is taken over the archived changes of the class.
+- Every share is printed as `<count> of <total>`. A whole percentage follows only when
+  the class has at least five verdicts; below that the line shows the counts and no
+  percentage at all. The share met is rounded down, so 84.6% shows as 84% and never
+  reads as reaching a threshold it misses; the share corrected is rounded to the
+  nearest whole percent.
+
+Each line then says where the class stands against IDD's thresholds: the rates that
+Intent-Driven Development (https://intentdrivendevelopment.org, Risk Dials) asks for
+before an agent gets less review, 85% of 20 or more implementations before
+spot-checks and 95% of 50 or more before monitoring only. The standing is one of
+`fewer than 20 verdicts`, `below 85%`, `at or above 85% over 20 or more` or
+`at or above 95% over 50 or more`, followed by `met and not corrected <n> of <m>`. For
+the standing a change counts as met only when its latest verdict is `met` and no later
+change corrected it; the sample is the number of verdicts, not of archived changes;
+and the rate is taken over every verdict of the class, never a recent window, because
+IDD's wording is that fidelity "stays" above a threshold.
+
+The thresholds are IDD's, and IDD publishes them without data. OpenIntend does not adopt
+them, has no thresholds of its own and no Risk Dials: it only shows where its own
+record stands against them. The figures decide nothing. `ledger` writes nothing,
+exits `0` whatever they are, and no gate, prompt or risk class depends on them; a
+change to the risk policy is a change of its own, decided by the owner. A small
+sample, or one where the owner judged only a few changes, says little, which is why
+every rate carries its counts. The figures are per risk class and never per
+implementer or per person: they are for tuning how much oversight a class of change
+gets, not a rating of anyone who did the work.
+
+With `--json`, `verdictRates` holds one entry per class: `risk`, `archived`,
+`verdicts`, `unknown`, `met` and `corrected` (each `{ "count", "of", "percent" }`,
+`percent` `null` below five verdicts), and `standing` (`{ "met", "of", "level" }`,
+`level` one of `fewer-than-20`, `below-85`, `85-over-20`, `95-over-50`).
 
 ## Running a change as a loop
 

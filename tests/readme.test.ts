@@ -62,4 +62,29 @@ test('the README lists the config keys in one table and the config codes of vali
   }
   const notBuilt = README.slice(README.indexOf('## Not built yet'), README.indexOf('\n## ', README.indexOf('## Not built yet') + 1));
   expect(notBuilt).not.toContain('ignored');
+
+test('the README documents the verdict rates per risk class', () => {
+  const start = README.indexOf('#### Verdict rates per risk class');
+  expect(start).toBeGreaterThan(-1);
+  const section = README.slice(start, README.indexOf('\n## ', start + 1));
+  for (const text of [
+    "IDD's thresholds",
+    'https://intentdrivendevelopment.org',
+    'without data',
+    'does not adopt',
+    'unknown is never `met`',
+    'five verdicts',
+    'rounded down',
+    'met and not corrected',
+    'fewer than 20 verdicts',
+    'below 85%',
+    'at or above 85% over 20 or more',
+    'at or above 95% over 50 or more',
+    'decide nothing',
+    'not a rating',
+    '`verdictRates`',
+    'labelled `unknown`',
+  ]) {
+    expect(section, text).toContain(text);
+  }
 });
