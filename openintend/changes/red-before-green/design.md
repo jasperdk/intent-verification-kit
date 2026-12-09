@@ -13,10 +13,14 @@ function over the merged spec, the item classes and the recorded runs. `verify`,
 
 ## The binding mark
 
-`openintend new` writes `red: required` into `change.yaml`. The key is covered by the
-intent approval like the rest of the file, so a change cannot drop it once approved
-without closing its gate. A `flow: 2` change without the key is unbound and behaves as
-today. The open changes on `main`, this one included, have no key and are unbound.
+`openintend new` writes `red: required` into `change.yaml`. The intent approval does
+not hash the whole file: `changeHashes` (`src/change/hashes.ts`) hashes `id`, `risk`,
+`corrects`, the capabilities, the files under `intents/` and `loop.max_rounds`. So
+`changeHashes` adds `['red', change.red]` to the `approval` hash, only when the key is
+set, the same way it adds `loop.max_rounds`. Existing approvals keep their digest, and
+removing or changing the key on an approved bound change closes its intent gate (and
+with it the CI guard's check of that gate). A `flow: 2` change without the key is
+unbound and behaves as today. The open changes on `main`, this one included, have no key and are unbound.
 `validate` accepts `red: required` and reports any other value as an error
 (`red-unknown`). No option of `new` turns it off.
 
@@ -138,7 +142,8 @@ in `change.yaml`, and G15, G17 and G18 stay `not caught` (#214, #217).
 
 ## Touches
 
-`src/change/load.ts` (the `red` key), `src/commands/new.ts`, `src/commands/validate.ts`,
+`src/change/load.ts` (the `red` key), `src/change/hashes.ts` (the key in the
+approval hash; `tests/change/hashes.test.ts`), `src/commands/new.ts`, `src/commands/validate.ts`,
 `src/change/classes.ts`, `src/verify/{verify,record,red,report,evidence}.ts`,
 `src/commands/verify.ts`, `src/cli.ts` (`--red`), `src/change/gates.ts`,
 `src/archive/verified.ts`, `src/status.ts`, `src/ledger.ts`, `src/commands/ledger.ts`,

@@ -14,7 +14,7 @@ A check counts today when it exits `0`, and nothing shows that it could ever hav
 - **Red:** a check of a new item that ended `failed` in a red run. A check that timed out, or a test selection that ran no test, is not red.
 - **Seen red:** a new item whose every check was red in one red run, recorded against a hash of the item's present text and `CHECK` lines (`BASELINE` lines left out).
 - **Stale red:** a red recorded for an item whose text or `CHECK` lines have changed since; the item counts as not seen red.
-- **Bound change:** a `flow: 2` change opened after this rule exists, marked as bound in its `change.yaml` when it is created, so that the mark is covered by the intent approval.
+- **Bound change:** a `flow: 2` change opened after this rule exists, marked as bound in its `change.yaml` when it is created. The mark is part of what the intent approval covers: removing or changing it on an approved change closes the intent gate.
 
 ## Outcomes
 
