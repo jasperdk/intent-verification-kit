@@ -1,6 +1,6 @@
 # Fidelity: risk-zones
 
-Verified: run 7 at 2026-12-09T07:54:45.351Z, 20 of 20 checks passed
+Verified: run 9 at 2026-12-09T10:44:13.678Z, 20 of 20 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class |
@@ -54,26 +54,26 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/guard/zones.test.ts -t "reading force_high"` | passed | 0 | 2868 ms | 14 |
-| `npx vitest run tests/guard/zones.test.ts -t "matching"` | passed | 0 | 2033 ms | 21 |
-| `npx vitest run tests/commands/validate.test.ts -t "force_high: not a list of patterns"` | passed | 0 | 3152 ms | 7 |
-| `npx vitest run tests/commands/validate.test.ts -t "force_high: a pattern that matches no file"` | passed | 0 | 2631 ms | 1 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "zone path without a covering change"` | passed | 0 | 1378 ms | 1 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "covering change passes"` | passed | 0 | 1560 ms | 2 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"` | passed | 0 | 1618 ms | 4 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still counts"` | passed | 0 | 1905 ms | 1 |
-| `npx vitest run tests/commands/guard.test.ts -t "zone"` | passed | 0 | 2907 ms | 1 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"` | passed | 0 | 1959 ms | 6 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "growing"` | passed | 0 | 2620 ms | 4 |
-| `npx vitest run tests/guard/zones.test.ts -t "covers"` | passed | 0 | 1890 ms | 25 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "only the owner label"` | passed | 0 | 2793 ms | 1 |
-| `npx vitest run tests/self.test.ts -t "zones"` | passed | 0 | 2650 ms | 1 |
-| `npx vitest run tests/readme.test.ts -t "zones"` | passed | 0 | 2048 ms | 1 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "no zones"` | passed | 0 | 3262 ms | 3 |
-| `npx vitest run tests/commands/validate.test.ts -t "force_high: no zones"` | passed | 0 | 3220 ms | 3 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"` | passed | 0 | 3303 ms | 1 |
-| `npx vitest run tests/guard/zone-findings.test.ts -t "archived before the zones"` | passed | 0 | 2440 ms | 1 |
-| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 1654 ms | 1 |
+| `npx vitest run tests/guard/zones.test.ts -t "reading force_high"` | passed | 0 | 728 ms | 14 |
+| `npx vitest run tests/guard/zones.test.ts -t "matching"` | passed | 0 | 709 ms | 21 |
+| `npx vitest run tests/commands/validate.test.ts -t "force_high: not a list of patterns"` | passed | 0 | 1198 ms | 7 |
+| `npx vitest run tests/commands/validate.test.ts -t "force_high: a pattern that matches no file"` | passed | 0 | 788 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "zone path without a covering change"` | passed | 0 | 787 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "covering change passes"` | passed | 0 | 837 ms | 2 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"` | passed | 0 | 842 ms | 4 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still counts"` | passed | 0 | 744 ms | 1 |
+| `npx vitest run tests/commands/guard.test.ts -t "zone"` | passed | 0 | 1197 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"` | passed | 0 | 777 ms | 6 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "growing"` | passed | 0 | 763 ms | 4 |
+| `npx vitest run tests/guard/zones.test.ts -t "covers"` | passed | 0 | 703 ms | 25 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "only the owner label"` | passed | 0 | 801 ms | 1 |
+| `npx vitest run tests/self.test.ts -t "zones"` | passed | 0 | 713 ms | 1 |
+| `npx vitest run tests/readme.test.ts -t "zones"` | passed | 0 | 715 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "no zones"` | passed | 0 | 746 ms | 3 |
+| `npx vitest run tests/commands/validate.test.ts -t "force_high: no zones"` | passed | 0 | 872 ms | 3 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"` | passed | 0 | 737 ms | 1 |
+| `npx vitest run tests/guard/zone-findings.test.ts -t "archived before the zones"` | passed | 0 | 905 ms | 1 |
+| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 1156 ms | 1 |
 
 ## Dropped checks
 
