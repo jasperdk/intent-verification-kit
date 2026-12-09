@@ -137,8 +137,8 @@ export function issueHint(root: string, path: string, code: string): string {
   const canonical = /^openintend\/intents\/(.+)\/[^/]+$/.exec(path);
   if (canonical) {
     return ownerNext(
-      `${fix}, in ${path}, through a new change (openintend new <change> --capability ${canonical[1]}): ` +
-        'canonical files are written only by openintend archive',
+      `open a change for ${canonical[1]} (openintend new <change> --capability ${canonical[1]}), and in it ${fix}: ` +
+        `${path} is canonical and written only by openintend archive`,
     );
   }
   const inChange = /^openintend\/changes\/([^/]+)\/(.+)$/.exec(path);

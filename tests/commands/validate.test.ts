@@ -365,7 +365,7 @@ test.each(['intent.md', 'delta.md', 'spec.md', 'capability.yaml'])(
         level: 'error',
         code: RESERVED_CODE,
         message: reservedMessage(`${name}/x`, name),
-        hint: expect.stringMatching(/^Next \(owner\): rename the capability .*through a new change/),
+        hint: expect.stringMatching(/^Next \(owner\): open a change for .*rename the capability/),
       },
     ]);
   },

@@ -25,7 +25,7 @@ the two hints are given one after the other.
 ## Refusals and usage errors
 
 `Refusal` (`src/change/approvals.ts`) and `UsageError` (`src/project.ts`) take the hint as
-a second, required constructor argument:
+a second constructor argument:
 
 ```ts
 new UsageError(reason: string, hint: string)
@@ -33,12 +33,23 @@ new UsageError(reason: string, hint: string)
 
 `error.message` is `<reason>\n<hint>`, so every place that prints `cause.message` prints
 the hint without being edited. `error.reason` and `error.hint` keep the parts apart.
+The argument is optional in the type only because the adoption evals (`evals/src`, the
+owner's tool, outside `src/`) throw `UsageError` too; under `src/` and `adapters/` the
+source scan in `tests/hints/complete.test.ts` fails on a missing or empty hint.
 
 Results built directly go through two helpers in `src/hints.ts`:
 `refused(message, hint)` (exit `1`) and `usage(message, hint)` (exit `2`). Each returns a
 `CommandResult` with `stderr` `<message>\n<hint>`, and, besides, the optional fields
-`message` and `hint`. `usageGuard` and the catch blocks that turned an error into a
-result use `failure(cause)`, which fills the same fields.
+`message` and `hint`. These two are not enumerable: `--json` reads them, while a result
+still compares and spreads as its exit code and output. `usageGuard` and the catch blocks
+that turned an error into a result use `usageFailure(cause)` or `failure(code, cause)`,
+which fill the same fields.
+
+`approvalBlocker` and `reviewBlocker` return `{ reason, hint }` instead of a string: what
+blocks an approval or an acceptance decides whose step is next (a closed intent gate is
+the owner's, a missing verify run the agent's). A refused `archive` gets the owner's step
+when its intent or accept gate is closed and the agent's otherwise, also when a file the
+gates read is broken.
 
 Results that are not refusals but answers that already name the next step (`loop`,
 `status`) keep their text. `gate` with a closed gate gains a hint line: an `intent` gate
@@ -58,7 +69,7 @@ is:
 |---|---|
 | a spec, a draft intent of a change with no approval, anything else | `agentNext(<fix>)` |
 | an approved file of an open change (`change.yaml`, `intents/`, and for a change without `flow: 2` `design.md` and `tasks.md`) | `ownerNext(<fix> in <path>, then openintend approve <id>)` |
-| a canonical file under `openintend/intents/` | `ownerNext(<fix>, through a new change: openintend new <change> --capability <capability>)` |
+| a canonical file under `openintend/intents/` | `ownerNext(open a change for <capability> (openintend new <change> --capability <capability>), and in it <fix>)` |
 | a hook file | `agentNext(run openintend hooks install)`; turned off by `disableAllHooks`: the owner's |
 
 `validateFiles` adds the hint to each issue after it has gathered them, so `validate`,
