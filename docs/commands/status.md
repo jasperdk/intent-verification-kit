@@ -1,0 +1,112 @@
+# `openintend status [change] [--json]`
+
+Run `openintend status` for an overview of open changes. Add a change ID for
+details. Read the `Next` line first. It tells you who acts next and which command
+to run. You can check status as often as you like without recording a workflow step.
+
+```
+$ openintend status shift-handover
+shift-handover (risk high, flow 2)
+  intent: open (approved by A. Reviewer at 2026-12-01T09:00:00.000Z)
+  accept: closed (no acceptance)
+  archive: closed (no acceptance)
+Run 2: passed at 2026-12-01T11:00:00.000Z (2 check(s): 2 passed, 0 failed, 1 unchecked)
+Accept: asked: 1 row(s) not shown by any check
+Classes: 1 new, 0 baseline, 0 regression
+Loop: round 4 of 20
+Tasks done: 2
+Next (owner): openintend accept shift-handover
+```
+
+The `Classes:` line counts the [classes](../intents-and-specs.md#scenario-classes) of the items of the
+merged specs; a change without a spec yet has none, and no line.
+
+At `high` effective risk the `Accept:` line says whether a person will be asked to
+accept: `asked only if the spec leaves a row unchecked` before there is a spec,
+`asked: <n> row(s) not shown by any check`, `asked: the last acceptance answered
+fix`, or `not asked: every row is checked`. Below `high` there is no such line.
+
+At `high` effective risk, when the latest acceptance answered `accept` or
+`accept-with-gaps`, the next line says whether the files now are those it was made on,
+before `archive` runs: one of the lines in
+[Files changed after an acceptance](archive.md#files-changed-after-an-acceptance), followed by
+`: <path>, ...` naming up to five changed files and `, and <k> more (status --json
+names them)` for the rest.
+
+The output is the three gates, the last verify run, the accept line, the loop, the number of `- ` lines in
+`progress.md`, then `Next (<who>): <command>`, sometimes with `Then (<who>): …` and a
+`Note:` line. The `Tasks done:` line is shown only when the change has a
+`progress.md`: a change that was never split into tasks says nothing about tasks. The `Loop:` line
+says how many rounds [`loop`](loop.md) has recorded since the
+owner's latest approval or acceptance, `of` the budget when the change has one
+(`Loop: round 4` without), followed by `; blocked` while a block stands,
+`; budget spent` when the rounds are used up and `; no progress at rounds 2-4: <check>, …`
+while the loop is stopped for no progress. It is `Loop: round 0 of 20` before the
+first round. A change without `flow: 2` has no such line. `who` is `owner` or `implementer`; approvals, acceptances and verdicts are
+always the owner's. The first line adds `effective <risk>` when a capability the
+change touches is stored at a higher risk than the change's. The run line ends with
+`; made against other files` when the merged intent or spec has changed since the run,
+and reads `Run: none` before the first run. The next step is the first of these that
+applies:
+
+| State | Next step | Whose |
+|---|---|---|
+| A file of the change has validation errors | `openintend validate` | implementer |
+| The latest acceptance answered `revise-intent` and the `intent` gate is closed | `revise the intent`, then `openintend approve <id>`; the note is the acceptance's reason | implementer, then owner |
+| The `intent` gate is closed | `openintend approve <id>` | owner |
+| A block is recorded and not ended | `read the block, then openintend approve <id> or openintend block <id> --lift`; the note is the block's reason | owner |
+| A capability with an intent has no spec, or the change's own spec does not cover an outcome or constraint the change adds or modifies | `write the spec for what the change alters, then openintend verify <id>`; the note lists the uncovered items as `<capability>: <kind> "<name>"` | implementer |
+| The latest acceptance answered `fix` and no verify run is newer | `fix the implementation, then openintend verify <id>`; the note is the acceptance's reason | implementer |
+| No verify run, or the last one failed or was made against other files | `openintend verify <id>` | implementer |
+| The `accept` gate is closed (effective risk `high`, and a row is unchecked or the latest acceptance answered `fix`) | `openintend accept <id>` | owner |
+| Everything current | `openintend archive <id>` | implementer |
+
+One rule is applied after the table. When the change's round budget is spent and the
+step found is the implementer's, with no owner's step after it, and is not the
+archive, the next step is `openintend approve <id>`, the owner's: approving again
+grants the rounds anew. A change whose latest run passed on the files as they are is
+never stopped this way; it goes on to the acceptance or the archive whatever the count.
+Under the same rule a loop that made no progress (see
+[`loop`](loop.md)) makes the next step `openintend approve <id>`,
+the owner's, with a note naming the rounds, the checks that kept failing and
+`openintend block <id> --reason "<text>"`; a spent budget comes first.
+
+A block ends with a lift or with any later record of the owner, an approval or an
+acceptance. Rounds are counted since the owner's latest record. These two rules
+read the change's [`loop.yaml`](../file-formats.md#loopyaml), so `status` and
+[`loop`](loop.md) always name the same next step. `status` only
+reads the file. A block is recorded with [`openintend block`](block.md).
+
+Without `change` it lists every open change, sorted by ID, as
+`<id>  <risk>  <who>: <command>`, or prints `No open changes.` A change whose
+`change.yaml` cannot be read is listed as
+`<id>  unreadable  implementer: fix openintend/changes/<id>/change.yaml, then openintend status (<error>)`
+instead of stopping the list; any other broken project file still exits `2`. A change
+that is not open but is in the ledger prints `<id>: archived on <date>` and exits `0`.
+An unknown change exits `2`.
+
+`--json` prints `{ "change", "risk", "flow", "gates", "run", "removed", "dropped",
+"fewer_tests", "decision", "accepted_files", "loop", "classes", "progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
+`{ "open": true, "by"?, "at"?, "note"? }` or `{ "open": false, "reason" }`; `run` is
+the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`, with
+`results` `null` for a run recorded before check results existed; `removed`,
+`dropped` and `fewer_tests` are as in `verify --json`, computed from the change's
+merged spec and its runs;
+`decision` is the latest acceptance, `{ "n", "decision", "reason"?, "by", "at", "run"? }`
+with `decision` the answer in the current words (an earlier `correct` shows as `fix`), or `null`;
+`accepted_files` is `{ "n", "state", "changed", "files" }` as in
+[Files changed after an acceptance](archive.md#files-changed-after-an-acceptance) when that line
+is shown, or `null`;
+`loop` is `{ "round", "max_rounds", "blocked", "budget_spent", "no_progress" }`, with `max_rounds`
+`null` for a change without a budget, `blocked` and `budget_spent` `true` or `false`, and
+`no_progress` `{ "rounds", "from", "to", "checks" }` while the loop is stopped for no
+progress, otherwise `null`;
+`classes` lists every item of the merged specs as `{ "capability", "kind", "criterion",
+"name", "class", "reason" }`, with `kind` `scenario` or `constraint`, `criterion`
+`null` for a constraint check entry and `reason` `null` except for a baseline;
+`progress` is the list of tasks done, or `null` when the change has no `progress.md`;
+`next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked`,
+`budget` or `no-progress` when one of the loop rules made the step the owner's.
+Without `change`: `{ "changes": [{ "change", "risk", "next" }] }`, where `risk` is
+`null` for an unreadable `change.yaml` and `next.note` holds the error; for an
+archived change: `{ "change", "archived": true, "date" }`.

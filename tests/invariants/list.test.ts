@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { documentation } from '../helpers/docs.js';
 import { expect, test } from 'vitest';
 
 /**
@@ -163,7 +164,8 @@ test('every sentence the list quotes is in the README or, for a convention, in C
   const repo = join(HERE, '../..');
   const markdown = readFileSync(join(HERE, 'INVARIANTS.md'), 'utf8');
   expect([...markdown.matchAll(/"([^"\n]+)"/g)].length).toBeGreaterThan(LIST.length);
-  expect(unquoted(markdown, readFileSync(join(repo, 'README.md'), 'utf8') + readFileSync(join(repo, 'CLAUDE.md'), 'utf8'))).toEqual([]);
+  // The documentation is README.md and the pages under docs/ (outside docs/superpowers/).
+  expect(unquoted(markdown, documentation() + readFileSync(join(repo, 'CLAUDE.md'), 'utf8'))).toEqual([]);
 });
 
 test('a quoted sentence that is not written there is named, whatever the line breaks and bold type', () => {

@@ -33,7 +33,7 @@ CI (`.github/workflows/ci.yml`) runs the same four on every pull request and on
 JSON report, the test step is `npm test -- --exclude 'tests/invariants/**'`, and the
 last step, `node bin/openintend.js verify --results "$OPENINTEND_TEST_RESULTS"`, runs
 the invariant-tests budget check (which runs those tests) and answers every other
-canonical check from the reports (see `README.md`, Development). On pull requests `.github/workflows/openintend-guard.yml` runs the guard from the base branch
+canonical check from the reports (see `docs/ci.md`). On pull requests `.github/workflows/openintend-guard.yml` runs the guard from the base branch
 (`pull_request_target`): it builds the base branch and runs its
 `node bin/openintend.js guard "origin/$BASE_REF" --head .openintend-pr` on the pull
 request's checkout, which is read and never run, so a pull request cannot change its
@@ -125,10 +125,10 @@ the guard (see Commands).
   (`openintend instructions tasks` prints the template). A change without `flow: 2`
   always has a `tasks.md`, which is approved.
 - When a change has a `tasks.md`, each task in it is a GitHub issue, written by `scripts/task-issues.mjs`
-  from `tasks.md` and the change's optional `issues.yaml` (see `README.md`). Work on a branch cut from `main` and open
+  from `tasks.md` and the change's optional `issues.yaml` (see `docs/development.md`). Work on a branch cut from `main` and open
   the pull request against `main`. There is no long-lived `change/<id>` branch: the
   gates, not a branch, keep unapproved work out. A change that is only partly built
-  on `main` is normal; `README.md` lists what is not built yet.
+  on `main` is normal; `docs/not-built-yet.md` lists what is not built yet.
 - An issue lists the files its task owns. Other tasks run in parallel, so keep changes
   outside those files to the minimum the task needs.
 - When a task of a task list is done, append `- <n>. <task title>` to
@@ -204,7 +204,8 @@ session for an issue.
 | `scripts/claude-hook.mjs` | Thin wrapper: `openintend hook claude-code`, wired in `.claude/settings.json`; refuses checked calls before a build |
 | `scripts/task-issues.mjs` | Creates or updates one GitHub issue per task of a change; tested by `tests/task-issues.test.ts` |
 | `evals/` | The adoption evals: runner, tasks and prompts; tested by `tests/evals/`; model runs are started by the owner |
-| `docs/superpowers/` | Design spec and implementation plans |
+| `docs/` | The documentation pages the README links to: `docs/README.md` is the index, `docs/commands/` one page per command; checked by `tests/docs.test.ts` |
+| `docs/superpowers/` | Design spec and implementation plans (dated history) |
 
 ## Conventions
 
@@ -227,12 +228,16 @@ session for an issue.
 
 ## Documentation
 
-OpenIntend must be documented in `README.md`. The README is the user-facing
-description of the tool: what it is, how to install and run it, every command, and
-the file formats under `openintend/`. A change that adds, removes or alters a command,
-an option, an exit code, a file format or the workflow updates `README.md` in the same
-pull request. A pull request that changes behaviour without the matching README change
-is not done.
+OpenIntend must be documented in `README.md` and the pages under `docs/` (outside
+`docs/superpowers/`, which is dated history). The README is the user-facing overview:
+what the tool is, how to install it, the workflow in brief, a table of every command
+and the limits. The pages hold the detail: every command and option
+(`docs/commands/<command>.md`), the workflow and the file formats under `openintend/`;
+`docs/README.md` lists them. A change that adds, removes or alters a command, an
+option, an exit code, a file format or the workflow updates the README and the
+documentation page that covers it in the same pull request. A pull request that
+changes behaviour without the matching documentation change (README and `docs/`) is
+not done.
 
 ## Commits and pull requests
 
