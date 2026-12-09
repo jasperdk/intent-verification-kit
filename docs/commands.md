@@ -51,7 +51,10 @@ commit, push, open a pull request or add a label by hand:
    the default branch, the files you approved; see below), laid onto the default
    branch's version of each file it writes: the approval or review entry is added to
    that `change.yaml`, numbered after its last entry; the verdict line is appended to
-   that ledger; files the step creates, such as `reviews/<nn>/`, are added. The subject
+   that ledger; files the step creates, such as `reviews/<nn>/`, are added. An
+   `override` is not a record: the file it wrote, `change.yaml` too, is committed
+   exactly as written, and only when the default branch's file is the one you were
+   shown (see below). The subject
    is `change: approve <change>`, `change: accept <change>`, `change: verdict <change>`
    or `change: fidelity review <change>`. The commit is built in a separate index:
    your branch, `HEAD`, index and every other file, staged or not, stay as they were.
@@ -132,7 +135,15 @@ owner-step` commands with the branch, files, subject and label filled in, when:
   exists there: an approval of text that is not on the default branch would not be
   current there. A change partly on the default branch is such a case: its missing
   intent file is named. For `approve --all` one such file stops the whole run's pull
-  request.
+  request;
+- for `override`, the file it wrote is not the same on the default branch as the one
+  the diff was shown against.
+
+When the commit would change nothing on the default branch, as when what the step
+wrote is already there, it makes no branch, pushes nothing, opens no pull request and
+leaves the written files as they are in your checkout:
+`Nothing published: the commit would change nothing on origin/main.` No owner step
+opens an empty pull request.
 
 The printed `git commit` names its files after `--`, so running the commands as
 printed commits those files and nothing else, whatever else is staged in your
