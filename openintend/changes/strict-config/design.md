@@ -18,6 +18,19 @@ issue carries the line of its key. It walks the top-level map and the `verify:` 
 `risk: null`, or none when there is nothing to report. `runValidate` adds it only when
 no `path` is given, as it does for the hook reports.
 
+**A bad `default_risk` does not stop the project-wide run.** Today `validateFiles`
+calls `defaultRisk(root)` before it looks at any file, so `default_risk: hgh` throws a
+`UsageError` and `validate` exits `2` with one line on stderr, before any report. In a
+project-wide run `runValidate` therefore builds the config report first. When that
+report has a `config-invalid-value` error on `default_risk`, `runValidate` passes
+`validateFiles` a fallback default risk of `standard` (a new optional parameter), and
+`validateFiles` uses it instead of calling `defaultRisk(root)`. Files that would use
+the project default are then checked at `standard`, and the run reports the config
+error with its line, in the human output and in `--json`, and exits `1`. `--risk`
+still overrides the default as it does today. `validate <path>` does not build the
+config report and passes no fallback, so it still exits `2` on a bad `default_risk`,
+as the constraint "Only validate reports" requires.
+
 **Issue codes.**
 
 | Code | Level | When |
