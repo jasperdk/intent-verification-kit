@@ -33,3 +33,8 @@ check is that every recipe states its version and that the shell recipe, which n
 harness, is there; that each was really run is stated in the pull request of that task
 and is the reviewer's to accept. A recipe that was not run is left out, so the page
 (`docs/loops.md`) may hold fewer than five.
+
+## MODIFIED Constraint Checks
+
+### Constraint: No harness code in the product
+- CHECK: `npx vitest run tests/loop`
