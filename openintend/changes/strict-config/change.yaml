@@ -1,0 +1,8 @@
+id: "strict-config"
+risk: "standard"
+flow: 2
+loop:
+  max_rounds: 20
+implementer: "agent:claude"
+created: "2026-12-09"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-09T11:17:15.284Z, digest: 0b3ae66061c2fed08e3139618451f784a81ec39e63aab56f2d3271727831c324, base: a4ebb922cf485e3941fd7dec3cea015b4f21032a5a88e8b37c0e0062a4469431 } ]

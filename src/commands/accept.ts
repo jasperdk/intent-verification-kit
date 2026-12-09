@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { acceptedStateNow, runFiles } from '../change/accepted.js';
 import { Refusal } from '../change/approvals.js';
 import { mergedCapabilities } from '../change/capabilities.js';
 import {
@@ -14,7 +15,7 @@ import { askChoice, askName, askReasons, type Choice, NEEDS_TERMINAL, type Termi
 import { canonicalFolders, OwnerStep, type PublishOptions } from '../owner-step.js';
 import { assumptions, changedItems, uncheckedRows } from '../summary.js';
 import { wrapLines } from '../wrap.js';
-import { readRuns } from '../verify/record.js';
+import { readRuns, type VerifyRun } from '../verify/record.js';
 import { countChanged } from '../verify/report.js';
 import { failure, ownerNext, refused, terminalHint, waitHint } from '../hints.js';
 
@@ -35,6 +36,19 @@ function failuresSection(fidelity: string | null): string {
   const at = fidelity?.search(/^## Failures[ \t]*$/m) ?? -1;
   if (fidelity === null || at < 0) return 'None.';
   return fidelity.slice(at).replace(/^## Failures[ \t]*\r?\n/, '').trim() || 'None.';
+}
+
+/** Whether the files the person accepts are those the run shown was made on; never a refusal. */
+function filesLine(run: VerifyRun, state: string | null): string {
+  if (run.state === undefined) return `Files: verify run ${run.n} recorded no state, so whether they changed since cannot be told`;
+  switch (runFiles(state, run)) {
+    case 'verified':
+      return `Files: the same as verify run ${run.n} was made on`;
+    case 'changed':
+      return `Files: changed since verify run ${run.n} was made; an acceptance is recorded on the files as they are now`;
+    case 'unknown':
+      return `Files: a file cannot be read, so whether they changed since verify run ${run.n} cannot be told`;
+  }
 }
 
 /** What happens next after an answer. */
@@ -86,6 +100,7 @@ export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
     const failures = failuresSection(fidelity);
     const lines = [
       `Accept "${change.id}"? Verify run ${run.n} passed at ${run.at}, ${run.passed} of ${run.checks} checks passed`,
+      filesLine(run, acceptedStateNow(change)?.state ?? null),
       `Changed by this change: ${counts.outcomes} outcome(s), ${counts.criteria} criterion(s), ` +
         `${counts.checks} check(s), ${counts.unchecked} unchecked, ${counts.assumptions} assumption(s), ${counts.baselines} baseline(s)`,
       '',

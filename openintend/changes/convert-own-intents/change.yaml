@@ -1,0 +1,8 @@
+id: "convert-own-intents"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+implementer: "agent:claude"
+created: "2026-12-09"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-09T11:17:15.284Z, digest: 13acf2f23e9224d1e77c205f3b647dca04660754d020345dd21b89c8fff7dfb3, base: 2e761e09a1287c9725c9477c82038b85db64ba55f75ced35c4831732cebf61e5 } ]

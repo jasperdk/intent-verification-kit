@@ -1,13 +1,14 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { afterAcceptance, type AfterAcceptance, withAfterAcceptance } from '../change/accepted.js';
 import { effectiveRisk, type MergedCapability, mergedCapabilities, touchedCapabilities } from '../change/capabilities.js';
 import { acceptingDecision, flowGates, latestRun } from '../change/gates.js';
 import { changeHashes, type Hashes } from '../change/hashes.js';
-import { canonicalDir, capabilitiesUnder, type Change, readBytesIfExists, reservedNameMessage } from '../change/load.js';
+import { canonicalDir, capabilitiesUnder, type Change, readBytesIfExists, readIfExists, reservedNameMessage } from '../change/load.js';
 import { storedRisk } from '../change/merged.js';
 import type { Risk } from '../intent/types.js';
-import { type AcceptingAnswer, type ArchiveEvent3, appendLine, findEntry, readLedgerFile } from '../ledger.js';
+import { type AcceptingAnswer, type ArchiveEvent3, appendLine, findEntry, type PublishedContent, readLedgerFile } from '../ledger.js';
 import { readEvents } from '../loop/record.js';
 import { higherRisk } from '../project.js';
 import { readRuns, recordPublished, type VerifyRun } from '../verify/record.js';
@@ -29,6 +30,8 @@ export interface VerifiedArchive {
   run?: VerifyRun;
   /** True when `archive` ran no check and published on an earlier passing run. */
   reused?: boolean;
+  /** For a change published with an acceptance: whether files changed after it. */
+  acceptance?: AfterAcceptance;
 }
 
 const PERFORMED_STEPS = ['intent', 'spec', 'implement'];
@@ -197,6 +200,8 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
   const counts = countChanged(after.merged);
   // An acceptance is on the ledger line (key `review`) only when a person's decision opened the gate.
   const decision = acceptingDecision(change, after.hashes);
+  // The published state, compared before anything is written: whether files changed after the acceptance.
+  const accepted = after.risk === 'high' && decision ? afterAcceptance(change, decision) : undefined;
   const event: ArchiveEvent3 = {
     v: 3,
     type: 'archive',
@@ -215,8 +220,13 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
     run: run.n,
     run_by: run.by,
     review:
-      after.risk === 'high' && decision
-        ? { decision: decision.decision as AcceptingAnswer, revisions: change.decisions.length }
+      after.risk === 'high' && decision && accepted
+        ? {
+            decision: decision.decision as AcceptingAnswer,
+            revisions: change.decisions.length,
+            changed_after: accepted.state === 'changed' ? true : accepted.state === 'same' ? false : null,
+            changed_files: accepted.changed,
+          }
         : null,
     corrects: change.corrects,
     removed: removedItems(after.merged).length,
@@ -232,13 +242,32 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
     writeFileSync(join(dir, 'spec.md'), m.spec.text ?? '');
     writeFileSync(join(dir, 'capability.yaml'), `risk: ${after.stored.get(m.capability)}\n`);
   }
+  event.content = publishedContent(change.root, after.merged.map((m) => m.capability));
   recordPublished(change.dir, run.n);
+  if (accepted) {
+    const report = join(change.dir, 'fidelity.md');
+    writeFileSync(report, withAfterAcceptance(readIfExists(report) ?? `# Fidelity: ${change.id}\n`, accepted));
+  }
   const target = archiveTarget(change.root, change.id, now);
   mkdirSync(dirname(target), { recursive: true });
   renameSync(change.dir, target);
   writeBefore(target, replaced);
   appendLine(ledgerFile(change.root), event);
-  return { refusals: [], event, capabilities, run, reused: reusable !== undefined };
+  return { refusals: [], event, capabilities, run, reused: reusable !== undefined, ...(accepted ? { acceptance: accepted } : {}) };
+}
+
+/** The content hashes of each capability's canonical files as they stand now. */
+function publishedContent(root: string, capabilities: string[]): Record<string, PublishedContent> {
+  const hash = (bytes: Buffer | null) => (bytes === null ? null : createHash('sha256').update(bytes).digest('hex'));
+  const content: Record<string, PublishedContent> = {};
+  for (const capability of capabilities) {
+    const dir = canonicalDir(root, capability);
+    content[capability] = {
+      intent: hash(readBytesIfExists(join(dir, 'intent.md'))),
+      spec: hash(readBytesIfExists(join(dir, 'spec.md'))) ?? '',
+    };
+  }
+  return content;
 }
 
 /**

@@ -1,0 +1,8 @@
+id: "results-formats"
+risk: "standard"
+flow: 2
+loop:
+  max_rounds: 20
+implementer: "agent:claude"
+created: "2026-12-09"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-09T11:17:15.284Z, digest: 5d6c206fbdb9b5e4f8f9851ca2e8e9d50c43dc578635372d88f64d3e26a5f3c1, base: b217615b34367d93fe0ea3f4ec843c12760b1a7084d02748039c1c0b7f58983e } ]

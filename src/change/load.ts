@@ -80,6 +80,13 @@ export interface Decision2 {
   spec: string;
   /** The verify run the decision was made on; written by `accept`. */
   run?: number;
+  /**
+   * The accepted state: the checked state of the files when the acceptance was
+   * recorded. Absent on acceptances recorded before it was kept.
+   */
+  state?: string;
+  /** Whether the accepted files are those `run` was made on: `verified`, `changed` or `unknown`. */
+  files?: 'verified' | 'changed' | 'unknown';
 }
 
 export interface Change {
@@ -234,7 +241,9 @@ function isDecision2(entry: unknown): entry is Decision2 {
     (d.reason === undefined || isText(d.reason)) &&
     isText(d.intent) &&
     isText(d.spec) &&
-    (d.run === undefined || isCount(d.run))
+    (d.run === undefined || isCount(d.run)) &&
+    (d.state === undefined || (isText(d.state) && d.state !== '')) &&
+    (d.files === undefined || d.files === 'verified' || d.files === 'changed' || d.files === 'unknown')
   );
 }
 

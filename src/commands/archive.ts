@@ -2,6 +2,7 @@ import { preflight } from '../archive/preflight.js';
 import { archiveVerified } from '../archive/verified.js';
 import { ledgerFile, publish } from '../archive/publish.js';
 import { gateStatus, isAcceptance, latestReview } from '../change/approvals.js';
+import { afterAcceptanceLine } from '../change/accepted.js';
 import { changeDigests } from '../change/digest.js';
 import { flowGates } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
@@ -109,14 +110,19 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
           archiveHint2(change),
         );
       }
+      const { acceptance } = result;
       return out(
         0,
-        { change: change.id, archived: true, capabilities, event, run: run?.n ?? null, reused },
+        { change: change.id, archived: true, capabilities, event, run: run?.n ?? null, reused, ...(acceptance ? { acceptance } : {}) },
         `${change.id}: archived ${capabilities.length} capability(ies) (${capabilities.join(', ')}); ${
           reused
             ? `verify run ${run?.n} passed earlier and no file has changed since, so no check was run again`
             : `verify run ${run?.n} passed`
-        }; one ledger line written`,
+        }; one ledger line written` +
+          // A change with an acceptance says whether the files published are those it was made on.
+          (acceptance
+            ? `\n${afterAcceptanceLine(acceptance)}${acceptance.state === 'changed' && acceptance.files !== null ? ': see fidelity.md' : ''}`
+            : ''),
       );
     }
 

@@ -182,7 +182,8 @@ test('the archive line counts the stops for no progress', () => {
   const lines = readFileSync(join(root, 'openintend/ledger.jsonl'), 'utf8').trim().split('\n');
   const line = JSON.parse(lines.at(-1)!);
   expect(line).toMatchObject({ id: 'x', rounds: 4, no_progress_stops: 1 });
-  expect(Object.keys(line).at(-1)).toBe('no_progress_stops');
+  // The last count; only the chain fields of ledger-binding follow it.
+  expect(Object.keys(line).slice(-3)).toEqual(['no_progress_stops', 'content', 'prev']);
   const shown = runLedger({ cwd: root });
   expect(shown.stdout.split('\n')[0]).toMatch(/ {2}removed 0 {2}no-progress stops 1 {2}-$/);
   expect(JSON.parse(runLedger({ cwd: root, json: true }).stdout).rows[0].noProgressStops).toBe(1);

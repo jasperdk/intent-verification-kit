@@ -1,4 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { BIN } from '../helpers/build.js';
 import { approveIntentAs } from '../helpers/cli.js';
@@ -55,4 +57,22 @@ test('a base that cannot be checked out exits 2', () => {
   const r = spawnSync('node', [BIN, 'guard', 'no-such-ref'], { cwd: root, encoding: 'utf8' });
   expect(r.status).toBe(2);
   expect(r.stderr).toContain('no-such-ref');
+});
+
+test('a branch that changes a file in a zone is reported naming the zone; the owner label makes it a notice', () => {
+  const root = project(
+    { ...flow2Files('demo'), 'src/guard/a.ts': 'a\n' },
+    'version: 1\ndefault_risk: standard\nforce_high:\n  - "src/guard/**"\n',
+  );
+  git(root, 'init', '--quiet', '--initial-branch', 'main');
+  git(root, 'add', '.');
+  git(root, 'commit', '--quiet', '-m', 'base');
+  git(root, 'switch', '--quiet', '-c', 'work');
+  writeFileSync(join(root, 'src/guard/a.ts'), 'edited\n');
+  const r = guard(root);
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout).toContain('error: src/guard/a.ts: in the zone "src/guard/**"');
+  const owner = guard(root, { GUARD_ALLOW_OWNER_STEP: '1' });
+  expect(owner.exitCode).toBe(0);
+  expect(owner.stdout).toContain('notice: src/guard/a.ts: in the zone "src/guard/**"');
 });

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { writeAtomic } from './atomic.js';
 import type { Risk } from './intent/types.js';
@@ -21,6 +22,8 @@ export interface LedgerEvent {
   overall: number | null;
   decision: 'accept' | 'accept-deviation';
   revisions: number;
+  /** The hash of the line before it; see `ArchiveEvent3.prev`. */
+  prev?: string | null;
 }
 
 /** An accepting answer as an archive line records it: current, or the earlier `accept-deviation`. */
@@ -70,7 +73,18 @@ export interface ArchiveEvent3 {
    * The acceptance that opened the way and the number of acceptances at `high`; `null`
    * below. The key keeps its earlier name; lines before decision-words say `accept-deviation`.
    */
-  review: { decision: AcceptingAnswer; revisions: number } | null;
+  review: {
+    decision: AcceptingAnswer;
+    revisions: number;
+    /**
+     * Whether files changed between the accepted state and the published state: `null`
+     * when the acceptance holds no accepted state or the state now cannot be read.
+     * Absent on lines written before it was recorded; absent is unknown, never false.
+     */
+    changed_after?: boolean | null;
+    /** How many files changed after the acceptance; `null` when they cannot be named. Absent is unknown, never 0. */
+    changed_files?: number | null;
+  } | null;
   corrects: string[];
   /**
    * Items of a canonical spec the change removed: criteria, scenarios and constraint
@@ -79,10 +93,27 @@ export interface ArchiveEvent3 {
   removed?: number;
   /**
    * How many times the loop stopped for no progress: the `stop` events with reason
-   * `no-progress` in `loop.yaml`. Written last. Absent on lines written before it was
+   * `no-progress` in `loop.yaml`. Only `content` and `prev` follow it. Absent on lines written before it was
    * counted; absent is unknown, never 0.
    */
   no_progress_stops?: number;
+  /**
+   * The canonical files the change published, per capability: the SHA-256 of
+   * `intent.md` (`null` when the capability has none) and of `spec.md` as they stand
+   * once `archive` wrote them. Absent on lines written before content was hashed.
+   */
+  content?: Record<string, PublishedContent>;
+  /**
+   * The SHA-256 of the line before it (`lineHash`), `null` when no line comes before.
+   * Set by `appendLine` on every line it writes; absent on lines written before the chain.
+   */
+  prev?: string | null;
+}
+
+/** The content hashes of one capability's canonical files. */
+export interface PublishedContent {
+  intent: string | null;
+  spec: string;
 }
 
 /** A person's judgement of an archived change. Key order is the order on disk. */
@@ -93,6 +124,8 @@ export interface VerdictEvent {
   date: string;
   verdict: 'met' | 'partly' | 'missed';
   note: string;
+  /** The hash of the line before it; see `ArchiveEvent3.prev`. */
+  prev?: string | null;
 }
 
 export type LedgerLine = LedgerEvent | ArchiveEvent3 | VerdictEvent;
@@ -106,6 +139,8 @@ export interface LedgerEntry {
   kind: 'legacy' | 'event' | 'verdict' | 'unknown';
   id: string;
   line: number;
+  /** The line's text as it is on disk, without the line ending: what `lineHash` hashes. */
+  raw: string;
   data: Record<string, unknown>;
 }
 
@@ -124,7 +159,7 @@ export function readLedger(text: string): LedgerEntry[] {
       throw new UsageError(`openintend/ledger.jsonl line ${line} is not a JSON object`, fileHint('openintend/ledger.jsonl', `line ${line} must be a JSON object`));
     }
     const record = data as Record<string, unknown>;
-    entries.push({ kind: kindOf(record), id: asText(record.id ?? record.change ?? ''), line, data: record });
+    entries.push({ kind: kindOf(record), id: asText(record.id ?? record.change ?? ''), line, raw, data: record });
   });
   return entries;
 }
@@ -162,9 +197,12 @@ export function formatEvent(event: LedgerEvent): string {
     overall: event.overall,
     decision: event.decision,
     revisions: event.revisions,
+    ...prevOf(event),
   };
   return JSON.stringify(ordered);
 }
+
+const prevOf = (event: { prev?: string | null }) => (event.prev === undefined ? {} : { prev: event.prev });
 
 /** Any ledger line, with the fixed key order of its type. */
 export function formatLine(event: LedgerLine): string {
@@ -177,6 +215,7 @@ export function formatLine(event: LedgerLine): string {
       date: event.date,
       verdict: event.verdict,
       note: event.note,
+      ...prevOf(event),
     };
     return JSON.stringify(ordered);
   }
@@ -200,21 +239,72 @@ export function formatLine(event: LedgerLine): string {
     ...(event.approvals === undefined ? {} : { approvals: event.approvals }),
     ...(event.blocks === undefined ? {} : { blocks: event.blocks }),
     ...(event.spec_versions === undefined ? {} : { spec_versions: event.spec_versions }),
-    review: event.review === null ? null : { decision: event.review.decision, revisions: event.review.revisions },
+    review:
+      event.review === null
+        ? null
+        : {
+            decision: event.review.decision,
+            revisions: event.review.revisions,
+            ...(event.review.changed_after === undefined ? {} : { changed_after: event.review.changed_after }),
+            ...(event.review.changed_files === undefined ? {} : { changed_files: event.review.changed_files }),
+          },
     corrects: event.corrects,
     ...(event.run === undefined ? {} : { run: event.run }),
     ...(event.run_by === undefined ? {} : { run_by: event.run_by }),
     ...(event.removed === undefined ? {} : { removed: event.removed }),
     ...(event.no_progress_stops === undefined ? {} : { no_progress_stops: event.no_progress_stops }),
+    ...(event.content === undefined ? {} : { content: event.content }),
+    ...prevOf(event),
   };
   return JSON.stringify(ordered);
 }
 
-/** Append one line, atomically: the file is replaced by its old bytes, unchanged, and the new line. */
+/** The SHA-256 (hex) of one ledger line's text, without its line ending: what `prev` holds. */
+export function lineHash(text: string): string {
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
+
+/** The `prev` a line appended after `text` carries: the hash of its last non-blank line, or `null`. */
+function prevAfter(text: string): string | null {
+  const last = text.split(/\r?\n/).filter((line) => line.trim() !== '').at(-1);
+  return last === undefined ? null : lineHash(last);
+}
+
+/**
+ * Append one line, chained to the line before it, atomically: the file is replaced by
+ * its old bytes, unchanged, and the new line.
+ */
 export function appendLine(file: string, event: LedgerLine): void {
   const existing = existsSync(file) ? readFileSync(file, 'utf8') : '';
   const separator = existing !== '' && !existing.endsWith('\n') ? '\n' : '';
-  writeAtomic(file, `${existing}${separator}${formatLine(event)}\n`);
+  writeAtomic(file, `${existing}${separator}${formatLine({ ...event, prev: prevAfter(existing) })}\n`);
+}
+
+/**
+ * Lines appended elsewhere, laid onto `base`: each added line that carries `prev` gets
+ * the hash of the line before it there. Only that key changes; a line without `prev`
+ * or that is not JSON is kept as it is. A no-op when `base` is where they were written.
+ */
+export function rechain(base: string, added: string): string {
+  let before = base;
+  return added
+    .split('\n')
+    .map((line) => {
+      if (line.trim() === '') return line;
+      let out = line;
+      try {
+        const data = JSON.parse(line) as unknown;
+        if (data !== null && typeof data === 'object' && !Array.isArray(data) && 'prev' in data) {
+          const prev = prevAfter(before);
+          if ((data as { prev: unknown }).prev !== prev) out = JSON.stringify({ ...data, prev });
+        }
+      } catch {
+        // Not JSON: kept as it is.
+      }
+      before = `${before}\n${out}`;
+      return out;
+    })
+    .join('\n');
 }
 
 /** Append one `v` 2 event; see `appendLine`. */
@@ -242,6 +332,12 @@ export interface LedgerRow {
   removed: number | null;
   /** Stops for no progress; `null` on a line before `v` 3 or without the key: unknown, not 0. */
   noProgressStops: number | null;
+  /**
+   * For a `v` 3 line with an acceptance: whether files changed after it and how many,
+   * each `null` when unknown (a line written before it was recorded, or no accepted
+   * state). `null` for a line without an acceptance.
+   */
+  acceptance: { changed: boolean | null; files: number | null } | null;
   /** The old overall score of a `v` 1 or 2 line; `null` on `v` 3. */
   overall: number | null;
   verdict: 'met' | 'partly' | 'missed' | null;
@@ -258,7 +354,32 @@ export interface LedgerTotals {
   corrected: number;
 }
 
+/** Corrections and verdicts of one risk class. Counts only: nothing per implementer or person. */
+export interface RiskClassFigures {
+  risk: string;
+  archived: number;
+  /** Archived changes of the class that a later change corrected. */
+  corrected: number;
+  /** corrected / archived as a whole percent; `null` below `MIN_FOR_RATE` archived changes. */
+  rate: number | null;
+  met: number;
+  partly: number;
+  missed: number;
+  none: number;
+}
+
+/** Fewer archived changes than this in a class say too little for a rate. */
+export const MIN_FOR_RATE = 5;
+const RISK_ORDER = ['low', 'standard', 'high'];
+
 const VERDICTS = ['met', 'partly', 'missed'] as const;
+
+/** What a `v` 3 line's `review` says about files changed after the acceptance; null without an acceptance. */
+function acceptanceOf(review: unknown): LedgerRow['acceptance'] {
+  if (review === null || typeof review !== 'object' || Array.isArray(review)) return null;
+  const r = review as Record<string, unknown>;
+  return { changed: typeof r.changed_after === 'boolean' ? r.changed_after : null, files: num(r.changed_files) };
+}
 const num = (value: unknown): number | null => (typeof value === 'number' ? value : null);
 const str = (value: unknown): string => (typeof value === 'string' ? value : '');
 
@@ -267,7 +388,7 @@ const str = (value: unknown): string => (typeof value === 'string' ? value : '')
  * changes that correct it, and the totals. A verdict for an ID without an archive
  * line and lines of an unknown type are ignored. Nothing is rewritten.
  */
-export function summarise(entries: LedgerEntry[]): { rows: LedgerRow[]; totals: LedgerTotals } {
+export function summarise(entries: LedgerEntry[]): { rows: LedgerRow[]; totals: LedgerTotals; classes: RiskClassFigures[] } {
   const rows: LedgerRow[] = [];
   const byId = new Map<string, LedgerRow>();
   for (const entry of entries) {
@@ -290,6 +411,7 @@ export function summarise(entries: LedgerEntry[]): { rows: LedgerRow[]; totals: 
       rounds: v3 ? num(data.rounds) : null,
       removed: v3 ? num(data.removed) : null,
       noProgressStops: v3 ? num(data.no_progress_stops) : null,
+      acceptance: v3 ? acceptanceOf(data.review) : null,
       overall: v3 ? null : num(data.overall),
       verdict: null,
       verdictNote: null,
@@ -317,5 +439,26 @@ export function summarise(entries: LedgerEntry[]): { rows: LedgerRow[]; totals: 
     totals[row.verdict ?? 'none'] += 1;
     if (row.correctedBy.length > 0) totals.corrected += 1;
   }
-  return { rows, totals };
+  return { rows, totals, classes: byRiskClass(rows) };
+}
+
+/** Figures per risk class: `low`, `standard`, `high`, then other values in order of appearance. */
+function byRiskClass(rows: LedgerRow[]): RiskClassFigures[] {
+  const classes = new Map<string, RiskClassFigures>();
+  for (const row of rows) {
+    const risk = row.risk === '' ? 'unknown' : row.risk;
+    let figures = classes.get(risk);
+    if (!figures) {
+      figures = { risk, archived: 0, corrected: 0, rate: null, met: 0, partly: 0, missed: 0, none: 0 };
+      classes.set(risk, figures);
+    }
+    figures.archived += 1;
+    if (row.correctedBy.length > 0) figures.corrected += 1;
+    figures[row.verdict ?? 'none'] += 1;
+  }
+  for (const figures of classes.values()) {
+    if (figures.archived >= MIN_FOR_RATE) figures.rate = Math.round((100 * figures.corrected) / figures.archived);
+  }
+  const rank = (risk: string) => (RISK_ORDER.includes(risk) ? RISK_ORDER.indexOf(risk) : RISK_ORDER.length);
+  return [...classes.values()].sort((a, b) => rank(a.risk) - rank(b.risk));
 }

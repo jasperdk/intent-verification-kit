@@ -92,16 +92,21 @@ export function readYaml(file: string, label: string): Record<string, unknown> {
   }
 }
 
-export function defaultRisk(root: string): Risk {
-  const config = readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml');
+const readConfig = (root: string) => readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml');
+
+/** `default_risk` of a parsed config: `standard` when omitted; throws the UsageError the commands give. */
+export function defaultRiskOf(config: Record<string, unknown>): Risk {
   return config.default_risk === undefined
     ? 'standard'
     : asRisk(config.default_risk, 'openintend/config.yaml');
 }
 
-/** The time limit per check command: `verify.timeout_seconds` in config.yaml, default 600. */
-export function verifyTimeoutMs(root: string): number {
-  const config = readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml');
+export function defaultRisk(root: string): Risk {
+  return defaultRiskOf(readConfig(root));
+}
+
+/** `verify.timeout_seconds` (or the short form `verify: <seconds>`) of a parsed config, in ms; default 600 s. */
+export function verifyTimeoutMsOf(config: Record<string, unknown>): number {
   const verify = config.verify;
   if (verify === undefined || verify === null) return 600_000;
   const seconds = typeof verify === 'object' ? (verify as Record<string, unknown>).timeout_seconds : verify;
@@ -116,21 +121,37 @@ export function verifyTimeoutMs(root: string): number {
   return Math.max(1, Math.round(seconds * 1000));
 }
 
-/** The round budget `new` gives a change: `loop.max_rounds` in config.yaml, default 20. */
-export function loopMaxRounds(root: string): number {
-  const config = readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml');
+/** The time limit per check command: `verify.timeout_seconds` in config.yaml, default 600. */
+export function verifyTimeoutMs(root: string): number {
+  return verifyTimeoutMsOf(readConfig(root));
+}
+
+/** A whole number above zero under `loop:` of a parsed config, or `fallback` when omitted. */
+function loopRounds(config: Record<string, unknown>, key: 'max_rounds' | 'no_progress_rounds', fallback: number): number {
   const loop = config.loop;
-  if (loop === undefined || loop === null) return 20;
+  if (loop === undefined || loop === null) return fallback;
   const isMapping = typeof loop === 'object' && !Array.isArray(loop);
-  if (isMapping && !('max_rounds' in loop)) return 20;
-  const rounds = isMapping ? (loop as Record<string, unknown>).max_rounds : undefined;
+  if (isMapping && !(key in loop)) return fallback;
+  const rounds = isMapping ? (loop as Record<string, unknown>)[key] : undefined;
   if (typeof rounds === 'number' && Number.isInteger(rounds) && rounds > 0) return rounds;
   throw new UsageError(
     isMapping
-      ? `Invalid loop.max_rounds "${asText(rounds)}" in openintend/config.yaml: use a whole number above zero`
-      : 'loop: in openintend/config.yaml must be a map with loop.max_rounds, a whole number above zero',
-    agentNext('set loop.max_rounds in openintend/config.yaml to a whole number above zero'),
+      ? `Invalid loop.${key} "${asText(rounds)}" in openintend/config.yaml: use a whole number above zero`
+      : `loop: in openintend/config.yaml must be a map with loop.${key}, a whole number above zero`,
+    agentNext(`set loop.${key} in openintend/config.yaml to a whole number above zero`),
   );
+}
+
+/** `loop.max_rounds` of a parsed config; default 20. */
+export const loopMaxRoundsOf = (config: Record<string, unknown>): number => loopRounds(config, 'max_rounds', 20);
+
+/** `loop.no_progress_rounds` of a parsed config; default 3. */
+export const loopNoProgressRoundsOf = (config: Record<string, unknown>): number =>
+  loopRounds(config, 'no_progress_rounds', 3);
+
+/** The round budget `new` gives a change: `loop.max_rounds` in config.yaml, default 20. */
+export function loopMaxRounds(root: string): number {
+  return loopMaxRoundsOf(readConfig(root));
 }
 
 /**
@@ -138,25 +159,40 @@ export function loopMaxRounds(root: string): number {
  * `loop.no_progress_rounds` in config.yaml, default 3. Read when the loop is asked.
  */
 export function loopNoProgressRounds(root: string): number {
-  const config = readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml');
-  const loop = config.loop;
-  if (loop === undefined || loop === null) return 3;
-  const isMapping = typeof loop === 'object' && !Array.isArray(loop);
-  if (isMapping && !('no_progress_rounds' in loop)) return 3;
-  const rounds = isMapping ? (loop as Record<string, unknown>).no_progress_rounds : undefined;
-  if (typeof rounds === 'number' && Number.isInteger(rounds) && rounds > 0) return rounds;
-  throw new UsageError(
-    isMapping
-      ? `Invalid loop.no_progress_rounds "${asText(rounds)}" in openintend/config.yaml: use a whole number above zero`
-      : 'loop: in openintend/config.yaml must be a map with loop.no_progress_rounds, a whole number above zero',
-    agentNext('set loop.no_progress_rounds in openintend/config.yaml to a whole number above zero'),
-  );
+  return loopNoProgressRoundsOf(readConfig(root));
 }
 
 /** The result of a caught UsageError: exit 2, the reason and the hint. */
 export function usageFailure(cause: UsageError): CommandResult {
   return usage(cause.reason, cause.hint);
 }
+
+/**
+ * A key of `openintend/config.yaml`, as a dotted path; its first segment names a map
+ * (`verify:`, `loop:`) that holds it. `verify: <seconds>` is the short form of
+ * `verify.timeout_seconds`. `read`: a command reads it and
+ * `check` throws the UsageError that command gives for a value it refuses (absent for
+ * a key whose checks live elsewhere, as `force_high`'s in `validate`). `not-read`:
+ * designed, but no command of this version reads it. `describes`: a label for people.
+ */
+export interface ConfigKey {
+  path: string;
+  kind: 'read' | 'not-read' | 'describes';
+  default: string;
+  check?: (config: Record<string, unknown>) => unknown;
+}
+
+/** Every key this version of OpenIntend knows. */
+export const CONFIG_KEYS: readonly ConfigKey[] = [
+  { path: 'version', kind: 'describes', default: '1' },
+  { path: 'project', kind: 'describes', default: 'none' },
+  { path: 'default_risk', kind: 'read', default: 'standard', check: defaultRiskOf },
+  { path: 'verify.timeout_seconds', kind: 'read', default: '600', check: verifyTimeoutMsOf },
+  { path: 'loop.max_rounds', kind: 'read', default: '20', check: loopMaxRoundsOf },
+  { path: 'loop.no_progress_rounds', kind: 'read', default: '3', check: loopNoProgressRoundsOf },
+  // Checked by the zone checks of `validate` (force-high-invalid, force-high-no-match).
+  { path: 'force_high', kind: 'read', default: 'no zones' },
+];
 
 /** Run a command body, turning a UsageError into exit code 2. */
 export function usageGuard(body: () => CommandResult): CommandResult {

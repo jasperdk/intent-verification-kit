@@ -1,0 +1,27 @@
+id: "hook-stale-build"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+implementer: "agent:claude"
+created: "2026-12-09"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-09T11:17:15.284Z
+    digest: 6b1414dd491f98ec90cc80c1f1ece44400bea61aa252e0ec1dbcf560cb2aff67
+    base: 620b4a14174bd9b81a506e385d5f6918f179a819aaa0148fd4be684348fef20c
+  - seq: 2
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-09T12:19:17.203Z
+    digest: 77f23c3fea7ff925ebe09f3ee4ef79d5b479bd527145fa567e0e5ffce72dad2b
+    base: 620b4a14174bd9b81a506e385d5f6918f179a819aaa0148fd4be684348fef20c
+    bound:
+      'guard-hardening: Outcome "A hook that cannot do its job refuses"': ea3fc93af83619c8d7f233bca637d9a092bdc9a23180ca9ff98f7f6bc1aa4269
+      'guard-hardening: Outcome "A stale build does not lock the agent out"': null
+      'guard-hardening: Outcome "The refusal names the fix"': null
+      'guard-hardening: Outcome "The README and CLAUDE.md describe the exception"': null
+      'guard-hardening: Constraint "No finding is lost"': 759f5411fa5a186e9c75b13557a3b62e4cc80960faa7dc054801822b31ecc7d1
+      'guard-hardening: Constraint "The exception cannot be widened"': null

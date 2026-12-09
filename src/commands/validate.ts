@@ -1,18 +1,22 @@
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { effectiveRisk, type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
 import { baselineIssues, canonicalSpecOf, deltaBaselineIssues, plainIssue } from '../change/classes.js';
 import { type Change, loadChange, readIfExists, reservedSegment } from '../change/load.js';
 import { mergedIntent, storedRisk } from '../change/merged.js';
+import { checkConfig } from '../config.js';
 import { isOldFormat, parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
 import { parseIntent } from '../intent/parse.js';
 import { parseSections } from '../intent/sections.js';
 import { parseSpec, validateSpec } from '../intent/spec-file.js';
+import { matchingFiles, zonesIn } from '../guard/zones.js';
 import { hookStates } from '../hooks/installed.js';
 import type { Issue, Risk } from '../intent/types.js';
 import { validateIntent } from '../intent/validate.js';
 import {
   asRisk,
+  CONFIG_KEYS,
+  CONFIG_PATH,
   type CommandResult,
   defaultRisk as projectDefaultRisk,
   readYaml,
@@ -71,6 +75,44 @@ export function hookReports(root: string): FileReport[] {
     byFile.set(hook.file, [...(byFile.get(hook.file) ?? []), { level: 'warning', code: HOOK_CODES[hook.state], message }]);
   }
   return [...byFile].map(([path, issues]) => ({ path, risk: null, issues: issues.map((issue) => hintIssue(root, path, issue)) }));
+}
+
+/**
+ * The zones under `force_high` in `openintend/config.yaml`: an error for a value that
+ * is not a list of path patterns, a warning for a pattern that matches no file.
+ * Nothing for a project without zones.
+ */
+export function zoneReports(root: string): FileReport[] {
+  const { patterns, issues } = zonesIn(root);
+  const found: Issue[] = [
+    ...issues.map((message): Issue => ({ level: 'error', code: 'force-high-invalid', message })),
+    ...patterns
+      .filter((pattern) => matchingFiles(root, pattern).length === 0)
+      .map((pattern): Issue => ({
+        level: 'warning',
+        code: 'force-high-no-match',
+        message: `force_high: the zone "${pattern}" matches no file of the project`,
+      })),
+  ];
+  return found.length === 0 ? [] : [{ path: 'openintend/config.yaml', risk: null, issues: found }];
+}
+
+/**
+ * `openintend/config.yaml` checked as a whole: unknown and not-read keys, the
+ * `version`, each read key's value (with the message of the command that reads it)
+ * and the zones under `force_high`, as one report. `invalid` lists the read keys whose
+ * value is refused. A config that cannot be read is left to the commands.
+ */
+export function configReport(root: string): { reports: FileReport[]; invalid: string[] } {
+  let text: string;
+  try {
+    text = readFileSync(join(root, CONFIG_PATH), 'utf8');
+  } catch {
+    return { reports: [], invalid: [] };
+  }
+  const { issues, invalid } = checkConfig(text, CONFIG_KEYS);
+  const found = [...issues, ...zoneReports(root).flatMap((report) => report.issues)];
+  return { reports: found.length === 0 ? [] : [{ path: 'openintend/config.yaml', risk: null, issues: found }], invalid };
 }
 
 /**
@@ -550,11 +592,29 @@ export function runValidate(opts: ValidateOptions): CommandResult {
       files = statSync(target).isDirectory() ? intentFilesUnder(target) : [target];
     }
 
+    const count = (reports: FileReport[], level: Issue['level']) =>
+      reports.reduce((n, report) => n + report.issues.filter((issue) => issue.level === level).length, 0);
+
+    const config = opts.path === undefined ? configReport(root) : { reports: [], invalid: [] };
+    // Every intent file is checked at a risk that may fall back on default_risk, which
+    // throws for a bad value: report the config alone and stop.
+    if (config.invalid.includes('default_risk')) {
+      const errors = count(config.reports, 'error');
+      const warnings = count(config.reports, 'warning');
+      return {
+        exitCode: 1,
+        stdout: opts.json
+          ? JSON.stringify({ files: config.reports, errors, warnings, skipped: 'default_risk' }, null, 2)
+          : `${formatHuman(config.reports, errors, warnings)}, intent files not checked: fix default_risk first`,
+        stderr: '',
+      };
+    }
+
     const validated = validateFiles(root, files, opts.risk);
-    const hooks = opts.path === undefined ? hookReports(root) : [];
-    const reports = [...validated.reports, ...hooks];
-    const { errors } = validated;
-    const warnings = validated.warnings + hooks.reduce((n, report) => n + report.issues.length, 0);
+    const extra = opts.path === undefined ? [...config.reports, ...hookReports(root)] : [];
+    const reports = [...validated.reports, ...extra];
+    const errors = validated.errors + count(extra, 'error');
+    const warnings = validated.warnings + count(extra, 'warning');
     return {
       exitCode: errors > 0 ? 1 : 0,
       stdout: opts.json

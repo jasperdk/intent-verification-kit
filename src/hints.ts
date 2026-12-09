@@ -119,6 +119,12 @@ export const ISSUE_FIXES: Record<string, string> = {
   'old-format-needs-complete-files': 'supply a complete `intent.md` and `spec.md` for the capability',
   'wrong-format-for-flow':
     "write the file in the format of the change's flow: intent-first, with a spec, for `flow: 2`; the earlier format otherwise",
+  'force-high-invalid': 'write `force_high` as a list of path patterns relative to the project, each without a leading `/`, a backslash, an empty segment or a `.` or `..` segment',
+  'force-high-no-match': 'correct the pattern so that it matches a file of the project, or take it out of `force_high`',
+  'config-unknown-key': 'rename the key to the known key the message names, or take it out',
+  'config-invalid-value': 'give the key a value the message allows',
+  'config-not-read': 'nothing now: this version reads no such key; take it out to silence the warning',
+  'config-unknown-version': 'set `version` to 1',
   'hook-missing': 'run `openintend hooks install`',
   'hook-out-of-date': 'run `openintend hooks install`',
   'hooks-disabled': 'take `disableAllHooks` out of the settings file, so the hooks run again',
@@ -133,7 +139,9 @@ const fixOf = (code: string) => ISSUE_FIXES[code] ?? 'correct what the message n
  */
 export function issueHint(root: string, path: string, code: string): string {
   const fix = fixOf(code);
-  if (code === 'old-format') return agentNext(fix);
+  if (code === 'old-format' || code === 'config-not-read') return agentNext(fix);
+  // config.yaml holds the owner's settings: risk zones (`force_high`) and the loop budget.
+  if (path === 'openintend/config.yaml') return ownerNext(`${fix}, in ${path}`);
   const canonical = /^openintend\/intents\/(.+)\/[^/]+$/.exec(path);
   if (canonical) {
     return ownerNext(

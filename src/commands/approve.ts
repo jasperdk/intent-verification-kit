@@ -9,7 +9,7 @@ import { type CommandResult, requireProjectRoot, UsageError } from '../project.j
 import { askChoice, askName, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 import { intentBrief, intentSummary } from '../summary.js';
 import { wrapLines } from '../wrap.js';
-import { canonicalFolders, OwnerStep, type PublishOptions, waitLine } from '../owner-step.js';
+import { canonicalFolders, OwnerStep, type PublishOptions, waitLine, WROTE_ONLY } from '../owner-step.js';
 import { validateFiles } from './validate.js';
 import { readEvents } from '../loop/record.js';
 import { describeNoProgress } from '../loop/progress.js';
@@ -48,7 +48,7 @@ const changeFolder = (id: string) => `openintend/changes/${id}`;
 function prBody(what: string, command: string): string {
   return (
     `${what}\n\nRecorded by \`${command}\` from a person's answers at an interactive terminal, ` +
-    'and published by it. This pull request holds only the files that step wrote. Merging it is the owner\'s.'
+    `and published by it. ${WROTE_ONLY} Merging it is the owner's.`
   );
 }
 
@@ -228,6 +228,7 @@ async function approveIntent(
     madeOn: [`${changeFolder(change.id)}/intents`, changeYaml(change.id), ...canonicalFolders(current)],
     branch: `${change.id}-intent`,
     subject: `change: approve ${change.id}`,
+    opens: [changeFolder(change.id)],
     body: prBody(`The owner's approval of the intent of \`${change.id}\`.`, `openintend approve ${change.id}`),
   });
   return {
@@ -352,6 +353,7 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
           before,
           madeOn: current.flatMap((s) => [`${changeFolder(s.change.id)}/intents`, changeYaml(s.change.id), ...canonicalFolders(s.current)]),
           branch: 'approve-all',
+          opens: ids.map(changeFolder),
           subject: `change: approve ${ids.length} intents`,
           body: prBody(
             `The owner's approval of the intent of:\n\n${ids.map((id) => `- \`${id}\``).join('\n')}`,
