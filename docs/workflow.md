@@ -33,9 +33,9 @@ whether a person accepts the result before it is archived:
 | `standard` | plus Domain Context, at least one outcome | approve the intent |
 | `high` | all six; Ethical Considerations and Out of Scope must not be empty | approve the intent; accept the verified result only when a row is unchecked |
 
-By default an acceptance is asked only when there is something for a person to decide: at `high`
-effective risk, when a row is `unchecked` or the latest acceptance answered `fix`. A
-project changes this per class with [the risk policy](#the-risk-policy). A row
+An acceptance is asked only when there is something for a person to decide: at `high`
+effective risk, when a row is `unchecked` or the latest acceptance answered `fix`. That
+is the default; a project changes it per class with [the risk policy](#the-risk-policy). A row
 is `unchecked` when nothing shows that it holds: a constraint whose only check is
 `CHECK: none (reason)`, or an outcome or constraint that nothing in the spec serves. A
 `high` change in which every row is checked is archived when its checks pass, with

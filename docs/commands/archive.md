@@ -24,10 +24,11 @@ anything, it collects every reason it cannot go ahead:
 - `openintend/changes` can be written, `openintend/changes/archive` is missing or is a
   folder (a link to one counts) that can be written, and nothing, not even a link to
   nothing, stands at the archive folder for today;
-- the `intent` gate is open, and so is the `accept` gate wherever the effective risk's
-  acceptance rule in the [risk policy](../workflow.md#the-risk-policy) may ask for one (by default at `high`)
+- the `intent` gate is open, and so is the `accept` gate at `high` effective risk
   (`intent: <reason>`, `accept: <reason>`, as `gate` reports them); the `accept` gate
-  is open without an acceptance when none is asked. When a
+  is open without an acceptance when none is asked. That is the default: under the
+  [risk policy](../workflow.md#the-risk-policy) the `accept` gate counts wherever the
+  effective risk's acceptance rule may ask for one. When a
   capability's `capability.yaml` cannot be read, it is not read: the effective risk
   is the higher of the change's risk and every stored risk that can be read. If that
   is `high`, the acceptance is checked; otherwise it is reported as
