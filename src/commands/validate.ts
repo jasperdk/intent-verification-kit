@@ -84,7 +84,11 @@ export function hookReports(root: string): FileReport[] {
  * template its artefact's parser cannot read as one.
  */
 export function guidanceReports(root: string): FileReport[] {
-  return guidanceIssues(root).map(({ path, issues }) => ({ path, risk: null, issues }));
+  return guidanceIssues(root).map(({ path, issues }) => ({
+    path,
+    risk: null,
+    issues: issues.map((issue) => hintIssue(root, path, issue)),
+  }));
 }
 
 /**

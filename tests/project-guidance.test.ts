@@ -185,7 +185,15 @@ describe("validate checks the project's files", () => {
       'openintend/templates/notes.txt',
       'openintend/templates/old',
     ]);
-    for (const f of files) expect(f.issues).toMatchObject([{ level: 'error', code: 'guidance-unknown-file' }]);
+    for (const f of files) {
+      expect(f.issues).toMatchObject([
+        {
+          level: 'error',
+          code: 'guidance-unknown-file',
+          hint: 'Next (agent): rename the file to an artefact the folder accepts, or remove it',
+        },
+      ]);
+    }
     const human = runValidate({ cwd: root });
     expect(human.stdout).toMatch(/openintend\/templates\/fidelity\.md.*error guidance-unknown-file/);
   });
@@ -220,7 +228,14 @@ describe("validate checks the project's files", () => {
       expect.objectContaining({ level: 'error', code: 'template-unreadable', line: 7, message: expect.stringContaining('## Notes') }),
       expect.objectContaining({ level: 'error', code: 'template-unreadable', line: 11, message: expect.stringContaining('### Scenario: x') }),
     ]);
-    expect(runValidate({ cwd: root }).stdout).toContain('openintend/templates/intent.md:7 error template-unreadable');
+    for (const issue of Object.values(byPath).flat()) {
+      expect(issue).toMatchObject({
+        hint: 'Next (agent): rename or move the heading the message names so the parser can place it, or remove it',
+      });
+    }
+    const human = runValidate({ cwd: root }).stdout;
+    expect(human).toContain('openintend/templates/intent.md:7 error template-unreadable');
+    expect(human).toContain('Next (agent): rename or move the heading the message names');
   });
 
   test('validate of a path does not check the folders', () => {
