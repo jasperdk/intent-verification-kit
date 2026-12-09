@@ -1,6 +1,6 @@
 # Fidelity: results-formats
 
-Verified: run 2 at 2026-12-09T12:52:36.812Z, 30 of 30 checks passed
+Verified: run 3 at 2026-12-09T13:21:05.681Z, 30 of 30 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class |
@@ -54,36 +54,36 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/verify/junit.test.ts -t "a pytest report"` | passed | 0 | 1026 ms | 1 |
-| `npx vitest run tests/verify/junit.test.ts -t "an error is a failed test\|the classname is never part of the name\|comments, processing instructions"` | passed | 0 | 1136 ms | 3 |
-| `npx vitest run tests/verify/junit.test.ts -t "a suite with an error or failure of its own"` | passed | 0 | 842 ms | 1 |
-| `npx vitest run tests/verify/junit.test.ts -t "is not a test report"` | passed | 0 | 1202 ms | 11 |
-| `npx vitest run tests/verify/test-runners.test.ts -t "a single .xml file is read as JUnit"` | passed | 0 | 1358 ms | 1 |
-| `npx vitest run tests/verify/test-runners.test.ts -t "a folder: "` | passed | 0 | 1271 ms | 1 |
-| `npx vitest run tests/verify/runners.test.ts -t "declared runners are read after the built-in one"` | passed | 0 | 1373 ms | 1 |
-| `npx vitest run tests/verify/runners.test.ts -t "is a selection of a declared runner\|a declared name option is read\|a long name option may be written with ="` | passed | 0 | 1134 ms | 5 |
-| `npx vitest run tests/verify/runners.test.ts -t "is unplaceable"` | passed | 0 | 1505 ms | 14 |
-| `npx vitest run tests/verify/runners.test.ts -t "a substring pattern matches the name\|a test without a file is selected only"` | passed | 0 | 1122 ms | 2 |
-| `npx vitest run tests/verify/test-runners.test.ts -t "verify --results answers a pytest selection\|verify --results with a pytest setting, through the built binary"` | passed | 0 | 2675 ms | 2 |
-| `npx vitest run tests/verify/test-runners.test.ts -t "a selection is answered only from reports in its"` | passed | 0 | 1836 ms | 1 |
-| `npx vitest run tests/verify/test-runners.test.ts -t "a declared runner's selection runs with its report added"` | passed | 0 | 1751 ms | 1 |
-| `npx vitest run tests/verify/test-runners.test.ts -t "a declared runner's selection that ran no test"` | passed | 0 | 1550 ms | 1 |
-| `npx vitest run tests/verify/test-runners.test.ts -t "verify <change> and archive read the setting"` | passed | 0 | 1863 ms | 1 |
-| `npx vitest run tests/verify/test-runners.test.ts -t "the safety rules hold for JUnit reports"` | passed | 0 | 1178 ms | 1 |
-| `npx vitest run tests/verify/test-runners.test.ts -t "a selection with a file filter over JUnit tests that have no file"` | passed | 0 | 1274 ms | 1 |
-| `npx vitest run tests/verify/test-runners.test.ts -t "verify --results fails a pytest command it cannot place"` | passed | 0 | 1197 ms | 1 |
-| `npx vitest run tests/verify/test-runners.test.ts -t "the documentation describes the report formats"` | passed | 0 | 1096 ms | 1 |
-| `npx vitest run tests/verify/runners.test.ts -t "a project without a setting has only the built-in Vitest runner\|the built-in runner is unchanged by declared ones\|report words are added"` | passed | 0 | 988 ms | 3 |
-| `npx vitest run tests/verify/test-runners.test.ts -t "a Vitest project without a setting reads no .xml file"` | passed | 0 | 936 ms | 1 |
-| `npx vitest run tests/verify/selection.test.ts tests/verify/results.test.ts` | passed | 0 | 6830 ms | 48 |
-| `npx vitest run tests/verify/evidence.test.ts -t "a selection\|verify records each check\|archive refuses a change whose selection ran no test"` | passed | 0 | 1239 ms | 6 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: "` | passed | 0 | 1615 ms | 12 |
-| `npx vitest run tests/verify/test-runners.test.ts -t "a selection with a file filter over JUnit tests that have no file\|verify --results fails a pytest command it cannot place"` | passed | 0 | 1157 ms | 2 |
-| `npx vitest run tests/verify/runners.test.ts -t "is a broken project file"` | passed | 0 | 1175 ms | 17 |
-| `npx vitest run tests/verify/test-runners.test.ts -t "a broken runner setting is exit 2 before any check runs"` | passed | 0 | 1155 ms | 1 |
-| `npx vitest run tests/verify/runners.test.ts -t "validate reports a broken runner setting"` | passed | 0 | 1136 ms | 1 |
-| `npx vitest run tests/verify/record.test.ts` | passed | 0 | 1274 ms | 8 |
-| `npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies stay commander and yaml"` | passed | 0 | 1214 ms | 1 |
+| `npx vitest run tests/verify/junit.test.ts -t "a pytest report"` | passed | 0 | 807 ms | 1 |
+| `npx vitest run tests/verify/junit.test.ts -t "an error is a failed test\|the classname is never part of the name\|comments, processing instructions"` | passed | 0 | 802 ms | 3 |
+| `npx vitest run tests/verify/junit.test.ts -t "a suite with an error or failure of its own"` | passed | 0 | 805 ms | 1 |
+| `npx vitest run tests/verify/junit.test.ts -t "is not a test report"` | passed | 0 | 807 ms | 11 |
+| `npx vitest run tests/verify/test-runners.test.ts -t "a single .xml file is read as JUnit"` | passed | 0 | 980 ms | 1 |
+| `npx vitest run tests/verify/test-runners.test.ts -t "a folder: "` | passed | 0 | 927 ms | 1 |
+| `npx vitest run tests/verify/runners.test.ts -t "declared runners are read after the built-in one"` | passed | 0 | 1184 ms | 1 |
+| `npx vitest run tests/verify/runners.test.ts -t "is a selection of a declared runner\|a declared name option is read\|a long name option may be written with ="` | passed | 0 | 804 ms | 5 |
+| `npx vitest run tests/verify/runners.test.ts -t "is unplaceable"` | passed | 0 | 1167 ms | 14 |
+| `npx vitest run tests/verify/runners.test.ts -t "a substring pattern matches the name\|a test without a file is selected only"` | passed | 0 | 1108 ms | 2 |
+| `npx vitest run tests/verify/test-runners.test.ts -t "verify --results answers a pytest selection\|verify --results with a pytest setting, through the built binary"` | passed | 0 | 1548 ms | 2 |
+| `npx vitest run tests/verify/test-runners.test.ts -t "a selection is answered only from reports in its"` | passed | 0 | 881 ms | 1 |
+| `npx vitest run tests/verify/test-runners.test.ts -t "a declared runner's selection runs with its report added"` | passed | 0 | 933 ms | 1 |
+| `npx vitest run tests/verify/test-runners.test.ts -t "a declared runner's selection that ran no test"` | passed | 0 | 827 ms | 1 |
+| `npx vitest run tests/verify/test-runners.test.ts -t "verify <change> and archive read the setting"` | passed | 0 | 1081 ms | 1 |
+| `npx vitest run tests/verify/test-runners.test.ts -t "the safety rules hold for JUnit reports"` | passed | 0 | 920 ms | 1 |
+| `npx vitest run tests/verify/test-runners.test.ts -t "a selection with a file filter over JUnit tests that have no file"` | passed | 0 | 1019 ms | 1 |
+| `npx vitest run tests/verify/test-runners.test.ts -t "verify --results fails a pytest command it cannot place"` | passed | 0 | 917 ms | 1 |
+| `npx vitest run tests/verify/test-runners.test.ts -t "the documentation describes the report formats"` | passed | 0 | 1035 ms | 1 |
+| `npx vitest run tests/verify/runners.test.ts -t "a project without a setting has only the built-in Vitest runner\|the built-in runner is unchanged by declared ones\|report words are added"` | passed | 0 | 980 ms | 3 |
+| `npx vitest run tests/verify/test-runners.test.ts -t "a Vitest project without a setting reads no .xml file"` | passed | 0 | 887 ms | 1 |
+| `npx vitest run tests/verify/selection.test.ts tests/verify/results.test.ts` | passed | 0 | 5153 ms | 48 |
+| `npx vitest run tests/verify/evidence.test.ts -t "a selection\|verify records each check\|archive refuses a change whose selection ran no test"` | passed | 0 | 798 ms | 6 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: "` | passed | 0 | 1122 ms | 12 |
+| `npx vitest run tests/verify/test-runners.test.ts -t "a selection with a file filter over JUnit tests that have no file\|verify --results fails a pytest command it cannot place"` | passed | 0 | 916 ms | 2 |
+| `npx vitest run tests/verify/runners.test.ts -t "is a broken project file"` | passed | 0 | 783 ms | 17 |
+| `npx vitest run tests/verify/test-runners.test.ts -t "a broken runner setting is exit 2 before any check runs"` | passed | 0 | 879 ms | 1 |
+| `npx vitest run tests/verify/runners.test.ts -t "validate reports a broken runner setting"` | passed | 0 | 813 ms | 1 |
+| `npx vitest run tests/verify/record.test.ts` | passed | 0 | 838 ms | 8 |
+| `npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies stay commander and yaml"` | passed | 0 | 759 ms | 1 |
 
 ## Dropped checks
 
