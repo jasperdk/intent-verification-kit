@@ -1,0 +1,314 @@
+runs:
+  - n: 1
+    at: 2026-12-09T12:18:02.931Z
+    by: verify
+    intent: 2f5e916190e60f2e65457736b5de2138ed6638377ef971b49e53fc1b2437ec2c
+    spec: 38b931a1fd1713ed7afb390200fa1a1cd308c65cca9f5f3acae733ba1fff71ba
+    state: c5d53b57396e67778dcd847ee555e91ec72536403af713bff0f0651d4835dd5f
+    checks: 12
+    passed: 12
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: unknown
+          keys"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2309
+        tests: 1
+      - command: npx vitest run tests/config.test.ts -t "unknown key without a
+          suggestion"
+        status: passed
+        exit_code: 0
+        duration_ms: 2403
+        tests: 1
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: a wrong
+          value"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2455
+        tests: 5
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: a bad
+          default_risk"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1623
+        tests: 1
+      - command: npx vitest run tests/config.test.ts -t "not-read key"
+        status: passed
+        exit_code: 0
+        duration_ms: 1981
+        tests: 1
+      - command: npx vitest run tests/config.test.ts -t "force_high is a read key"
+        status: passed
+        exit_code: 0
+        duration_ms: 2020
+        tests: 1
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: version and
+          project"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2803
+        tests: 1
+      - command: npx vitest run tests/readme.test.ts -t "config keys in one table"
+        status: passed
+        exit_code: 0
+        duration_ms: 2752
+        tests: 1
+      - command: npx vitest run tests/config.test.ts -t "valid configs"
+        status: passed
+        exit_code: 0
+        duration_ms: 3112
+        tests: 4
+      - command: npx vitest run tests/config.test.ts -t "agree with the readers"
+        status: passed
+        exit_code: 0
+        duration_ms: 2218
+        tests: 6
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: only a
+          project-wide validate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2337
+        tests: 1
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 1793
+        tests: 1
+  - n: 2
+    at: 2026-12-09T12:32:55.969Z
+    by: verify
+    intent: 2f5e916190e60f2e65457736b5de2138ed6638377ef971b49e53fc1b2437ec2c
+    spec: 38b931a1fd1713ed7afb390200fa1a1cd308c65cca9f5f3acae733ba1fff71ba
+    state: 0bdefe112ffcf811650f47918ff6acc04a75503eed035f1218b1922d9161a603
+    checks: 12
+    passed: 12
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: unknown
+          keys"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3207
+        tests: 1
+      - command: npx vitest run tests/config.test.ts -t "unknown key without a
+          suggestion"
+        status: passed
+        exit_code: 0
+        duration_ms: 2788
+        tests: 1
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: a wrong
+          value"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3512
+        tests: 5
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: a bad
+          default_risk"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3424
+        tests: 1
+      - command: npx vitest run tests/config.test.ts -t "not-read key"
+        status: passed
+        exit_code: 0
+        duration_ms: 3180
+        tests: 1
+      - command: npx vitest run tests/config.test.ts -t "force_high is a read key"
+        status: passed
+        exit_code: 0
+        duration_ms: 3207
+        tests: 1
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: version and
+          project"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3019
+        tests: 1
+      - command: npx vitest run tests/readme.test.ts -t "config keys in one table"
+        status: passed
+        exit_code: 0
+        duration_ms: 2538
+        tests: 1
+      - command: npx vitest run tests/config.test.ts -t "valid configs"
+        status: passed
+        exit_code: 0
+        duration_ms: 3114
+        tests: 4
+      - command: npx vitest run tests/config.test.ts -t "agree with the readers"
+        status: passed
+        exit_code: 0
+        duration_ms: 2809
+        tests: 6
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: only a
+          project-wide validate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2887
+        tests: 1
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 2879
+        tests: 1
+  - n: 3
+    at: 2026-12-09T12:45:24.591Z
+    by: verify
+    intent: 2f5e916190e60f2e65457736b5de2138ed6638377ef971b49e53fc1b2437ec2c
+    spec: 38b931a1fd1713ed7afb390200fa1a1cd308c65cca9f5f3acae733ba1fff71ba
+    state: 0bdefe112ffcf811650f47918ff6acc04a75503eed035f1218b1922d9161a603
+    checks: 12
+    passed: 12
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: unknown
+          keys"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4009
+        tests: 1
+      - command: npx vitest run tests/config.test.ts -t "unknown key without a
+          suggestion"
+        status: passed
+        exit_code: 0
+        duration_ms: 3078
+        tests: 1
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: a wrong
+          value"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3680
+        tests: 5
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: a bad
+          default_risk"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2896
+        tests: 1
+      - command: npx vitest run tests/config.test.ts -t "not-read key"
+        status: passed
+        exit_code: 0
+        duration_ms: 3269
+        tests: 1
+      - command: npx vitest run tests/config.test.ts -t "force_high is a read key"
+        status: passed
+        exit_code: 0
+        duration_ms: 3633
+        tests: 1
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: version and
+          project"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3509
+        tests: 1
+      - command: npx vitest run tests/readme.test.ts -t "config keys in one table"
+        status: passed
+        exit_code: 0
+        duration_ms: 3183
+        tests: 1
+      - command: npx vitest run tests/config.test.ts -t "valid configs"
+        status: passed
+        exit_code: 0
+        duration_ms: 3698
+        tests: 4
+      - command: npx vitest run tests/config.test.ts -t "agree with the readers"
+        status: passed
+        exit_code: 0
+        duration_ms: 3762
+        tests: 6
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: only a
+          project-wide validate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3494
+        tests: 1
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 2763
+        tests: 1
+  - n: 4
+    at: 2026-12-09T13:20:08.772Z
+    by: verify
+    intent: 2f5e916190e60f2e65457736b5de2138ed6638377ef971b49e53fc1b2437ec2c
+    spec: 38b931a1fd1713ed7afb390200fa1a1cd308c65cca9f5f3acae733ba1fff71ba
+    state: ddb669e26b2a30a381db3654810cf789959e8d1122c817de01948669c9ff00fa
+    checks: 12
+    passed: 12
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: unknown
+          keys"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2472
+        tests: 1
+      - command: npx vitest run tests/config.test.ts -t "unknown key without a
+          suggestion"
+        status: passed
+        exit_code: 0
+        duration_ms: 851
+        tests: 1
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: a wrong
+          value"'
+        status: passed
+        exit_code: 0
+        duration_ms: 993
+        tests: 5
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: a bad
+          default_risk"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1500
+        tests: 1
+      - command: npx vitest run tests/config.test.ts -t "not-read key"
+        status: passed
+        exit_code: 0
+        duration_ms: 1760
+        tests: 1
+      - command: npx vitest run tests/config.test.ts -t "force_high is a read key"
+        status: passed
+        exit_code: 0
+        duration_ms: 1639
+        tests: 1
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: version and
+          project"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1406
+        tests: 1
+      - command: npx vitest run tests/readme.test.ts -t "config keys in one table"
+        status: passed
+        exit_code: 0
+        duration_ms: 1134
+        tests: 1
+      - command: npx vitest run tests/config.test.ts -t "valid configs"
+        status: passed
+        exit_code: 0
+        duration_ms: 1304
+        tests: 4
+      - command: npx vitest run tests/config.test.ts -t "agree with the readers"
+        status: passed
+        exit_code: 0
+        duration_ms: 1552
+        tests: 6
+      - command: 'npx vitest run tests/commands/validate.test.ts -t "config: only a
+          project-wide validate"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1226
+        tests: 1
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 1097
+        tests: 1
+published: 4
