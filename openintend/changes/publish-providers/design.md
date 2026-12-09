@@ -50,8 +50,12 @@ decision is recorded in the written files.
 `publish.via` and `publish.command` differ, or a file named by either command
 changed. It is waived only by `owner-step`, like F and G. Naming files reuses
 `namedFiles` from `event-commands` when it exists; otherwise this change adds it with
-the same rule (a whitespace-separated word of the command that is a file in the base
-or head tree), and the second change to be built takes the other's function.
+the full rule: each whitespace-separated word of the command (quotes stripped) that,
+relative to the project root, is a file in the base or head tree, plus `package.json`
+when the command starts with `npm run ` or `npm ` followed by a script name. The
+second change to be built takes the other's function. A test covers
+`publish.command: npm run <script>` with a pull request that changes only that script
+in `package.json`.
 
 **Docs.** `README.md`: a row for `publish` in the config table and a short
 "Publishing owner steps" section with the GitLab recipe. `docs/file-formats.md`: the
