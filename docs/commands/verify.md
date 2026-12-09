@@ -1,4 +1,4 @@
-# `openintend verify [change] [--json] [--results <path>]`, `openintend verify <change> --list [--json]`
+# `openintend verify [change] [--json] [--results <path>]`, `openintend verify <change> --list [--json]`, `openintend verify <change> --red [--json]`
 
 | What do you want to check? | Command | Where to read the result |
 |---|---|---|
@@ -6,6 +6,7 @@
 | The published specs across the project | `openintend verify` | A summary in the terminal, grouped by capability |
 | The published specs using existing CI reports | `openintend verify --results ./test-results` | The same summary, including how many checks the reports answered |
 | Which checks a change would run, without running them | `openintend verify shift-handover --list` | The terminal; nothing is written |
+| That the new checks fail before the code exists | `openintend verify shift-handover --red` | The terminal and `verify.yaml`; no `fidelity.md` |
 
 ## Verify an open change
 
@@ -58,7 +59,11 @@ $ openintend verify shift-handover
 shift-handover: run 1, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
 ```
 
-Otherwise it exits `1` and prints each failed command with the end of its output
+For a change with `red: required` it also exits `1` while a new item is not
+[seen red](../intents-and-specs.md#red-before-green), after recording the run and writing `fidelity.md`: stderr
+names each such item (`<capability> > <item>: new, no red on record`, or `…: new, its
+red is stale: …`) and `openintend verify <change> --red`. The run itself is recorded as
+what its checks did. Otherwise it exits `1` and prints each failed command with the end of its output
 (``` `<command>`: no tests ``` for a selection that ran no test, followed by `ran no
 test: the selection exited 0 without running one`), or `no check ran`. `--json` prints
 `{ "change", "ok", "run", "rows", "failures", "issues", "removed", "dropped",
@@ -66,6 +71,39 @@ test: the selection exited 0 without running one`), or `no check ran`. `--json` 
 of `{ "capability", "kind", "item", "checks", "scenarios"? }`, `dropped` of `{
 "command", "run", "status" }` and `fewer_tests` of `{ "command", "run", "before",
 "after" }`, as in [the fidelity report](../file-formats.md#the-fidelity-report-and-verifyyaml).
+`missing_red` lists the new items not seen red of a bound change, each `{ "capability",
+"kind", "criterion", "name", "red" }` with `red` `no red` or `stale`; it is empty
+otherwise.
+
+## Record a red run: `--red`
+
+`openintend verify <change> --red` is the step before the code (see
+[Red before green](../intents-and-specs.md#red-before-green)). It refuses and validates exactly as `verify`
+does, then runs each distinct command of the change's `new` and `baseline` items once:
+regressions and items whose only check is `none` are not run. Each check of a new item
+is expected to end `failed`; each check of a baseline to end `passed`. It appends the
+run to `verify.yaml` with `kind: red` and one entry per item, and writes no
+`fidelity.md`.
+
+```
+$ openintend verify shift-handover --red
+shift-handover: run 1 is a red run; 2 of 2 items did what their class says
+```
+
+It exits `0` when every item did what its class says and `1` otherwise, with one line
+per item and command that did not:
+
+```
+shift-handover > One task open, one done: new, but `<command>` passed before the code: the behaviour exists already (declare a baseline with a reason) or the check tests nothing
+shift-handover > Read only: baseline, but `<command>` failed: it is not a baseline
+```
+
+A new check that timed out says `timed out: a check that timed out is not red`, and a
+selection that ran no test `ran no test: the check tests nothing`. A change with no new
+or baseline item that has a check is refused (exit `1`) and nothing is recorded.
+`--red` with `--list`, with `--results`, or without a change exits `2`. `--json` prints
+`{ "change", "ok", "run", "red": { "run", "items" }, "findings", "issues" }`. It works
+the same way on a change without `red: required`; nothing there requires it.
 
 ## List a change's checks
 

@@ -5,7 +5,8 @@ line. Every change it creates has `flow: 2`.
 
 - `change.yaml` with `id`, `risk` (default: the project's `default_risk`), `flow: 2`,
   `loop.max_rounds` (the round budget: `--max-rounds <n>`, otherwise `loop.max_rounds`
-  in `config.yaml`, otherwise `20`),
+  in `config.yaml`, otherwise `20`), `red: required` (the change is bound to
+  [red before green](../intents-and-specs.md#red-before-green); no option turns it off),
   `implementer` (default `human`; otherwise `agent:<name>` with no space in the name,
   never a person's name), `created` (today's date), `corrects` when given, and
   `approvals: []`. Every value is written quoted, so an ID such as `123` or `true`
