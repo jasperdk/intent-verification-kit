@@ -13,6 +13,7 @@ import { approveAs, approveIntentAs, fakeTerminal } from './helpers/cli.js';
 import { DECISIONS, loadChange } from '../src/change/load.js';
 import { runFidelity } from '../src/commands/fidelity.js';
 import { runReview } from '../src/commands/review.js';
+import { withoutHint } from './helpers/hints.js';
 
 const REPO = join(import.meta.dirname, '..');
 const doc = (path: string) => readFileSync(join(REPO, path), 'utf8');
@@ -63,10 +64,10 @@ test('status and gate use the word accept for the second decision', () => {
   const json = JSON.parse(runStatus({ cwd: root, change: 'c1', json: true }).stdout);
   expect(Object.keys(json.gates)).toEqual(['intent', 'accept', 'archive']);
   const gate = runGate({ cwd: root, change: 'c1', step: 'accept' });
-  expect(gate).toMatchObject({ exitCode: 1, stdout: 'c1 accept: closed (no acceptance)' });
+  expect({ ...gate, stdout: withoutHint(gate.stdout) }).toMatchObject({ exitCode: 1, stdout: 'c1 accept: closed (no acceptance)' });
   const old = runGate({ cwd: root, change: 'c1', step: 'review' });
   expect(old.exitCode).toBe(2);
-  expect(old.stderr).toBe('"review" is now "accept": use intent, accept or archive');
+  expect(withoutHint(old.stderr)).toBe('"review" is now "accept": use intent, accept or archive');
 });
 
 test('the instructions name accept and never the old command', () => {
@@ -140,5 +141,5 @@ test('the earlier workflow keeps its words: fidelity --review answers accept, ac
   expect(r.exitCode).toBe(0);
   expect(terminal.output()).toMatch(/1\. accept: [^\n]*\n {2}2\. accept-deviation: [^\n]*\n {2}3\. correct: [^\n]*\n {2}4\. reopen: /);
   expect(loadChange(root, 'c1').reviews[0]).toMatchObject({ decision: 'correct', reason: 'missing test' });
-  expect(runReview({ cwd: root, change: 'c1' }).stderr).toBe('"c1" is not an intent-first change: use "openintend fidelity c1 --review"');
+  expect(withoutHint(runReview({ cwd: root, change: 'c1' }).stderr)).toBe('"c1" is not an intent-first change: use "openintend fidelity c1 --review"');
 });

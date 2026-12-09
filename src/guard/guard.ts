@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
 import { readHookFiles, weakened } from '../hooks/installed.js';
+import { agentNext, ownerNext } from '../hints.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
 
 /**
@@ -215,6 +216,11 @@ export interface GuardOptions {
   allowOwnerStep?: boolean;
 }
 
+/** The hint of a finding: take the change to `path` out of the pull request. */
+const putBack = (path: string, why: string) =>
+  agentNext(`take the change to ${path} out of the pull request (git checkout <base> -- ${path}): ${why}`);
+const OWNER_LABEL = ownerNext('when this pull request holds the owner\'s own record, the owner adds the label owner-step');
+
 /** Compare two project folders. */
 export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
   violations: string[];
@@ -240,7 +246,8 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
       if (!now.open) {
         (ownerStepEdit(base, head, id) ? byOwner : (f: string) => found.push(f))(
           `${id}: the "${step}" gate was open and is now closed (${now.reason}). ` +
-            'Approved files of an open change are never edited; say what looks wrong instead.',
+            'Approved files of an open change are never edited; say what looks wrong instead. ' +
+            agentNext(`put the approved files of "${id}" back as they are on the base branch, and say what looks wrong in the issue`),
         );
       }
     }
@@ -252,7 +259,8 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
       if (recorded(base, id, key) !== recorded(head, id, key)) {
         (grew(base, head, id, key) ? byOwner : (f: string) => found.push(f))(
           `${CHANGES}/${id}/change.yaml: ${key} changed. ` +
-            'Only the repository owner records an approval, an acceptance or a review.',
+            'Only the repository owner records an approval, an acceptance or a review. ' +
+            `${putBack(`${CHANGES}/${id}/change.yaml`, 'the owner records these')} ${OWNER_LABEL}`,
         );
       }
     }
@@ -260,7 +268,9 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
     const before = files(base, dir);
     for (const path of changed(before, files(head, dir))) {
       const what = isFlow2(head, id) ? 'acceptance records are written only by "openintend accept"' : 'review records are written only by "openintend fidelity --review"';
-      (before.has(path) ? (f: string) => found.push(f) : byOwner)(`${path}: ${what}.`);
+      (before.has(path) ? (f: string) => found.push(f) : byOwner)(
+        `${path}: ${what}. ${putBack(path, 'the owner records these')} ${OWNER_LABEL}`,
+      );
     }
   }
 
@@ -275,7 +285,8 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
     if (!kept) {
       found.push(
         `${path}: an event recorded earlier was removed or changed. The loop record is written only by ` +
-          '"openintend loop" and "openintend block", which append to it.',
+          '"openintend loop" and "openintend block", which append to it. ' +
+          putBack(path, 'only openintend loop and openintend block write it'),
       );
     }
   }
@@ -300,31 +311,46 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
   const added: string[] = [];
   if (after !== before) {
     if (!after.startsWith(before)) {
-      found.push(`${LEDGER}: earlier lines were changed. The ledger is append-only and never edited by hand.`);
+      found.push(
+        `${LEDGER}: earlier lines were changed. The ledger is append-only and never edited by hand. ` +
+          putBack(LEDGER, 'only openintend archive appends to it'),
+      );
     } else {
       for (const line of after.slice(before.length).split('\n').filter((l) => l.trim())) {
         const { id, verdict } = ledgerLine(line);
         if (verdict) {
-          byOwner(`${LEDGER}: a verdict on "${id}" was added. Only the repository owner records a verdict, with "openintend verdict".`);
+          byOwner(
+            `${LEDGER}: a verdict on "${id}" was added. Only the repository owner records a verdict, with "openintend verdict". ` +
+              `${putBack(LEDGER, 'the owner records a verdict')} ${OWNER_LABEL}`,
+          );
           continue;
         }
         added.push(id);
         if (!archived.has(id)) {
-          found.push(`${LEDGER}: line for "${id}" was added without archiving that change in this pull request.`);
+          found.push(
+            `${LEDGER}: line for "${id}" was added without archiving that change in this pull request. ` +
+              agentNext(`take the line out of the pull request, or archive "${id}" with openintend archive ${id}`),
+          );
         }
       }
     }
   }
   for (const id of archived.keys()) {
     if (added.filter((a) => a === id).length !== 1) {
-      found.push(`${LEDGER}: "${id}" was moved to the archive without exactly one new ledger line.`);
+      found.push(
+        `${LEDGER}: "${id}" was moved to the archive without exactly one new ledger line. ` +
+          agentNext(`take the archive back with openintend archive ${id} --undo, then run openintend archive ${id} again`),
+      );
     }
   }
 
   const newFolders = [...archived.values()];
   for (const path of changed(files(base, ARCHIVE), files(head, ARCHIVE))) {
     if (!newFolders.some((folder) => path.startsWith(`${folder}/`))) {
-      found.push(`${path}: changed outside an archive. Archived changes are never edited by hand.`);
+      found.push(
+        `${path}: changed outside an archive. Archived changes are never edited by hand. ` +
+          putBack(path, 'a new change corrects an archived one (openintend new <id> --corrects <change>)'),
+      );
     }
   }
 
@@ -347,7 +373,8 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
       );
     if (!published) {
       found.push(
-        `${path}: changed outside an archive. Canonical intents and specs are written only by "openintend archive".`,
+        `${path}: changed outside an archive. Canonical intents and specs are written only by "openintend archive". ` +
+          putBack(path, 'a canonical file changes through a change and its archive'),
       );
     }
   }
@@ -356,7 +383,8 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
   for (const { id, file } of weakened(readHookFiles(base, false), readHookFiles(head, false))) {
     found.push(
       `${file}: the OpenIntend hook "${id}" was removed, changed or turned off. ` +
-        'Agents never weaken the hooks; "openintend hooks install" adds or updates them.',
+        'Agents never weaken the hooks; "openintend hooks install" adds or updates them. ' +
+          putBack(file, 'or run openintend hooks install to bring the hooks up to date'),
     );
   }
 
@@ -378,7 +406,9 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
         byOwner(
           `${path}: in the zone "${inZone(zones, path)}" (force_high in ${CONFIG}), and no change at high risk with an ` +
             'approved intent covers this pull request. Do this work in a change with "flow: 2" and "risk: high"; ' +
-            "raising a change's risk to high is an edit of its change.yaml that the owner approves.",
+            "raising a change's risk to high is an edit of its change.yaml that the owner approves. " +
+            `${putBack(path, 'work in a zone needs a high-risk change')} ` +
+            ownerNext('open or raise a change at risk high for this work and approve its intent'),
         );
       }
     }
@@ -389,7 +419,8 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
     if (!headZones.some((kept) => covers(kept, zone))) {
       byOwner(
         `${CONFIG}: the zone "${zone}" was removed or narrowed. ` +
-          'Zones under force_high are shrunk only by the owner, with the label "owner-step".',
+          'Zones under force_high are shrunk only by the owner, with the label "owner-step". ' +
+          `${putBack(CONFIG, 'the owner shrinks zones')} ${OWNER_LABEL}`,
       );
     }
   }

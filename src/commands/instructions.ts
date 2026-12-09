@@ -1,5 +1,6 @@
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
 import { ARTEFACTS, type Instructions, instructionsFor, isArtefact } from '../templates.js';
+import { agentNext } from '../hints.js';
 
 export interface InstructionsOptions {
   cwd: string;
@@ -28,7 +29,10 @@ export function runInstructions(opts: InstructionsOptions): CommandResult {
   return usageGuard(() => {
     requireProjectRoot(opts.cwd);
     if (!isArtefact(opts.artefact)) {
-      throw new UsageError(`Unknown artefact "${opts.artefact}": use ${ARTEFACTS.join(', ')}`);
+      throw new UsageError(
+        `Unknown artefact "${opts.artefact}": use ${ARTEFACTS.join(', ')}`,
+        agentNext(`run openintend instructions with one of ${ARTEFACTS.join(', ')}`),
+      );
     }
     const instructions = instructionsFor(opts.artefact);
     return {
