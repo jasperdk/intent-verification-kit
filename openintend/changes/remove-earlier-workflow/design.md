@@ -13,7 +13,7 @@ is approved after that too.
   format, so a delta against them is an error. This change supplies complete files.
 - A complete file binds the approval to the whole canonical intent. An approval given
   before #259 is archived would go stale at that archive and be asked again.
-- After #259 the approval prompt marks only what differs from the converted texts: 16
+- After #259 the approval prompt marks only what differs from the converted texts: 18
   new or changed items, and the removals below. Before it, everything shows as new.
 
 The complete `intent-format` and `intent-first-workflow` are the texts approved in
@@ -28,7 +28,7 @@ Other dependencies:
 | Change | State on 2026-12-09 | Effect |
 |---|---|---|
 | `convert-own-intents` (#259) | approved, not built | must be archived first; it waits for the three below |
-| `intent-driven-naming`, `docs-split`, `product-name` | open | archived before #259. The first and last modify items of `decision-prompts` and `decision-words` that this change removes; a removal holds whatever the text is |
+| `intent-driven-naming`, `docs-split`, `product-name` | open | archived before #259. The first and last modify items of `decision-prompts` and `decision-words` that this change removes or, for "Every pending approval in one sitting", modifies. A removal holds whatever the text is; the modified text names neither the product nor the workflow, so it undoes neither change |
 | `library-and-schemas` (#257, PR #365) | built, not archived | see "The delta parsers"; whichever is second makes the switch |
 | `publish-new-change`, `publish-providers`, `override-change-yaml`, `acceptance-binding`, `replay-red` | open | same files, no dependency. Where they say a change without `flow: 2` is unaffected, that stays true of nothing |
 
@@ -73,21 +73,35 @@ Roughly 1,400 lines of `src/` go as whole files, and more in branches.
 | `governed-workflow` | rewritten: what is left of the earlier workflow. *My call:* rewritten rather than retired as #259's design foresaw, because `archive` cannot retire a capability, and something must say what stays readable |
 | `intent-format` | removed: "Requirements scale with risk", "Deltas describe item-level changes", "Criteria are testable", constraint "The old format only". Added: "An old-format canonical intent is named, not judged". Changed to speak of intent-first files: the two delta outcomes and "Structural mistakes reported", with the Intent, two definitions and Out of Scope to match |
 | `intent-first-workflow` | removed: "Changes of the earlier workflow are unaffected", constraint "The earlier workflow stays until it is removed"; the definition of Flow and one sentence of Out of Scope follow |
-| `decision-prompts` | removed: three outcomes and two constraints that are only about `fidelity --review` |
+| `decision-prompts` | removed: three outcomes and two constraints that are only about `fidelity --review`. Changed: "Every pending approval in one sitting" lists an old change with the removal message |
+| `red-before-green` | changed: constraint "Unbound changes behave as before" no longer speaks of changes without `flow: 2` |
 | `decision-words` | removed: "The old word leads to the new one", constraint "The earlier workflow is unchanged" |
 | `task-planning` | removed: constraint "Governed changes are unaffected" |
 
-*My call:* passing mentions elsewhere stay. `change-coverage`, `scenario-classes`,
-`check-reuse`, `check-evidence` and `red-before-green` say their rule applies to
-`flow: 2` changes only, which is still true; `decision-prompts` and `process-hooks` name
-`fidelity --review` in lists. Rewording them would collide with three open changes and
-give the owner more to read for no change in behaviour.
+Two items elsewhere required behaviour this change removes, so they change too:
+`red-before-green` promised a change without `flow: 2` the same exit codes as before,
+and `approve --all` listed such a change with an `approve <change>` command that will
+refuse it.
+
+*My call:* mentions that require nothing of the earlier workflow stay.
+`change-coverage`, `scenario-classes`, `check-reuse` and `check-evidence` say only that
+their rule applies to `flow: 2` changes, which is still true. `decision-prompts` and
+`process-hooks` name `fidelity --review` in lists of owner commands, and the hook still
+refuses it. `loops` says the loop commands refuse an old change as wrong usage, which is
+the new rule for every command.
+
+Two notes in the texts #259 will publish go out of date, though no outcome does: a
+*My call* line in `openintend` says old changes "still close as `governed-workflow`
+says", and one in `change-authoring` says that capability describes their status lines.
+*My call:* they stay until a change next touches those two, because correcting one line
+here would mean two more complete intents and specs.
 
 Several canonical specs have checks that run tests of the earlier workflow (at least
 `scenario-classes`, `check-reuse`, `check-evidence`, `change-coverage`,
 `record-hardening`, `loops`, `decision-prompts`, `risk-zones`). The build gives each a
 spec delta that points at a test that still exists, and lists them in the pull request.
-The specs in this folder are drafts; only the intents are approved.
+`record-hardening` also expects `verify --list` to refuse an old change with exit `1`;
+it becomes `2`. The specs in this folder are drafts; only the intents are approved.
 
 ## The delta parsers library-and-schemas exports
 

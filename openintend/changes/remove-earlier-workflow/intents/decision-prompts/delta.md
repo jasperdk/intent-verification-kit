@@ -1,5 +1,17 @@
 # Delta: decision-prompts
 
+## MODIFIED Outcomes
+
+### Outcome: Every pending approval in one sitting
+`approve --all` goes through every open change whose intent is waiting for approval,
+one after the other. For each it shows the change, its risk, the purpose and the names
+of its outcomes and constraints, and the path to the full text, and offers two numbered
+choices: approve or skip. The name is asked once. Approvals are recorded for the
+changes chosen to approve, together, at the end.
+*My call:* a change whose intent does not validate is listed as skipped, with why, and
+is not asked about. So is a stopped loop, with the `approve <change>` command that asks
+about it, and a change without `flow: 2`, with the message that says how to go on.
+
 ## REMOVED Outcomes
 
 ### Outcome: A plain accept asks for nothing more
