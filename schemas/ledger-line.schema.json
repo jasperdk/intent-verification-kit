@@ -84,7 +84,7 @@
         "run": { "type": "integer", "minimum": 1 },
         "run_by": { "enum": ["verify", "archive"] },
         "review": {
-          "description": "The acceptance that opened the way, at high; null below.",
+          "description": "The acceptance that opened the way; null when none was asked.",
           "oneOf": [
             {
               "type": "object",

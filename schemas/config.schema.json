@@ -46,10 +46,31 @@
       "description": "Zones: glob patterns of paths a pull request may touch only through a change at high risk.",
       "type": ["array", "null"],
       "items": { "type": "string", "minLength": 1 }
+    },
+    "risk": {
+      "description": "The risk policy: per class, the required intent sections and when a person is asked to accept. A class or field left out keeps today's rule.",
+      "oneOf": [{ "$ref": "#/$defs/riskPolicy" }, { "type": "null" }]
     }
   },
   "$defs": {
     "risk": { "enum": ["low", "standard", "high"] },
+    "riskPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "low": { "$ref": "#/$defs/classPolicy" },
+        "standard": { "$ref": "#/$defs/classPolicy" },
+        "high": { "$ref": "#/$defs/classPolicy" }
+      }
+    },
+    "classPolicy": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "sections": { "description": "Section names, built-in or the project's own: one line each, without #.", "type": ["array", "null"], "items": { "type": "string", "pattern": "^[^\\r\\n#]*[^\\s#][^\\r\\n#]*$" } },
+        "acceptance": { "enum": ["never", "when-unchecked", "always", null] }
+      }
+    },
     "seconds": { "type": "number", "exclusiveMinimum": 0 },
     "count": { "type": "integer", "minimum": 1 },
     "testRunner": {

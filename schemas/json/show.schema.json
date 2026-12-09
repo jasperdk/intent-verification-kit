@@ -184,6 +184,9 @@
                     }
                   }
                 }
+              },
+              "sections": {
+                "$ref": "#/$defs/sections"
               }
             }
           }
@@ -472,6 +475,9 @@
                     }
                   }
                 ]
+              },
+              "sections": {
+                "$ref": "#/$defs/sections"
               }
             }
           }
@@ -542,6 +548,26 @@
         },
         "hint": {
           "type": "string"
+        }
+      }
+    },
+    "sections": {
+      "description": "The project sections the risk policy names that the intent holds; absent when there are none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "text"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
         }
       }
     }

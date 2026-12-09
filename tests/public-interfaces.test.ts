@@ -20,7 +20,7 @@ vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 /* ------------------------------------------------------------------ the public interface */
 
 const FUNCTIONS = ['checkDelta', 'loadChange', 'parseDelta', 'parseIntentFile', 'parseSpec', 'validateIntentFile', 'validateSpec'];
-const TYPES = ['IntentFile', 'SpecFile', 'Delta', 'Change', 'Issue', 'Risk'];
+const TYPES = ['IntentFile', 'SpecFile', 'Delta', 'Change', 'Issue', 'Risk', 'IntentCheck', 'RiskPolicy'];
 const FORMATS = ['config', 'change', 'capability', 'verify', 'loop', 'ledger-line'];
 const JSON_COMMANDS = ['init', 'validate', 'gate', 'status', 'instructions', 'show', 'verify', 'loop', 'ledger', 'archive', 'hooks-status'];
 const RECORDING = /^(record|save|approve|accept|verdict|review|override)/i;
@@ -121,6 +121,20 @@ const SPEC_TRUE = SPEC_OK.replace('check-s', 'true').replace('check-a', 'true');
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nnothing\n## Ethical Considerations\nNobody is harmed.\n`;
 const SPEC_FALSE = SPEC_OK.replace('check-s', 'false').replace('check-a', 'true');
 
+/** A project with a risk policy that names a project section, which its change and its capability hold. */
+function policyProject(): string {
+  const intent = `${INTENT_OK}## Security\nNobody else reads it.\n`;
+  return project(
+    {
+      ...flow2Files('sec', { intent, spec: SPEC_TRUE }),
+      'openintend/intents/kept/intent.md': intent,
+      'openintend/intents/kept/spec.md': SPEC_TRUE,
+      'openintend/intents/kept/capability.yaml': 'risk: standard\n',
+    },
+    'version: 1\nrisk:\n  standard:\n    sections: [Intent, Domain Context, Security]\n    acceptance: always\n  high:\n',
+  );
+}
+
 /**
  * A project the workflow has been through: a flow 2 change verified, looped, blocked,
  * lifted and archived through the built binary; a high-risk flow 2 change accepted with
@@ -200,7 +214,9 @@ describe('the library', () => {
         `import type { ${TYPES.join(', ')} } from '${PACKAGE.name}';\n` +
         "const risk: Risk = 'standard';\n" +
         "const file: IntentFile = parseIntentFile('# T\\n');\n" +
-        'const issues: Issue[] = validateIntentFile(file, risk);\n' +
+        "const policy: RiskPolicy = { low: { sections: [], acceptance: 'never' }, standard: { sections: ['Security'], acceptance: 'always' }, high: { sections: [], acceptance: 'when-unchecked' } };\n" +
+        'const check: IntentCheck = { policy };\n' +
+        'const issues: Issue[] = validateIntentFile(file, risk, check);\n' +
         "const spec: SpecFile = parseSpec('# Spec: t\\n');\n" +
         'const specIssues: Issue[] = validateSpec(spec, file, risk);\n' +
         "const delta: Delta = parseDelta('# Delta: t\\n');\n" +
@@ -352,6 +368,7 @@ describe('schemas and code agree', () => {
     const init = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-init-')));
     expect(cli(init, ['init']).exitCode).toBe(0);
     checkProject(init);
+    checkProject(policyProject());
     const counts = checkProject(worked);
     for (const name of FORMATS) expect(counts[name], name).toBeGreaterThan(0);
     // Every line format a ledger is written in was checked: flow 1, archive and verdict.
@@ -379,6 +396,10 @@ describe('schemas and code agree', () => {
     expect(validator('ledger-line')({ ...line, approved_by: 'someone' })).not.toBeNull();
     expect(validator('config')({ version: 1, default_risk: 'standard' })).toBeNull();
     expect(validator('config')({ version: 1, defualt_risk: 'standard' })).not.toBeNull();
+    expect(validator('config')({ risk: { high: { acceptance: 'always' } } })).toBeNull();
+    expect(validator('config')({ risk: { medium: {} } })).not.toBeNull();
+    expect(validator('config')({ risk: { high: { acceptance: 'sometimes' } } })).not.toBeNull();
+    expect(validator('config')({ risk: { high: { sections: ['# Security'] } } })).not.toBeNull();
     expect(validator('capability')({ risk: 'none' })).not.toBeNull();
     expect(validator('verify')({ runs: [{ n: 1 }] })).not.toBeNull();
   });
@@ -435,7 +456,14 @@ describe('--json output', () => {
     const empty = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-empty-')));
     const root = project({ ...flow2Files('open', { spec: SPEC_TRUE }), ...changeFiles('one') });
     approveIntentAs(root, 'open');
+    const policy = policyProject();
+    // The project sections are in the output, so their shape is checked.
+    for (const name of ['sec', 'kept']) expect(cli(policy, ['show', name, '--json']).stdout, name).toContain('"sections"');
     const runs: Run[] = [
+      { command: 'show', args: ['show', 'sec'], root: policy, exit: [0] },
+      { command: 'show', args: ['show', 'kept'], root: policy, exit: [0] },
+      { command: 'validate', args: ['validate'], root: policy, exit: [0] },
+      { command: 'status', args: ['status', 'sec'], root: policy, exit: [0] },
       { command: 'init', args: ['init', '--dry-run'], root: empty, exit: [0] },
       { command: 'init', args: ['init'], root: empty, exit: [0] },
       { command: 'validate', args: ['validate'], root: worked, exit: [0] },

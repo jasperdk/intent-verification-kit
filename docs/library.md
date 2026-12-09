@@ -40,8 +40,8 @@ Type declarations ship with it (`dist/index.d.ts`).
 
 | Function | What it does |
 |---|---|
-| `parseIntentFile(markdown: string): IntentFile` | Parse an intent file (`intent.md` of the intent-first format). Never throws: what it cannot place is kept for the validation. |
-| `validateIntentFile(file: IntentFile, risk: Risk): Issue[]` | The issues `openintend validate` reports for that intent at that risk. |
+| `parseIntentFile(markdown: string, policy?: RiskPolicy): IntentFile` | Parse an intent file (`intent.md` of the intent-first format). Never throws: what it cannot place is kept for the validation. |
+| `validateIntentFile(file: IntentFile, risk: Risk, check?: IntentCheck): Issue[]` | The issues `openintend validate` reports for that intent at that risk. |
 | `parseSpec(markdown: string): SpecFile` | Parse a spec (`spec.md`). Never throws. |
 | `validateSpec(spec: SpecFile, intent: IntentFile, risk: Risk): Issue[]` | The issues of a spec against its intent. |
 | `parseDelta(markdown: string): Delta` | Parse a delta (`delta.md`) of the earlier workflow. Never throws. |
@@ -56,9 +56,16 @@ that turns an old-format canonical intent into the `IntentDoc` that `checkDelta`
 is not exported.
 
 The library gives the same answers as the CLI: `validate` calls these functions.
+In a project whose `config.yaml` has a [risk policy](workflow.md#the-risk-policy)
+(`risk:`), the answers are the same only when the policy is given: the library does not
+read it. Pass a `RiskPolicy` with all three classes to `parseIntentFile`, and the same one
+to `validateIntentFile` as `{ policy }`; without it the built-in rules apply. `settled:
+true` beside it says the intent is approved or canonical, which turns what the policy
+newly requires into warnings.
+
 `loadChange` reads files; the others read nothing and write nothing.
 
-Exported types: `IntentFile`, `SpecFile`, `SpecCriterion`, `SpecScenario`,
+Exported types: `IntentFile`, `IntentCheck`, `RiskPolicy`, `ClassPolicy`, `AcceptanceRule`, `SpecFile`, `SpecCriterion`, `SpecScenario`,
 `ConstraintCheck`, `Check`, `Baseline`, `Delta`, `DeltaItem`, `DeltaOperation`,
 `DeltaScenario`, `ItemOperation`, `ReplaceOperation`, `ItemAction`, `ItemTarget`,
 `Change`, `Approval`, `Decision`, `Decision2`, `Answer`, `RecordedAnswer`,
