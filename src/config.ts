@@ -110,7 +110,7 @@ export function checkConfig(text: string, keys: readonly ConfigKey[]): { issues:
       let node: Node | undefined;
       for (let n = segments.length; n > 0 && node === undefined; n--) node = nodes.get(segments.slice(0, n).join('.'));
       invalid.push(key.path);
-      issues.push({ level: 'error', code: 'config-invalid-value', message: cause.message, line: lineOf(node) });
+      issues.push({ level: 'error', code: 'config-invalid-value', message: cause.reason, line: lineOf(node) });
     }
   }
 

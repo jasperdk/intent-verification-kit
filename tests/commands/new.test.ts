@@ -9,6 +9,7 @@ import { INTENT_SCHEMA, isOldFormat, parseIntentFile } from '../../src/intent/in
 import { deltaTemplate, intentTemplate } from '../../src/templates.js';
 import { cli, fakeTerminal } from '../helpers/cli.js';
 import { changeFiles, INTENT_OK, project, snapshot } from '../helpers/project.js';
+import { withoutHint } from '../helpers/hints.js';
 
 const NOW = new Date('2026-11-21T12:00:00Z');
 const COMPLETE = readFileSync(new URL('../fixtures/complete.md', import.meta.url), 'utf8');
@@ -163,7 +164,7 @@ describe('--corrects names archived changes', () => {
     const before = snapshot(root);
     const r = runNew({ cwd: root, id: 'x', corrects: ['done', id], now: NOW });
     expect(r.exitCode).toBe(1);
-    expect(r.stderr).toBe(`"${id}" is not an archived change`);
+    expect(withoutHint(r.stderr)).toBe(`"${id}" is not an archived change`);
     expect(snapshot(root)).toEqual(before);
   });
 
@@ -184,7 +185,7 @@ describe('--corrects names archived changes', () => {
     expect(loadChange(root, 'x').corrects).toEqual(['a', 'b']);
     const refused = cli(root, ['new', 'y', '--corrects', 'c']);
     expect(refused.exitCode).toBe(1);
-    expect(refused.stderr.trim()).toBe('"c" is not an archived change');
+    expect(withoutHint(refused.stderr).trim()).toBe('"c" is not an archived change');
   });
 });
 
@@ -343,7 +344,7 @@ describe('reserved capability names', () => {
       const before = snapshot(root);
       const r = runNew({ cwd: root, id: 'x', capabilities, now: NOW });
       expect(r.exitCode).toBe(2);
-      expect(r.stderr).toBe(
+      expect(withoutHint(r.stderr)).toBe(
         `Invalid capability "${capabilities[0]}": "${name}" is a file name OpenIntend uses in a capability folder and cannot be a capability name`,
       );
       expect(snapshot(root)).toEqual(before);
@@ -355,7 +356,7 @@ describe('reserved capability names', () => {
     const before = snapshot(root);
     const r = runNew({ cwd: root, id: 'x', capabilities: ['zed', 'zed/Intent.md'], now: NOW });
     expect(r.exitCode).toBe(2);
-    expect(r.stderr).toBe(
+    expect(withoutHint(r.stderr)).toBe(
       'Invalid capability "zed/Intent.md": "Intent.md" is a file name OpenIntend uses in a capability folder and cannot be a capability name',
     );
     expect(snapshot(root)).toEqual(before);
@@ -371,7 +372,7 @@ describe('reserved capability names', () => {
     const root = project();
     const r = cli(root, ['new', 'c3', ...capabilities.flatMap((c) => ['--capability', c])]);
     expect(r.exitCode).toBe(2);
-    expect(r.stderr.trim().split('\n')).toHaveLength(1);
+    expect(withoutHint(r.stderr).trim().split('\n')).toHaveLength(1);
     expect(r.stderr).not.toMatch(/\bat \S+:\d+/);
     expect(existsSync(changePath(root, 'c3'))).toBe(false);
   });
@@ -556,4 +557,11 @@ describe('guided', () => {
     expect(r.exitCode).toBe(0);
     expect(readFileSync(changePath(root, 'x', 'intents/reports/intent.md'), 'utf8')).toBe(intentTemplate('reports'));
   });
+});
+
+test('new binds the change to red before green', () => {
+  const root = project();
+  expect(runNew({ cwd: root, id: 'x', capabilities: ['reports'], now: NOW }).exitCode).toBe(0);
+  expect(readFileSync(changePath(root, 'x', 'change.yaml'), 'utf8')).toMatch(/^red: required$/m);
+  expect(loadChange(root, 'x').red).toBe('required');
 });

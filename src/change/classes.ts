@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { sameText } from '../fidelity/report.js';
 import { BASELINE, type Baseline, type Check, parseSpec, SPEC_SCHEMA, type SpecFile } from '../intent/spec-file.js';
 import { fenceTracker } from '../intent/fence.js';
@@ -29,6 +30,8 @@ export interface ClassedItem extends ItemRef {
   commands: string[];
   /** The line of the item's heading in the merged spec. */
   line: number;
+  /** `itemHash` of the item: what a red is recorded against. */
+  hash: string;
 }
 
 /** A spec item as the classes read it. */
@@ -63,6 +66,20 @@ const withoutBaselines = (body: string) =>
     .filter((line) => !BASELINE.test(line))
     .join('\n');
 
+/**
+ * The hash a red is recorded against: the item's text and `CHECK` lines, its `BASELINE`
+ * lines left out, with line ends and trailing spaces evened out. A `BASELINE` line
+ * added or removed leaves it the same; any other edit changes it.
+ */
+export function itemHash(body: string): string {
+  const text = withoutBaselines(body)
+    .split(/\r?\n/)
+    .map((line) => line.trimEnd())
+    .join('\n')
+    .trim();
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
+
 const sameBaselines = (a: Baseline[], b: Baseline[]) =>
   a.length === b.length && a.every((x, i) => x.reason === b[i].reason);
 
@@ -94,6 +111,7 @@ export function classifyCapability(m: MergedCapability): ClassedItem[] {
       reason: cls === 'baseline' ? item.baselines[0].reason : null,
       commands: item.checks.flatMap((c) => ('command' in c ? [c.command] : [])),
       line: item.line,
+      hash: itemHash(item.body),
     };
   });
 }

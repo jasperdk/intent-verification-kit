@@ -9,6 +9,7 @@ import type { Issue, Risk } from '../intent/types.js';
 import { higherRisk, UsageError } from '../project.js';
 import { canonicalDir, capabilitiesUnder, type Change, readIfExists } from './load.js';
 import { storedRisk } from './merged.js';
+import { fileHint } from '../hints.js';
 
 /**
  * What one file of a capability (its intent or its spec) will be once a `flow: 2`
@@ -80,7 +81,8 @@ export function canonicalCapabilities(root: string): string[] {
 
 function unreadable(root: string, path: string, cause: unknown): UsageError {
   const reason = cause instanceof Error ? cause.message.split('\n')[0] : String(cause);
-  return new UsageError(`Cannot read ${relative(root, path).split(sep).join('/')}: ${reason}`);
+  const label = relative(root, path).split(sep).join('/');
+  return new UsageError(`Cannot read ${label}: ${reason}`, fileHint(label, 'make the file readable'));
 }
 
 const error = (code: string, message: string): Issue => ({ level: 'error', code, message });

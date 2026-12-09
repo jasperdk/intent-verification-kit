@@ -105,8 +105,10 @@ sequenceDiagram
 
 - **Before work starts**, you run `openintend approve <change>` in a terminal.
   That approval covers the intent and the change settings that affect the gate.
-- **While building**, the agent runs `openintend verify <change>` and reads the
-  results in `fidelity.md`. If the intent leaves a question too important to
+- **While building**, the agent first runs `openintend verify <change> --red`, before
+  writing product code: the checks of each new scenario must be seen failing
+  ([red before green](docs/intents-and-specs.md#red-before-green)). Then it runs
+  `openintend verify <change>` and reads the results in `fidelity.md`. If the intent leaves a question too important to
   guess, the agent records it with `openintend block` and hands it back to you.
   A harness can use `openintend loop` to decide whether to start another round.
 - **Before archive**, a high-risk change needs your acceptance if a row is
@@ -191,6 +193,11 @@ permission, is a broken project file: the command prints one line,
 The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --review`,
 commit what they recorded and open a pull request for it: see
 [An owner step opens its own pull request](docs/commands.md#an-owner-step-opens-its-own-pull-request).
+A project can replace the templates `new` writes and `instructions` shows, in
+`openintend/templates/`, and add its own rules to the instructions, in
+`openintend/instructions/`; `instructions` marks the project's text by its path and
+`validate` checks both folders: see
+[Project guidance](docs/commands/instructions.md#project-guidance).
 Every option of every command is on its page; [docs/commands.md](docs/commands.md) has
 what all commands share.
 
@@ -214,8 +221,14 @@ what all commands share.
   at `high` says nobody was asked to accept the result.
 - **A passing check proves only what the command tests.** The agent writes both the
   scenario and the check, so `verify` cannot show that the intent was met. A command
-  that matches no test, such as a mistyped test name, can still exit `0` and pass. The
-  verdict is the measurement.
+  that matches no test, such as a mistyped test name, can still exit `0` and pass; for
+  a change with `red: required` such a check passes in the red run too, so it is never
+  seen red and the change does not verify. The verdict is the measurement.
+- **A red run is a record, not proof of order.** `verify.yaml` is a file an agent can
+  write, like every other record here, and a red run written by hand is not detected.
+  Red is bound to the spec's text and commands, not to the files a command runs: a test
+  file weakened after its red run, with the command unchanged, is not seen. Any `failed`
+  status counts as red, a crash or a missing module included.
 - **An approval, an acceptance and a verdict are records, not proof.** The commands that
   record them refuse to run without an interactive terminal, but anyone who can write
   to the repository, including an agent with shell access, can edit `change.yaml` or

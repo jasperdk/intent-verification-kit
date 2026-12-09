@@ -376,6 +376,15 @@ export class OwnerStep {
       }
       const tree = this.git(['write-tree'], undefined, index);
       if (!tree.ok) return fallback(`git could not build the commit: ${tree.stderr.split('\n')[0]}`);
+      // A commit that changes nothing is never pushed or opened (override-change-yaml).
+      const tipTree = this.git(['rev-parse', `${tipSha}^{tree}`]);
+      if (tipTree.ok && tipTree.stdout.trim() === tree.stdout.trim()) {
+        return [
+          ...leftLine(opening),
+          `Nothing published: the commit would change nothing on origin/${base}. No branch was made or pushed and no pull request opened.`,
+          'The written files stay as they are in your checkout.',
+        ];
+      }
       const made = this.git(['commit-tree', tree.stdout.trim(), '-p', tipSha, '-F', '-'], `${input.subject}\n\n${body}\n`);
       if (!made.ok) return fallback(`git could not make the commit: ${made.stderr.split('\n')[0]}`);
       commit = made.stdout.trim();
@@ -483,7 +492,12 @@ export class OwnerStep {
     }
     if (w.after === null) return `${w.path} was removed by the step`;
     if (theirs === null) return `${w.path} is not on the default branch`;
-    if (w.path.endsWith('/change.yaml')) return addEntries(w.before, w.after, theirs) ?? `${w.path} cannot take the record on the default branch`;
+    // A step that only added records (approve, accept, verdict, fidelity --review) has
+    // them laid onto the tip's file. Any other edit of change.yaml, such as an override's,
+    // is published as it was written, like any other file (override-change-yaml).
+    if (w.path.endsWith('/change.yaml') && sameFacts(w.before, w.after) && !sameRecords(w.before, w.after)) {
+      return addEntries(w.before, w.after, theirs) ?? `${w.path} cannot take the record on the default branch`;
+    }
     if (w.path === 'openintend/ledger.jsonl') {
       if (!w.after.subarray(0, w.before.length).equals(w.before)) return `${w.path} was not only appended to`;
       const glue = theirs.length > 0 && theirs[theirs.length - 1] !== 0x0a ? Buffer.from('\n') : Buffer.alloc(0);
@@ -634,6 +648,18 @@ function sameFacts(a: Buffer, b: Buffer): boolean {
   };
   const left = facts(a);
   return left !== null && left === facts(b);
+}
+
+/** Whether two `change.yaml` texts hold the same records (`approvals:` and `reviews:`). */
+function sameRecords(a: Buffer, b: Buffer): boolean {
+  const records = (text: Buffer) => {
+    const doc = parseDocument(text.toString('utf8'));
+    if (doc.errors.length > 0) return null;
+    const data = (isMap(doc.contents) ? doc.toJS() : {}) as Record<string, unknown>;
+    return JSON.stringify(RECORD_KEYS.map((key) => data[key] ?? []));
+  };
+  const left = records(a);
+  return left !== null && left === records(b);
 }
 
 type Entry = Record<string, unknown> & { seq?: unknown; n?: unknown };

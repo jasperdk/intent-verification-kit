@@ -12,11 +12,14 @@ import {
   requireProjectRoot,
   RISKS,
   usageGuard,
+  usageFailure,
   UsageError,
 } from '../project.js';
+import { projectTemplate } from '../guidance.js';
 import { askIntent, guidedIntent, stillEmpty } from '../guide.js';
 import { askValid, type Terminal } from '../prompt.js';
 import { changeYaml, deltaTemplate, intentTemplate } from '../templates.js';
+import { agentNext, ISSUE_FIXES, refused } from '../hints.js';
 
 export interface NewOptions {
   cwd: string;
@@ -38,10 +41,11 @@ function requireCapability(path: string): string {
     throw new UsageError(
       `Invalid capability "${path}": use one or more names separated by "/", ` +
         'each starting with a letter or digit',
+      agentNext('name the capability with segments separated by "/", each starting with a letter or digit'),
     );
   }
   const reserved = reservedNameMessage(path);
-  if (reserved) throw new UsageError(`Invalid capability "${path}": ${reserved}`);
+  if (reserved) throw new UsageError(`Invalid capability "${path}": ${reserved}`, agentNext(`rename the capability: ${ISSUE_FIXES['reserved-capability-name']}`));
   return path;
 }
 
@@ -60,13 +64,16 @@ function usedBy(root: string, ledger: LedgerEntry[], id: string): string | null 
 /**
  * The template for a capability: a delta against a canonical intent in the intent-driven
  * format; a complete intent for a new capability or one whose canonical intent is in
- * the old format, which a delta cannot apply to.
+ * the old format, which a delta cannot apply to. The project's own template for that
+ * artefact, when it has one, with `<capability>` filled in.
  */
 function capabilityFile(root: string, capability: string): [string, string] {
   const canonical = readIfExists(join(canonicalDir(root, capability), 'intent.md'));
-  return canonical !== null && !isOldFormat(canonical)
-    ? [`intents/${capability}/delta.md`, deltaTemplate(capability)]
-    : [`intents/${capability}/intent.md`, intentTemplate(capability)];
+  const artefact = canonical !== null && !isOldFormat(canonical) ? 'delta' : 'intent';
+  const own = projectTemplate(root, artefact)?.text.replaceAll('<capability>', capability);
+  return artefact === 'delta'
+    ? [`intents/${capability}/delta.md`, own ?? deltaTemplate(capability)]
+    : [`intents/${capability}/intent.md`, own ?? intentTemplate(capability)];
 }
 
 interface NewPlan {
@@ -85,33 +92,37 @@ function planNew(opts: NewOptions): NewPlan | CommandResult {
     throw new UsageError(
       `Invalid change ID "${opts.id}": start with a letter or digit, use only letters, ` +
         'digits, ".", "_" and "-", and not "archive"',
+      agentNext('give the change an ID that starts with a letter or digit and holds only letters, digits, ".", "_" and "-"'),
     );
   }
   if (opts.risk !== undefined && !(RISKS as readonly string[]).includes(opts.risk)) {
-    throw new UsageError(`Invalid risk "${opts.risk}": use ${RISKS.join(', ')}`);
+    throw new UsageError(`Invalid risk "${opts.risk}": use ${RISKS.join(', ')}`, agentNext(`run openintend new with --risk ${RISKS.join(', ')}`));
   }
   const risk = opts.risk === undefined ? defaultRisk(root) : (opts.risk as Risk);
   const implementer = opts.implementer ?? 'human';
   if (!isPerformer(implementer)) {
     throw new UsageError(
       `Invalid implementer "${implementer}": use "human" or "agent:<name>", never a person's name`,
+      agentNext('run openintend new with --implementer human or --implementer agent:<name>'),
     );
   }
   if (opts.maxRounds !== undefined && !/^[1-9][0-9]*$/.test(opts.maxRounds)) {
-    throw new UsageError(`Invalid --max-rounds "${opts.maxRounds}": use a whole number above zero`);
+    throw new UsageError(`Invalid --max-rounds "${opts.maxRounds}": use a whole number above zero`, agentNext('give --max-rounds a whole number above zero'));
   }
   const maxRounds = opts.maxRounds === undefined ? loopMaxRounds(root) : Number(opts.maxRounds);
   const capabilities = [...new Set((opts.capabilities ?? []).map(requireCapability))];
   const corrects = [...new Set(opts.corrects ?? [])];
   for (const id of corrects) {
-    if (!isChangeId(id)) throw new UsageError(`Invalid change ID "${id}" for --corrects`);
+    if (!isChangeId(id)) throw new UsageError(`Invalid change ID "${id}" for --corrects`, agentNext('give --corrects the ID of an archived change: openintend ledger lists them'));
   }
 
   const ledger = readLedgerFile(join(root, 'openintend', 'ledger.jsonl'));
   const refusal = usedBy(root, ledger, opts.id);
-  if (refusal) return { exitCode: 1, stdout: '', stderr: refusal };
+  if (refusal) return refused(refusal, agentNext(`choose another change ID; openintend status ${opts.id} shows the change that has it`));
   const unknown = corrects.find((id) => !findEntry(ledger, id));
-  if (unknown !== undefined) return { exitCode: 1, stdout: '', stderr: `"${unknown}" is not an archived change` };
+  if (unknown !== undefined) {
+    return refused(`"${unknown}" is not an archived change`, agentNext('give --corrects the ID of an archived change: openintend ledger lists them'));
+  }
 
   const files: Array<[string, string]> = [
     [
@@ -156,7 +167,7 @@ export function runNew(opts: NewOptions): CommandResult {
   });
 }
 
-const INTERRUPTED: CommandResult = { exitCode: 1, stdout: '', stderr: '\nInterrupted: nothing was written' };
+const INTERRUPTED: CommandResult = refused('\nInterrupted: nothing was written', agentNext('run openintend new again to start the change'));
 
 /** Ask for the capability's name; `''` for none, `null` when interrupted or never valid. */
 function askCapability(terminal: Terminal): Promise<string | null> {
@@ -166,7 +177,7 @@ function askCapability(terminal: Terminal): Promise<string | null> {
     try {
       return requireCapability(name);
     } catch (cause) {
-      if (cause instanceof UsageError) return { invalid: cause.message };
+      if (cause instanceof UsageError) return { invalid: cause.reason };
       throw cause;
     }
   });
@@ -198,9 +209,9 @@ export async function runNewGuided(opts: NewOptions & { terminal: Terminal }): P
         `\nThe intent of "${capability}": answer in your own words.\n` +
           'End an answer with an empty line. An empty answer skips the question; Ctrl+C stops without writing anything.\n',
       );
-      const answers = await askIntent(terminal, plan.risk);
+      const answers = await askIntent(terminal, plan.risk, entry[1]);
       if (answers === null) return INTERRUPTED;
-      entry[1] = guidedIntent(capability, answers);
+      entry[1] = guidedIntent(entry[1], answers);
       for (const element of stillEmpty(answers, plan.risk)) {
         if (!empty.includes(element)) empty.push(element);
       }
@@ -209,7 +220,7 @@ export async function runNewGuided(opts: NewOptions & { terminal: Terminal }): P
     if (empty.length > 0) lines.push(`Still empty, required at risk ${plan.risk}: ${empty.join(', ')}`);
     return { exitCode: 0, stdout: lines.join('\n'), stderr: '' };
   } catch (cause) {
-    if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
+    if (cause instanceof UsageError) return usageFailure(cause);
     throw cause;
   } finally {
     terminal.close();

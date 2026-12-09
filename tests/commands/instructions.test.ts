@@ -135,8 +135,8 @@ describe('instructions prints guidance and the template for an artefact', () => 
     const r = runInstructions({ cwd: project(), artefact: 'design', json: true });
     expect(r.exitCode).toBe(0);
     const value = JSON.parse(r.stdout);
-    expect(Object.keys(value)).toEqual(['artefact', 'purpose', 'contains', 'rules', 'template']);
-    expect(value).toEqual(instructionsFor('design'));
+    expect(Object.keys(value)).toEqual(['artefact', 'purpose', 'contains', 'rules', 'template', 'templateSource', 'project']);
+    expect(value).toEqual({ ...instructionsFor('design'), templateSource: 'built-in', project: null });
   });
 
   test('writes nothing', () => {
@@ -174,8 +174,8 @@ test('instructions loop prints the contract', () => {
   const json = runInstructions({ cwd: root, artefact: 'loop', json: true });
   expect(json.exitCode).toBe(0);
   const value = JSON.parse(json.stdout);
-  expect(Object.keys(value)).toEqual(['artefact', 'purpose', 'contains', 'rules', 'template']);
-  expect(value).toEqual(instructionsFor('loop'));
+  expect(Object.keys(value)).toEqual(['artefact', 'purpose', 'contains', 'rules', 'template', 'templateSource', 'project']);
+  expect(value).toEqual({ ...instructionsFor('loop'), templateSource: null, project: null });
   expect([value.purpose, ...value.contains, ...value.rules].join('\n')).toContain(NOT_WEAKEN);
   expect(snapshot(root)).toEqual(before);
 
@@ -295,4 +295,12 @@ describe('scenario discovery in the spec instructions', () => {
     runInstructions({ cwd: root, artefact: 'spec' });
     expect(snapshot(root)).toEqual(before);
   });
+});
+
+test('spec and loop instructions name the red run', () => {
+  for (const artefact of ['spec', 'loop'] as const) {
+    const text = runInstructions({ cwd: project(), artefact }).stdout;
+    expect(text).toContain('openintend verify <change> --red');
+    expect(text).toContain('before writing product code');
+  }
 });

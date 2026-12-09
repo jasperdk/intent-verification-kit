@@ -4,10 +4,32 @@ import { stringify } from 'yaml';
 import { writeAtomic } from '../atomic.js';
 import { readYaml, UsageError } from '../project.js';
 import type { CheckRecord } from './evidence.js';
+import { fileHint } from '../hints.js';
 
-/** One recorded run of `verify` (or of `archive`, which runs the checks itself). */
+/** One item of a red run: what its checks did against what its class expects. */
+export interface RedItem {
+  capability: string;
+  kind: 'scenario' | 'constraint';
+  /** The criterion of a scenario; `null` for a constraint check entry. */
+  criterion: string | null;
+  name: string;
+  /** `new`: every check is expected to fail; `baseline`: every check is expected to pass. */
+  class: 'new' | 'baseline';
+  /** `itemHash` of the item as the run found it: its text and CHECK lines, BASELINE lines left out. */
+  hash: string;
+  /** The item did what its class says: for `new`, every check failed; for `baseline`, every check passed. */
+  red: boolean;
+}
+
+/**
+ * One recorded run of `verify` (or of `archive`, which runs the checks itself). A run
+ * with `kind: red` is a red run (`verify <change> --red`); every other run is a green
+ * run, and only green runs are read by `readRuns`.
+ */
 export interface VerifyRun {
   n: number;
+  /** `red` on a red run; absent on every other run. */
+  kind?: 'red';
   at: string;
   by: 'verify' | 'archive';
   /** The hash of the merged intent the run checked. */
@@ -30,6 +52,8 @@ export interface VerifyRun {
    * check results existed: such a run has none.
    */
   results?: CheckRecord[];
+  /** A red run only: one entry per new and baseline item it ran. */
+  items?: RedItem[];
 }
 
 const FILE = 'verify.yaml';
@@ -39,6 +63,20 @@ const STATUSES: readonly string[] = ['passed', 'failed', 'timed out', 'no tests'
 const isCount = (value: unknown): boolean => typeof value === 'number' && Number.isInteger(value) && value > 0;
 const isTally = (value: unknown): boolean => typeof value === 'number' && Number.isInteger(value) && value >= 0;
 const isText = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
+
+/** What is wrong with one entry under `items:` of a red run, or null. */
+function itemFault(value: unknown): string | null {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return 'must be a map';
+  const i = value as Record<string, unknown>;
+  if (!isText(i.capability)) return 'needs capability';
+  if (i.kind !== 'scenario' && i.kind !== 'constraint') return 'needs kind: scenario or constraint';
+  if (!(i.criterion === null || isText(i.criterion))) return 'needs criterion, a name or null';
+  if (!isText(i.name)) return 'needs name';
+  if (i.class !== 'new' && i.class !== 'baseline') return 'needs class: new or baseline';
+  if (!isText(i.hash)) return 'needs hash';
+  if (typeof i.red !== 'boolean') return 'needs red, true or false';
+  return null;
+}
 
 /** What is wrong with one entry under `results:`, or null. */
 function resultFault(value: unknown): string | null {
@@ -64,6 +102,7 @@ function runFault(value: unknown): string | null {
   const run = value as Record<string, unknown>;
   if (!isCount(run.n)) return 'a run needs n, a whole number above zero';
   const name = `run ${run.n}`;
+  if (run.kind !== undefined && run.kind !== 'red') return `${name}: kind must be red, or left out`;
   if (!isText(run.at)) return `${name} needs at, a time`;
   if (run.by !== 'verify' && run.by !== 'archive') return `${name} needs by: verify or archive`;
   if (!isText(run.intent)) return `${name} needs intent, a hash`;
@@ -76,8 +115,23 @@ function runFault(value: unknown): string | null {
   const checks = run.checks as number;
   const failed = run.failed as number;
   if ((run.passed as number) + failed !== checks) return `${name}: passed and failed must add up to checks`;
+  if (run.kind === 'red') {
+    // On a red run ok means "every item did what its class says", not "every check passed".
+    if (!Array.isArray(run.items) || run.items.length === 0) return `${name}: a red run needs items, a list of the items it ran`;
+    for (const [i, item] of run.items.entries()) {
+      const why = itemFault(item);
+      if (why !== null) return `${name}: item ${i + 1} ${why}`;
+    }
+    const done = run.items.every((item: { red: boolean }) => item.red);
+    if (run.ok !== done) {
+      return run.ok ? `${name}: ok is true but an item did not do what its class says` : `${name}: ok is false but every item did what its class says`;
+    }
+  } else if (run.items !== undefined) {
+    return `${name}: only a red run has items`;
+  }
+  // On a red run the counts and results still mean what they mean on every run; only ok differs.
   const ok = checks > 0 && failed === 0;
-  if (run.ok !== ok) {
+  if (run.kind !== 'red' && run.ok !== ok) {
     if (run.ok) return checks === 0 ? `${name}: ok is true but no check ran` : `${name}: ok is true but ${failed} of ${checks} checks failed`;
     return `${name}: ok is false but every one of ${checks} checks passed`;
   }
@@ -101,28 +155,45 @@ function runFault(value: unknown): string | null {
  * `published:` that names no recorded run, make the file broken. A broken file is a
  * UsageError that names the run and what is wrong.
  */
-export function readRuns(changeDir: string): VerifyRun[] {
+function readAllRuns(changeDir: string): VerifyRun[] {
   const file = join(changeDir, FILE);
   if (!existsSync(file)) return [];
   const label = labelOf(changeDir);
   const doc = readYaml(file, label);
   const runs = doc.runs;
   if (runs === undefined || runs === null) return [];
-  if (!Array.isArray(runs)) throw new UsageError(`Cannot read ${label}: runs: must be a list of verify runs`);
+  if (!Array.isArray(runs)) throw new UsageError(`Cannot read ${label}: runs: must be a list of verify runs`, fileHint(label, 'runs: must be a list of verify runs'));
   for (const run of runs) {
     const why = runFault(run);
-    if (why !== null) throw new UsageError(`Cannot read ${label}: ${why}`);
+    if (why !== null) throw new UsageError(`Cannot read ${label}: ${why}`, fileHint(label, why));
   }
   const published = doc.published;
   if (published !== undefined && published !== null && !(runs as VerifyRun[]).some((r) => r.n === published)) {
-    throw new UsageError(`Cannot read ${label}: published: ${String(published)} names no recorded run`);
+    throw new UsageError(
+      `Cannot read ${label}: published: ${String(published)} names no recorded run`,
+      fileHint(label, 'published: must name a recorded run'),
+    );
   }
   return runs as VerifyRun[];
 }
 
+/**
+ * The green runs of a change: every recorded run but its red runs. A red run is never
+ * the latest run, a passing run or a run to compare with; this is what every reader of
+ * "the runs" sees. The whole file is checked, red runs included.
+ */
+export function readRuns(changeDir: string): VerifyRun[] {
+  return readAllRuns(changeDir).filter((run) => run.kind !== 'red');
+}
+
+/** The red runs of a change (`kind: red`), in file order. */
+export function readRedRuns(changeDir: string): Array<VerifyRun & { kind: 'red'; items: RedItem[] }> {
+  return readAllRuns(changeDir).filter((run): run is VerifyRun & { kind: 'red'; items: RedItem[] } => run.kind === 'red');
+}
+
 /** Append a run, numbered one past the highest recorded. */
 export function appendRun(changeDir: string, run: Omit<VerifyRun, 'n'>): VerifyRun {
-  const runs = readRuns(changeDir);
+  const runs = readAllRuns(changeDir);
   const recorded: VerifyRun = { n: runs.reduce((max, r) => Math.max(max, r.n), 0) + 1, ...run };
   writeAtomic(join(changeDir, FILE), stringify({ runs: [...runs, recorded] }));
   return recorded;
@@ -133,5 +204,5 @@ export function appendRun(changeDir: string, run: Omit<VerifyRun, 'n'>): VerifyR
  * `archive` just before the change folder moves; no run is appended after it.
  */
 export function recordPublished(changeDir: string, n: number): void {
-  writeAtomic(join(changeDir, FILE), stringify({ runs: readRuns(changeDir), published: n }));
+  writeAtomic(join(changeDir, FILE), stringify({ runs: readAllRuns(changeDir), published: n }));
 }

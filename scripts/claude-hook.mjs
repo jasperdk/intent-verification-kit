@@ -8,8 +8,15 @@
 // built yet has no dist/. Then it fails closed for every call the hook would check (an
 // owner command, the owner-step label, an edit under openintend/ or of the hook
 // configuration) and lets the rest through, so `npm ci && npm run build` still runs.
-// Like the hook itself it fails closed: input it cannot read, and a CLI that fails to
-// load or throws, refuse the call (exit 2) instead of letting it through.
+// Like the hook itself it fails closed: input it cannot read, and a CLI that throws while
+// it decides, refuse the call (exit 2) instead of letting it through.
+//
+// One more case is its own (hook-stale-build, #323): a dist/ that is present but cannot
+// be loaded, as after a merge that changed src/hooks/ or the adapter without a rebuild.
+// The wrapper loads the hook's code itself first. If that throws, it lets exactly the
+// build commands below through, so the agent can repair the hook, and refuses every
+// other call with the load error and the command to run. The list is fixed here: no
+// option, environment variable or file extends it.
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -19,20 +26,64 @@ const CLI = new URL('../dist/cli.js', import.meta.url);
 const BUILD = 'Refused: OpenIntend is not built in this worktree, so its hook cannot check this call. Run "npm ci && npm run build" first.';
 const FAILED = 'This is the hook failing, not a rule being broken. Check the hook ("npm run build", "openintend hooks status") and say so.';
 const SHELL_TOOLS = ['Bash', 'PowerShell'];
+/** The only calls that pass while the hook's code cannot load: they rebuild it. */
+const BUILD_COMMANDS = Object.freeze(['npm run build', 'npm ci', 'npm ci && npm run build']);
 
-/** Without a build: refuse what the hook would check. */
-function unbuilt(args) {
-  if (args[2] !== undefined && args[2] !== 'pre-tool-use') return 0;
+/** The hook input as an object, or null when it cannot be read. */
+function readInput() {
   let input;
   try {
     input = JSON.parse(readFileSync(0, 'utf8'));
   } catch {
-    input = null;
+    return null;
   }
-  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
-    process.stderr.write(`Refused: OpenIntend's hook could not read its input, so it cannot tell whether this call keeps the rules. ${FAILED}\n`);
-    return 2;
+  return typeof input === 'object' && input !== null && !Array.isArray(input) ? input : null;
+}
+
+function refuseUnreadable() {
+  process.stderr.write(`Refused: OpenIntend's hook could not read its input, so it cannot tell whether this call keeps the rules. ${FAILED}\n`);
+  return 2;
+}
+
+/** The hook's code is present but throws when loaded: only the build passes. */
+function stale(args, error) {
+  const message = error instanceof Error ? error.message : String(error);
+  const fix =
+    `OpenIntend's hook cannot load its own code (${message}). The build in dist/ is stale or broken, as after a merge that changed src/hooks/. ` +
+    `Run "npm run build" (or "npm ci && npm run build"); only those commands pass until it loads. This is the hook failing, not a rule being broken.`;
+  if (args[2] !== 'pre-tool-use') {
+    // Stop and any other event: let the agent go, and tell it the fix.
+    process.stderr.write(`${fix}\n`);
+    return 0;
   }
+  const input = readInput();
+  if (input === null) return refuseUnreadable();
+  const tool = input.tool_name;
+  const toolInput = input.tool_input;
+  if (typeof tool !== 'string' || typeof toolInput !== 'object' || toolInput === null || Array.isArray(toolInput)) return refuseUnreadable();
+  if (SHELL_TOOLS.includes(tool)) {
+    if (typeof toolInput.command !== 'string') return refuseUnreadable();
+    if (BUILD_COMMANDS.includes(toolInput.command.trim())) return 0;
+  }
+  process.stderr.write(`Refused: ${fix}\n`);
+  return 2;
+}
+
+/** Load the hook command and the harness's adapter; throws when either cannot load. */
+async function loadHook(harness) {
+  const { runHook } = await import(new URL('../dist/commands/hook.js', import.meta.url).href);
+  if (/^[a-z0-9][a-z0-9-]*$/.test(harness)) {
+    const adapter = new URL(`../adapters/${harness}/index.mjs`, import.meta.url);
+    if (existsSync(fileURLToPath(adapter))) await import(adapter.href);
+  }
+  return runHook;
+}
+
+/** Without a build: refuse what the hook would check. */
+function unbuilt(args) {
+  if (args[2] !== undefined && args[2] !== 'pre-tool-use') return 0;
+  const input = readInput();
+  if (input === null) return refuseUnreadable();
   const tool = input.tool_name;
   const toolInput = input.tool_input ?? {};
   if (SHELL_TOOLS.includes(tool) && typeof toolInput.command === 'string') {
@@ -57,7 +108,14 @@ async function main(argv) {
   if (!existsSync(fileURLToPath(CLI))) return unbuilt(args);
   if (args[0] === 'hook' && args.length === 3) {
     // A hook runs before every tool call: load only the command it needs, not the whole CLI.
-    const { runHook } = await import(new URL('../dist/commands/hook.js', import.meta.url).href);
+    // Loading it here, apart from deciding, tells a stale build from a hook that fails
+    // while it decides; Node shares the module cache, so runHook loads nothing twice.
+    let runHook;
+    try {
+      runHook = await loadHook(args[1]);
+    } catch (error) {
+      return stale(args, error);
+    }
     let input = '';
     try {
       input = readFileSync(0, 'utf8');

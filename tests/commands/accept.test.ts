@@ -14,6 +14,7 @@ import type { Runner } from '../../src/verify/run.js';
 import { approveIntentAs, cli, fakeTerminal, words } from '../helpers/cli.js';
 import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
 import { decideAs, makeVerified, passingRunner } from '../helpers/workflow.js';
+import { withoutHint } from '../helpers/hints.js';
 
 const C = 'openintend/changes/c1';
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
@@ -68,7 +69,7 @@ test('without a terminal: exit 2, nothing written', async () => {
   const before = snapshot(root);
   const r = await ask(root, ACCEPT_WITH_GAPS, fakeTerminal(ACCEPT_WITH_GAPS, false));
   expect(r.exitCode).toBe(2);
-  expect(r.stderr).toBe('accept needs an interactive terminal: this step records a person\'s decision and cannot be scripted');
+  expect(withoutHint(r.stderr)).toBe('accept needs an interactive terminal: this step records a person\'s decision and cannot be scripted');
   expect(snapshot(root)).toEqual(before);
 });
 
@@ -84,7 +85,7 @@ test('an old-flow change: refused, pointing at fidelity --review', async () => {
   const root = project(changeFiles('c1', { risk: 'high' }));
   const r = await ask(root, ACCEPT_WITH_GAPS);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('"c1" is not an intent-driven change: use "openintend fidelity c1 --review"');
+  expect(withoutHint(r.stderr)).toBe('"c1" is not an intent-driven change: use "openintend fidelity c1 --review"');
 });
 
 test('below high effective risk no acceptance is asked', async () => {
@@ -94,7 +95,7 @@ test('below high effective risk no acceptance is asked', async () => {
   const before = snapshot(root);
   const r = await ask(root, ACCEPT_WITH_GAPS);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('c1: no acceptance is asked at risk "standard"');
+  expect(withoutHint(r.stderr)).toBe('c1: no acceptance is asked at risk "standard"');
   expect(snapshot(root)).toEqual(before);
 });
 
@@ -103,7 +104,7 @@ test('at high risk with every row checked no acceptance is asked: nothing is sho
   const before = snapshot(root);
   const r = await ask(root, ['Ada', '1']);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('c1: no acceptance is asked: every row is checked');
+  expect(withoutHint(r.stderr)).toBe('c1: no acceptance is asked: every row is checked');
   expect(r.shown).toBe('');
   expect(snapshot(root)).toEqual(before);
   expect(gates(root).accept).toEqual({ open: true, note: 'not asked: every row is checked' });
@@ -127,7 +128,7 @@ test('the intent gate closed: refused with its reason', async () => {
   const root = high();
   const r = await ask(root, ACCEPT_WITH_GAPS);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('c1: the intent gate is closed (no approval): run "openintend approve c1" first');
+  expect(withoutHint(r.stderr)).toBe('c1: the intent gate is closed (no approval): run "openintend approve c1" first');
 });
 
 test('no verify run: refused', async () => {
@@ -135,7 +136,7 @@ test('no verify run: refused', async () => {
   approveIntentAs(root, 'c1');
   const r = await ask(root, ACCEPT_WITH_GAPS);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe(`c1: no verify run: ${AGAIN}`);
+  expect(withoutHint(r.stderr)).toBe(`c1: no verify run: ${AGAIN}`);
 });
 
 test('the latest run failed: refused, even after an earlier passing run, also when every row is checked', async () => {
@@ -144,7 +145,7 @@ test('the latest run failed: refused, even after an earlier passing run, also wh
     verify(root, failing);
     const r = await ask(root, ACCEPT_WITH_GAPS);
     expect(r.exitCode).toBe(1);
-    expect(r.stderr).toBe(`c1: the last verify run failed: ${AGAIN}`);
+    expect(withoutHint(r.stderr)).toBe(`c1: the last verify run failed: ${AGAIN}`);
     expect(decisions(root)).toEqual([]);
   }
 });
@@ -154,7 +155,7 @@ test('the latest run was made against other files: refused', async () => {
   write(root, { [`${C}/specs/cap/spec.md`]: UNCHECKED_SPEC.replace('It SHALL work.', 'It SHALL work well.') });
   const r = await ask(root, ACCEPT_WITH_GAPS);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe(`c1: the last verify run was made against other files: ${AGAIN}`);
+  expect(withoutHint(r.stderr)).toBe(`c1: the last verify run was made against other files: ${AGAIN}`);
 });
 
 test('a broken verify.yaml is a broken project file: exit 2', async () => {
@@ -174,7 +175,7 @@ test('fix, then refused until a newer run; then an acceptance is asked although 
 
   const refused = await ask(root, ACCEPT_WITH_GAPS);
   expect(refused.exitCode).toBe(1);
-  expect(refused.stderr).toBe(`c1: the last acceptance answered fix and no verify run is newer: ${AGAIN}`);
+  expect(withoutHint(refused.stderr)).toBe(`c1: the last acceptance answered fix and no verify run is newer: ${AGAIN}`);
 
   write(root, { [`${C}/specs/cap/spec.md`]: SPEC_OK });
   verify(root);
@@ -238,7 +239,7 @@ test('a decision typed as a word, an empty answer or a number outside the list r
     const root = verified();
     const r = await ask(root, answers);
     expect(r.exitCode).toBe(1);
-    expect(r.stderr).toBe('No acceptance recorded: the answers were incomplete');
+    expect(withoutHint(r.stderr)).toBe('No acceptance recorded: the answers were incomplete');
     expect(decisions(root)).toEqual([]);
     expect(existsSync(join(root, C, 'reviews'))).toBe(false);
   }
@@ -280,7 +281,7 @@ test('no reason picked: nothing is recorded', async () => {
     const root = verified();
     const r = await ask(root, answers);
     expect(r.exitCode).toBe(1);
-    expect(r.stderr).toBe('No acceptance recorded: the answers were incomplete');
+    expect(withoutHint(r.stderr)).toBe('No acceptance recorded: the answers were incomplete');
     expect(decisions(root)).toEqual([]);
   }
 });
@@ -335,7 +336,7 @@ test('a verify run made while the person was asked: refused, nothing recorded', 
   const terminal = meddling(ACCEPT_WITH_GAPS, () => verify(root));
   const r = await ask(root, [], terminal);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('No acceptance recorded: the change or its verify runs changed while you were asked; run "openintend accept c1" again');
+  expect(withoutHint(r.stderr)).toBe('No acceptance recorded: the change or its verify runs changed while you were asked; run "openintend accept c1" again');
   expect(decisions(root)).toEqual([]);
 });
 

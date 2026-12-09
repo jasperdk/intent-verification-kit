@@ -11,7 +11,8 @@ import type { MergedCapability } from '../change/capabilities.js';
 import { type Check, parseSpec } from '../intent/spec-file.js';
 import type { VerifyRun } from './record.js';
 import type { CheckResult, CheckStatus, Runner } from './run.js';
-import { placeCheck } from './selection.js';
+import { readJunit } from './junit.js';
+import { placeWith, type ReportFormat, type TestRunner, VITEST } from './selection.js';
 
 /** One check of one run as `verify.yaml` records it, under `results:`. Holds no output. */
 export interface CheckRecord {
@@ -50,14 +51,27 @@ export interface FewerTests {
   after: number;
 }
 
-/** A selection with Vitest's json reporter added, writing to `file`; the default reporter still prints. */
-export function withReport(command: string, file: string): string {
-  return `${command} --reporter=default --reporter=json "--outputFile.json=${file}"`;
+/** A word as `sh` reads it back: plain when it holds no character `sh` gives a meaning, else in single quotes. */
+const shellQuote = (word: string) => (/^[A-Za-z0-9_\-.,=:/@%+]+$/.test(word) ? word : `'${word.replace(/'/g, `'\\''`)}'`);
+
+/**
+ * A selection with the runner's report words added (Vitest's json reporter by
+ * default), `{file}` replaced by `file`; the runner's own output still prints.
+ */
+export function withReport(command: string, file: string, runner: TestRunner = VITEST): string {
+  const words = runner.report.map((w) =>
+    w.includes('{file}') ? `"${w.replaceAll('{file}', file).replace(/["\\$`]/g, '\\$&')}"` : shellQuote(w),
+  );
+  return `${command} ${words.join(' ')}`;
 }
 
-/** Tests in a Vitest (or Jest) json report that ran: passed or failed. `null` when the file cannot be read. */
-export function testsInReport(file: string): number | null {
+/** Tests in a report that ran: passed or failed. `null` when the file cannot be read as a report of the format. */
+export function testsInReport(file: string, format: ReportFormat = 'json'): number | null {
   try {
+    if (format === 'junit') {
+      const report = readJunit(readFileSync(file, 'utf8'));
+      return report === null ? null : report.tests.filter((t) => t.status !== 'skipped').length;
+    }
     const body = JSON.parse(readFileSync(file, 'utf8')) as { testResults?: unknown };
     if (!Array.isArray(body.testResults)) return null;
     let ran = 0;
@@ -76,12 +90,12 @@ export function testsInReport(file: string): number | null {
 const NO_TESTS = 'ran no test: the selection exited 0 without running one';
 
 /** Run one test selection with a report in a temporary folder outside the project, and count its tests. */
-function runSelection(command: string, cwd: string, timeoutMs: number, runner: Runner): CheckResult {
+function runSelection(command: string, cwd: string, timeoutMs: number, runner: Runner, testRunner: TestRunner): CheckResult {
   const dir = mkdtempSync(join(tmpdir(), 'openintend-report-'));
   try {
-    const file = join(dir, 'report.json');
-    const result = runner(withReport(command, file), cwd, timeoutMs);
-    const tests = testsInReport(file);
+    const file = join(dir, testRunner.reportFormat === 'junit' ? 'report.xml' : 'report.json');
+    const result = runner(withReport(command, file, testRunner), cwd, timeoutMs);
+    const tests = testsInReport(file, testRunner.reportFormat);
     if (result.status === 'passed' && tests === 0) {
       return { ...result, command, status: 'no tests', tests, tail: result.tail === '' ? NO_TESTS : `${result.tail}\n${NO_TESTS}` };
     }
@@ -92,14 +106,22 @@ function runSelection(command: string, cwd: string, timeoutMs: number, runner: R
 }
 
 /**
- * Run each distinct command once, in first-seen order. A test selection (`placeCheck`)
- * is counted; every other command is run as written and judged by its exit code.
+ * Run each distinct command once, in first-seen order. A test selection of one of
+ * the runners (`placeWith`) is counted; every other command is run as written and
+ * judged by its exit code.
  */
-export function runChangeChecks(commands: string[], cwd: string, timeoutMs: number, runner: Runner): Map<string, CheckResult> {
+export function runChangeChecks(
+  commands: string[],
+  cwd: string,
+  timeoutMs: number,
+  runner: Runner,
+  runners: readonly TestRunner[] = [VITEST],
+): Map<string, CheckResult> {
   const results = new Map<string, CheckResult>();
   for (const command of commands) {
     if (results.has(command)) continue;
-    if (placeCheck(command).kind === 'selection') results.set(command, runSelection(command, cwd, timeoutMs, runner));
+    const placed = placeWith(command, runners);
+    if (placed.placement.kind === 'selection') results.set(command, runSelection(command, cwd, timeoutMs, runner, placed.runner!));
     else results.set(command, { ...runner(command, cwd, timeoutMs), command, tests: null });
   }
   return results;

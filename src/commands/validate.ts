@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { effectiveRisk, type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
 import { baselineIssues, canonicalSpecOf, deltaBaselineIssues, plainIssue } from '../change/classes.js';
-import { type Change, loadChange, readIfExists, reservedSegment } from '../change/load.js';
+import { type Change, loadChange, RED_REQUIRED, readIfExists, reservedSegment } from '../change/load.js';
 import { mergedIntent, storedRisk } from '../change/merged.js';
 import { checkConfig } from '../config.js';
 import { isOldFormat, parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
@@ -10,6 +10,7 @@ import { parseIntent } from '../intent/parse.js';
 import { parseSections } from '../intent/sections.js';
 import { parseSpec, validateSpec } from '../intent/spec-file.js';
 import { matchingFiles, zonesIn } from '../guard/zones.js';
+import { guidanceIssues } from '../guidance.js';
 import { hookStates } from '../hooks/installed.js';
 import type { Issue, Risk } from '../intent/types.js';
 import { validateIntent } from '../intent/validate.js';
@@ -24,6 +25,7 @@ import {
   usageGuard,
   UsageError,
 } from '../project.js';
+import { agentNext, fileHint, hintIssue, ownerNext } from '../hints.js';
 
 const INTENT_FILE = 'intent.md';
 const DELTA_FILE = 'delta.md';
@@ -73,7 +75,20 @@ export function hookReports(root: string): FileReport[] {
         : `the OpenIntend hook "${hook.id}" is ${hook.state}: run "openintend hooks install"`;
     byFile.set(hook.file, [...(byFile.get(hook.file) ?? []), { level: 'warning', code: HOOK_CODES[hook.state], message }]);
   }
-  return [...byFile].map(([path, issues]) => ({ path, risk: null, issues }));
+  return [...byFile].map(([path, issues]) => ({ path, risk: null, issues: issues.map((issue) => hintIssue(root, path, issue)) }));
+}
+
+/**
+ * The project's own templates and instructions (`openintend/templates/`,
+ * `openintend/instructions/`): a file whose name the folder does not accept, and a
+ * template its artefact's parser cannot read as one.
+ */
+export function guidanceReports(root: string): FileReport[] {
+  return guidanceIssues(root).map(({ path, issues }) => ({
+    path,
+    risk: null,
+    issues: issues.map((issue) => hintIssue(root, path, issue)),
+  }));
 }
 
 /**
@@ -111,7 +126,9 @@ export function configReport(root: string): { reports: FileReport[]; invalid: st
   }
   const { issues, invalid } = checkConfig(text, CONFIG_KEYS);
   const found = [...issues, ...zoneReports(root).flatMap((report) => report.issues)];
-  return { reports: found.length === 0 ? [] : [{ path: 'openintend/config.yaml', risk: null, issues: found }], invalid };
+  const path = 'openintend/config.yaml';
+  const hinted = found.map((issue) => hintIssue(root, path, issue));
+  return { reports: hinted.length === 0 ? [] : [{ path, risk: null, issues: hinted }], invalid };
 }
 
 /**
@@ -224,6 +241,7 @@ function formatHuman(reports: FileReport[], errors: number, warnings: number): s
     for (const issue of report.issues) {
       const where = issue.line === undefined ? report.path : `${report.path}:${issue.line}`;
       lines.push(`${where} ${issue.level} ${issue.code} ${issue.message}`);
+      if (issue.hint) lines.push(`  ${issue.hint}`);
     }
   }
   lines.push(`${reports.length} file(s), ${errors} error(s), ${warnings} warning(s)`);
@@ -295,7 +313,7 @@ export function validateFiles(
     const text = readIfExists(file);
     // A discovered file that is not a readable regular file (a link to nothing,
     // a link to a folder) is a broken project file, not an empty intent.
-    if (text === null) throw new UsageError(`Cannot read ${path}: ${whyNotAFile(file)}`);
+    if (text === null) throw new UsageError(`Cannot read ${path}: ${whyNotAFile(file)}`, fileHint(path, 'make it a readable regular file'));
     return text;
   };
 
@@ -411,7 +429,16 @@ export function validateFiles(
   // will be stored with. Only for a change.yaml among `files`.
   for (const id of manifests) {
     const { change, capabilities } = flow2.get(id)!;
-    const issues = [
+    const issues: Issue[] = [
+      ...(change.red !== null && change.red !== RED_REQUIRED
+        ? [
+            {
+              level: 'error' as const,
+              code: 'red-unknown',
+              message: `red: "${change.red}" is not a value OpenIntend knows: write "red: required", or leave the key out.`,
+            },
+          ]
+        : []),
       ...change.capabilities.flatMap((capability) => reservedIssue(capability) ?? []),
       ...[...capabilities.values()]
         .filter((m) => !inChange(m.intent) && !inChange(m.spec))
@@ -432,6 +459,7 @@ export function validateFiles(
     if (reserved) report.issues.unshift(reserved);
   }
   reports.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  for (const report of reports) report.issues = report.issues.map((issue) => hintIssue(root, report.path, issue));
 
   const count = (level: Issue['level']) =>
     reports.reduce((n, r) => n + r.issues.filter((i) => i.level === level).length, 0);
@@ -499,6 +527,9 @@ function flow2Report(
   if (!capability) {
     throw new UsageError(
       `Cannot validate ${path}: "${place.capability}" is not a capability folder of change "${change.id}" (a link to a folder is not followed)`,
+      place.folder === 'intents'
+        ? ownerNext(`replace the link at openintend/changes/${change.id}/intents/${place.capability} with a folder, then openintend approve ${change.id}`)
+        : agentNext(`replace the link at openintend/changes/${change.id}/specs/${place.capability} with a folder`),
     );
   }
   const fileRisk = override ?? storedRisk(change, place.capability, capability.exists);
@@ -580,7 +611,9 @@ export function runValidate(opts: ValidateOptions): CommandResult {
       files = projectIntentFiles(root);
     } else {
       const target = resolve(opts.cwd, opts.path);
-      if (!existsSync(target)) throw new UsageError(`File not found: ${opts.path}`);
+      if (!existsSync(target)) {
+        throw new UsageError(`File not found: ${opts.path}`, agentNext('name an intent file or folder that exists, or leave the path out to validate the project'));
+      }
       files = statSync(target).isDirectory() ? intentFilesUnder(target) : [target];
     }
 
@@ -594,7 +627,7 @@ export function runValidate(opts: ValidateOptions): CommandResult {
       const errors = count(config.reports, 'error');
       const warnings = count(config.reports, 'warning');
       return {
-        exitCode: 1,
+        exitCode: errors > 0 ? 1 : 0,
         stdout: opts.json
           ? JSON.stringify({ files: config.reports, errors, warnings, skipped: 'default_risk' }, null, 2)
           : `${formatHuman(config.reports, errors, warnings)}, intent files not checked: fix default_risk first`,
@@ -603,7 +636,7 @@ export function runValidate(opts: ValidateOptions): CommandResult {
     }
 
     const validated = validateFiles(root, files, opts.risk);
-    const extra = opts.path === undefined ? [...config.reports, ...hookReports(root)] : [];
+    const extra = opts.path === undefined ? [...config.reports, ...hookReports(root), ...guidanceReports(root)] : [];
     const reports = [...validated.reports, ...extra];
     const errors = validated.errors + count(extra, 'error');
     const warnings = validated.warnings + count(extra, 'warning');

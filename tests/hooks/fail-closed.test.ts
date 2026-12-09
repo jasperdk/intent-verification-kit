@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
@@ -78,22 +78,6 @@ test('fails while deciding: the adapter, runHook and the binary refuse, saying t
   expect(r.stderr).toMatch(/failed while checking this call/);
 });
 
-test('fails while deciding: a hook script whose CLI cannot be loaded refuses', () => {
-  const copy = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-broken-')));
-  mkdirSync(join(copy, 'scripts'));
-  mkdirSync(join(copy, 'dist', 'commands'), { recursive: true });
-  copyFileSync(HOOK, join(copy, 'scripts', 'claude-hook.mjs'));
-  writeFileSync(join(copy, 'dist', 'cli.js'), "throw new Error('broken build');\n");
-  writeFileSync(join(copy, 'dist', 'commands', 'hook.js'), "throw new Error('broken build');\n");
-  const input = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'npm test' } });
-  for (const args of [[], ['hook', 'claude-code', 'pre-tool-use']]) {
-    const r = spawn([join(copy, 'scripts', 'claude-hook.mjs'), ...args], input, copy);
-    expect(r.exitCode, args.join(' ')).toBe(2);
-    expect(r.stderr).toMatch(/failed while checking this call/);
-    expect(r.stderr).toMatch(/broken build/);
-  }
-});
-
 test('not built: input that is not JSON is refused', () => {
   const copy = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-unbuilt-')));
   mkdirSync(join(copy, 'scripts'));
@@ -107,4 +91,133 @@ test('not built: input that is not JSON is refused', () => {
     copy,
   );
   expect(ps.exitCode).toBe(2);
+});
+
+// hook-stale-build (#323): when the hook's own code cannot load, only the build passes.
+
+const STALE = /cannot load its own code/;
+const BUILDS = ['npm run build', 'npm ci', 'npm ci && npm run build', ' npm run build '];
+const bash = (command: string, tool = 'Bash') => JSON.stringify({ tool_name: tool, tool_input: { command } });
+
+/**
+ * A copy of the hook script beside a copy of the real dist/ and node_modules, with the
+ * given Claude Code adapter (or the real one when none is given).
+ */
+function hookCopy(adapterSource?: string): string {
+  const copy = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-stale-')));
+  mkdirSync(join(copy, 'scripts'));
+  copyFileSync(HOOK, join(copy, 'scripts', 'claude-hook.mjs'));
+  writeFileSync(join(copy, 'package.json'), '{ "type": "module" }\n');
+  cpSync(join(REPO, 'dist'), join(copy, 'dist'), { recursive: true });
+  symlinkSync(join(REPO, 'node_modules'), join(copy, 'node_modules'), 'dir');
+  mkdirSync(join(copy, 'adapters', 'claude-code'), { recursive: true });
+  if (adapterSource === undefined) copyFileSync(join(REPO, 'adapters', 'claude-code', 'index.mjs'), join(copy, 'adapters', 'claude-code', 'index.mjs'));
+  else writeFileSync(join(copy, 'adapters', 'claude-code', 'index.mjs'), adapterSource);
+  return copy;
+}
+
+/** The fault of #323: the merged adapter imports an export the stale dist/ lacks. */
+const staleCopy = () =>
+  hookCopy("import { checkCommand, noSuchExport } from '../../dist/hooks/rules.js';\nexport const name = 'claude-code';\nexport const events = {};\n");
+
+const ask = (copy: string, input: string, args: string[] = []) => spawn([join(copy, 'scripts', 'claude-hook.mjs'), ...args], input, copy);
+
+test('hook-stale-build: the build passes through Bash and PowerShell', () => {
+  const copy = staleCopy();
+  for (const tool of ['Bash', 'PowerShell']) {
+    for (const command of BUILDS) {
+      const r = ask(copy, bash(command, tool));
+      expect(r.exitCode, `${tool}: ${command}`).toBe(0);
+    }
+  }
+});
+
+test('hook-stale-build: everything else is refused', () => {
+  const copy = staleCopy();
+  const calls = [
+    bash('npm test'),
+    bash('npm run build && openintend approve x'),
+    bash('cd . && npm run build'),
+    bash('npm run build > x'),
+    bash('openintend approve x'),
+    bash('npm test', 'PowerShell'),
+    JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: join(copy, 'src', 'x.ts'), old_string: 'a', new_string: 'b' } }),
+    JSON.stringify({ tool_name: 'Write', tool_input: { file_path: join(copy, 'README.md'), content: 'x' } }),
+  ];
+  for (const input of calls) {
+    const r = ask(copy, input);
+    expect(r.exitCode, input).toBe(2);
+    expect(r.stderr, input).toMatch(STALE);
+  }
+});
+
+test('hook-stale-build: a dist that throws on load lets only the build through', () => {
+  const copy = hookCopy();
+  writeFileSync(join(copy, 'dist', 'cli.js'), "throw new Error('broken build');\n");
+  writeFileSync(join(copy, 'dist', 'commands', 'hook.js'), "throw new Error('broken build');\n");
+  for (const args of [[], ['hook', 'claude-code', 'pre-tool-use']]) {
+    const build = ask(copy, bash('npm run build'), args);
+    expect(build.exitCode, args.join(' ')).toBe(0);
+    const test = ask(copy, bash('npm test'), args);
+    expect(test.exitCode, args.join(' ')).toBe(2);
+    expect(test.stderr).toMatch(STALE);
+    expect(test.stderr).toMatch(/broken build/);
+  }
+});
+
+test('hook-stale-build: unreadable input is refused', () => {
+  const copy = staleCopy();
+  for (const input of ['not json {', '', JSON.stringify({ tool_name: 'Bash', tool_input: {} })]) {
+    const r = ask(copy, input);
+    expect(r.exitCode, input).toBe(2);
+    expect(r.stderr).toMatch(UNREADABLE);
+    expect(r.stderr).toMatch(NOT_A_RULE);
+  }
+});
+
+test('hook-stale-build: a deciding failure refuses the build', () => {
+  const copy = hookCopy(
+    "export const name = 'claude-code';\nexport const files = [];\nexport const dirs = [];\n" +
+      "export const events = { 'pre-tool-use': () => { throw new Error('deciding broke'); } };\n",
+  );
+  const r = ask(copy, bash('npm run build'));
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr).toMatch(/failed while checking this call/);
+  expect(r.stderr).toMatch(/deciding broke/);
+  expect(r.stderr).not.toMatch(STALE);
+});
+
+test('hook-stale-build: nothing widens the build commands', () => {
+  const copy = staleCopy();
+  writeFileSync(join(copy, 'build-commands'), 'npm test\n');
+  writeFileSync(join(copy, '.openintend-build'), 'npm test\n');
+  const env = {
+    ...process.env,
+    CLAUDE_PROJECT_DIR: copy,
+    OPENINTEND_BUILD_COMMANDS: 'npm test',
+    OPENINTEND_BUILD: 'npm test',
+    npm_lifecycle_event: 'build',
+  };
+  const r = spawnSync('node', [join(copy, 'scripts', 'claude-hook.mjs')], { cwd: copy, input: bash('npm test'), env, encoding: 'utf8' });
+  expect(r.status).toBe(2);
+  expect(r.stderr).toMatch(STALE);
+});
+
+test('hook-stale-build: the message names the fix', () => {
+  const copy = staleCopy();
+  const r = ask(copy, bash('npm test'));
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr).toMatch(STALE);
+  expect(r.stderr).toMatch(/noSuchExport/);
+  expect(r.stderr).toMatch(/stale or broken/);
+  expect(r.stderr).toContain('"npm run build"');
+  expect(r.stderr).toMatch(NOT_A_RULE);
+});
+
+test('hook-stale-build: stop lets the agent stop and prints the fix', () => {
+  const copy = staleCopy();
+  const r = ask(copy, JSON.stringify({ stop_hook_active: false }), ['hook', 'claude-code', 'stop']);
+  expect(r.exitCode).toBe(0);
+  expect(r.stderr).toMatch(STALE);
+  expect(r.stderr).toContain('"npm run build"');
 });

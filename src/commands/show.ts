@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { type MergedCapability, type MergedFile, mergedCapabilities } from '../change/capabilities.js';
+import { redLabel, redStatus, type RedStatus } from '../verify/red.js';
 import { type ClassedItem, classifyCapability, type ItemClass, itemKey, type ItemRef } from '../change/classes.js';
 import { canonicalDir, changesDir, isChangeId, loadChange, readIfExists } from '../change/load.js';
 import { type MergedIntent, mergedIntents } from '../change/merged.js';
@@ -18,6 +19,7 @@ import {
   type OutlineItem,
 } from '../outline.js';
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
+import { agentNext, hintIssue } from '../hints.js';
 
 export interface ShowOptions {
   cwd: string;
@@ -50,7 +52,7 @@ function isOpenChange(root: string, name: string): boolean {
  * file has errors there is no merged intent to trust, so the canonical outline is shown
  * unmarked, with the issues.
  */
-function changeBlock(merged: MergedIntent): Block {
+function changeBlock(merged: MergedIntent, root: string): Block {
   const canonical = merged.canonical === null ? null : parseIntent(merged.canonical);
   const broken = merged.issues.some((issue) => issue.level === 'error');
   const items = broken
@@ -58,7 +60,8 @@ function changeBlock(merged: MergedIntent): Block {
       ? []
       : outline(canonical)
     : changeOutline(canonical, parseIntent(merged.text));
-  return { capability: merged.capability, source: merged.source, file: merged.file, issues: merged.issues, items };
+  const issues = merged.issues.map((issue) => hintIssue(root, merged.file ?? '', issue));
+  return { capability: merged.capability, source: merged.source, file: merged.file, issues, items };
 }
 
 function itemLines(items: OutlineItem[]): string[] {
@@ -90,6 +93,22 @@ interface FileView {
 interface Classed {
   class?: ItemClass;
   reason?: string;
+  /** For a new item of a bound change, or of one with a red run: `run <n>`, `stale` or `no red`. */
+  red?: string;
+}
+
+/** The red of each new item, by `itemKey`, for one capability; empty when nothing is to be shown. */
+type RedLabels = Map<string, string>;
+
+function redLabelsOf(status: RedStatus, capability: string): RedLabels {
+  const labels: RedLabels = new Map();
+  if (!status.bound && !status.recorded) return labels;
+  for (const { item, red } of status.items) {
+    if (item.capability !== capability || item.class !== 'new') continue;
+    const label = redLabel(red, status);
+    if (label !== '-' && !labels.has(itemKey(item))) labels.set(itemKey(item), label);
+  }
+  return labels;
 }
 
 type ClassedOutlineItem = IntentOutlineItem &
@@ -104,33 +123,47 @@ interface Block2 {
 }
 
 /** `class` and, for a baseline, `reason` of the item `ref`; nothing for an item without a class. */
-function classOf(classes: Map<string, ClassedItem>, ref: ItemRef): Classed {
+function classOf(classes: Map<string, ClassedItem>, ref: ItemRef, reds: RedLabels): Classed {
   const found = classes.get(itemKey(ref));
   if (!found) return {};
-  return found.reason === null ? { class: found.class } : { class: found.class, reason: found.reason };
+  const red = reds.get(itemKey(ref));
+  return {
+    class: found.class,
+    ...(found.reason === null ? {} : { reason: found.reason }),
+    ...(red === undefined ? {} : { red }),
+  };
 }
 
 /** The outline with the class of each scenario and constraint check; removed items have none. */
-function withClasses(items: IntentOutlineItem[], merged: MergedCapability): ClassedOutlineItem[] {
+function withClasses(items: IntentOutlineItem[], merged: MergedCapability, reds: RedLabels): ClassedOutlineItem[] {
   const classes = new Map<string, ClassedItem>();
   for (const item of classifyCapability(merged)) if (!classes.has(itemKey(item))) classes.set(itemKey(item), item);
   return items.map((item) => {
-    const own = item.kind === 'constraint' && item.marker !== '-' ? classOf(classes, { kind: 'constraint', criterion: null, name: item.name }) : {};
+    const own = item.kind === 'constraint' && item.marker !== '-' ? classOf(classes, { kind: 'constraint', criterion: null, name: item.name }, reds) : {};
     const scenarios = item.scenarios.map((s) =>
       item.kind === 'criterion' && s.marker !== '-'
-        ? { ...s, ...classOf(classes, { kind: 'scenario', criterion: item.name, name: s.name }) }
+        ? { ...s, ...classOf(classes, { kind: 'scenario', criterion: item.name, name: s.name }, reds) }
         : s,
     );
     return { ...item, ...own, scenarios };
   });
 }
 
-/** `  [new]`, `  [baseline: <reason>]`, or nothing. */
+/** The red of a new item in words: `red in run 1`, `red stale`, `no red`. */
+const redWords = (red: string) => (red.startsWith('run ') ? `red in ${red}` : red === 'stale' ? 'red stale' : red);
+
+/** `  [new]`, `  [new, red in run 1]`, `  [baseline: <reason>]`, or nothing. */
 const classLabel = (c: Classed & { name: string }) =>
-  c.class === undefined ? '' : `  [${c.class}${c.class === 'baseline' ? `: ${c.reason ?? ''}` : ''}]`;
+  c.class === undefined
+    ? ''
+    : `  [${c.class}${c.class === 'baseline' ? `: ${c.reason ?? ''}` : ''}${c.red === undefined ? '' : `, ${redWords(c.red)}`}]`;
 
 const hasErrors = (file: MergedFile) => file.issues.some((issue) => issue.level === 'error');
-const view = ({ source, file, issues }: MergedFile): FileView => ({ source, file, issues });
+const view = ({ source, file, issues }: MergedFile, root: string): FileView => ({
+  source,
+  file,
+  issues: issues.map((issue) => hintIssue(root, file ?? '', issue)),
+});
 
 /**
  * A capability of a `flow: 2` change: its merged intent and spec marked against the
@@ -139,7 +172,7 @@ const view = ({ source, file, issues }: MergedFile): FileView => ({ source, file
  * cannot be trusted, so the canonical outline is shown unmarked, with the issues; a
  * spec with errors, or none yet, leaves its criteria out and the intent is still shown.
  */
-function flow2Block(merged: MergedCapability): Block2 {
+function flow2Block(merged: MergedCapability, root: string, reds: RedLabels = new Map()): Block2 {
   const canonicalIntent =
     merged.oldFormat || merged.intent.canonical === null ? null : parseIntentFile(merged.intent.canonical);
   const canonicalSpec = merged.oldFormat || merged.spec.canonical === null ? null : parseSpec(merged.spec.canonical);
@@ -156,9 +189,9 @@ function flow2Block(merged: MergedCapability): Block2 {
       );
   return {
     capability: merged.capability,
-    intent: view(merged.intent),
-    spec: view(merged.spec),
-    items: specUsable ? withClasses(items, merged) : items,
+    intent: view(merged.intent, root),
+    spec: view(merged.spec, root),
+    items: specUsable ? withClasses(items, merged, reds) : items,
   };
 }
 
@@ -170,9 +203,9 @@ function block2Lines(block: Block2): string[] {
     (file?.issues ?? []).map((issue) => {
       const path = file?.file ?? block.capability;
       const where = issue.line === undefined ? path : `${path}:${issue.line}`;
-      return `  ${where} ${issue.level} ${issue.code} ${issue.message}`;
+      return [`  ${where} ${issue.level} ${issue.code} ${issue.message}`, ...(issue.hint ? [`    ${issue.hint}`] : [])];
     }),
-  );
+  ).flat();
   const items = block.items.flatMap((item) => [
     `${column(item.marker)} ${KIND_LABEL[item.kind]}: ${item.name}${item.serves.length > 0 ? ` → ${item.serves.join(', ')}` : ''}${classLabel(item)}`,
     ...item.scenarios.map((s) => `${column(s.marker)}   Scenario: ${s.name}${classLabel(s)}`),
@@ -183,8 +216,8 @@ function block2Lines(block: Block2): string[] {
 function blockLines(block: Block): string[] {
   const issues = (block.issues ?? []).map((issue) => {
     const where = issue.line === undefined ? block.file : `${block.file}:${issue.line}`;
-    return `  ${where} ${issue.level} ${issue.code} ${issue.message}`;
-  });
+    return [`  ${where} ${issue.level} ${issue.code} ${issue.message}`, ...(issue.hint ? [`    ${issue.hint}`] : [])];
+  }).flat();
   return [block.capability, ...issues, ...itemLines(block.items)];
 }
 
@@ -202,12 +235,15 @@ export function runShow(opts: ShowOptions): CommandResult {
 
     if (isOpenChange(root, name) && loadChange(root, name).flow === 2) {
       if (canonical !== null) lines.push(`"${name}" is both a change and a capability; showing the change.`);
-      const blocks = mergedCapabilities(loadChange(root, name)).map(flow2Block);
+      const change = loadChange(root, name);
+      const merged = mergedCapabilities(change);
+      const red = redStatus(change, merged);
+      const blocks = merged.map((m) => flow2Block(m, root, redLabelsOf(red, m.capability)));
       lines.push(...(blocks.length === 0 ? [`${name}: no intents`] : blocks.flatMap(block2Lines)));
       value = { kind: 'change', name, capabilities: blocks };
     } else if (isOpenChange(root, name)) {
       if (canonical !== null) lines.push(`"${name}" is both a change and a capability; showing the change.`);
-      const blocks = mergedIntents(loadChange(root, name)).map(changeBlock);
+      const blocks = mergedIntents(loadChange(root, name)).map((m) => changeBlock(m, root));
       lines.push(...(blocks.length === 0 ? [`${name}: no intents`] : blocks.flatMap(blockLines)));
       value = {
         kind: 'change',
@@ -227,7 +263,10 @@ export function runShow(opts: ShowOptions): CommandResult {
       lines.push(...blockLines(block));
       value = { kind: 'capability', name, capabilities: [{ capability: name, items: block.items }] };
     } else {
-      throw new UsageError(`No open change or capability named "${name}"`);
+      throw new UsageError(
+        `No open change or capability named "${name}"`,
+        agentNext('name an open change (openintend status lists them) or a capability under openintend/intents'),
+      );
     }
 
     return { exitCode: 0, stdout: opts.json ? JSON.stringify(value, null, 2) : lines.join('\n'), stderr: '' };

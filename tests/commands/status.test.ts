@@ -325,7 +325,7 @@ test('flow 2: --json has change, risk, flow, gates, run, decision, progress and 
   expect(verifyX(root).exitCode).toBe(0);
   decideAs(root, 'x', 'fix', 'missing test');
   const out = JSON.parse(status(root, 'x', true).stdout);
-  expect(Object.keys(out)).toEqual(['change', 'risk', 'flow', 'gates', 'run', 'removed', 'dropped', 'fewer_tests', 'decision', 'accepted_files', 'loop', 'classes', 'progress', 'next']);
+  expect(Object.keys(out)).toEqual(['change', 'risk', 'flow', 'gates', 'run', 'removed', 'dropped', 'fewer_tests', 'decision', 'accepted_files', 'loop', 'classes', 'red', 'progress', 'next']);
   expect(out).toMatchObject({ change: 'x', risk: 'high', flow: 2, progress: ['1. do it'] });
   expect(Object.keys(out.gates)).toEqual(['intent', 'accept', 'archive']);
   expect(out.gates.intent).toMatchObject({ open: true, by: 'test:reviewer' });
@@ -426,7 +426,7 @@ test('one unreadable change.yaml does not stop the list', () => {
   const lines = r.stdout.split('\n');
   expect(lines[0]).toBe('alpha  standard  owner: openintend approve alpha');
   expect(lines[1]).toMatch(
-    /^broken {2}unreadable {2}implementer: fix openintend\/changes\/broken\/change.yaml, then openintend status \(.*flow.*\)$/,
+    /^broken {2}unreadable {2}owner: repair openintend\/changes\/broken\/change.yaml, then openintend approve broken \(.*flow.*\)$/,
   );
   expect(lines[2]).toBe('x  standard  owner: openintend approve x');
 
@@ -434,7 +434,7 @@ test('one unreadable change.yaml does not stop the list', () => {
   expect(json.changes[1]).toEqual({
     change: 'broken',
     risk: null,
-    next: { command: 'fix openintend/changes/broken/change.yaml, then openintend status', who: 'implementer', note: expect.stringContaining('flow') },
+    next: { command: 'repair openintend/changes/broken/change.yaml, then openintend approve broken', who: 'owner', note: expect.stringContaining('flow') },
   });
   // Asked for by name, the error is still a usage error.
   expect(status(root, 'broken').exitCode).toBe(2);
@@ -577,8 +577,8 @@ test('status carries the classes', () => {
   const root = project(flow2Files('x', { spec: CLASSED_SPEC }));
   const json = JSON.parse(status(root, 'x', true).stdout);
   expect(json.classes).toEqual([
-    { capability: 'cap', kind: 'scenario', criterion: 'C', name: 'S', class: 'new', reason: null },
-    { capability: 'cap', kind: 'constraint', criterion: null, name: 'A', class: 'baseline', reason: 'held before' },
+    { capability: 'cap', kind: 'scenario', criterion: 'C', name: 'S', class: 'new', reason: null, red: '-' },
+    { capability: 'cap', kind: 'constraint', criterion: null, name: 'A', class: 'baseline', reason: 'held before', red: '-' },
   ]);
   expect(status(root, 'x').stdout.split('\n')).toContain('Classes: 1 new, 1 baseline, 0 regression');
   // Before there is a spec there is nothing to class.

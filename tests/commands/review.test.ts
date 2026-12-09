@@ -5,6 +5,7 @@ import { runReview } from '../../src/commands/review.js';
 import { cli } from '../helpers/cli.js';
 import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_UNCHECKED } from '../helpers/project.js';
 import { makeVerified } from '../helpers/workflow.js';
+import { withoutHint } from '../helpers/hints.js';
 
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 
@@ -17,8 +18,8 @@ test('the old word on an intent-driven change: one line naming accept, exit 2, n
   makeVerified(root, 'c1');
   const before = snapshot(root);
   const r = runReview({ cwd: root, change: 'c1' });
-  expect(r).toEqual({ exitCode: 2, stdout: '', stderr: LINE });
-  expect(r.stderr.split('\n')).toHaveLength(1);
+  expect({ ...r, stderr: withoutHint(r.stderr) }).toEqual({ exitCode: 2, stdout: '', stderr: LINE });
+  expect(withoutHint(r.stderr).split('\n')).toHaveLength(1);
   expect(snapshot(root)).toEqual(before);
 });
 
@@ -28,7 +29,7 @@ test('the old word through the CLI asks nothing, with or without a terminal, and
   const r = cli(root, ['review', 'c1'], 'Ada\n1\n1\n');
   expect(r.exitCode).toBe(2);
   expect(r.stdout).toBe('');
-  expect(r.stderr.trim()).toBe(LINE);
+  expect(withoutHint(r.stderr).trim()).toBe(LINE);
   expect(snapshot(root)).toEqual(before);
 });
 
@@ -36,7 +37,7 @@ test('the old word on an earlier-workflow change still points at fidelity --revi
   const root = project(changeFiles('c1', { risk: 'high' }));
   const r = runReview({ cwd: root, change: 'c1' });
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('"c1" is not an intent-driven change: use "openintend fidelity c1 --review"');
+  expect(withoutHint(r.stderr)).toBe('"c1" is not an intent-driven change: use "openintend fidelity c1 --review"');
 });
 
 test('the old word is not in the list of commands', () => {

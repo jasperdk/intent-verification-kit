@@ -1,7 +1,7 @@
 import { ledgerFile } from '../archive/publish.js';
 import { type LedgerRow, readLedgerFile, type RiskClassFigures, summarise } from '../ledger.js';
 import { checkLedger, formatCheck } from '../ledger-check.js';
-import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
+import { type CommandResult, requireProjectRoot, UsageError, usageFailure } from '../project.js';
 import { formatVerdictRates, VERDICT_RATES_HEADING, verdictRates } from '../verdict-evidence.js';
 
 export interface LedgerOptions {
@@ -34,7 +34,14 @@ function formatRow(row: LedgerRow): string {
   // Every row has the column: "-" is a line written before rounds were counted.
   counts.push(`rounds ${count(row.rounds)}`);
   // Only flow 2 lines can count removed items and stops for no progress: "-" is a line written before they were counted.
-  if (row.v === 3) counts.push(`removed ${count(row.removed)}`, `no-progress stops ${count(row.noProgressStops)}`);
+  if (row.v === 3) {
+    counts.push(
+      `removed ${count(row.removed)}`,
+      `no-progress stops ${count(row.noProgressStops)}`,
+      `red ${count(row.red)}`,
+      `red to baseline ${count(row.redToBaseline)}`,
+    );
+  }
   // Only a line with an acceptance: "-" is a line written before it was recorded, or an acceptance without an accepted state.
   if (row.acceptance !== null) counts.push(`after acceptance ${afterAcceptance(row.acceptance)}`);
   const fields = [row.id, row.date, row.risk, row.implementer, ...counts, row.verdict ?? '-'];
@@ -80,7 +87,7 @@ export function runLedger(opts: LedgerOptions): CommandResult {
     ].join('\n');
     return { exitCode: 0, stdout, stderr: '' };
   } catch (cause) {
-    if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
+    if (cause instanceof UsageError) return usageFailure(cause);
     throw cause;
   }
 }

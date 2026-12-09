@@ -29,10 +29,22 @@ import type { CommandResult } from './project.js';
 import { findProjectRoot } from './project.js';
 import { createTerminal } from './prompt.js';
 import { gitUserName } from './git.js';
+import { ownerNext, usage } from './hints.js';
 
 const defaultName = (cwd: string) => gitUserName(findProjectRoot(cwd) ?? cwd);
 
-function finish(result: CommandResult): void {
+/**
+ * With --json, a refusal or usage error that prints nothing on stdout also prints
+ * `{ "error": { "exitCode", "message", "hint" } }` there; stderr is as without --json.
+ */
+export function withJson(result: CommandResult, json: boolean): CommandResult {
+  if (!json || result.exitCode === 0 || result.stdout !== '' || result.hint === undefined) return result;
+  const error = { exitCode: result.exitCode, message: result.message ?? result.stderr, hint: result.hint };
+  return { ...result, stdout: JSON.stringify({ error }, null, 2) };
+}
+
+function finish(raw: CommandResult): void {
+  const result = withJson(raw, process.argv.slice(2).includes('--json'));
   if (result.stdout) console.log(result.stdout);
   if (result.stderr) console.error(result.stderr);
   process.exitCode = result.exitCode;
@@ -185,11 +197,13 @@ export function buildProgram(): Command {
       const cwd = process.cwd();
       const publish = { noPr: !options.pr };
       if (options.all) {
-        if (change !== undefined) return finish({ exitCode: 2, stdout: '', stderr: 'approve --all takes no change: it asks about every change whose intent waits' });
+        if (change !== undefined) {
+          return finish(usage('approve --all takes no change: it asks about every change whose intent waits', ownerNext('openintend approve --all, with no change')));
+        }
         const terminal = createTerminal(process.stdin, process.stdout);
         return finish(await runApproveAll({ cwd, terminal, defaultName: () => defaultName(cwd), publish }));
       }
-      if (change === undefined) return finish({ exitCode: 2, stdout: '', stderr: 'approve needs a change ID, or --all' });
+      if (change === undefined) return finish(usage('approve needs a change ID, or --all', ownerNext('openintend approve <change>, or openintend approve --all')));
       const terminal = createTerminal(process.stdin, process.stdout);
       finish(await runApprove({ cwd, change, step, terminal, defaultName: () => defaultName(cwd), publish }));
     });
@@ -201,8 +215,9 @@ export function buildProgram(): Command {
     .option('--json', 'print the result as JSON')
     .option('--results <path>', 'without a change: answer test selections from a JSON test report, or a folder of them, instead of running them')
     .option('--list', "with a change: print its checks and the items each serves, and run nothing")
-    .action((change: string | undefined, options: { json?: boolean; results?: string; list?: boolean }) => {
-      finish(runVerify({ cwd: process.cwd(), change, json: options.json, results: options.results, list: options.list }));
+    .option('--red', "with a change: record a red run before the code: each new item's checks must fail, each baseline's must pass")
+    .action((change: string | undefined, options: { json?: boolean; results?: string; list?: boolean; red?: boolean }) => {
+      finish(runVerify({ cwd: process.cwd(), change, json: options.json, results: options.results, list: options.list, red: options.red }));
     });
 
   program

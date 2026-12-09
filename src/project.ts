@@ -1,18 +1,36 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
+import { agentNext, fileHint, usage } from './hints.js';
 import type { Risk } from './intent/types.js';
+import { shellWords, type TestRunner, VITEST } from './verify/selection.js';
 
 export const CONFIG_PATH = join('openintend', 'config.yaml');
 export const RISKS: readonly Risk[] = ['low', 'standard', 'high'];
 
-/** A problem with how a command was called or with the project's own files: exit 2. */
-export class UsageError extends Error {}
+/**
+ * A problem with how a command was called or with the project's own files: exit 2.
+ * `hint` says what to do next and whose step it is (see `src/hints.ts`); `message` is
+ * the reason and the hint, one line each. Every `UsageError` under `src/` and `adapters/`
+ * has a hint (tests/hints/complete.test.ts); the evals' own errors may leave it out.
+ */
+export class UsageError extends Error {
+  readonly reason: string;
+  readonly hint: string;
+  constructor(reason: string, hint = '') {
+    super(hint === '' ? reason : `${reason}\n${hint}`);
+    this.reason = reason;
+    this.hint = hint;
+  }
+}
 
 export interface CommandResult {
   exitCode: 0 | 1 | 2;
   stdout: string;
   stderr: string;
+  /** For a refusal or usage error: the message without the hint, and the hint. */
+  message?: string;
+  hint?: string;
 }
 
 /** The nearest folder at or above `cwd` that contains `openintend/config.yaml`. */
@@ -28,7 +46,10 @@ export function findProjectRoot(cwd: string): string | null {
 
 export function requireProjectRoot(cwd: string): string {
   const root = findProjectRoot(cwd);
-  if (!root) throw new UsageError('No OpenIntend project found (looked for openintend/config.yaml)');
+  if (!root) throw new UsageError(
+      'No OpenIntend project found (looked for openintend/config.yaml)',
+      agentNext('run the command inside an OpenIntend project, or make this folder one with openintend init'),
+    );
   return root;
 }
 
@@ -52,7 +73,10 @@ export function asRisk(value: unknown, source: string): Risk {
   if (typeof value === 'string' && (RISKS as readonly string[]).includes(value)) {
     return value as Risk;
   }
-  throw new UsageError(`Invalid risk "${asText(value)}" in ${source}: use low, standard or high`);
+  throw new UsageError(
+    `Invalid risk "${asText(value)}" in ${source}: use low, standard or high`,
+    fileHint(source, 'use low, standard or high as the risk'),
+  );
 }
 
 export function higherRisk(a: Risk, b: Risk): Risk {
@@ -65,7 +89,7 @@ export function readYaml(file: string, label: string): Record<string, unknown> {
     return data !== null && typeof data === 'object' ? (data as Record<string, unknown>) : {};
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message.split('\n')[0] : String(cause);
-    throw new UsageError(`Cannot read ${label}: ${reason}`);
+    throw new UsageError(`Cannot read ${label}: ${reason}`, fileHint(label, 'make it valid YAML'));
   }
 }
 
@@ -91,6 +115,7 @@ export function verifyTimeoutMsOf(config: Record<string, unknown>): number {
   if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) {
     throw new UsageError(
       `Invalid verify.timeout_seconds "${asText(seconds)}" in openintend/config.yaml: use a positive number of seconds`,
+      agentNext('set verify.timeout_seconds in openintend/config.yaml to a positive number of seconds'),
     );
   }
   // spawnSync treats 0 as no limit.
@@ -100,6 +125,72 @@ export function verifyTimeoutMsOf(config: Record<string, unknown>): number {
 /** The time limit per check command: `verify.timeout_seconds` in config.yaml, default 600. */
 export function verifyTimeoutMs(root: string): number {
   return verifyTimeoutMsOf(readConfig(root));
+}
+
+const RUNNER_KEYS = ['name', 'prefix', 'name_option', 'name_match', 'report', 'report_format'];
+
+/**
+ * The test runners of a parsed config: the built-in Vitest runner, then the entries
+ * of `verify.test_runners` in order. A setting that cannot be used throws the
+ * UsageError the commands give, before any check runs.
+ */
+export function testRunnersOf(config: Record<string, unknown>): TestRunner[] {
+  const verify = config.verify;
+  if (verify === null || typeof verify !== 'object' || Array.isArray(verify)) return [VITEST];
+  const list = (verify as Record<string, unknown>).test_runners;
+  if (list === undefined || list === null) return [VITEST];
+  const broken = (what: string) =>
+    new UsageError(
+      `Invalid verify.test_runners in openintend/config.yaml: ${what}`,
+      agentNext('correct verify.test_runners in openintend/config.yaml: a list of runner settings, each a map'),
+    );
+  if (!Array.isArray(list)) throw broken('it must be a list of runner settings');
+  const runners: TestRunner[] = [VITEST];
+  list.forEach((entry: unknown, index) => {
+    const at = `entry ${index + 1}`;
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) throw broken(`${at} must be a map`);
+    const e = entry as Record<string, unknown>;
+    const label = typeof e.name === 'string' ? `${at} (${e.name})` : at;
+    const unknown = Object.keys(e).filter((k) => !RUNNER_KEYS.includes(k));
+    if (unknown.length > 0) throw broken(`${label} has an unknown key ${unknown.join(', ')}: use ${RUNNER_KEYS.join(', ')}`);
+    for (const key of ['name', 'prefix', 'report', 'report_format']) {
+      if (e[key] === undefined || e[key] === null) throw broken(`${label} has no ${key}`);
+    }
+    if (typeof e.name !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.+]*(-[A-Za-z0-9_.+]+)*$/.test(e.name)) {
+      throw broken(`${label}: name must be one word`);
+    }
+    const prefix = typeof e.prefix === 'string' ? shellWords(e.prefix) : { error: 'not text' };
+    if ('error' in prefix || prefix.words.length === 0) {
+      throw broken(`${label}: prefix must be words sh would not expand (${'error' in prefix ? prefix.error : 'it is empty'})`);
+    }
+    const words = (key: string, value: unknown): string[] => {
+      if (!Array.isArray(value) || !value.every((w) => typeof w === 'string')) throw broken(`${label}: ${key} must be a list of words`);
+      return value as string[];
+    };
+    const nameOption = e.name_option === undefined || e.name_option === null ? [] : words('name_option', e.name_option);
+    if (!nameOption.every((o) => /^--?[A-Za-z0-9][-A-Za-z0-9_]*$/.test(o))) throw broken(`${label}: name_option must list options such as -k or --grep`);
+    const nameMatch = e.name_match === undefined || e.name_match === null ? 'regex' : e.name_match;
+    if (nameMatch !== 'regex' && nameMatch !== 'substring') throw broken(`${label}: name_match "${asText(nameMatch)}" is not regex or substring`);
+    const report = words('report', e.report);
+    if (!report.some((w) => w.includes('{file}'))) throw broken(`${label}: report must hold {file}, where the report is written`);
+    if (e.report_format !== 'junit' && e.report_format !== 'json') {
+      throw broken(`${label}: report_format "${asText(e.report_format)}" is not junit or json`);
+    }
+    const runner: TestRunner = { name: e.name, prefix: prefix.words, nameOption, nameMatch, report, reportFormat: e.report_format };
+    const same = (a: string[], b: string[]) => a.length === b.length && a.every((w, i) => w === b[i]);
+    if (same(runner.prefix, VITEST.prefix)) throw broken(`${label}: prefix "${runner.prefix.join(' ')}" is the built-in Vitest runner's`);
+    const clash = runners.find((r) => r.name === runner.name);
+    if (clash) throw broken(`${label} has the same name as ${clash === VITEST ? 'the built-in vitest runner' : `another entry, ${clash.name}`}`);
+    const twin = runners.find((r) => same(r.prefix, runner.prefix));
+    if (twin) throw broken(`${label} has the same prefix as ${twin.name}`);
+    runners.push(runner);
+  });
+  return runners;
+}
+
+/** The test runners of the project; see `testRunnersOf`. */
+export function testRunners(root: string): TestRunner[] {
+  return testRunnersOf(readConfig(root));
 }
 
 /** A whole number above zero under `loop:` of a parsed config, or `fallback` when omitted. */
@@ -114,6 +205,7 @@ function loopRounds(config: Record<string, unknown>, key: 'max_rounds' | 'no_pro
     isMapping
       ? `Invalid loop.${key} "${asText(rounds)}" in openintend/config.yaml: use a whole number above zero`
       : `loop: in openintend/config.yaml must be a map with loop.${key}, a whole number above zero`,
+    agentNext(`set loop.${key} in openintend/config.yaml to a whole number above zero`),
   );
 }
 
@@ -137,6 +229,11 @@ export function loopNoProgressRounds(root: string): number {
   return loopNoProgressRoundsOf(readConfig(root));
 }
 
+/** The result of a caught UsageError: exit 2, the reason and the hint. */
+export function usageFailure(cause: UsageError): CommandResult {
+  return usage(cause.reason, cause.hint);
+}
+
 /**
  * A key of `openintend/config.yaml`, as a dotted path; its first segment names a map
  * (`verify:`, `loop:`) that holds it. `verify: <seconds>` is the short form of
@@ -158,6 +255,7 @@ export const CONFIG_KEYS: readonly ConfigKey[] = [
   { path: 'project', kind: 'describes', default: 'none' },
   { path: 'default_risk', kind: 'read', default: 'standard', check: defaultRiskOf },
   { path: 'verify.timeout_seconds', kind: 'read', default: '600', check: verifyTimeoutMsOf },
+  { path: 'verify.test_runners', kind: 'read', default: 'none', check: testRunnersOf },
   { path: 'loop.max_rounds', kind: 'read', default: '20', check: loopMaxRoundsOf },
   { path: 'loop.no_progress_rounds', kind: 'read', default: '3', check: loopNoProgressRoundsOf },
   // Checked by the zone checks of `validate` (force-high-invalid, force-high-no-match).
@@ -169,7 +267,7 @@ export function usageGuard(body: () => CommandResult): CommandResult {
   try {
     return body();
   } catch (cause) {
-    if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
+    if (cause instanceof UsageError) return usageFailure(cause);
     throw cause;
   }
 }

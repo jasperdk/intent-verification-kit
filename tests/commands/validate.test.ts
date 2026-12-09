@@ -10,6 +10,8 @@ import { MATCHER as CLAUDE_MATCHER, SETTINGS } from '../../adapters/claude-code/
 import { WORKFLOW } from '../../src/hooks/installed.js';
 import { findProjectRoot, loopMaxRounds, loopNoProgressRounds, UsageError, verifyTimeoutMs } from '../../src/project.js';
 import { changeFiles, flow2Files, INTENT_OK, project as helperProject, SPEC_OK, write } from '../helpers/project.js';
+import { withoutHint } from '../helpers/hints.js';
+import { agentNext, ISSUE_FIXES } from '../../src/hints.js';
 
 const LOW_OK = '# T\n## Intent\nwhy\n## Constraints\n### Constraint: A\nx\n';
 const NO_CONSTRAINTS = '# T\n## Intent\nwhy\n';
@@ -143,7 +145,7 @@ test('outside a project exits 2', () => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'not-a-project-')));
   const r = runValidate({ cwd: dir });
   expect(r.exitCode).toBe(2);
-  expect(r.stderr).toBe('No OpenIntend project found (looked for openintend/config.yaml)');
+  expect(withoutHint(r.stderr)).toBe('No OpenIntend project found (looked for openintend/config.yaml)');
   expect(r.stdout).toBe('');
 });
 
@@ -165,7 +167,7 @@ test('unreadable config exits 2 without a stack trace', () => {
   const root = project({ 'openintend/intents/a/intent.md': STANDARD_OK }, 'default_risk: [oops\n');
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(2);
-  expect(r.stderr.split('\n')).toHaveLength(1);
+  expect(withoutHint(r.stderr).split('\n')).toHaveLength(1);
 });
 
 test('invalid risk in change.yaml exits 2 and names the file', () => {
@@ -320,7 +322,7 @@ test('a nested capability named delta.md is validated as a complete file and rep
     'openintend/intents/cap/intent.md',
   ]);
   expect(files[0].issues).toEqual([
-    { level: 'error', code: RESERVED_CODE, message: reservedMessage('cap/delta.md', 'delta.md') },
+    { level: 'error', code: RESERVED_CODE, message: reservedMessage('cap/delta.md', 'delta.md'), hint: expect.stringMatching(/^Next \(agent\): rename the capability/) },
   ]);
   expect(files[1].issues).toEqual([]);
 });
@@ -335,6 +337,7 @@ test('capability zed and a nested zed/capability.yaml in one change: an error be
   expect(r.exitCode).toBe(1);
   expect(r.stdout.split('\n')).toEqual([
     `openintend/changes/c1/intents/zed/capability.yaml/intent.md error ${RESERVED_CODE} ${reservedMessage('zed/capability.yaml', 'capability.yaml')}`,
+    `  ${agentNext(ISSUE_FIXES[RESERVED_CODE])}`,
     '2 file(s), 1 error(s), 0 warning(s)',
   ]);
 });
@@ -359,7 +362,14 @@ test.each(['intent.md', 'delta.md', 'spec.md', 'capability.yaml'])(
     const r = runValidate({ cwd: root, json: true });
     expect(r.exitCode).toBe(1);
     const errors = JSON.parse(r.stdout).files[0].issues.filter((i: { level: string }) => i.level === 'error');
-    expect(errors).toEqual([{ level: 'error', code: RESERVED_CODE, message: reservedMessage(`${name}/x`, name) }]);
+    expect(errors).toEqual([
+      {
+        level: 'error',
+        code: RESERVED_CODE,
+        message: reservedMessage(`${name}/x`, name),
+        hint: expect.stringMatching(/^Next \(owner\): open a change for .*rename the capability/),
+      },
+    ]);
   },
 );
 
@@ -715,7 +725,7 @@ test('a discovered spec.md that is a link to nothing exits 2 naming the file', (
   symlinkSync(join(root, 'nowhere.md'), join(root, `${F2}/specs/cap/spec.md`));
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(2);
-  expect(r.stderr.split('\n')).toHaveLength(1);
+  expect(withoutHint(r.stderr).split('\n')).toHaveLength(1);
   expect(r.stderr).toContain(`${F2}/specs/cap/spec.md`);
 });
 
@@ -724,7 +734,7 @@ test('flow 2: a file in a capability folder discovery does not list exits 2 nami
   symlinkSync(join(root, `${F2}/intents/cap`), join(root, `${F2}/intents/alias`), 'dir');
   const r = runValidate({ cwd: root, path: `${F2}/intents/alias/intent.md` });
   expect(r.exitCode).toBe(2);
-  expect(r.stderr.split('\n')).toHaveLength(1);
+  expect(withoutHint(r.stderr).split('\n')).toHaveLength(1);
   expect(r.stderr).toContain(`${F2}/intents/alias/intent.md`);
 });
 
@@ -735,6 +745,7 @@ test('flow 2: a capability under capabilities: with a reserved segment is an err
     level: 'error',
     code: 'reserved-capability-name',
     message: '"cap/spec.md" has a segment "spec.md", a file name OpenIntend uses in a capability folder; rename the capability',
+    hint: expect.stringContaining('rename the capability'),
   });
 });
 
@@ -930,12 +941,20 @@ test('force_high: validating one path does not report the config', () => {
   expect(runValidate({ cwd: root, path: 'openintend/intents/a/intent.md' }).exitCode).toBe(0);
 });
 
+test('an unknown red value is an error', () => {
+  const root = helperProject(flow2Files('f', { extra: 'red: optional\n' }));
+  const r = runValidate({ cwd: root });
+  expect(r.exitCode).toBe(1);
+  expect(r.stdout).toMatch(new RegExp(`^${F2}/change\\.yaml error red-unknown `, 'm'));
+  expect(runValidate({ cwd: helperProject(flow2Files('f', { extra: 'red: required\n' })) }).exitCode).toBe(0);
+});
+
 const configured = (config: string) => project({ 'openintend/intents/a/intent.md': STANDARD_OK }, `version: 1\n${config}`);
 const readerMessage = (read: () => unknown): string => {
   try {
     read();
   } catch (cause) {
-    if (cause instanceof UsageError) return cause.message;
+    if (cause instanceof UsageError) return cause.reason;
     throw cause;
   }
   throw new Error('the reader accepted the value');
@@ -987,7 +1006,7 @@ test('config: a bad default_risk stops the project-wide run after the config rep
     expect(human.exitCode).toBe(1);
     expect(human.stderr).toBe('');
     const lines = human.stdout.split('\n');
-    expect(lines.filter((l) => !l.startsWith(`${CONFIG}:`))).toEqual([
+    expect(lines.filter((l) => !l.startsWith(`${CONFIG}:`) && !l.startsWith('  Next ('))).toEqual([
       '1 file(s), 1 error(s), 1 warning(s), intent files not checked: fix default_risk first',
     ]);
     expect(human.stdout).toContain(
@@ -1028,5 +1047,5 @@ test('config: only a project-wide validate reports the config', () => {
   write(badRisk, { 'openintend/changes/c1/change.yaml': 'id: c1\nflow: 2\n' });
   const r = runValidate({ cwd: badRisk, path });
   expect(r.exitCode).toBe(2);
-  expect(r.stderr).toBe('Invalid risk "hgh" in openintend/config.yaml: use low, standard or high');
+  expect(withoutHint(r.stderr)).toBe('Invalid risk "hgh" in openintend/config.yaml: use low, standard or high');
 });

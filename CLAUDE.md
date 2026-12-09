@@ -87,7 +87,10 @@ adapter in `adapters/claude-code/`), through `scripts/claude-hook.mjs`, before e
 shell command (`Bash`, `PowerShell`) and file edit. The hook is an early warning; the
 guard in CI is the check that binds. The hook fails closed: input it cannot read, or a
 failure while it decides, refuses the call with a message that says the hook failed,
-not a rule; say so and stop, do not work around it. Nothing under `src/` may name a harness: harness code goes
+not a rule; say so and stop, do not work around it. The one exception: when the hook
+cannot load its own code (a stale `dist/`, as after merging `main` without a rebuild),
+`scripts/claude-hook.mjs` lets exactly `npm run build`, `npm ci` and
+`npm ci && npm run build` through and refuses every other call; run one of them. Nothing under `src/` may name a harness: harness code goes
 in `adapters/`. It refuses
 `openintend approve`, `openintend accept` (and its old name `openintend review`),
 `openintend verdict`, `openintend fidelity --review`, `openintend override`, and edits or writes to the ledger, canonical intents,

@@ -144,3 +144,13 @@ test('the budget is part of the approval', () => {
   expect(changed(seven, eight)).toEqual(['approval']);
   expect(changed(none, seven)).toEqual(['approval']);
 });
+
+test('the red mark is part of the approval', () => {
+  const unbound = loadChange(project(flow2Files('c1')), 'c1');
+  expect(unbound.red).toBeNull();
+  // A change without the key hashes as it did before the key existed.
+  expect(changeHashes(unbound).approval).toBe(APPROVAL_BEFORE_THE_BUDGET);
+  const none = hashes(setup());
+  const bound = hashes(setup('corrects:\n  - old\ncapabilities:\n  - cap\nred: required\n'));
+  expect(changed(none, bound)).toEqual(['approval']);
+});

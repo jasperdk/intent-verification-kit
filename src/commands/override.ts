@@ -6,6 +6,7 @@ import { OwnerStep, type PublishOptions } from '../owner-step.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 import { runGate } from './gate.js';
+import { agentNext, failure, ownerNext, refused, terminalHint, waitHint } from '../hints.js';
 
 export interface OverrideOptions {
   cwd: string;
@@ -77,36 +78,51 @@ const recordsOf = (text: string) => {
  */
 export async function runOverride(opts: OverrideOptions): Promise<CommandResult> {
   const { terminal } = opts;
-  const refuse = (message: string): CommandResult => ({ exitCode: 1, stdout: '', stderr: message });
+  const refuse = refused;
+  const again = `openintend override ${opts.change} ${opts.file} --from ${opts.from}`;
   try {
-    if (!terminal.isTTY) throw new UsageError(`override ${NEEDS_TERMINAL}`);
+    if (!terminal.isTTY) throw new UsageError(`override ${NEEDS_TERMINAL}`, terminalHint(again));
     const root = requireProjectRoot(opts.cwd);
     const change = loadChange(root, opts.change);
     const file = normalize(opts.file).split('\\').join('/');
     if (isAbsolute(opts.file) || file.startsWith('..')) {
-      throw new UsageError(`"${opts.file}" is not a file of the change: give a path inside openintend/changes/${change.id}/`);
+      throw new UsageError(
+        `"${opts.file}" is not a file of the change: give a path inside openintend/changes/${change.id}/`,
+        ownerNext(`openintend override ${change.id} <file> --from ${opts.from}, with <file> relative to openintend/changes/${change.id}/`),
+      );
     }
     if (file === 'loop.yaml') {
-      return refuse(`loop.yaml is the record of the loop: only "openintend loop" and "openintend block" write it`);
+      return refuse(
+        `loop.yaml is the record of the loop: only "openintend loop" and "openintend block" write it`,
+        ownerNext(`lift or record a stop with openintend block ${change.id}, or approve again with openintend approve ${change.id}`),
+      );
     }
     const steps = stepsOf(change, file);
     if (steps === null) {
-      return refuse(`${file} is not an approved file of "${change.id}": no hook refuses an edit of it, so edit it directly`);
+      return refuse(
+        `${file} is not an approved file of "${change.id}": no hook refuses an edit of it, so edit it directly`,
+        agentNext(`write ${file} of the change directly: it is not approved`),
+      );
     }
     const fromPath = resolve(opts.cwd, opts.from);
-    if (!existsSync(fromPath)) throw new UsageError(`File not found: ${opts.from}`);
+    if (!existsSync(fromPath)) {
+      throw new UsageError(`File not found: ${opts.from}`, ownerNext(`openintend override ${change.id} ${file} --from <path>, naming the proposed file`));
+    }
     const proposed = readFileSync(fromPath, 'utf8');
     const target = join(change.dir, file);
     const current = existsSync(target) ? readFileSync(target, 'utf8') : '';
-    if (proposed === current) return refuse(`${file} already holds that text: nothing to write`);
+    if (proposed === current) return refuse(`${file} already holds that text: nothing to write`, ownerNext('nothing: the file already holds the proposal'));
     if (file === 'change.yaml' && recordsOf(proposed) !== recordsOf(current)) {
-      return refuse('An override never records or changes an approval, an acceptance or a review: approvals and reviews must stay as they are');
+      return refuse(
+        'An override never records or changes an approval, an acceptance or a review: approvals and reviews must stay as they are',
+        ownerNext(`${again}, with a proposal that keeps approvals: and reviews: as they are`),
+      );
     }
 
     const step = new OwnerStep(root, opts.publish);
     const path = `openintend/changes/${change.id}/${file}`;
     const wait = step.waitFor([path], `openintend override ${change.id} ${file} --from ${opts.from}`);
-    if (wait) return refuse(`${change.id}: ${wait}`);
+    if (wait) return refuse(`${change.id}: ${wait}`, waitHint(again));
 
     const open = steps.filter((s) => runGate({ cwd: root, change: change.id, step: s }).exitCode === 0);
     terminal.write(
@@ -124,10 +140,10 @@ export async function runOverride(opts: OverrideOptions): Promise<CommandResult>
       { value: true, label: 'Write it', detail: `${path} gets the text of ${opts.from}` },
       { value: false, label: 'Do not write', detail: 'nothing changes' },
     ]);
-    if (confirmed === null) return refuse('Nothing written: the answers were incomplete');
-    if (!confirmed) return refuse('Nothing written: not confirmed');
+    if (confirmed === null) return refuse('Nothing written: the answers were incomplete', ownerNext(`${again}, answering every question`));
+    if (!confirmed) return refuse('Nothing written: not confirmed', ownerNext(`${again} again, when the file should be written`));
     if ((existsSync(target) ? readFileSync(target, 'utf8') : '') !== current) {
-      return refuse(`Nothing written: ${path} changed while you were asked; run the command again`);
+      return refuse(`Nothing written: ${path} changed while you were asked; run the command again`, ownerNext(again));
     }
 
     const before = step.watch([path]);
@@ -149,7 +165,7 @@ export async function runOverride(opts: OverrideOptions): Promise<CommandResult>
       stderr: '',
     };
   } catch (cause) {
-    if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
+    if (cause instanceof UsageError) return failure(2, cause);
     throw cause;
   } finally {
     terminal.close();

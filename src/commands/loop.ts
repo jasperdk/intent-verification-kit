@@ -9,6 +9,7 @@ import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '
 import { type Next, nextStepVerified } from '../status.js';
 import { readRuns } from '../verify/record.js';
 import { nextJson, openChangeIds, verifiedInputOf } from './status.js';
+import { agentNext } from '../hints.js';
 
 export interface LoopOptions {
   cwd: string;
@@ -47,7 +48,10 @@ export function runLoop(opts: LoopOptions): CommandResult {
     // Not open and not in the ledger: loadChange reports it as unknown.
     const change = loadChange(root, id);
     if (change.flow !== 2) {
-      throw new UsageError(`"${id}" is not an intent-driven change: openintend loop is for changes with flow: 2`);
+      throw new UsageError(
+        `"${id}" is not an intent-driven change: openintend loop is for changes with flow: 2`,
+        agentNext(`run openintend status ${id}: it names the next step of a change of the earlier workflow`),
+      );
     }
 
     // Everything is read before anything is written: a broken file is never an answer.
@@ -62,7 +66,8 @@ export function runLoop(opts: LoopOptions): CommandResult {
       const run = latestRun(readRuns(change.dir)) ?? null;
       appendEvent(change.dir, { at, type: 'round', run: run?.n ?? null, ...roundFacts(run) });
       const now = round + 1;
-      const line = `${id}: continue (round ${now}${maxRounds === null ? '' : ` of ${maxRounds}`}). ${nextPart(next)}`;
+      const note = next.note === undefined ? '' : ` (${next.note})`;
+      const line = `${id}: continue (round ${now}${maxRounds === null ? '' : ` of ${maxRounds}`}). ${nextPart(next)}${note}`;
       return opts.json
         ? {
             exitCode: 1,
