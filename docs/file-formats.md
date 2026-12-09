@@ -51,6 +51,7 @@ project: my-app            # a label for people; not read
 default_risk: standard    # low, standard or high; standard when omitted
 verify:
   timeout_seconds: 600    # time limit per check command for verify and archive; 600 when omitted
+  test_runners: []        # test runners besides Vitest whose checks are test selections; none when omitted
 loop:
   max_rounds: 20          # the round budget `new` gives a change; 20 when omitted
   no_progress_rounds: 3   # rounds with the same failing checks before the loop stops; 3 when omitted
@@ -72,6 +73,7 @@ dotted path.
 | `project` | A label for people | none | any text | nobody |
 | `default_risk` | The risk of a change or canonical capability that declares none | `standard` | `low`, `standard`, `high` | `new`, `validate`, `status`, `verify`, `archive` and every command that loads a change |
 | `verify.timeout_seconds` | The time limit per check command; `verify: <seconds>` is a short form | `600` | a number above zero | `verify`, `archive` |
+| `verify.test_runners` | [Test runners](commands/verify.md#other-test-runners) besides Vitest whose checks are test selections | none | a list of runner settings | `verify`, `archive` |
 | `loop.max_rounds` | The round budget `new` gives a change | `20` | a whole number above zero | `new` |
 | `loop.no_progress_rounds` | Rounds in a row with the same failing checks before the loop stops | `3` | a whole number above zero | `loop`, `status` |
 | `force_high` | The [zones](workflow.md#zones-the-autonomy-boundary): paths only a change at high risk may touch | no zones | a list of path patterns | `guard`, `validate` |
