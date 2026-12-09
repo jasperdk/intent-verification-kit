@@ -459,7 +459,21 @@ describe('--json output', () => {
     const policy = policyProject();
     // The project sections are in the output, so their shape is checked.
     for (const name of ['sec', 'kept']) expect(cli(policy, ['show', name, '--json']).stdout, name).toContain('"sections"');
+    // Changes without a capability: every list in their output is empty.
+    const bare = project({ 'openintend/changes/bare1/change.yaml': 'id: bare1\nrisk: standard\nimplementer: agent:test\n' });
+    step(bare, ['new', 'bare2'], [0]);
+    for (const id of ['bare1', 'bare2']) expect(JSON.parse(cli(bare, ['show', id, '--json']).stdout).capabilities, id).toEqual([]);
     const runs: Run[] = [
+      { command: 'show', args: ['show', 'bare1'], root: bare, exit: [0] },
+      { command: 'show', args: ['show', 'bare2'], root: bare, exit: [0] },
+      { command: 'status', args: ['status'], root: bare, exit: [0] },
+      { command: 'status', args: ['status', 'bare1'], root: bare, exit: [0] },
+      { command: 'status', args: ['status', 'bare2'], root: bare, exit: [0] },
+      { command: 'verify', args: ['verify'], root: bare, exit: [0] },
+      { command: 'verify', args: ['verify', 'bare2', '--list'], root: bare, exit: [0] },
+      { command: 'ledger', args: ['ledger'], root: bare, exit: [0] },
+      { command: 'ledger', args: ['ledger', '--check'], root: bare, exit: [0] },
+      { command: 'validate', args: ['validate'], root: bare, exit: [0, 1] },
       { command: 'show', args: ['show', 'sec'], root: policy, exit: [0] },
       { command: 'show', args: ['show', 'kept'], root: policy, exit: [0] },
       { command: 'validate', args: ['validate'], root: policy, exit: [0] },

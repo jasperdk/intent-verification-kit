@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/show.schema.json",
   "title": "openintend show <change|capability> --json",
-  "description": "The outline of a change or a capability.",
-  "oneOf": [
+  "description": "The outline of a change or a capability. A change without a capability fits both change shapes, so this is anyOf.",
+  "anyOf": [
     {
       "type": "object",
       "additionalProperties": false,
