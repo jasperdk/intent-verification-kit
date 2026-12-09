@@ -235,13 +235,14 @@ files the hooks protect.
 
 ### Criterion: The README documents the hooks
 Serves: The README documents it, Harnesses are named honestly
-`README.md` SHALL describe `guard`, `hook`, `hooks install`, `hooks status` and
+The documentation page on hooks (`docs/hooks.md`) and the pages of the commands, all
+linked from `README.md`, SHALL describe `guard`, `hook`, `hooks install`, `hooks status` and
 `override`, what is installed where, the harnesses covered, and the limits.
 
 #### Scenario: The sections exist
-- GIVEN `README.md`
-- WHEN it is read
-- THEN it names each command and a "Limits of the hooks" section
+- GIVEN `docs/hooks.md` and the pages of `hooks`, `hook`, `guard` and `override`
+- WHEN they are read
+- THEN they name each command and `docs/hooks.md` has a "Limits of the hooks" section
 - CHECK: `npx vitest run tests/readme.test.ts -t "hooks"`
 
 ## Constraint Checks
