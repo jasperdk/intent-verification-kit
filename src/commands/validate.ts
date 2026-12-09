@@ -8,6 +8,7 @@ import { isOldFormat, parseIntentFile, validateIntentFile } from '../intent/inte
 import { parseIntent } from '../intent/parse.js';
 import { parseSections } from '../intent/sections.js';
 import { parseSpec, validateSpec } from '../intent/spec-file.js';
+import { matchingFiles, zonesIn } from '../guard/zones.js';
 import { hookStates } from '../hooks/installed.js';
 import type { Issue, Risk } from '../intent/types.js';
 import { validateIntent } from '../intent/validate.js';
@@ -70,6 +71,26 @@ export function hookReports(root: string): FileReport[] {
     byFile.set(hook.file, [...(byFile.get(hook.file) ?? []), { level: 'warning', code: HOOK_CODES[hook.state], message }]);
   }
   return [...byFile].map(([path, issues]) => ({ path, risk: null, issues }));
+}
+
+/**
+ * The zones under `force_high` in `openintend/config.yaml`: an error for a value that
+ * is not a list of path patterns, a warning for a pattern that matches no file.
+ * Nothing for a project without zones.
+ */
+export function zoneReports(root: string): FileReport[] {
+  const { patterns, issues } = zonesIn(root);
+  const found: Issue[] = [
+    ...issues.map((message): Issue => ({ level: 'error', code: 'force-high-invalid', message })),
+    ...patterns
+      .filter((pattern) => matchingFiles(root, pattern).length === 0)
+      .map((pattern): Issue => ({
+        level: 'warning',
+        code: 'force-high-no-match',
+        message: `force_high: the zone "${pattern}" matches no file of the project`,
+      })),
+  ];
+  return found.length === 0 ? [] : [{ path: 'openintend/config.yaml', risk: null, issues: found }];
 }
 
 /**
@@ -543,10 +564,12 @@ export function runValidate(opts: ValidateOptions): CommandResult {
     }
 
     const validated = validateFiles(root, files, opts.risk);
-    const hooks = opts.path === undefined ? hookReports(root) : [];
-    const reports = [...validated.reports, ...hooks];
-    const { errors } = validated;
-    const warnings = validated.warnings + hooks.reduce((n, report) => n + report.issues.length, 0);
+    const extra = opts.path === undefined ? [...zoneReports(root), ...hookReports(root)] : [];
+    const reports = [...validated.reports, ...extra];
+    const count = (level: Issue['level']) =>
+      extra.reduce((n, report) => n + report.issues.filter((issue) => issue.level === level).length, 0);
+    const errors = validated.errors + count('error');
+    const warnings = validated.warnings + count('warning');
     return {
       exitCode: errors > 0 ? 1 : 0,
       stdout: opts.json

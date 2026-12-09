@@ -1,0 +1,976 @@
+# What "openintend archive" replaced, for "openintend archive <change> --undo". Written by the CLI.
+capabilities:
+  - capability: risk-zones
+    files:
+      intent.md: null
+      spec.md: null
+      capability.yaml: null
+verify.yaml: >
+  runs:
+    - n: 1
+      at: 2026-12-08T15:05:09.870Z
+      by: verify
+      intent: 35981dd2f1cdaf5b9abb900fffab32ab21df1817efbeacc550e923531308d883
+      spec: 2ee80d2952387ef742a8c371357db292cf7558958b93ca170fe6c4d562762c6c
+      state: 80b849127441ed63f686b2f6549eb118dc328971d5edc371df288e14bcbee2c8
+      checks: 20
+      passed: 20
+      failed: 0
+      unchecked: 0
+      ok: true
+    - n: 2
+      at: 2026-12-08T20:42:35.692Z
+      by: verify
+      intent: 35981dd2f1cdaf5b9abb900fffab32ab21df1817efbeacc550e923531308d883
+      spec: 2ee80d2952387ef742a8c371357db292cf7558958b93ca170fe6c4d562762c6c
+      checks: 20
+      passed: 20
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/zones.test.ts -t "reading force_high"
+          status: passed
+          exit_code: 0
+          duration_ms: 4466
+          tests: 14
+        - command: npx vitest run tests/guard/zones.test.ts -t "matching"
+          status: passed
+          exit_code: 0
+          duration_ms: 1691
+          tests: 21
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: not a
+            list of patterns"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2901
+          tests: 7
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: a
+            pattern that matches no file"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2238
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "zone path without
+            a covering change"
+          status: passed
+          exit_code: 0
+          duration_ms: 1921
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "covering change
+            passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 2527
+          tests: 2
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"
+          status: passed
+          exit_code: 0
+          duration_ms: 2723
+          tests: 4
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still
+            counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 1538
+          tests: 1
+        - command: npx vitest run tests/commands/guard.test.ts -t "zone"
+          status: passed
+          exit_code: 0
+          duration_ms: 2591
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"
+          status: passed
+          exit_code: 0
+          duration_ms: 1995
+          tests: 6
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "growing"
+          status: passed
+          exit_code: 0
+          duration_ms: 1753
+          tests: 4
+        - command: npx vitest run tests/guard/zones.test.ts -t "covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 1817
+          tests: 25
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "only the owner
+            label"
+          status: passed
+          exit_code: 0
+          duration_ms: 2158
+          tests: 1
+        - command: npx vitest run tests/self.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 1902
+          tests: 1
+        - command: npx vitest run tests/readme.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 1670
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 1815
+          tests: 3
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+            zones"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2361
+          tests: 3
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 2134
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "archived before
+            the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 1982
+          tests: 1
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 1408
+          tests: 1
+    - n: 3
+      at: 2026-12-08T20:43:26.673Z
+      by: archive
+      intent: 35981dd2f1cdaf5b9abb900fffab32ab21df1817efbeacc550e923531308d883
+      spec: 2ee80d2952387ef742a8c371357db292cf7558958b93ca170fe6c4d562762c6c
+      state: e7bcd72cf28ad54a6dae1f475fbcb11deab714b8e6e9c6f6f6786f93c80da012
+      checks: 20
+      passed: 20
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/zones.test.ts -t "reading force_high"
+          status: passed
+          exit_code: 0
+          duration_ms: 1615
+          tests: 14
+        - command: npx vitest run tests/guard/zones.test.ts -t "matching"
+          status: passed
+          exit_code: 0
+          duration_ms: 1644
+          tests: 21
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: not a
+            list of patterns"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2383
+          tests: 7
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: a
+            pattern that matches no file"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1920
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "zone path without
+            a covering change"
+          status: passed
+          exit_code: 0
+          duration_ms: 2024
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "covering change
+            passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 2022
+          tests: 2
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"
+          status: passed
+          exit_code: 0
+          duration_ms: 2192
+          tests: 4
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still
+            counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 2096
+          tests: 1
+        - command: npx vitest run tests/commands/guard.test.ts -t "zone"
+          status: passed
+          exit_code: 0
+          duration_ms: 3119
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"
+          status: passed
+          exit_code: 0
+          duration_ms: 2080
+          tests: 6
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "growing"
+          status: passed
+          exit_code: 0
+          duration_ms: 1818
+          tests: 4
+        - command: npx vitest run tests/guard/zones.test.ts -t "covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 1752
+          tests: 25
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "only the owner
+            label"
+          status: passed
+          exit_code: 0
+          duration_ms: 1616
+          tests: 1
+        - command: npx vitest run tests/self.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 1956
+          tests: 1
+        - command: npx vitest run tests/readme.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 1795
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 1987
+          tests: 3
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+            zones"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2665
+          tests: 3
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 1885
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "archived before
+            the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 2016
+          tests: 1
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 1636
+          tests: 1
+    - n: 4
+      at: 2026-12-09T07:28:14.551Z
+      by: verify
+      intent: 35981dd2f1cdaf5b9abb900fffab32ab21df1817efbeacc550e923531308d883
+      spec: 2ee80d2952387ef742a8c371357db292cf7558958b93ca170fe6c4d562762c6c
+      checks: 20
+      passed: 20
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/zones.test.ts -t "reading force_high"
+          status: passed
+          exit_code: 0
+          duration_ms: 2939
+          tests: 14
+        - command: npx vitest run tests/guard/zones.test.ts -t "matching"
+          status: passed
+          exit_code: 0
+          duration_ms: 1052
+          tests: 21
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: not a
+            list of patterns"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2481
+          tests: 7
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: a
+            pattern that matches no file"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1007
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "zone path without
+            a covering change"
+          status: passed
+          exit_code: 0
+          duration_ms: 974
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "covering change
+            passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 893
+          tests: 2
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"
+          status: passed
+          exit_code: 0
+          duration_ms: 965
+          tests: 4
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still
+            counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 727
+          tests: 1
+        - command: npx vitest run tests/commands/guard.test.ts -t "zone"
+          status: passed
+          exit_code: 0
+          duration_ms: 1273
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"
+          status: passed
+          exit_code: 0
+          duration_ms: 925
+          tests: 6
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "growing"
+          status: passed
+          exit_code: 0
+          duration_ms: 832
+          tests: 4
+        - command: npx vitest run tests/guard/zones.test.ts -t "covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 707
+          tests: 25
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "only the owner
+            label"
+          status: passed
+          exit_code: 0
+          duration_ms: 857
+          tests: 1
+        - command: npx vitest run tests/self.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 720
+          tests: 1
+        - command: npx vitest run tests/readme.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 628
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 817
+          tests: 3
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+            zones"'
+          status: passed
+          exit_code: 0
+          duration_ms: 803
+          tests: 3
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 687
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "archived before
+            the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 681
+          tests: 1
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 640
+          tests: 1
+    - n: 5
+      at: 2026-12-09T07:28:38.659Z
+      by: archive
+      intent: 35981dd2f1cdaf5b9abb900fffab32ab21df1817efbeacc550e923531308d883
+      spec: 2ee80d2952387ef742a8c371357db292cf7558958b93ca170fe6c4d562762c6c
+      state: c55f7a810c4c2900c8f5477d5b5da9da5735b71576fe0d54feaa9f52110aded0
+      checks: 20
+      passed: 20
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/zones.test.ts -t "reading force_high"
+          status: passed
+          exit_code: 0
+          duration_ms: 686
+          tests: 14
+        - command: npx vitest run tests/guard/zones.test.ts -t "matching"
+          status: passed
+          exit_code: 0
+          duration_ms: 668
+          tests: 21
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: not a
+            list of patterns"'
+          status: passed
+          exit_code: 0
+          duration_ms: 972
+          tests: 7
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: a
+            pattern that matches no file"'
+          status: passed
+          exit_code: 0
+          duration_ms: 684
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "zone path without
+            a covering change"
+          status: passed
+          exit_code: 0
+          duration_ms: 684
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "covering change
+            passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 795
+          tests: 2
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"
+          status: passed
+          exit_code: 0
+          duration_ms: 742
+          tests: 4
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still
+            counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 696
+          tests: 1
+        - command: npx vitest run tests/commands/guard.test.ts -t "zone"
+          status: passed
+          exit_code: 0
+          duration_ms: 1099
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"
+          status: passed
+          exit_code: 0
+          duration_ms: 755
+          tests: 6
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "growing"
+          status: passed
+          exit_code: 0
+          duration_ms: 698
+          tests: 4
+        - command: npx vitest run tests/guard/zones.test.ts -t "covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 660
+          tests: 25
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "only the owner
+            label"
+          status: passed
+          exit_code: 0
+          duration_ms: 708
+          tests: 1
+        - command: npx vitest run tests/self.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 678
+          tests: 1
+        - command: npx vitest run tests/readme.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 628
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 689
+          tests: 3
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+            zones"'
+          status: passed
+          exit_code: 0
+          duration_ms: 777
+          tests: 3
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 766
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "archived before
+            the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 699
+          tests: 1
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 703
+          tests: 1
+    - n: 6
+      at: 2026-12-09T07:54:07.634Z
+      by: verify
+      intent: 35981dd2f1cdaf5b9abb900fffab32ab21df1817efbeacc550e923531308d883
+      spec: 2ee80d2952387ef742a8c371357db292cf7558958b93ca170fe6c4d562762c6c
+      checks: 20
+      passed: 20
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/zones.test.ts -t "reading force_high"
+          status: passed
+          exit_code: 0
+          duration_ms: 1748
+          tests: 14
+        - command: npx vitest run tests/guard/zones.test.ts -t "matching"
+          status: passed
+          exit_code: 0
+          duration_ms: 1007
+          tests: 21
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: not a
+            list of patterns"'
+          status: passed
+          exit_code: 0
+          duration_ms: 967
+          tests: 7
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: a
+            pattern that matches no file"'
+          status: passed
+          exit_code: 0
+          duration_ms: 824
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "zone path without
+            a covering change"
+          status: passed
+          exit_code: 0
+          duration_ms: 847
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "covering change
+            passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 871
+          tests: 2
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"
+          status: passed
+          exit_code: 0
+          duration_ms: 1032
+          tests: 4
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still
+            counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 1512
+          tests: 1
+        - command: npx vitest run tests/commands/guard.test.ts -t "zone"
+          status: passed
+          exit_code: 0
+          duration_ms: 2917
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"
+          status: passed
+          exit_code: 0
+          duration_ms: 1614
+          tests: 6
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "growing"
+          status: passed
+          exit_code: 0
+          duration_ms: 1542
+          tests: 4
+        - command: npx vitest run tests/guard/zones.test.ts -t "covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 1406
+          tests: 25
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "only the owner
+            label"
+          status: passed
+          exit_code: 0
+          duration_ms: 2080
+          tests: 1
+        - command: npx vitest run tests/self.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 1867
+          tests: 1
+        - command: npx vitest run tests/readme.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 2487
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 1663
+          tests: 3
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+            zones"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2898
+          tests: 3
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 2035
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "archived before
+            the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 1773
+          tests: 1
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 1399
+          tests: 1
+    - n: 7
+      at: 2026-12-09T07:54:45.351Z
+      by: archive
+      intent: 35981dd2f1cdaf5b9abb900fffab32ab21df1817efbeacc550e923531308d883
+      spec: 2ee80d2952387ef742a8c371357db292cf7558958b93ca170fe6c4d562762c6c
+      state: 6e225725e6ff897b9537696a79c20baf8913e4fe5a0bc67e9e05fc2fd0d06d78
+      checks: 20
+      passed: 20
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/zones.test.ts -t "reading force_high"
+          status: passed
+          exit_code: 0
+          duration_ms: 2868
+          tests: 14
+        - command: npx vitest run tests/guard/zones.test.ts -t "matching"
+          status: passed
+          exit_code: 0
+          duration_ms: 2033
+          tests: 21
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: not a
+            list of patterns"'
+          status: passed
+          exit_code: 0
+          duration_ms: 3152
+          tests: 7
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: a
+            pattern that matches no file"'
+          status: passed
+          exit_code: 0
+          duration_ms: 2631
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "zone path without
+            a covering change"
+          status: passed
+          exit_code: 0
+          duration_ms: 1378
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "covering change
+            passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 1560
+          tests: 2
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"
+          status: passed
+          exit_code: 0
+          duration_ms: 1618
+          tests: 4
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still
+            counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 1905
+          tests: 1
+        - command: npx vitest run tests/commands/guard.test.ts -t "zone"
+          status: passed
+          exit_code: 0
+          duration_ms: 2907
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"
+          status: passed
+          exit_code: 0
+          duration_ms: 1959
+          tests: 6
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "growing"
+          status: passed
+          exit_code: 0
+          duration_ms: 2620
+          tests: 4
+        - command: npx vitest run tests/guard/zones.test.ts -t "covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 1890
+          tests: 25
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "only the owner
+            label"
+          status: passed
+          exit_code: 0
+          duration_ms: 2793
+          tests: 1
+        - command: npx vitest run tests/self.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 2650
+          tests: 1
+        - command: npx vitest run tests/readme.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 2048
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 3262
+          tests: 3
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+            zones"'
+          status: passed
+          exit_code: 0
+          duration_ms: 3220
+          tests: 3
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 3303
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "archived before
+            the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 2440
+          tests: 1
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 1654
+          tests: 1
+    - n: 8
+      at: 2026-12-09T10:43:51.695Z
+      by: verify
+      intent: 35981dd2f1cdaf5b9abb900fffab32ab21df1817efbeacc550e923531308d883
+      spec: 2ee80d2952387ef742a8c371357db292cf7558958b93ca170fe6c4d562762c6c
+      checks: 20
+      passed: 20
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/zones.test.ts -t "reading force_high"
+          status: passed
+          exit_code: 0
+          duration_ms: 1914
+          tests: 14
+        - command: npx vitest run tests/guard/zones.test.ts -t "matching"
+          status: passed
+          exit_code: 0
+          duration_ms: 802
+          tests: 21
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: not a
+            list of patterns"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1309
+          tests: 7
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: a
+            pattern that matches no file"'
+          status: passed
+          exit_code: 0
+          duration_ms: 888
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "zone path without
+            a covering change"
+          status: passed
+          exit_code: 0
+          duration_ms: 993
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "covering change
+            passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 867
+          tests: 2
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"
+          status: passed
+          exit_code: 0
+          duration_ms: 861
+          tests: 4
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still
+            counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 765
+          tests: 1
+        - command: npx vitest run tests/commands/guard.test.ts -t "zone"
+          status: passed
+          exit_code: 0
+          duration_ms: 1190
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"
+          status: passed
+          exit_code: 0
+          duration_ms: 799
+          tests: 6
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "growing"
+          status: passed
+          exit_code: 0
+          duration_ms: 729
+          tests: 4
+        - command: npx vitest run tests/guard/zones.test.ts -t "covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 703
+          tests: 25
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "only the owner
+            label"
+          status: passed
+          exit_code: 0
+          duration_ms: 737
+          tests: 1
+        - command: npx vitest run tests/self.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 722
+          tests: 1
+        - command: npx vitest run tests/readme.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 651
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 734
+          tests: 3
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+            zones"'
+          status: passed
+          exit_code: 0
+          duration_ms: 853
+          tests: 3
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 789
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "archived before
+            the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 898
+          tests: 1
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 737
+          tests: 1
+    - n: 9
+      at: 2026-12-09T10:44:13.678Z
+      by: archive
+      intent: 35981dd2f1cdaf5b9abb900fffab32ab21df1817efbeacc550e923531308d883
+      spec: 2ee80d2952387ef742a8c371357db292cf7558958b93ca170fe6c4d562762c6c
+      state: 23e97d6a1063e48c4f976b0df7c487c5ab5ef9ec503c95cb15cf3ccef835c82a
+      checks: 20
+      passed: 20
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/zones.test.ts -t "reading force_high"
+          status: passed
+          exit_code: 0
+          duration_ms: 728
+          tests: 14
+        - command: npx vitest run tests/guard/zones.test.ts -t "matching"
+          status: passed
+          exit_code: 0
+          duration_ms: 709
+          tests: 21
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: not a
+            list of patterns"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1198
+          tests: 7
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: a
+            pattern that matches no file"'
+          status: passed
+          exit_code: 0
+          duration_ms: 788
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "zone path without
+            a covering change"
+          status: passed
+          exit_code: 0
+          duration_ms: 787
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "covering change
+            passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 837
+          tests: 2
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "does not cover"
+          status: passed
+          exit_code: 0
+          duration_ms: 842
+          tests: 4
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "removed zone still
+            counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 744
+          tests: 1
+        - command: npx vitest run tests/commands/guard.test.ts -t "zone"
+          status: passed
+          exit_code: 0
+          duration_ms: 1197
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "shrinking"
+          status: passed
+          exit_code: 0
+          duration_ms: 777
+          tests: 6
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "growing"
+          status: passed
+          exit_code: 0
+          duration_ms: 763
+          tests: 4
+        - command: npx vitest run tests/guard/zones.test.ts -t "covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 703
+          tests: 25
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "only the owner
+            label"
+          status: passed
+          exit_code: 0
+          duration_ms: 801
+          tests: 1
+        - command: npx vitest run tests/self.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 713
+          tests: 1
+        - command: npx vitest run tests/readme.test.ts -t "zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 715
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "no zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 746
+          tests: 3
+        - command: 'npx vitest run tests/commands/validate.test.ts -t "force_high: no
+            zones"'
+          status: passed
+          exit_code: 0
+          duration_ms: 872
+          tests: 3
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "outside the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 737
+          tests: 1
+        - command: npx vitest run tests/guard/zone-findings.test.ts -t "archived before
+            the zones"
+          status: passed
+          exit_code: 0
+          duration_ms: 905
+          tests: 1
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 1156
+          tests: 1
