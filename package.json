@@ -1,7 +1,7 @@
 {
   "name": "openintend",
   "version": "0.1.0",
-  "description": "Intent-driven development in your repository: intent files, risk dials and fidelity, enforced by a CLI",
+  "description": "Intent-driven development in your repository: intents you approve, checks the CLI runs against a spec, and a ledger of the results",
   "type": "module",
   "bin": {
     "openintend": "bin/openintend.js"

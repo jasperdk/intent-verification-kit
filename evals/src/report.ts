@@ -4,7 +4,6 @@ import { Refusal } from '../../src/change/approvals.js';
 import { agreement, keyFile, ratingsFile } from './calibration.js';
 import { repoRoot } from './paths.js';
 import { NARROW_CLAIMS, NARROW_STOP_NOTES } from './narrow.js';
-import { NOT_OF_SETTING } from './settings.js';
 import { VERIFIER_COMPARISONS } from './verifier.js';
 import type { Posthoc } from './posthoc.js';
 import { readJson, readManifest, readNarrowRuns, readRecords, readSettingRecords, repeatedErrors, requireReal, settingsRun } from './run.js';
@@ -184,12 +183,17 @@ export interface Comparison {
   /** `rowsOf` gives the rows of any side (a setting, or null for the arm as it is), for a hypothesis that needs a third. */
   hypotheses?: (b: TaskRow[], a: TaskRow[], rowsOf: (name: string | null) => TaskRow[]) => { id: string; text: string; result: string; detail: string }[];
   hypothesesTitle?: string;
+  /**
+   * A flag whose runs this comparison counts and leaves out of both sides (the verifier
+   * comparisons: `NOT_OF_SETTING`). Without it every run is in, as before.
+   */
+  leaveOut?: string;
 }
 
 /**
  * One side of a comparison: the setting (null for the arm as it is), the results
- * folder, the counted runs its rows were made from, and the runs left out because
- * they are not a result of their setting (`NOT_OF_SETTING`).
+ * folder, the counted runs its rows were made from, and the runs the comparison's
+ * `leaveOut` flag left out.
  */
 export interface Side { name: string | null; results: string; records: RunRecord[]; leftOut: RunRecord[] }
 
@@ -216,9 +220,13 @@ export const COMPARISONS: Comparison[] = [
 ];
 
 /** One comparison's section, from the rows of each side. */
-function comparisonSection(c: Comparison, b: TaskRow[], a: TaskRow[], sideOf: (name: string | null) => Side, rowsOf: (name: string | null) => TaskRow[]): string {
+function comparisonSection(c: Comparison, sideOf: (name: string | null, leaveOut?: string) => Side, rowsOf: (name: string | null, leaveOut?: string) => TaskRow[]): string {
+  const sb = sideOf(c.b, c.leaveOut);
+  const sa = sideOf(c.a, c.leaveOut);
+  const b = rowsOf(c.b, c.leaveOut);
+  const a = rowsOf(c.a, c.leaveOut);
   if (a.length === 0 || b.length === 0) return NOT_RUN;
-  const sides = new Map<TaskRow[], Side>([[b, sideOf(c.b)], [a, sideOf(c.a)]]);
+  const sides = new Map<TaskRow[], Side>([[b, sb], [a, sa]]);
   const cells = (rows: TaskRow[], side: Side): string[] => {
     const costs = rows.map((r) => r.costUsd);
     return [
@@ -234,7 +242,7 @@ function comparisonSection(c: Comparison, b: TaskRow[], a: TaskRow[], sideOf: (n
   const parts: string[] = [c.intro];
   const leftOut = [sides.get(b)!, sides.get(a)!].map((side) => side.leftOut.length);
   if (leftOut.some((k) => k > 0)) {
-    parts.push(`Not a result of their setting, counted and left out: ${c.bLabel} ${leftOut[0]}, ${c.aLabel} ${leftOut[1]}.`);
+    parts.push(`Flagged \`${c.leaveOut}\`, counted and left out: ${c.bLabel} ${leftOut[0]}, ${c.aLabel} ${leftOut[1]}.`);
   }
   for (const kind of KINDS) {
     const bk = b.filter((r) => r.kind === kind);
@@ -246,7 +254,7 @@ function comparisonSection(c: Comparison, b: TaskRow[], a: TaskRow[], sideOf: (n
     parts.push(lines.join('\n'));
   }
   if (c.hypotheses !== undefined) {
-    const hyp = c.hypotheses(b, a, rowsOf).map((h) => `- **${h.id}** ${h.text} Result: **${h.result}**. ${h.detail}.`);
+    const hyp = c.hypotheses(b, a, (name) => rowsOf(name, c.leaveOut)).map((h) => `- **${h.id}** ${h.text} Result: **${h.result}**. ${h.detail}.`);
     parts.push(`### ${c.hypothesesTitle ?? 'Hypotheses'}\n\n${hyp.join('\n')}`);
   }
   return parts.join('\n\n');
@@ -410,12 +418,13 @@ export function renderReport(results: string, tasks: Task[]): string {
   const smokeRuns = groupBy(all.filter((r) => smoke.has(r.task)), (r) => r.task).map(([id, rs]) => `${id} (${rs.length} runs)`);
 
   const counted = tasks.filter((t) => !t.smoke);
-  // A side of a comparison: the arm's runs of the main grid, or a setting's; a run that is not a result of its setting is left out.
-  const sideOf = (name: string | null): Side => {
+  // A side of a comparison: the arm's runs of the main grid, or a setting's; runs with the comparison's `leaveOut` flag are left out.
+  const sideOf = (name: string | null, leaveOut?: string): Side => {
     const mine = (name === null ? records.filter((r) => r.arm === 'openintend') : bySetting.get(name) ?? []).filter((r) => !smoke.has(r.task));
-    return { name, results, records: mine.filter((r) => !r.flags.includes(NOT_OF_SETTING)), leftOut: mine.filter((r) => r.flags.includes(NOT_OF_SETTING)) };
+    const out = (r: RunRecord): boolean => leaveOut !== undefined && r.flags.includes(leaveOut);
+    return { name, results, records: mine.filter((r) => !out(r)), leftOut: mine.filter(out) };
   };
-  const side = (name: string | null): TaskRow[] => perTask(sideOf(name).records, counted);
+  const side = (name: string | null, leaveOut?: string): TaskRow[] => perTask(sideOf(name, leaveOut).records, counted);
   const g = grid(records, counted);
   const warning = g.present < g.expected ? `**The grid is incomplete: ${g.present} of ${g.expected} runs.** The hypotheses rest on the runs present (see What was run).\n\n` : '';
   const hyp =
@@ -429,7 +438,7 @@ export function renderReport(results: string, tasks: Task[]): string {
     ['Outcome by task kind', byKindSection(rows)],
     ['Outcome by task', byTaskSection(rows)],
     ['Cost', costSection(rows)],
-    ...COMPARISONS.map((c): [string, string] => [c.title, comparisonSection(c, side(c.b), side(c.a), sideOf, side)]),
+    ...COMPARISONS.map((c): [string, string] => [c.title, comparisonSection(c, sideOf, side)]),
     ['Narrow evals', narrowSection(results, smoke)],
     ['Guard table', guardSection()],
     ['Calibration', calibrationSection(results)],

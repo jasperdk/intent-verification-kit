@@ -18,6 +18,16 @@ export interface LoopState {
 export const NO_LOOP: LoopState = { round: 0, maxRounds: null, blocked: null, budgetSpent: false };
 
 /**
+ * Whether an event is after the owner's latest approval or acceptance: its time is
+ * later (ISO strings compare as text). With no record every event is after.
+ */
+export function afterOwner(change: Change): (event: LoopEvent) => boolean {
+  const records = [...change.approvals, ...change.decisions].map((record) => record.at);
+  const since = records.reduce<string | null>((latest, at) => (latest === null || at > latest ? at : latest), null);
+  return (event) => since === null || event.at > since;
+}
+
+/**
  * The loop state of a change. Pure: it reads nothing but its arguments.
  *
  * Times are ISO strings and compare as text. An event counts as after the owner's
@@ -26,9 +36,7 @@ export const NO_LOOP: LoopState = { round: 0, maxRounds: null, blocked: null, bu
  * or a block standing. A lift ends the blocks before it in the file.
  */
 export function loopState(change: Change, events: LoopEvent[]): LoopState {
-  const records = [...change.approvals, ...change.decisions].map((record) => record.at);
-  const since = records.reduce<string | null>((latest, at) => (latest === null || at > latest ? at : latest), null);
-  const after = (event: LoopEvent) => since === null || event.at > since;
+  const after = afterOwner(change);
 
   let round = 0;
   let blocked: LoopState['blocked'] = null;

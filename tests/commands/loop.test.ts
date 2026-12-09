@@ -52,7 +52,9 @@ test('the round names the latest run', () => {
   approve(root, 0);
   expect(verify(root, failingRunner).exitCode).toBe(1);
   expect(loop(root, 1).exitCode).toBe(1);
-  expect(events(root)).toEqual([{ n: 1, at: T(1).toISOString(), type: 'round', run: 1 }]);
+  expect(events(root)).toEqual([
+    { n: 1, at: T(1).toISOString(), type: 'round', run: 1, failing: ['check-s', 'check-a'], spec: expect.any(String) },
+  ]);
 });
 
 test('stop before the approval', () => {
