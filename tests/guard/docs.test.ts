@@ -2,11 +2,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { REPO } from '../helpers/build.js';
+import { documentation } from '../helpers/docs.js';
 
 const words = (file: string) => readFileSync(join(REPO, file), 'utf8').replace(/\s+/g, ' ');
+// What README.md said is on the hooks page and the page of `openintend hook`, both linked from it.
+const READS: Record<string, string[]> = { 'README.md': ['docs/hooks.md', 'docs/commands/hook.md'], 'CLAUDE.md': ['CLAUDE.md'] };
 
 test.each(['README.md', 'CLAUDE.md'])('%s says what binds', (file) => {
-  const text = words(file);
+  const text = READS[file].map(words).join(' ');
   // The guard is judged from the base branch.
   expect(text).toMatch(/pull_request_target/);
   expect(text).toMatch(/from the base branch/);
@@ -23,7 +26,7 @@ test.each(['README.md', 'CLAUDE.md'])('%s says what binds', (file) => {
 });
 
 test('README.md no longer describes the old soft spots', () => {
-  const text = words('README.md');
+  const text = documentation().replace(/\s+/g, ' ');
   expect(text).not.toContain('Input it cannot read lets the call through');
   expect(text).not.toContain('The guard runs the code of the branch it checks');
   expect(text).not.toContain('the findings are notices and it exits `0`');
@@ -31,7 +34,7 @@ test('README.md no longer describes the old soft spots', () => {
 });
 
 test.each(['README.md', 'CLAUDE.md'])('hook-stale-build: %s describes the build exception', (file) => {
-  const text = words(file);
+  const text = READS[file].map(words).join(' ');
   expect(text).toMatch(/cannot load its own code/);
   expect(text).toContain('`npm run build`');
   expect(text).toContain('`npm ci`');

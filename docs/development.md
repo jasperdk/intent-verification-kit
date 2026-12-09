@@ -1,0 +1,102 @@
+# Development
+
+```sh
+npm ci          # install dependencies
+npm run build   # compile TypeScript to dist/
+npm test        # build, then run the suite (vitest)
+node bin/openintend.js validate   # this repository's own intents must validate
+node bin/openintend.js verify     # the checks of every canonical spec must pass
+```
+
+The tests under `tests/invariants/` generate their own cases with `fast-check` and
+hold OpenIntend to the rules listed in
+[tests/invariants/INVARIANTS.md](../tests/invariants/INVARIANTS.md). Each run draws a new
+seed and prints it; a failure gives the command that replays it, which sets
+`INVARIANT_SEED`.
+`node tests/invariants/support/budget.mjs` runs them once and exits `1` when the run
+fails or takes longer than 120 seconds.
+
+For Claude Code, the checked-in `.claude/settings.json` holds the hooks
+`hooks install` writes (see [Hooks](hooks.md)), run through
+`scripts/claude-hook.mjs`, a thin wrapper over `openintend hook claude-code`. The
+wrapper exists for a worktree that has not been built yet: without `dist/` it refuses
+every call the hook would check and names the build, so an agent learns about a broken
+rule before a pull request exists even there. It also covers a `dist/` that is present
+but stale: after a merge that changes `src/hooks/` or the adapter without a rebuild,
+the adapter imports an export the old `dist/` lacks. The wrapper loads the hook's code
+(`dist/commands/hook.js` and `adapters/<harness>/index.mjs`) before it asks the hook.
+When the hook cannot load its own code, it lets exactly the build commands through
+(`npm run build`, `npm ci` and `npm ci && npm run build`, as a `Bash` or `PowerShell`
+command apart from leading and trailing spaces) and refuses every other shell command
+and every edit. The message quotes the load error and names `npm run build`. A prefix such as
+`cd <dir> &&`, a chained command or a redirect is refused. No option, environment
+variable or file extends the list. Input it cannot read is still refused, and a hook
+that loads and then fails while it decides still refuses the build too. The `stop`
+hook in that state lets the agent stop and prints the same fix.
+`scripts/ci-guard.mjs <base-ref>` still runs the guard, through the built CLI. This
+repository was set up with:
+
+```sh
+node bin/openintend.js hooks install --command 'node "$CLAUDE_PROJECT_DIR/scripts/claude-hook.mjs"' \
+  --ci-command 'npm run build --silent && node bin/openintend.js'
+```
+
+## Task issues
+
+Each task of a change that has a task list can be tracked as a GitHub issue.
+`node scripts/task-issues.mjs <change> [--repo <owner/name>] [--dry-run]` creates or
+updates one issue per `## <n>. <title>` section of the change's `tasks.md`, using the
+GitHub CLI (`gh`). Run it from the project root; `--repo` defaults to the current
+repository and `--dry-run` prints what it would create or change and writes nothing.
+
+- The title is `<change> <n>/<total>: <title>`; the body holds the task text, a link
+  to the change folder and a link to `CLAUDE.md` for the workflow rules, which are not
+  copied into issues.
+- An issue belongs to a task when the first line of its body is the header
+  `<!-- openintend-task: <change>/<n> -->`; the same text anywhere else, such as a
+  quote in a bug report, does not count. An issue without a header belongs to a task
+  when its title starts with `<change> <n>/`, which adopts issues written before the
+  script. When two issues claim one task (both by header, both by title, or one of
+  each, open or closed) the script names them and stops before writing anything. Issue
+  numbers are looked up this way, never computed. Every page of the repository's
+  issues, open and closed, is read before anything is created.
+- Open issues whose title or body differ are updated, closed issues are left alone and
+  missing ones are created, so a second run changes nothing. It never assigns an issue.
+- Exit codes: `0` done, `1` a `gh` call failed or two issues claim one task, `2` wrong
+  usage or a broken `tasks.md` or `issues.yaml`: a change that is not a folder directly
+  under `openintend/changes/` (archived changes are refused), a change without a
+  `tasks.md` (the message says the change has no task list), two tasks with one
+  number, invalid YAML, an empty `issues.yaml`, or a value of the wrong type. A key
+  that is present must hold a valid value: `tasks:` or `owns: null` is refused, not
+  read as empty. These are checked before any `gh` call.
+
+What `tasks.md` does not hold goes in `openintend/changes/<change>/issues.yaml`, which
+is optional and not covered by any approval:
+
+```yaml
+labels: [enhancement]              # added when an issue is created
+tasks:
+  2:
+    depends_on: [1]                # task numbers, shown as their issue numbers
+    owns: [src/commands/validate.ts, README.md]
+    note: Free text shown under the task.
+```
+
+Rules for people and agents working on OpenIntend itself are in
+[CLAUDE.md](../CLAUDE.md).
+
+## Evals
+
+`evals/` holds an experiment that asks whether an agent does better work with
+OpenIntend than with only a test suite, or with neither, on small tasks scored by
+held-out tests, and what that costs. It also holds the narrow evals, the calibration
+against a person's ratings and the guard table, and the comparison of the `openintend`
+arm with and without the red rule (a new scenario's check seen failing before the
+product code is written), and with the same review of its spec done by the agent itself
+and by a second agent with a fresh context (whether that leads to advice here is decided
+after the owner's runs). Running the agent needs the owner's
+own model access and a spending limit, so no model run is part of `npm test` or CI;
+`npm run eval -- check-tasks` and the guard suite need no model. How to run it, the
+hypotheses written down beforehand and the limits are in
+[evals/README.md](../evals/README.md). Which failures the CLI, the hook and the CI guard
+catch, and which they miss, is in [evals/GUARDS.md](../evals/GUARDS.md).

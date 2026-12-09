@@ -1,0 +1,27 @@
+# `openintend gate <change> <step> [--json]`
+
+Reports whether a step is open. `step` is `intent`, `accept` or `archive`; `design`
+and `tasks` answer as `intent`, so instructions that call them still hold, and
+`fidelity` exits `2`. `review`, the old name of `accept`, exits `2` with a line naming
+`accept`. Exit `0` when open, `1` when closed. Agents call it before
+starting work and stop when it exits `1`.
+
+```
+$ openintend gate shift-handover intent
+shift-handover intent: closed (no approval)
+```
+
+| Step | Open when | Closed reasons |
+|---|---|---|
+| `intent` | The latest intent approval matches `change.yaml` and `intents/` as they are now, the canonical intents it was made against have not changed, and no later acceptance answered `revise-intent` | `no approval`, `stale`, `canonical changed`, `canonical changed: <capability>: <Kind> "<name>" altered by another archive` (or `removed`, `added`; see [Changes and gates](../workflow.md#changes-and-gates)), `superseded by revise-intent` |
+| `accept` | Below `high` effective risk: always (`not asked at this risk`). At `high`: the latest acceptance answered `accept` or `accept-with-gaps` on the current merged intent and spec, or no acceptance is asked because no row is `unchecked` and the latest acceptance did not answer `fix` (`not asked: every row is checked`) | `intent closed`, `no acceptance`, `stale`, `answered <answer>` |
+| `archive` | `intent` and `accept` are open and the latest run in `verify.yaml` passed on the current merged intent and spec | the first closed gate's reason, `no verify run`, `last verify run failed`, `verified against other files` |
+
+An open gate prints what opened it. An edit that changes the merged spec makes an
+earlier `high` acceptance `stale`, and `archive` needs a new passing run on it.
+`gate <change> archive` reports the last recorded run; `archive` publishes on that run
+only when no file has changed since it was made, and otherwise runs the checks again
+itself.
+
+`--json` prints `{ "change", "step", "open": true, "by", "at", "note"? }` or
+`{ "change", "step", "open": false, "reason" }`.
