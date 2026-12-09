@@ -1,0 +1,233 @@
+# intent-first-workflow
+
+## Intent
+
+This tool is an experiment in intent-driven development. In the earlier workflow a
+person approves criteria and scenarios, a design and a task list, then reviews the
+result and approves the archive. That is spec-driven development with stricter
+approvals, so it tests nothing new.
+
+This capability is the workflow every new change follows, and it tests a different
+claim: an agent does good work when a person hands it the purpose and the limits, and
+the agent works out the behaviour itself. A person approves a short intent. The agent
+derives a spec from it, with a command that proves each scenario. The tool runs those
+commands, and a passing run opens the archive. Afterwards a person records whether the
+intent was met.
+
+It succeeds when a change asks a person for one decision before the work, a high-risk
+change asks for a second only when the checks leave something for a person to judge,
+and the ledger shows how often the agent got it right.
+
+## Domain Context
+
+- **Flow:** a change with `flow: 2` in `change.yaml` is an intent-first change. A
+  change without it follows the earlier workflow (`governed-workflow`).
+- **Intent file:** `intent.md` in the intent-first format: Intent, Domain Context,
+  Outcomes, Constraints, Out of Scope, Ethical Considerations.
+- **Outcome:** `### Outcome: <name>` with one or two sentences about what is true for
+  a person or a system once the work is done. It has no scenarios.
+- **Spec:** `spec.md`, written by the agent: Criteria, Constraint Checks, Assumptions.
+- **Serves:** the line of a criterion that names the outcomes or constraints it is for.
+- **Check:** a `CHECK:` line holding one shell command in backticks. Exit code `0`
+  means it passed. `CHECK: none (reason)` declares a constraint unchecked.
+- **Unchecked row:** a row of the report that no check shows, such as a constraint
+  declared `CHECK: none`.
+- **Assumption:** a decision the agent made where the intent was silent.
+- **Merged:** an intent or spec as it will read after archive: the change's complete
+  file, or the canonical file with the change's delta applied.
+- **Old format:** a canonical intent that still has Success Criteria.
+- **Effective risk:** the higher of the change's risk and the stored risk of every
+  capability it touches.
+- **Verify run:** one execution of a change's checks, recorded in `verify.yaml`.
+- **Acceptance:** a person's answer on a verified high-risk change, recorded by
+  `accept`: `accept`, `accept-with-gaps`, `fix` or `revise-intent`.
+- **Verdict:** `met`, `partly` or `missed`, recorded on an archived change.
+
+## Outcomes
+
+### Outcome: An intent holds outcomes, not scenarios
+`validate` accepts an intent-first intent file with the six elements above and
+reports a scenario heading or a GIVEN, WHEN or THEN list line in it as an error.
+
+### Outcome: Intent requirements scale with risk
+`validate` requires Intent and at least one outcome or constraint at `low`; also
+Domain Context and at least one outcome at `standard`; and all six elements, none
+empty, at `high`.
+
+### Outcome: A spec is checked against its intent
+`validate` reports a criterion that serves nothing or serves a name the intent does
+not have, an outcome no criterion serves at `standard` and `high`, a criterion
+without a scenario, a scenario without a check, and a constraint that is neither
+served by a criterion nor listed under Constraint Checks.
+
+### Outcome: Deltas work for intents and specs
+A change can add, modify and remove outcomes and constraints and replace a prose
+element of an intent, and add, modify and remove criteria, constraint checks and
+assumptions of a spec, with a `delta.md`.
+
+### Outcome: Old-format capabilities are replaced whole
+A change that touches a capability whose canonical intent is in the old format
+supplies a complete intent and a complete spec. `validate` reports the old format as a
+warning and a delta against it as an error.
+
+### Outcome: One approval covers the intent
+The `intent` gate of an intent-first change is open only while a person's approval
+matches `change.yaml` (ID, risk, `corrects`, `capabilities`) and every file under the
+change's `intents/`. Editing the spec, the design or the tasks does not close it.
+
+### Outcome: The approval is tied to the canonical intent
+The `intent` gate closes when the canonical intent the approval was made against has
+changed in what the change approved, as `close-in-one-pr` says which changes count.
+*My call:* the old criterion closed the gate on any change to the canonical intent;
+`close-in-one-pr` narrowed it to the items a change names, and this outcome defers to
+it instead of repeating the rule.
+
+### Outcome: Approval is a person's act in every new command
+`approve`, `accept` and `verdict` refuse to run without an interactive terminal and
+write nothing when they refuse.
+*My call:* the old criterion named `review`, which `decision-words` renamed to
+`accept` and kept as an alias.
+
+### Outcome: The approval prompt says what follows
+`approve` shows the effective risk and says whether the person will be asked again.
+
+### Outcome: Verify runs every check once
+`verify <change>` validates the intent and the spec, runs each distinct check command
+of the merged spec of every touched capability once, writes `fidelity.md` and appends
+the run to `verify.yaml`. It exits `0` only when there are no validation errors, at
+least one check ran and every check passed.
+
+### Outcome: An invalid spec runs nothing
+`verify` and `archive` execute no command when the intent or the spec has a
+validation error.
+
+### Outcome: A check has a time limit
+A check is stopped after `verify.timeout_seconds` (default 600) and reported as
+`timed out`.
+
+### Outcome: Project-wide verify shows drift
+`verify` without a change runs the checks of every canonical spec and exits `1` when
+one fails, except that a failure in a capability touched by an open change with an
+open `intent` gate is reported as pending, and a project with nothing to check exits
+`0`. It writes nothing.
+
+### Outcome: A high-risk result is accepted when there is something to decide
+When the effective risk is `high` and a row is unchecked, or the latest acceptance
+answered `fix`, archive requires a person's accepting answer recorded by `accept`
+after a passing verify run. The answer is tied to the merged intent and spec: running
+the checks again leaves it current, and editing the intent or the spec makes it
+stale. Below `high`, and at `high` when every row is checked, no acceptance is asked.
+*My call:* the old criterion, "A high-risk change is reviewed", asked a review of
+every high-risk change; `decision-prompts` limited it to changes with something
+unchecked, and `decision-words` renamed the review to an acceptance.
+
+### Outcome: Archive publishes only verified work
+`archive` of an intent-first change publishes only on a passing verify run of the
+checked state as it is at archive time, running the checks itself unless a passing run
+of that same state can be reused, and only while the `intent` and `accept` gates are
+open. It then writes the merged intent and spec to `openintend/intents/`, moves the
+change folder to the archive and appends one ledger line. It asks for no approval of
+its own.
+*My call:* the old criterion, "Archive runs the checks itself", always ran them;
+`check-reuse` lets archive reuse a run of the same state, which this outcome allows.
+
+### Outcome: The ledger records what the agent did
+The ledger line of an intent-first change has `v` 3 and `type` `archive`, and records
+the effective risk, implementer, performers, the number of outcomes, criteria,
+checks, unchecked constraints and assumptions the change added or modified, the
+number of verify runs and failed runs, the acceptance answer or `null`, and
+`corrects`. Keys that later capabilities add are described by them.
+
+### Outcome: A person records a verdict afterwards
+`verdict <change> <met|partly|missed>` appends a `v` 3 `verdict` line for an archived
+change, with a note, and blocks or changes nothing else. The latest verdict for a
+change is the one readers use.
+
+### Outcome: A change can name what it corrects
+`new --corrects <id>` records an archived change as corrected by the new one, and
+refuses an ID that is not archived.
+
+### Outcome: The ledger can be read as a result
+`ledger` prints one row per archived change with its counts, verdict and corrections,
+and totals of `met`, `partly`, `missed`, no verdict and corrected. Lines written
+before this capability appear with their old scores.
+
+### Outcome: New changes are intent-first
+`new` writes `flow: 2` and templates in the intent-first format. `instructions`
+describes the intent, delta and spec formats, and `status` names the next step and
+whose it is for an intent-first change.
+
+### Outcome: Changes of the earlier workflow are unaffected
+A change without `flow: 2` keeps its digests, gates, commands, report and `v` 2
+ledger line as `governed-workflow` describes them.
+
+### Outcome: The walkthrough shows a person changing the outcome
+The repository holds a runnable shift-handover example whose walkthrough takes a
+person from `new` through approving an intent, verifying and archiving the work,
+recording a verdict that it was only partly met, and a change that corrects it, to
+`ledger`; a test replays it.
+*My call:* this outcome comes from `governed-workflow`, whose walkthrough showed a
+`reopen` decision. The walkthrough now runs this workflow and shows the change of
+outcome as a `partly` verdict and a correction.
+
+## Constraints
+
+### Constraint: The spec is never approved
+No command asks a person to approve a spec, a design or a task list of an
+intent-first change, and no gate depends on their content other than through the
+checks.
+
+### Constraint: No person's act without a terminal
+Nothing shipped in the package records an approval, an acceptance or a verdict
+without an interactive terminal. Test helpers that do so live under `tests/`.
+
+### Constraint: Nobody is named in the ledger
+Ledger lines record `human` or `agent:<name>`. A verdict records no name.
+
+### Constraint: Plain files and existing dependencies
+State lives in the change folder, the canonical intents and the ledger. No runtime
+dependency is added.
+
+### Constraint: Commands run as the user
+Checks run in a shell from the project root with the permissions of whoever runs
+`verify` or `archive`. There is no sandbox. The documentation says so.
+
+### Constraint: The earlier workflow stays until it is removed
+The earlier workflow's code, commands and formats are removed by a later change, not
+by this capability.
+
+### Constraint: Old records stay readable
+Archived changes, canonical intents in the old format and ledger lines with `v` 1 or
+2 are read as before.
+
+### Constraint: Example data stays separate
+The handover example runs in its own folder with its own configuration and ledger.
+Nothing from it is written to this repository's own ledger.
+
+## Out of Scope
+
+Dials, earned autonomy, or any rule that lets the record of past changes remove a
+person's decision. A sandbox for checks. A second agent that verifies the work inside
+the product. Removing the earlier workflow. What later capabilities add to this
+workflow and describe themselves: loops and their budget (`loops`), coverage of
+changed items (`change-coverage`), scenario classes and baselines
+(`scenario-classes`), check evidence (`check-evidence`), reuse of a verify run
+(`check-reuse`), the decision prompts and their pull requests (`decision-prompts`,
+`decision-words`), and closing a change in one pull request (`close-in-one-pr`).
+
+## Ethical Considerations
+
+This capability removes human checkpoints on purpose, so the harm to consider is work
+that nobody looked at being treated as correct. Three things limit it. A person still
+approves what is asked for in every change. A high-risk change with something no check
+shows is still accepted by a person before it becomes the source of truth. And the
+report and the documentation say plainly that a passing check proves only what the
+command tests, because the agent writes both the scenario and the check.
+
+`verify` executes commands found in repository files. Someone who can write a spec can
+make another person's machine or the CI runner execute a command, which is the same
+trust a test script already has; the documentation states it.
+
+The ledger measures how often an agent's work was judged as meeting the intent. It
+records `human` or `agent:<name>` and never a person's name, and a verdict records no
+name, so it cannot serve as a record of an individual's performance or judgement.

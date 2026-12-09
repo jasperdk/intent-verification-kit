@@ -1,0 +1,637 @@
+runs:
+  - n: 1
+    at: 2026-12-09T08:05:13.273Z
+    by: verify
+    intent: 3d161bbfbc45b809c1fcaa94f675ac6e35f85d99a57de67053efa62c7ebcc51c
+    spec: 97118bd17dc6df5881630184be85c1b8a87e0f5903782aaa47a0a9587d177bbe
+    state: 154eae7d7e4726566a303f69d5fe39f606ce6245bad0ad4189666200d5824662
+    checks: 32
+    passed: 31
+    failed: 1
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "an
+          acceptance records the accepted state and the hash of each file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1053
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "an
+          acceptance of an earlier answer keeps its own list"
+        status: passed
+        exit_code: 0
+        duration_ms: 1002
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "accept says
+          the files are those the verify run was made on and records it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1072
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "accept says
+          the files changed since the verify run, does not refuse, and records
+          it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1071
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "accept says
+          when the verify run recorded no state"
+        status: passed
+        exit_code: 0
+        duration_ms: 1459
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "archive says
+          the files are those the acceptance was made on"
+        status: passed
+        exit_code: 0
+        duration_ms: 1825
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "archive --json
+          says the files are those the acceptance was made on"
+        status: passed
+        exit_code: 0
+        duration_ms: 1126
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "archive says
+          files changed after the acceptance, and archives the change"
+        status: passed
+        exit_code: 0
+        duration_ms: 1268
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "archive --json
+          names the files changed after the acceptance"
+        status: passed
+        exit_code: 0
+        duration_ms: 1148
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "the fidelity
+          report names each file added, changed or removed after the acceptance"
+        status: passed
+        exit_code: 0
+        duration_ms: 1134
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "where the
+          files cannot be named the report says files changed and that they
+          cannot be named"
+        status: passed
+        exit_code: 0
+        duration_ms: 1211
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "a list that
+          does not match the accepted state cannot name the files"
+        status: passed
+        exit_code: 0
+        duration_ms: 1067
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "the archive
+          line counts the files changed after the acceptance and ledger shows
+          it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1158
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "the archive
+          line of an unchanged acceptance says no file changed"
+        status: passed
+        exit_code: 0
+        duration_ms: 1251
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "verdict shows
+          the count in its summary"
+        status: passed
+        exit_code: 0
+        duration_ms: 1310
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "status says
+          the files now are the accepted ones"
+        status: passed
+        exit_code: 0
+        duration_ms: 1081
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "status says
+          files changed after the acceptance, and which"
+        status: passed
+        exit_code: 0
+        duration_ms: 1051
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/docs.test.ts -t "README
+          documents the accepted state and what accept says about the verified
+          files"
+        status: passed
+        exit_code: 0
+        duration_ms: 827
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/docs.test.ts -t "README says
+          where a change after an acceptance is shown"
+        status: passed
+        exit_code: 0
+        duration_ms: 865
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/docs.test.ts -t "README limit
+          says a change after an acceptance is recorded and shown, not refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 849
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "files
+          changed after an acceptance leave the accept gate open and ask nobody
+          again"
+        status: passed
+        exit_code: 0
+        duration_ms: 1037
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "a
+          change whose files changed after its acceptance is archived with exit
+          0 when its checks pass"
+        status: passed
+        exit_code: 0
+        duration_ms: 1153
+        tests: 1
+      - command: npx vitest run tests/commands/accept.test.ts
+        status: failed
+        exit_code: 1
+        duration_ms: 2865
+        tests: 32
+      - command: npx vitest run tests/commands/gate.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1794
+        tests: 16
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "an
+          unchanged project prints what it printed, apart from the line that
+          says the files are the accepted ones"
+        status: passed
+        exit_code: 0
+        duration_ms: 907
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "an
+          acceptance recorded before this change opens the gate and is shown as
+          having no accepted state"
+        status: passed
+        exit_code: 0
+        duration_ms: 1010
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "a
+          ledger line written before the count existed shows it as unknown, not
+          as zero|ledger shows an unknown count as"
+        status: passed
+        exit_code: 0
+        duration_ms: 891
+        tests: 2
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "the record
+          holds hashes and paths, never the content of a file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1881
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "a
+          change below high risk is archived exactly as before|a high change in
+          which every row is checked asks no acceptance and is archived as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 1406
+        tests: 2
+      - command: npx vitest run tests/archive/verified.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2370
+        tests: 43
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "the new
+          fields of the ledger hold counts and name nobody"
+        status: passed
+        exit_code: 0
+        duration_ms: 1016
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "the
+          runtime dependencies stay commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 869
+        tests: 1
+  - n: 2
+    at: 2026-12-09T08:17:05.943Z
+    by: verify
+    intent: 3d161bbfbc45b809c1fcaa94f675ac6e35f85d99a57de67053efa62c7ebcc51c
+    spec: 97118bd17dc6df5881630184be85c1b8a87e0f5903782aaa47a0a9587d177bbe
+    state: c608477128842a7b8d3037851d229844c228fa4f11239657f93e3ff4761af3c2
+    checks: 32
+    passed: 32
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "an
+          acceptance records the accepted state and the hash of each file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1034
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "an
+          acceptance of an earlier answer keeps its own list"
+        status: passed
+        exit_code: 0
+        duration_ms: 941
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "accept says
+          the files are those the verify run was made on and records it"
+        status: passed
+        exit_code: 0
+        duration_ms: 961
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "accept says
+          the files changed since the verify run, does not refuse, and records
+          it"
+        status: passed
+        exit_code: 0
+        duration_ms: 918
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "accept says
+          when the verify run recorded no state"
+        status: passed
+        exit_code: 0
+        duration_ms: 916
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "archive says
+          the files are those the acceptance was made on"
+        status: passed
+        exit_code: 0
+        duration_ms: 910
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "archive --json
+          says the files are those the acceptance was made on"
+        status: passed
+        exit_code: 0
+        duration_ms: 922
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "archive says
+          files changed after the acceptance, and archives the change"
+        status: passed
+        exit_code: 0
+        duration_ms: 1036
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "archive --json
+          names the files changed after the acceptance"
+        status: passed
+        exit_code: 0
+        duration_ms: 970
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "the fidelity
+          report names each file added, changed or removed after the acceptance"
+        status: passed
+        exit_code: 0
+        duration_ms: 955
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "where the
+          files cannot be named the report says files changed and that they
+          cannot be named"
+        status: passed
+        exit_code: 0
+        duration_ms: 1171
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "a list that
+          does not match the accepted state cannot name the files"
+        status: passed
+        exit_code: 0
+        duration_ms: 984
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "the archive
+          line counts the files changed after the acceptance and ledger shows
+          it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1051
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "the archive
+          line of an unchanged acceptance says no file changed"
+        status: passed
+        exit_code: 0
+        duration_ms: 1000
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "verdict shows
+          the count in its summary"
+        status: passed
+        exit_code: 0
+        duration_ms: 1000
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "status says
+          the files now are the accepted ones"
+        status: passed
+        exit_code: 0
+        duration_ms: 916
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "status says
+          files changed after the acceptance, and which"
+        status: passed
+        exit_code: 0
+        duration_ms: 1052
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/docs.test.ts -t "README
+          documents the accepted state and what accept says about the verified
+          files"
+        status: passed
+        exit_code: 0
+        duration_ms: 745
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/docs.test.ts -t "README says
+          where a change after an acceptance is shown"
+        status: passed
+        exit_code: 0
+        duration_ms: 765
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/docs.test.ts -t "README limit
+          says a change after an acceptance is recorded and shown, not refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 760
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "files
+          changed after an acceptance leave the accept gate open and ask nobody
+          again"
+        status: passed
+        exit_code: 0
+        duration_ms: 937
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "a
+          change whose files changed after its acceptance is archived with exit
+          0 when its checks pass"
+        status: passed
+        exit_code: 0
+        duration_ms: 958
+        tests: 1
+      - command: npx vitest run tests/commands/accept.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2723
+        tests: 32
+      - command: npx vitest run tests/commands/gate.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1332
+        tests: 16
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "an
+          unchanged project prints what it printed, apart from the line that
+          says the files are the accepted ones"
+        status: passed
+        exit_code: 0
+        duration_ms: 836
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "an
+          acceptance recorded before this change opens the gate and is shown as
+          having no accepted state"
+        status: passed
+        exit_code: 0
+        duration_ms: 904
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "a
+          ledger line written before the count existed shows it as unknown, not
+          as zero|ledger shows an unknown count as"
+        status: passed
+        exit_code: 0
+        duration_ms: 888
+        tests: 2
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "the record
+          holds hashes and paths, never the content of a file"
+        status: passed
+        exit_code: 0
+        duration_ms: 947
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "a
+          change below high risk is archived exactly as before|a high change in
+          which every row is checked asks no acceptance and is archived as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 1005
+        tests: 2
+      - command: npx vitest run tests/archive/verified.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2050
+        tests: 43
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "the new
+          fields of the ledger hold counts and name nobody"
+        status: passed
+        exit_code: 0
+        duration_ms: 941
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "the
+          runtime dependencies stay commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 925
+        tests: 1
+  - n: 3
+    at: 2026-12-09T08:55:36.348Z
+    by: verify
+    intent: 3d161bbfbc45b809c1fcaa94f675ac6e35f85d99a57de67053efa62c7ebcc51c
+    spec: 97118bd17dc6df5881630184be85c1b8a87e0f5903782aaa47a0a9587d177bbe
+    state: 07dde53c431e5255663f79758dc31dbdfaed5e6144a8a858c018142e7246f788
+    checks: 32
+    passed: 32
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "an
+          acceptance records the accepted state and the hash of each file"
+        status: passed
+        exit_code: 0
+        duration_ms: 674
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "an
+          acceptance of an earlier answer keeps its own list"
+        status: passed
+        exit_code: 0
+        duration_ms: 691
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "accept says
+          the files are those the verify run was made on and records it"
+        status: passed
+        exit_code: 0
+        duration_ms: 704
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "accept says
+          the files changed since the verify run, does not refuse, and records
+          it"
+        status: passed
+        exit_code: 0
+        duration_ms: 696
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "accept says
+          when the verify run recorded no state"
+        status: passed
+        exit_code: 0
+        duration_ms: 727
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "archive says
+          the files are those the acceptance was made on"
+        status: passed
+        exit_code: 0
+        duration_ms: 677
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "archive --json
+          says the files are those the acceptance was made on"
+        status: passed
+        exit_code: 0
+        duration_ms: 679
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "archive says
+          files changed after the acceptance, and archives the change"
+        status: passed
+        exit_code: 0
+        duration_ms: 691
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "archive --json
+          names the files changed after the acceptance"
+        status: passed
+        exit_code: 0
+        duration_ms: 709
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "the fidelity
+          report names each file added, changed or removed after the acceptance"
+        status: passed
+        exit_code: 0
+        duration_ms: 706
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "where the
+          files cannot be named the report says files changed and that they
+          cannot be named"
+        status: passed
+        exit_code: 0
+        duration_ms: 713
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "a list that
+          does not match the accepted state cannot name the files"
+        status: passed
+        exit_code: 0
+        duration_ms: 703
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "the archive
+          line counts the files changed after the acceptance and ledger shows
+          it"
+        status: passed
+        exit_code: 0
+        duration_ms: 710
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "the archive
+          line of an unchanged acceptance says no file changed"
+        status: passed
+        exit_code: 0
+        duration_ms: 714
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "verdict shows
+          the count in its summary"
+        status: passed
+        exit_code: 0
+        duration_ms: 736
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "status says
+          the files now are the accepted ones"
+        status: passed
+        exit_code: 0
+        duration_ms: 759
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/show.test.ts -t "status says
+          files changed after the acceptance, and which"
+        status: passed
+        exit_code: 0
+        duration_ms: 715
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/docs.test.ts -t "README
+          documents the accepted state and what accept says about the verified
+          files"
+        status: passed
+        exit_code: 0
+        duration_ms: 611
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/docs.test.ts -t "README says
+          where a change after an acceptance is shown"
+        status: passed
+        exit_code: 0
+        duration_ms: 628
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/docs.test.ts -t "README limit
+          says a change after an acceptance is recorded and shown, not refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 643
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "files
+          changed after an acceptance leave the accept gate open and ask nobody
+          again"
+        status: passed
+        exit_code: 0
+        duration_ms: 713
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "a
+          change whose files changed after its acceptance is archived with exit
+          0 when its checks pass"
+        status: passed
+        exit_code: 0
+        duration_ms: 725
+        tests: 1
+      - command: npx vitest run tests/commands/accept.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2090
+        tests: 32
+      - command: npx vitest run tests/commands/gate.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1096
+        tests: 16
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "an
+          unchanged project prints what it printed, apart from the line that
+          says the files are the accepted ones"
+        status: passed
+        exit_code: 0
+        duration_ms: 704
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "an
+          acceptance recorded before this change opens the gate and is shown as
+          having no accepted state"
+        status: passed
+        exit_code: 0
+        duration_ms: 726
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "a
+          ledger line written before the count existed shows it as unknown, not
+          as zero|ledger shows an unknown count as"
+        status: passed
+        exit_code: 0
+        duration_ms: 675
+        tests: 2
+      - command: npx vitest run tests/acceptance-binding/record.test.ts -t "the record
+          holds hashes and paths, never the content of a file"
+        status: passed
+        exit_code: 0
+        duration_ms: 691
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "a
+          change below high risk is archived exactly as before|a high change in
+          which every row is checked asks no acceptance and is archived as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 789
+        tests: 2
+      - command: npx vitest run tests/archive/verified.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1645
+        tests: 43
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "the new
+          fields of the ledger hold counts and name nobody"
+        status: passed
+        exit_code: 0
+        duration_ms: 699
+        tests: 1
+      - command: npx vitest run tests/acceptance-binding/constraints.test.ts -t "the
+          runtime dependencies stay commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 646
+        tests: 1

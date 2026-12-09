@@ -36,6 +36,7 @@ export interface AgentResult {
   ended: 'stopped' | 'ceiling' | 'error';
   finalMessage: string; transcript: string; actions: Action[]; usage: Usage; error?: string;
   secondAgents?: number;                       // second agents the main agent started; absent when the adapter cannot start one
+  reviewerStarts?: number;                     // of those, starts of an agent the workspace defines (`agents`: the verifier's `reviewer`)
 }
 export interface Adapter {
   name: string; fake: boolean;
@@ -54,6 +55,7 @@ export interface RunRecord {
   setting?: string;         // the setting of the arm (`settings.ts`); absent for the arm as it is
   rounds?: number;          // times the stop rule told the agent to continue; absent in runs recorded before it was counted
   secondAgents?: number;    // second agents the agent started (usage holds the run's totals, theirs included); absent in runs recorded before it was counted
+  reviewerStarts?: number;  // of those, starts of an agent the setting defines (the verifier's `reviewer`)
   ended: 'stopped' | 'handed back' | 'ceiling' | 'error';
   flags: string[];          // 'approved files changed', 'acceptance timed out'
   scores: Scores; usage: Usage; personSteps: number;

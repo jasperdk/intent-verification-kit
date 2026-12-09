@@ -14,13 +14,14 @@ const SKIPPED = new Set(['.git', 'node_modules']);
 const OWN_RECORDS = new Set(['change.yaml', 'verify.yaml', 'fidelity.md', 'loop.yaml', 'reviews']);
 
 /**
- * One hash of everything a check command could read: every file under the project
- * root, by path and content, except `.git` and `node_modules` at any depth and the
- * workflow's own records of the change `id`. A link is hashed as where it points, not
- * followed. `null` when a file cannot be read: an unknown state is never reused.
+ * Every file a check command could read, as path and content hash, in the order the
+ * checked state hashes them: every file under the project root except `.git` and
+ * `node_modules` at any depth and the workflow's own records of the change `id`. A link
+ * is `link:<target>`, not followed; anything else that is no file is `other`. `null`
+ * when a file cannot be read.
  */
-export function checkedState(root: string, id: string): string | null {
-  const hash = createHash('sha256');
+export function checkedFiles(root: string, id: string): Map<string, string> | null {
+  const files = new Map<string, string>();
   const own = `openintend/changes/${id}`;
   const walk = (rel: string): void => {
     const names = readdirSync(rel === '' ? root : join(root, rel)).sort();
@@ -33,12 +34,14 @@ export function checkedState(root: string, id: string): string | null {
         walk(path);
         continue;
       }
-      const content = stat.isSymbolicLink()
-        ? `link:${readlinkSync(join(root, path))}`
-        : stat.isFile()
-          ? createHash('sha256').update(readFileSync(join(root, path))).digest('hex')
-          : 'other';
-      hash.update(`${path}\0${content}\0`);
+      files.set(
+        path,
+        stat.isSymbolicLink()
+          ? `link:${readlinkSync(join(root, path))}`
+          : stat.isFile()
+            ? createHash('sha256').update(readFileSync(join(root, path))).digest('hex')
+            : 'other',
+      );
     }
   };
   try {
@@ -46,5 +49,21 @@ export function checkedState(root: string, id: string): string | null {
   } catch {
     return null;
   }
+  return files;
+}
+
+/** The checked state of a list of files, in their order: one hash of every path and content hash. */
+export function stateOf(files: Map<string, string>): string {
+  const hash = createHash('sha256');
+  for (const [path, content] of files) hash.update(`${path}\0${content}\0`);
   return hash.digest('hex');
+}
+
+/**
+ * One hash of everything a check command could read (`checkedFiles`). `null` when a
+ * file cannot be read: an unknown state is never reused.
+ */
+export function checkedState(root: string, id: string): string | null {
+  const files = checkedFiles(root, id);
+  return files === null ? null : stateOf(files);
 }

@@ -1,16 +1,18 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { afterAcceptance, type AfterAcceptance, withAfterAcceptance } from '../change/accepted.js';
 import { effectiveRisk, type MergedCapability, mergedCapabilities, touchedCapabilities } from '../change/capabilities.js';
 import { acceptingDecision, flowGates, latestRun } from '../change/gates.js';
 import { changeHashes, type Hashes } from '../change/hashes.js';
-import { canonicalDir, capabilitiesUnder, type Change, readBytesIfExists, reservedNameMessage } from '../change/load.js';
+import { canonicalDir, capabilitiesUnder, type Change, readBytesIfExists, readIfExists, reservedNameMessage } from '../change/load.js';
 import { storedRisk } from '../change/merged.js';
 import type { Risk } from '../intent/types.js';
 import { type AcceptingAnswer, type ArchiveEvent3, appendLine, findEntry, type PublishedContent, readLedgerFile } from '../ledger.js';
 import { readEvents } from '../loop/record.js';
 import { higherRisk } from '../project.js';
 import { readRuns, recordPublished, type VerifyRun } from '../verify/record.js';
+import { removedItems } from '../verify/evidence.js';
 import { checkedState } from '../verify/state.js';
 import { countChanged, failureLine } from '../verify/report.js';
 import type { Runner } from '../verify/run.js';
@@ -18,6 +20,7 @@ import { coverageRefusals } from '../change/coverage.js';
 import { verifyChange } from '../verify/verify.js';
 import { archiveTarget, blockedTargets, destinationRefusals, isPerformer } from './preflight.js';
 import { ledgerFile } from './publish.js';
+import { readBefore, writeBefore } from './undo.js';
 
 export interface VerifiedArchive {
   refusals: string[];
@@ -27,6 +30,8 @@ export interface VerifiedArchive {
   run?: VerifyRun;
   /** True when `archive` ran no check and published on an earlier passing run. */
   reused?: boolean;
+  /** For a change published with an acceptance: whether files changed after it. */
+  acceptance?: AfterAcceptance;
 }
 
 const PERFORMED_STEPS = ['intent', 'spec', 'implement'];
@@ -195,6 +200,8 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
   const counts = countChanged(after.merged);
   // An acceptance is on the ledger line (key `review`) only when a person's decision opened the gate.
   const decision = acceptingDecision(change, after.hashes);
+  // The published state, compared before anything is written: whether files changed after the acceptance.
+  const accepted = after.risk === 'high' && decision ? afterAcceptance(change, decision) : undefined;
   const event: ArchiveEvent3 = {
     v: 3,
     type: 'archive',
@@ -213,12 +220,21 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
     run: run.n,
     run_by: run.by,
     review:
-      after.risk === 'high' && decision
-        ? { decision: decision.decision as AcceptingAnswer, revisions: change.decisions.length }
+      after.risk === 'high' && decision && accepted
+        ? {
+            decision: decision.decision as AcceptingAnswer,
+            revisions: change.decisions.length,
+            changed_after: accepted.state === 'changed' ? true : accepted.state === 'same' ? false : null,
+            changed_files: accepted.changed,
+          }
         : null,
     corrects: change.corrects,
+    removed: removedItems(after.merged).length,
+    no_progress_stops: loop.filter((e) => e.type === 'stop' && e.reason === 'no-progress').length,
   };
 
+  // What is replaced, kept for `archive --undo`; read before anything is written.
+  const replaced = readBefore(change, after.merged.map((m) => m.capability));
   for (const m of after.merged) {
     const dir = canonicalDir(change.root, m.capability);
     mkdirSync(dir, { recursive: true });
@@ -228,11 +244,16 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
   }
   event.content = publishedContent(change.root, after.merged.map((m) => m.capability));
   recordPublished(change.dir, run.n);
+  if (accepted) {
+    const report = join(change.dir, 'fidelity.md');
+    writeFileSync(report, withAfterAcceptance(readIfExists(report) ?? `# Fidelity: ${change.id}\n`, accepted));
+  }
   const target = archiveTarget(change.root, change.id, now);
   mkdirSync(dirname(target), { recursive: true });
   renameSync(change.dir, target);
+  writeBefore(target, replaced);
   appendLine(ledgerFile(change.root), event);
-  return { refusals: [], event, capabilities, run, reused: reusable !== undefined };
+  return { refusals: [], event, capabilities, run, reused: reusable !== undefined, ...(accepted ? { acceptance: accepted } : {}) };
 }
 
 /** The content hashes of each capability's canonical files as they stand now. */

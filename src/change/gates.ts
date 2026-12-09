@@ -5,7 +5,9 @@ import type { Risk } from '../intent/types.js';
 import { readRuns, type VerifyRun } from '../verify/record.js';
 import { buildRows, type VRow } from '../verify/report.js';
 import type { CheckResult } from '../verify/run.js';
+import { acceptedStateNow, runFiles, writeAcceptedFiles } from './accepted.js';
 import { Refusal } from './approvals.js';
+import { bindingOf, currentReader, hasDelta, movedSinceApproval } from './binding.js';
 import { effectiveRisk, mergedCapabilities } from './capabilities.js';
 import { changeHashes, type Hashes } from './hashes.js';
 import {
@@ -43,7 +45,12 @@ function intentGate(change: Change, hashes: Hashes): Gate2 {
     return { open: false, reason: 'superseded by revise-intent' };
   }
   if (approval.digest !== hashes.approval) return { open: false, reason: 'stale' };
-  if (approval.base !== hashes.base) return { open: false, reason: 'canonical changed' };
+  if (approval.base !== hashes.base) {
+    // A delta is bound to its named items only: an unrelated archive leaves it open.
+    const moved = movedSinceApproval(change, approval);
+    if (moved === null) return { open: false, reason: 'canonical changed' };
+    if (moved.length > 0) return { open: false, reason: `canonical changed: ${moved.join('; ')}` };
+  }
   return { open: true, by: approval.by, at: approval.at };
 }
 
@@ -146,6 +153,7 @@ export function recordIntentApproval(
     at: now.toISOString(),
     digest: hashes.approval,
     base: hashes.base,
+    ...(hasDelta(change) ? { bound: bindingOf(change, currentReader(change)) } : {}),
   };
   change.approvals.push(approval);
   saveChange(change);
@@ -218,7 +226,9 @@ export function changedWhileReviewed(id: string): string {
 /**
  * Record a person's acceptance of a `flow: 2` change, bound to the current merged
  * intent and spec and to the latest verify run, and keep `fidelity.md` and
- * `verify.yaml` under `reviews/<NN>/`. Internal: the only command that reaches this
+ * `verify.yaml` under `reviews/<NN>/`. The record holds the accepted state (the checked
+ * state of the files now) and whether it is the state of that run; `reviews/<NN>/files.txt`
+ * holds its list of paths and hashes. Internal: the only command that reaches this
  * is `accept`, after its interactive-terminal check. New records carry the current answers.
  */
 export function recordDecision(
@@ -257,6 +267,7 @@ export function recordDecision(
     throw new Refusal(`No acceptance recorded: ${ACCEPT_NEEDS_CHECKED}`);
   }
 
+  const accepted = acceptedStateNow(change);
   const decision: Decision2 = {
     seq: nextSeq(change),
     n: change.decisions.length + 1,
@@ -267,6 +278,9 @@ export function recordDecision(
     intent: hashes.intent,
     spec: hashes.spec,
     run: run.n,
+    // The accepted state: what the files are as the acceptance is recorded.
+    ...(accepted === null ? {} : { state: accepted.state }),
+    files: runFiles(accepted?.state ?? null, run),
   };
   change.decisions.push(decision);
   saveChange(change);
@@ -277,5 +291,6 @@ export function recordDecision(
     const source = join(change.dir, name);
     if (existsSync(source)) cpSync(source, join(snapshot, name));
   }
+  if (accepted !== null) writeAcceptedFiles(change, decision.n, accepted.files);
   return decision;
 }

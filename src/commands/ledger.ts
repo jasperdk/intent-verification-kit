@@ -12,6 +12,13 @@ export interface LedgerOptions {
 
 const count = (value: number | null) => (value === null ? '-' : String(value));
 
+/** `unchanged`, `<n> changed`, `changed` when the files cannot be counted, or `-` when unknown. */
+export function afterAcceptance(acceptance: NonNullable<LedgerRow['acceptance']>): string {
+  if (acceptance.changed === null) return '-';
+  if (!acceptance.changed) return 'unchanged';
+  return acceptance.files === null ? 'changed' : `${acceptance.files} changed`;
+}
+
 function formatRow(row: LedgerRow): string {
   const counts =
     row.v === 3
@@ -25,6 +32,10 @@ function formatRow(row: LedgerRow): string {
       : [`overall ${count(row.overall)}`];
   // Every row has the column: "-" is a line written before rounds were counted.
   counts.push(`rounds ${count(row.rounds)}`);
+  // Only flow 2 lines can count removed items and stops for no progress: "-" is a line written before they were counted.
+  if (row.v === 3) counts.push(`removed ${count(row.removed)}`, `no-progress stops ${count(row.noProgressStops)}`);
+  // Only a line with an acceptance: "-" is a line written before it was recorded, or an acceptance without an accepted state.
+  if (row.acceptance !== null) counts.push(`after acceptance ${afterAcceptance(row.acceptance)}`);
   const fields = [row.id, row.date, row.risk, row.implementer, ...counts, row.verdict ?? '-'];
   if (row.correctedBy.length > 0) fields.push(`corrected by ${row.correctedBy.join(', ')}`);
   return fields.join('  ');

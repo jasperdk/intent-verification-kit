@@ -55,7 +55,7 @@ test('an earlier accept-deviation opens the accept gate and the change archives,
   expect(r.stderr).toBe('');
   expect(r.exitCode).toBe(0);
   const line = readLedger(read(root, 'openintend/ledger.jsonl'))[0].data as { review: unknown };
-  expect(line.review).toEqual({ decision: 'accept-deviation', revisions: 1 });
+  expect(line.review).toEqual({ decision: 'accept-deviation', revisions: 1, changed_after: false, changed_files: 0 });
 });
 
 test('an earlier correct still sends the work back and asks a person again', () => {

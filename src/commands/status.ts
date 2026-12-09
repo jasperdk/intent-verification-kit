@@ -1,3 +1,4 @@
+import { afterAcceptance, type AfterAcceptance, afterAcceptanceLine, latestAcceptance } from '../change/accepted.js';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ledgerFile } from '../archive/publish.js';
@@ -22,7 +23,7 @@ import {
 import { formatScore, parseReport, scoreRows } from '../fidelity/report.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
 import type { Risk } from '../intent/types.js';
-import { asText, type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
+import { asText, type CommandResult, loopNoProgressRounds, requireProjectRoot, usageGuard, UsageError } from '../project.js';
 import {
   type Next,
   nextStep,
@@ -32,7 +33,9 @@ import {
   type VerifiedInput,
 } from '../status.js';
 import { readEvents } from '../loop/record.js';
+import { noProgress, roundsText } from '../loop/progress.js';
 import { loopState } from '../loop/state.js';
+import { droppedChecks, fewerTests, removedItems } from '../verify/evidence.js';
 import { readRuns } from '../verify/record.js';
 import { changeFiles } from '../verify/verify.js';
 import { validateFiles } from './validate.js';
@@ -61,6 +64,8 @@ interface VerifiedStatus {
   accept: string | null;
   /** Every scenario and constraint check entry of the merged specs, with its class. */
   classes: ClassedItem[];
+  /** At high effective risk, with an accepting latest acceptance: whether files changed after it. */
+  acceptedFiles: AfterAcceptance | null;
   next: Next;
 }
 
@@ -130,6 +135,7 @@ export function verifiedInputOf(change: Change): VerifiedInput {
   const runs = readRuns(change.dir);
   const lastRun = latestRun(runs) ?? null;
   const merged = mergedCapabilities(change);
+  const events = readEvents(change.dir);
   return {
     id: change.id,
     validationErrors: validateFiles(change.root, changeFiles(change)).errors,
@@ -142,8 +148,27 @@ export function verifiedInputOf(change: Change): VerifiedInput {
     lastRun,
     runCurrent: lastRun !== null && lastRun.intent === hashes.intent && lastRun.spec === hashes.spec,
     decision: change.decisions.reduce<VerifiedInput['decision']>((best, d) => (!best || d.seq > best.seq ? d : best), undefined),
-    loop: loopState(change, readEvents(change.dir)),
+    loop: loopState(change, events),
+    noProgress: noProgress(change, events, lastRun, loopNoProgressRounds(change.root)),
   };
+}
+
+/** Whether the files now are those the latest acceptance was made on; null when no acceptance is on record. */
+function acceptedFilesOf(change: Change, risk: Risk): AfterAcceptance | null {
+  const decision = risk === 'high' ? latestAcceptance(change) : undefined;
+  return decision ? afterAcceptance(change, decision) : null;
+}
+
+/** How many changed files `status` names before it counts the rest. */
+const NAMED = 5;
+
+/** The acceptance line as `status` prints it: the changed files named, up to a few. */
+function acceptedFilesLine(a: AfterAcceptance): string {
+  const line = afterAcceptanceLine(a);
+  if (a.files === null || a.files.length === 0) return line;
+  const named = a.files.slice(0, NAMED).map((f) => f.path).join(', ');
+  const more = a.files.length > NAMED ? `, and ${a.files.length - NAMED} more (status --json names them)` : '';
+  return `${line}: ${named}${more}`;
 }
 
 function verifiedStatusOf(change: Change): VerifiedStatus {
@@ -156,6 +181,7 @@ function verifiedStatusOf(change: Change): VerifiedStatus {
     progress: readProgress(change),
     accept: reviewLine(change, risk, input.hasSpec),
     classes: classifyItems(mergedCapabilities(change)),
+    acceptedFiles: acceptedFilesOf(change, risk),
     next: nextStepVerified(input),
   };
 }
@@ -233,15 +259,20 @@ function gate2Json(gate: Gate2) {
   return { open, ...rest };
 }
 
-function verifiedJson({ change, input, progress, classes, next }: VerifiedStatus) {
+function verifiedJson({ change, input, progress, classes, acceptedFiles, next }: VerifiedStatus) {
   const run = input.lastRun;
   const decision = input.decision;
+  const runs = readRuns(change.dir);
   return {
     change: change.id,
     risk: change.risk,
     flow: 2,
     gates: Object.fromEntries(FLOW2_STEPS.map((step) => [step, gate2Json(input.gates[step])])),
-    run: run ? { ...run, current: input.runCurrent } : null,
+    // A run recorded before check results existed has none: `results: null`.
+    run: run ? { ...run, results: run.results ?? null, current: input.runCurrent } : null,
+    removed: removedItems(mergedCapabilities(change)),
+    dropped: droppedChecks(runs),
+    fewer_tests: fewerTests(runs),
     decision: decision
       ? {
           n: decision.n,
@@ -252,11 +283,13 @@ function verifiedJson({ change, input, progress, classes, next }: VerifiedStatus
           ...(decision.run !== undefined ? { run: decision.run } : {}),
         }
       : null,
+    accepted_files: acceptedFiles,
     loop: {
       round: input.loop.round,
       max_rounds: input.loop.maxRounds,
       blocked: input.loop.blocked !== null,
       budget_spent: input.loop.budgetSpent,
+      no_progress: input.noProgress ?? null,
     },
     classes: classes.map((c) => ({
       capability: c.capability,
@@ -281,12 +314,18 @@ export function runLine(input: VerifiedInput): string {
     : 'Run: none';
 }
 
-/** `Loop: round 4 of 20`, without `of` for a change with no budget; a standing block and a spent budget are named. */
-function loopLine({ round, maxRounds, blocked, budgetSpent }: VerifiedInput['loop']): string {
+/**
+ * `Loop: round 4 of 20`, without `of` for a change with no budget; a standing block, a
+ * spent budget and a loop without progress are named.
+ */
+function loopLine({ loop, noProgress: stalled }: VerifiedInput): string {
+  const { round, maxRounds, blocked, budgetSpent } = loop;
+  const progress = stalled ? `; no progress at ${roundsText(stalled)}: ${stalled.checks.join(', ')}` : '';
   return (
     `Loop: round ${round}${maxRounds === null ? '' : ` of ${maxRounds}`}` +
     (blocked ? '; blocked' : '') +
-    (budgetSpent ? '; budget spent' : '')
+    (budgetSpent ? '; budget spent' : '') +
+    progress
   );
 }
 
@@ -298,7 +337,7 @@ function nextLines(next: Next): string[] {
   ];
 }
 
-function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, classes, next }: VerifiedStatus): string {
+function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, classes, acceptedFiles, next }: VerifiedStatus): string {
   const effective = risk === change.risk ? '' : `, effective ${risk}`;
   const lines = [`${change.id} (risk ${change.risk}${effective}, flow 2)`];
   for (const step of FLOW2_STEPS) {
@@ -311,11 +350,12 @@ function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, c
   }
   lines.push(runLine(input));
   if (accept !== null) lines.push(`Accept: ${accept}`);
+  if (acceptedFiles !== null) lines.push(acceptedFilesLine(acceptedFiles));
   if (classes.length > 0) {
     const n = countClasses(classes);
     lines.push(`Classes: ${n.new} new, ${n.baseline} baseline, ${n.regression} regression`);
   }
-  lines.push(loopLine(input.loop));
+  lines.push(loopLine(input));
   if (progress !== null) lines.push(`Tasks done: ${progress.length}`);
   lines.push(...nextLines(next));
   return lines.join('\n');

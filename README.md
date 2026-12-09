@@ -107,6 +107,19 @@ sequenceDiagram
   unchecked or your last answer was `fix`. You can accept, request a fix, or
   reopen the intent. `archive` can reuse a passing run if the checked files still
   match. Otherwise it runs the checks again.
+- **Closing a change.** The closing pull request (the one that completes the build;
+  for a change with a `tasks.md`, that of the last task) ends with
+  `openintend archive <change>`, so merging one pull request finishes the change: the
+  code, the spec, the verify run and the archive land together. There are two
+  exceptions, and an implementer who leaves the archive out says in the pull request
+  which applies: an acceptance is asked (`high` risk with an unchecked row, or the last
+  acceptance answered `fix`; `accept` works on files on the default branch, so the
+  change is merged, accepted, and archived in a second pull request), or the intent
+  gate is closed. A review fix or a merge of the default branch after the archive
+  starts with `openintend archive <change> --undo`, then verify and archive again.
+- **Outcomes are checkable before the merge.** An outcome must be checkable in the
+  closing pull request. What only shows once the work is merged or in use belongs to
+  the verdict or to a later change.
 - **After people use the change**, you can record a verdict of `met`, `partly`
   or `missed`. The ledger keeps that judgment alongside the history of the work.
   For example, start a correction with
@@ -162,7 +175,8 @@ openintend/
       verify.yaml                   every verify run, written by verify and archive
       loop.yaml                     the rounds, stops and blocks of the change's loop
       fidelity.md                   the report written by the last verify run
-      reviews/01/, 02/, ...         what was shown, per acceptance (high risk)
+      reviews/01/, 02/, ...         what was shown, per acceptance (high risk), and
+                                    files.txt: the path and hash of each accepted file
     archive/YYYY-MM-DD-<change>/    finished changes, moved here whole
 ```
 
@@ -184,10 +198,13 @@ verify:
   timeout_seconds: 600    # time limit per check command for verify and archive; 600 when omitted
 loop:
   max_rounds: 20          # the round budget `new` gives a change; 20 when omitted
+  no_progress_rounds: 3   # rounds with the same failing checks before the loop stops; 3 when omitted
 ```
 
 `loop.max_rounds` must be a whole number above zero; anything else is a broken project
-file when `new` reads it.
+file when `new` reads it. `loop.no_progress_rounds` is read when `loop` and `status`
+run (see [`loop`](#openintend-loop-change---json)); it too must be a whole number above
+zero, and anything else is a broken project file.
 
 `capability.yaml` holds one key, `risk`, and is written by `archive`. Do not edit
 `intents/`, `ledger.jsonl` or `changes/archive/` by hand.
@@ -482,8 +499,8 @@ reviews: []                   # acceptances, written by `openintend accept`
   [the earlier workflow](#changes-opened-before-the-intent-first-workflow).
   `corrects` must be a list of change IDs, `capabilities` a list of capability paths,
   and every `reviews:` entry a complete acceptance record (`seq`, `n`, `by`, `at`,
-  `decision`, `intent`, `spec`, and optionally `reason` and `run`, a positive whole
-  number); `decision` is an answer, `accept`, `accept-with-gaps`, `fix` or
+  `decision`, `intent`, `spec`, and optionally `reason`, `run`, a positive whole
+  number, `state`, a hash, and `files`, `verified`, `changed` or `unknown`); `decision` is an answer, `accept`, `accept-with-gaps`, `fix` or
   `revise-intent`, or one of the earlier words `accept-deviation`, `correct` and
   `reopen`, read as before. Anything else is a broken project file: every command that reads the change
   exits `2`. For a change without `flow: 2` a `reviews:` entry must at least be a map
@@ -509,9 +526,22 @@ A change has three gates:
   budget is the owner's: an agent that changes it closes the gate. A change without
   the key hashes as it did before the key existed, so approvals recorded earlier hold.
 - The approval also records the hash of each canonical intent the change touches, as
-  it was when approved. If one changes since, the gate is closed
-  (`canonical changed`) and the person approves again, so nothing is published that
-  differs from what they read.
+  it was when approved (`base`). A capability the change supplies a complete
+  `intent.md` for is bound to that whole canonical intent: if it changes, the gate is
+  closed (`canonical changed`) and the person approves again.
+- A capability the change alters with a `delta.md` is bound only to the delta's
+  *named items*: each outcome or constraint it lists under `MODIFIED` or `REMOVED`,
+  and each name it lists under `ADDED`. The approval records, under `bound:`, a hash
+  of each named item's text in the canonical intent (`null` when there is none). The
+  archive of another change that alters the canonical intent without touching a named
+  item is unrelated, and the gate stays open: the owner is not asked to approve the
+  same delta again. When another archive alters or removes a named item, or adds one
+  under a name the change adds, the gate closes and the reason names the item:
+  `canonical changed: <capability>: <Kind> "<name>" altered by another archive`
+  (`removed`, `added`). A `REPLACED` section names no item. An approval recorded
+  before `bound:` existed is bound the same way: the canonical intents it was made on
+  are found in the git history by their `base` hash; without git or that history it
+  closes on any change, as before.
 - Edits to the spec, `design.md` or `tasks.md` close nothing.
 - There is no separate approval of the archive at any risk.
 
@@ -537,14 +567,14 @@ permission, is a broken project file: the command prints one line,
 | [`instructions`](#openintend-instructions-artefact---json) | Explain a file and print its template | anyone |
 | [`show`](#openintend-show-name---json) | Outline a change or a capability | anyone |
 | [`approve`](#openintend-approve-change-step) | Approve the intent, before any work is built; [`--all`](#openintend-approve---all---no-pr) every intent that waits | a person |
-| [`verify`](#openintend-verify-change---json---results-path) | Run the checks | anyone |
+| [`verify`](#openintend-verify-change---json---results-path-openintend-verify-change---list---json) | Run the checks, or `--list` them | anyone |
 | [`accept`](#openintend-accept-change) | Accept the verified result of a `high` change, before it is archived, when a row is unchecked | a person |
-| [`archive`](#openintend-archive-change---fresh---json) | Publish on the latest passing run, or run the checks again first | anyone |
+| [`archive`](#openintend-archive-change---fresh---undo---json) | Publish on the latest passing run, or run the checks again first; `--undo` takes back an unmerged archive | anyone |
 | [`verdict`](#openintend-verdict-change-metpartlymissed) | Judge an archived result in use | a person |
 | [`ledger`](#openintend-ledger---check---json) | List archived changes, verdicts and corrections per risk class; `--check` the chain and the canonical files | anyone |
 | [`hooks install`](#openintend-hooks-install), [`hooks status`](#openintend-hooks-status---json) | Install the hooks that keep agents to the process, or show their state | anyone |
 | [`hook`](#openintend-hook-harness-event) | Answer a harness's hook (run by the harness) | a harness |
-| [`guard`](#openintend-guard-base) | Report every way a branch breaks a process rule | anyone, CI |
+| [`guard`](#openintend-guard-base---head-dir) | Report every way a branch breaks a process rule | anyone, CI |
 | [`override`](#openintend-override-change-file---from-path---no-pr) | Write the owner's own edit of an approved file a hook refuses | a person |
 
 `fidelity` belongs to [the earlier workflow](#changes-opened-before-the-intent-first-workflow).
@@ -811,7 +841,7 @@ shift-handover intent: closed (no approval)
 
 | Step | Open when | Closed reasons |
 |---|---|---|
-| `intent` | The latest intent approval matches `change.yaml` and `intents/` as they are now, the canonical intents it was made against have not changed, and no later acceptance answered `revise-intent` | `no approval`, `stale`, `canonical changed`, `superseded by revise-intent` |
+| `intent` | The latest intent approval matches `change.yaml` and `intents/` as they are now, the canonical intents it was made against have not changed, and no later acceptance answered `revise-intent` | `no approval`, `stale`, `canonical changed`, `canonical changed: <capability>: <Kind> "<name>" altered by another archive` (or `removed`, `added`; see [Changes and gates](#changes-and-gates)), `superseded by revise-intent` |
 | `accept` | Below `high` effective risk: always (`not asked at this risk`). At `high`: the latest acceptance answered `accept` or `accept-with-gaps` on the current merged intent and spec, or no acceptance is asked because no row is `unchecked` and the latest acceptance did not answer `fix` (`not asked: every row is checked`) | `intent closed`, `no acceptance`, `stale`, `answered <answer>` |
 | `archive` | `intent` and `accept` are open and the latest run in `verify.yaml` passed on the current merged intent and spec | the first closed gate's reason, `no verify run`, `last verify run failed`, `verified against other files` |
 
@@ -852,14 +882,22 @@ accept: `asked only if the spec leaves a row unchecked` before there is a spec,
 `asked: <n> row(s) not shown by any check`, `asked: the last acceptance answered
 fix`, or `not asked: every row is checked`. Below `high` there is no such line.
 
+At `high` effective risk, when the latest acceptance answered `accept` or
+`accept-with-gaps`, the next line says whether the files now are those it was made on,
+before `archive` runs: one of the lines in
+[Files changed after an acceptance](#files-changed-after-an-acceptance), followed by
+`: <path>, ...` naming up to five changed files and `, and <k> more (status --json
+names them)` for the rest.
+
 The output is the three gates, the last verify run, the accept line, the loop, the number of `- ` lines in
 `progress.md`, then `Next (<who>): <command>`, sometimes with `Then (<who>): …` and a
 `Note:` line. The `Tasks done:` line is shown only when the change has a
 `progress.md`: a change that was never split into tasks says nothing about tasks. The `Loop:` line
 says how many rounds [`loop`](#openintend-loop-change---json) has recorded since the
 owner's latest approval or acceptance, `of` the budget when the change has one
-(`Loop: round 4` without), followed by `; blocked` while a block stands and
-`; budget spent` when the rounds are used up. It is `Loop: round 0 of 20` before the
+(`Loop: round 4` without), followed by `; blocked` while a block stands,
+`; budget spent` when the rounds are used up and `; no progress at rounds 2-4: <check>, …`
+while the loop is stopped for no progress. It is `Loop: round 0 of 20` before the
 first round. A change without `flow: 2` has no such line. `who` is `owner` or `implementer`; approvals, acceptances and verdicts are
 always the owner's. The first line adds `effective <risk>` when a capability the
 change touches is stored at a higher risk than the change's. The run line ends with
@@ -884,6 +922,10 @@ step found is the implementer's, with no owner's step after it, and is not the
 archive, the next step is `openintend approve <id>`, the owner's: approving again
 grants the rounds anew. A change whose latest run passed on the files as they are is
 never stopped this way; it goes on to the acceptance or the archive whatever the count.
+Under the same rule a loop that made no progress (see
+[`loop`](#openintend-loop-change---json)) makes the next step `openintend approve <id>`,
+the owner's, with a note naming the rounds, the checks that kept failing and
+`openintend block <id> --reason "<text>"`; a spent budget comes first.
 
 A block ends with a lift or with any later record of the owner, an approval or an
 acceptance. Rounds are counted since the owner's latest record. These two rules
@@ -899,20 +941,28 @@ instead of stopping the list; any other broken project file still exits `2`. A c
 that is not open but is in the ledger prints `<id>: archived on <date>` and exits `0`.
 An unknown change exits `2`.
 
-`--json` prints `{ "change", "risk", "flow", "gates", "run", "decision", "loop",
-"classes", "progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
+`--json` prints `{ "change", "risk", "flow", "gates", "run", "removed", "dropped",
+"fewer_tests", "decision", "accepted_files", "loop", "classes", "progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
 `{ "open": true, "by"?, "at"?, "note"? }` or `{ "open": false, "reason" }`; `run` is
-the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`;
+the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`, with
+`results` `null` for a run recorded before check results existed; `removed`,
+`dropped` and `fewer_tests` are as in `verify --json`, computed from the change's
+merged spec and its runs;
 `decision` is the latest acceptance, `{ "n", "decision", "reason"?, "by", "at", "run"? }`
 with `decision` the answer in the current words (an earlier `correct` shows as `fix`), or `null`;
-`loop` is `{ "round", "max_rounds", "blocked", "budget_spent" }`, with `max_rounds`
-`null` for a change without a budget and the other two `true` or `false`;
+`accepted_files` is `{ "n", "state", "changed", "files" }` as in
+[Files changed after an acceptance](#files-changed-after-an-acceptance) when that line
+is shown, or `null`;
+`loop` is `{ "round", "max_rounds", "blocked", "budget_spent", "no_progress" }`, with `max_rounds`
+`null` for a change without a budget, `blocked` and `budget_spent` `true` or `false`, and
+`no_progress` `{ "rounds", "from", "to", "checks" }` while the loop is stopped for no
+progress, otherwise `null`;
 `classes` lists every item of the merged specs as `{ "capability", "kind", "criterion",
 "name", "class", "reason" }`, with `kind` `scenario` or `constraint`, `criterion`
 `null` for a constraint check entry and `reason` `null` except for a baseline;
 `progress` is the list of tasks done, or `null` when the change has no `progress.md`;
-`next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked` or
-`budget` when one of the two loop rules made the step the owner's.
+`next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked`,
+`budget` or `no-progress` when one of the loop rules made the step the owner's.
 Without `change`: `{ "changes": [{ "change", "risk", "next" }] }`, where `risk` is
 `null` for an unreadable `change.yaml` and `next.note` holds the error; for an
 archived change: `{ "change", "archived": true, "date" }`.
@@ -943,7 +993,9 @@ $ echo $?
 
 The answer follows from the change's files and the ledger, with the same next step as
 [`status`](#openintend-status-change---json); nothing on the command line changes it.
-The agent may stop for one of four reasons, and at no other time:
+The agent may stop for one of four reasons, and at no other time: the change is
+archived, the next step is the owner's, the budget is spent, or a block stands. A stop
+for no progress is the owner's step with a reason of its own:
 
 | Reason | When | Line |
 |---|---|---|
@@ -951,6 +1003,7 @@ The agent may stop for one of four reasons, and at no other time:
 | `owner` | the next step, or the step after it, is the owner's | `<id>: stop (owner). Next (owner): <command>` |
 | `budget` | the round budget is spent and there is work left | `<id>: stop (budget: <n> of <n> rounds used). Next (owner): openintend approve <id>` |
 | `blocked` | a block stands | `<id>: stop (blocked). Next (owner): …` |
+| `no-progress` | the latest run failed the same checks at the last rounds, and there is work left | `<id>: stop (no progress: the same checks failed at rounds <a>-<b>: <check>, …). Next (owner): openintend approve <id>. The agent may say why: openintend block <id> --reason "<text>"` |
 
 Otherwise the answer is `<id>: continue (round <n> of <max>). Next (implementer): <command>`,
 without `of <max>` for a change with no budget. When the step is followed by another,
@@ -967,6 +1020,28 @@ are counted since the owner's latest approval or acceptance, so approving again
 grants the rounds anew. An edit of `loop.max_rounds` closes the `intent` gate like any
 other edit of `change.yaml`: an agent that raises its own budget gets `stop (owner)`.
 
+**No progress.** A round also records which checks the latest verify run failed and
+the spec it ran on. When the latest run at each of the last `loop.no_progress_rounds`
+rounds (in `config.yaml`, `3` when omitted) failed the same checks on the same spec,
+and the latest run still does, the answer is `stop (no progress)`:
+
+```text
+$ openintend loop shift-handover
+shift-handover: stop (no progress: the same checks failed at rounds 4-6: npx vitest run tests/handover.test.ts). Next (owner): openintend approve shift-handover. The agent may say why: openintend block shift-handover --reason "<text>"
+```
+
+Only rounds since the owner's latest approval or acceptance count, and only rounds
+whose run recorded check results: a round before the first verify run, and a round
+recorded before rounds held what was failing, end the count. The stop stands while the
+latest run still fails the same checks on the same spec. It ends by itself when a later
+run passes or fails other checks, or the owner approves again, and the rounds without
+progress are then counted afresh. The agent should stop and say why with
+`openintend block <id> --reason "<text>"`. Changing a check to get past it is not a way
+out: a run on another spec ends the count, but each round records the spec, and the
+owner reads it. A stop for no progress is a signal about the loop, not a gate: `gate`,
+`verify` and `archive` do not read it, and a change whose latest run passed goes on to
+the archive whatever the rounds before.
+
 `--json` prints the answer on stdout for both exit codes:
 
 ```json
@@ -980,7 +1055,9 @@ other edit of `change.yaml`: an agent that raises its own budget gets `stop (own
 }
 ```
 
-`answer` is `continue` or `stop`; `reason` is `null` when continuing; `round` is the
+`answer` is `continue` or `stop`; `reason` is `null` when continuing, and otherwise
+`owner`, `budget`, `blocked`, `no-progress` or `archived`; a stop for no progress adds a
+seventh key, `no_progress`, as in `status --json`; `round` is the
 round just recorded, or the rounds used when stopping; `max_rounds` is `null` without
 a budget; `next` is as in `status --json`. For an archived change `round`,
 `max_rounds` and `next` are `null`.
@@ -1248,8 +1325,8 @@ For a change with a round budget the prompt also says
 
 When the `intent` gate is already open there is normally nothing to approve: it prints
 `<change>: nothing to approve` and exits `0`. The exception is a stopped
-[loop](#openintend-loop-change---json). When the budget is spent with work left, or a
-block stands, `approve` asks again, and the prompt says why the loop stopped and shows
+[loop](#openintend-loop-change---json). When the budget is spent with work left, a
+block stands, or the loop stopped for no progress, `approve` asks again, and the prompt says why the loop stopped and shows
 the latest verify run as `status` prints it:
 
 ```text
@@ -1265,6 +1342,12 @@ The loop stopped: blocked.
   About: Read only
 Run 3: failed at 2026-12-04T10:20:00.000Z (3 check(s): 2 passed, 1 failed, 0 unchecked)
 Approving again tells the agent to go on with the intent as it is.
+```
+
+```text
+The loop stopped: no progress (the same checks failed at rounds 4-6: npx vitest run tests/handover.test.ts).
+Run 9: failed at 2026-12-04T10:20:00.000Z (3 check(s): 2 passed, 1 failed, 0 unchecked)
+Approving again counts the rounds anew.
 ```
 
 Approving records a new approval of the same content. Rounds are counted since your
@@ -1342,7 +1425,8 @@ commit, push, open a pull request or add a label by hand:
    `<step>` is the approved step for `approve` (`intent`; for a change without
    `flow: 2` `plan`, or the step), and `accept`, `verdict` or `fidelity`. When the
    name is taken, `-2`, `-3` … is added.
-2. It commits on that branch only what the step recorded, laid onto the default
+2. It commits on that branch only what the step recorded (and, for a change new to
+   the default branch, the files you approved; see below), laid onto the default
    branch's version of each file it writes: the approval or review entry is added to
    that `change.yaml`, numbered after its last entry; the verdict line is appended to
    that ledger; files the step creates, such as `reviews/<nn>/`, are added. The subject
@@ -1367,6 +1451,44 @@ Opened the pull request https://github.com/acme/app/pull/42 (label owner-step). 
 Your checkout is as it was before the step: the record arrives with the merge of the pull request.
 ```
 
+**A change that is new to the default branch.** When no file of an intent-first
+change's folder is on the default branch yet, `approve` (with `--all` too) publishes
+the change together with your approval, so a drafted change no longer needs a pull
+request of its own before it can be approved. The commit adds the change's
+`change.yaml`, with the approval, and the `intent.md` or `delta.md` of each capability
+under its `intents/`, exactly as the prompt showed them; the approval covers them by
+hash. Nothing else from the folder is published: a `specs/` file, a `design.md`, or any
+other file, under `intents/` too, stays in your checkout and is named. The branch, the subject and the label are those of any approval, and the
+pull request's body says that it opens the change as well as approving it. Once the
+pull request is open, the published files are removed from your checkout where git
+does not track them, so that pulling the merge does not stop on untracked files: they
+arrive with the merge. A published file you edited after the step is left as it is and
+named with the `rm` command to run before pulling. The prompt,
+its choices and what is recorded are the same as for any approval. A change that is
+partly on the default branch, such as its `change.yaml` without its intent, is not
+treated this way: it is not published (see below). With `--no-pr` the printed commands
+name the same files:
+
+```text
+shift-handover intent: approved by A. Reviewer at 2026-12-07T12:00:00.000Z
+Written: openintend/changes/shift-handover/change.yaml
+Not published, as the approval does not cover them; they stay in your checkout: openintend/changes/shift-handover/design.md
+Not published: --no-pr was given. To publish it:
+  git switch -c owner-step/shift-handover-intent origin/main
+  git add -- openintend/changes/shift-handover/change.yaml openintend/changes/shift-handover/intents/handover/intent.md
+  git commit -m 'change: approve shift-handover' -m 'This pull request also opens the change `shift-handover`, new to the default branch: it adds its `change.yaml` and the intent files under `intents/`, as the owner approved them.
+
+The owner'\''s approval of the intent of `shift-handover`.
+
+Recorded by `openintend approve shift-handover` from a person'\''s answers at an interactive terminal, and published by it. This pull request holds only the files that step wrote and the files it approved. Merging it is the owner'\''s.' -- openintend/changes/shift-handover/change.yaml openintend/changes/shift-handover/intents/handover/intent.md
+  git push -u origin owner-step/shift-handover-intent
+  gh pr create --base main --head owner-step/shift-handover-intent --title 'change: approve shift-handover' --body 'This pull request also opens the change `shift-handover`, new to the default branch: it adds its `change.yaml` and the intent files under `intents/`, as the owner approved them.
+
+The owner'\''s approval of the intent of `shift-handover`.
+
+Recorded by `openintend approve shift-handover` from a person'\''s answers at an interactive terminal, and published by it. This pull request holds only the files that step wrote and the files it approved. Merging it is the owner'\''s.' --label owner-step
+```
+
 It refuses, before asking anything and recording nothing (exit `1`), while an open
 pull request labelled `owner-step` changes a file the step would write, the change's
 `change.yaml` or, for `verdict`, the ledger: it names that pull request and says to
@@ -1386,7 +1508,13 @@ owner-step` commands with the branch, files, subject and label filled in, when:
   of every capability the change touches, whose text the approval or acceptance is
   bound to), or a file the step creates already
   exists there: an approval of text that is not on the default branch would not be
-  current there. For `approve --all` one such file stops the whole run's pull request.
+  current there. A change partly on the default branch is such a case: its missing
+  intent file is named. For `approve --all` one such file stops the whole run's pull
+  request.
+
+The printed `git commit` names its files after `--`, so running the commands as
+printed commits those files and nothing else, whatever else is staged in your
+checkout; a file you had staged stays staged.
 
 Outside a git repository it only names the files it wrote. When a git or `gh` command
 fails part-way, such as a push the remote refuses, it says what was already done (a
@@ -1397,13 +1525,14 @@ Publishing happens only at the end of a run in which a person answered at an
 interactive terminal; no command or option publishes on its own. Git and `gh` are
 programs OpenIntend runs when they are there, not dependencies.
 
-### `openintend verify [change] [--json] [--results <path>]`
+### `openintend verify [change] [--json] [--results <path>]`, `openintend verify <change> --list [--json]`
 
 | What do you want to check? | Command | Where to read the result |
 |---|---|---|
 | The change you are building | `openintend verify shift-handover` | The change’s `fidelity.md` and `verify.yaml` |
 | The published specs across the project | `openintend verify` | A summary in the terminal, grouped by capability |
 | The published specs using existing CI reports | `openintend verify --results ./test-results` | The same summary, including how many checks the reports answered |
+| Which checks a change would run, without running them | `openintend verify shift-handover --list` | The terminal; nothing is written |
 
 #### Verify an open change
 
@@ -1430,6 +1559,16 @@ The CLI checks the files before it runs any commands.
 
 A check **passes** when its command exits `0`. It is `failed` on any other exit and
 `timed out` when it is stopped at the time limit or prints more than 16 MiB. A check
+that OpenIntend reads as a **test selection** (`npx vitest run [filter…] [-t
+<pattern>]`, the shape `--results` reads below) is run with Vitest's json reporter
+added (`--reporter=default --reporter=json "--outputFile.json=<file>"`, the file in a
+temporary folder outside the project), and the number of tests that ran (passed or
+failed; skipped, pending and todo did not run) is recorded. A selection that exits
+`0` having run no test is **`no tests`**, which does not pass: a `-t` pattern that
+matches nothing, or a renamed test, no longer counts as a green check. A selection
+whose report cannot be read is judged by its exit code alone and its count is not
+known; every other command, including one that mentions vitest in another shape, is
+run as written and judged by its exit code, as before. A check
 that is stopped is stopped together with every process it started (the process tree
 on Windows, the process group elsewhere), so a hung test runner or server is not left
 running.
@@ -1443,8 +1582,37 @@ $ openintend verify shift-handover
 shift-handover: run 1, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
 ```
 
-Otherwise it exits `1` and prints each failed command with the end of its output, or
-`no check ran`. `--json` prints `{ "change", "ok", "run", "rows", "failures", "issues" }`.
+Otherwise it exits `1` and prints each failed command with the end of its output
+(``` `<command>`: no tests ``` for a selection that ran no test, followed by `ran no
+test: the selection exited 0 without running one`), or `no check ran`. `--json` prints
+`{ "change", "ok", "run", "rows", "failures", "issues", "removed", "dropped",
+"fewer_tests" }`: `run` is the run as recorded, with its `results`; `removed` is a list
+of `{ "capability", "kind", "item", "checks", "scenarios"? }`, `dropped` of `{
+"command", "run", "status" }` and `fewer_tests` of `{ "command", "run", "before",
+"after" }`, as in [the fidelity report](#the-fidelity-report-and-verifyyaml).
+
+#### List a change's checks
+
+`openintend verify <change> --list` prints the check list of a change: every distinct
+check command of the merged spec of each capability it touches, in the order `verify`
+runs them, each with the scenarios (and their criterion) and constraint checks it
+serves. It runs nothing, writes no file, records no run and leaves the loop untouched;
+it reads only the specs, so a broken `verify.yaml` does not stop it. It exits `0`.
+
+```
+$ openintend verify shift-handover --list
+shift-handover: 2 checks, listed and not run
+`npx vitest run tests/handover.test.ts -t "one done, one open"`
+  shift-handover: scenario One task done, one open (criterion The note lists outstanding tasks)
+`npx vitest run tests/handover.test.ts -t "does not write"`
+  shift-handover: constraint Read only
+```
+
+A spec without a command prints `<id>: no checks`. `--json` prints `{ "change",
+"checks": [{ "command", "items": [{ "capability", "kind", "item", "criterion"? }] }]
+}`, `kind` being `scenario` or `constraint`. A change without `flow: 2` is refused as
+`verify` refuses it (exit `1`); `--list` without a change, or with `--results`, exits
+`2`.
 
 #### Read a project-wide result
 
@@ -1525,7 +1693,8 @@ before it is archived. Needs an interactive terminal. In order, it refuses:
    acceptance did not answer `fix` (`<id>: no acceptance is asked: every row is checked`).
 
 Each of these exits `1`, and a broken `verify.yaml` exits `2`. It then shows a summary
-you can decide on without opening a file: the latest run, the counts of what the
+you can decide on without opening a file: the latest run, whether the files are those
+that run was made on, the counts of what the
 change added or modified, every row no check shows with the reason the spec gives,
 the assumptions the change's spec adds or modifies, and the path to `fidelity.md` for
 every row.
@@ -1533,6 +1702,7 @@ every row.
 ```
 Accept "shift-handover"? Verify run 2 passed at 2026-12-01T11:00:00.000Z, 2 of 2
 checks passed
+Files: the same as verify run 2 was made on
 Changed by this change: 1 outcome(s), 1 criterion(s), 2 check(s), 1 unchecked, 1
 assumption(s), 0 baseline(s)
 
@@ -1585,6 +1755,29 @@ another verify run leaves it current, and an edit to either makes it `stale`. If
 change, its verify runs or `fidelity.md` change while you are being asked, nothing is
 recorded.
 
+**What an acceptance covers.** An acceptance also records its **accepted state**
+(`state:`), the checked state of every file a check could read when it was recorded:
+the same hash a verify run records as its `state` (every file under the project root
+but `.git`, `node_modules` and the change's own records). `reviews/<nn>/files.txt`
+holds the list that hash is made of, one `<hash> <path>` line per file, so the files
+that change later can be named; it holds hashes and paths, never what a file contains.
+The `Files:` line says, before you are asked, whether the files are those the run
+shown was made on, and the acceptance records the answer as `files:`:
+
+| `Files:` line | `files:` |
+|---|---|
+| `the same as verify run <n> was made on` | `verified` |
+| `changed since verify run <n> was made; an acceptance is recorded on the files as they are now` | `changed` |
+| `verify run <n> recorded no state, ...` or `a file cannot be read, ...` | `unknown` |
+
+`accept` refuses nothing here: your checkout may hold other merged work the run did not
+see. Files that change after an acceptance do not close the `accept` gate and ask
+nobody again; [`status`](#openintend-status-change---json),
+[`archive`](#openintend-archive-change---fresh---undo---json), the fidelity report and
+[the ledger](#the-ledger) show it (see [Files changed after an acceptance](#files-changed-after-an-acceptance)).
+Acceptances recorded before the accepted state existed are read as before, open the
+same gates, and are shown as having no accepted state, never as changed.
+
 Acceptances recorded before these words, under `openintend review`, keep their words
 and are read as before: `accept-deviation` as `accept-with-gaps`, `correct` as `fix`
 and `reopen` as `revise-intent`. They open and close the same gates, and `status` and
@@ -1605,7 +1798,7 @@ A recorded acceptance is [published in a pull request](#an-owner-step-opens-its-
 labelled `owner-step`, holding `change.yaml` and `reviews/<nn>/`; with `--no-pr` the
 commands that publish it are printed instead.
 
-### `openintend archive <change> [--fresh] [--json]`
+### `openintend archive <change> [--fresh] [--undo] [--json]`
 
 Publishes a change on passing checks; there is no archive approval. Before running
 anything, it collects every reason it cannot go ahead:
@@ -1668,9 +1861,21 @@ nothing. Otherwise it:
 2. writes the number of the run it publishes on as `published:` in `verify.yaml`, and
    moves the change folder, with its `verify.yaml`, to
    `openintend/changes/archive/YYYY-MM-DD-<change>/` (the archived folder keeps the
-   deltas, not the merged text);
+   deltas, not the merged text), with `before.yaml` beside it: the canonical
+   `intent.md`, `spec.md` and `capability.yaml` of each capability as they were before
+   (`null` for a file that was not there), and `verify.yaml` as it was before
+   `published:` was set, for `--undo`;
 3. appends one `v` 3 archive line to `openintend/ledger.jsonl`, with that run as `run`
-   and who made it as `run_by`.
+   and who made it as `run_by`, and last `removed`: how many criteria, scenarios and
+   constraint checks of the canonical specs the change removed. A removal is shown,
+   never refused and never asks for an acceptance.
+
+For a change published with an acceptance (at `high` effective risk, the acceptance
+that opened the `accept` gate) it compares, before writing anything, the files now
+(the published state) with the acceptance's accepted state. It adds a second line to
+its output, a section to `fidelity.md` and two keys to the ledger line, and archives
+the change whatever they say (see
+[Files changed after an acceptance](#files-changed-after-an-acceptance)).
 
 The output says which of the two happened. After a passing `verify` with nothing
 changed:
@@ -1687,12 +1892,98 @@ $ openintend archive shift-handover --fresh
 shift-handover: archived 1 capability(ies) (shift-handover); verify run 3 passed; one ledger line written
 ```
 
+With an acceptance the output has one more line:
+
+```
+shift-handover: archived 1 capability(ies) (shift-handover); verify run 2 passed earlier and no file has changed since, so no check was run again; one ledger line written
+Acceptance 1: the files are those it was made on
+```
+
 Running it again for an archived change does nothing and exits `0`. `--json` prints
-`{ "change", "archived", "capabilities", "event", "run", "reused" }`, where `run` is
-the number of the run the change was published on and `reused` is `true` when no
-check was run again, or on a refusal
+`{ "change", "archived", "capabilities", "event", "run", "reused", "acceptance"? }`, where `run` is
+the number of the run the change was published on, `reused` is `true` when no
+check was run again, and `acceptance`, only for a change published with an
+acceptance, is `{ "n", "state", "changed", "files" }` as described in
+[Files changed after an acceptance](#files-changed-after-an-acceptance); or on a refusal
 `{ "change", "archived": false, "refusals", "run" }`, where `run` is the run archive
 recorded or `null`.
+
+#### Files changed after an acceptance
+
+An acceptance says which state of the files it was made on (its accepted state, see
+[`accept`](#openintend-accept-change)). For a change with an acceptance, `archive`,
+`status`, the fidelity report and the ledger say whether the files now are those, and
+if not, which changed: a file added, changed or removed between the accepted state and
+the files now. Nothing is refused and nobody is asked anything: the `accept` gate stays
+open and the change is archived when its checks pass, as before. The line is one of:
+
+| `state` | Line |
+|---|---|
+| `same` | `Acceptance <n>: the files are those it was made on` |
+| `changed` | `Acceptance <n>: <k> file(s) changed after it (<a> added, <c> changed, <r> removed)` |
+| `changed` | `Acceptance <n>: files changed after it; they cannot be named`, when `reviews/<nn>/files.txt` is missing or does not hash to the accepted state |
+| `none` | `Acceptance <n>: no accepted state recorded`: an acceptance recorded before the accepted state existed |
+| `unknown` | `Acceptance <n>: whether files changed after it cannot be told: a file cannot be read` |
+
+In `--json` it is `{ "n", "state", "changed", "files" }`: `changed` the number of
+changed files (`0` for `same`, `null` when they cannot be named or the state is `none`
+or `unknown`) and `files` a list of `{ "path", "change" }`, `change` being `added`,
+`changed` or `removed`, or `null` when they cannot be named. `archive` adds
+`: see fidelity.md` when it names files and writes the section
+`## Changed after acceptance` at the end of the change's `fidelity.md`: the line, then
+`- <added|changed|removed>: <path>` per file. The ledger line records
+`changed_after` and `changed_files` in its `review` (see [the ledger](#the-ledger)).
+
+What the line says, and what it does not: `the files are those it was made on` says
+that the person who accepted saw the files that were published, not that the result is
+right. `files changed after it` does not say the result is wrong. The state covers
+every file of the project, so other work merged between the acceptance and the archive
+shows as changed too; the files are named so that you can tell the change's own files
+from other work. A count above zero is not a mark against whoever accepted.
+
+#### Taking back an archive: `--undo`
+
+`openintend archive <change> --undo` takes back an archive that is not on the
+default branch yet, so a pull request that archived can still take a review fix or a
+merge of the default branch. It puts back every canonical file from `before.yaml`
+(removing those that were not there), moves the archive folder back to
+`openintend/changes/<change>/` without `before.yaml`, restores `verify.yaml` without
+`published:` (a run `archive` made itself stays), and removes the change's ledger
+line. The canonical files and the ledger are then as they were before the archive.
+Anyone may run it; nothing is asked or recorded about a person.
+
+It exits `1`, says why and writes nothing when:
+
+- the change has no archive line (`<change> is not archived`);
+- a later line follows its archive line in the ledger: take back the later archive
+  first (only the last line is ever removed, so the lines before it, and any chain
+  between them, are untouched);
+- its archive folder has no `before.yaml` (archived before `--undo` existed);
+- `openintend/changes/<change>/` exists;
+- the default branch cannot be read: it is the branch the local `origin/HEAD` names
+  (`git remote set-head origin --auto` sets it), and nothing is fetched, so fetch
+  first;
+- the default branch's ledger has the change's archive line, or the archive folder is
+  on the default branch (`<change> is archived on origin/main: a merged archive is
+  never taken back`);
+- a canonical file it would write over is, as it is now, the default branch's version.
+
+To follow the default branch after archiving:
+
+```
+$ openintend archive shift-handover --undo
+shift-handover: archive taken back; the change is open again in openintend/changes/shift-handover, the canonical files of shift-handover and the ledger are as they were before it
+$ git add -A openintend && git commit -m "take back the archive of shift-handover" && git merge origin/main
+$ openintend verify shift-handover && openintend archive shift-handover
+```
+
+Stage with `git add -A openintend`, not `git commit -a`: the reopened change folder is
+new to git (the archive committed it under `changes/archive/`), and a commit of tracked
+files only would leave it out, so a pushed branch would lose the approved change. The
+merge has no conflict on the ledger or the canonical files, because the branch's
+side of them is the merge base again. `--undo` with `--fresh` exits `2`. `--json`
+prints `{ "change", "undone", "capabilities" }`, or on a refusal
+`{ "change", "undone": false, "refusals" }`.
 
 ### `openintend verdict <change> [met|partly|missed]`
 
@@ -1706,8 +1997,10 @@ It refuses:
 3. a change that is not archived, open changes included (`"<id>" is not an archived
    change`), exit `1`.
 
-It shows the change's row from the ledger, its current verdict and what the change
-set out to make true: the outcomes in its folder under `openintend/changes/archive/`
+It shows the change's row from the ledger, its current verdict, for a change with an
+acceptance whether files changed after it (`After the acceptance: no file changed.`,
+`<k> file(s) changed.`, `files changed, how many is not known.` or `not known whether
+files changed.`), and what the change set out to make true: the outcomes in its folder under `openintend/changes/archive/`
 (for a change of the earlier workflow, its criteria), with the path to the full text.
 
 ```
@@ -1749,8 +2042,8 @@ Prints one row per archived change, in ledger order, then the totals:
 
 ```text
 streamlined-approval  2026-11-21  high  agent:claude  overall 98  rounds -  -
-shift-handover  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds 7  partly  corrected by shift-handover-fix
-shift-handover-fix  2026-12-12  standard  agent:claude  checks 3  unchecked 0  assumptions 1  baselines 1  failed runs 0  rounds 2  -
+shift-handover  2026-12-01  standard  agent:claude  checks 2  unchecked 0  assumptions 1  baselines -  failed runs 2  rounds 7  removed -  no-progress stops -  partly  corrected by shift-handover-fix
+shift-handover-fix  2026-12-12  standard  agent:claude  checks 3  unchecked 0  assumptions 1  baselines 1  failed runs 0  rounds 2  removed 1  no-progress stops 0  -
 met 0, partly 1, missed 0, no verdict 2, corrected 1
 By risk class:
 standard: archived 2, corrected 1 (too few for a rate), met 0, partly 1, missed 0, no verdict 1
@@ -1762,13 +2055,22 @@ written before baselines were counted, which is unknown and not `0`) and failed
 verify runs; a
 `v` 1 or 2 row its old `overall` score; an unversioned row neither. Every row then
 shows `rounds`, the rounds of the change's [loop](#loopyaml): `-` when the line was
-written before rounds were counted, which is unknown and not `0`. With `--json` each
-row has `rounds`, a number or `null`. Then the latest
+written before rounds were counted, which is unknown and not `0`. A `v` 3 row then
+shows `removed`, the items the change removed from canonical specs, `-` on a line
+written before they were counted, and `no-progress stops`, the times its loop stopped
+for no progress, `-` on a line written before they were counted. A `v` 3 row with an
+acceptance then shows `after acceptance` and `unchanged`, `<k> changed`, `changed`
+(the files could not be counted) or `-` (unknown: a line written before it was
+recorded, or an acceptance without an accepted state); a row without an acceptance
+has no such field. With `--json` each
+row has `rounds`, `removed` and `noProgressStops`, each a number or `null`, and
+`acceptance`, `{ "changed", "files" }` (each `null` when unknown) or `null` without an
+acceptance. Then the latest
 verdict or `-`, and the archived changes whose `corrects` names it. A verdict for an ID
 with no archive line and lines of an unknown type are not shown. An empty ledger prints
 `No archived changes.` `--json` prints `{ "rows": [...], "totals": {...} }`, each row
 with `id`, `date`, `v`, `risk`, `implementer`, `checks`, `unchecked`, `assumptions`,
-`baselines`, `failedRuns`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
+`baselines`, `failedRuns`, `rounds`, `removed`, `noProgressStops`, `acceptance`, `overall`, `verdict`, `verdictNote` and `correctedBy`, and totals `met`,
 `partly`, `missed`, `none` and `corrected`. A line that is not JSON exits `2`.
 
 **By risk class** is what you need to see whether a risk class is set right: for each
@@ -1822,18 +2124,23 @@ openintend loop <change>
 
 | Exit from `loop` | What the harness does |
 |---|---|
-| `0` | The agent may stop when the change is archived, when the next step is the owner's, when the round budget is spent with work left, or when a block stands, and at no other time. |
+| `0` | The agent may stop when the change is archived, when the next step is the owner's, when the round budget is spent with work left, or when a block stands, and at no other time. A loop whose latest run failed the same checks for `loop.no_progress_rounds` rounds is one where the next step is the owner's. |
 | `1` | Continue. Give the agent the next step printed on stderr. |
 | `2` | Surface the error. The CLI could not determine whether the agent may stop. |
 
 The owner approves `loop.max_rounds` with the intent. Rounds count from the
 latest approval or acceptance. Approving again renews the budget. A passing
-change can still proceed to archive when it reaches the budget.
+change can still proceed to archive when it reaches the budget. A loop whose latest
+run fails the same checks round after round stops early for no progress (three rounds
+unless `loop.no_progress_rounds` says otherwise), names the checks, and is handed to
+the owner; it goes on by itself when a later run passes or fails other checks, or the
+owner approves again.
 
 The approved intent stays fixed by hash. If the agent cannot meet it, the
 agent records why with `openintend block`. Weakening a check to make it pass
 would hide the problem. `openintend instructions loop` prints the same rules
-for every harness. The ledger records rounds, approvals, blocks and spec versions.
+for every harness. The ledger records rounds, approvals, blocks, spec versions and
+stops for no progress.
 
 The handover walkthrough includes a failed check, a block, the owner's answer
 and the passing run that follows. [Work through a loop by hand](examples/handover/README.md).
@@ -1925,9 +2232,9 @@ ships the checks, and one command puts them in a project:
 
 | Hook | Where | What it does |
 |---|---|---|
-| `claude-code pre-tool-use` | `.claude/settings.json`, `PreToolUse` | Before each shell command and file edit of a Claude Code agent: refuses one that breaks a rule, and tells the agent why |
+| `claude-code pre-tool-use` | `.claude/settings.json`, `PreToolUse` | Before each shell command (`Bash`, `PowerShell`) and file edit of a Claude Code agent: refuses one that breaks a rule, and tells the agent why |
 | `claude-code stop` | `.claude/settings.json`, `Stop` | When the agent tries to end its session: keeps it working while `openintend loop` says continue (only when `OPENINTEND_CHANGE` names a change) |
-| `ci guard workflow` | `.github/workflows/openintend-guard.yml` | On every pull request: runs `openintend guard` and fails the pull request on a finding |
+| `ci guard workflow` | `.github/workflows/openintend-guard.yml` | On every pull request: runs the base branch's `openintend guard` on the pull request and fails it on a finding |
 | `git pre-push` (optional) | the clone's `.git/hooks/pre-push` | Before every push: runs `openintend guard` |
 
 ```sh
@@ -1937,9 +2244,21 @@ npx openintend hooks install --pre-push   # and a git pre-push hook in this clon
 npx openintend hooks status          # is each one there and current?
 ```
 
-Commit `.claude/settings.json` and the workflow. Then make the `guard` check
-required for the default branch in the hosting service's branch protection: a
-workflow that is not required can fail and still be merged.
+Commit `.claude/settings.json` and the workflow. Then make the `guard` check a
+required check for the default branch in the hosting service's branch protection: a
+workflow that is not required can fail and still be merged, and none of what follows
+holds without it.
+
+**What binds.** The tool-call hook is an early warning: it stops an agent before a
+broken rule reaches a commit, and it sees only the agent's tool calls. The guard in CI
+is the check that binds: it compares what a pull request would merge with its base,
+however the files were written. It runs from the base branch
+(`pull_request_target`): the workflow, the guard and the CLI build that judge a pull
+request are the base branch's, and the pull request is checked out beside them only to
+be read, never installed, built or run. A pull request that edits the guard, the gate
+code or the workflow is still judged by the versions on the base branch. The label
+`owner-step` covers only the findings an owner step causes; every other finding fails
+with or without it.
 
 **Harnesses.** Claude Code is covered through its project settings. Every harness is
 covered through the pre-push hook and the CI guard, which see the files an agent
@@ -1959,14 +2278,20 @@ that.
 Writes the hooks into the project, merged into what is there:
 
 - In `.claude/settings.json`, a `PreToolUse` entry for
-  `Bash|Edit|Write|MultiEdit|NotebookEdit` that runs
+  `Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit` (every tool the hook has rules
+  for) that runs
   `<prefix> hook claude-code pre-tool-use` (timeout 10 seconds), and a `Stop` entry
   that runs `<prefix> hook claude-code stop`. Every other key and entry is kept, in
   order. An OpenIntend entry that is out of date is replaced where it is. A settings
   file that is not a JSON object is named and left unchanged.
-- `.github/workflows/openintend-guard.yml`, which runs `npm ci` and then
-  `<ci-command> guard "origin/$BASE_REF"`, with the label `owner-step` passed to the
-  guard. A file at that path that is not OpenIntend's is named and left unchanged.
+- `.github/workflows/openintend-guard.yml`, which runs on `pull_request_target`: it
+  checks out the base branch (the judge) and the pull request's head into
+  `.openintend-pr`, both without keeping credentials, runs `npm ci` in the base
+  checkout only, and then `<ci-command> guard "origin/$BASE_REF" --head .openintend-pr`
+  there, with the label `owner-step` passed to the guard. Nothing from the pull request
+  is installed or run. A file at that path that is not OpenIntend's is named and left
+  unchanged; an older OpenIntend workflow (on `pull_request`, without `--head`) is
+  updated.
 - With `--pre-push`, the pre-push hook git names for the clone, which runs
   `<prefix> guard <base>` from the clone's top folder. `<base>` is `--base`, or `origin/` and the remote's default
   branch. A pre-push hook that is not OpenIntend's is named and left unchanged.
@@ -1974,14 +2299,15 @@ Writes the hooks into the project, merged into what is there:
 `<prefix>` is how the hooks run the CLI: `npx --no-install openintend` by default, or
 the prefix already installed; `--ci-command` defaults to it. An entry is recognised by
 the last words of its command (`hook claude-code pre-tool-use`, `hook claude-code
-stop`, `guard "origin/$BASE_REF"`), so a project may run the CLI however it likes.
+stop`, `guard "origin/$BASE_REF" --head .openintend-pr`), so a project may run the
+CLI however it likes.
 Each file is written only when its text changes, and every line of output names a
 file and what was `added`, `updated` or left `unchanged`; run again, it changes
 nothing. `--dry-run` prints the same lines (`would add`, `would update`) and writes
 nothing. Exit `0`, or `2` when it left a file untouched (the reason is on stderr).
 
 ```text
-.claude/settings.json: added claude-code pre-tool-use ({"matcher":"Bash|Edit|Write|MultiEdit|NotebookEdit",...})
+.claude/settings.json: added claude-code pre-tool-use ({"matcher":"Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit",...})
 .claude/settings.json: added claude-code stop ({"hooks":[{"type":"command","command":"npx --no-install openintend hook claude-code stop"}]})
 .github/workflows/openintend-guard.yml: added ci guard workflow (runs "npx --no-install openintend guard")
 ```
@@ -2006,11 +2332,19 @@ Run by the harness, not by a person: it reads the hook input as JSON on stdin an
 answers with the harness's own exit codes. For `claude-code`:
 
 - `pre-tool-use`: exit `2` with the refusal on stderr, which Claude Code shows the
-  agent, or `0`. Input it cannot read lets the call through.
+  agent, or `0`. `Bash` and `PowerShell` commands are read by the same rules. The hook
+  fails closed: Claude Code lets a call through when a hook fails any way other than
+  exit `2`, so input it cannot read (not JSON, no tool name, a shell call without a
+  command, an edit without a file) and a failure while it decides (an error in the
+  rules, a CLI that cannot be loaded) are exit `2` too, with a message that says the
+  hook failed, not that a rule was broken. The way through is to fix the hook
+  (`npm run build`, `openintend hooks status`); meanwhile the owner makes the change in
+  their own shell or with [`openintend override`](#openintend-override-change-file---from-path---no-pr).
 - `stop`: exit `0` without `OPENINTEND_CHANGE`; otherwise runs `openintend loop` for
   that change and turns its continue (`1`) into `2` with the loop's line on stderr.
 
-An unknown harness or event exits `2`.
+An unknown harness or event exits `2`, and so does an adapter that cannot be loaded or
+fails.
 
 The tool-call hook refuses:
 
@@ -2022,6 +2356,10 @@ The tool-call hook refuses:
   change, and the approved files of a change that has an approval (`change.yaml` and
   `intents/`, and for a change without `flow: 2` also `design.md` and `tasks.md`),
   checked at the path given and at its real destination;
+- an edit or write that changes the `approvals:` or `reviews:` of an open change's
+  `change.yaml`, whether or not the change has an approval yet (a new `change.yaml`
+  written with an approval included), judged by the text the edit leaves; an edit
+  whose result cannot be told is refused;
 - an edit or write of `.claude/settings.json`, `.claude/settings.local.json`, the guard
   workflow or the pre-push hook whose result removes or changes an installed hook
   (its command prefix included) or turns hooks off. Other edits of the same files, such as an agent's permissions, pass;
@@ -2033,11 +2371,15 @@ The tool-call hook refuses:
 `openintend new`, `archive`, `loop`, `block` and `hooks install` write protected files
 themselves and pass.
 
-### `openintend guard <base>`
+### `openintend guard <base> [--head <dir>]`
 
-Compares the project as it is (the working tree) with the merge base of `<base>` and
-`HEAD`, checked out in a temporary git worktree that is removed again, and reports
-every finding:
+Compares the project as it is (the working tree; with `--head <dir>`, the project in
+that folder) with the merge base of `<base>` and its `HEAD`, checked out in a
+temporary git worktree that is removed again, and reports every finding. Every gate is
+asked with the running CLI's own code, so a project named by `--head` is only read:
+the guard workflow runs the base branch's CLI with `--head` naming the pull request's
+checkout, and the pull request's own copy of the guard never judges it. A `--head`
+folder that is not a project exits `2`. The findings:
 
 - **A.** a gate that was open is closed (for a `flow: 2` change only `intent` counts);
 - **B.** the approvals or reviews (acceptances) of an open change changed;
@@ -2049,12 +2391,27 @@ every finding:
   hook whose command became `true hook claude-code pre-tool-use` checks nothing).
   Adding them, or updating an out-of-date one to what `install` writes with the same
   prefix, passes. A deliberate change of prefix with `hooks install --command` is
-  reported too; the owner's `owner-step` label lets it through.
+  reported too, and fails with or without the label `owner-step`: the owner merges
+  that pull request past the check.
 
 Exit `0` with `Workflow guard: ok`, `1` with one `error:` line per finding, `2` when the
 base cannot be checked out. In GitHub Actions the lines are `::error::` annotations.
+
 With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
-`owner-step`, the findings are notices and it exits `0`.
+`owner-step`, only the findings an owner step causes are notices:
+
+- an approval, acceptance or review added to a `change.yaml` (its list only grew) and
+  a file added under a change's `reviews/`;
+- a verdict line added to the ledger;
+- a gate closed in a change where every changed file is one an owner step writes: a
+  review (`fidelity.md`, files added under `reviews/`, and a `change.yaml` whose
+  approvals and reviews only grew), or one approved file with approvals and reviews
+  unchanged, as `openintend override` writes it.
+
+Every other finding stays an `error:` and the guard exits `1`. The output ends with a
+line saying how many findings the label covered; without the label, each finding it
+would cover is marked `(an owner step's finding: the label "owner-step" covers it)`.
+Nothing an agent can set waives any other finding.
 
 ### `openintend override <change> <file> --from <path> [--no-pr]`
 
@@ -2088,9 +2445,15 @@ agent's harness, works too.
   pre-push hook and CI until an adapter is added for them.
 - **Settings outside the project can turn hooks off.** Claude Code's user settings and
   managed settings can disable hooks; `hooks status` reads only the project's own.
-- **The guard runs the code of the branch it checks.** A pull request that changes
-  OpenIntend itself, or the version it installs, changes the guard that judges it.
-  Make the `guard` check required, and read such a pull request yourself.
+- **The guard binds only as a required check.** It runs from the base branch, so a
+  pull request cannot change its own judge, but a check that is not required can fail
+  and still be merged. Making it required is the owner's setting on the hosting
+  service; OpenIntend cannot read it from the project. The pull request that first
+  switches a project to the base-branch workflow is judged by neither workflow on
+  GitHub; read it yourself.
+- **A hook that fails closed refuses work the rules allow** until it is fixed. Its
+  message says the hook failed, not a rule; the owner can make the change in their own
+  shell or with `openintend override` meanwhile.
 - **The pre-push hook lives in one clone and can be skipped.** It is not committed,
   and `git push --no-verify` skips it; the tool-call hook refuses that to an agent,
   and CI does not depend on it.
@@ -2120,6 +2483,7 @@ checks itself. The same change keeps its run history in `verify.yaml`.
 # Fidelity: shift-handover
 
 Verified: run 1 at 2026-12-04T09:50:08.902Z, 2 of 2 checks passed
+Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class |
 |---|---|---|---|---|---|---|
@@ -2133,6 +2497,17 @@ Verified: run 1 at 2026-12-04T09:50:08.902Z, 2 of 2 checks passed
 
 - shift-handover / constraint / Read only: the note never wrote to the task list; the test predates this change
 
+## Checks
+
+| Check | Status | Exit | Duration | Tests |
+|---|---|---|---|---|
+| `node --test --test-name-pattern="open tasks" handover.test.js` | passed | 0 | 212 ms | - |
+| `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js` | passed | 0 | 198 ms | - |
+
+## Dropped checks
+
+None.
+
 ## Failures
 
 None.
@@ -2141,7 +2516,7 @@ None.
 - There is one row per outcome, criterion, scenario, constraint and assumption of
   every merged capability the change touches.
 - A scenario takes the worst status of its checks (`timed out`, then `failed`, then
-  `passed`); a criterion the worst of its scenarios; an outcome the worst of the
+  `no tests`, then `passed`); a criterion the worst of its scenarios; an outcome the worst of the
   criteria serving it, `unchecked` when none does; a constraint the worst of the
   criteria serving it and its own checks, `unchecked` when all it has is
   `CHECK: none (<reason>)`. An assumption has no status.
@@ -2152,6 +2527,21 @@ None.
   constraint with no constraint check entry, have none.
 - `## Baselines` lists each baseline as `<capability> / <kind> / <item>: <reason>`, or
   `None.`
+- **Removed items.** Every criterion, scenario and constraint check that a canonical
+  spec holds and the change's merged spec does not gets a row of its own after the
+  others, with the status `removed` and the checks it had (a removed criterion is
+  served by its scenarios, each a removed row too). `Removed:` under `Verified:` counts
+  them, or says `none`. A removed item is shown only: it is not `unchecked`, refuses
+  nothing and asks nobody for an acceptance.
+- `## Checks` has one row per distinct check of the run: its status, exit code (`-`
+  when it was stopped or never started), duration and the number of tests it ran,
+  `-` when that is not known (every check that is not a test selection). When a check
+  ran fewer tests than in the run before, the earlier number follows:
+  `2 (5 in run 1)`. A test count says that tests ran, not how good they are.
+- `## Dropped checks` lists each command an earlier run of the change ran and this run
+  did not, with the last run that ran it and how it ended there
+  (``- `<command>`: last run in run 1, passed``), or `None.` Runs recorded before
+  check results existed are passed over.
 - `## Failures` holds each command that did not pass with the last 20 lines of its
   output (stdout, then stderr), or `None.`
 
@@ -2170,11 +2560,43 @@ runs:
     failed: 0
     unchecked: 0
     ok: true
+    results:                  # one entry per distinct check, in the order they ran
+      - command: npx vitest run tests/handover.test.ts -t "open tasks"
+        status: passed        # passed, failed, timed out or no tests
+        exit_code: 0          # null when the command was stopped or never started
+        duration_ms: 1840
+        tests: 3              # tests a test selection ran; null when not known
 published: 1                  # written by archive: the run the change was published on
 ```
 
+`results` holds no output of a check: `verify.yaml` is committed, and what a command
+prints can hold tokens or paths. A run recorded before check results existed has no
+`results` and is read as before; `status --json` shows it as `"results": null`.
+`tests` is never `0` for "not known": `0` means a selection ran no test (`no tests`).
+
 `gate <change> archive`, `status` and `accept` read the latest run. A run made
 against other merged files than the current ones does not count.
+
+`verify.yaml` is read strictly. Every field of every run must be there with its type:
+`n` a whole number above zero; `at`, `intent` and `spec` text; `by` `verify` or
+`archive`; `checks`, `passed`, `failed` and `unchecked` whole numbers of zero or more;
+`ok` true or false; `state`, when present, text. A run must agree with itself:
+`passed` and `failed` add up to `checks`, and `ok` is true exactly when at least one
+check ran and none failed. `results`, when present, holds one whole entry per check
+(`command`, `status`, `exit_code`, `duration_ms`, `tests`), and as many of them did not
+pass as `failed` says. `published`, when present, names a recorded run. Keys it does
+not know are left alone. A run that breaks any of these makes the file broken: every
+command that reads it (`gate`, `status`, `loop`, `accept`, `verify`, `archive`) exits
+`2` with `Cannot read openintend/changes/<id>/verify.yaml: run <n>: <what is wrong>`,
+for example `run 2: ok is true but 1 of 2 checks failed`, and writes nothing. Every
+`verify.yaml` OpenIntend has written, before and after check results, is read as
+before.
+
+The CLI writes its records, `change.yaml`, `verify.yaml`, `loop.yaml` and
+`openintend/ledger.jsonl`, atomically: to a temporary file beside the record, flushed
+to disk and renamed over it. A command that is killed or fails while writing leaves
+the record as it was; it never leaves half a file. The ledger keeps its earlier bytes
+unchanged and gains one line.
 
 ### The checked state
 
@@ -2205,10 +2627,13 @@ events:
     at: 2026-12-04T10:00:00.000Z
     type: round          # the loop was asked and told to continue
     run: 3               # the latest verify run when asked, or null
+    failing:             # the checks that run did not pass; [] when it passed
+      - npx vitest run tests/handover.test.ts
+    spec: 9f2c41…        # the hash of the merged spec that run checked
   - n: 2
     at: 2026-12-04T10:20:00.000Z
     type: stop           # the loop was asked and told it may stop
-    reason: budget       # archived, owner, budget or blocked
+    reason: budget       # archived, owner, budget, blocked or no-progress
   - n: 3
     at: 2026-12-04T10:25:00.000Z
     type: block          # the agent cannot go on without the owner
@@ -2219,10 +2644,17 @@ events:
     type: lift           # the block was ended without a new approval
 ```
 
+A round holds `failing` and `spec` when its run recorded check results; a check fails
+when its status is anything but `passed` (`failed`, `timed out`, `no tests`). A round
+without a run, a round whose run has no check results, and a round written before
+rounds held these keys have neither: they are read as before and never count as rounds
+without progress.
+
 Events are numbered from `1`. A file that is missing or empty holds no events. A file
 whose `events` is not a list, or that holds an event with a missing or wrong field (no
-`n` or `at`, an unknown `type`, a `round` without `run`, a `stop` with another
-`reason`, a `block` without a `reason`), is a broken project file: exit `2`, naming
+`n` or `at`, an unknown `type`, a `round` without `run`, a `round` whose `failing` is
+not a list of commands or whose `spec` is not text, a `stop` with another `reason`, a
+`block` without a `reason`), is a broken project file: exit `2`, naming
 the file.
 
 [`openintend loop`](#openintend-loop-change---json) writes the rounds and the stops,
@@ -2234,7 +2666,7 @@ the file.
 Lines are only ever appended.
 
 ```json
-{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"baselines":0,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[],"run":3,"run_by":"verify","content":{"shift-handover":{"intent":"9f2c…","spec":"41ab…"}},"prev":null}
+{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"baselines":0,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[],"run":3,"run_by":"verify","removed":0,"no_progress_stops":1,"content":{"shift-handover":{"intent":"9f2c…","spec":"41ab…"}},"prev":null}
 {"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-09","verdict":"partly","note":"Cancelled tasks should have been listed.","prev":"d07e…"}
 ```
 
@@ -2259,11 +2691,26 @@ Lines are only ever appended.
   runs. A change that never ran as a loop has `0` rounds and blocks. An archive line
   written before these keys existed has none of them: its rounds are unknown, and
   `ledger` shows `-`, not `0`.
+- `removed`, written after `run_by`, counts the criteria, scenarios and constraint checks of the
+  canonical specs that the change removed (the rows marked `removed` in its
+  `fidelity.md`). A line written before it was counted has no `removed`: unknown,
+  shown as `-`, not `0`. It counts items, never people.
+- `no_progress_stops`, written after `removed`, counts how many times the change's loop
+  stopped for [no progress](#openintend-loop-change---json): the `stop` events with
+  reason `no-progress` in its `loop.yaml`. A line written before it was counted has
+  none: unknown, shown as `-`, not `0`.
 - `review` (the key keeps its earlier name) is `null` when no person accepted the
   result: below `high`, and at `high` when no acceptance was asked. When an acceptance
   opened the `accept` gate it holds that answer and the number of acceptances:
-  `{"decision":"accept-with-gaps","revisions":1}`. Lines written before these words
-  say `accept-deviation` and are read the same way.
+  `{"decision":"accept-with-gaps","revisions":1,"changed_after":true,"changed_files":3}`.
+  Lines written before these words say `accept-deviation` and are read the same way.
+  `changed_after` says whether files changed between the acceptance's accepted state
+  and the files `archive` published, and `changed_files` how many (see
+  [Files changed after an acceptance](#files-changed-after-an-acceptance)).
+  `changed_after` is `null` when the acceptance holds no accepted state or a file could
+  not be read, and `changed_files` is `null` when the files cannot be named. A line
+  written before the keys existed has neither: unknown, never `false` or `0`. They hold
+  a count, never a name, and are not a mark against whoever accepted.
 - `corrects` lists the archived changes this change corrects.
 - A verdict line is written by `openintend verdict`. The latest verdict for an ID is
   the one `openintend ledger` uses; earlier ones stay in the file. It records no name.
@@ -2323,8 +2770,14 @@ name, so it cannot serve as a per-person performance record.
 - **A spec is a script.** `verify` and `archive` run commands taken from files in the
   repository, with the permissions of whoever runs them. Read a spec before you run
   it, as you would a script.
-- **An acceptance is tied to the intent and the spec, not to the code.** Code changed after
-  an acceptance is caught only if a check fails when `archive` runs.
+- **A change after an acceptance is recorded and shown, not refused.** An acceptance
+  records the state of the files it was made on, and `status`, `archive`, the fidelity
+  report and the ledger say whether files changed after it and name them where they
+  can. It does not close the `accept` gate or ask anyone again: code changed after an
+  acceptance is archived when its checks pass. The state covers every file of the
+  project, so other merged work counts as changed too. A line that says nothing changed
+  says only that the person saw the files that were published, not that the result is
+  right; one that says files changed does not say it is wrong.
 - **A `high` change whose checks all pass is archived with nobody looking.** The agent
   that did the work also wrote the checks, and a person is asked only about what the
   spec declares unchecked. Work that is wrong in a way its own checks do not see goes
@@ -2497,8 +2950,9 @@ What this saved, measured on GitHub's runners (the whole `verify` job):
 - After: 4 min 16 s (`npm test` without the invariant tests 3 min 51 s, `verify --results` 17 s) ([run 47814675559](https://github.com/Simplicitdk/OpenIntend/actions/runs/47814675559))
 
 On pull requests a second workflow, `.github/workflows/openintend-guard.yml` (written
-by `openintend hooks install`), builds and runs `node bin/openintend.js guard
-origin/main` (see [`openintend guard`](#openintend-guard-base)), which fails a pull request that closes an
+by `openintend hooks install`), builds the base branch and runs its `node
+bin/openintend.js guard "origin/$BASE_REF" --head .openintend-pr` (see
+[`openintend guard`](#openintend-guard-base---head-dir)), which fails a pull request that closes an
 open gate, changes a change's approvals or reviews (acceptances, for a `flow: 2`
 change), adds a verdict line to the ledger, removes or alters an event in the
 [`loop.yaml`](#loopyaml) of an open change (appending events, as `openintend loop`
@@ -2506,7 +2960,9 @@ and `openintend block` do, passes), or edits the ledger, a canonical intent or
 spec, or the archive other than through `openintend archive`. For a `flow: 2` change
 only the `intent` gate counts: its spec, `design.md` and `tasks.md` may change. A pull
 request that carries the owner's own approval, acceptance, review or verdict has the label
-`owner-step`, which turns the findings into notices. The owner step that recorded it
+`owner-step`, which turns only the findings an owner step causes into notices. The guard
+workflow runs on `pull_request_target`, from the base branch: the pull request is
+judged by the base branch's guard and CLI build, not its own. The owner step that recorded it
 adds the label when it opens the pull request; only the owner adds it otherwise.
 
 For Claude Code, the checked-in `.claude/settings.json` holds the hooks

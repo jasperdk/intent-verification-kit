@@ -33,18 +33,25 @@ CI (`.github/workflows/ci.yml`) runs the same four on every pull request and on
 JSON report, the test step is `npm test -- --exclude 'tests/invariants/**'`, and the
 last step, `node bin/openintend.js verify --results "$OPENINTEND_TEST_RESULTS"`, runs
 the invariant-tests budget check (which runs those tests) and answers every other
-canonical check from the reports (see `README.md`, Development). On pull requests `.github/workflows/openintend-guard.yml` runs `node bin/openintend.js guard origin/main`
-(also `node scripts/ci-guard.mjs origin/main`), which
+canonical check from the reports (see `README.md`, Development). On pull requests `.github/workflows/openintend-guard.yml` runs the guard from the base branch
+(`pull_request_target`): it builds the base branch and runs its
+`node bin/openintend.js guard "origin/$BASE_REF" --head .openintend-pr` on the pull
+request's checkout, which is read and never run, so a pull request cannot change its
+own judge. Locally run `node bin/openintend.js guard origin/main` (also
+`node scripts/ci-guard.mjs origin/main`). The guard
 fails when the pull request closes an open gate, changes `approvals:` or `reviews:`,
 adds a verdict line to the ledger, removes or alters an event in a change's
 `loop.yaml`, touches the ledger, a canonical intent or spec,
 or the archive other than through `openintend archive`, or removes, changes or turns
 off an installed hook (the Claude Code entries or the guard workflow). For a change with `flow: 2`
 only its `intent` gate counts; its `specs/`, `design.md` and `tasks.md` may change.
-Run it locally before opening a pull request. The label `owner-step` turns its
-findings into notices; only the repository owner adds it, or the owner step
-(`approve`, `review`, `verdict`, `fidelity --review`) the owner runs, which opens its
-own pull request with that label. Never add it yourself.
+Run it locally before opening a pull request. The label `owner-step` turns only the
+findings an owner step causes into notices (an added approval, acceptance or review, a
+verdict line, a gate that step closed); every other finding still fails. Only the
+repository owner adds it, or the owner step (`approve`, `accept`, `verdict`,
+`fidelity --review`, `override`) the owner runs, which opens its own pull request with
+that label. Never add it yourself. The guard binds only as a required check on the
+hosting service, which is the owner's setting.
 
 ## Rules that are never broken
 
@@ -77,12 +84,16 @@ own pull request with that label. Never add it yourself.
 Claude Code enforces rules 1, 2 and 4 locally: `.claude/settings.json` (written by
 `openintend hooks install`) runs `openintend hook claude-code pre-tool-use` (the
 adapter in `adapters/claude-code/`), through `scripts/claude-hook.mjs`, before every
-shell command and file edit. Nothing under `src/` may name a harness: harness code goes
+shell command (`Bash`, `PowerShell`) and file edit. The hook is an early warning; the
+guard in CI is the check that binds. The hook fails closed: input it cannot read, or a
+failure while it decides, refuses the call with a message that says the hook failed,
+not a rule; say so and stop, do not work around it. Nothing under `src/` may name a harness: harness code goes
 in `adapters/`. It refuses
 `openintend approve`, `openintend accept` (and its old name `openintend review`),
 `openintend verdict`, `openintend fidelity --review`, `openintend override`, and edits or writes to the ledger, canonical intents,
 the archive, a change's `loop.yaml` and the approved files (rule 2) of a change that
-has an approval. It also refuses removing, changing or turning off the hooks
+has an approval, and any edit that changes the `approvals:` or `reviews:` of a
+`change.yaml`, whether or not the change has an approval yet. It also refuses removing, changing or turning off the hooks
 themselves (`.claude/settings*.json`, `.github/workflows/openintend-guard.yml`, the
 pre-push hook), `git push --no-verify` and setting `core.hooksPath`. `openintend loop`,
 `openintend block` and `openintend hooks install` are yours to run. A
@@ -144,6 +155,15 @@ the guard (see Commands).
   after a passing `verify` and says so; only after the owner accepts does it run
   `archive`. When every row is checked nobody is asked and the agent archives. The
   owner may later record `openintend verdict <id>`; the agent never does.
+- The closing pull request of a `flow: 2` change (the only one, or for a change with a
+  `tasks.md` that of the last task) ends with `openintend archive <id>`: merging it
+  finishes the change. Leave the archive out only when an acceptance is asked (the
+  change is merged, the owner accepts, and a second pull request archives) or the
+  intent gate is closed, and say in the pull request which exception applies. Before a
+  review fix or a merge of `main` into a branch that archived, run
+  `openintend archive <change> --undo` (refused for a merged archive), commit with
+  `git add -A openintend` (the reopened change folder is new to git, so
+  `git commit -a` would leave it out), then verify and archive again; never repair the ledger, a canonical file or the archive by hand.
 - Closing a change without `flow: 2`: the agent prepares `fidelity.md`
   (`openintend fidelity <id>`, fill every row with evidence, set the `Implementation:`
   line), then stops. The owner reviews and approves. Only then does the agent run

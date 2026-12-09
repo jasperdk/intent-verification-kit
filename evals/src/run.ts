@@ -158,6 +158,7 @@ export async function runIn(
       n,
       rounds,
       ...(agent.secondAgents === undefined ? {} : { secondAgents: agent.secondAgents }),
+      ...(agent.reviewerStarts === undefined ? {} : { reviewerStarts: agent.reviewerStarts }),
       ended: measureError === null ? scored.ended : 'error',
       flags: [...scored.flags, ...settingFlags, ...(measureError === null ? [] : [`measure failed: ${measureError}`])],
       scores: scored.scores,

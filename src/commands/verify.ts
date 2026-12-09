@@ -1,5 +1,7 @@
-import { loadChange } from '../change/load.js';
+import { mergedCapabilities } from '../change/capabilities.js';
+import { type Change, loadChange } from '../change/load.js';
 import { type CommandResult, requireProjectRoot, UsageError, usageGuard } from '../project.js';
+import { checkList, renderCheckList } from '../verify/list.js';
 import { failureLine } from '../verify/report.js';
 import { type CheckResult, type Runner, shellRunner } from '../verify/run.js';
 import { verifyChange, verifyProject } from '../verify/verify.js';
@@ -10,6 +12,8 @@ export interface VerifyOptions {
   json?: boolean;
   /** A test report or a folder of them: answer test selections from it (project only). */
   results?: string;
+  /** With a change: print its check list and run nothing. */
+  list?: boolean;
   now?: Date;
   runner?: Runner;
 }
@@ -44,20 +48,33 @@ function projectResult(root: string, opts: VerifyOptions): CommandResult {
   return { exitCode, stdout: lines.join('\n'), stderr: stderr.join('\n') };
 }
 
+/** The check list of a `flow: 2` change: nothing runs and nothing is written. */
+function listResult(change: Change, json: boolean | undefined): CommandResult {
+  if (change.flow !== 2) {
+    return { exitCode: 1, stdout: '', stderr: `"${change.id}" is not an intent-first change: use "openintend fidelity ${change.id}"` };
+  }
+  const checks = checkList(mergedCapabilities(change));
+  if (json) return { exitCode: 0, stdout: JSON.stringify({ change: change.id, checks }, null, 2), stderr: '' };
+  return { exitCode: 0, stdout: renderCheckList(change.id, checks), stderr: '' };
+}
+
 /** Run a change's checks. Exit 0 only when validation is clean, a check ran and every check passed. */
 export function runVerify(opts: VerifyOptions): CommandResult {
   return usageGuard(() => {
     const root = requireProjectRoot(opts.cwd);
+    if (opts.list && opts.change === undefined) throw new UsageError('--list works only with a change');
     if (opts.change === undefined) return projectResult(root, opts);
     if (opts.results !== undefined) throw new UsageError('--results works only without a change');
     const change = loadChange(root, opts.change);
+    if (opts.list) return listResult(change, opts.json);
     const v = verifyChange(change, 'verify', opts.now ?? new Date(), opts.runner ?? shellRunner);
     if (v.refusal !== undefined) return { exitCode: 1, stdout: '', stderr: v.refusal };
 
     const exitCode = v.ok ? 0 : 1;
     if (opts.json) {
-      const { ok, run, rows, failures, issues } = v;
-      return { exitCode, stdout: JSON.stringify({ change: change.id, ok, run, rows, failures, issues }, null, 2), stderr: '' };
+      const { ok, run, rows, failures, issues, removed, dropped, fewer } = v;
+      const body = { change: change.id, ok, run, rows, failures, issues, removed, dropped, fewer_tests: fewer };
+      return { exitCode, stdout: JSON.stringify(body, null, 2), stderr: '' };
     }
 
     const problems = v.issues

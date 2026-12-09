@@ -1,7 +1,8 @@
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { type Document, isMap, parseDocument } from 'yaml';
 import type { Risk } from '../intent/types.js';
+import { writeAtomic } from '../atomic.js';
 import { asRisk, asText, defaultRisk, findProjectRoot, UsageError } from '../project.js';
 
 export const STEPS = ['intent', 'design', 'tasks', 'fidelity', 'archive'] as const;
@@ -41,6 +42,11 @@ export interface Approval {
   digest: string;
   /** Archive approvals also record the canonical base they were made against. */
   base?: string;
+  /**
+   * Intent approvals of a `flow: 2` change with a delta: the named items the approval is
+   * bound to and their hashes in the canonical intent (`src/change/binding.ts`).
+   */
+  bound?: Record<string, string | null>;
 }
 
 export interface ReviewRecord {
@@ -73,6 +79,13 @@ export interface Decision2 {
   spec: string;
   /** The verify run the decision was made on; written by `accept`. */
   run?: number;
+  /**
+   * The accepted state: the checked state of the files when the acceptance was
+   * recorded. Absent on acceptances recorded before it was kept.
+   */
+  state?: string;
+  /** Whether the accepted files are those `run` was made on: `verified`, `changed` or `unknown`. */
+  files?: 'verified' | 'changed' | 'unknown';
 }
 
 export interface Change {
@@ -222,7 +235,9 @@ function isDecision2(entry: unknown): entry is Decision2 {
     (d.reason === undefined || isText(d.reason)) &&
     isText(d.intent) &&
     isText(d.spec) &&
-    (d.run === undefined || isCount(d.run))
+    (d.run === undefined || isCount(d.run)) &&
+    (d.state === undefined || (isText(d.state) && d.state !== '')) &&
+    (d.files === undefined || d.files === 'verified' || d.files === 'changed' || d.files === 'unknown')
   );
 }
 
@@ -262,7 +277,7 @@ export function saveChange(change: Change): void {
   if (reviews.length > 0 || change.doc.has('reviews')) {
     change.doc.set('reviews', reviews);
   }
-  writeFileSync(join(change.dir, 'change.yaml'), change.doc.toString({ lineWidth: 0 }));
+  writeAtomic(join(change.dir, 'change.yaml'), change.doc.toString({ lineWidth: 0 }));
 }
 
 export function nextSeq(change: Change): number {

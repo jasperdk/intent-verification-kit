@@ -1,9 +1,11 @@
 import { preflight } from '../archive/preflight.js';
 import { archiveVerified } from '../archive/verified.js';
 import { ledgerFile, publish } from '../archive/publish.js';
+import { afterAcceptanceLine } from '../change/accepted.js';
 import { loadChange } from '../change/load.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
-import { type CommandResult, requireProjectRoot, usageGuard } from '../project.js';
+import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
+import { undoArchive } from '../archive/undo.js';
 import { type Runner, shellRunner } from '../verify/run.js';
 
 export interface ArchiveOptions {
@@ -15,6 +17,8 @@ export interface ArchiveOptions {
   runner?: Runner;
   /** Run the checks of a `flow: 2` change again, whatever the earlier runs say. */
   fresh?: boolean;
+  /** Take back an archive that is not on the default branch (`--undo`). */
+  undo?: boolean;
 }
 
 /**
@@ -30,6 +34,24 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
         : exitCode === 0
           ? { exitCode, stdout: text, stderr: '' }
           : { exitCode, stdout: '', stderr: text };
+
+    if (opts.undo) {
+      if (opts.fresh) throw new UsageError('--undo and --fresh cannot be used together');
+      const { refusals, capabilities } = undoArchive(root, opts.change);
+      if (refusals.length > 0) {
+        return out(
+          1,
+          { change: opts.change, undone: false, refusals },
+          [`${opts.change}: undo refused; nothing written`, ...refusals.map((r) => `  - ${r}`)].join('\n'),
+        );
+      }
+      return out(
+        0,
+        { change: opts.change, undone: true, capabilities },
+        `${opts.change}: archive taken back; the change is open again in openintend/changes/${opts.change}, ` +
+          `the canonical files of ${capabilities.join(', ')} and the ledger are as they were before it`,
+      );
+    }
 
     if (findEntry(readLedgerFile(ledgerFile(root)), opts.change)) {
       return out(
@@ -54,14 +76,19 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
           [`${change.id}: archive refused; ${written}`, ...result.refusals.map((r) => `  - ${r}`)].join('\n'),
         );
       }
+      const { acceptance } = result;
       return out(
         0,
-        { change: change.id, archived: true, capabilities, event, run: run?.n ?? null, reused },
+        { change: change.id, archived: true, capabilities, event, run: run?.n ?? null, reused, ...(acceptance ? { acceptance } : {}) },
         `${change.id}: archived ${capabilities.length} capability(ies) (${capabilities.join(', ')}); ${
           reused
             ? `verify run ${run?.n} passed earlier and no file has changed since, so no check was run again`
             : `verify run ${run?.n} passed`
-        }; one ledger line written`,
+        }; one ledger line written` +
+          // A change with an acceptance says whether the files published are those it was made on.
+          (acceptance
+            ? `\n${afterAcceptanceLine(acceptance)}${acceptance.state === 'changed' && acceptance.files !== null ? ': see fidelity.md' : ''}`
+            : ''),
       );
     }
 

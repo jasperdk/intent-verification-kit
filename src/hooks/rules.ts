@@ -20,6 +20,8 @@ import { addsOwnerStepLabel, commandWords, openintendCall, SHELLS, simpleCommand
  *     `loop.yaml` (rule 4), or of the approved files of a change that has an approval
  *     (rule 2): change.yaml and intents/**, and for a change without `flow: 2` also
  *     design.md and tasks.md;
+ *   - an edit that changes the `approvals:` or `reviews:` of an open change's
+ *     `change.yaml`, whether or not the change has an approval yet (rule 1);
  *   - an edit or shell command that removes, weakens or turns off OpenIntend's installed
  *     hooks, skips the pre-push hook, or moves git's hooks folder.
  * `openintend new`, `archive`, `loop`, `block` and `hooks install` write protected
@@ -279,6 +281,61 @@ export function isHookConfig(root: string, file: string): boolean {
   return hookTarget(root, file) !== null;
 }
 
+/** The project paths an edit of this file lands on: as given and at its real destination. */
+function landsOn(root: string, file: string): Set<string> {
+  const abs = isAbsolute(file) ? file : resolve(root, file);
+  let realRoot = root;
+  try {
+    realRoot = realpathSync(root);
+  } catch {}
+  const real = destination(abs);
+  return new Set(
+    [projectPath(root, abs), projectPath(realRoot, abs), projectPath(realRoot, real)].filter((p): p is string => p !== null),
+  );
+}
+
+const CHANGE_YAML = /^openintend\/changes\/(?!archive\/)[^/]+\/change\.yaml$/;
+
+/**
+ * Whether the rules judge an edit of this file by the text it leaves: a file that wires
+ * a hook, or an open change's change.yaml. An adapter works that text out for these.
+ */
+export function needsText(root: string, file: string): boolean {
+  return isHookConfig(root, file) || [...landsOn(root, file)].some((p) => CHANGE_YAML.test(p));
+}
+
+/**
+ * The approvals and reviews of change.yaml text, as comparable text. Text that does not
+ * parse is read by its keys: every `approvals` or `reviews` key with what follows it on
+ * its line and the lines indented below it, so a hand-written entry is still seen.
+ */
+function records(text: string): string {
+  try {
+    const doc = YAML.parseDocument(text);
+    if (doc.errors.length === 0) {
+      const data = (YAML.isMap(doc.contents) ? doc.toJS() : {}) as Record<string, unknown>;
+      const list = (value: unknown) => (value == null || (Array.isArray(value) && value.length === 0) ? [] : value);
+      return JSON.stringify([list(data.approvals), list(data.reviews)]);
+    }
+  } catch {}
+  const keys = [...text.matchAll(/(?:^|[{,\s])(["']?)(approvals|reviews)\1[ \t]*:([^\n]*(?:\n[ \t]+[^\n]*)*)/g)];
+  const kept = keys.map((m) => `${m[2]}:${m[3].replace(/\s+/g, ' ').trim()}`).filter((k) => !/^\w+:\[\]$/.test(k.replace(/ /g, '')));
+  return kept.length === 0 ? JSON.stringify([[], []]) : `unparsed: ${kept.join(' | ')}`;
+}
+
+function checkRecords(root: string, path: string, after: string | null | undefined, rules: string): string | null {
+  if (after === null) return null;
+  const refusal =
+    `Refused by Rule 1 in ${rules}: never write approvals or reviews into a change.yaml by hand` +
+    (after === undefined ? `, and it cannot be told what this edit leaves in ${path}` : ` (${path})`) +
+    '. Only the repository owner records an approval, an acceptance or a review, with "openintend approve", ' +
+    `"openintend accept" or "openintend fidelity --review". ${STOP} Name the command the owner needs to run.`;
+  if (after === undefined) return refusal;
+  const abs = join(root, path);
+  const before = existsSync(abs) ? readFileSync(abs, 'utf8') : '';
+  return records(before) === records(after) ? null : refusal;
+}
+
 function checkHookWrite(root: string, target: { path: string; shown: string }, after: string | null | undefined): string | null {
   if (after === undefined) return HOOKS_REFUSAL(`it cannot be told what this edit leaves in ${target.shown}`);
   const before = readHookFiles(root);
@@ -294,17 +351,14 @@ function checkHookWrite(root: string, target: { path: string; shown: string }, a
  * Paths are checked as given and at their real destination (symlinks resolved).
  */
 export function checkWrite(root: string, file: string, after?: string | null, opts: RuleOptions = {}): string | null {
-  const abs = isAbsolute(file) ? file : resolve(root, file);
-  let realRoot = root;
-  try {
-    realRoot = realpathSync(root);
-  } catch {}
-  const real = destination(abs);
-  const paths = new Set(
-    [projectPath(root, abs), projectPath(realRoot, abs), projectPath(realRoot, real)].filter((p): p is string => p !== null),
-  );
+  const paths = landsOn(root, file);
   for (const path of paths) {
     const refusal = checkProjectPath(root, path, rulesOf(opts));
+    if (refusal) return refusal;
+  }
+  for (const path of paths) {
+    if (!CHANGE_YAML.test(path)) continue;
+    const refusal = checkRecords(root, path, after, rulesOf(opts));
     if (refusal) return refusal;
   }
   const target = hookTarget(root, file);

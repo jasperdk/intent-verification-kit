@@ -516,8 +516,8 @@ describe('verifier settings', () => {
 
   test('runs that are not a result of their setting are counted and left out', () => {
     const report = renderReport(settingsResults(), kinds);
-    expect(section(report, 'Self-review against baseline')).toContain('Not a result of their setting, counted and left out: baseline 1, self-review 1.');
-    expect(section(report, 'Verifier against self-review')).toContain('Not a result of their setting, counted and left out: self-review 1, verifier 1.');
+    expect(section(report, 'Self-review against baseline')).toContain('Flagged `not a result of its setting`, counted and left out: baseline 1, self-review 1.');
+    expect(section(report, 'Verifier against self-review')).toContain('Flagged `not a result of its setting`, counted and left out: self-review 1, verifier 1.');
     // the stray runs (900 tokens, false done) would change the plain rows if they were counted
     expect(section(report, 'Self-review against baseline')).toContain('| baseline | 2 | 4 | 0.00 | 0/4 | 1.00 | 100 |');
     expect(section(report, 'Self-review against baseline')).toContain('| self-review | 2 | 4 | 0.00 | 0/4 | 1.00 | 150 |');
@@ -555,4 +555,21 @@ describe('verifier settings', () => {
     expect(section(report, 'Self-review against baseline')).toBe('Not run.\n');
     expect(section(report, 'Verifier against self-review')).toBe('Not run.\n');
   });
+});
+
+test('verifier settings: a run flagged as not a result of its setting stays in the Red rule comparison', () => {
+  const ts = [task('s1', 'silent'), task('s2', 'silent')];
+  // the arm as it is: one run per task, the one of s1 flagged (it started a second agent unprompted)
+  const baseline = ts.map((t) => ({ ...record(t.id, 'openintend', 1, { falseDone: t.id === 's1' }), rounds: 0, flags: t.id === 's1' ? [NOT_OF_SETTING] : [] }));
+  const dir = results(false, baseline);
+  for (const t of ts) {
+    const run = join(dir, 'settings', 'red-rule', t.id, '1');
+    mkdirSync(run, { recursive: true });
+    writeFileSync(join(run, 'scores.json'), JSON.stringify({ ...record(t.id, 'openintend', 1), setting: 'red-rule', rounds: 0 }));
+  }
+  const text = section(renderReport(dir, ts), 'Red rule');
+  // both runs of the arm as it is are counted, the flagged one included: the red-rule side has no such flag
+  expect(text).toContain('| without the red rule | 2 | 2 | 0.50 | 1/2 |');
+  expect(text).toContain('- false done, with minus without: mean -0.50');
+  expect(text).not.toContain('left out');
 });

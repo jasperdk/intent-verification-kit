@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { isMap, isSeq, parseDocument, type YAMLSeq } from 'yaml';
 import { touchedCapabilities } from './change/capabilities.js';
-import type { Change } from './change/load.js';
+import { CAPABILITY_FILES, type Change } from './change/load.js';
 import { rechain } from './ledger.js';
 
 /**
@@ -35,6 +35,11 @@ export interface PublishOptions {
 }
 
 export const LABEL = 'owner-step';
+
+/** What the body of an owner step's pull request says about its files. */
+export const WROTE_ONLY = 'This pull request holds only the files that step wrote.';
+/** The same, for an approval that also opens a change new to the default branch. */
+const WROTE_AND_APPROVED = 'This pull request holds only the files that step wrote and the files it approved.';
 
 interface Ran {
   ok: boolean;
@@ -93,6 +98,26 @@ export interface FinishInput {
   body: string;
   /** Archived changes whose archive line must be on the default branch's ledger (`verdict`). */
   ledgerEntries?: string[];
+  /**
+   * Folders of intent-first changes whose intent the step approved (publish-new-change).
+   * A folder of which no file is on the default branch is published with the approval:
+   * its `change.yaml` and the intent files the approval hashes, as they were shown.
+   */
+  opens?: string[];
+}
+
+/** What an approval of a change that is new to the default branch adds to the publishing. */
+interface Opening {
+  /** The change folders absent from the default branch. */
+  folders: string[];
+  /** Their approved files other than `change.yaml`, as they were shown. */
+  extra: Array<{ path: string; content: Buffer }>;
+  /** Files in those folders the approval does not cover: they stay in the checkout. */
+  left: string[];
+  /** Every file the commit holds: the written files and the extra ones. */
+  named: string[];
+  /** The pull request body, saying that it opens the change when it does. */
+  body: string;
 }
 
 type Mode =
@@ -219,9 +244,45 @@ export class OwnerStep {
 
     const branch = `owner-step/${input.branch}`;
     if (this.mode.kind === 'print') {
-      return [listed, `Not published: ${this.mode.why}. To publish it:`, ...this.commands(branch, files, input, this.defaultBranch())];
+      const base = this.defaultBranch();
+      const opening = this.opening(this.hasOrigin() ? `refs/remotes/origin/${base}` : 'HEAD', written, input);
+      return [
+        listed,
+        ...leftLine(opening),
+        `Not published: ${this.mode.why}. To publish it:`,
+        ...this.commands(branch, opening.named, { ...input, body: opening.body }, base),
+      ];
     }
     return [listed, ...this.publish(written, input)];
+  }
+
+  /**
+   * Which approved change folders are absent from `ref`, and so are published with the
+   * approval (publish-new-change). A folder with any file on `ref` is published as before.
+   */
+  private opening(ref: string, written: Written[], input: FinishInput): Opening {
+    const folders = (input.opens ?? []).filter((folder) => this.tipFiles(ref, folder).length === 0);
+    const extra: Opening['extra'] = [];
+    const left: string[] = [];
+    const now = this.watch(input.before.roots).files;
+    for (const folder of folders) {
+      for (const [path, content] of input.before.files) {
+        if (approvedIntentFile(folder, path)) extra.push({ path, content });
+      }
+      for (const path of now.keys()) {
+        const covered = path === `${folder}/change.yaml` || approvedIntentFile(folder, path);
+        if (path.startsWith(`${folder}/`) && !covered) left.push(path);
+      }
+    }
+    const named = [...new Set([...written.map((w) => w.path), ...extra.map((e) => e.path)])].sort();
+    const ids = folders.map((folder) => `\`${folder.split('/').pop()}\``);
+    const body =
+      folders.length === 0
+        ? input.body
+        : `This pull request also opens the change${ids.length === 1 ? '' : 's'} ${ids.join(', ')}, new to the default branch: ` +
+          `it adds ${ids.length === 1 ? 'its' : 'their'} \`change.yaml\` and the intent files under \`intents/\`, as the owner approved them.` +
+          `\n\n${input.body.replace(WROTE_ONLY, WROTE_AND_APPROVED)}`;
+    return { folders, extra, left: left.sort(), named, body };
   }
 
   private defaultBranch(): string {
@@ -234,7 +295,8 @@ export class OwnerStep {
     const all = [
       { step: 'switch', line: shell(['git', 'switch', '-c', branch, ...(this.hasOrigin() ? [`origin/${base}`] : [])]) },
       { step: 'switch', line: shell(['git', 'add', '--', ...files]) },
-      { step: 'switch', line: shell(['git', 'commit', '-m', input.subject, '-m', input.body]) },
+      // The named files only, whatever else is staged (publish-new-change).
+      { step: 'switch', line: shell(['git', 'commit', '-m', input.subject, '-m', input.body, '--', ...files]) },
       { step: 'push', line: shell(['git', 'push', '-u', 'origin', branch]) },
       {
         step: 'pr',
@@ -250,12 +312,13 @@ export class OwnerStep {
   }
 
   private publish(written: Written[], input: FinishInput): string[] {
-    const files = written.map((w) => w.path);
     const fetched = this.git(['fetch', '--quiet', 'origin']);
     const base = this.defaultBranch();
+    let opening = this.opening(`refs/remotes/origin/${base}`, written, input);
     const fallback = (what: string) => [
+      ...leftLine(opening),
       `Not published: ${what}. Nothing was committed or pushed. To publish it:`,
-      ...this.commands(`owner-step/${input.branch}`, files, input, base),
+      ...this.commands(`owner-step/${input.branch}`, opening.named, { ...input, body: opening.body }, base),
     ];
     if (!fetched.ok) return fallback(`"git fetch origin" failed: ${fetched.stderr.split('\n')[0]}`);
     const headRef = this.git(['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']);
@@ -263,23 +326,30 @@ export class OwnerStep {
     const tip = this.git(['rev-parse', '--verify', `refs/remotes/origin/${base}^{commit}`]);
     if (!tip.ok) return fallback(`origin/${base} cannot be read`);
     const tipSha = tip.stdout.trim();
+    opening = this.opening(tipSha, written, input);
+    const files = opening.named;
+    const body = opening.body;
+    const inOpened = (path: string) => opening.folders.some((folder) => path === folder || path.startsWith(`${folder}/`));
 
-    // The files the decision was made on must be as they are on the default branch.
-    const differs = this.madeOnDiffers(tipSha, input);
-    // The record is laid onto the tip's version of each file the step writes.
-    const laid: Array<{ path: string; content: Buffer }> = [];
+    // The files the decision was made on must be as they are on the default branch,
+    // except those of a change the default branch does not hold at all.
+    const differs = this.madeOnDiffers(tipSha, { ...input, madeOn: input.madeOn.filter((path) => !inOpened(path)) });
+    // The record is laid onto the tip's version of each file the step writes; a change
+    // new to the default branch is added as it is, with the approved files as shown.
+    const laid: Array<{ path: string; content: Buffer }> = [...opening.extra];
     const conflicts: string[] = [...differs];
     for (const w of written) {
-      const result = this.layOnto(tipSha, w);
+      const result = inOpened(w.path) && w.after !== null ? w.after : this.layOnto(tipSha, w);
       if (typeof result === 'string') conflicts.push(result);
       else laid.push({ path: w.path, content: result });
     }
     if (conflicts.length > 0) {
       const unique = [...new Set(conflicts)];
       return [
+        ...leftLine(opening),
         `Not published: ${unique.join('; ')}. An approval or review of files that are not on origin/${base} would not be current there.`,
         'The decision is recorded in the files above. To publish it after bringing them up to date:',
-        ...this.commands(`owner-step/${input.branch}`, files, input, base),
+        ...this.commands(`owner-step/${input.branch}`, files, { ...input, body }, base),
       ];
     }
 
@@ -306,7 +376,7 @@ export class OwnerStep {
       }
       const tree = this.git(['write-tree'], undefined, index);
       if (!tree.ok) return fallback(`git could not build the commit: ${tree.stderr.split('\n')[0]}`);
-      const made = this.git(['commit-tree', tree.stdout.trim(), '-p', tipSha, '-F', '-'], `${input.subject}\n\n${input.body}\n`);
+      const made = this.git(['commit-tree', tree.stdout.trim(), '-p', tipSha, '-F', '-'], `${input.subject}\n\n${body}\n`);
       if (!made.ok) return fallback(`git could not make the commit: ${made.stderr.split('\n')[0]}`);
       commit = made.stdout.trim();
     } finally {
@@ -315,19 +385,19 @@ export class OwnerStep {
     const created = this.git(['update-ref', `refs/heads/${branch}`, commit, '']);
     if (!created.ok) return fallback(`git could not create the branch ${branch}: ${created.stderr.split('\n')[0]}`);
 
-    const done = [`Committed ${commit.slice(0, 12)} on the branch ${branch}, cut from origin/${base}.`];
+    const done = [...leftLine(opening), `Committed ${commit.slice(0, 12)} on the branch ${branch}, cut from origin/${base}.`];
     const pushed = this.git(['push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
     if (!pushed.ok) {
       return [
         ...done,
         `The push failed: ${pushed.stderr.split('\n')[0]}. The written files stay as they are. To finish:`,
-        ...this.commands(branch, files, input, base, 'push'),
+        ...this.commands(branch, files, { ...input, body }, base, 'push'),
       ];
     }
     done.push(`Pushed ${branch} to origin.`);
     const pr = run(
       'gh',
-      ['pr', 'create', '--base', base, '--head', branch, '--title', input.subject, '--body', input.body, '--label', LABEL],
+      ['pr', 'create', '--base', base, '--head', branch, '--title', input.subject, '--body', body, '--label', LABEL],
       this.mode.kind === 'publish' ? this.mode.top : this.root,
       this.env,
     );
@@ -335,14 +405,14 @@ export class OwnerStep {
       return [
         ...done,
         `"gh pr create" failed: ${pr.stderr.split('\n')[0]}. The written files stay as they are. To finish:`,
-        ...this.commands(branch, files, input, base, 'pr'),
+        ...this.commands(branch, files, { ...input, body }, base, 'pr'),
       ];
     }
     const url = pr.stdout.trim().split('\n').pop() ?? '';
     return [
       ...done,
       `Opened the pull request ${url} (label ${LABEL}). Merging it is yours.`,
-      ...this.restore(written),
+      ...this.restore(written, opening),
     ];
   }
 
@@ -426,23 +496,51 @@ export class OwnerStep {
 
   /**
    * Once the pull request is open: put each written file back as it was before the step,
-   * while it still holds exactly what the step wrote; remove the files it created.
+   * while it still holds exactly what the step wrote; remove the files it created. The
+   * files of a change new to the default branch that are untracked here are removed
+   * instead, while they hold what was published: the merge adds them, and git would
+   * refuse to pull it over untracked files (publish-new-change).
    */
-  private restore(written: Written[]): string[] {
+  private restore(written: Written[], opening: Opening): string[] {
+    const untracked = (path: string) => !this.git(['ls-files', '--error-unmatch', '--', this.repoPath(path)]).ok;
+    const published = new Map<string, Buffer>();
+    for (const w of written) {
+      const inOpened = opening.folders.some((folder) => w.path.startsWith(`${folder}/`));
+      if (inOpened && w.after !== null && untracked(w.path)) published.set(w.path, w.after);
+    }
+    for (const e of opening.extra) if (untracked(e.path)) published.set(e.path, e.content);
+
+    const removed: string[] = [];
     const kept: string[] = [];
     const commands: string[] = [];
+    const keptPublished: string[] = [];
     let saved: string | null = null;
+    const current = (path: string) => {
+      const abs = join(this.root, ...path.split('/'));
+      return existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs) : null;
+    };
+    const remove = (path: string) => {
+      const abs = join(this.root, ...path.split('/'));
+      unlinkSync(abs);
+      removeEmptyParents(dirname(abs), this.root);
+    };
+    for (const [path, content] of [...published].sort(([a], [b]) => a.localeCompare(b))) {
+      const now = current(path);
+      if (now === null) continue;
+      if (now.equals(content)) {
+        remove(path);
+        removed.push(path);
+      } else {
+        keptPublished.push(path);
+      }
+    }
     for (const w of written) {
-      const abs = join(this.root, ...w.path.split('/'));
-      const now = existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs) : null;
+      if (published.has(w.path)) continue;
+      const now = current(w.path);
       const untouched = now !== null && w.after !== null && now.equals(w.after);
       if (untouched) {
-        if (w.before === null) {
-          unlinkSync(abs);
-          removeEmptyParents(dirname(abs), this.root);
-        } else {
-          writeFileSync(abs, w.before);
-        }
+        if (w.before === null) remove(w.path);
+        else writeFileSync(join(this.root, ...w.path.split('/')), w.before);
         continue;
       }
       kept.push(w.path);
@@ -455,9 +553,19 @@ export class OwnerStep {
         commands.push(`  ${shell(['cp', copy, w.path])}`);
       }
     }
-    const lines = [
-      'Your checkout is as it was before the step: the record arrives with the merge of the pull request.',
-    ];
+    const lines =
+      opening.folders.length === 0
+        ? ['Your checkout is as it was before the step: the record arrives with the merge of the pull request.']
+        : removed.length > 0
+          ? [`Removed from your checkout, as the pull request adds them and they arrive with its merge: ${removed.join(', ')}`]
+          : [];
+    if (keptPublished.length > 0) {
+      lines.push(
+        `Left as it is, because it changed after the step wrote it: ${keptPublished.join(', ')}. ` +
+          'The pull request adds it, so remove it before you pull the merge:',
+        ...keptPublished.map((path) => `  ${shell(['rm', '--', path])}`),
+      );
+    }
     if (kept.length > 0) {
       lines.push(
         `Left as it is, because it changed after the step wrote it: ${kept.join(', ')}. To put it back as it was before the step:`,
@@ -476,6 +584,24 @@ export class OwnerStep {
  */
 export function canonicalFolders(change: Change): string[] {
   return touchedCapabilities(change).map((capability) => `openintend/intents/${capability}`);
+}
+
+/**
+ * Whether a file of a change folder is one the intent approval hashes (`changeHashes`):
+ * the `intent.md` or `delta.md` of a capability folder under `intents/`. Any other file
+ * there was not approved and is not published.
+ */
+function approvedIntentFile(folder: string, path: string): boolean {
+  if (!path.startsWith(`${folder}/intents/`)) return false;
+  const parts = path.slice(`${folder}/intents/`.length).split('/');
+  return parts.length >= 2 && (CAPABILITY_FILES as readonly string[]).includes(parts[parts.length - 1]);
+}
+
+/** The line naming the files of a new change the approval does not cover; none when there are none. */
+function leftLine(opening: Opening): string[] {
+  return opening.left.length === 0
+    ? []
+    : [`Not published, as the approval does not cover them; they stay in your checkout: ${opening.left.join(', ')}`];
 }
 
 /** What a step says while an open owner-step pull request changes a file it would write. */

@@ -100,3 +100,25 @@ test('reading creates no file', () => {
   readEvents(dir);
   expect(existsSync(join(dir, 'loop.yaml'))).toBe(false);
 });
+
+test('a round may hold failing and spec', () => {
+  const dir = changeDir();
+  appendEvent(dir, { at: AT, type: 'round', run: 2, failing: ['check-a'], spec: 'abc' });
+  appendEvent(dir, { at: AT, type: 'round', run: 3, failing: [], spec: 'abc' });
+  appendEvent(dir, { at: AT, type: 'stop', reason: 'no-progress' });
+  expect(readEvents(dir)).toEqual([
+    { n: 1, at: AT, type: 'round', run: 2, failing: ['check-a'], spec: 'abc' },
+    { n: 2, at: AT, type: 'round', run: 3, failing: [], spec: 'abc' },
+    { n: 3, at: AT, type: 'stop', reason: 'no-progress' },
+  ]);
+
+  const broken = [
+    `events:\n  - n: 1\n    at: ${AT}\n    type: round\n    run: 1\n    failing: check-a\n    spec: abc\n`,
+    `events:\n  - n: 1\n    at: ${AT}\n    type: round\n    run: 1\n    failing: [3]\n    spec: abc\n`,
+    `events:\n  - n: 1\n    at: ${AT}\n    type: round\n    run: 1\n    failing: []\n    spec: 4\n`,
+  ];
+  for (const text of broken) {
+    expect(() => readEvents(changeDir(text))).toThrow(UsageError);
+    expect(() => readEvents(changeDir(text))).toThrow(FILE);
+  }
+});

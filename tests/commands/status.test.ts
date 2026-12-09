@@ -325,7 +325,7 @@ test('flow 2: --json has change, risk, flow, gates, run, decision, progress and 
   expect(verifyX(root).exitCode).toBe(0);
   decideAs(root, 'x', 'fix', 'missing test');
   const out = JSON.parse(status(root, 'x', true).stdout);
-  expect(Object.keys(out)).toEqual(['change', 'risk', 'flow', 'gates', 'run', 'decision', 'loop', 'classes', 'progress', 'next']);
+  expect(Object.keys(out)).toEqual(['change', 'risk', 'flow', 'gates', 'run', 'removed', 'dropped', 'fewer_tests', 'decision', 'accepted_files', 'loop', 'classes', 'progress', 'next']);
   expect(out).toMatchObject({ change: 'x', risk: 'high', flow: 2, progress: ['1. do it'] });
   expect(Object.keys(out.gates)).toEqual(['intent', 'accept', 'archive']);
   expect(out.gates.intent).toMatchObject({ open: true, by: 'test:reviewer' });
@@ -519,17 +519,17 @@ test('status --json has the loop state', () => {
   const root = loopProject(20);
   for (const minute of [1, 2, 3, 4]) askLoop(root, minute);
   const out = JSON.parse(status(root, 'x', true).stdout);
-  expect(out.loop).toEqual({ round: 4, max_rounds: 20, blocked: false, budget_spent: false });
+  expect(out.loop).toEqual({ round: 4, max_rounds: 20, blocked: false, budget_spent: false, no_progress: null });
   expect(out.next).toEqual({ command: 'openintend verify x', who: 'implementer' });
 
   const unlimited = loopProject(null);
-  expect(JSON.parse(status(unlimited, 'x', true).stdout).loop).toEqual({ round: 0, max_rounds: null, blocked: false, budget_spent: false });
+  expect(JSON.parse(status(unlimited, 'x', true).stdout).loop).toEqual({ round: 0, max_rounds: null, blocked: false, budget_spent: false, no_progress: null });
 
   const spent = loopProject(1);
   askLoop(spent, 1);
   blockX(spent, 2);
   const stopped = JSON.parse(status(spent, 'x', true).stdout);
-  expect(stopped.loop).toEqual({ round: 1, max_rounds: 1, blocked: true, budget_spent: true });
+  expect(stopped.loop).toEqual({ round: 1, max_rounds: 1, blocked: true, budget_spent: true, no_progress: null });
   // The block outranks the spent budget, as in `loop`.
   expect(stopped.next).toEqual({ command: LIFT_OR_APPROVE, who: 'owner', note: 'A and B conflict', stop: 'blocked' });
   expect(askLoop(spent, 3).stdout).toBe(`x: stop (blocked). Next (owner): ${LIFT_OR_APPROVE}`);

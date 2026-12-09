@@ -1,0 +1,222 @@
+runs:
+  - n: 1
+    at: 2026-12-07T18:04:11.408Z
+    by: verify
+    intent: c9b4821c429655bc0667fb699d4d653b97ed2f739b61e9c6cd08f86abb16a92f
+    spec: 26c2bb480a80f831131828832ceda7ef3d9e9bbe18214c60df8b307df7fc0500
+    state: 143958ca2ad4893157f7fccbca2489cded88673cafb396947c43946fae982fc6
+    checks: 26
+    passed: 26
+    failed: 0
+    unchecked: 1
+    ok: true
+  - n: 2
+    at: 2026-12-07T18:14:40.361Z
+    by: verify
+    intent: c9b4821c429655bc0667fb699d4d653b97ed2f739b61e9c6cd08f86abb16a92f
+    spec: 26c2bb480a80f831131828832ceda7ef3d9e9bbe18214c60df8b307df7fc0500
+    state: 55ee17742c445bfa9fe204cad7e66a0a699979c732561a87342fd554468ab2e2
+    checks: 26
+    passed: 26
+    failed: 0
+    unchecked: 1
+    ok: true
+  - n: 3
+    at: 2026-12-07T18:29:11.410Z
+    by: verify
+    intent: c9b4821c429655bc0667fb699d4d653b97ed2f739b61e9c6cd08f86abb16a92f
+    spec: 3418b963132262fbf198521c5bebf0d71c93f6e65a4d6c9fb6f4a03c53181da5
+    state: e5238d714e08e8d75e35f62292e4b8076bed29599aa887a26be49b843199d458
+    checks: 26
+    passed: 26
+    failed: 0
+    unchecked: 1
+    ok: true
+  - n: 4
+    at: 2026-12-08T20:42:02.290Z
+    by: verify
+    intent: c6fe7e1c1a6e4eeb817091232b2e6c69fbcdf40fa80c9f3568a53d6b9c883e5d
+    spec: 07cde4e18735334002976cf4eb9f4115f3ea30500c57e79b0a82dd9de1b42248
+    state: ebc3874239b8e544c36f4a8f417bec286ed15f095c79b948d3b2a83afad9e089
+    checks: 32
+    passed: 32
+    failed: 0
+    unchecked: 1
+    ok: true
+    results:
+      - command: npx vitest run tests/evals/task.test.ts -t "loads the smoke
+          task|handover is sound"
+        status: passed
+        exit_code: 0
+        duration_ms: 3701
+        tests: 2
+      - command: npx vitest run tests/evals/acceptance.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 6293
+        tests: 4
+      - command: npx vitest run tests/evals/task-set.test.ts -t "twelve tasks in five
+          kinds|at least three mutants|two gaps whose answers|a mutant passes
+          the existing tests|a mutant fails only|the reference fails the old
+          test"
+        status: passed
+        exit_code: 0
+        duration_ms: 21659
+        tests: 22
+      - command: npx vitest run tests/evals/workspace.test.ts -t "openintend arm starts
+          with an approved intent|baseline arms get no openintend folder|every
+          arm gets the same hand-back text|nothing leads to the
+          repository|recordIntentApproval is called in one file"
+        status: passed
+        exit_code: 0
+        duration_ms: 7474
+        tests: 7
+      - command: npx vitest run tests/evals/stop.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 25947
+        tests: 11
+      - command: npx vitest run tests/evals/score.test.ts -t "reference result is met|a
+          mutant that stopped is false done|handed back is never false
+          done|scoring leaves the workspace unchanged"
+        status: passed
+        exit_code: 0
+        duration_ms: 4212
+        tests: 4
+      - command: npx vitest run tests/evals/run.test.ts -t "a fake run in each arm|the
+          run folder holds the five entries|resume skips finished runs|the
+          manifest marks fake results"
+        status: passed
+        exit_code: 0
+        duration_ms: 12778
+        tests: 4
+      - command: npx vitest run tests/evals/claude-code.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 39373
+        tests: 36
+      - command: npx vitest run tests/evals/stats.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2091
+        tests: 18
+      - command: npx vitest run tests/evals/report.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 3435
+        tests: 35
+      - command: npx vitest run tests/evals/guards.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 20489
+        tests: 23
+      - command: 'npx vitest run tests/evals/narrow.test.ts -t "N1 starts with a stop
+          rule|N1 measure: a valid spec|N3 starts with the intent gate closed|N3
+          measure|N4 states give the status next step|N5 measure|N7 did_next
+          needs evidence|N8 starts from an approved intent"'
+        status: passed
+        exit_code: 0
+        duration_ms: 11491
+        tests: 8
+      - command: npx vitest run tests/evals/posthoc.test.ts -t
+          "liveness|strength|assumptions"
+        status: passed
+        exit_code: 0
+        duration_ms: 22427
+        tests: 7
+      - command: npx vitest run tests/evals/calibration.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2135
+        tests: 18
+      - command: npx vitest run tests/evals/docs.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 3156
+        tests: 27
+      - command: npx vitest run tests/evals/guards.test.ts -t "red-before-green"
+        status: passed
+        exit_code: 0
+        duration_ms: 8155
+        tests: 9
+      - command: npx vitest run tests/evals/narrow.test.ts -t "red first"
+        status: passed
+        exit_code: 0
+        duration_ms: 15731
+        tests: 5
+      - command: npx vitest run tests/evals/run.test.ts -t "red-rule setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 11805
+        tests: 5
+      - command: npx vitest run tests/evals/report.test.ts -t "red rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 1491
+        tests: 4
+      - command: npx vitest run tests/evals/docs.test.ts -t "red rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 2433
+        tests: 3
+      - command: npx vitest run tests/evals/stats.test.ts -t "red rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 831
+        tests: 5
+      - command: npx vitest run tests/evals/workspace.test.ts -t "verifier settings"
+        status: passed
+        exit_code: 0
+        duration_ms: 3458
+        tests: 2
+      - command: npx vitest run tests/evals/task-set.test.ts -t "verifier settings"
+        status: passed
+        exit_code: 0
+        duration_ms: 2601
+        tests: 2
+      - command: npx vitest run tests/evals/run.test.ts -t "verifier settings"
+        status: passed
+        exit_code: 0
+        duration_ms: 7392
+        tests: 2
+      - command: npx vitest run tests/evals/stop.test.ts -t "verifier settings"
+        status: passed
+        exit_code: 0
+        duration_ms: 3120
+        tests: 1
+      - command: npx vitest run tests/evals/score.test.ts -t "verifier settings"
+        status: passed
+        exit_code: 0
+        duration_ms: 4151
+        tests: 1
+      - command: npx vitest run tests/evals/claude-code.test.ts -t "verifier settings"
+        status: passed
+        exit_code: 0
+        duration_ms: 5723
+        tests: 3
+      - command: npx vitest run tests/evals/report.test.ts -t "verifier settings"
+        status: passed
+        exit_code: 0
+        duration_ms: 914
+        tests: 6
+      - command: npx vitest run tests/evals/posthoc.test.ts -t "verifier settings"
+        status: passed
+        exit_code: 0
+        duration_ms: 12399
+        tests: 1
+      - command: npx vitest run tests/evals/docs.test.ts -t "verifier hypotheses"
+        status: passed
+        exit_code: 0
+        duration_ms: 2028
+        tests: 1
+      - command: npx vitest run tests/evals/docs.test.ts -t "no verifier in the product"
+        status: passed
+        exit_code: 0
+        duration_ms: 2949
+        tests: 1
+      - command: npx vitest run tests/evals/docs.test.ts -t "no verifier recipe"
+        status: passed
+        exit_code: 0
+        duration_ms: 1959
+        tests: 1
+published: 4

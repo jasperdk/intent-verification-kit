@@ -108,6 +108,25 @@ export function loopMaxRounds(root: string): number {
   );
 }
 
+/**
+ * How many rounds in a row with the same failing checks stop a loop for no progress:
+ * `loop.no_progress_rounds` in config.yaml, default 3. Read when the loop is asked.
+ */
+export function loopNoProgressRounds(root: string): number {
+  const config = readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml');
+  const loop = config.loop;
+  if (loop === undefined || loop === null) return 3;
+  const isMapping = typeof loop === 'object' && !Array.isArray(loop);
+  if (isMapping && !('no_progress_rounds' in loop)) return 3;
+  const rounds = isMapping ? (loop as Record<string, unknown>).no_progress_rounds : undefined;
+  if (typeof rounds === 'number' && Number.isInteger(rounds) && rounds > 0) return rounds;
+  throw new UsageError(
+    isMapping
+      ? `Invalid loop.no_progress_rounds "${asText(rounds)}" in openintend/config.yaml: use a whole number above zero`
+      : 'loop: in openintend/config.yaml must be a map with loop.no_progress_rounds, a whole number above zero',
+  );
+}
+
 /** Run a command body, turning a UsageError into exit code 2. */
 export function usageGuard(body: () => CommandResult): CommandResult {
   try {

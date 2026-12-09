@@ -940,3 +940,25 @@ test('readable-approve: the README shows the approve prompts as they are', async
   const change = shown.slice(shown.indexOf('[1/1]'), shown.indexOf('  1. Approve'));
   expect(readme).toContain(change.replace('[1/1]', '[1/2]'));
 });
+
+test('approve asks about a loop stopped for no progress', async () => {
+  const root = loopChange(20);
+  const failA: Runner = (command) =>
+    command === 'check-a'
+      ? { command, status: 'failed', exitCode: 1, durationMs: 1, tail: 'boom' }
+      : { command, status: 'passed', exitCode: 0, durationMs: 1, tail: '' };
+  expect(runVerify({ cwd: root, change: 'c1', runner: failA }).exitCode).toBe(1);
+  for (const minute of [1, 2, 3]) expect(askLoop(root, minute).exitCode).toBe(1);
+  expect(askLoop(root, 4).stdout).toContain('stop (no progress');
+
+  const r = await approve(root, undefined, ['', '1']);
+  expect(r.exitCode).toBe(0);
+  expect(r.stdout).toMatch(/^c1 intent: approved by Ada Lovelace at /);
+  expect(r.shown).toContain('The loop stopped: no progress (the same checks failed at rounds 1-3: check-a).\n');
+  expect(r.shown).toContain('Approving again counts the rounds anew.\n');
+  expect(approvals(root)).toHaveLength(2);
+  const next = askLoop(root);
+  expect(next.exitCode).toBe(1);
+  expect(next.stderr).toBe('c1: continue (round 1 of 20). Next (implementer): openintend verify c1');
+  expect((await approve(root, undefined, ['', '1'])).stdout).toBe('c1: nothing to approve');
+});
