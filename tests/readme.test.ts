@@ -62,6 +62,7 @@ test('the README lists the config keys in one table and the config codes of vali
   }
   const notBuilt = README.slice(README.indexOf('## Not built yet'), README.indexOf('\n## ', README.indexOf('## Not built yet') + 1));
   expect(notBuilt).not.toContain('ignored');
+});
 
 test('the README documents the verdict rates per risk class', () => {
   const start = README.indexOf('#### Verdict rates per risk class');
