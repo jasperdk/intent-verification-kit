@@ -47,15 +47,14 @@ acceptance` or `answered <answer>`, its line `Accept:` and the owner's step
 
 ### Criterion: The documents use the three words
 Serves: Each decision has one word
-`README.md`, the pages under `docs/`, `CLAUDE.md` and the walkthrough SHALL use approve,
-accept and verdict for an intent-first change; `openintend review` SHALL appear only
-where the old name of `accept` is explained, and the documentation SHALL describe
-`openintend accept <change>` on its own page.
+`README.md`, `CLAUDE.md` and the walkthrough SHALL use approve, accept and verdict for
+an intent-first change; `openintend review` SHALL appear only where the old name of
+`accept` is explained, and the README SHALL describe `openintend accept <change>`.
 
 #### Scenario: The documents
-- GIVEN the README, the pages under `docs/`, CLAUDE.md and the walkthrough of the handover example
+- GIVEN the README, CLAUDE.md and the walkthrough of the handover example
 - WHEN they are read
-- THEN every line with `openintend review` also names accept, no line speaks of a review gate or review decision, and `docs/commands/accept.md` is the page of `openintend accept <change>`
+- THEN every line with `openintend review` also names accept, no line speaks of a review gate or review decision, and the README has a section for `openintend accept <change>`
 - CHECK: `npx vitest run tests/decision-words.test.ts -t "the documents use accept for the second decision"`
 - CHECK: `npx vitest run tests/walkthrough.test.ts`
 
@@ -77,7 +76,7 @@ The README SHALL name the three decisions in order with the same words.
 Serves: An answer says what happens next
 The answers of an acceptance SHALL be `accept`, `accept-with-gaps`, `fix` and
 `revise-intent`. The prompt SHALL show each with a line saying what it leads to, and
-the page of `openintend accept` SHALL give each with its meaning and what happens next. A new acceptance
+the README SHALL give each with its meaning and what happens next. A new acceptance
 SHALL be recorded with the new answer.
 
 #### Scenario: The prompt
@@ -94,8 +93,8 @@ SHALL be recorded with the new answer.
 - CHECK: `npx vitest run tests/change/answers.test.ts -t "a new acceptance is written with the new answer|the four answers"`
 
 #### Scenario: The README table
-- GIVEN `docs/commands/accept.md`, linked from the README
-- WHEN the page is read
+- GIVEN the README
+- WHEN the section on accept is read
 - THEN each of the four answers has a row with what happens next
 - CHECK: `npx vitest run tests/decision-words.test.ts -t "the README gives every answer with what it leads to"`
 
