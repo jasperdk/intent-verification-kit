@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { isMap, isSeq, parseDocument, type YAMLSeq } from 'yaml';
 import { touchedCapabilities } from './change/capabilities.js';
-import type { Change } from './change/load.js';
+import { CAPABILITY_FILES, type Change } from './change/load.js';
 
 /**
  * Publishing an owner step (lighter-owner-steps): after a person's decision is recorded,
@@ -100,7 +100,7 @@ export interface FinishInput {
   /**
    * Folders of intent-first changes whose intent the step approved (publish-new-change).
    * A folder of which no file is on the default branch is published with the approval:
-   * its `change.yaml` and every file under its `intents/`, as they were shown.
+   * its `change.yaml` and the intent files the approval hashes, as they were shown.
    */
   opens?: string[];
 }
@@ -266,10 +266,10 @@ export class OwnerStep {
     const now = this.watch(input.before.roots).files;
     for (const folder of folders) {
       for (const [path, content] of input.before.files) {
-        if (path.startsWith(`${folder}/intents/`)) extra.push({ path, content });
+        if (approvedIntentFile(folder, path)) extra.push({ path, content });
       }
       for (const path of now.keys()) {
-        const covered = path === `${folder}/change.yaml` || path.startsWith(`${folder}/intents/`);
+        const covered = path === `${folder}/change.yaml` || approvedIntentFile(folder, path);
         if (path.startsWith(`${folder}/`) && !covered) left.push(path);
       }
     }
@@ -279,7 +279,7 @@ export class OwnerStep {
       folders.length === 0
         ? input.body
         : `This pull request also opens the change${ids.length === 1 ? '' : 's'} ${ids.join(', ')}, new to the default branch: ` +
-          `it adds ${ids.length === 1 ? 'its' : 'their'} \`change.yaml\` and every file under \`intents/\`, as the owner approved them.` +
+          `it adds ${ids.length === 1 ? 'its' : 'their'} \`change.yaml\` and the intent files under \`intents/\`, as the owner approved them.` +
           `\n\n${input.body.replace(WROTE_ONLY, WROTE_AND_APPROVED)}`;
     return { folders, extra, left: left.sort(), named, body };
   }
@@ -582,6 +582,17 @@ export class OwnerStep {
  */
 export function canonicalFolders(change: Change): string[] {
   return touchedCapabilities(change).map((capability) => `openintend/intents/${capability}`);
+}
+
+/**
+ * Whether a file of a change folder is one the intent approval hashes (`changeHashes`):
+ * the `intent.md` or `delta.md` of a capability folder under `intents/`. Any other file
+ * there was not approved and is not published.
+ */
+function approvedIntentFile(folder: string, path: string): boolean {
+  if (!path.startsWith(`${folder}/intents/`)) return false;
+  const parts = path.slice(`${folder}/intents/`.length).split('/');
+  return parts.length >= 2 && (CAPABILITY_FILES as readonly string[]).includes(parts[parts.length - 1]);
 }
 
 /** The line naming the files of a new change the approval does not cover; none when there are none. */

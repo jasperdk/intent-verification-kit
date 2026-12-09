@@ -1444,10 +1444,10 @@ Your checkout is as it was before the step: the record arrives with the merge of
 change's folder is on the default branch yet, `approve` (with `--all` too) publishes
 the change together with your approval, so a drafted change no longer needs a pull
 request of its own before it can be approved. The commit adds the change's
-`change.yaml`, with the approval, and every file under its `intents/`, exactly as the
-prompt showed them; the approval covers them by hash. Nothing else from the folder is
-published: a `specs/` file, a `design.md` or any other file stays in your checkout and
-is named. The branch, the subject and the label are those of any approval, and the
+`change.yaml`, with the approval, and the `intent.md` or `delta.md` of each capability
+under its `intents/`, exactly as the prompt showed them; the approval covers them by
+hash. Nothing else from the folder is published: a `specs/` file, a `design.md`, or any
+other file, under `intents/` too, stays in your checkout and is named. The branch, the subject and the label are those of any approval, and the
 pull request's body says that it opens the change as well as approving it. Once the
 pull request is open, the published files are removed from your checkout where git
 does not track them, so that pulling the merge does not stop on untracked files: they
@@ -1465,13 +1465,13 @@ Not published, as the approval does not cover them; they stay in your checkout: 
 Not published: --no-pr was given. To publish it:
   git switch -c owner-step/shift-handover-intent origin/main
   git add -- openintend/changes/shift-handover/change.yaml openintend/changes/shift-handover/intents/handover/intent.md
-  git commit -m 'change: approve shift-handover' -m 'This pull request also opens the change `shift-handover`, new to the default branch: it adds its `change.yaml` and every file under `intents/`, as the owner approved them.
+  git commit -m 'change: approve shift-handover' -m 'This pull request also opens the change `shift-handover`, new to the default branch: it adds its `change.yaml` and the intent files under `intents/`, as the owner approved them.
 
 The owner'\''s approval of the intent of `shift-handover`.
 
 Recorded by `openintend approve shift-handover` from a person'\''s answers at an interactive terminal, and published by it. This pull request holds only the files that step wrote and the files it approved. Merging it is the owner'\''s.' -- openintend/changes/shift-handover/change.yaml openintend/changes/shift-handover/intents/handover/intent.md
   git push -u origin owner-step/shift-handover-intent
-  gh pr create --base main --head owner-step/shift-handover-intent --title 'change: approve shift-handover' --body 'This pull request also opens the change `shift-handover`, new to the default branch: it adds its `change.yaml` and every file under `intents/`, as the owner approved them.
+  gh pr create --base main --head owner-step/shift-handover-intent --title 'change: approve shift-handover' --body 'This pull request also opens the change `shift-handover`, new to the default branch: it adds its `change.yaml` and the intent files under `intents/`, as the owner approved them.
 
 The owner'\''s approval of the intent of `shift-handover`.
 

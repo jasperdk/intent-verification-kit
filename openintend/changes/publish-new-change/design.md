@@ -16,7 +16,8 @@ on, which of them are new.
   approvals do not, so they cannot open a change.
 - `OwnerStep.opening(ref, written, input)`: for each folder in `opens` with no file
   under it at `ref` (`git ls-tree`), the folder is *opened*. It returns the opened
-  folders, the extra files (every file under `<folder>/intents/` from the snapshot
+  folders, the extra files (the `intent.md` and `delta.md` of each capability folder
+  under `<folder>/intents/`, the files `changeHashes` hashes and the prompt lists, from the snapshot
   taken before the approval was recorded, that is, as shown and compared), the files
   of the folder left behind, the list of every file the commit holds, and the body.
 - `WROTE_ONLY`: the sentence of the pull request body about its files, exported so
@@ -31,7 +32,9 @@ After the fetch, `opening` is computed against the tip. For an opened folder:
 - the written `change.yaml` is committed as the step left it (`w.after`): the tip has
   none to lay the record onto, and the checkout's file is what the prompt showed plus
   the approval;
-- the intent files are added from the snapshot.
+- the intent files are added from the snapshot. Any other file under `intents/`
+  (notes, a `capability.yaml`, a script) was neither shown nor hashed, so it is left
+  behind and named like `specs/` and `design.md`.
 
 A folder with any file on the tip is not opened and goes through the old comparison,
 so a change partly on the default branch still names its missing file and publishes

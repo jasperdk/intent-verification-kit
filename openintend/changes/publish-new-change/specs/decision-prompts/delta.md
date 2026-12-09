@@ -4,7 +4,7 @@
 
 ### Criterion: A change new to the default branch is published with its approval
 Serves: Approving a change that is new to the default branch publishes it, Nothing new is asked
-When `approve` or `approve --all` records the approval of an intent-first change whose folder is absent from the tip of the default branch, and publishing is on, the command SHALL commit on the owner-step branch the change's `change.yaml` with the approval and every file under its `intents/`, as they were shown, and nothing else, and SHALL open the pull request with the label `owner-step` and a body that says it opens the change and approves it. Any other file in the change's folder SHALL stay in the checkout and be named in the output. Once the pull request is open, each published file that git does not track in the checkout and that still holds what was published SHALL be removed from the checkout, so that the merge can be pulled, and named; one changed since SHALL be left and named with the command that removes it. The prompt, its choices, the recorded approval and the exit code SHALL be those of an approval of a change that is on the default branch.
+When `approve` or `approve --all` records the approval of an intent-first change whose folder is absent from the tip of the default branch, and publishing is on, the command SHALL commit on the owner-step branch the change's `change.yaml` with the approval and each `intent.md` and `delta.md` of a capability under its `intents/` (the files the approval hashes), as they were shown, and nothing else, and SHALL open the pull request with the label `owner-step` and a body that says it opens the change and approves it. Any other file in the change's folder SHALL stay in the checkout and be named in the output. Once the pull request is open, each published file that git does not track in the checkout and that still holds what was published SHALL be removed from the checkout, so that the merge can be pulled, and named; one changed since SHALL be left and named with the command that removes it. The prompt, its choices, the recorded approval and the exit code SHALL be those of an approval of a change that is on the default branch.
 
 #### Scenario: A new change is approved
 - GIVEN a clone whose default branch does not hold the change's folder, and the change with `change.yaml` and one intent in the checkout
@@ -17,6 +17,12 @@ When `approve` or `approve --all` records the approval of an intent-first change
 - WHEN the intent is approved with publishing on
 - THEN the commit holds neither file, both are still in the checkout, and the output names them as not published
 - CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: files the approval does not cover are left and named"`
+
+#### Scenario: Files under intents/ the approval does not hash stay behind
+- GIVEN a new change whose `intents/` also holds a `notes.md` and a `capability.yaml` beside the intent, and a script at its top
+- WHEN the intent is approved with publishing on, and once with `--no-pr`
+- THEN the commit holds only `change.yaml` and the intent file, the other three files stay in the checkout and are named as not published, and the printed `git add` names only `change.yaml` and the intent file
+- CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: only the files the approval hashes are published from intents/"`
 
 #### Scenario: The merge can be pulled
 - GIVEN a new change approved with publishing on, its files untracked in the checkout
@@ -54,7 +60,7 @@ When any file of the change's folder is on the tip of the default branch, every 
 
 ### Criterion: Printed commands commit only the named files
 Serves: Printed commands commit only the files they name
-The commands an owner step prints in place of publishing SHALL, run as printed, give one commit that holds the files they name and no other file, whatever is staged in the checkout. For an intent-first change whose folder is absent from the tip of the default branch, the printed commands SHALL name `change.yaml` and every file under the change's `intents/`.
+The commands an owner step prints in place of publishing SHALL, run as printed, give one commit that holds the files they name and no other file, whatever is staged in the checkout. For an intent-first change whose folder is absent from the tip of the default branch, the printed commands SHALL name `change.yaml` and each `intent.md` and `delta.md` of a capability under the change's `intents/` (the files the approval hashes).
 
 #### Scenario: Another file is staged
 - GIVEN a clone with an unrelated new file staged, and an approval recorded with `--no-pr`
@@ -116,7 +122,7 @@ After `approve`, `approve --all`, `accept`, `verdict` or `fidelity --review` rec
 
 ### Criterion: The record is laid onto the default branch's files
 Serves: Only what the step wrote is committed
-The commit SHALL hold the tip's version of each file the step writes with only the step's record added: the approval, acceptance or review entry, numbered after the tip's last entry, in `change.yaml`, and the verdict line at the end of the ledger. Other content of the owner's copy of those files SHALL NOT be committed. When a file the decision was made on differs between the checkout and the tip, is on one of them only, or a file the step creates already exists on the tip, the command SHALL record the decision, create no branch or commit, push nothing, name each such file and print the commands that would publish it. For `approve --all` one such file SHALL stop the publishing of every approval of the run. The files of an approved intent-first change whose folder has no file on the tip SHALL NOT count as differing: that change's `change.yaml`, with the approval, and every file under its `intents/` SHALL be committed as they were shown, and a change of which some file is on the tip SHALL be compared file by file as before. When publishing is on and `gh` lists an open pull request labelled `owner-step` that changes a file the step would write, the step SHALL, before asking anything, name that pull request, say to merge it first and run the step again, record nothing and exit `1`; `approve --all` SHALL instead list that change as skipped with the same reason.
+The commit SHALL hold the tip's version of each file the step writes with only the step's record added: the approval, acceptance or review entry, numbered after the tip's last entry, in `change.yaml`, and the verdict line at the end of the ledger. Other content of the owner's copy of those files SHALL NOT be committed. When a file the decision was made on differs between the checkout and the tip, is on one of them only, or a file the step creates already exists on the tip, the command SHALL record the decision, create no branch or commit, push nothing, name each such file and print the commands that would publish it. For `approve --all` one such file SHALL stop the publishing of every approval of the run. The files of an approved intent-first change whose folder has no file on the tip SHALL NOT count as differing: that change's `change.yaml`, with the approval, and each `intent.md` and `delta.md` of a capability under its `intents/` (the files the approval hashes) SHALL be committed as they were shown, and a change of which some file is on the tip SHALL be compared file by file as before. When publishing is on and `gh` lists an open pull request labelled `owner-step` that changes a file the step would write, the step SHALL, before asking anything, name that pull request, say to merge it first and run the step again, record nothing and exit `1`; `approve --all` SHALL instead list that change as skipped with the same reason.
 
 #### Scenario: A checkout that is behind
 - GIVEN a clone whose default branch has since gained a commit that adds an approval of a different step to the change's `change.yaml` and a line to the ledger

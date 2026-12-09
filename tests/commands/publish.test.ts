@@ -685,3 +685,30 @@ test('publish-new-change: the checkout takes the merge of the pull request', asy
   expect(edited.stdout).toContain('  rm -- openintend/changes/c1/intents/cap/intent.md');
   expect(existsSync(intent)).toBe(true);
 });
+
+test('publish-new-change: only the files the approval hashes are published from intents/', async () => {
+  const r = newChange({
+    ...flow2Files('c1', { spec: null }),
+    'openintend/changes/c1/intents/cap/notes.md': 'not shown\n',
+    'openintend/changes/c1/intents/cap/capability.yaml': 'risk: low\n',
+    'openintend/changes/c1/intents/run.sh': 'echo not approved\n',
+  });
+  const result = await approve(r);
+  expect(result.exitCode).toBe(0);
+  expect(commitsOn(r, 'owner-step/c1-intent')).toEqual([
+    ['openintend/changes/c1/change.yaml', 'openintend/changes/c1/intents/cap/intent.md'],
+  ]);
+  expect(result.stdout).toContain(
+    'Not published, as the approval does not cover them; they stay in your checkout: ' +
+      'openintend/changes/c1/design.md, openintend/changes/c1/intents/cap/capability.yaml, ' +
+      'openintend/changes/c1/intents/cap/notes.md, openintend/changes/c1/intents/run.sh',
+  );
+  for (const file of ['intents/cap/notes.md', 'intents/cap/capability.yaml', 'intents/run.sh']) {
+    expect(existsSync(join(r.root, 'openintend/changes/c1', file)), file).toBe(true);
+  }
+
+  // The printed commands name the same files.
+  const printed = newChange({ ...flow2Files('c1', { spec: null }), 'openintend/changes/c1/intents/cap/notes.md': 'not shown\n' });
+  const shown = await approve(printed, ['', '1'], 'c1', { noPr: true });
+  expect(shown.stdout).toContain('  git add -- openintend/changes/c1/change.yaml openintend/changes/c1/intents/cap/intent.md\n');
+});
