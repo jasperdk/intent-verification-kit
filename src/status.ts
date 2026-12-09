@@ -3,6 +3,7 @@ import type { Gate2, Step2, VerifyRun } from './change/gates.js';
 import { answerOf, type Decision2, type ReviewRecord, type Step } from './change/load.js';
 import { describeNoProgress, type NoProgress } from './loop/progress.js';
 import type { LoopState } from './loop/state.js';
+import { type ItemRed, redStepNote } from './verify/red.js';
 
 /** Whose a step is. Approvals and reviews are always the owner's. */
 export type Who = 'implementer' | 'owner';
@@ -106,6 +107,8 @@ export interface VerifiedInput {
   loop: LoopState;
   /** The loop made no progress: the same checks kept failing (`noProgress`); absent or null when it moves. */
   noProgress?: NoProgress | null;
+  /** A change bound to red before green: its new items not seen red. Absent or empty for any other change. */
+  missingRed?: ItemRed[];
 }
 
 /** A run is newer than a decision when its number is higher, or, for a decision without one, its time is later. */
@@ -175,6 +178,11 @@ function stepOf(input: VerifiedInput): Next {
           ? `not covered by the change's own spec: ${input.uncovered.join('; ')}`
           : 'derive the spec and implement it first',
     };
+  }
+
+  // Red before green: the red run is the step before the product code.
+  if (input.missingRed !== undefined && input.missingRed.length > 0) {
+    return { command: `openintend verify ${id} --red`, who: 'implementer', note: redStepNote(input.missingRed) };
   }
 
   if (decision && answerOf(decision.decision) === 'fix' && !newerThan(lastRun, decision)) {

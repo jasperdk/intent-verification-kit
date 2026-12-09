@@ -11,8 +11,10 @@ import { commands, parseSpec } from '../intent/spec-file.js';
 import type { Issue } from '../intent/types.js';
 import { testRunners, verifyTimeoutMs } from '../project.js';
 import { type DroppedCheck, droppedChecks, type FewerTests, fewerTests, type RemovedItem, removedItems, runChangeChecks, toRecord } from './evidence.js';
-import { appendRun, readRuns, type VerifyRun } from './record.js';
-import { buildRows, renderFidelity, type VRow } from './report.js';
+import { classifyItems } from '../change/classes.js';
+import { appendRun, readRuns, type RedItem, type VerifyRun } from './record.js';
+import { redStatus, type RedStatus } from './red.js';
+import { buildRows, renderFidelity, type VRow, withRed } from './report.js';
 import { answerSelection, duplicateTests, failedTests, readReports } from './results.js';
 import { type CheckResult, type Runner, runChecks } from './run.js';
 import { placeWith, type TestRunner } from './selection.js';
@@ -30,6 +32,19 @@ export interface Verification {
   dropped: DroppedCheck[];
   /** Checks that ran fewer tests than in the run before. */
   fewer: FewerTests[];
+  refusal?: string;
+  /** A green run: the red status of the change once the run is recorded. */
+  red?: RedStatus;
+}
+
+/** What `verify <change> --red` found. */
+export interface RedVerification {
+  issues: Array<{ file: string; issue: Issue }>;
+  /** The red run recorded; `null` when nothing ran. */
+  run: VerifyRun | null;
+  items: RedItem[];
+  /** One line per item and command that did not do what the item's class says. */
+  findings: string[];
   refusal?: string;
 }
 
@@ -53,6 +68,91 @@ export function changeFiles(change: Change): string[] {
 const NOTHING = { rows: [], run: null, failures: [], removed: [], dropped: [], fewer: [] };
 const refused = (refusal: string): Verification => ({ ok: false, issues: [], ...NOTHING, refusal });
 
+/** Why a change cannot be verified before anything is read for validation: not `flow: 2`, a missing spec, an uncovered change. */
+function refusalOf(change: Change, merged: ReturnType<typeof mergedCapabilities>): string | undefined {
+  if (change.flow !== 2) return `"${change.id}" is not an intent-first change: use "openintend fidelity ${change.id}"`;
+  const missing = merged
+    .filter((m) => m.intent.source !== 'none' && m.spec.source === 'none')
+    .map((m) => `${m.capability} has an intent but no spec: write openintend/changes/${change.id}/specs/${m.capability}/spec.md`);
+  // A changed outcome or constraint is checked by the change's own spec, never by the canonical one alone.
+  const refusals = [...missing, ...coverageRefusals(change, merged)];
+  return refusals.length > 0 ? refusals.join('\n') : undefined;
+}
+
+/** Why a check of an item did not do what the item's class says. */
+function finding(item: { capability: string; name: string }, cls: 'new' | 'baseline', command: string, status: string): string {
+  const what = `${item.capability} > ${item.name}: ${cls}, but \`${command}\``;
+  if (cls === 'baseline') return `${what} ${status}: it is not a baseline`;
+  if (status === 'passed') {
+    return `${what} passed before the code: the behaviour exists already (declare a baseline with a reason) or the check tests nothing`;
+  }
+  if (status === 'no tests') return `${what} ran no test: the check tests nothing`;
+  return `${what} timed out: a check that timed out is not red`;
+}
+
+/**
+ * Record a red run of a `flow: 2` change (`verify <change> --red`): validate and refuse
+ * as `verifyChange` does, run each distinct command of its new and baseline items once,
+ * expect every check of a new item to fail and every check of a baseline to pass, and
+ * append the run to `verify.yaml` with `kind: red` and one entry per item. Regressions
+ * and items whose only check is `none` are not run. Writes no `fidelity.md`.
+ */
+export function verifyRed(change: Change, now: Date, runner: Runner): RedVerification {
+  const none = { issues: [], run: null, items: [], findings: [] };
+  const merged = mergedCapabilities(change);
+  const refusal = refusalOf(change, merged);
+  if (refusal !== undefined) return { ...none, refusal };
+  const { reports, errors } = validateFiles(change.root, changeFiles(change));
+  const issues = reports.flatMap((report) => report.issues.map((issue) => ({ file: report.path, issue })));
+  if (errors > 0) return { ...none, issues };
+
+  const hashes = changeHashes(change);
+  const items = classifyItems(merged).filter(
+    (item): item is typeof item & { class: 'new' | 'baseline' } => item.class !== 'regression' && item.commands.length > 0,
+  );
+  if (items.length === 0) {
+    return { ...none, issues, refusal: `${change.id}: no new or baseline item has a check to run; a red run would show nothing` };
+  }
+  const results = runChangeChecks(
+    [...new Set(items.flatMap((item) => item.commands))],
+    change.root,
+    verifyTimeoutMs(change.root),
+    runner,
+    testRunners(change.root),
+  );
+  const findings: string[] = [];
+  const recorded = items.map((item): RedItem => {
+    const expected = item.class === 'new' ? 'failed' : 'passed';
+    const wrong = [...new Set(item.commands)].filter((c) => results.get(c)!.status !== expected);
+    for (const command of wrong) findings.push(finding(item, item.class, command, results.get(command)!.status));
+    return {
+      capability: item.capability,
+      kind: item.kind,
+      criterion: item.criterion,
+      name: item.name,
+      class: item.class,
+      hash: item.hash,
+      red: wrong.length === 0,
+    };
+  });
+  const failed = [...results.values()].filter((r) => r.status !== 'passed').length;
+  const run = appendRun(change.dir, {
+    kind: 'red',
+    at: now.toISOString(),
+    by: 'verify',
+    intent: hashes.intent,
+    spec: hashes.spec,
+    checks: results.size,
+    passed: results.size - failed,
+    failed,
+    unchecked: 0,
+    ok: recorded.every((item) => item.red),
+    results: [...results.values()].map(toRecord),
+    items: recorded,
+  });
+  return { issues, run, items: recorded, findings };
+}
+
 /**
  * Validate a `flow: 2` change, then run every distinct check of the merged spec of
  * each capability it touches, write `fidelity.md` and append the run to `verify.yaml`.
@@ -65,12 +165,8 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   const timeoutMs = verifyTimeoutMs(change.root);
   const runners = testRunners(change.root);
   const merged = mergedCapabilities(change);
-  const missing = merged
-    .filter((m) => m.intent.source !== 'none' && m.spec.source === 'none')
-    .map((m) => `${m.capability} has an intent but no spec: write openintend/changes/${change.id}/specs/${m.capability}/spec.md`);
-  // A changed outcome or constraint is checked by the change's own spec, never by the canonical one alone.
-  const refusals = [...missing, ...coverageRefusals(change, merged)];
-  if (refusals.length > 0) return refused(refusals.join('\n'));
+  const refusal = refusalOf(change, merged);
+  if (refusal !== undefined) return refused(refusal);
 
   const { reports, errors } = validateFiles(change.root, changeFiles(change));
   const issues = reports.flatMap((report) => report.issues.map((issue) => ({ file: report.path, issue })));
@@ -82,7 +178,8 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
 
   const toRun = [...new Set(merged.flatMap((m) => commands(parseSpec(m.spec.text ?? ''))))];
   const results = runChangeChecks(toRun, change.root, timeoutMs, runner, runners);
-  const rows = buildRows(merged, results);
+  const red = redStatus(change, merged);
+  const rows = withRed(buildRows(merged, results), red);
   const failures = [...results.values()].filter((r) => r.status !== 'passed');
   const passed = results.size - failures.length;
   const ok = results.size > 0 && failures.length === 0;
@@ -104,8 +201,9 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   });
   const runs = readRuns(change.dir);
   const evidence = { removed: removedItems(merged), dropped: droppedChecks(runs), fewer: fewerTests(runs) };
-  writeFileSync(join(change.dir, 'fidelity.md'), renderFidelity(change.id, rows, run, failures, evidence));
-  return { ok, issues, rows, run, failures, ...evidence };
+  const shown = { ...evidence, redNote: red.bound || red.recorded };
+  writeFileSync(join(change.dir, 'fidelity.md'), renderFidelity(change.id, rows, run, failures, shown));
+  return { ok, issues, rows, run, failures, ...evidence, red };
 }
 
 export type CapabilityState = 'passed' | 'failed' | 'pending' | 'skipped';

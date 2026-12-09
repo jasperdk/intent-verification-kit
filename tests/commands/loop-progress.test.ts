@@ -182,10 +182,10 @@ test('the archive line counts the stops for no progress', () => {
   const lines = readFileSync(join(root, 'openintend/ledger.jsonl'), 'utf8').trim().split('\n');
   const line = JSON.parse(lines.at(-1)!);
   expect(line).toMatchObject({ id: 'x', rounds: 4, no_progress_stops: 1 });
-  // The last count; only the chain fields of ledger-binding follow it.
-  expect(Object.keys(line).slice(-3)).toEqual(['no_progress_stops', 'content', 'prev']);
+  // Then the red counts of red-before-green; only the chain fields of ledger-binding follow them.
+  expect(Object.keys(line).slice(-5)).toEqual(['no_progress_stops', 'red', 'red_to_baseline', 'content', 'prev']);
   const shown = runLedger({ cwd: root });
-  expect(shown.stdout.split('\n')[0]).toMatch(/ {2}removed 0 {2}no-progress stops 1 {2}-$/);
+  expect(shown.stdout.split('\n')[0]).toMatch(/ {2}removed 0 {2}no-progress stops 1 {2}red 0 {2}red to baseline 0 {2}-$/);
   expect(JSON.parse(runLedger({ cwd: root, json: true }).stdout).rows[0].noProgressStops).toBe(1);
 });
 
@@ -211,7 +211,7 @@ test('a ledger line without the count shows it as unknown', () => {
     removed: 0,
   };
   const root = project({ 'openintend/ledger.jsonl': `${JSON.stringify(old)}\n` });
-  expect(runLedger({ cwd: root }).stdout.split('\n')[0]).toMatch(/ {2}removed 0 {2}no-progress stops - {2}-$/);
+  expect(runLedger({ cwd: root }).stdout.split('\n')[0]).toMatch(/ {2}removed 0 {2}no-progress stops - {2}red - {2}red to baseline - {2}-$/);
   expect(JSON.parse(runLedger({ cwd: root, json: true }).stdout).rows[0].noProgressStops).toBeNull();
 });
 
