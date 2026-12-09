@@ -22,7 +22,12 @@ folder that is not a project exits `2`. The findings:
   that pull request past the check;
 - **F.** a file in a [zone](../workflow.md#zones-the-autonomy-boundary) was added, changed or
   removed without a covering change at `high` risk;
-- **G.** a zone under `force_high` was removed or narrowed.
+- **G.** a zone under `force_high` was removed or narrowed;
+- **H.** the [risk policy](../workflow.md#the-risk-policy) was made weaker: a class no
+  longer requires a section it required, or asks for an acceptance less often, including
+  by removing `risk:`. The policies in effect are compared, not the text; the finding
+  names each class and field
+  (`openintend/config.yaml: the risk policy is weaker: high: no longer requires "Security"; standard: acceptance always -> never. …`).
 
 Exit `0` with `Workflow guard: ok`, `1` with one `error:` line per finding, `2` when the
 base cannot be checked out. In GitHub Actions the lines are `::error::` annotations.
@@ -37,7 +42,7 @@ With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
   review (`fidelity.md`, files added under `reviews/`, and a `change.yaml` whose
   approvals and reviews only grew), or one approved file with approvals and reviews
   unchanged, as `openintend override` writes it;
-- the zone findings **F** and **G**, which only the owner's label waives.
+- the zone findings **F** and **G** and the policy finding **H**, which only the owner's label waives.
 
 Every other finding stays an `error:` and the guard exits `1`. The output ends with a
 line saying how many findings the label covered; without the label, each finding it

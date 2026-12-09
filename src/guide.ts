@@ -1,5 +1,6 @@
 import { fenceTracker } from './intent/fence.js';
 import { requiredElements } from './intent/intent-file.js';
+import { DEFAULT_POLICY, type RiskPolicy } from './risk-policy.js';
 import type { Risk } from './intent/types.js';
 import type { Terminal } from './prompt.js';
 import { intentTemplate } from './templates.js';
@@ -159,8 +160,9 @@ export async function askIntent(
   terminal: Terminal,
   risk: Risk,
   template: string = intentTemplate('<capability>'),
+  policy: RiskPolicy = DEFAULT_POLICY,
 ): Promise<IntentAnswers | null> {
-  const required = new Set(requiredElements(risk));
+  const required = new Set(requiredElements(risk, policy));
   const present = new Set(sectionStarts(template).map((start) => start.step));
   const steps = GUIDE.filter((step) => present.has(step));
   const answers: IntentAnswers = {};
@@ -223,8 +225,8 @@ export function guidedIntent(template: string, answers: IntentAnswers): string {
 }
 
 /** The elements the risk requires that got no answer, in the template's order. */
-export function stillEmpty(answers: IntentAnswers, risk: Risk): string[] {
-  return requiredElements(risk).filter((element) => {
+export function stillEmpty(answers: IntentAnswers, risk: Risk, policy: RiskPolicy = DEFAULT_POLICY): string[] {
+  return requiredElements(risk, policy).filter((element) => {
     const step = GUIDE.find((s) => s.element === element);
     return step === undefined || elementBody(step, answers[element]) === '';
   });
