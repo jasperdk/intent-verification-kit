@@ -919,7 +919,7 @@ test('readable-approve: approve --all shows numbered names', async () => {
   expect(first).not.toContain(LONG.slice(0, 30));
 });
 
-// readable-approve: the README's approve and approve --all examples are the prompts as they are.
+// readable-approve: the approve page's approve and approve --all examples (docs/commands/approve.md) are the prompts as they are.
 const HANDOVER_INTENT =
   '# handover\n## Intent\nThe outgoing shift leaves a note the incoming shift can act on.\n## Domain Context\nd\n' +
   '## Outcomes\n### Outcome: The next shift knows what is left\n' +
@@ -927,7 +927,7 @@ const HANDOVER_INTENT =
   '## Constraints\n### Constraint: The note is plain text\nIt can be read on any terminal.\n';
 
 test('readable-approve: the README shows the approve prompts as they are', async () => {
-  const readme = readFileSync(join(REPO, 'README.md'), 'utf8');
+  const readme = readFileSync(join(REPO, 'docs/commands/approve.md'), 'utf8');
   const files = flow2Files('shift-handover', { capability: 'handover', intent: HANDOVER_INTENT });
   const one = fakeTerminal(['', '2']);
   await runApprove({ cwd: project(files), change: 'shift-handover', terminal: one, defaultName: () => 'A. Reviewer' });

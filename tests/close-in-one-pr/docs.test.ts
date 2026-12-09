@@ -29,7 +29,7 @@ test('README and CLAUDE.md say the closing pull request ends with its archive, a
 });
 
 test('README documents undo, before.yaml and what an approval of a delta binds', () => {
-  const readme = words(repo('README.md'));
+  const readme = words(['docs/commands/archive.md', 'docs/workflow.md'].map(repo).join('\n'));
   expect(readme).toContain('before.yaml');
   expect(readme).toContain('named item');
   expect(readme).toContain('a merged archive is never taken back');
@@ -47,7 +47,7 @@ test('instructions intent and elicit say an outcome must be checkable in the clo
 // After --undo the reopened change folder is new to git: a commit that stages only
 // tracked files would leave it out (review of #315).
 test('every description of following main after an undo stages the reopened change', () => {
-  const readme = words(repo('README.md'));
+  const readme = words(['README.md', 'docs/commands/archive.md'].map(repo).join('\n'));
   expect(readme).not.toContain('commit -am');
   expect(readme).toContain('git add -A openintend && git commit -m "take back the archive of shift-handover"');
   for (const text of [instructions('loop'), words(repo('CLAUDE.md'))]) {

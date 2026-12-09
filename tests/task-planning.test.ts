@@ -12,6 +12,7 @@ import type { CommandResult } from '../src/project.js';
 import { REPO } from './helpers/build.js';
 import { approveIntentAs, fakeTerminal } from './helpers/cli.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK, write, SPEC_UNCHECKED } from './helpers/project.js';
+import { documentation } from './helpers/docs.js';
 import { passingRunner } from './helpers/workflow.js';
 
 // The capability `task-planning`: a task list, a progress file and a design are the
@@ -91,7 +92,7 @@ describe('the documentation presents tasks as a choice', () => {
   const flat = (path: string) => read(path).replace(/\s+/g, ' ');
 
   test('the README says a task list is optional and when to write one', () => {
-    const readme = flat('README.md');
+    const readme = flat('docs/workflow.md');
     expect(readme).toContain('A task list is optional');
     expect(readme).toMatch(/several pull requests/);
     expect(readme).toMatch(/workers that run in parallel/);
@@ -99,11 +100,11 @@ describe('the documentation presents tasks as a choice', () => {
   });
 
   test('the README no longer says `new` writes a task list or that status always counts tasks', () => {
-    const readme = flat('README.md');
-    expect(readme).not.toContain('`design.md`, `tasks.md` and `progress.md`.');
-    expect(readme).toContain('`openintend new` writes neither');
-    expect(readme).toMatch(/`Tasks done:` line is shown only when the change has a `progress\.md`/);
-    expect(readme).toMatch(/`progress` is the list of tasks done, or `null` when the change has no `progress\.md`/);
+    expect(documentation().replace(/\s+/g, ' ')).not.toContain('`design.md`, `tasks.md` and `progress.md`.');
+    expect(flat('docs/workflow.md')).toContain('`openintend new` writes neither');
+    const status = flat('docs/commands/status.md');
+    expect(status).toMatch(/`Tasks done:` line is shown only when the change has a `progress\.md`/);
+    expect(status).toMatch(/`progress` is the list of tasks done, or `null` when the change has no `progress\.md`/);
   });
 
   test("this repository's agent instructions say the same", () => {
@@ -183,13 +184,13 @@ describe('the documentation presents the design as a choice', () => {
   const flat = (path: string) => readFileSync(join(REPO, path), 'utf8').replaceAll('\r\n', '\n').replace(/\s+/g, ' ');
 
   test('the README says a design is optional, what decides it, and what wins', () => {
-    const readme = flat('README.md');
+    const readme = flat('docs/workflow.md');
     expect(readme).toContain('A design is optional');
     expect(readme).toMatch(/size of the change and its risk/);
     expect(readme).toMatch(/high risk/);
     expect(readme).toMatch(/built from its intent and spec/);
     expect(readme).toMatch(/task description differs from it, the design wins/);
-    expect(readme).not.toContain('- `design.md`. It writes no');
+    expect(documentation().replace(/\s+/g, ' ')).not.toContain('- `design.md`. It writes no');
   });
 
   test("this repository's agent instructions say the same", () => {

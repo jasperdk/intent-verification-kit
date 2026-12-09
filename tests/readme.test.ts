@@ -1,9 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { CONFIG_KEYS } from '../src/project.js';
+import { repoFile, section as docSection } from './helpers/docs.js';
 
-const README = readFileSync(join(import.meta.dirname, '..', 'README.md'), 'utf8');
+// The hooks page and the pages of the commands it names, all linked from the README.
+const README = ['docs/hooks.md', 'docs/commands/hooks.md', 'docs/commands/hook.md', 'docs/commands/guard.md', 'docs/commands/override.md']
+  .map(repoFile)
+  .join('\n');
+const WORKFLOW = repoFile('docs/workflow.md');
 
 test('the README documents the hooks: each command, what is installed, the harnesses and the limits', () => {
   for (const text of [
@@ -15,7 +18,7 @@ test('the README documents the hooks: each command, what is installed, the harne
     '.claude/settings.json',
     '.github/workflows/openintend-guard.yml',
     '--pre-push',
-    '### Limits of the hooks',
+    '\n## Limits of the hooks\n',
     'Claude Code',
   ]) {
     expect(README, text).toContain(text);
@@ -23,9 +26,9 @@ test('the README documents the hooks: each command, what is installed, the harne
 });
 
 test('the README documents the zones as the Autonomy Boundary', () => {
-  const start = README.indexOf('## Zones: the Autonomy Boundary');
+  const start = WORKFLOW.indexOf('## Zones: the Autonomy Boundary');
   expect(start).toBeGreaterThan(-1);
-  const section = README.slice(start, README.indexOf('\n## ', start + 1));
+  const section = WORKFLOW.slice(start, WORKFLOW.indexOf('\n## ', start + 1));
   for (const text of [
     'https://intentdrivendevelopment.org/concepts/autonomy-boundary/',
     'force_high',
@@ -46,28 +49,29 @@ test('the README documents the zones as the Autonomy Boundary', () => {
   ]) {
     expect(section, text).toContain(text);
   }
-  const notBuilt = README.slice(README.indexOf('## Not built yet'), README.indexOf('\n## ', README.indexOf('## Not built yet') + 1));
-  expect(notBuilt).not.toContain('force_high');
+  expect(repoFile('docs/not-built-yet.md')).not.toContain('force_high');
 });
 
 test('the README lists the config keys in one table and the config codes of validate', () => {
-  const start = README.indexOf('### Config keys');
+  // The table is in docs/file-formats.md, the codes on the page of `openintend validate`.
+  const formats = repoFile('docs/file-formats.md');
+  const start = formats.indexOf('### Config keys');
   expect(start).toBeGreaterThan(-1);
-  const table = README.slice(start, README.indexOf('\n#', start + 1));
+  const table = formats.slice(start, formats.indexOf('\n#', start + 1));
   for (const key of CONFIG_KEYS) {
     expect(table, key.path).toContain(`| \`${key.path}\` |`);
   }
+  const validate = repoFile('docs/commands/validate.md');
   for (const code of ['config-unknown-key', 'config-invalid-value', 'config-not-read', 'config-unknown-version']) {
-    expect(README, code).toContain(`| \`${code}\` |`);
+    expect(validate, code).toContain(`| \`${code}\` |`);
   }
-  const notBuilt = README.slice(README.indexOf('## Not built yet'), README.indexOf('\n## ', README.indexOf('## Not built yet') + 1));
-  expect(notBuilt).not.toContain('ignored');
+  expect(repoFile('docs/not-built-yet.md')).not.toContain('ignored');
 });
 
 test('the README documents the verdict rates per risk class', () => {
-  const start = README.indexOf('#### Verdict rates per risk class');
-  expect(start).toBeGreaterThan(-1);
-  const section = README.slice(start, README.indexOf('\n## ', start + 1));
+  // On the page of `openintend ledger`, linked from the README's command table.
+  const section = docSection(repoFile('docs/commands/ledger.md'), '## Verdict rates per risk class');
+  expect(section).not.toBe('');
   for (const text of [
     "IDD's thresholds",
     'https://intentdrivendevelopment.org',

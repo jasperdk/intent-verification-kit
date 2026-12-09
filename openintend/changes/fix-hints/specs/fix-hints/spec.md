@@ -105,12 +105,13 @@ with a hint saying what to do instead.
 Serves: A test keeps it complete
 A test SHALL fail when a refusal or usage error is built without a hint, an exit `1` or
 `2` result is built without the helpers that add one, or an issue code has no fix. The
-README's issue-code tables SHALL show the hint of each code.
+documented issue-code table (`docs/commands/validate.md`, linked from the README) SHALL
+show the hint of each code.
 
 #### Scenario: The sources and the README
-- GIVEN the sources and the README
+- GIVEN the sources and the documentation
 - WHEN they are scanned
-- THEN every refusal, usage error and exit result has a hint, every issue code has a fix, and the README shows it
+- THEN every refusal, usage error and exit result has a hint, every issue code has a fix, and the documentation shows it
 - CHECK: `npx vitest run tests/hints/complete.test.ts`
 
 ## Constraint Checks

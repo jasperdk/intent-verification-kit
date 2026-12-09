@@ -69,8 +69,9 @@ test('every issue code the sources emit has a fix', () => {
   }
 });
 
-test("the README's issue-code table shows each code's hint", () => {
-  const readme = readFileSync(join(REPO, 'README.md'), 'utf8');
+test("the documented issue-code table shows each code's hint", () => {
+  // The table of `validate`'s codes, in the command's page linked from the README.
+  const readme = readFileSync(join(REPO, 'docs/commands/validate.md'), 'utf8');
   const rows = new Map<string, string[]>();
   for (const line of readme.split('\n')) {
     const m = /^\| `([a-z0-9-]+)` \|(.*)\|$/.exec(line);

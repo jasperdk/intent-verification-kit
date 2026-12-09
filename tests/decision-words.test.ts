@@ -5,6 +5,7 @@ import { runGate } from '../src/commands/gate.js';
 import { runInstructions } from '../src/commands/instructions.js';
 import { runStatus } from '../src/commands/status.js';
 import { cli } from './helpers/cli.js';
+import { docPages } from './helpers/docs.js';
 import { changeFiles, flow2Files, INTENT_OK, project, SPEC_UNCHECKED } from './helpers/project.js';
 import { makeVerified, passingRunner } from './helpers/workflow.js';
 import { runVerify } from '../src/commands/verify.js';
@@ -16,7 +17,7 @@ import { withoutHint } from './helpers/hints.js';
 
 const REPO = join(import.meta.dirname, '..');
 const doc = (path: string) => readFileSync(join(REPO, path), 'utf8');
-const DOCS = ['README.md', 'CLAUDE.md', 'examples/handover/README.md'];
+const DOCS = ['README.md', ...docPages(), 'CLAUDE.md', 'examples/handover/README.md'];
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 
 /** A verified high change with an unchecked row: the next step is the owner's acceptance. */
@@ -87,14 +88,14 @@ test('the documents use accept for the second decision; the old command appears 
     expect(text, path).not.toMatch(/`review` gate|review gate|review decision|decided `correct`|decided `reopen`/i);
   }
   const readme = doc('README.md');
-  expect(readme).toContain('### `openintend accept <change>`');
+  expect(doc('docs/commands/accept.md')).toContain('# `openintend accept <change>`');
   expect(readme).toMatch(/\*\*approve\*\* the intent,\s+before any work is built; \*\*accept\*\* the verified result, before it is archived/);
   expect(readme).toMatch(/\*\*verdict\*\* on the archived result once it is in use/);
   expect(doc('CLAUDE.md')).toContain('`openintend accept`');
 });
 
 test('the README gives every answer with what it leads to', () => {
-  const readme = doc('README.md');
+  const readme = doc('docs/commands/accept.md');
   for (const row of [
     /\| `accept` \| The result is right\..*\| The `accept` gate opens; next is `archive` \|/,
     /\| `accept-with-gaps` \| .*\| The `accept` gate opens; next is `archive` \|/,

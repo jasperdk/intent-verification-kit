@@ -101,14 +101,14 @@ test('the local rule: without the variable nothing is added, and the four comman
 });
 
 test('the documents say what CI runs', () => {
-  for (const doc of ['README.md', 'CLAUDE.md']) {
+  for (const doc of ['docs/ci.md', 'CLAUDE.md']) {
     const text = flat(read(doc));
     expect(text, doc).toContain("npm test -- --exclude 'tests/invariants/**'");
     expect(text, doc).toContain('verify --results');
     expect(text, doc).toContain('OPENINTEND_TEST_RESULTS');
   }
-  const readme = read('README.md');
-  expect(readme).toContain('### `openintend verify [change] [--json] [--results <path>]`');
+  const readme = read('docs/commands/verify.md');
+  expect(readme).toContain('# `openintend verify [change] [--json] [--results <path>]`');
   expect(flat(readme)).toContain('selects no test of the suite');
   expect(flat(readme)).toContain('in more than one test report');
 });
@@ -116,7 +116,7 @@ test('the documents say what CI runs', () => {
 test("the README states CI's duration before and after", () => {
   const run = String.raw`\(\[run \d+\]\(https://github\.com/Simplicitdk/OpenIntend/actions/runs/\d+\)\)`;
   const duration = String.raw`\d+ min \d+ s`;
-  const readme = read('README.md');
+  const readme = read('docs/ci.md');
   expect(readme).toMatch(new RegExp(`^- Before: ${duration}\\b.* ${run}$`, 'm'));
   expect(readme).toMatch(new RegExp(`^- After: ${duration}\\b.* ${run}$`, 'm'));
 });

@@ -5,7 +5,7 @@ const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.ur
 
 describe('guided-intent', () => {
   test('the README describes the guided dialogue and the elicit guide', () => {
-    const readme = read('README.md');
+    const readme = read('docs/commands/new.md');
     expect(readme).toMatch(/guided dialogue/i);
     expect(readme).toContain('--no-guide');
     expect(readme).toContain('Ctrl+C');

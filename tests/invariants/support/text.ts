@@ -6,7 +6,7 @@ import { HIGH_OK, INTENT_OK, SPEC_OK, STANDARD_OK } from '../../helpers/project.
  * text built from the words the formats use, and valid files with small damage.
  */
 
-/** A delta against `INTENT_OK`, valid as the README describes one. */
+/** A delta against `INTENT_OK`, valid as the documentation (`docs/intents-and-specs.md`) describes one. */
 export const INTENT_DELTA_OK =
   '# Delta: cap\n\n## MODIFIED Outcomes\n\n### Outcome: O\nSomething else is true.\n\n' +
   '## ADDED Constraints\n\n### Constraint: B\ny\n\n## REPLACED Out of Scope\nNothing more.\n';

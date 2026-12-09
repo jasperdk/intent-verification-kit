@@ -1,0 +1,104 @@
+# `openintend validate [path] [--risk <class>] [--json]`
+
+Checks intents, specs and deltas against the rules above and the elements their risk
+requires.
+
+- Without `path`: every intent and spec under `openintend/intents/` and every open
+  change, including each `delta.md` in a change's `intents/` or `specs/` folder. A
+  `delta.md` anywhere else is ignored. `config.yaml` is checked too, every
+  [key](../file-formats.md#config-keys) and the [zones](../workflow.md#zones-the-autonomy-boundary) under
+  `force_high`, reported against `openintend/config.yaml`. A `default_risk` that is
+  not a risk class stops the run there: only the config is reported, the summary ends
+  `intent files not checked: fix default_risk first`, `--json` adds
+  `"skipped": "default_risk"`, and `validate` exits `1`.
+- With `path`: that file, or every `intent.md`, `spec.md`, change `delta.md` and change
+  `change.yaml` under that folder.
+- In a change, the intent and the spec are checked merged with the canonical files, at
+  the change's effective risk. The spec is checked against the merged intent. Issues
+  are reported against the change's file; issues of the merged file have no line and
+  end `(in the merged intent)` or `(in the merged spec)`. A change that alters the
+  intent but keeps the canonical spec has that spec checked against the changed
+  intent, and its issues are reported against the change's intent file. A change that
+  keeps the canonical intent (a spec-only change, or a capability named only under
+  `capabilities:`) has that intent checked at the same risk; for a capability with no
+  file in the change, the issues go against `change.yaml`, and only when `change.yaml`
+  is validated: project-wide, or a folder or path that holds it.
+- A canonical intent is checked at its stored risk, or the project default.
+- A canonical intent with `Success Criteria` or `Validation` is old-format: it is
+  checked by the old rules and gets the warning `old-format`. One with `Outcomes` or
+  `Out of Scope`, or with a `spec.md` beside it, is checked by the new rules, and so is
+  that `spec.md`. One with neither is checked by the old rules, without the warning.
+- `--risk` checks everything at the given class instead. It is a diagnostic; it does
+  not change what `verify` or `archive` require.
+
+Output is one line per issue, `path:line level code message`, each followed by an
+indented line with its fix hint, then a summary. Exit `1` if there is any error;
+warnings do not fail. `--json` prints
+`{ "files": [{ "path", "risk", "issues" }], "errors", "warnings" }`; each issue is
+`{ "level", "code", "message", "line"?, "hint" }`.
+
+The hint is the agent's (`Next (agent): <fix>`) for a file the agent writes: a spec, or
+an intent no one has approved yet. For an approved file of an open change it is the
+owner's (`Next (owner): in the approved <path>, <fix>, then openintend approve <id>`),
+for a canonical file the owner's through a new change, and for `openintend/config.yaml`
+(the owner's settings: `force_high` zones and the loop budget) the owner's. The table
+gives the fix of each code.
+
+| Code | Level | Meaning | Hint (what to do next) |
+|---|---|---|---|
+| `missing-title` | error | No `# <Capability>` or `# Spec: <capability>` title | make the first line `# <Capability>` (an intent) or `# Spec: <capability>` (a spec) |
+| `missing-element` | error | A required element is absent | add the `##` element the message names, with content under it |
+| `empty-element` | error | A required element has no content | write content under the element the message names |
+| `duplicate-element` | error | An element heading appears twice | merge the two headings of the element into one |
+| `duplicate-item` | error | Two items of one kind share a name | rename one of the two items, or merge them into one |
+| `unknown-heading` | warning | A `##` heading that is not one of the elements | rename the heading to one of the elements, or make it an item under one |
+| `mislevelled-heading` | error | An item heading at the wrong level or place; in a delta, also any heading whose text would not be applied (an extra `#` title, or a heading outside every operation and item), any text under an operation that no item holds, and any text between the title and the first operation other than HTML comments | put the heading at its level and place (`###` for an item, `####` for a scenario), or remove text that no operation or item holds |
+| `scenario-in-intent` | error | A scenario heading or a `GIVEN`/`WHEN`/`THEN` line in an intent | move the scenario and its `GIVEN`, `WHEN` and `THEN` lines to the spec in `specs/<capability>/spec.md` |
+| `no-outcome` | error | The intent has no outcome (standard, high) | add an `### Outcome:` under `## Outcomes` |
+| `no-outcome-or-constraint` | error | The intent has neither an outcome nor a constraint (low) | add an `### Outcome:` or a `### Constraint:` |
+| `criterion-without-serves` | error | A criterion without a `Serves:` line | add a `Serves: <outcome>` line under the criterion, naming the outcome it serves |
+| `unknown-serves` | error | A `Serves:` name that the intent lacks | name an outcome of the intent on the `Serves:` line, as the intent spells it |
+| `unknown-constraint` | error | A Constraint Checks item that the intent lacks | name a constraint of the intent, as the intent spells it, or remove the item |
+| `outcome-not-served` | error | An outcome no criterion serves (standard, high) | add a criterion with `Serves: <outcome>` for the outcome the message names |
+| `constraint-not-covered` | error | A constraint neither served nor listed | serve the constraint from a criterion, or list it under `## Constraint Checks` with a `CHECK:` line |
+| `criterion-without-scenario` | error | A criterion without a scenario | add a `#### Scenario:` under the criterion |
+| `scenario-not-testable` | error | A scenario without `WHEN` or `THEN` | give the scenario a `WHEN` line and a `THEN` line |
+| `scenario-without-check` | error | A scenario without a `CHECK:` line | add a `- CHECK:` line with one command in backticks that runs the scenario's test |
+| `constraint-without-check` | error | A Constraint Checks item without a `CHECK:` line | add a `- CHECK:` line with one command in backticks, or `none (<reason>)` |
+| `check-malformed` | error | A `CHECK:` line that is neither one command in backticks nor `none (reason)` | write the line as `CHECK:` followed by one command in backticks, or `none (<reason>)` |
+| `scenario-check-none` | error | `none` in a scenario | give the scenario a command in backticks: `none` is allowed only for a constraint |
+| `baseline-without-reason` | error | A `BASELINE:` line with no reason (`flow: 2` changes only; in a `delta.md` the line is the delta's) | write the reason after `BASELINE:` |
+| `baseline-repeated` | error | A second `BASELINE:` line in one item (`flow: 2` changes only; in a `delta.md` the line is the delta's) | keep one `BASELINE:` line in the item |
+| `baseline-misplaced` | error | A `BASELINE:` line outside a scenario and a constraint check entry | move the `BASELINE:` line into a scenario or a constraint check entry, or remove it |
+| `baseline-on-regression` | error | A `BASELINE:` line on an item that is otherwise the same as in the canonical spec, and not the canonical item's own line | remove the `BASELINE:` line: the item is as in the canonical spec, so it counts as a regression |
+| `criterion-not-normative` | warning | A criterion says neither `SHALL` nor `MUST` | say SHALL or MUST in the criterion |
+| `then-names-code` | warning | A scenario's `THEN` line names a source file or a code-shaped call instead of what can be observed | say in the `THEN` line what a person or another system can observe, without a file name or code |
+| `spec-without-intent` | error | A spec, or a capability under `capabilities:`, with no intent in the change or under `openintend/intents`; a capability with no file in the change is reported against `change.yaml` | remove the spec; if the capability belongs to the change, stop and say so: its intent is added and approved by the owner |
+| `delta-item-exists` | error | ADDED names an item the canonical file already has | use MODIFIED for an item the canonical file has, or give the new item another name |
+| `delta-item-missing` | error | MODIFIED or REMOVED names an item the canonical file lacks | use ADDED for an item the canonical file lacks, or name it as the canonical file does |
+| `delta-removal-without-reason` | error | A REMOVED item has no reason | write a `Reason:` line under the removed item |
+| `delta-unknown-operation` | error | A `##` heading in a delta that is not an operation | use one of the operations the message lists as the `##` heading |
+| `delta-replace-not-allowed` | error | REPLACED names an element that is not a prose element | use REPLACED only for a prose element; change an item with MODIFIED |
+| `delta-empty` | error | A delta with no operations, or an operation with nothing in it | add an operation with at least one item, or remove the empty operation |
+| `delta-duplicate-operation` | error | An operation heading appears twice | merge the two headings of the operation into one |
+| `delta-for-new-capability` | error | A delta for a capability with no canonical file: use the complete file | write the complete `intent.md` or `spec.md` instead of `delta.md`: the capability has no canonical file |
+| `intent-and-delta` | error | A capability folder holds both a complete file and `delta.md` | keep either the complete file or `delta.md` in the capability folder, not both |
+| `force-high-invalid` | error | `force_high` in `config.yaml` is not a list of path patterns, or an entry is not a valid pattern (empty, starts with `/`, holds a backslash, an empty segment or a `.` or `..` segment) | write `force_high` as a list of path patterns relative to the project, each without a leading `/`, a backslash, an empty segment or a `.` or `..` segment |
+| `force-high-no-match` | warning | A pattern under `force_high` matches no file of the project | correct the pattern so that it matches a file of the project, or take it out of `force_high` |
+| `config-unknown-key` | warning | A key of `config.yaml` that is not a [known key](../file-formats.md#config-keys), at the top level or under `verify:` or `loop:`; names the nearest known key when one is within two edits | rename the key to the known key the message names, or take it out |
+| `config-invalid-value` | error | A value of a key in `config.yaml` that the command reading it refuses, with that command's message | give the key a value the message allows |
+| `config-not-read` | warning | A key of `config.yaml` that is designed but not read by this version | nothing now: this version reads no such key; take it out to silence the warning |
+| `config-unknown-version` | warning | `version` in `config.yaml` is not `1` | set `version` to 1 |
+| `reserved-capability-name` | error | A capability path, in a change (`intents/`, `specs/` or `capabilities:`, reported against `change.yaml`) or under `openintend/intents`, has a segment named `intent.md`, `delta.md`, `spec.md` or `capability.yaml` | rename the capability so that no segment is `intent.md`, `delta.md`, `spec.md` or `capability.yaml` |
+| `old-format` | warning | A canonical intent in the old format; the next change to it must supply a complete `intent.md` and `spec.md` | nothing now; the next change to the capability supplies a complete `intent.md` and `spec.md` |
+| `delta-against-old-format` | error | A delta for a capability whose canonical intent is old-format | write a complete `intent.md` and `spec.md` instead of a delta: the canonical intent is old-format |
+| `old-format-needs-complete-files` | error | A change touches an old-format capability without a complete `intent.md` and `spec.md` | supply a complete `intent.md` and `spec.md` for the capability |
+| `wrong-format-for-flow` | error | An old-format intent in a `flow: 2` change; an intent-first intent, a spec or a spec delta in a change without `flow: 2`; a canonical spec beside an old-format intent | write the file in the format of the change's flow: intent-first, with a spec, for `flow: 2`; the earlier format otherwise |
+| `no-criterion-items` | error | Old format: Success Criteria has text but no `### Criterion:` | add a `### Criterion:` under `## Success Criteria` |
+| `no-constraint-items` | error | Old format: Constraints has text but no `### Constraint:` | add a `### Constraint:` under `## Constraints` |
+| `hook-missing` | warning | An OpenIntend hook the project installed is missing (on the file it lives in) | run `openintend hooks install` |
+| `hook-out-of-date` | warning | An installed OpenIntend hook is out of date | run `openintend hooks install` |
+| `hooks-disabled` | warning | The hooks are turned off by `disableAllHooks` | take `disableAllHooks` out of the settings file, so the hooks run again |
+
+Old-format intents and changes without `flow: 2` also get the codes listed under
+[the earlier workflow](../earlier-workflow.md).

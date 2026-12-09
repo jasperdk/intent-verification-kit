@@ -1,0 +1,252 @@
+// documentation: the README is an overview, and the detail lives in pages under docs/
+// that a link reaches. These checks hold the structure; the tests that read moved text
+// read the page it moved to.
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, posix } from 'node:path';
+import { describe, expect, test } from 'vitest';
+import { cli } from './helpers/cli.js';
+import { REPO, anchors, docPages, links, repoFile, section } from './helpers/docs.js';
+
+const README = repoFile('README.md');
+const LIMIT = 250;
+/** Whether a README is within the line limit; a final line break starts no line. */
+const withinLimit = (text: string): boolean => text.replace(/\n$/, '').split('\n').length <= LIMIT;
+
+/** The commands `--help` lists, with the long options each lists; `hooks` stands for its subcommands. */
+function commands(): { name: string; page: string; options: string[] }[] {
+  const help = (...args: string[]): string => {
+    const r = cli(REPO, [...args, '--help']);
+    expect(r.exitCode, `${args.join(' ')} --help`).toBe(0);
+    return r.stdout;
+  };
+  const names = (text: string): string[] =>
+    (text.split(/^Commands:\n/m)[1] ?? '')
+      .split('\n')
+      .map((line) => /^ {2}([a-z][a-z-]*)\b/.exec(line)?.[1])
+      .filter((n): n is string => n !== undefined && n !== 'help');
+  const options = (text: string): string[] =>
+    [...text.matchAll(/^ {2}(?:-\w, )?(--[a-z][a-z-]*)/gm)].map((m) => m[1]).filter((o) => o !== '--help' && o !== '--version');
+  const found: { name: string; page: string; options: string[] }[] = [];
+  for (const name of names(help())) {
+    const page = name === 'fidelity' ? 'docs/earlier-workflow.md' : `docs/commands/${name}.md`;
+    const subcommands = names(help(name));
+    const opts = subcommands.length ? subcommands.flatMap((sub) => options(help(name, sub))) : options(help(name));
+    found.push({ name, page, options: [...new Set(opts)] });
+  }
+  return found;
+}
+
+describe('the README is an overview', () => {
+  test('the README is no longer than 250 lines', () => {
+    expect(withinLimit(README)).toBe(true);
+  });
+
+  test('the line limit holds 250 lines and refuses 251', () => {
+    expect(withinLimit('line\n'.repeat(250))).toBe(true);
+    expect(withinLimit('line\n'.repeat(251))).toBe(false);
+  });
+
+  test('the README keeps what it is, install, the workflow in brief, commands, limits and links', () => {
+    for (const heading of ['## Documentation', '## Install', '## The workflow in brief', '## Commands', '## Limits', '## License']) {
+      expect(README, heading).toContain(`\n${heading}\n`);
+    }
+    expect(README).toContain('A person makes three decisions on a change, in this order: **approve** the intent');
+    for (const target of ['examples/handover/README.md', 'evals/README.md', 'CLAUDE.md', 'docs/development.md', 'docs/README.md']) {
+      expect(links(README).map((l) => l.target), target).toContain(target);
+    }
+  });
+
+  test('the README has a row for every command, linking to its page, and every option is on that page', () => {
+    const list = commands();
+    expect(list.map((c) => c.name)).toEqual(expect.arrayContaining(['init', 'new', 'approve', 'verify', 'accept', 'archive', 'verdict', 'hooks', 'guard']));
+    const table = section(README, '## Commands');
+    for (const { name, page, options } of list) {
+      expect(existsSync(join(REPO, page)), page).toBe(true);
+      expect(table, name).toMatch(new RegExp(`^\\| \\[\`${name}( [a-z]+)?\`\\]\\(${page.replace(/[./]/g, '\\$&')}(#[^)]*)?\\)`, 'm'));
+      const text = repoFile(page);
+      for (const option of options) expect(text, `${name} ${option} on ${page}`).toContain(option);
+    }
+  }, 60_000);
+
+  test('the limits stay in the README and link to the limits of the hooks and of the loop', () => {
+    const limits = section(README, '## Limits');
+    expect(limits).toContain('docs/hooks.md#limits-of-the-hooks');
+    expect(limits).toContain('docs/loops.md#limits-of-the-loop');
+    expect(limits.replace(/\s+/g, ' ')).toMatch(/not a security boundary/);
+  });
+});
+
+describe('the documentation can be browsed', () => {
+  test('docs/README.md links every documentation page and says docs/superpowers/ is history', () => {
+    const index = repoFile('docs/README.md');
+    const targets = links(index).map((l) => posix.normalize(posix.join('docs', l.target.split('#')[0])));
+    for (const page of docPages().filter((p) => p !== 'docs/README.md')) expect(targets, page).toContain(page);
+    expect(targets.some((t) => t.startsWith('docs/superpowers'))).toBe(true);
+    expect(index.replace(/\s+/g, ' ')).toMatch(/history/i);
+  });
+
+  test('no file name under docs/ holds the product name, outside the dated history in docs/superpowers/', () => {
+    const names: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(join(REPO, dir))) {
+        if (`${dir}/${entry}` === 'docs/superpowers') continue;
+        names.push(`${dir}/${entry}`);
+        if (statSync(join(REPO, dir, entry)).isDirectory()) walk(`${dir}/${entry}`);
+      }
+    };
+    walk('docs');
+    expect(names.filter((n) => /openintend/i.test(n.slice(n.lastIndexOf('/') + 1)))).toEqual([]);
+  });
+});
+
+describe('every link resolves', () => {
+  test('every relative link and anchor in the README and the documentation pages points at something that exists', () => {
+    const broken: string[] = [];
+    for (const file of ['README.md', ...docPages()]) {
+      for (const { target, line } of links(repoFile(file))) {
+        if (/^[a-z][a-z+.-]*:/i.test(target)) continue;
+        const [path, anchor] = target.split('#');
+        const resolved = path === '' ? file : posix.normalize(posix.join(dirname(file), path));
+        if (!existsSync(join(REPO, resolved))) {
+          broken.push(`${file}:${line} ${target} (no file ${resolved})`);
+          continue;
+        }
+        if (anchor === undefined) continue;
+        if (!resolved.endsWith('.md') || !anchors(repoFile(resolved)).has(anchor)) broken.push(`${file}:${line} ${target} (no heading #${anchor})`);
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+});
+
+describe('the rule and the canonical intents name the documentation', () => {
+  test('CLAUDE.md says OpenIntend is documented in the README and docs/, and a behaviour change updates both', () => {
+    const rule = section(repoFile('CLAUDE.md'), '## Documentation').replace(/\s+/g, ' ');
+    expect(rule).toContain('OpenIntend must be documented in `README.md` and the pages under `docs/`');
+    expect(rule).toContain('updates the README and the documentation page that covers it in the same pull request');
+    expect(rule).toContain('without the matching documentation change (README and `docs/`) is not done');
+  });
+
+  test('every outcome and constraint of a new-format canonical intent that names the README is re-pointed or met by the documentation', () => {
+    // The change is open in openintend/changes/docs-split, or archived under its date.
+    const archive = 'openintend/changes/archive';
+    const archived = readdirSync(join(REPO, archive)).sort();
+    const own = existsSync(join(REPO, 'openintend/changes/docs-split'))
+      ? 'openintend/changes/docs-split'
+      : `${archive}/${archived.filter((d) => d.endsWith('-docs-split')).at(-1)}`;
+    const created = /^created: "?([\d-]+)"?$/m.exec(repoFile(`${own}/change.yaml`))?.[1] ?? '';
+    expect(created).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const modified = new Set<string>();
+    const delta = new Set(readdirSync(join(REPO, own, 'intents')).filter((c) => existsSync(join(REPO, own, 'intents', c, 'delta.md'))));
+    for (const capability of delta) {
+      for (const m of repoFile(`${own}/intents/${capability}/delta.md`).matchAll(/^### (Outcome|Constraint): (.+)$/gm)) {
+        modified.add(`${capability}|${m[2].trim().toLowerCase()}`);
+      }
+    }
+    // A capability last archived on or after the day this intent was drafted: its README
+    // statements are read as met by the documentation (the spec's assumption).
+    const lastArchive = (capability: string): string =>
+      archived
+        .filter((d) => existsSync(join(REPO, archive, d, 'intents', capability)) || existsSync(join(REPO, archive, d, 'specs', capability)))
+        .map((d) => d.slice(0, 10))
+        .at(-1) ?? '';
+    const unmet: string[] = [];
+    const root = join(REPO, 'openintend/intents');
+    for (const file of readdirSync(root, { recursive: true }).map(String).filter((f) => f.endsWith('intent.md'))) {
+      const capability = file.replace(/[\\/]intent\.md$/, '').split('\\').join('/');
+      const text = repoFile(`openintend/intents/${file}`);
+      if (!/^## Outcomes$/m.test(text)) continue; // the old format cannot take a delta
+      for (const part of text.split(/^(?=## )/m).filter((p) => /^## (Outcomes|Constraints)\n/.test(p))) {
+        for (const item of part.split(/^(?=### )/m).filter((p) => p.startsWith('### '))) {
+          const name = /^### (?:Outcome|Constraint): (.+)$/m.exec(item)?.[1].trim() ?? '';
+          const body = item.slice(item.indexOf('\n') + 1).replace(/examples\/handover\/README\.md|evals\/README\.md/g, '');
+          if (!/README/.test(body)) continue;
+          if (/docs\/|documentation/.test(body)) continue; // re-pointed (after the archive)
+          if (modified.has(`${capability}|${name.toLowerCase()}`)) continue; // re-pointed by this change's delta
+          if (!delta.has(capability) && lastArchive(capability) >= created) continue;
+          unmet.push(`${capability}: ${name}`);
+        }
+      }
+    }
+    expect(unmet).toEqual([]);
+  });
+});
+
+describe('history is unchanged', () => {
+  // The dated files of docs/superpowers/ as they were when this change was drafted; a
+  // file dated later may be added, an earlier one is never edited or removed.
+  const HISTORY: Record<string, string> = {
+    'docs/superpowers/plans/2026-11-21-deltas-and-authoring.md': '5c230459ea3505b091846cdbd6dc4f369f3439945723c955a757af63dbf80c56',
+    'docs/superpowers/plans/2026-11-21-openintend-seed-and-validate.md': '7017e7342e3f6bd18f392b6a169cb27c719d339c26391f8f2cdb27af05a04451',
+    'docs/superpowers/plans/2026-11-26-intent-first.md': 'cdbf181885fe18c99b1c7e5d11f31b802658ea4a74939687cf9f243f35e548cf',
+    'docs/superpowers/plans/2026-12-04-adoption-evals.md': 'e5e7cbeadd3e4f91b78dd3186e4859e13a1f9ebf1d99c3d95cb11c1cf234cfcc',
+    'docs/superpowers/plans/2026-12-04-loop-contract.md': 'd6ada2edd99c1bd37e5e2620e2a6686b891c6ecec947ae0f2dbc4f4b6492dcd8',
+    'docs/superpowers/specs/2026-11-21-openintend-design.md': 'b2b0c4c0b52e3f72d219b563b9bbc03dc86d302aa73472199f3a21b64e02d7b6',
+    'docs/superpowers/specs/2026-11-23-intent-first-design.md': '44bc8b9918d32f1085dfc2d12a32a0be91a550f6d232203e34737695d748b0d3',
+    'docs/superpowers/specs/2026-12-04-evals-design.md': '86335cd3fca74ab980645532923c0f2a46a9b1b2a0ae6549df8bff0f1c00c705',
+    'docs/superpowers/specs/2026-12-04-loops-design.md': '285cc12fb36da40b7464e35659c41a530e0ea764bae3dd2391d996c66dfec8d5',
+  };
+
+  test('docs/superpowers/ keeps every dated file from before this change as it was', () => {
+    const now: Record<string, string> = {};
+    for (const dir of ['plans', 'specs']) {
+      for (const name of readdirSync(join(REPO, 'docs/superpowers', dir))) {
+        const path = `docs/superpowers/${dir}/${name}`;
+        if (name.slice(0, 10) <= '2026-12-08') now[path] = createHash('sha256').update(repoFile(path)).digest('hex');
+      }
+    }
+    expect(now).toEqual(HISTORY);
+  });
+});
+
+describe('checks follow the text', () => {
+  /** The titles of `test(`, `it(` and `describe(` in a test file, as string literals. */
+  const titlesOf = (source: string): string[] =>
+    [...source.matchAll(/\b(?:test|it|describe)(?:\.\w+)*(?:\((?:[^()]|\([^()]*\))*\))?\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g)].map((m) =>
+      (m[1] ?? m[2] ?? m[3]).replace(/\\(.)/g, '$1'),
+    );
+
+  // The test files this change re-pointed from the README to the pages.
+  const REPOINTED = new Set([
+    'tests/acceptance-binding/docs.test.ts', 'tests/ci.test.ts', 'tests/close-in-one-pr/docs.test.ts', 'tests/commands/approve.test.ts',
+    'tests/commands/init.test.ts', 'tests/commands/loop-progress.test.ts', 'tests/commands/publish.test.ts', 'tests/decision-words.test.ts',
+    'tests/evals/docs.test.ts', 'tests/guard/docs.test.ts', 'tests/guided-intent.test.ts', 'tests/invariants/list.test.ts',
+    'tests/ledger-check.test.ts', 'tests/loop/readme.test.ts', 'tests/readme.test.ts', 'tests/task-planning.test.ts', 'tests/docs.test.ts',
+  ]);
+
+  test('every test a canonical check or a check of this change names in a re-pointed file is a test of that file', () => {
+    const specs = readdirSync(join(REPO, 'openintend/intents'), { recursive: true })
+      .map(String)
+      .filter((f) => f.endsWith('spec.md'))
+      .map((f) => `openintend/intents/${f.split('\\').join('/')}`);
+    const own = 'openintend/changes/docs-split/specs';
+    if (existsSync(join(REPO, own))) {
+      for (const f of readdirSync(join(REPO, own), { recursive: true }).map(String)) {
+        if (/(spec|delta)\.md$/.test(f)) specs.push(`${own}/${f.split('\\').join('/')}`);
+      }
+    }
+    const missing: string[] = [];
+    for (const spec of specs) {
+      for (const [, command] of repoFile(spec).matchAll(/^- CHECK: `([^`]*)`$/gm)) {
+        const m = /^npx vitest run ((?:tests\/[\w./-]+ ?)+)(?: -t "([^"]+)")?$/.exec(command);
+        if (!m || m[2] === undefined) continue;
+        if (!m[1].trim().split(' ').some((target) => REPOINTED.has(target))) continue;
+        const titles = m[1]
+          .trim()
+          .split(' ')
+          .flatMap((target) => {
+            const path = join(REPO, target);
+            const files = statSync(path).isDirectory()
+              ? readdirSync(path, { recursive: true }).map(String).filter((f) => f.endsWith('.test.ts')).map((f) => join(path, f))
+              : [path];
+            return files.flatMap((f) => titlesOf(readFileSync(f, 'utf8')));
+          });
+        for (const alternative of m[2].split('|')) {
+          if (!titles.some((title) => title.includes(alternative) || new RegExp(alternative).test(title))) missing.push(`${spec}: ${alternative}`);
+        }
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+});

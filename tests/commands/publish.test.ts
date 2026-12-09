@@ -661,9 +661,10 @@ test('publish-new-change: the README describes a new change and shows the printe
   const result = await runApprove({ cwd: r.root, change: id, terminal, defaultName: () => 'A. Reviewer', publish: { env: r.env, noPr: true } });
   expect(result.exitCode).toBe(0);
   const printed = result.stdout.split('\n').slice(result.stdout.split('\n').findIndex((l) => l.startsWith('Not published: --no-pr')));
-  const readme = readFileSync(join(__dirname, '../../README.md'), 'utf8');
-  const section = readme.slice(readme.indexOf('### An owner step opens its own pull request'));
-  expect(section.slice(0, section.indexOf('\n### ', 5))).toContain(printed.join('\n'));
+  const readme = readFileSync(join(__dirname, '../../docs/commands.md'), 'utf8');
+  const section = readme.slice(readme.indexOf('\n## An owner step opens its own pull request\n'));
+  const end = section.indexOf('\n## ', 5);
+  expect(section.slice(0, end === -1 ? undefined : end)).toContain(printed.join('\n'));
   expect(words(section)).toContain('new to the default branch');
   expect(words(section)).toContain('partly on the default branch');
 });
