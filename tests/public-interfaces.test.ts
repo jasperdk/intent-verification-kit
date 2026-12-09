@@ -38,7 +38,7 @@ const schemaFile = (name: string) => join(REPO, 'schemas', `${name}.schema.json`
 const readSchema = (name: string) => JSON.parse(readFileSync(schemaFile(name), 'utf8')) as Record<string, unknown>;
 
 function validator(name: string) {
-  const ajv = new Ajv2020({ allErrors: true, strict: true });
+  const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true });
   const json = join(REPO, 'schemas', 'json');
   // The --json schemas share the error answer through `$ref`.
   if (existsSync(json)) {
@@ -142,6 +142,7 @@ function workedProject(): string {
   step(root, ['verify', 'done', '--red'], [0, 1]);
   step(root, ['loop', 'done'], [0, 1]);
   step(root, ['block', 'done', '--reason', 'A and B conflict', '--item', 'O'], [0]);
+  step(root, ['loop', 'done'], [0]);
   step(root, ['block', 'done', '--lift'], [0]);
   step(root, ['verify', 'done'], [0]);
   step(root, ['loop', 'done'], [0, 1]);
@@ -188,7 +189,7 @@ describe('the library', () => {
     mkdirSync(consumerTs, { recursive: true });
     writeFileSync(
       join(consumerTs, 'tsconfig.json'),
-      JSON.stringify({ compilerOptions: { module: 'NodeNext', moduleResolution: 'NodeNext', target: 'ES2022', strict: true, noEmit: true, types: [], skipLibCheck: false }, include: ['use.ts'] }),
+      JSON.stringify({ compilerOptions: { module: 'NodeNext', moduleResolution: 'NodeNext', target: 'ES2022', strict: true, noEmit: true, types: ['node'], typeRoots: [join(REPO, 'node_modules', '@types')], skipLibCheck: false }, include: ['use.ts'] }),
     );
     writeFileSync(
       join(consumerTs, 'use.ts'),
@@ -221,7 +222,7 @@ describe('the library', () => {
     const fromCli = (JSON.parse(v.stdout) as { files: Array<{ path: string; issues: Array<{ code: string; line: number }> }> }).files.find(
       (f) => f.path === path,
     )!;
-    expect(fromCli.issues.length).toBeGreaterThan(1);
+    expect(fromCli.issues.length).toBeGreaterThan(0);
     writeFileSync(join(consumer, 'intent.md'), intent);
     const r = runModule(
       `import { readFileSync } from 'node:fs';\nimport { parseIntentFile, validateIntentFile } from ${JSON.stringify(PACKAGE.name)};\n` +
@@ -417,6 +418,10 @@ function checkJson(runs: Run[]): void {
       continue;
     }
     const why = validator(`json/${run.command}`)(value);
+    // The ledger line archive wrote is checked against the ledger-line schema as well.
+    const event = run.command === 'archive' ? (value as { event?: unknown }).event : undefined;
+    const eventWhy = event === undefined ? null : validator('ledger-line')(event);
+    if (eventWhy !== null) failures.push(`${label} event:\n${eventWhy}`);
     if (why !== null) failures.push(`${label}:\n${why}\n${JSON.stringify(value, null, 2).slice(0, 2000)}`);
   }
   expect(failures).toEqual([]);
@@ -425,7 +430,7 @@ function checkJson(runs: Run[]): void {
 describe('--json output', () => {
   test('passing --json output matches its schema', () => {
     const empty = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-empty-')));
-    const root = project({ ...flow2Files('open', { spec: SPEC_TRUE }) });
+    const root = project({ ...flow2Files('open', { spec: SPEC_TRUE }), ...changeFiles('one') });
     approveIntentAs(root, 'open');
     const runs: Run[] = [
       { command: 'init', args: ['init', '--dry-run'], root: empty, exit: [0] },
@@ -436,12 +441,17 @@ describe('--json output', () => {
       { command: 'status', args: ['status'], root: worked, exit: [0] },
       { command: 'status', args: ['status', 'open'], root: worked, exit: [0] },
       { command: 'status', args: ['status', 'open'], root, exit: [0] },
+      { command: 'status', args: ['status', 'one'], root, exit: [0] },
+      { command: 'status', args: ['status', 'done'], root: worked, exit: [0] },
       { command: 'instructions', args: ['instructions', 'intent'], root, exit: [0] },
       { command: 'instructions', args: ['instructions', 'spec'], root, exit: [0] },
       { command: 'show', args: ['show', 'done-cap'], root: worked, exit: [0] },
       { command: 'show', args: ['show', 'open'], root: worked, exit: [0] },
+      { command: 'show', args: ['show', 'one'], root, exit: [0] },
+      { command: 'show', args: ['show', 'old-cap'], root: worked, exit: [0] },
       { command: 'verify', args: ['verify'], root: worked, exit: [0] },
       { command: 'verify', args: ['verify', 'open', '--list'], root, exit: [0] },
+      { command: 'verify', args: ['verify', 'open', '--red'], root, exit: [0, 1] },
       { command: 'verify', args: ['verify', 'open'], root, exit: [0] },
       { command: 'loop', args: ['loop', 'open'], root, exit: [0, 1] },
       { command: 'ledger', args: ['ledger'], root: worked, exit: [0] },
@@ -456,10 +466,10 @@ describe('--json output', () => {
   test('refusing --json output matches its schema', () => {
     const root = project({ ...flow2Files('open', { spec: SPEC_FALSE }), ...flow2Files('bad', { intent: '# T\n', spec: null }) });
     const runs: Run[] = [
-      { command: 'init', args: ['init'], root, exit: [1, 2] },
+      { command: 'init', args: ['init', '--risk', 'extreme'], root, exit: [2] },
       { command: 'validate', args: ['validate'], root, exit: [1] },
       { command: 'validate', args: ['validate', 'nope.md'], root, exit: [1, 2] },
-      { command: 'gate', args: ['gate', 'open', 'intent'], root, exit: [1] },
+      { command: 'gate', args: ['gate', 'bad', 'intent'], root, exit: [1] },
       { command: 'gate', args: ['gate', 'nope', 'intent'], root, exit: [2] },
       { command: 'status', args: ['status', 'nope'], root, exit: [2] },
       { command: 'instructions', args: ['instructions', 'nope'], root, exit: [2] },

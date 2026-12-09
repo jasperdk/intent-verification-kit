@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Simplicitdk/OpenIntend/schemas/config.schema.json",
+  "title": "openintend/config.yaml",
+  "description": "The project's settings. Every key is optional; validate warns about a key this version does not know.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": { "description": "The format version, for people: 1.", "type": ["integer", "string"] },
+    "project": { "description": "The project's name, for people.", "type": ["string", "null"] },
+    "default_risk": { "description": "The risk of a change that names none. Default standard.", "$ref": "#/$defs/risk" },
+    "verify": {
+      "description": "Settings of verify. A number is the short form of verify.timeout_seconds.",
+      "oneOf": [
+        { "$ref": "#/$defs/seconds" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "timeout_seconds": { "description": "How long one check may run. Default 600.", "$ref": "#/$defs/seconds" },
+            "test_runners": {
+              "description": "Test runners besides the built-in Vitest whose selections verify --results answers from reports.",
+              "type": ["array", "null"],
+              "items": { "$ref": "#/$defs/testRunner" }
+            }
+          }
+        },
+        { "type": "null" }
+      ]
+    },
+    "loop": {
+      "description": "Settings of the loop of a flow 2 change.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_rounds": { "description": "The round budget openintend new gives a change. Default 20.", "$ref": "#/$defs/count" },
+            "no_progress_rounds": { "description": "Rounds in a row with the same failing checks that stop a loop. Default 3.", "$ref": "#/$defs/count" }
+          }
+        },
+        { "type": "null" }
+      ]
+    },
+    "force_high": {
+      "description": "Zones: glob patterns of paths a pull request may touch only through a change at high risk.",
+      "type": ["array", "null"],
+      "items": { "type": "string", "minLength": 1 }
+    }
+  },
+  "$defs": {
+    "risk": { "enum": ["low", "standard", "high"] },
+    "seconds": { "type": "number", "exclusiveMinimum": 0 },
+    "count": { "type": "integer", "minimum": 1 },
+    "testRunner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "prefix", "report", "report_format"],
+      "properties": {
+        "name": { "description": "One word that marks a command as meant for this runner.", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+]*(-[A-Za-z0-9_.+]+)*$" },
+        "prefix": { "description": "The words a selection starts with.", "type": "string", "minLength": 1 },
+        "name_option": { "description": "Options that give the test-name pattern.", "type": ["array", "null"], "items": { "type": "string", "pattern": "^--?[A-Za-z0-9][-A-Za-z0-9_]*$" } },
+        "name_match": { "description": "How the pattern matches a test name. Default regex.", "enum": ["regex", "substring", null] },
+        "report": { "description": "Words added to a selection to write a report to {file}.", "type": "array", "items": { "type": "string" }, "contains": { "type": "string", "pattern": "\\{file\\}" } },
+        "report_format": { "enum": ["junit", "json"] }
+      }
+    }
+  }
+}

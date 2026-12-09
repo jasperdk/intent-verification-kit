@@ -3,13 +3,23 @@
   "version": "0.1.0",
   "description": "Intent-driven development in your repository: intents you approve, checks the CLI runs against a spec, and a ledger of the results",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schemas/*": "./schemas/*"
+  },
   "bin": {
     "openintend": "bin/openintend.js"
   },
   "files": [
     "adapters",
     "bin",
-    "dist"
+    "dist",
+    "schemas"
   ],
   "engines": {
     "node": ">=26"

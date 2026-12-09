@@ -1,0 +1,28 @@
+/**
+ * The library entry point: what `import` of the package gives. Only what is named here
+ * is the library; every other module of the package may change in any release.
+ *
+ * Named re-exports only, never `export *`, so nothing is exported by accident. Nothing
+ * here records an approval, an acceptance, a review or a verdict, or saves a
+ * `change.yaml`; `tests/public-interfaces.test.ts` fails if that changes.
+ */
+
+// Intent files: parse and validate.
+export { parseIntentFile, validateIntentFile } from './intent/intent-file.js';
+export type { IntentFile } from './intent/intent-file.js';
+
+// Specs: parse and validate against their intent.
+export { parseSpec, validateSpec } from './intent/spec-file.js';
+export type { Baseline, Check, ConstraintCheck, SpecCriterion, SpecFile, SpecScenario } from './intent/spec-file.js';
+
+// Deltas: parse and check against the canonical intent they change.
+export { checkDelta, parseDelta } from './intent/delta.js';
+export type { Delta, DeltaItem, DeltaOperation, DeltaScenario, ItemAction, ItemOperation, ItemTarget, ReplaceOperation } from './intent/delta.js';
+
+// Reading an open change.
+export { loadChange } from './change/load.js';
+export type { Answer, Approval, Change, Decision, Decision2, RecordedAnswer, ReviewRecord, Step } from './change/load.js';
+
+// Shared types.
+export type { Section, SectionDoc, SItem } from './intent/sections.js';
+export type { Constraint, Criterion, Element, ElementName, Heading, IntentDoc, Issue, Range, Risk, Scenario } from './intent/types.js';
