@@ -1,11 +1,12 @@
 /**
- * The reference model of a `flow: 2` change: what the README says must be true after
+ * The reference model of a `flow: 2` change: what the documentation (`README.md` and
+ * the pages under `docs/`) says must be true after
  * a sequence of workflow steps, in a handful of counters.
  *
  * It is written from the rules, not from the code under test. It imports nothing from
  * `src/`, never mentions the reason a gate gives for being closed, and does not
  * follow the order in which the gate code makes its checks. Each rule below names the
- * README sentence it restates; `INVARIANTS.md` lists them side by side.
+ * sentence of the documentation it restates; `INVARIANTS.md` lists them side by side.
  *
  * Time is a step counter: every step that happens gets the next tick, so "after" is
  * a comparison of two numbers. A file is a counter too: every edit gives it a number

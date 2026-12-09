@@ -1,0 +1,156 @@
+# The workflow
+
+## Who writes which files?
+
+| Author | Files | What they tell you |
+|---|---|---|
+| You, or an agent drafting for you | `intents/<capability>/intent.md` (or `delta.md`) | What should be true for the people using the capability, and which constraints must hold |
+| The CLI | `change.yaml` | Which change this is, its risk and the owner's recorded decisions |
+| The agent | `specs/<capability>/spec.md` (or `delta.md`) | Which examples and commands check the intent, and what the agent assumed |
+| The CLI | `fidelity.md`, `verify.yaml`, `loop.yaml` | The latest results, the verification history and the rounds or blocks in the loop |
+
+A small change can be built from its intent and spec. A design is optional and
+depends on the size of the change and its risk. Write `design.md` for a change
+that spans several modules, introduces an interface, file format or exit code,
+or carries a decision a reader would have to guess. Write one at high risk
+unless the change is trivial. If a task description differs from it, the design wins.
+
+A task list is optional. Use `tasks.md` to split work across several pull requests
+or workers that run in parallel, and record completed tasks in `progress.md`.
+`openintend new` writes neither the design nor the task list. Tasks are not a step of the workflow.
+The agent can print either template with `openintend instructions design` or
+`openintend instructions tasks`. [Creating issues from a task list](development.md#task-issues).
+
+## Risk classes
+
+Every change declares `risk: low | standard | high` in `change.yaml` (the project's
+`default_risk` when omitted). Risk decides how much the intent must contain, and
+whether a person accepts the result before it is archived:
+
+| Risk | Elements `validate` requires in an intent | Asked of a person |
+|---|---|---|
+| `low` | Intent, and at least one outcome or one constraint | approve the intent |
+| `standard` | plus Domain Context, at least one outcome | approve the intent |
+| `high` | all six; Ethical Considerations and Out of Scope must not be empty | approve the intent; accept the verified result only when a row is unchecked |
+
+An acceptance is asked only when there is something for a person to decide: at `high`
+effective risk, when a row is `unchecked` or the latest acceptance answered `fix`. A row
+is `unchecked` when nothing shows that it holds: a constraint whose only check is
+`CHECK: none (reason)`, or an outcome or constraint that nothing in the spec serves. A
+`high` change in which every row is checked is archived when its checks pass, with
+nobody asked, and its ledger line says so (`"review":null`). Failed checks are never
+a person's choice: a change whose checks do not all pass is not archived, whatever
+anyone answers.
+
+A capability keeps the risk it was archived with in `capability.yaml`. Archiving a
+later change never lowers it: the stored risk becomes the higher of the two. A
+change's **effective risk** is the higher of its own risk and the stored risk of every
+capability it touches; it decides the elements `validate` requires, whether an acceptance
+is asked, and the `risk` in the ledger. `approve` and `status` show it when it is
+higher than the change's.
+
+## Zones: the Autonomy Boundary
+
+Some decisions and actions are never delegated to an agent alone. Intent-driven
+development calls that line the
+[Autonomy Boundary](https://intentdrivendevelopment.org/concepts/autonomy-boundary/).
+In OpenIntend it has two parts. The owner-only steps, `approve`, `accept` and
+`verdict`, bound the decisions: an agent never records one. **Zones** bound places in
+the code: paths where a mistake is costly, which an agent changes only as part of a
+change whose intent the owner approved at `high` risk.
+
+The owner names the zones once, under `force_high` in `config.yaml`:
+
+```yaml
+force_high:
+  - "src/auth/**"             # security: sign-in, sessions, permissions
+  - "src/billing/tax/**"      # compliance: rules a regulator checks
+  - ".github/workflows/**"    # what runs the checks
+```
+
+Good zones are security and compliance paths, and the code that enforces your own
+process. Keep the list short: a zone makes every change that touches it `high`, and a
+list that covers most of the code brings back the uniform review that risk classes
+exist to remove. Outside the zones nothing changes, and nobody is asked anything new.
+
+A pattern is a path relative to the project root, with `/` between segments:
+
+- `*` matches any characters within one segment, and `?` one character other than `/`;
+- `**` as a whole segment matches any number of segments, none included
+  (`src/**/keys.ts` matches `src/keys.ts` and `src/a/b/keys.ts`); elsewhere it matches
+  any characters;
+- a pattern also matches every file under a folder it matches: `src/auth` and
+  `src/auth/**` are the same zone;
+- matching is case-sensitive, and decided by the path and the patterns alone.
+
+A missing `force_high`, an empty one and `[]` mean no zones. `validate` reports a
+`force_high` that is not a list of patterns, or a pattern that starts with `/`, holds
+a backslash, an empty segment or a `.` or `..` segment, as `force-high-invalid`
+(error), and a pattern that matches no file of the project as `force-high-no-match`
+(warning).
+
+The [guard](commands/guard.md) enforces the zones on every pull request:
+
+- **A zone path needs a covering change.** Each file the pull request adds, changes or
+  removes in a zone (of the base branch or of the pull request) is a finding unless a
+  change with `flow: 2`, `risk: high` and an approved intent covers the pull request:
+  one that is open and that the pull request works on (it changes a file in the
+  change's folder, such as its spec or `verify.yaml`), or one the pull request
+  archives. One covering change covers every zone path of the pull request. The
+  finding names the path and the zone:
+
+  ```
+  src/auth/session.ts: in the zone "src/auth/**" (force_high in openintend/config.yaml), and no change at high risk with an approved intent covers this pull request. Do this work in a change with "flow: 2" and "risk: high"; raising a change's risk to high is an edit of its change.yaml that the owner approves.
+  ```
+
+  To resolve it, do the work in a `high` change: start one with
+  `openintend new <id> --risk high`, or set `risk: high` in the change's `change.yaml`,
+  which closes its intent gate until the owner runs `openintend approve <id>` again.
+- **The zones cannot be shrunk unnoticed.** Removing a zone, narrowing it
+  (`src/**` to `src/api/**`), or removing `force_high` is a finding:
+  `openintend/config.yaml: the zone "src/**" was removed or narrowed.` Adding a zone
+  or widening one is not. Whether a new pattern covers an old one is decided from the
+  two patterns; where the guard cannot show it, it reports.
+
+Only the owner's label `owner-step` turns these findings into notices. No option,
+environment variable or file an agent can set waives them. Changes archived before a
+zone existed are never reported: the guard looks only at what a pull request changes.
+
+## Changes and gates
+
+A change has three gates:
+
+| Gate | What opens it | `low` | `standard` | `high` |
+|---|---|---|---|---|
+| `intent` | `openintend approve <change>` by a person | asked | asked | asked |
+| (derive and implement) | the `intent` gate being open | | | |
+| `accept` | `openintend accept <change>` by a person, after a passing verify | | | asked when a row is unchecked |
+| `archive` | the latest run passed and no file has changed since, or every check passes when `archive` runs them; for a change with `red: required`, every new item was also [seen red](intents-and-specs.md#red-before-green) | | | |
+
+- The approval covers `change.yaml` (its `id`, `risk`, `corrects` and `capabilities`,
+  not `implementer` or `performers`) and every file under the change's `intents/`, by
+  hash. An edit to either closes the `intent` gate (`stale`).
+- It also covers the round budget, `loop.max_rounds`, of a change that has one. So the
+  budget is the owner's: an agent that changes it closes the gate. A change without
+  the key hashes as it did before the key existed, so approvals recorded earlier hold.
+  The same holds for `red: required`: removing or changing it closes the gate, and a
+  change without it hashes as before.
+- The approval also records the hash of each canonical intent the change touches, as
+  it was when approved (`base`). A capability the change supplies a complete
+  `intent.md` for is bound to that whole canonical intent: if it changes, the gate is
+  closed (`canonical changed`) and the person approves again.
+- A capability the change alters with a `delta.md` is bound only to the delta's
+  *named items*: each outcome or constraint it lists under `MODIFIED` or `REMOVED`,
+  and each name it lists under `ADDED`. The approval records, under `bound:`, a hash
+  of each named item's text in the canonical intent (`null` when there is none). The
+  archive of another change that alters the canonical intent without touching a named
+  item is unrelated, and the gate stays open: the owner is not asked to approve the
+  same delta again. When another archive alters or removes a named item, or adds one
+  under a name the change adds, the gate closes and the reason names the item:
+  `canonical changed: <capability>: <Kind> "<name>" altered by another archive`
+  (`removed`, `added`). A `REPLACED` section names no item. An approval recorded
+  before `bound:` existed is bound the same way: the canonical intents it was made on
+  are found in the git history by their `base` hash; without git or that history it
+  closes on any change, as before.
+- Edits to the spec, `design.md` or `tasks.md` close nothing.
+- There is no separate approval of the archive at any risk.

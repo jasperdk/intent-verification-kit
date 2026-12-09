@@ -282,7 +282,11 @@ test('instructions loop states the rule', () => {
 });
 
 test('the README states the rule', () => {
-  const readme = readFileSync(join(REPO, 'README.md'), 'utf8').replace(/\s+/g, ' ');
+  // The pages of `loop` and `ledger` and the file formats, linked from the README.
+  const readme = ['docs/commands/loop.md', 'docs/commands/ledger.md', 'docs/file-formats.md']
+    .map((page) => readFileSync(join(REPO, page), 'utf8'))
+    .join('\n')
+    .replace(/\s+/g, ' ');
   expect(readme).toContain('no_progress_rounds: 3');
   expect(readme).toContain('| `no-progress` |');
   expect(readme).toContain('stop (no progress: the same checks failed at rounds');

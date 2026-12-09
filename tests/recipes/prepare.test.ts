@@ -1,4 +1,4 @@
-// Prepares a copy of the handover example for running a loop recipe of the README by
+// Prepares a copy of the handover example for running a loop recipe of docs/loops.md by
 // hand: the change is opened, its intent approved, its first spec written, and the
 // code is the first attempt that fails a check. It runs only when RECIPE_DIR names
 // a folder that does not exist yet:
@@ -6,7 +6,7 @@
 //   RECIPE_DIR=/tmp/handover-loop npx vitest run tests/recipes/prepare.test.ts
 //
 // The approval is the labelled test reviewer's, as in every test. A recipe is then run
-// in that folder with a real harness, and printed in the README with the version it
+// in that folder with a real harness, and printed in docs/loops.md with the version it
 // was run on.
 import { cpSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';

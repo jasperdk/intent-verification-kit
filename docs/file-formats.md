@@ -1,0 +1,497 @@
+# File formats
+
+## Project layout
+
+Read `openintend/changes/<change>/` to see work in progress. Read
+`openintend/intents/<capability>/` to see the published intent and spec.
+When the agent archives a change, the CLI updates the published files, moves
+the change folder into the archive and appends a line to the ledger.
+
+```
+openintend/
+  config.yaml                       project settings
+  ledger.jsonl                      one line per archived change and per verdict; append-only
+  intents/
+    <capability>/intent.md          the source of truth: what a person asked for
+    <capability>/spec.md            what the agent derived from it; replaced at archive
+    <capability>/capability.yaml    the risk the capability is stored at
+  changes/
+    <change>/
+      change.yaml                   ID, risk, flow, implementer, corrects, approvals, acceptances (key reviews:)
+      intents/<capability>/intent.md   the intent as this change wants it, or
+      intents/<capability>/delta.md    what changes in an existing capability's intent
+      specs/<capability>/spec.md       the spec as this change wants it, or
+      specs/<capability>/delta.md      what changes in an existing capability's spec
+      design.md                     optional: how the change will be built; not approved
+      tasks.md                      optional: the tasks of a change that is split; not approved
+      progress.md                   optional: which of those tasks are done; not approved
+      issues.yaml                   optional: per-task issue data; not approved
+      verify.yaml                   every verify run, written by verify and archive
+      loop.yaml                     the rounds, stops and blocks of the change's loop
+      fidelity.md                   the report written by the last verify run
+      reviews/01/, 02/, ...         what was shown, per acceptance (high risk), and
+                                    files.txt: the path and hash of each accepted file
+    archive/YYYY-MM-DD-<change>/    finished changes, moved here whole
+```
+
+A **capability** is one thing the system can do, named by its folder path under
+`intents/`. Nested folders such as `billing/invoices` are allowed. No segment of a
+capability path may be `intent.md`, `delta.md`, `spec.md` or `capability.yaml`, in
+any case (`Intent.md` too), the files OpenIntend reads or writes in a capability
+folder: `new` refuses such a path, `validate` reports it as
+`reserved-capability-name` and `archive` refuses a change that touches one. A project
+that already has such a capability must rename it. A **change** is a folder under
+`changes/` that is not in `archive/`.
+
+`config.yaml`:
+
+```yaml
+version: 1
+project: my-app            # a label for people; not read
+default_risk: standard    # low, standard or high; standard when omitted
+verify:
+  timeout_seconds: 600    # time limit per check command for verify and archive; 600 when omitted
+loop:
+  max_rounds: 20          # the round budget `new` gives a change; 20 when omitted
+  no_progress_rounds: 3   # rounds with the same failing checks before the loop stops; 3 when omitted
+force_high:               # zones: paths only a change at high risk may touch; none when omitted
+  - "src/auth/**"
+```
+
+`capability.yaml` holds one key, `risk`, and is written by `archive`. Do not edit
+`intents/`, `ledger.jsonl` or `changes/archive/` by hand.
+
+### Config keys
+
+Every key `config.yaml` may hold. A key under `verify:` or `loop:` is written here as a
+dotted path.
+
+| Key | What it does | Default | Accepted values | Read by |
+|---|---|---|---|---|
+| `version` | The config format | `1` | `1` | nobody; `validate` warns about another value |
+| `project` | A label for people | none | any text | nobody |
+| `default_risk` | The risk of a change or canonical capability that declares none | `standard` | `low`, `standard`, `high` | `new`, `validate`, `status`, `verify`, `archive` and every command that loads a change |
+| `verify.timeout_seconds` | The time limit per check command; `verify: <seconds>` is a short form | `600` | a number above zero | `verify`, `archive` |
+| `loop.max_rounds` | The round budget `new` gives a change | `20` | a whole number above zero | `new` |
+| `loop.no_progress_rounds` | Rounds in a row with the same failing checks before the loop stops | `3` | a whole number above zero | `loop`, `status` |
+| `force_high` | The [zones](workflow.md#zones-the-autonomy-boundary): paths only a change at high risk may touch | no zones | a list of path patterns | `guard`, `validate` |
+
+A command that reads a key refuses a value it does not accept as a broken project file
+(exit `2`). A project-wide `validate` checks the whole config first: a key that is not
+in the table is the warning `config-unknown-key`, naming the nearest key when one is
+spelled close to it (`did you mean "max_rounds"?`); a value a command would refuse is
+the error `config-invalid-value`, with that command's message; a `version` other than
+`1` is the warning `config-unknown-version`. A key that is designed but not read by
+this version would be the warning `config-not-read`; no key is in that state now.
+Unknown keys are warnings, not errors, so a config written for a newer version still
+works with an older one.
+
+## `change.yaml`
+
+`change.yaml` is written by `openintend new` and by the CLI after that:
+
+```yaml
+id: shift-handover            # must equal the folder name
+risk: standard
+flow: 2                       # every change new writes has it
+loop:
+  max_rounds: 20              # optional: how many rounds the change's loop gets
+red: required                 # written by new: red before green binds the change
+implementer: agent:claude     # "human" or "agent:<name>", never a person's name
+created: 2026-12-01
+corrects: [shift-handover-old] # optional: archived changes this change corrects
+capabilities: [reports]       # optional: capabilities touched beyond intents/ and specs/
+performers:                   # optional; who did each step
+  intent: human
+  spec: agent:claude
+  implement: agent:claude
+approvals: []                 # written by `openintend approve`
+reviews: []                   # acceptances, written by `openintend accept`
+```
+
+- A change ID starts with a letter or digit and may contain letters, digits, `.`, `_`
+  and `-`. `archive` is not allowed as an ID.
+- `implementer` and each performer is exactly `human` or `agent:<name>`: nothing
+  before or after it, and no space or line break in the name. People are never named
+  here or in the ledger; approvals and acceptances record a name, because accountability
+  is their purpose.
+- `loop.max_rounds` is the round budget of the change's loop: a whole number above
+  zero. A change without the key has no budget. Any other value, or a `loop:` that is
+  not a map, is a broken project file (exit `2`). It is read only for a change with
+  `flow: 2`. The key is approved with the intent, and
+  [`openintend loop`](commands/loop.md) counts the rounds against it.
+- `red: required` binds a `flow: 2` change to [red before green](intents-and-specs.md#red-before-green).
+  `new` writes it into every change it creates. It is read only for a change with
+  `flow: 2`; without the key the change is unbound. Any other value is a `validate`
+  error (`red-unknown`) on `change.yaml`.
+- `flow` may only be `1` or `2`; a change without `flow: 2` follows
+  [the earlier workflow](earlier-workflow.md).
+  `corrects` must be a list of change IDs, `capabilities` a list of capability paths,
+  and every `reviews:` entry a complete acceptance record (`seq`, `n`, `by`, `at`,
+  `decision`, `intent`, `spec`, and optionally `reason`, `run`, a positive whole
+  number, `state`, a hash, and `files`, `verified`, `changed` or `unknown`); `decision` is an answer, `accept`, `accept-with-gaps`, `fix` or
+  `revise-intent`, or one of the earlier words `accept-deviation`, `correct` and
+  `reopen`, read as before. Anything else is a broken project file: every command that reads the change
+  exits `2`. For a change without `flow: 2` a `reviews:` entry must at least be a map
+  with a numbered `seq`; one that is not is a broken project file too.
+- A change may hold only `specs/` and no `intents/`: the agent derives the spec again
+  from an unchanged intent, for instance to correct an assumption. It still takes one
+  approval, which covers `change.yaml`, and its `change.yaml` lists the capabilities it
+  touches under `capabilities:`.
+
+## The fidelity report and `verify.yaml`
+
+Open `openintend/changes/<change>/fidelity.md` to see what supports each
+outcome. In the handover example, you can trace one row back to a test.
+
+```text
+Outcome     The next shift knows what is left.
+  └─ Criterion  The note lists open tasks.
+       └─ Scenario  One task is open and one is done.
+            └─ Check  Run the “open tasks” test in handover.test.js.
+```
+
+If the check fails, follow its output under **Failures**. If it passes and the
+note still leaves out something important, look at the scenario and the
+assumptions. Here the agent assumed it could leave off cancelled tasks.
+
+Each verification run rewrites the report, including when `archive` runs the
+checks itself. The same change keeps its run history in `verify.yaml`.
+
+```markdown
+# Fidelity: shift-handover
+
+Verified: run 2 at 2026-12-04T09:50:08.902Z, 2 of 2 checks passed
+Removed: none
+
+| Capability | Kind | Item | Served by | Status | Changed | Class | Red |
+|---|---|---|---|---|---|---|---|
+| shift-handover | outcome | The next shift knows what is left | The note lists open tasks | passed | yes |  |  |
+| shift-handover | criterion | The note lists open tasks | One task open, one done | passed | yes |  |  |
+| shift-handover | scenario | One task open, one done | `node --test --test-name-pattern="open tasks" handover.test.js` | passed | yes | new | run 1 |
+| shift-handover | constraint | Read only | `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js` | passed | yes | baseline | baseline |
+| shift-handover | assumption | Cancelled tasks are left off |  |  | yes |  |  |
+
+A red run is a record the agent writes, not proof that it came before the code. Red: the red run in which a new item was seen failing; stale: its text or a CHECK line changed since; no red: never seen failing.
+
+## Baselines
+
+- shift-handover / constraint / Read only: the note never wrote to the task list; the test predates this change
+
+## Checks
+
+| Check | Status | Exit | Duration | Tests |
+|---|---|---|---|---|
+| `node --test --test-name-pattern="open tasks" handover.test.js` | passed | 0 | 212 ms | - |
+| `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js` | passed | 0 | 198 ms | - |
+
+## Dropped checks
+
+None.
+
+## Failures
+
+None.
+```
+
+- There is one row per outcome, criterion, scenario, constraint and assumption of
+  every merged capability the change touches.
+- A scenario takes the worst status of its checks (`timed out`, then `failed`, then
+  `no tests`, then `passed`); a criterion the worst of its scenarios; an outcome the worst of the
+  criteria serving it, `unchecked` when none does; a constraint the worst of the
+  criteria serving it and its own checks, `unchecked` when all it has is
+  `CHECK: none (<reason>)`. An assumption has no status.
+- `Changed` is `yes` for an item that is new or whose text differs from the canonical
+  file (blank lines and trailing whitespace do not count).
+- `Class` is the [class](intents-and-specs.md#scenario-classes) of a scenario, or of a constraint's
+  constraint check entry: `new`, `baseline` or `regression`. Other rows, and a
+  constraint with no constraint check entry, have none.
+- `Red` says, for each row with a class, what the red runs show (see
+  [Red before green](intents-and-specs.md#red-before-green)): `run <n>` for a new item seen red in red run
+  `n` (the latest), `stale` when its text or `CHECK` lines changed since, `no red` when
+  it was never seen red, and `baseline` or `regression`, which need none. It is `-` for
+  a new item with nothing to run (`CHECK: none`), and on every row of a change without
+  `red: required` that has no red run. For a bound change, or one with a red run, a line
+  under the table says that a red run is a record the agent writes, not proof that it
+  came before the code.
+- `## Baselines` lists each baseline as `<capability> / <kind> / <item>: <reason>`, or
+  `None.`
+- **Removed items.** Every criterion, scenario and constraint check that a canonical
+  spec holds and the change's merged spec does not gets a row of its own after the
+  others, with the status `removed` and the checks it had (a removed criterion is
+  served by its scenarios, each a removed row too). `Removed:` under `Verified:` counts
+  them, or says `none`. A removed item is shown only: it is not `unchecked`, refuses
+  nothing and asks nobody for an acceptance.
+- `## Checks` has one row per distinct check of the run: its status, exit code (`-`
+  when it was stopped or never started), duration and the number of tests it ran,
+  `-` when that is not known (every check that is not a test selection). When a check
+  ran fewer tests than in the run before, the earlier number follows:
+  `2 (5 in run 1)`. A test count says that tests ran, not how good they are.
+- `## Dropped checks` lists each command an earlier run of the change ran and this run
+  did not, with the last run that ran it and how it ended there
+  (``- `<command>`: last run in run 1, passed``), or `None.` Runs recorded before
+  check results existed are passed over.
+- `## Failures` holds each command that did not pass with the last 20 lines of its
+  output (stdout, then stderr), or `None.`
+
+`verify.yaml` keeps every run, in order:
+
+```yaml
+runs:
+  - n: 1
+    at: 2026-12-04T09:50:08.902Z
+    by: verify                # or archive
+    intent: f504ee0e…         # hash of the merged intent it ran against
+    spec: 1b33486c…           # hash of the merged spec it ran against
+    state: 9c41d0aa…          # the checked state it was made of; see below
+    checks: 2
+    passed: 2
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:                  # one entry per distinct check, in the order they ran
+      - command: npx vitest run tests/handover.test.ts -t "open tasks"
+        status: passed        # passed, failed, timed out or no tests
+        exit_code: 0          # null when the command was stopped or never started
+        duration_ms: 1840
+        tests: 3              # tests a test selection ran; null when not known
+published: 1                  # written by archive: the run the change was published on
+```
+
+`results` holds no output of a check: `verify.yaml` is committed, and what a command
+prints can hold tokens or paths. A run recorded before check results existed has no
+`results` and is read as before; `status --json` shows it as `"results": null`.
+`tests` is never `0` for "not known": `0` means a selection ran no test (`no tests`).
+
+`gate <change> archive`, `status` and `accept` read the latest run. A run made
+against other merged files than the current ones does not count.
+
+A **red run** (`verify <change> --red`) is recorded in the same list with `kind: red`
+and `items`, one entry per new and baseline item it ran:
+
+```yaml
+  - n: 1
+    kind: red                 # absent on every other run
+    at: 2026-12-04T09:41:12.004Z
+    by: verify
+    intent: f504ee0e…
+    spec: 1b33486c…
+    checks: 2
+    passed: 1
+    failed: 1
+    unchecked: 0
+    ok: true                  # every item did what its class says
+    results: [...]            # as on any run
+    items:
+      - capability: shift-handover
+        kind: scenario        # or constraint
+        criterion: The note lists open tasks   # null for a constraint
+        name: One task open, one done
+        class: new            # new or baseline
+        hash: 3e1f9a…         # the item's text and CHECK lines, BASELINE lines left out
+        red: true             # new: every check failed; baseline: every check passed
+```
+
+A red run is never the latest run, a passing run or a run to compare with: `gate`,
+`status`, `accept`, `archive`'s reuse of a passing run, and the dropped-check and
+fewer-test comparisons read only the other runs, and `verify_runs`, `failed_runs` and
+`spec_versions` in the ledger count only those. A run without `kind` is not a red run,
+so every `verify.yaml` written before red runs existed reads as before.
+
+`verify.yaml` is read strictly. Every field of every run must be there with its type:
+`n` a whole number above zero; `at`, `intent` and `spec` text; `by` `verify` or
+`archive`; `checks`, `passed`, `failed` and `unchecked` whole numbers of zero or more;
+`ok` true or false; `state`, when present, text; `kind`, when present, `red`. A run must agree with itself:
+`passed` and `failed` add up to `checks`, and `ok` is true exactly when at least one
+check ran and none failed. On a red run `ok` is true exactly when every entry of
+`items` has `red: true`, and `items` is a non-empty list whose entries each have
+`capability`, `kind`, `criterion`, `name`, `class`, `hash` and `red`; only a red run has
+`items`. `results`, when present, holds one whole entry per check
+(`command`, `status`, `exit_code`, `duration_ms`, `tests`), and as many of them did not
+pass as `failed` says. `published`, when present, names a recorded run. Keys it does
+not know are left alone. A run that breaks any of these makes the file broken: every
+command that reads it (`gate`, `status`, `loop`, `accept`, `verify`, `archive`) exits
+`2` with `Cannot read openintend/changes/<id>/verify.yaml: run <n>: <what is wrong>`,
+for example `run 2: ok is true but 1 of 2 checks failed`, and writes nothing. Every
+`verify.yaml` OpenIntend has written, before and after check results, is read as
+before.
+
+The CLI writes its records, `change.yaml`, `verify.yaml`, `loop.yaml` and
+`openintend/ledger.jsonl`, atomically: to a temporary file beside the record, flushed
+to disk and renamed over it. A command that is killed or fails while writing leaves
+the record as it was; it never leaves half a file. The ledger keeps its earlier bytes
+unchanged and gains one line.
+
+### The checked state
+
+A run's `state` is one hash of everything a check command could read when the run was
+made: every file under the project root, by path and content. Left out are `.git` and
+`node_modules` at any depth, and what the workflow itself writes in the change's own
+folder: `change.yaml`, `verify.yaml`, `fidelity.md`, `loop.yaml` and `reviews/`. An
+approval or an acceptance recorded after a run therefore leaves its state as it was; an
+edit to any other file, `design.md` and `tasks.md` of the change included, gives
+another state.
+
+`archive` publishes on the latest run without running a check only when that run
+passed and its `state` is the state of the files now. A run has no `state` when a
+file changed while its checks ran, when a file could not be read, and when it was
+recorded before runs had one. Such a run opens the gates as before and is never
+reused: `archive` runs the checks. Build output that a check rewrites with other
+bytes on every run, in a folder other than `node_modules`, has the same effect.
+
+### `loop.yaml`
+
+`loop.yaml` keeps what happened in a change's loop, in order. It is written only by
+the CLI and never edited by hand, is not covered by any approval, and is committed with the change like
+`verify.yaml`. A change has one loop, so the file has one writer at a time.
+
+```yaml
+events:
+  - n: 1
+    at: 2026-12-04T10:00:00.000Z
+    type: round          # the loop was asked and told to continue
+    run: 3               # the latest verify run when asked, or null
+    failing:             # the checks that run did not pass; [] when it passed
+      - npx vitest run tests/handover.test.ts
+    spec: 9f2c41…        # the hash of the merged spec that run checked
+  - n: 2
+    at: 2026-12-04T10:20:00.000Z
+    type: stop           # the loop was asked and told it may stop
+    reason: budget       # archived, owner, budget, blocked or no-progress
+  - n: 3
+    at: 2026-12-04T10:25:00.000Z
+    type: block          # the agent cannot go on without the owner
+    reason: "The check for Read only fails because the intent also asks for…"
+    item: "Read only"    # optional: the outcome, constraint, criterion or scenario it is about
+  - n: 4
+    at: 2026-12-04T11:00:00.000Z
+    type: lift           # the block was ended without a new approval
+```
+
+A round holds `failing` and `spec` when its run recorded check results; a check fails
+when its status is anything but `passed` (`failed`, `timed out`, `no tests`). A round
+without a run, a round whose run has no check results, and a round written before
+rounds held these keys have neither: they are read as before and never count as rounds
+without progress.
+
+Events are numbered from `1`. A file that is missing or empty holds no events. A file
+whose `events` is not a list, or that holds an event with a missing or wrong field (no
+`n` or `at`, an unknown `type`, a `round` without `run`, a `round` whose `failing` is
+not a list of commands or whose `spec` is not text, a `stop` with another `reason`, a
+`block` without a `reason`), is a broken project file: exit `2`, naming
+the file.
+
+[`openintend loop`](commands/loop.md) writes the rounds and the stops,
+[`openintend block`](commands/block.md) the blocks and the lifts.
+
+## The ledger
+
+`openintend/ledger.jsonl` gets one JSON line per archived change and one per verdict.
+Lines are only ever appended.
+
+```json
+{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"baselines":0,"verify_runs":3,"failed_runs":2,"rounds":7,"approvals":2,"blocks":1,"spec_versions":2,"review":null,"corrects":[],"run":3,"run_by":"verify","removed":0,"no_progress_stops":1,"content":{"shift-handover":{"intent":"9f2c…","spec":"41ab…"}},"prev":null}
+{"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-09","verdict":"partly","note":"Cancelled tasks should have been listed.","prev":"d07e…"}
+```
+
+(The hashes are cut short here; on disk each is 64 hexadecimal characters.)
+
+- `risk` is the effective risk: the higher of the change's and the stored risk of every
+  capability it touches.
+- `outcomes`, `criteria`, `checks`, `unchecked` and `assumptions` count only what the
+  change added or modified.
+- `baselines` counts the items (scenarios and constraint check entries) the change
+  declared [baselines](intents-and-specs.md#scenario-classes). A line written before the key existed has
+  none: its count is unknown, and `ledger` shows `-`, not `0`.
+- `verify_runs` counts every recorded verify run, the one `archive` made when it ran
+  the checks included; `failed_runs` those that did not pass. Red runs are not counted
+  in either.
+- `run` is the number of the verify run the change was published on, and `run_by` who
+  made it: `verify` when `archive` reused a passing run and ran no check, `archive`
+  when it ran the checks itself. An archive line written before these keys existed has
+  neither; `archive` ran the checks for it.
+- `rounds`, `approvals`, `blocks` and `spec_versions` say what the change's loop cost:
+  every round recorded in [`loop.yaml`](#loopyaml), the approvals of the change, every
+  block recorded, and the number of different versions of the spec among the verify
+  runs. A change that never ran as a loop has `0` rounds and blocks. An archive line
+  written before these keys existed has none of them: its rounds are unknown, and
+  `ledger` shows `-`, not `0`.
+- `removed`, written after `run_by`, counts the criteria, scenarios and constraint checks of the
+  canonical specs that the change removed (the rows marked `removed` in its
+  `fidelity.md`). A line written before it was counted has no `removed`: unknown,
+  shown as `-`, not `0`. It counts items, never people.
+- `no_progress_stops`, written after `removed`, counts how many times the change's loop
+  stopped for [no progress](commands/loop.md): the `stop` events with
+  reason `no-progress` in its `loop.yaml`. A line written before it was counted has
+  none: unknown, shown as `-`, not `0`.
+- `red`, written after `no_progress_stops`, counts the new items
+  [seen red](intents-and-specs.md#red-before-green) for the text they were published with, and
+  `red_to_baseline` the items a red run held as `new` that were archived as baselines:
+  a new check that passed before the code, or an item edited after its red, turned into
+  a baseline with a reason. `ledger` shows them as `red <n>` and `red to baseline <n>`.
+  A line written before they were counted has neither: unknown, shown as `-`, not `0`.
+- `review` (the key keeps its earlier name) is `null` when no person accepted the
+  result: below `high`, and at `high` when no acceptance was asked. When an acceptance
+  opened the `accept` gate it holds that answer and the number of acceptances:
+  `{"decision":"accept-with-gaps","revisions":1,"changed_after":true,"changed_files":3}`.
+  Lines written before these words say `accept-deviation` and are read the same way.
+  `changed_after` says whether files changed between the acceptance's accepted state
+  and the files `archive` published, and `changed_files` how many (see
+  [Files changed after an acceptance](commands/archive.md#files-changed-after-an-acceptance)).
+  `changed_after` is `null` when the acceptance holds no accepted state or a file could
+  not be read, and `changed_files` is `null` when the files cannot be named. A line
+  written before the keys existed has neither: unknown, never `false` or `0`. They hold
+  a count, never a name, and are not a mark against whoever accepted.
+- `corrects` lists the archived changes this change corrects.
+- A verdict line is written by `openintend verdict`. The latest verdict for an ID is
+  the one `openintend ledger` uses; earlier ones stay in the file. It records no name.
+- `content`, on an archive line, names what the change published: for each capability,
+  the SHA-256 of the canonical `intent.md` (`null` when the capability has none) and
+  of `spec.md`, as they stand once `archive` wrote them. A change without `flow: 2`
+  writes no `content`.
+- `prev`, the last key of every line the CLI appends (archive and verdict lines), is
+  the SHA-256 of the line before it: the previous non-blank line's text, without its
+  line ending. It is `null` when no line comes before. So an edit to any line is found
+  from the line after it, and the chain starts at the first line that carries `prev`.
+  A verdict published as a pull request is chained to the last line on the default
+  branch, not to the owner's possibly older copy.
+
+### What the chain proves
+
+[`openintend ledger --check`](commands/ledger.md) shows that the ledger
+and the canonical files agree with each other: no chained line was edited, removed or
+reordered, and every capability's canonical files are the ones its latest archive line
+published. It does not show who wrote a line, and it is not tamper-proof. Anyone who
+can write to the repository, an agent with shell access included, can rewrite the
+ledger and the canonical files together so that they agree again; no key or signature
+stops that. The check is evidence against a later edit only when
+something the editor cannot reach runs it on a version they cannot change, such as CI on the base branch,
+or a copy of the ledger's last line kept elsewhere. Run in the same place, by the same
+agent that could have edited the files, it shows only that they are consistent.
+
+To run it in your own project's CI, add a step after `npm ci` (or wherever OpenIntend is
+installed), for example in a GitHub Actions job that runs on pull requests and on your
+default branch:
+
+```yaml
+      - run: npx openintend ledger --check
+```
+
+This repository runs `node bin/openintend.js ledger --check` in `.github/workflows/ci.yml`.
+
+**Two archives that race.** Each line's `prev` names the line that was last when it was
+written. If two archive pull requests are opened from the same default branch, the one
+merged second no longer chains, and `ledger --check` fails on it. No command repairs a
+line: drop the archive commit, merge the default branch and run `openintend archive`
+again. A change without `flow: 2` writes no `content`; if one publishes a capability
+after a line that hashed it, the check reports that capability.
+
+Lines with `v` 1 or 2, written by [the earlier workflow](earlier-workflow.md),
+stay readable and appear in `ledger` with their old scores and no verdict. A verdict
+or an unknown line never makes an ID archived: `new` and `archive` look only at
+archive lines (`v` 1 and 2 lines, `v` 3 lines with `type: archive`, and the
+unversioned lines written before `archive` existed). A `v` 3 line of any other type is
+kept and read as unknown.
+
+The ledger records who did the work as `human` or `agent:<name>`, never a person's
+name, so it cannot serve as a per-person performance record.

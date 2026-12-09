@@ -391,9 +391,9 @@ test('readme documents init', () => {
   const install = section('Install');
   expect(install).toContain('openintend init');
   expect(install).not.toContain('mkdir -p openintend');
-  expect(section('Not built yet')).not.toMatch(/\binit\b/);
-  const entry = README.slice(README.indexOf('### `openintend init'));
-  const body = entry.slice(0, entry.indexOf('\n### ', 1));
+  expect(readFileSync(new URL('../../docs/not-built-yet.md', import.meta.url), 'utf8')).not.toMatch(/\binit\b/);
+  const body = readFileSync(new URL('../../docs/commands/init.md', import.meta.url), 'utf8');
+  expect(body.startsWith('# `openintend init')).toBe(true);
   for (const word of ['--risk', '--dry-run', '--json', 'AGENTS.md', 'exit']) expect(body).toContain(word);
-  expect(section('Commands')).toMatch(/\| \[`init`\]/);
+  expect(section('Commands')).toMatch(/\| \[`init`\]\(docs\/commands\/init\.md\)/);
 });

@@ -1,0 +1,274 @@
+# Intents and specs
+
+## Intent files
+
+An intent says why a capability exists and what must be true once it is built, in
+the language of the people it serves. It holds no scenarios and no checks. It has a
+title and up to six second-level headings, spelled as here (case does not matter):
+
+```markdown
+# Shift handover
+
+## Intent
+Why this exists, the problem, and what success looks like for the people it serves.
+
+## Domain Context
+Terms and entities, in the project's own language.
+
+## Outcomes
+
+### Outcome: The next shift knows what is left
+Someone coming on shift can see what still has to be done without asking anyone.
+
+## Constraints
+
+### Constraint: Read only
+The handover never changes the task list.
+
+## Out of Scope
+What this deliberately does not do.
+
+## Ethical Considerations
+Who is affected, what harm could arise, whether this should exist.
+```
+
+- Outcomes are `### Outcome: <name>` under Outcomes: one or two sentences about what
+  is true for a person or a system once the work is done. Constraints are
+  `### Constraint: <name>` under Constraints. The other four elements are prose.
+- An intent holds no scenarios: a `#### Scenario:` heading or a `GIVEN`, `WHEN` or
+  `THEN` list line is the error `scenario-in-intent`. They belong in the spec.
+- Names must be unique within an intent, compared without regard to case.
+- Headings inside fenced code blocks are ignored.
+- An element that holds only an HTML comment counts as empty.
+
+Which elements a file needs depends on its risk; see [Risk classes](workflow.md#risk-classes).
+
+## Specs
+
+The agent writes the spec after the intent is approved
+(`openintend instructions spec` explains it). It lives at
+`specs/<capability>/spec.md` in the change, and at `spec.md` beside the canonical
+`intent.md` once archived:
+
+```markdown
+# Spec: shift-handover
+
+## Criteria
+
+### Criterion: The note lists outstanding tasks
+Serves: The next shift knows what is left
+The handover SHALL list the title of every task that is not done.
+
+#### Scenario: One task done, one open
+- GIVEN two tasks, one of them done
+- WHEN the handover is printed
+- THEN only the open task's title appears
+- CHECK: `npx vitest run tests/handover.test.ts -t "one done, one open"`
+
+## Constraint Checks
+
+### Constraint: Read only
+- CHECK: `npx vitest run tests/handover.test.ts -t "does not write"`
+
+## Assumptions
+
+### Assumption: Cancelled tasks count as done
+The intent does not mention them; nobody has to act on them.
+```
+
+- The title starts `Spec:`.
+- A criterion has a `Serves:` line naming one or more outcomes or constraints of the
+  intent, separated by commas. A name that itself holds a comma is written as the
+  intent writes it: the line is matched against the intent's outcome and constraint
+  names before it is split, the longest name first, so
+  `Serves: A reason is picked, not composed, No ratings` names two outcomes. Double
+  quotes (`Serves: "A reason is picked, not composed", No ratings`) still mark one
+  name. Every name must exist in the intent. A criterion
+  should say `SHALL` or `MUST` (a warning if not).
+- At `standard` and `high`, every outcome is served by at least one criterion.
+- Every criterion has a scenario with `WHEN` and `THEN`, and every scenario has at
+  least one `CHECK:` line holding one shell command in backticks. The command runs
+  from the project root; exit code `0` means it passed.
+- Every constraint of the intent is served by a criterion or listed under Constraint
+  Checks. A constraint no command can check says `- CHECK: none (reason)`; a scenario
+  may not use `none`.
+- An assumption records a decision the agent made where the intent was silent, using
+  the intent's purpose to decide instead of guessing unseen.
+- Names are unique, compared without regard to case.
+
+### Finding the scenarios
+
+For each criterion, look for places where the answer could change. Check the
+edges of a range, times and time zones, repeated requests, errors, quantities
+and units, identity and permissions. Give quality requirements a number and a
+unit. At each limit, write an example exactly at the limit and one just outside.
+
+| When a question comes up | What the agent records |
+|---|---|
+| The intent answers it | A scenario showing what a person or another system can observe |
+| The intent is silent, but its purpose supports an answer | A named `### Assumption:` in the spec |
+| The choice is too important to assume | A block with the question for the owner |
+
+Use the domain's words in `THEN`. For a handover note, “the note lists Restock
+gloves” is something the next shift can check. A call to `saveInvoice()` or a
+reference to a source file describes the implementation.
+
+`openintend instructions spec` prints this guidance for any harness. The agent
+chooses the boundary cases. `validate` warns with `then-names-code` when a
+`THEN` names a source file or a code-shaped call. Examples include `.ts` or
+`.py` files, `store.save(order)` and `send_reminder(user)`. A one-letter
+extension such as `.c` needs a stem of at least two characters. Text such as
+`9 a.m.`, `row(s)` and `change.yaml` passes this check. The warning leaves the
+exit code unchanged.
+
+### Scenario classes
+
+Every scenario, and the checks listed for each constraint under Constraint Checks,
+is an *item*, and each item of a `flow: 2` change has one class:
+
+| Class | When |
+|---|---|
+| `regression` | its text, its `CHECK` lines included, is the same as in the canonical spec (blank lines, trailing whitespace and `BASELINE` lines do not count) |
+| `baseline` | it is not a regression and holds a `- BASELINE: <reason>` line: the agent declares that the code already behaves this way, and says why |
+| `new` | everything else |
+
+```markdown
+#### Scenario: An empty list
+- WHEN the note is written with no tasks
+- THEN it says "nothing open"
+- CHECK: `npx vitest run tests/note.test.ts -t "nothing open"`
+- BASELINE: the note has said this since 0.3; this change only adds a heading
+```
+
+A passing check on a regression or a baseline says nothing about what the change
+built; a new item's check is the one that shows the work. A capability with no
+canonical spec (archived for the first time, or old-format) has no regressions, so
+its existing tests can be taken in as baselines instead of being presented as new.
+
+The `BASELINE` line goes beside the item's `CHECK` lines. `validate` reports a line
+without a reason (`baseline-without-reason`), a second one in one item
+(`baseline-repeated`), one outside a scenario or constraint check entry
+(`baseline-misplaced`), and one on an item that is otherwise unchanged from the
+canonical spec (`baseline-on-regression`), each with its line. `archive` publishes the
+line with the spec; in the canonical spec it is a record, and an unchanged copy of it
+in a later change is not reported. Apart from [red before green](#red-before-green),
+which asks for a red run of each `new` item, classes change nothing about what
+`verify`, `gate`, `accept` and `archive` accept: they are shown in
+[`fidelity.md`](file-formats.md#the-fidelity-report-and-verifyyaml), `show`, `status` and the
+[ledger](file-formats.md#the-ledger).
+
+A missing spec is not an error for `validate`; `verify` and `archive` refuse a
+capability that has an intent and no spec.
+
+### Red before green
+
+A check counts when it exits `0`, and on its own nothing shows that it could ever have
+failed: a command that matches no test passes, and a check written after the code can
+be fitted to it. So each `new` item's checks are seen failing before the code exists,
+then seen passing.
+
+1. Once the spec covers the change, and **before writing product code**, the agent runs
+   [`openintend verify <change> --red`](commands/verify.md#record-a-red-run---red). It runs the checks of
+   the change's `new` and `baseline` items: each check of a new item must fail, each
+   check of a baseline must pass. The run is recorded in `verify.yaml` as a red run.
+2. The agent writes the code and runs `openintend verify <change>`, as before.
+
+A new item is **seen red** when every one of its checks ended `failed` in one red run,
+recorded against a hash of its text and `CHECK` lines (`BASELINE` lines left out). A
+check that timed out, or a test selection that ran no test, is not red. A new check that
+passes in a red run is a finding: the behaviour exists already (declare the item a
+baseline with a reason) or the check tests nothing (a mistyped test name, a missing
+assertion). A baseline whose check fails in a red run is not a baseline.
+
+**Which changes it binds.** `openintend new` writes `red: required` into every
+`change.yaml` it creates; the intent approval covers it, so removing or changing it
+closes the `intent` gate. For such a *bound* change:
+
+- `verify <change>` still runs every check, records the run and writes `fidelity.md`,
+  but exits `1` while a new item is not seen red, naming each (`<capability> > <item>:
+  new, no red on record`) and `openintend verify <change> --red`;
+- `gate <change> archive` is closed with `no red: <n> new item(s)`, and `archive`
+  refuses before any check runs, naming the same items;
+- `status` and `loop` name `openintend verify <change> --red` as the implementer's next
+  step, with the note `before writing product code`.
+
+**An edit after red takes it away.** When a new item's text or `CHECK` lines change
+after it was seen red, its red is *stale* and it counts as not seen red
+(`<capability> > <item>: new, its red is stale: its text or a CHECK line changed after
+red run <n>`). Before the code, run the red run again. Once the code passes, a check
+cannot be shown failing any more: revert the edit, or declare the item a baseline with
+a reason, which the owner reads. The ledger counts the items that ended that way.
+
+Regressions and baselines never need a failing run; a red run does not run a
+regression, and an item whose only check is `CHECK: none (<reason>)` has nothing to
+run. The rule binds at every risk, and adds no step for a person. A change without
+`red: required` (every change opened before the rule existed, and every change without
+`flow: 2`) verifies, gates and archives as before; `verify --red` may be run on it and
+is recorded and shown, but nothing requires it. A red run is a record the agent writes,
+not proof that it came before the code: see [Limits](../README.md#limits).
+
+### Change coverage
+
+A change that alters what a capability must do has to bring the spec for it. `verify`
+and `archive` refuse a `flow: 2` change, before any check runs and without writing
+anything, while an outcome or a constraint it adds or modifies is not covered by the
+change's own spec:
+
+- **What counts as changed:** every outcome and constraint of a complete `intent.md`
+  in the change, and the items under `ADDED` and `MODIFIED` of an intent delta.
+  Removed items and `REPLACED` elements do not count.
+- **The change's own spec:** a complete `specs/<capability>/spec.md` in the change, or
+  the criteria and constraint checks under `ADDED` and `MODIFIED` of its
+  `specs/<capability>/delta.md`. The canonical spec is not the change's own.
+- **Covered:** an outcome is covered when a criterion of the change's own spec names
+  it in `Serves:`; a constraint when such a criterion serves it or the change's own
+  spec has a constraint check for it. Names compare without regard to case.
+
+Where the old criterion still fits a modified outcome, restate it under `MODIFIED
+Criteria`: that puts the judgement on record. The rule holds at every risk class. It
+does not judge whether the criterion is a good test of the outcome. A change that adds
+and modifies no outcome and no constraint is unaffected, and unchanged items are still
+checked through the canonical spec.
+
+## Deltas
+
+For a capability that already has a canonical intent, a change may hold a `delta.md`
+in place of the whole file, for the intent, the spec or both. A delta names only what
+changes:
+
+```markdown
+# Delta: shift-handover
+
+## MODIFIED Outcomes
+
+### Outcome: The next shift knows what is left
+Someone coming on shift sees what still has to be done, and what was cancelled.
+
+## REMOVED Constraints
+
+### Constraint: Read only
+Why it is removed.
+
+## REPLACED Out of Scope
+The whole element as it should now read.
+```
+
+| Delta | Title | Operations |
+|---|---|---|
+| Intent (`intents/<capability>/delta.md`) | `# Delta: <capability>` | `ADDED`, `MODIFIED`, `REMOVED` Outcomes or Constraints; `REPLACED` Intent, Domain Context, Out of Scope or Ethical Considerations |
+| Spec (`specs/<capability>/delta.md`) | `# Delta: <capability>` or `# Spec delta: <capability>` | `ADDED`, `MODIFIED`, `REMOVED` Criteria, Constraint Checks or Assumptions |
+
+- `ADDED` names an item the canonical file lacks; `MODIFIED` and `REMOVED` one it has.
+  A `MODIFIED` item is the whole item as it should now read (a criterion with its
+  `Serves:` line and all its scenarios). A `REMOVED` item gives a reason.
+- Between the title and the first operation a delta may hold only HTML comments, as
+  the template does. Any other text there, any text under an operation that no item
+  holds, and any heading outside every operation and item would not be applied, so
+  `validate` reports it (`mislevelled-heading`).
+- A capability folder holds an `intent.md` or a `delta.md`, never both.
+- The merged file is the canonical file with the delta applied. `validate`, `show`,
+  `verify`, the approval hash and `archive` read the merged files.
+
+A canonical intent in the old format (with `Success Criteria`) cannot take a delta: a
+change to it supplies a complete `intent.md` and a complete `spec.md`
+(`delta-against-old-format`, `old-format-needs-complete-files`).
