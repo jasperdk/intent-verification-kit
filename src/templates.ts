@@ -429,7 +429,14 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'holds. Do not remove or weaken a check to get a pass.',
       'When you think you are done, or want to stop, run "openintend loop <change>". Exit 1 means ' +
         'keep working: the line it prints names the next step. Exit 0 means you may stop: the change ' +
-        'is archived, the next step is the owner\'s, the round budget is spent, or a block stands.',
+        'is archived, the next step is the owner\'s, the round budget is spent, a block stands, or ' +
+        'the loop made no progress.',
+      'When the latest run fails the same checks at loop.no_progress_rounds rounds in a row (3 unless ' +
+        'config.yaml says otherwise), "openintend loop" says stop (no progress) and names the checks. ' +
+        'Stop, and say why with "openintend block <change> --reason <text>". The stop ends when a later ' +
+        'run passes or fails other checks, or the owner approves again. Changing a check to get past it ' +
+        'is not a way out: each round records the checks that failed and the spec they ran on, and the ' +
+        'owner reads it.',
       'Run "openintend block <change> --reason <text>", with "--item <name>" for the outcome, ' +
         'constraint, criterion or scenario it is about, and stop, when a check and the intent ' +
         'conflict, when two parts of the intent cannot both hold, or when the intent is silent on ' +

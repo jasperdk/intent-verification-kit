@@ -4,17 +4,19 @@ import { stringify } from 'yaml';
 import { readYaml, UsageError } from '../project.js';
 
 /** Why a loop may stop. */
-export type StopReason = 'archived' | 'owner' | 'budget' | 'blocked';
+export type StopReason = 'archived' | 'owner' | 'budget' | 'blocked' | 'no-progress';
 
 /**
  * One event of a change's loop, as recorded in `loop.yaml`:
  * - `round`: the loop was asked and told to continue; `run` is the latest verify run then, or null.
+ *   When that run recorded check results, `failing` holds the checks it did not pass and
+ *   `spec` the hash of the spec it ran on; rounds recorded before then have neither.
  * - `stop`: the loop was asked and told it may stop.
  * - `block`: the agent said it cannot go on without the owner; `item` names what the block is about.
  * - `lift`: a block was ended without a new approval.
  */
 export type LoopEvent =
-  | { n: number; at: string; type: 'round'; run: number | null }
+  | { n: number; at: string; type: 'round'; run: number | null; failing?: string[]; spec?: string }
   | { n: number; at: string; type: 'stop'; reason: StopReason }
   | { n: number; at: string; type: 'block'; reason: string; item?: string }
   | { n: number; at: string; type: 'lift' };
@@ -23,7 +25,7 @@ export type LoopEvent =
 export type NewLoopEvent = LoopEvent extends infer E ? (E extends LoopEvent ? Omit<E, 'n'> : never) : never;
 
 const FILE = 'loop.yaml';
-const STOP_REASONS: readonly string[] = ['archived', 'owner', 'budget', 'blocked'];
+const STOP_REASONS: readonly string[] = ['archived', 'owner', 'budget', 'blocked', 'no-progress'];
 const labelOf = (changeDir: string) => `openintend/changes/${basename(changeDir)}/${FILE}`;
 
 const isCount = (value: unknown): boolean => typeof value === 'number' && Number.isInteger(value) && value > 0;
@@ -36,7 +38,11 @@ function fault(value: unknown): string | null {
   if (typeof event.at !== 'string' || event.at.trim() === '') return `event ${event.n} needs at, a time`;
   switch (event.type) {
     case 'round':
-      return event.run === null || isCount(event.run) ? null : `round ${event.n} needs run, a verify run's number or null`;
+      if (!(event.run === null || isCount(event.run))) return `round ${event.n} needs run, a verify run's number or null`;
+      if (event.failing !== undefined && !(Array.isArray(event.failing) && event.failing.every((c) => typeof c === 'string'))) {
+        return `the failing checks of round ${event.n} must be a list of commands`;
+      }
+      return event.spec === undefined || typeof event.spec === 'string' ? null : `the spec of round ${event.n} must be a hash`;
     case 'stop':
       return typeof event.reason === 'string' && STOP_REASONS.includes(event.reason)
         ? null

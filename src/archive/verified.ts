@@ -219,6 +219,7 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
         : null,
     corrects: change.corrects,
     removed: removedItems(after.merged).length,
+    no_progress_stops: loop.filter((e) => e.type === 'stop' && e.reason === 'no-progress').length,
   };
 
   for (const m of after.merged) {
