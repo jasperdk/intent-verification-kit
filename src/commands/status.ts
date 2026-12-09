@@ -1,3 +1,4 @@
+import { afterAcceptance, type AfterAcceptance, afterAcceptanceLine, latestAcceptance } from '../change/accepted.js';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ledgerFile } from '../archive/publish.js';
@@ -63,6 +64,8 @@ interface VerifiedStatus {
   accept: string | null;
   /** Every scenario and constraint check entry of the merged specs, with its class. */
   classes: ClassedItem[];
+  /** At high effective risk, with an accepting latest acceptance: whether files changed after it. */
+  acceptedFiles: AfterAcceptance | null;
   next: Next;
 }
 
@@ -150,6 +153,24 @@ export function verifiedInputOf(change: Change): VerifiedInput {
   };
 }
 
+/** Whether the files now are those the latest acceptance was made on; null when no acceptance is on record. */
+function acceptedFilesOf(change: Change, risk: Risk): AfterAcceptance | null {
+  const decision = risk === 'high' ? latestAcceptance(change) : undefined;
+  return decision ? afterAcceptance(change, decision) : null;
+}
+
+/** How many changed files `status` names before it counts the rest. */
+const NAMED = 5;
+
+/** The acceptance line as `status` prints it: the changed files named, up to a few. */
+function acceptedFilesLine(a: AfterAcceptance): string {
+  const line = afterAcceptanceLine(a);
+  if (a.files === null || a.files.length === 0) return line;
+  const named = a.files.slice(0, NAMED).map((f) => f.path).join(', ');
+  const more = a.files.length > NAMED ? `, and ${a.files.length - NAMED} more (status --json names them)` : '';
+  return `${line}: ${named}${more}`;
+}
+
 function verifiedStatusOf(change: Change): VerifiedStatus {
   const input = verifiedInputOf(change);
   const risk = effectiveRisk(change);
@@ -160,6 +181,7 @@ function verifiedStatusOf(change: Change): VerifiedStatus {
     progress: readProgress(change),
     accept: reviewLine(change, risk, input.hasSpec),
     classes: classifyItems(mergedCapabilities(change)),
+    acceptedFiles: acceptedFilesOf(change, risk),
     next: nextStepVerified(input),
   };
 }
@@ -237,7 +259,7 @@ function gate2Json(gate: Gate2) {
   return { open, ...rest };
 }
 
-function verifiedJson({ change, input, progress, classes, next }: VerifiedStatus) {
+function verifiedJson({ change, input, progress, classes, acceptedFiles, next }: VerifiedStatus) {
   const run = input.lastRun;
   const decision = input.decision;
   const runs = readRuns(change.dir);
@@ -261,6 +283,7 @@ function verifiedJson({ change, input, progress, classes, next }: VerifiedStatus
           ...(decision.run !== undefined ? { run: decision.run } : {}),
         }
       : null,
+    accepted_files: acceptedFiles,
     loop: {
       round: input.loop.round,
       max_rounds: input.loop.maxRounds,
@@ -314,7 +337,7 @@ function nextLines(next: Next): string[] {
   ];
 }
 
-function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, classes, next }: VerifiedStatus): string {
+function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, classes, acceptedFiles, next }: VerifiedStatus): string {
   const effective = risk === change.risk ? '' : `, effective ${risk}`;
   const lines = [`${change.id} (risk ${change.risk}${effective}, flow 2)`];
   for (const step of FLOW2_STEPS) {
@@ -327,6 +350,7 @@ function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, c
   }
   lines.push(runLine(input));
   if (accept !== null) lines.push(`Accept: ${accept}`);
+  if (acceptedFiles !== null) lines.push(acceptedFilesLine(acceptedFiles));
   if (classes.length > 0) {
     const n = countClasses(classes);
     lines.push(`Classes: ${n.new} new, ${n.baseline} baseline, ${n.regression} regression`);

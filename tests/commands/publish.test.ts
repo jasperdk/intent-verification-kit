@@ -231,7 +231,7 @@ test("publish: accept, verdict and fidelity --review each publish the files they
   const review = await runAccept({ cwd: reviewed.root, change: 'c1', terminal, defaultName: () => NAME, publish: { env: reviewed.env } });
   expect(review.exitCode).toBe(0);
   expect(commitsOn(reviewed, 'owner-step/c1-accept')).toEqual([
-    ['openintend/changes/c1/change.yaml', 'openintend/changes/c1/reviews/01/fidelity.md', 'openintend/changes/c1/reviews/01/verify.yaml'],
+    ['openintend/changes/c1/change.yaml', 'openintend/changes/c1/reviews/01/fidelity.md', 'openintend/changes/c1/reviews/01/files.txt', 'openintend/changes/c1/reviews/01/verify.yaml'],
   ]);
   expect(subjectOf(reviewed, 'owner-step/c1-accept')).toBe('change: accept c1');
   expect(checkoutState(reviewed)).toEqual(before);
