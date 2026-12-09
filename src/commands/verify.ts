@@ -7,6 +7,7 @@ import { type CheckResult, type Runner, shellRunner } from '../verify/run.js';
 import { missingAdvice, missingLine } from '../verify/red.js';
 import { verifyChange, verifyProject, verifyRed } from '../verify/verify.js';
 import { agentNext, refused } from '../hints.js';
+import { eventsKey, type Fired, fireEvent, withWarnings } from '../events.js';
 
 export interface VerifyOptions {
   cwd: string;
@@ -135,6 +136,13 @@ export function runVerify(opts: VerifyOptions): CommandResult {
     // Missing red is a property of the change, not of the run: the run keeps what its checks did.
     const missing = v.red?.bound ? v.red.missing : [];
     const exitCode = v.ok && missing.length === 0 ? 0 : 1;
+    // `verified` fires for a recorded passing run, after verify.yaml and fidelity.md are written.
+    const fired: Fired | null =
+      v.ok && v.run !== null
+        ? fireEvent(root, 'verified', { change: change.id, risk: change.risk, at: v.run.at }, {
+            run: { n: v.run.n, checks: v.run.checks, passed: v.run.passed, failed: v.run.failed, unchecked: v.run.unchecked },
+          })
+        : null;
     if (opts.json) {
       const { ok, run, rows, failures, issues, removed, dropped, fewer } = v;
       const missingRed = missing.map(({ item, red }) => ({
@@ -144,8 +152,12 @@ export function runVerify(opts: VerifyOptions): CommandResult {
         name: item.name,
         red: red.state === 'stale' ? 'stale' : 'no red',
       }));
-      const body = { change: change.id, ok, run, rows, failures, issues, removed, dropped, fewer_tests: fewer, missing_red: missingRed, ...(ok ? {} : { hint }) };
-      return { exitCode, stdout: JSON.stringify(body, null, 2), stderr: '' };
+      const body = {
+        change: change.id, ok, run, rows, failures, issues, removed, dropped, fewer_tests: fewer, missing_red: missingRed,
+        ...eventsKey(fired, root),
+        ...(ok ? {} : { hint }),
+      };
+      return { exitCode, stdout: JSON.stringify(body, null, 2), stderr: withWarnings('', fired ?? []) };
     }
 
     const problems = problemLines(v.issues, v.run === null);
@@ -163,6 +175,6 @@ export function runVerify(opts: VerifyOptions): CommandResult {
       ...(missing.length > 0 ? [`${change.id}: ${missing.length} new item(s) not seen red: ${missingAdvice(change.id)}`] : []),
       ...(exitCode === 0 ? [] : [hint]),
     ].join('\n');
-    return { exitCode, stdout, stderr };
+    return { exitCode, stdout, stderr: withWarnings(stderr, fired ?? []) };
   });
 }
