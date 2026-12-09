@@ -193,6 +193,7 @@ that already has such a capability must rename it. A **change** is a folder unde
 
 ```yaml
 version: 1
+project: my-app            # a label for people; not read
 default_risk: standard    # low, standard or high; standard when omitted
 verify:
   timeout_seconds: 600    # time limit per check command for verify and archive; 600 when omitted
@@ -203,13 +204,33 @@ force_high:               # zones: paths only a change at high risk may touch; n
   - "src/auth/**"
 ```
 
-`loop.max_rounds` must be a whole number above zero; anything else is a broken project
-file when `new` reads it. `loop.no_progress_rounds` is read when `loop` and `status`
-run (see [`loop`](#openintend-loop-change---json)); it too must be a whole number above
-zero, and anything else is a broken project file.
-
 `capability.yaml` holds one key, `risk`, and is written by `archive`. Do not edit
 `intents/`, `ledger.jsonl` or `changes/archive/` by hand.
+
+### Config keys
+
+Every key `config.yaml` may hold. A key under `verify:` or `loop:` is written here as a
+dotted path.
+
+| Key | What it does | Default | Accepted values | Read by |
+|---|---|---|---|---|
+| `version` | The config format | `1` | `1` | nobody; `validate` warns about another value |
+| `project` | A label for people | none | any text | nobody |
+| `default_risk` | The risk of a change or canonical capability that declares none | `standard` | `low`, `standard`, `high` | `new`, `validate`, `status`, `verify`, `archive` and every command that loads a change |
+| `verify.timeout_seconds` | The time limit per check command; `verify: <seconds>` is a short form | `600` | a number above zero | `verify`, `archive` |
+| `loop.max_rounds` | The round budget `new` gives a change | `20` | a whole number above zero | `new` |
+| `loop.no_progress_rounds` | Rounds in a row with the same failing checks before the loop stops | `3` | a whole number above zero | `loop`, `status` |
+| `force_high` | The [zones](#zones-the-autonomy-boundary): paths only a change at high risk may touch | no zones | a list of path patterns | `guard`, `validate` |
+
+A command that reads a key refuses a value it does not accept as a broken project file
+(exit `2`). A project-wide `validate` checks the whole config first: a key that is not
+in the table is the warning `config-unknown-key`, naming the nearest key when one is
+spelled close to it (`did you mean "max_rounds"?`); a value a command would refuse is
+the error `config-invalid-value`, with that command's message; a `version` other than
+`1` is the warning `config-unknown-version`. A key that is designed but not read by
+this version would be the warning `config-not-read`; no key is in that state now.
+Unknown keys are warnings, not errors, so a config written for a newer version still
+works with an older one.
 
 ## Intent files
 
@@ -829,9 +850,12 @@ requires.
 
 - Without `path`: every intent and spec under `openintend/intents/` and every open
   change, including each `delta.md` in a change's `intents/` or `specs/` folder. A
-  `delta.md` anywhere else is ignored. The [zones](#zones-the-autonomy-boundary) under
-  `force_high` in `config.yaml` are checked too, reported against
-  `openintend/config.yaml`.
+  `delta.md` anywhere else is ignored. `config.yaml` is checked too, every
+  [key](#config-keys) and the [zones](#zones-the-autonomy-boundary) under
+  `force_high`, reported against `openintend/config.yaml`. A `default_risk` that is
+  not a risk class stops the run there: only the config is reported, the summary ends
+  `intent files not checked: fix default_risk first`, `--json` adds
+  `"skipped": "default_risk"`, and `validate` exits `1`.
 - With `path`: that file, or every `intent.md`, `spec.md`, change `delta.md` and change
   `change.yaml` under that folder.
 - In a change, the intent and the spec are checked merged with the canonical files, at
@@ -890,6 +914,10 @@ if there is any error; warnings do not fail. `--json` prints
 | `intent-and-delta` | error | A capability folder holds both a complete file and `delta.md` |
 | `force-high-invalid` | error | `force_high` in `config.yaml` is not a list of path patterns, or an entry is not a valid pattern (empty, starts with `/`, holds a backslash, an empty segment or a `.` or `..` segment) |
 | `force-high-no-match` | warning | A pattern under `force_high` matches no file of the project |
+| `config-unknown-key` | warning | A key of `config.yaml` that is not a [known key](#config-keys), at the top level or under `verify:` or `loop:`; names the nearest known key when one is within two edits |
+| `config-invalid-value` | error | A value of a key in `config.yaml` that the command reading it refuses, with that command's message |
+| `config-not-read` | warning | A key of `config.yaml` that is designed but not read by this version |
+| `config-unknown-version` | warning | `version` in `config.yaml` is not `1` |
 | `reserved-capability-name` | error | A capability path, in a change (`intents/`, `specs/` or `capabilities:`, reported against `change.yaml`) or under `openintend/intents`, has a segment named `intent.md`, `delta.md`, `spec.md` or `capability.yaml` |
 | `old-format` | warning | A canonical intent in the old format; the next change to it must supply a complete `intent.md` and `spec.md` |
 | `delta-against-old-format` | error | A delta for a capability whose canonical intent is old-format |
@@ -3034,8 +3062,8 @@ These are designed but not in the CLI:
   [baselines](#scenario-classes). Until then they are old-format, and the
   criteria of the root `openintend` intent describe the earlier workflow.
 - **Installed agent skills** and instructions files other than `AGENTS.md`.
-- **Inherited intents** in `config.yaml`. The key may appear in a config file but is
-  ignored.
+- **Inherited intents** in `config.yaml`. There is no key for them yet; one written
+  in a config file is reported by `validate` as `config-unknown-key`.
 
 The intent-first design is in
 [docs/superpowers/specs/2026-11-23-intent-first-design.md](docs/superpowers/specs/2026-11-23-intent-first-design.md);
