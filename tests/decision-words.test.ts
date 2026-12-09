@@ -140,5 +140,5 @@ test('the earlier workflow keeps its words: fidelity --review answers accept, ac
   expect(r.exitCode).toBe(0);
   expect(terminal.output()).toMatch(/1\. accept: [^\n]*\n {2}2\. accept-deviation: [^\n]*\n {2}3\. correct: [^\n]*\n {2}4\. reopen: /);
   expect(loadChange(root, 'c1').reviews[0]).toMatchObject({ decision: 'correct', reason: 'missing test' });
-  expect(runReview({ cwd: root, change: 'c1' }).stderr).toBe('"c1" is not an intent-first change: use "openintend fidelity c1 --review"');
+  expect(runReview({ cwd: root, change: 'c1' }).stderr).toBe('"c1" is not an intent-driven change: use "openintend fidelity c1 --review"');
 });

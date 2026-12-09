@@ -14,7 +14,7 @@ export function renamedLine(id: string): string {
 /**
  * The old name of `accept`. Records nothing, asks nothing and needs no terminal. On an
  * earlier-workflow change it says, as before, that its review is `fidelity --review`;
- * otherwise, the change an intent-first one or not readable, it names `accept` (exit 2).
+ * otherwise, the change an intent-driven one or not readable, it names `accept` (exit 2).
  */
 export function runReview(opts: ReviewOptions): CommandResult {
   const root = findProjectRoot(opts.cwd);
@@ -28,7 +28,7 @@ export function runReview(opts: ReviewOptions): CommandResult {
     return {
       exitCode: 1,
       stdout: '',
-      stderr: `"${opts.change}" is not an intent-first change: use "openintend fidelity ${opts.change} --review"`,
+      stderr: `"${opts.change}" is not an intent-driven change: use "openintend fidelity ${opts.change} --review"`,
     };
   }
   return { exitCode: 2, stdout: '', stderr: renamedLine(opts.change) };

@@ -118,7 +118,7 @@ describe('changeOutline', () => {
   });
 });
 
-describe('intent-first outline', () => {
+describe('intent-driven outline', () => {
   const INTENT =
     '# T\n## Intent\nwhy\n## Outcomes\n### Outcome: O\nTrue.\n### Outcome: P\nAlso true.\n' +
     '## Constraints\n### Constraint: A\nx\n';

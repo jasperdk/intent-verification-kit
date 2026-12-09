@@ -60,7 +60,7 @@ const refused = (refusal: string): Verification => ({ ok: false, issues: [], ...
  */
 export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date, runner: Runner): Verification {
   if (change.flow !== 2) {
-    return refused(`"${change.id}" is not an intent-first change: use "openintend fidelity ${change.id}"`);
+    return refused(`"${change.id}" is not an intent-driven change: use "openintend fidelity ${change.id}"`);
   }
   const timeoutMs = verifyTimeoutMs(change.root);
   const merged = mergedCapabilities(change);

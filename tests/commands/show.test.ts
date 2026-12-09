@@ -166,7 +166,7 @@ describe('show prints the outline of a capability or a change', () => {
   });
 });
 
-describe('show for the intent-first format', () => {
+describe('show for the intent-driven format', () => {
   const NEW_CANONICAL = {
     'openintend/intents/cap/intent.md': INTENT_OK,
     'openintend/intents/cap/spec.md': SPEC_OK,

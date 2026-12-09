@@ -4,7 +4,7 @@ import { parseSections, section, type Schema, type SectionDoc, type SItem } from
 import { servedNames } from './serves.js';
 import type { Issue, Range, Risk } from './types.js';
 
-/** The spec an agent derives from an approved intent-first intent. */
+/** The spec an agent derives from an approved intent in the intent-driven format. */
 export const SPEC_SCHEMA: Schema = {
   titlePrefix: 'Spec:',
   sections: [

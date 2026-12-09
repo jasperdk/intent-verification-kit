@@ -51,7 +51,7 @@ function projectResult(root: string, opts: VerifyOptions): CommandResult {
 /** The check list of a `flow: 2` change: nothing runs and nothing is written. */
 function listResult(change: Change, json: boolean | undefined): CommandResult {
   if (change.flow !== 2) {
-    return { exitCode: 1, stdout: '', stderr: `"${change.id}" is not an intent-first change: use "openintend fidelity ${change.id}"` };
+    return { exitCode: 1, stdout: '', stderr: `"${change.id}" is not an intent-driven change: use "openintend fidelity ${change.id}"` };
   }
   const checks = checkList(mergedCapabilities(change));
   if (json) return { exitCode: 0, stdout: JSON.stringify({ change: change.id, checks }, null, 2), stderr: '' };

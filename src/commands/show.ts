@@ -70,10 +70,10 @@ function itemLines(items: OutlineItem[]): string[] {
 }
 
 /**
- * True for a canonical intent to show in the intent-first format: not old-format, and
+ * True for a canonical intent to show in the intent-driven format: not old-format, and
  * with an element only that format has or a spec beside it.
  */
-function isIntentFirst(root: string, name: string, text: string): boolean {
+function isIntentDriven(root: string, name: string, text: string): boolean {
   if (isOldFormat(text)) return false;
   if (readIfExists(join(canonicalDir(root, name), 'spec.md')) !== null) return true;
   const names = parseSections(text, INTENT_SCHEMA).sections.map((s) => s.name);
@@ -95,7 +95,7 @@ interface Classed {
 type ClassedOutlineItem = IntentOutlineItem &
   Classed & { scenarios: Array<IntentOutlineItem['scenarios'][number] & Classed> };
 
-/** A capability of a `flow: 2` change, or an intent-first canonical capability. */
+/** A capability of a `flow: 2` change, or a canonical capability in the intent-driven format. */
 interface Block2 {
   capability: string;
   intent?: FileView;
@@ -214,7 +214,7 @@ export function runShow(opts: ShowOptions): CommandResult {
         name,
         capabilities: blocks.map((b) => ({ capability: b.capability, source: b.source, issues: b.issues, items: b.items })),
       };
-    } else if (canonical !== null && isIntentFirst(root, name, canonical)) {
+    } else if (canonical !== null && isIntentDriven(root, name, canonical)) {
       const spec = readIfExists(join(canonicalDir(root, name), 'spec.md'));
       const block: Block2 = {
         capability: name,

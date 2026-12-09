@@ -33,7 +33,7 @@ const MERGED = ' (in the merged intent)';
 const MERGED_SPEC = ' (in the merged spec)';
 const OLD_FORMAT_MESSAGE =
   'This intent is in the old format; the next change to it must supply a complete intent.md and spec.md.';
-/** Element names only the intent-first intent has. */
+/** Element names only an intent in the intent-driven format has. */
 const NEW_SECTIONS = ['outcomes', 'out of scope'];
 
 export interface ValidateOptions {
@@ -192,7 +192,7 @@ function placeOf(
   return null;
 }
 
-/** True for an intent with an element only the intent-first format has. */
+/** True for an intent with an element only the intent-driven format has. */
 function isNewFormat(markdown: string): boolean {
   return parseSections(markdown, { sections: [] }).otherHeadings.some(
     (h) => h.level === 2 && NEW_SECTIONS.includes(h.text.replace(/\s+/g, ' ').trim().toLowerCase()),
@@ -368,14 +368,14 @@ export function validateFiles(
           risk: fileRisk,
           issues: [
             wrongFormat(
-              'This intent is in the intent-first format, which belongs to a change with "flow: 2"; this change has no "flow: 2" in change.yaml.',
+              'This intent is in the intent-driven format, which belongs to a change with "flow: 2"; this change has no "flow: 2" in change.yaml.',
             ),
           ],
         });
         continue;
       }
       // A canonical intent with neither format's own elements fits both: it is
-      // validated as before, unless a spec beside it makes it intent-first.
+      // validated as before, unless a spec beside it makes it intent-driven.
       if (
         !change &&
         path.startsWith('openintend/intents/') &&
@@ -476,7 +476,7 @@ function canonicalSpecReport(root: string, capability: string, path: string, tex
     return {
       path,
       risk,
-      issues: [wrongFormat(`The intent of "${capability}" is in the old format: a spec needs an intent-first intent.`)],
+      issues: [wrongFormat(`The intent of "${capability}" is in the old format: a spec needs an intent in the intent-driven format.`)],
     };
   }
   return { path, risk, issues: validateSpec(parseSpec(text), parseIntentFile(intent), risk) };
@@ -509,7 +509,7 @@ function flow2Report(
     if (place.name === INTENT_FILE) {
       if (isOldFormat(text)) {
         issues.push(
-          wrongFormat('This intent is in the old format; a change with "flow: 2" needs an intent-first intent.'),
+          wrongFormat('This intent is in the old format; a change with "flow: 2" needs an intent in the intent-driven format.'),
         );
       } else {
         issues.push(...validateIntentFile(parseIntentFile(text), fileRisk));

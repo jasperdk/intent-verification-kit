@@ -12,7 +12,7 @@ import type { Issue, Risk } from '../../src/intent/types.js';
 const read = (name: string) =>
   readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8');
 
-/** The example intent in the design of the change intent-first. */
+/** The example intent in the design of the change `intent-first`. */
 const EXAMPLE = `# Shift handover
 
 ## Intent

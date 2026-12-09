@@ -51,8 +51,8 @@ higher than the change's.
 
 ## Zones: the Autonomy Boundary
 
-Some decisions and actions are never delegated to an agent alone. Intent-driven
-development calls that line the
+Some decisions and actions are never delegated to an agent alone. The framework
+[Intent-Driven Development](https://intentdrivendevelopment.org) calls that line the
 [Autonomy Boundary](https://intentdrivendevelopment.org/concepts/autonomy-boundary/).
 In OpenIntend it has two parts. The owner-only steps, `approve`, `accept` and
 `verdict`, bound the decisions: an agent never records one. **Zones** bound places in

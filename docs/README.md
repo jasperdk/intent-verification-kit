@@ -13,7 +13,7 @@ workflow in brief, the commands and the limits. These pages hold the detail.
 | [loops.md](loops.md) | Running a change as a loop, the recipes, and the limits of the loop |
 | [hooks.md](hooks.md) | What the hooks are and refuse, the harnesses covered, and the limits of the hooks |
 | [ci.md](ci.md) | What CI runs, the time it saved, the guard workflow and the `owner-step` label |
-| [earlier-workflow.md](earlier-workflow.md) | Changes opened before the intent-first workflow, with `fidelity` |
+| [earlier-workflow.md](earlier-workflow.md) | Changes opened before the intent-driven workflow, with `fidelity` |
 | [not-built-yet.md](not-built-yet.md) | What is designed but not in the CLI |
 | [development.md](development.md) | Building and testing OpenIntend, the invariant tests, this repository's hook setup, task issues and the evals |
 

@@ -1,4 +1,4 @@
-# Changes opened before the intent-first workflow
+# Changes opened before the intent-driven workflow
 
 A change whose `change.yaml` has no `flow: 2` follows the workflow OpenIntend had
 before. `new` no longer creates one, but a change opened before keeps working: its

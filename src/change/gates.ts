@@ -140,7 +140,7 @@ export function recordIntentApproval(
 ): Approval {
   const reviewer = by.trim();
   if (reviewer === '') throw new Refusal('No approval recorded: the reviewer name is empty');
-  if (change.flow !== 2) throw new Refusal(`"${change.id}" is not an intent-first change`);
+  if (change.flow !== 2) throw new Refusal(`"${change.id}" is not an intent-driven change`);
 
   const hashes = changeHashes(change);
   if (expected && (expected.approval !== hashes.approval || expected.base !== hashes.base)) {
@@ -187,7 +187,7 @@ export function latestRun(runs: VerifyRun[]): VerifyRun | undefined {
  */
 export function reviewBlocker(change: Change, hashes: Hashes, runs: VerifyRun[]): string | null {
   const id = change.id;
-  if (change.flow !== 2) return `"${id}" is not an intent-first change: use "openintend fidelity ${id} --review"`;
+  if (change.flow !== 2) return `"${id}" is not an intent-driven change: use "openintend fidelity ${id} --review"`;
   const risk = effectiveRisk(change);
   if (risk !== 'high') return `${id}: no acceptance is asked at risk "${risk}"`;
   const intent = intentGate(change, hashes);

@@ -48,7 +48,7 @@ export function runBlock(opts: BlockOptions): CommandResult {
     // Not open and not in the ledger: loadChange reports it as unknown.
     const change = loadChange(root, id);
     if (change.flow !== 2) {
-      throw new UsageError(`"${id}" is not an intent-first change: openintend block is for changes with flow: 2`);
+      throw new UsageError(`"${id}" is not an intent-driven change: openintend block is for changes with flow: 2`);
     }
 
     const standing = loopState(change, readEvents(change.dir)).blocked;

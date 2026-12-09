@@ -1,5 +1,5 @@
 // The change decision-words-specs renames the test titles of the second decision of an
-// intent-first change, and the checks that name them. vitest exits 0 when a `-t`
+// intent-driven change, and the checks that name them. vitest exits 0 when a `-t`
 // pattern matches no test, so every alternative of every title selection of the three
 // specs must still match the title of a test in a file the check runs.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -185,7 +185,7 @@ test('the accept tests are in accept.test.ts and use the new words', () => {
   expect(readFileSync(join(REPO, review), 'utf8')).not.toContain('runAccept');
   expect(titlesOf(review).filter((title) => !title.startsWith('the old word'))).toEqual([]);
 
-  // The titles of the second decision of an intent-first change use the new words.
+  // The titles of the second decision of an intent-driven change use the new words.
   const flow2 = [
     ...acceptTitles,
     ...titlesOf('tests/change/gates.test.ts'),

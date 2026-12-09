@@ -2,7 +2,7 @@ import { fenceTracker } from './fence.js';
 import { isEmptyBody, parseSections, section, type Schema, type SectionDoc, type SItem } from './sections.js';
 import type { Issue, Risk } from './types.js';
 
-/** The intent-first intent file: what a person asked for. */
+/** The intent file of the intent-driven format: what a person asked for. */
 export const INTENT_SCHEMA: Schema = {
   sections: [
     { name: 'Intent' },
@@ -78,7 +78,7 @@ function duplicateNames(items: SItem[]): SItem[] {
   });
 }
 
-/** Report what is missing or malformed in an intent-first intent file for a risk class. */
+/** Report what is missing or malformed in an intent file of the intent-driven format for a risk class. */
 export function validateIntentFile(file: IntentFile, risk: Risk): Issue[] {
   const { doc } = file;
   const issues: Issue[] = [];

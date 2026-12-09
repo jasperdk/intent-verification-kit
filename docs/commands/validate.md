@@ -77,7 +77,7 @@ if there is any error; warnings do not fail. `--json` prints
 | `old-format` | warning | A canonical intent in the old format; the next change to it must supply a complete `intent.md` and `spec.md` |
 | `delta-against-old-format` | error | A delta for a capability whose canonical intent is old-format |
 | `old-format-needs-complete-files` | error | A change touches an old-format capability without a complete `intent.md` and `spec.md` |
-| `wrong-format-for-flow` | error | An old-format intent in a `flow: 2` change; an intent-first intent, a spec or a spec delta in a change without `flow: 2`; a canonical spec beside an old-format intent |
+| `wrong-format-for-flow` | error | An old-format intent in a `flow: 2` change; an intent in the intent-driven format, a spec or a spec delta in a change without `flow: 2`; a canonical spec beside an old-format intent |
 
 Old-format intents and changes without `flow: 2` also get the codes listed under
 [the earlier workflow](../earlier-workflow.md).

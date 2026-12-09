@@ -211,7 +211,7 @@ test('an old-flow change is refused', () => {
   const root = project(changeFiles('c1'));
   const r = verify(root, fake().runner);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('"c1" is not an intent-first change: use "openintend fidelity c1"');
+  expect(r.stderr).toBe('"c1" is not an intent-driven change: use "openintend fidelity c1"');
 });
 
 test('a delta runs the checks of the whole merged spec and marks only what it changed', () => {

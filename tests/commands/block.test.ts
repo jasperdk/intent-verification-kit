@@ -110,7 +110,7 @@ test('wrong usage is exit 2 and records nothing', () => {
     ['an item and a lift', { cwd: root, change: 'x', item: 'O', lift: true }, /--lift/],
     ['an empty item', { cwd: root, change: 'x', reason: 'stuck', item: ' ' }, /--item/],
     ['an unknown change', { cwd: root, change: 'nope', reason: 'stuck' }, /nope/],
-    ['a change without flow 2', { cwd: root, change: 'old', reason: 'stuck' }, /"old" is not an intent-first change/],
+    ['a change without flow 2', { cwd: root, change: 'old', reason: 'stuck' }, /"old" is not an intent-driven change/],
     ['an archived change', { cwd: root, change: 'gone', reason: 'stuck' }, /"gone" is archived/],
     ['a lift of an archived change', { cwd: root, change: 'gone', lift: true }, /"gone" is archived/],
   ];

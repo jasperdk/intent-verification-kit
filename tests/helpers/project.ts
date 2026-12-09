@@ -10,7 +10,7 @@ export const STANDARD_OK =
 
 export const HIGH_OK = `${STANDARD_OK}## Ethical Considerations\nNobody is harmed.\n`;
 
-/** A `standard`-valid intent-first intent: outcome `O`, constraint `A`. */
+/** A `standard`-valid intent in the intent-driven format: outcome `O`, constraint `A`. */
 export const INTENT_OK =
   '# T\n## Intent\nwhy\n## Domain Context\nd\n' +
   '## Outcomes\n### Outcome: O\nSomething is true.\n' +

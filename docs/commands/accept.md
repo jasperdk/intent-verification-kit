@@ -6,7 +6,7 @@ before it is archived. Needs an interactive terminal. In order, it refuses:
 
 1. without an interactive terminal (`accept needs an interactive terminal: ...`),
    exit `2`, before anything is read;
-2. a change without `flow: 2` (`"<id>" is not an intent-first change: use "openintend
+2. a change without `flow: 2` (`"<id>" is not an intent-driven change: use "openintend
    fidelity <id> --review"`);
 3. a change whose effective risk is not `high` (`<id>: no acceptance is asked at risk
    "<risk>"`);
@@ -110,7 +110,7 @@ and `reopen` as `revise-intent`. They open and close the same gates, and `status
 `gate` show them in the new words. Nothing is rewritten.
 
 `openintend review <change>`, the old name of `accept`, is not listed. On an
-intent-first change it prints one line,
+intent-driven change it prints one line,
 `"openintend review" is now "openintend accept": run "openintend accept <id>"`,
 records nothing and exits `2`; on a change without `flow: 2` it says to use
 `fidelity --review` and exits `1`.
