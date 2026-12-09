@@ -58,7 +58,9 @@ second change to be built takes the other's function. A test covers
 in `package.json`.
 
 **Docs.** `README.md`: a row for `publish` in the config table and a short
-"Publishing owner steps" section with the GitLab recipe. `docs/file-formats.md`: the
+"Publishing owner steps" section with the GitLab recipe, and the note that a `command`
+that opens a GitHub pull request adds the label `owner-step` itself, or the guard
+reports the owner's own records in it. `docs/file-formats.md`: the
 `publish` map and the payload. `docs/commands/approve.md` (and the other owner-step
 pages, which link there): the routes. `docs/commands/guard.md`: the new finding.
 
