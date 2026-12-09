@@ -159,17 +159,18 @@ documentation meets.
 
 ### Assumption: "Archived after this one" counts from the day the intent was drafted
 The intent meets a README statement of "a change archived after this one" through the
-documentation. guard-hardening, risk-zones and ledger-binding were open when this intent
-was drafted (2026-12-08), the design sequenced their builds before this one so that
-their README text moves once, and they were archived on 2026-12-08 and 2026-12-09,
-before this change. Their intents cannot take a delta here without a new approval. The
+documentation. guard-hardening, risk-zones, ledger-binding and verdict-evidence were
+open when this intent was drafted (2026-12-08), the design sequenced the first three
+before this build so that their README text moves once, and all four were archived on
+2026-12-08 and 2026-12-09, before this change. Their intents cannot take a delta here without a new approval. The
 purpose of the clause is that a statement no delta reaches is met by the README or a
 page it links to, so it is read as covering every capability archived on or after the
 day this intent was drafted. Their statements stay true in the documentation and the
 tests that check them read the pages: "The README says what binds"
 (`docs/hooks.md`, `docs/commands/hook.md`), "The README states what the check proves"
-and "CI runs the check" (`docs/commands/ledger.md`, `docs/file-formats.md`), and "The
-README documents the zones" (`docs/workflow.md`).
+and "CI runs the check" (`docs/commands/ledger.md`, `docs/file-formats.md`), "The
+README documents the zones" (`docs/workflow.md`), and "The README explains the figures
+and their limits" (`docs/commands/ledger.md`).
 
 ### Assumption: Zones belong to the workflow page
 The design's section map predates the section "Zones: the Autonomy Boundary", which

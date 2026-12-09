@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { repoFile } from './helpers/docs.js';
+import { repoFile, section as docSection } from './helpers/docs.js';
 
 // The hooks page and the pages of the commands it names, all linked from the README.
 const README = ['docs/hooks.md', 'docs/commands/hooks.md', 'docs/commands/hook.md', 'docs/commands/guard.md', 'docs/commands/override.md']
@@ -49,4 +49,30 @@ test('the README documents the zones as the Autonomy Boundary', () => {
     expect(section, text).toContain(text);
   }
   expect(repoFile('docs/not-built-yet.md')).not.toContain('force_high');
+});
+
+test('the README documents the verdict rates per risk class', () => {
+  // On the page of `openintend ledger`, linked from the README's command table.
+  const section = docSection(repoFile('docs/commands/ledger.md'), '## Verdict rates per risk class');
+  expect(section).not.toBe('');
+  for (const text of [
+    "IDD's thresholds",
+    'https://intentdrivendevelopment.org',
+    'without data',
+    'does not adopt',
+    'unknown is never `met`',
+    'five verdicts',
+    'rounded down',
+    'met and not corrected',
+    'fewer than 20 verdicts',
+    'below 85%',
+    'at or above 85% over 20 or more',
+    'at or above 95% over 50 or more',
+    'decide nothing',
+    'not a rating',
+    '`verdictRates`',
+    'labelled `unknown`',
+  ]) {
+    expect(section, text).toContain(text);
+  }
 });

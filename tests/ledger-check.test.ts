@@ -173,7 +173,9 @@ test('ledger prints a line per risk class and names nobody', () => {
   const text = `${['h1', 'h2', 'h3', 'h4', 'h5'].map((id) => archiveLine(id, { risk: 'high', implementer: 'agent:zed' })).join('\n')}\n${archiveLine('l1', { risk: 'low', corrects: ['h1'] })}\n`;
   const r = runLedger({ cwd: project({ [LEDGER]: text }) });
   expect(r.exitCode).toBe(0);
-  const tail = r.stdout.split('\n').slice(-3);
+  // The block by risk class; the verdict rates of verdict-evidence follow it.
+  const out = r.stdout.split('\n');
+  const tail = out.slice(out.indexOf('By risk class:'), out.indexOf('By risk class:') + 3);
   expect(tail).toEqual([
     'By risk class:',
     'low: archived 1, corrected 0 (too few for a rate), met 0, partly 0, missed 0, no verdict 1',
