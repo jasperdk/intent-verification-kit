@@ -46,3 +46,14 @@ reviews:
     run: 3
     state: c48bb51de71c2592df49fa4806985ac9ff21c63393c8222cf0a738f146aa785c
     files: unknown
+  - seq: 5
+    n: 4
+    by: Jasper Arildslund
+    at: 2026-12-09T14:57:18.850Z
+    decision: accept-with-gaps
+    reason: "Accepted without a check: constraint \"Tests only\" (it is a property of this change's pull requests, not of the code: each pull request's file list shows that nothing under src/, bin/ or scripts/ changed, and a command comparing against a branch would mean nothing once the spec is canonical)"
+    intent: dad80d5f649a058a216bf72fda6f519f1f6afe78b2282d139c70318fc146e407
+    spec: 7cf2ceee551f1618a5f4b98d937e4f8c1752295ae01760529809b1fea88cb217
+    run: 3
+    state: eb7ca1863165fec174d332626d797ce5358fe19c0bc79e9109eb92a7bfb25c0c
+    files: unknown
