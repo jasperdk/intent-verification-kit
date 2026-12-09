@@ -104,13 +104,15 @@ Sorted:
    report and section 5.1 of the openintend-101 report.
 4. Tests: update expected messages and titles first (they fail), then `src/`.
 5. A new test `tests/naming.test.ts` reads the files of current text (`README.md`,
-   `CLAUDE.md`, `AGENTS.md`, `src/**`, `tests/**` except its own fixture strings,
+   `docs/**` except `docs/superpowers/`, `CLAUDE.md`, `AGENTS.md`, `src/**`, `tests/**` except its own fixture strings,
    `evals/*.md`, `evals/prompts/**`, `evals/tasks/**`, `examples/**`, `adapters/**`,
    `scripts/**`) and fails on `/intent-first/i` and `IntentFirst` outside the allowed
    identifiers, the README's one sentence that gives the earlier name (the check
    allows exactly one README line that gives the earlier name and fails on a second)
-   and its own pattern, and on `\bIDD\b` anywhere but `README.md`, naming file and
-   line. "intent first" as plain English has no hyphen and is not matched. It reads no
+   and its own pattern, and on `\bIDD\b` anywhere but `README.md`, `docs/**` (other
+   than `docs/superpowers/`) and the exact string "IDD's thresholds" in `src/**` and
+   `tests/**` (the code that prints the ledger output and the tests of that output),
+   naming file and line. "intent first" as plain English has no hyphen and is not matched. It reads no
    canonical text and no history. The spec of the new `naming` capability selects it.
 6. Spec deltas for the five capabilities whose specs use the old name, including the
    rewritten `decision-words` check.
