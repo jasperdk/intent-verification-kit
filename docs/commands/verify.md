@@ -34,14 +34,17 @@ The CLI checks the files before it runs any commands.
 A check **passes** when its command exits `0`. It is `failed` on any other exit and
 `timed out` when it is stopped at the time limit or prints more than 16 MiB. A check
 that OpenIntend reads as a **test selection** (`npx vitest run [filter…] [-t
-<pattern>]`, the shape `--results` reads below) is run with Vitest's json reporter
-added (`--reporter=default --reporter=json "--outputFile.json=<file>"`, the file in a
-temporary folder outside the project), and the number of tests that ran (passed or
-failed; skipped, pending and todo did not run) is recorded. A selection that exits
+<pattern>]`, the shape `--results` reads below, or a selection of a runner declared
+under [Other test runners](#other-test-runners)) is run with a report added: for
+Vitest its json reporter (`--reporter=default --reporter=json
+"--outputFile.json=<file>"`), for a declared runner the words of its `report`, the
+file in a temporary folder outside the project. The number of tests that ran (passed
+or failed; skipped, pending and todo did not run) is recorded; which runner a check
+belonged to is not. A selection that exits
 `0` having run no test is **`no tests`**, which does not pass: a `-t` pattern that
 matches nothing, or a renamed test, no longer counts as a green check. A selection
 whose report cannot be read is judged by its exit code alone and its count is not
-known; every other command, including one that mentions vitest in another shape, is
+known; every other command, including one that mentions a runner in another shape, is
 run as written and judged by its exit code, as before. A check
 that is stopped is stopped together with every process it started (the process tree
 on Windows, the process group elsewhere), so a hung test runner or server is not left
@@ -150,10 +153,24 @@ at least one check must run applies to a change, not to the project. `--json` pr
 ## Reuse test reports in CI
 
 Pass `--results <path>` to answer test selections from the suite's saved
-results. Use a Vitest or Jest JSON report, or a folder containing reports. The
-CLI reads every `*.json` file directly inside that folder. A missing path, an
-empty report folder, an invalid report or a change ID alongside `--results`
-gives exit `2`.
+results: a report file, or a folder containing reports. Two formats are read:
+
+- the **JSON report** Vitest's and Jest's `json` reporter write: every `*.json` file
+  directly inside the folder, and a single file given by any other name;
+- **JUnit XML**, which most test runners in most languages can write: every `*.xml`
+  file directly inside the folder, and a single `*.xml` file. It is read only when a
+  [declared runner](#other-test-runners) has `report_format: junit`, so a project
+  without one reads exactly what it read before. A test is a `<testcase>` with a
+  `name`; it failed when it has a `<failure>` or `<error>`, was skipped when it has a
+  `<skipped>`, and passed otherwise. Its file is the `file` attribute of the testcase,
+  else of the nearest `<testsuite>` that has one; the `classname` is never read as a
+  path and is not part of the name a pattern is matched against. A `<testsuite>` with
+  an `<error>` or `<failure>` of its own is a file that failed to load. The reader is
+  part of OpenIntend: a prolog, comments, CDATA, the five predefined entities and
+  character references are read; a DOCTYPE or broken XML makes the file not a report.
+
+Other files in the folder are passed over. A missing path, a report folder with no
+report, an invalid report or a change ID alongside `--results` gives exit `2`.
 
 The CLI handles each distinct command as follows.
 
@@ -165,10 +182,16 @@ The CLI handles each distinct command as follows.
   and none failed. It fails when a selected test failed or a selected file failed to
   load, and when no selected test passed: `selects no test of the suite` (a renamed test
   or a removed file, which `vitest run` with `-t` would pass with exit `0`);
-- any other command that mentions `vitest` (another option, a `:line` filter, a pipe,
-  a variable, a glob, an invalid pattern) **cannot be placed**: it is not run, it fails
-  with `cannot be placed: <reason>; it was not run`, and its capability is `failed`
-  even when an open change touches it;
+- a selection of a [declared runner](#other-test-runners), its `prefix` followed only
+  by file filters and at most one of its `name_option`s with a pattern, is answered
+  the same way, from the reports of the runner's `report_format` only (a Vitest
+  selection from the JSON reports, a JUnit runner's from the XML reports). A selection
+  with a file filter fails with `the test reports give no file for their tests` when
+  a test in those reports has no file;
+- any other command that mentions `vitest` or a declared runner's `name` (another
+  option, a `:line` filter, a pipe, a variable, a glob, an invalid pattern) **cannot be
+  placed**: it is not run, it fails with `cannot be placed: <reason>; it was not run`,
+  and its capability is `failed` even when an open change touches it;
 - every other command is run as without the option.
 
 The reports are read after the other checks ran, so a check may write one. The run
@@ -179,6 +202,66 @@ load, as the test run itself would. A failing selection of a pending capability 
 <a> answered from the test results, <r> run`, and `--json` adds `"results": {
 "reports", "tests", "answered", "run", "unplaceable", "duplicates", "failedTests" }`.
 This repository's CI uses it; see [CI](../ci.md).
+
+## Other test runners
+
+Vitest is built in. Another test runner is declared in `config.yaml`, under
+`verify.test_runners`; its checks then become test selections too: `verify
+--results` answers them from the reports, and `verify <change>` and `archive` run them
+with a report added and fail one that ran no test as `no tests`. Declared runners are
+tried after Vitest, in order; the first whose `prefix` starts a command places it.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `name` | yes | One word. A command that has it as a word and does not start with `prefix` cannot be placed, as a command that mentions `vitest` and does not start with `npx vitest run`. |
+| `prefix` | yes | The words a selection starts with, as `sh` splits them; no variable, glob or other character `sh` would expand. |
+| `name_option` | no | The options that give a test-name pattern, written `-k x`, or `--grep=x` for a long option. `[]` (the default) reads no pattern: a check with one cannot be placed. |
+| `name_match` | no | `regex` (the default): the pattern is a JavaScript regular expression tested against the test's name, as Vitest's `-t`. `substring`: the name contains the pattern, case-insensitively; a pattern with a space, a parenthesis, or the word `and`, `or` or `not` cannot be placed. |
+| `report` | yes | Words added to a selection to make the runner write a report, with `{file}` where the report's path goes. |
+| `report_format` | yes | `junit` or `json`: the format `report` writes. |
+
+A selection of a declared runner is its `prefix` followed only by file filters and at
+most one name option with its pattern; a filter is matched as a part of the test's
+file path, case-insensitively, as Vitest's. Any other option, a `:line` filter, and,
+for a declared runner, a filter with `::` (a pytest node id) cannot be placed. Name a
+`name_option` only when the runner matches the pattern against the test's name alone,
+as Vitest's `-t` does: pytest's `-k` also matches module, class and marker names, so
+`verify --results` would select fewer tests than `verify <change>` runs. File filters
+need reports that give each test's file.
+
+A setting OpenIntend cannot use is a broken project file (exit `2`) for `verify`,
+`verify --results`, `verify <change>` and `archive`, before any check runs:
+`test_runners` that is not a list, an entry that is not a map or has an unknown key, a
+missing required field, an unknown `name_match` or `report_format`, a `report` without
+`{file}`, a `prefix` `sh` would expand, `npx vitest run` as a prefix, and two entries
+(or an entry and the built-in `vitest`) with the same `name` or `prefix`. A project-wide
+`validate` reports the same message as the error `config-invalid-value`.
+
+**Example: pytest.** pytest writes JUnit XML with `--junitxml` and needs no plugin.
+Since pytest 6 its default `xunit2` family leaves the `file` attribute off each
+testcase, so both the setting and the CI step ask for `xunit1`:
+
+```yaml
+verify:
+  test_runners:
+    - name: pytest
+      prefix: python -m pytest
+      report: [-o, junit_family=xunit1, "--junitxml={file}"]
+      report_format: junit
+```
+
+A spec's checks are then `python -m pytest tests/test_auth.py` or `python -m pytest
+tests/`. In CI, run the suite once, writing its report, then answer the checks from it:
+
+```yaml
+- run: python -m pytest -o junit_family=xunit1 --junitxml=test-results/pytest.xml
+- if: ${{ !cancelled() }}
+  run: npx openintend verify --results test-results
+```
+
+`verify --results` answers `python -m pytest tests/test_auth.py` from the tests whose
+file is `tests/test_auth.py`; a test that failed anywhere in the report still fails
+the run.
 
 `verify` runs commands taken from the spec with your permissions: treat a spec like a
 script.
