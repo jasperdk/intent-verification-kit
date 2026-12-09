@@ -5,7 +5,7 @@ import { redLabel, redStatus, type RedStatus } from '../verify/red.js';
 import { type ClassedItem, classifyCapability, type ItemClass, itemKey, type ItemRef } from '../change/classes.js';
 import { canonicalDir, changesDir, isChangeId, loadChange, readIfExists } from '../change/load.js';
 import { type MergedIntent, mergedIntents } from '../change/merged.js';
-import { INTENT_SCHEMA, isOldFormat, parseIntentFile } from '../intent/intent-file.js';
+import { INTENT_SCHEMA, isOldFormat, parseIntentFile, projectSectionsOf } from '../intent/intent-file.js';
 import { parseIntent } from '../intent/parse.js';
 import { parseSections } from '../intent/sections.js';
 import { parseSpec } from '../intent/spec-file.js';
@@ -19,6 +19,7 @@ import {
   type OutlineItem,
 } from '../outline.js';
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
+import { type RiskPolicy, riskPolicy } from '../risk-policy.js';
 import { agentNext, hintIssue } from '../hints.js';
 
 export interface ShowOptions {
@@ -120,6 +121,14 @@ interface Block2 {
   intent?: FileView;
   spec?: FileView;
   items: ClassedOutlineItem[];
+  /** The project sections of the intent the risk policy names, with their text; absent when there are none. */
+  sections?: Array<{ name: string; text: string }>;
+}
+
+/** `{ sections }` for an intent's project sections, or nothing when it has none. */
+function sectionsOf(text: string | null, policy: RiskPolicy): Pick<Block2, 'sections'> {
+  const sections = text === null ? [] : projectSectionsOf(text, policy);
+  return sections.length === 0 ? {} : { sections };
 }
 
 /** `class` and, for a baseline, `reason` of the item `ref`; nothing for an item without a class. */
@@ -173,6 +182,7 @@ const view = ({ source, file, issues }: MergedFile, root: string): FileView => (
  * spec with errors, or none yet, leaves its criteria out and the intent is still shown.
  */
 function flow2Block(merged: MergedCapability, root: string, reds: RedLabels = new Map()): Block2 {
+  const policy = riskPolicy(root);
   const canonicalIntent =
     merged.oldFormat || merged.intent.canonical === null ? null : parseIntentFile(merged.intent.canonical);
   const canonicalSpec = merged.oldFormat || merged.spec.canonical === null ? null : parseSpec(merged.spec.canonical);
@@ -192,6 +202,7 @@ function flow2Block(merged: MergedCapability, root: string, reds: RedLabels = ne
     intent: view(merged.intent, root),
     spec: view(merged.spec, root),
     items: specUsable ? withClasses(items, merged, reds) : items,
+    ...sectionsOf(intentUsable ? merged.intent.text : null, policy),
   };
 }
 
@@ -210,7 +221,9 @@ function block2Lines(block: Block2): string[] {
     `${column(item.marker)} ${KIND_LABEL[item.kind]}: ${item.name}${item.serves.length > 0 ? ` → ${item.serves.join(', ')}` : ''}${classLabel(item)}`,
     ...item.scenarios.map((s) => `${column(s.marker)}   Scenario: ${s.name}${classLabel(s)}`),
   ]);
-  return [block.capability, ...issues, ...items];
+  const first = (text: string) => (text.split(/\r?\n[ \t]*\r?\n/)[0] ?? '').replace(/\s+/g, ' ').trim();
+  const sections = (block.sections ?? []).map((s) => `  Section: ${s.name}: ${first(s.text) || '(empty)'}`);
+  return [block.capability, ...issues, ...items, ...sections];
 }
 
 function blockLines(block: Block): string[] {
@@ -235,6 +248,7 @@ export function runShow(opts: ShowOptions): CommandResult {
 
     if (isOpenChange(root, name) && loadChange(root, name).flow === 2) {
       if (canonical !== null) lines.push(`"${name}" is both a change and a capability; showing the change.`);
+      const policy = riskPolicy(root);
       const change = loadChange(root, name);
       const merged = mergedCapabilities(change);
       const red = redStatus(change, merged);
@@ -255,9 +269,14 @@ export function runShow(opts: ShowOptions): CommandResult {
       const block: Block2 = {
         capability: name,
         items: intentOutline(parseIntentFile(canonical), spec === null ? null : parseSpec(spec)),
+        ...sectionsOf(canonical, riskPolicy(root)),
       };
       lines.push(...block2Lines(block));
-      value = { kind: 'capability', name, capabilities: [{ capability: name, items: block.items }] };
+      value = {
+        kind: 'capability',
+        name,
+        capabilities: [{ capability: name, items: block.items, ...(block.sections ? { sections: block.sections } : {}) }],
+      };
     } else if (canonical !== null) {
       const block: Block = { capability: name, items: outline(parseIntent(canonical)) };
       lines.push(...blockLines(block));

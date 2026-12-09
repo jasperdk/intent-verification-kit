@@ -3,7 +3,8 @@ import { type MergedCapability, mergedCapabilities } from './change/capabilities
 import { reviewRows } from './change/gates.js';
 import { capabilitiesUnder, type Change, changesDir, readIfExists } from './change/load.js';
 import { sameText } from './fidelity/report.js';
-import { INTENT_SCHEMA, parseIntentFile } from './intent/intent-file.js';
+import { INTENT_SCHEMA, parseIntentFile, projectSectionsOf } from './intent/intent-file.js';
+import { riskPolicy } from './risk-policy.js';
 import { parseIntent } from './intent/parse.js';
 import { parseSectionDelta } from './intent/section-delta.js';
 import { section, type SItem } from './intent/sections.js';
@@ -67,6 +68,7 @@ function heading(indent: string, title: string, body: string[]): string[] {
  */
 export function intentBrief(change: Change, width: number): string[] {
   const lines: string[] = [];
+  const policy = riskPolicy(change.root);
   for (const m of changedIntents(change)) {
     const file = m.intent.file ?? `openintend/changes/${change.id}/intents/${m.capability}/`;
     if (m.intent.text === null) {
@@ -82,6 +84,9 @@ export function intentBrief(change: Change, width: number): string[] {
       ...heading('    ', 'Purpose', [`      ${firstParagraph(section(intent.doc, 'Intent')?.body ?? '') || '(none stated)'}`]),
       ...heading('    ', 'Outcomes', names('outcome')),
       ...heading('    ', 'Constraints', names('constraint')),
+      ...projectSectionsOf(m.intent.text, policy).flatMap((s) =>
+        heading('    ', s.name, [`      ${firstParagraph(s.text) || '(none stated)'}`]),
+      ),
       `    Full text: ${file}`,
     );
   }
@@ -97,6 +102,7 @@ export function intentBrief(change: Change, width: number): string[] {
  */
 export function intentSummary(change: Change, width: number): string[] {
   const lines: string[] = [];
+  const policy = riskPolicy(change.root);
   for (const m of changedIntents(change)) {
     const fresh = !m.exists || m.oldFormat;
     lines.push(`${m.capability} (${fresh ? 'new' : 'changes the canonical intent'})`, '');
@@ -122,6 +128,10 @@ export function intentSummary(change: Change, width: number): string[] {
     lines.push('  Purpose', `    ${firstParagraph(section(intent.doc, 'Intent')?.body ?? '') || '(none stated)'}`, '');
     list('Outcomes', 'outcome');
     list('Constraints', 'constraint');
+    // The project sections the risk policy names, with their text.
+    for (const s of projectSectionsOf(m.intent.text, policy)) {
+      lines.push(`  ${s.name}`, `    ${flat(s.text) || '(none stated)'}`, '');
+    }
     if (!fresh && m.intent.canonical !== null) {
       const old = parseIntentFile(m.intent.canonical);
       const names = new Set(items.map((item) => `${item.kind} ${key(item.name)}`));

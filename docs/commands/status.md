@@ -24,12 +24,15 @@ merged specs; a change without a spec yet has none, and no line. For a change wi
 `Red: <n> of <m> new item(s) seen red`, with `; stale: <capability> > <item>, …` when a
 red is stale (see [Red before green](../intents-and-specs.md#red-before-green)).
 
-At `high` effective risk the `Accept:` line says whether a person will be asked to
-accept: `asked only if the spec leaves a row unchecked` before there is a spec,
+When the effective risk's acceptance rule in the [risk policy](../workflow.md#the-risk-policy) is not `never` (by default: at
+`high` only), the `Accept:` line says whether a person will be asked to accept:
+`asked only if the spec leaves a row unchecked` before there is a spec,
 `asked: <n> row(s) not shown by any check`, `asked: the last acceptance answered
-fix`, or `not asked: every row is checked`. Below `high` there is no such line.
+fix`, `asked: the risk policy asks at risk "<class>"` (the rule `always`, when no row
+is unchecked and the last acceptance did not answer `fix`, or before there is a spec),
+or `not asked: every row is checked`. At `never` there is no such line.
 
-At `high` effective risk, when the latest acceptance answered `accept` or
+When an acceptance may be asked at the effective risk, and the latest acceptance answered `accept` or
 `accept-with-gaps`, the next line says whether the files now are those it was made on,
 before `archive` runs: one of the lines in
 [Files changed after an acceptance](archive.md#files-changed-after-an-acceptance), followed by
@@ -62,7 +65,7 @@ applies:
 | The latest acceptance answered `fix` and no verify run is newer | `fix the implementation, then openintend verify <id>`; the note is the acceptance's reason | implementer |
 | The change has `red: required` and a new item is not seen red (no red, an error, or a stale one) | `openintend verify <id> --red`; the note starts `before writing product code` and names the items | implementer |
 | No verify run, or the last one failed or was made against other files | `openintend verify <id>` | implementer |
-| The `accept` gate is closed (effective risk `high`, and a row is unchecked or the latest acceptance answered `fix`) | `openintend accept <id>` | owner |
+| The `accept` gate is closed (an acceptance is asked under the effective risk's acceptance rule: by default at `high` when a row is unchecked or the latest acceptance answered `fix`) | `openintend accept <id>` | owner |
 | Everything current | `openintend archive <id>` | implementer |
 
 One rule is applied after the table. When the change's round budget is spent and the

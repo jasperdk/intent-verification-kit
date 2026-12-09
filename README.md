@@ -110,7 +110,9 @@ sequenceDiagram
   guess, the agent records it with `openintend block` and hands it back to you.
   A harness can use `openintend loop` to decide whether to start another round.
 - **Before archive**, a high-risk change needs your acceptance if a row is
-  unchecked or your last answer was `fix`. You can accept, request a fix, or
+  unchecked or your last answer was `fix`. A project can tune this, and the intent
+  sections each risk class requires, with its
+  [risk policy](docs/workflow.md#the-risk-policy). You can accept, request a fix, or
   reopen the intent. `archive` can reuse a passing run if the checked files still
   match. Otherwise it runs the checks again.
 - **Closing a change.** The closing pull request (the one that completes the build;
@@ -118,8 +120,8 @@ sequenceDiagram
   `openintend archive <change>`, so merging one pull request finishes the change: the
   code, the spec, the verify run and the archive land together. There are two
   exceptions, and an implementer who leaves the archive out says in the pull request
-  which applies: an acceptance is asked (`high` risk with an unchecked row, or the last
-  acceptance answered `fix`; `accept` works on files on the default branch, so the
+  which applies: an acceptance is asked (by default `high` risk with an unchecked row, or the last
+  acceptance answered `fix`; the risk policy can change when; `accept` works on files on the default branch, so the
   change is merged, accepted, and archived in a second pull request), or the intent
   gate is closed. A review fix or a merge of the default branch after the archive
   starts with `openintend archive <change> --undo`, then verify and archive again.

@@ -37,7 +37,12 @@ export function changeYaml(o: {
   ].join('\n');
 }
 
-export function intentTemplate(capability: string): string {
+/**
+ * The intent template; `sections` are the project sections the risk policy requires at
+ * the change's class, added as empty headings after Ethical Considerations.
+ */
+export function intentTemplate(capability: string, sections: readonly string[] = []): string {
+  const extra = sections.map(projectSectionBlock).join('');
   return `# ${capability}
 
 ## Intent
@@ -88,7 +93,24 @@ What this deliberately does not do. Required at risk high.
 Who is affected, what harm could arise, and whether this should exist at all.
 Required at risk high.
 -->
-`;
+${extra}`;
+}
+
+/** The empty heading of a project section the risk policy requires, as `new` writes it. */
+function projectSectionBlock(name: string): string {
+  return `\n## ${name}\n\n<!--\nRequired by this project's risk policy (risk: in openintend/config.yaml).\n-->\n`;
+}
+
+/**
+ * A project's own intent template with each project section it lacks (no `##` heading
+ * of that name, matched case-insensitively) added at the end as an empty heading.
+ */
+export function withSections(template: string, sections: readonly string[]): string {
+  const key = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
+  const headings = new Set([...template.matchAll(/^##[ \t]+(.*?)[ \t]*#*[ \t]*$/gm)].map((m) => key(m[1])));
+  const missing = sections.filter((name) => !headings.has(key(name)));
+  if (missing.length === 0) return template;
+  return `${template.endsWith('\n') ? template : `${template}\n`}${missing.map(projectSectionBlock).join('')}`;
 }
 
 export function deltaTemplate(capability: string): string {
