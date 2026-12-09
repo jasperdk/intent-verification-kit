@@ -126,7 +126,8 @@ first", is not the old name and stays.
 A check fails when "intent-first" (in any capitalisation) appears in current text
 outside an identifier, the one README sentence that gives the earlier name, and the
 check's own pattern, or when "IDD" appears in current text other than the README, the pages under `docs/`
-and the label "IDD's thresholds" in the code that prints the ledger output. It
+and the exact string "IDD's thresholds" in the code and the tests (the code that
+prints the ledger output and the tests of that output). It
 allows exactly one such sentence in the README, so a second mention of the old name
 there fails. It names the file and the line. Canonical text and history are outside
 what it looks at, so archiving another change whose approved text still uses the old

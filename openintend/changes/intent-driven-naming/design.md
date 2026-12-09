@@ -110,8 +110,9 @@ Sorted:
    identifiers, the README's one sentence that gives the earlier name (the check
    allows exactly one README line that gives the earlier name and fails on a second)
    and its own pattern, and on `\bIDD\b` anywhere but `README.md`, `docs/**` (other
-   than `docs/superpowers/`) and the one string "IDD's thresholds" in the code that
-   prints the ledger output, naming file and line. "intent first" as plain English has no hyphen and is not matched. It reads no
+   than `docs/superpowers/`) and the exact string "IDD's thresholds" in `src/**` and
+   `tests/**` (the code that prints the ledger output and the tests of that output),
+   naming file and line. "intent first" as plain English has no hyphen and is not matched. It reads no
    canonical text and no history. The spec of the new `naming` capability selects it.
 6. Spec deltas for the five capabilities whose specs use the old name, including the
    rewritten `decision-words` check.
