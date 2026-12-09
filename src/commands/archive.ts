@@ -1,7 +1,13 @@
 import { preflight } from '../archive/preflight.js';
 import { archiveVerified } from '../archive/verified.js';
 import { ledgerFile, publish } from '../archive/publish.js';
-import { loadChange } from '../change/load.js';
+import { gateStatus, isAcceptance, latestReview } from '../change/approvals.js';
+import { changeDigests } from '../change/digest.js';
+import { flowGates } from '../change/gates.js';
+import { changeHashes } from '../change/hashes.js';
+import { type Change, loadChange, STEPS } from '../change/load.js';
+import { agentNext } from '../hints.js';
+import { gateHint, gateHint2 } from './gate.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
 import { undoArchive } from '../archive/undo.js';
@@ -20,6 +26,29 @@ export interface ArchiveOptions {
   undo?: boolean;
 }
 
+/** What to do after a refused archive of a `flow: 2` change: the owner's step when a gate before it is closed. */
+function archiveHint2(change: Change): string {
+  let gates: ReturnType<typeof flowGates> | null = null;
+  try {
+    gates = flowGates(change, changeHashes(change), []);
+  } catch {
+    // A file the gates read is broken; the refusal names it, and the agent's step follows.
+  }
+  if (gates && (!gates.intent.open || !gates.accept.open)) return gateHint2(change.id, 'accept', gates);
+  return agentNext(
+    `resolve what is listed above, run openintend verify ${change.id} until it passes, then openintend archive ${change.id} again`,
+  );
+}
+
+/** What to do after a refused archive of a change of the earlier workflow. */
+function archiveHint(change: Change): string {
+  const digests = changeDigests(change);
+  const closed = STEPS.find((step) => !gateStatus(change, digests, step).ok);
+  if (closed !== undefined) return gateHint(change.id, closed);
+  if (!isAcceptance(latestReview(change)?.decision)) return gateHint(change.id, 'fidelity');
+  return agentNext(`resolve what is listed above, then run openintend archive ${change.id} again`);
+}
+
 /**
  * Publish a change: a `flow: 2` change on passing checks, any other once reviewed. Checks everything first and, on any refusal,
  * exits 1 having written nothing. Archiving an archived change is a no-op.
@@ -27,21 +56,25 @@ export interface ArchiveOptions {
 export function runArchive(opts: ArchiveOptions): CommandResult {
   return usageGuard(() => {
     const root = requireProjectRoot(opts.cwd);
-    const out = (exitCode: 0 | 1, data: Record<string, unknown>, text: string): CommandResult =>
+    const out = (exitCode: 0 | 1, data: Record<string, unknown>, text: string, hint?: string): CommandResult =>
       opts.json
-        ? { exitCode, stdout: JSON.stringify(data, null, 2), stderr: '' }
+        ? { exitCode, stdout: JSON.stringify(hint === undefined ? data : { ...data, hint }, null, 2), stderr: '' }
         : exitCode === 0
           ? { exitCode, stdout: text, stderr: '' }
-          : { exitCode, stdout: '', stderr: text };
+          : { exitCode, stdout: '', stderr: hint === undefined ? text : `${text}\n${hint}` };
 
     if (opts.undo) {
-      if (opts.fresh) throw new UsageError('--undo and --fresh cannot be used together');
+      if (opts.fresh) throw new UsageError('--undo and --fresh cannot be used together', agentNext(`run openintend archive ${opts.change} --undo alone`));
       const { refusals, capabilities } = undoArchive(root, opts.change);
       if (refusals.length > 0) {
         return out(
           1,
           { change: opts.change, undone: false, refusals },
           [`${opts.change}: undo refused; nothing written`, ...refusals.map((r) => `  - ${r}`)].join('\n'),
+          agentNext(
+            `resolve what is listed above and run openintend archive ${opts.change} --undo again; ` +
+              `a merged archive stays, and a new change corrects it (openintend new <id> --corrects ${opts.change})`,
+          ),
         );
       }
       return out(
@@ -73,6 +106,7 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
           1,
           { change: change.id, archived: false, refusals: result.refusals, run: run ?? null },
           [`${change.id}: archive refused; ${written}`, ...result.refusals.map((r) => `  - ${r}`)].join('\n'),
+          archiveHint2(change),
         );
       }
       return out(
@@ -92,6 +126,7 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
         1,
         { change: change.id, archived: false, refusals: result.refusals },
         [`${change.id}: archive refused; nothing written`, ...result.refusals.map((r) => `  - ${r}`)].join('\n'),
+        archiveHint(change),
       );
     }
 

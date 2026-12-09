@@ -38,6 +38,12 @@ stop.
 - THEN the answer ends with `Next (owner): openintend approve` and the agent is told to stop
 - CHECK: `npx vitest run tests/hints/output.test.ts -t "a closed intent gate names the owner's command"`
 
+#### Scenario: An owner command without a terminal
+- GIVEN a change
+- WHEN accept is run without an interactive terminal
+- THEN the usage error ends with the owner's step: the same command, at an interactive terminal
+- CHECK: `npx vitest run tests/hints/output.test.ts -t "an owner command without a terminal gives the step to the owner"`
+
 #### Scenario: A refused archive
 - GIVEN a flow-2 change whose checks have not passed
 - WHEN archive is run

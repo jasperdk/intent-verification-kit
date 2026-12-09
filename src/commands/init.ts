@@ -3,6 +3,7 @@ import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BLOCK_END, instructionsBlock } from '../process-rules.js';
 import { type CommandResult, CONFIG_PATH, findProjectRoot, RISKS, usageGuard, UsageError } from '../project.js';
+import { agentNext, refused } from '../hints.js';
 
 export interface InitOptions {
   cwd: string;
@@ -57,11 +58,14 @@ function instructionFileNotes(dir: string): InstructionFileNote[] {
       data = JSON.parse(readFileSync(file, 'utf8'));
     } catch (cause) {
       const reason = cause instanceof Error ? cause.message.split('\n')[0] : String(cause);
-      throw new UsageError(`Cannot read ${label}: ${reason}`);
+      throw new UsageError(`Cannot read ${label}: ${reason}`, agentNext(`make ${label} valid JSON`));
     }
     const d = data as Record<string, unknown> | null;
     if (!d || typeof d.file !== 'string' || typeof d.note !== 'string' || typeof d.line !== 'string') {
-      throw new UsageError(`Cannot read ${label}: it needs the strings "file", "note" and "line"`);
+      throw new UsageError(
+        `Cannot read ${label}: it needs the strings "file", "note" and "line"`,
+        agentNext(`give ${label} the strings "file", "note" and "line"`),
+      );
     }
     notes.push({ file: d.file, note: d.note, line: d.line });
   }
@@ -73,7 +77,7 @@ function readText(root: string, path: string): string {
     return readFileSync(join(root, path), 'utf8');
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message.split('\n')[0] : String(cause);
-    throw new UsageError(`Cannot read ${path}: ${reason}`);
+    throw new UsageError(`Cannot read ${path}: ${reason}`, agentNext(`make ${path} a readable file, then run openintend init again`));
   }
 }
 
@@ -101,6 +105,7 @@ function agentsStep(root: string): Step | null {
     throw new UsageError(
       `AGENTS.md has damaged OpenIntend markers (${problem}); it was left as it is. Fix or remove the ` +
         'marker lines by hand, then run "openintend init" again.',
+      agentNext('fix or remove the OpenIntend marker lines in AGENTS.md, then run openintend init again'),
     );
   }
   const endAt = end.index + end[0].replace(/[ \t\r]+$/, '').length;
@@ -127,7 +132,7 @@ interface Plan {
 
 function planInit(opts: InitOptions): Plan {
   if (opts.risk !== undefined && !(RISKS as readonly string[]).includes(opts.risk)) {
-    throw new UsageError(`Invalid risk "${opts.risk}": use low, standard or high`);
+    throw new UsageError(`Invalid risk "${opts.risk}": use low, standard or high`, agentNext('run openintend init --risk with low, standard or high'));
   }
   const root = resolve(opts.cwd);
   const steps: Step[] = [];
@@ -135,7 +140,7 @@ function planInit(opts: InitOptions): Plan {
   const exists = (path: string) => existsSync(join(root, path));
 
   if (exists(CONFIG_PATH)) {
-    if (!statSync(join(root, CONFIG_PATH)).isFile()) throw new UsageError(`${CONFIG_PATH} is not a file`);
+    if (!statSync(join(root, CONFIG_PATH)).isFile()) throw new UsageError(`${CONFIG_PATH} is not a file`, agentNext(`make ${CONFIG_PATH} a file, then run openintend init again`));
     if (opts.risk !== undefined) notes.push(`${CONFIG_PATH} exists and was kept: --risk was not applied.`);
   } else {
     const risk = opts.risk ?? 'standard';
@@ -203,13 +208,11 @@ export function runInit(opts: InitOptions): CommandResult {
     const found = findProjectRoot(opts.cwd);
     const here = resolve(opts.cwd);
     if (found !== null && found !== here) {
-      return {
-        exitCode: 1,
-        stdout: '',
-        stderr:
-          `${here} is inside the OpenIntend project at ${found}: nothing was written. Run "openintend init" ` +
+      return refused(
+        `${here} is inside the OpenIntend project at ${found}: nothing was written. Run "openintend init" ` +
           'in that folder to bring it up to date.',
-      };
+        agentNext(`run openintend init in ${found}`),
+      );
     }
     const plan = planInit(opts);
     const dryRun = opts.dryRun === true;

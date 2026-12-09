@@ -3,6 +3,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import * as YAML from 'yaml';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, prePushPath, readHookFiles, weakened } from './installed.js';
 import { addsOwnerStepLabel, commandWords, openintendCall, SHELLS, simpleCommands } from './shell.js';
+import { agentNext, ownerNext } from '../hints.js';
 
 /**
  * The process rules a hook enforces, with no harness in them (moved from this
@@ -41,9 +42,11 @@ const STOP = 'Stop and report: say which step needs the owner, or what looks wro
 type Yaml = Pick<typeof YAML, 'parseDocument' | 'isMap'>;
 
 function ownerOnly(command: string, args: string[], rules: string): string | null {
+  const called = ['openintend', command, ...args].join(' ');
   const refuse = (what: string, cmd: string) =>
     `Refused by Rule 1 in ${rules}: never record ${what}. "openintend ${cmd}" belongs to the ` +
-    `repository owner and needs an interactive terminal. ${STOP} Name the command the owner needs to run.`;
+    `repository owner and needs an interactive terminal. ${STOP} Name the command the owner needs to run. ` +
+    ownerNext(called);
   if (command === 'approve') return refuse('an approval', 'approve');
   if (command === 'fidelity' && args.some((a) => a === '--review' || a.startsWith('--review='))) {
     return refuse('a review', 'fidelity --review');
@@ -54,7 +57,8 @@ function ownerOnly(command: string, args: string[], rules: string): string | nul
     return (
       `Refused by Rule 1 in ${rules}: never apply an owner override. "openintend override" lets an edit through ` +
       `that the owner has decided on, and needs the owner at an interactive terminal. ${STOP} ` +
-      'Write the proposed file outside the change and name the command the owner needs to run.'
+      'Write the proposed file outside the change and name the command the owner needs to run. ' +
+      `${agentNext('write the proposed file outside the change, then stop')} ${ownerNext(called)}`
     );
   }
   return null;
@@ -89,7 +93,8 @@ function redirectTargets(words: string[]): string[] {
 
 const HOOKS_REFUSAL = (what: string) =>
   `Refused: ${what}, which wires OpenIntend's hooks. Agents never remove or weaken the hooks; ` +
-  `"openintend hooks install" adds or updates them, and the owner changes them by hand. ${STOP}`;
+  `"openintend hooks install" adds or updates them, and the owner changes them by hand. ${STOP} ` +
+  agentNext('run openintend hooks install when a hook is missing or out of date; any other change to the hooks is the owner\'s');
 
 /** A refusal when a simple command would remove, rewrite or bypass the hooks. */
 function checkHookCommand(words: string[]): string | null {
@@ -156,7 +161,8 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
       return (
         `Refused by Rule 1 in ${rulesOf(opts)}: never add the label "owner-step". It tells CI that a pull request ` +
         "holds the owner's own decision, and only an owner step run by the owner at a terminal adds it. " +
-        `${STOP}`
+        `${STOP} ` +
+        ownerNext('the owner step run at a terminal adds the label')
       );
     }
     const call = openintendCall(words);
@@ -238,20 +244,27 @@ function destination(abs: string): string {
 }
 
 function checkProjectPath(root: string, path: string, rules: string): string | null {
-  const rule4 = (what: string, by: string) =>
-    `Refused by Rule 4 in ${rules}: ${path} is ${what} and is never edited by hand; ${by}. ${STOP}`;
-  if (path === 'openintend/ledger.jsonl') return rule4('the ledger', 'only "openintend archive" appends to it');
-  if (path.startsWith('openintend/intents/')) return rule4('a canonical intent', 'only "openintend archive" writes it');
-  if (path.startsWith(`${CHANGES}/archive/`)) return rule4('in the archive', 'only "openintend archive" writes it');
+  const rule4 = (what: string, by: string, next: string) =>
+    `Refused by Rule 4 in ${rules}: ${path} is ${what} and is never edited by hand; ${by}. ${STOP} ${next}`;
+  const archiveWrites = agentNext('leave it as it is: openintend archive writes it when a verified change is archived');
+  if (path === 'openintend/ledger.jsonl') return rule4('the ledger', 'only "openintend archive" appends to it', archiveWrites);
+  if (path.startsWith('openintend/intents/')) return rule4('a canonical intent', 'only "openintend archive" writes it', archiveWrites);
+  if (path.startsWith(`${CHANGES}/archive/`)) return rule4('in the archive', 'only "openintend archive" writes it', archiveWrites);
 
   const m = path.match(/^openintend\/changes\/([^/]+)\/(.+)$/);
   if (m && m[2] === 'loop.yaml') {
-    return rule4('the record of a loop', 'only "openintend loop" and "openintend block" write it');
+    return rule4(
+      'the record of a loop',
+      'only "openintend loop" and "openintend block" write it',
+      agentNext(`run openintend loop ${m[1]}, or openintend block ${m[1]} --reason "<text>"`),
+    );
   }
   if (m && protectedFiles(root, m[1])?.test(m[2])) {
     return (
       `Refused by Rule 2 in ${rules}: ${path} is an approved file of the open change "${m[1]}", which has ` +
-      `an approval. Any edit closes its gates. ${STOP}`
+      `an approval. Any edit closes its gates. ${STOP} ` +
+      `${agentNext('write the proposed file outside the change, then stop')} ` +
+      ownerNext(`openintend override ${m[1]} ${m[2]} --from <path>`)
     );
   }
   return null;

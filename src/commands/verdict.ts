@@ -5,6 +5,7 @@ import { askChoice, askReasons, NEEDS_TERMINAL, type Terminal } from '../prompt.
 import { OwnerStep, type PublishOptions } from '../owner-step.js';
 import { archivedOutcomes } from '../summary.js';
 import { wrapLines } from '../wrap.js';
+import { failure, ownerNext, refused, terminalHint, waitHint } from '../hints.js';
 
 const LEDGER = 'openintend/ledger.jsonl';
 
@@ -57,21 +58,25 @@ function prompt(root: string, row: LedgerRow, verdict: Verdict | undefined, widt
  */
 export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
   const { terminal } = opts;
-  const refuse = (message: string): CommandResult => ({ exitCode: 1, stdout: '', stderr: message });
+  const refuse = refused;
+  const again = `openintend verdict ${opts.change}`;
   try {
-    if (!terminal.isTTY) throw new UsageError(`verdict ${NEEDS_TERMINAL}`);
+    if (!terminal.isTTY) throw new UsageError(`verdict ${NEEDS_TERMINAL}`, terminalHint(again));
     if (opts.verdict !== undefined && !(VERDICTS as readonly string[]).includes(opts.verdict)) {
-      throw new UsageError(`"${opts.verdict}" is not a verdict: use met, partly or missed, or leave it out to pick one`);
+      throw new UsageError(
+        `"${opts.verdict}" is not a verdict: use met, partly or missed, or leave it out to pick one`,
+        ownerNext(`${again} met, partly or missed, or ${again} to pick one`),
+      );
     }
     const named = opts.verdict as Verdict | undefined;
     const root = requireProjectRoot(opts.cwd);
     const file = ledgerFile(root);
     const row = rowOf(file, opts.change);
-    if (!row) return refuse(`"${opts.change}" is not an archived change`);
+    if (!row) return refuse(`"${opts.change}" is not an archived change`, ownerNext('openintend verdict on an archived change: openintend ledger lists them'));
 
     const step = new OwnerStep(root, opts.publish);
     const wait = step.waitFor([LEDGER], `openintend verdict ${row.id}`);
-    if (wait) return refuse(`${row.id}: ${wait}`);
+    if (wait) return refuse(`${row.id}: ${wait}`, waitHint(again));
 
     // The verdict is bound to what is shown here.
     // The width is read once, so a resize while the person answers is not a change.
@@ -79,7 +84,7 @@ export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
     const shown = prompt(root, row, named, width);
     terminal.write(`${shown}\n`);
 
-    const abandoned = refuse('No verdict recorded: the answers were incomplete');
+    const abandoned = refuse('No verdict recorded: the answers were incomplete', ownerNext(`${again}, answering every question`));
     const verdict =
       named ??
       (await askChoice<Verdict>(terminal, [
@@ -103,7 +108,7 @@ export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
         { value: false, label: 'Do not record', detail: 'nothing is written' },
       ]);
       if (confirmed === null) return abandoned;
-      if (!confirmed) return refuse('No verdict recorded: not recorded');
+      if (!confirmed) return refuse('No verdict recorded: not recorded', ownerNext(`${again} again, when a verdict should be recorded`));
     }
 
     // Reload, so a verdict or archive line written while the person was asked is not overridden unseen.
@@ -111,6 +116,7 @@ export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
     if (!current || prompt(root, current, named, width) !== shown) {
       return refuse(
         `No verdict recorded: the ledger entry of "${row.id}" changed while you were asked; run "openintend verdict ${row.id}" again`,
+        ownerNext(`openintend verdict ${row.id}`),
       );
     }
     const event: VerdictEvent = {
@@ -136,7 +142,7 @@ export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
     });
     return { exitCode: 0, stdout: [`${row.id}: verdict ${verdict} recorded`, ...published].join('\n'), stderr: '' };
   } catch (cause) {
-    if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
+    if (cause instanceof UsageError) return failure(2, cause);
     throw cause;
   } finally {
     terminal.close();

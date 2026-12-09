@@ -14,6 +14,7 @@ import { BIN } from '../helpers/build.js';
 import { approveAs, approveIntentAs, fakeTerminal, words } from '../helpers/cli.js';
 import { changeFiles, flow2Files, HIGH_OK, INTENT_OK, project, SPEC_OK, write } from '../helpers/project.js';
 import { fillReport, passingRunner } from '../helpers/workflow.js';
+import { withoutHint } from '../helpers/hints.js';
 
 // Owner steps publish their record (lighter-owner-steps): a branch cut from the default
 // branch of `origin`, one commit with only what the step wrote, a push, and a pull
@@ -346,7 +347,7 @@ test('publish: an open owner-step pull request on the same files stops the next 
   const terminal = fakeTerminal(['', '1', '1']);
   const review = await runAccept({ cwd: r.root, change: 'c1', terminal, defaultName: () => NAME, publish: { env: r.env } });
   expect(review.exitCode).toBe(1);
-  expect(review.stderr).toBe(
+  expect(withoutHint(review.stderr)).toBe(
     'c1: the open owner-step pull request #5 (https://github.com/o/r/pull/5) changes openintend/changes/c1/change.yaml: ' +
       'merge it first, then run "openintend accept c1" again. Nothing was recorded.',
   );

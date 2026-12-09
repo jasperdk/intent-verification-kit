@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { guard } from '../guard/guard.js';
 import { type CommandResult, requireProjectRoot, usageGuard } from '../project.js';
+import { agentNext, usage } from '../hints.js';
 
 export interface GuardCommandOptions {
   cwd: string;
@@ -39,7 +40,10 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
       git('worktree', 'add', '--detach', '--quiet', worktree, sha);
       base = join(worktree, prefix);
     } catch (error) {
-      return { exitCode: 2, stdout: '', stderr: `Cannot check out the base "${opts.base}": ${(error as Error).message}` };
+      return usage(
+        `Cannot check out the base "${opts.base}": ${(error as Error).message}`,
+        agentNext(`fetch ${opts.base} (git fetch origin), or name a ref this repository has`),
+      );
     }
 
     try {

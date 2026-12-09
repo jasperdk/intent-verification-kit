@@ -9,7 +9,8 @@ import { guard } from '../../src/guard/guard.js';
 import { checkCommand, checkWrite } from '../../src/hooks/rules.js';
 import { installHooks } from '../../src/hooks/installed.js';
 import type { Runner } from '../../src/verify/run.js';
-import { approveAs, approveIntentAs, cli } from '../helpers/cli.js';
+import { approveAs, approveIntentAs, cli, fakeTerminal } from '../helpers/cli.js';
+import { runAccept } from '../../src/commands/accept.js';
 import { changeFiles, flow2Files, project, SPEC_OK, write } from '../helpers/project.js';
 import { makeReady } from '../helpers/workflow.js';
 
@@ -126,8 +127,9 @@ test('each hook refusal carries a hint', () => {
     checkWrite(root, 'openintend/changes/demo/intents/cap/intent.md', 'x'),
     checkWrite(root, '.claude/settings.json', null),
   ];
-  for (const refusal of refusals) {
-    expect(refusal).toMatch(/Rule \d/);
+  for (const [i, refusal] of refusals.entries()) {
+    // The hooks' own protection is not one of the numbered rules; it says so in words.
+    expect(refusal).toMatch(i < 6 ? /Rule \d/ : /Refused: .*Agents never remove or weaken the hooks/);
     expect(refusal).toMatch(/Next \((agent|owner)\): /);
   }
   expect(refusals[0]).toContain('Next (owner): openintend approve demo');
@@ -152,4 +154,13 @@ test('each guard finding carries a hint', () => {
   const { violations } = guard({ base, head });
   expect(violations.length).toBeGreaterThanOrEqual(4);
   for (const finding of violations) expect(finding).toMatch(/Next \((agent|owner)\): /);
+});
+
+test("an owner command without a terminal gives the step to the owner", async () => {
+  const root = project(flow2Files('c1'));
+  const r = await runAccept({ cwd: root, change: 'c1', terminal: fakeTerminal([], false) });
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr.split('\n').at(-1)).toBe(
+    'Next (owner): openintend accept c1, at an interactive terminal. An agent stops here and says so.',
+  );
 });

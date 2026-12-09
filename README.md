@@ -554,6 +554,29 @@ file that is there but cannot be read, such as a canonical `intent.md` without r
 permission, is a broken project file: the command prints one line,
 `Cannot read <path>: <reason>`, and writes nothing.
 
+Every refusal and usage error ends with a fix hint, a line that says what to do next
+and whose step it is:
+
+```
+$ openintend gate shift-handover implement
+Unknown step "implement": use intent, accept or archive
+Next (agent): ask for one of the steps intent, accept or archive
+```
+
+`Next (agent): …` is a step the agent (or whoever ran the command) takes.
+`Next (owner): <command>. An agent stops here and says so.` is the owner's: an owner
+command, or an edit of a file only the owner changes (an approved file of an open
+change, `change.yaml` included, a canonical file, the ledger, a loop record). No agent
+hint names an owner command or tells the agent to edit such a file. Each issue
+`validate` reports carries a hint the same way (see its table of codes), and so does
+each finding of [`guard`](#openintend-guard-base) and each call the
+[hook](#openintend-hook-harness-event) refuses. A hint is fixed text with names and paths
+filled in from the files: the same state gives the same hint. With `--json`, a refusal
+or usage error that prints nothing else on stdout prints
+`{ "error": { "exitCode", "message", "hint" } }` there; its text on stderr is as
+without `--json`. Where a command's JSON already describes the refusal (`gate`,
+`archive`, `verify`), it gains a field `hint`.
+
 | Command | What it does | Who |
 |---|---|---|
 | [`init`](#openintend-init---risk-class---dry-run---json) | Make a folder a project and tell its agents the rules | anyone |
@@ -780,47 +803,67 @@ requires.
 - `--risk` checks everything at the given class instead. It is a diagnostic; it does
   not change what `verify` or `archive` require.
 
-Output is one line per issue, `path:line level code message`, then a summary. Exit `1`
-if there is any error; warnings do not fail. `--json` prints
-`{ "files": [{ "path", "risk", "issues" }], "errors", "warnings" }`.
+Output is one line per issue, `path:line level code message`, each followed by an
+indented line with its fix hint, then a summary. Exit `1` if there is any error;
+warnings do not fail. `--json` prints
+`{ "files": [{ "path", "risk", "issues" }], "errors", "warnings" }`; each issue is
+`{ "level", "code", "message", "line"?, "hint" }`.
 
-| Code | Level | Meaning |
-|---|---|---|
-| `missing-title` | error | No `# <Capability>` or `# Spec: <capability>` title |
-| `missing-element` | error | A required element is absent |
-| `empty-element` | error | A required element has no content |
-| `duplicate-element` | error | An element heading appears twice |
-| `duplicate-item` | error | Two items of one kind share a name |
-| `unknown-heading` | warning | A `##` heading that is not one of the elements |
-| `mislevelled-heading` | error | An item heading at the wrong level or place; in a delta, also any heading whose text would not be applied (an extra `#` title, or a heading outside every operation and item), any text under an operation that no item holds, and any text between the title and the first operation other than HTML comments |
-| `scenario-in-intent` | error | A scenario heading or a `GIVEN`/`WHEN`/`THEN` line in an intent |
-| `no-outcome`, `no-outcome-or-constraint` | error | The intent has no outcome (standard, high), or neither an outcome nor a constraint (low) |
-| `criterion-without-serves` | error | A criterion without a `Serves:` line |
-| `unknown-serves`, `unknown-constraint` | error | A `Serves:` name, or a Constraint Checks item, that the intent lacks |
-| `outcome-not-served`, `constraint-not-covered` | error | An outcome no criterion serves (standard, high); a constraint neither served nor listed |
-| `criterion-without-scenario`, `scenario-not-testable` | error | A criterion without a scenario; a scenario without `WHEN` or `THEN` |
-| `scenario-without-check`, `constraint-without-check` | error | A scenario, or a Constraint Checks item, without a `CHECK:` line |
-| `check-malformed`, `scenario-check-none` | error | A `CHECK:` line that is neither one command in backticks nor `none (reason)`; `none` in a scenario |
-| `baseline-without-reason`, `baseline-repeated` | error | A `BASELINE:` line with no reason; a second one in one item (`flow: 2` changes only; in a `delta.md` the line is the delta's) |
-| `baseline-misplaced` | error | A `BASELINE:` line outside a scenario and a constraint check entry |
-| `baseline-on-regression` | error | A `BASELINE:` line on an item that is otherwise the same as in the canonical spec, and not the canonical item's own line |
-| `criterion-not-normative` | warning | A criterion says neither `SHALL` nor `MUST` |
-| `then-names-code` | warning | A scenario's `THEN` line names a source file or a code-shaped call instead of what can be observed |
-| `spec-without-intent` | error | A spec, or a capability under `capabilities:`, with no intent in the change or under `openintend/intents`; a capability with no file in the change is reported against `change.yaml` |
-| `delta-item-exists` | error | ADDED names an item the canonical file already has |
-| `delta-item-missing` | error | MODIFIED or REMOVED names an item the canonical file lacks |
-| `delta-removal-without-reason` | error | A REMOVED item has no reason |
-| `delta-unknown-operation` | error | A `##` heading in a delta that is not an operation |
-| `delta-replace-not-allowed` | error | REPLACED names an element that is not a prose element |
-| `delta-empty` | error | A delta with no operations, or an operation with nothing in it |
-| `delta-duplicate-operation` | error | An operation heading appears twice |
-| `delta-for-new-capability` | error | A delta for a capability with no canonical file: use the complete file |
-| `intent-and-delta` | error | A capability folder holds both a complete file and `delta.md` |
-| `reserved-capability-name` | error | A capability path, in a change (`intents/`, `specs/` or `capabilities:`, reported against `change.yaml`) or under `openintend/intents`, has a segment named `intent.md`, `delta.md`, `spec.md` or `capability.yaml` |
-| `old-format` | warning | A canonical intent in the old format; the next change to it must supply a complete `intent.md` and `spec.md` |
-| `delta-against-old-format` | error | A delta for a capability whose canonical intent is old-format |
-| `old-format-needs-complete-files` | error | A change touches an old-format capability without a complete `intent.md` and `spec.md` |
-| `wrong-format-for-flow` | error | An old-format intent in a `flow: 2` change; an intent-first intent, a spec or a spec delta in a change without `flow: 2`; a canonical spec beside an old-format intent |
+The hint is the agent's (`Next (agent): <fix>`) for a file the agent writes: a spec, or
+an intent no one has approved yet. For an approved file of an open change it is the
+owner's (`Next (owner): in the approved <path>, <fix>, then openintend approve <id>`),
+and for a canonical file the owner's through a new change. The table gives the fix of
+each code.
+
+| Code | Level | Meaning | Hint (what to do next) |
+|---|---|---|---|
+| `missing-title` | error | No `# <Capability>` or `# Spec: <capability>` title | make the first line `# <Capability>` (an intent) or `# Spec: <capability>` (a spec) |
+| `missing-element` | error | A required element is absent | add the `##` element the message names, with content under it |
+| `empty-element` | error | A required element has no content | write content under the element the message names |
+| `duplicate-element` | error | An element heading appears twice | merge the two headings of the element into one |
+| `duplicate-item` | error | Two items of one kind share a name | rename one of the two items, or merge them into one |
+| `unknown-heading` | warning | A `##` heading that is not one of the elements | rename the heading to one of the elements, or make it an item under one |
+| `mislevelled-heading` | error | An item heading at the wrong level or place; in a delta, also any heading whose text would not be applied (an extra `#` title, or a heading outside every operation and item), any text under an operation that no item holds, and any text between the title and the first operation other than HTML comments | put the heading at its level and place (`###` for an item, `####` for a scenario), or remove text that no operation or item holds |
+| `scenario-in-intent` | error | A scenario heading or a `GIVEN`/`WHEN`/`THEN` line in an intent | move the scenario and its `GIVEN`, `WHEN` and `THEN` lines to the spec in `specs/<capability>/spec.md` |
+| `no-outcome` | error | The intent has no outcome (standard, high) | add an `### Outcome:` under `## Outcomes` |
+| `no-outcome-or-constraint` | error | The intent has neither an outcome nor a constraint (low) | add an `### Outcome:` or a `### Constraint:` |
+| `criterion-without-serves` | error | A criterion without a `Serves:` line | add a `Serves: <outcome>` line under the criterion, naming the outcome it serves |
+| `unknown-serves` | error | A `Serves:` name that the intent lacks | name an outcome of the intent on the `Serves:` line, as the intent spells it |
+| `unknown-constraint` | error | A Constraint Checks item that the intent lacks | name a constraint of the intent, as the intent spells it, or remove the item |
+| `outcome-not-served` | error | An outcome no criterion serves (standard, high) | add a criterion with `Serves: <outcome>` for the outcome the message names |
+| `constraint-not-covered` | error | A constraint neither served nor listed | serve the constraint from a criterion, or list it under `## Constraint Checks` with a `CHECK:` line |
+| `criterion-without-scenario` | error | A criterion without a scenario | add a `#### Scenario:` under the criterion |
+| `scenario-not-testable` | error | A scenario without `WHEN` or `THEN` | give the scenario a `WHEN` line and a `THEN` line |
+| `scenario-without-check` | error | A scenario without a `CHECK:` line | add a `- CHECK:` line with one command in backticks that runs the scenario's test |
+| `constraint-without-check` | error | A Constraint Checks item without a `CHECK:` line | add a `- CHECK:` line with one command in backticks, or `none (<reason>)` |
+| `check-malformed` | error | A `CHECK:` line that is neither one command in backticks nor `none (reason)` | write the line as `CHECK:` followed by one command in backticks, or `none (<reason>)` |
+| `scenario-check-none` | error | `none` in a scenario | give the scenario a command in backticks: `none` is allowed only for a constraint |
+| `baseline-without-reason` | error | A `BASELINE:` line with no reason (`flow: 2` changes only; in a `delta.md` the line is the delta's) | write the reason after `BASELINE:` |
+| `baseline-repeated` | error | A second `BASELINE:` line in one item (`flow: 2` changes only; in a `delta.md` the line is the delta's) | keep one `BASELINE:` line in the item |
+| `baseline-misplaced` | error | A `BASELINE:` line outside a scenario and a constraint check entry | move the `BASELINE:` line into a scenario or a constraint check entry, or remove it |
+| `baseline-on-regression` | error | A `BASELINE:` line on an item that is otherwise the same as in the canonical spec, and not the canonical item's own line | remove the `BASELINE:` line: the item is as in the canonical spec, so it counts as a regression |
+| `criterion-not-normative` | warning | A criterion says neither `SHALL` nor `MUST` | say SHALL or MUST in the criterion |
+| `then-names-code` | warning | A scenario's `THEN` line names a source file or a code-shaped call instead of what can be observed | say in the `THEN` line what a person or another system can observe, without a file name or code |
+| `spec-without-intent` | error | A spec, or a capability under `capabilities:`, with no intent in the change or under `openintend/intents`; a capability with no file in the change is reported against `change.yaml` | remove the spec; if the capability belongs to the change, stop and say so: its intent is added and approved by the owner |
+| `delta-item-exists` | error | ADDED names an item the canonical file already has | use MODIFIED for an item the canonical file has, or give the new item another name |
+| `delta-item-missing` | error | MODIFIED or REMOVED names an item the canonical file lacks | use ADDED for an item the canonical file lacks, or name it as the canonical file does |
+| `delta-removal-without-reason` | error | A REMOVED item has no reason | write a `Reason:` line under the removed item |
+| `delta-unknown-operation` | error | A `##` heading in a delta that is not an operation | use one of the operations the message lists as the `##` heading |
+| `delta-replace-not-allowed` | error | REPLACED names an element that is not a prose element | use REPLACED only for a prose element; change an item with MODIFIED |
+| `delta-empty` | error | A delta with no operations, or an operation with nothing in it | add an operation with at least one item, or remove the empty operation |
+| `delta-duplicate-operation` | error | An operation heading appears twice | merge the two headings of the operation into one |
+| `delta-for-new-capability` | error | A delta for a capability with no canonical file: use the complete file | write the complete `intent.md` or `spec.md` instead of `delta.md`: the capability has no canonical file |
+| `intent-and-delta` | error | A capability folder holds both a complete file and `delta.md` | keep either the complete file or `delta.md` in the capability folder, not both |
+| `reserved-capability-name` | error | A capability path, in a change (`intents/`, `specs/` or `capabilities:`, reported against `change.yaml`) or under `openintend/intents`, has a segment named `intent.md`, `delta.md`, `spec.md` or `capability.yaml` | rename the capability so that no segment is `intent.md`, `delta.md`, `spec.md` or `capability.yaml` |
+| `old-format` | warning | A canonical intent in the old format; the next change to it must supply a complete `intent.md` and `spec.md` | nothing now; the next change to the capability supplies a complete `intent.md` and `spec.md` |
+| `delta-against-old-format` | error | A delta for a capability whose canonical intent is old-format | write a complete `intent.md` and `spec.md` instead of a delta: the canonical intent is old-format |
+| `old-format-needs-complete-files` | error | A change touches an old-format capability without a complete `intent.md` and `spec.md` | supply a complete `intent.md` and `spec.md` for the capability |
+| `wrong-format-for-flow` | error | An old-format intent in a `flow: 2` change; an intent-first intent, a spec or a spec delta in a change without `flow: 2`; a canonical spec beside an old-format intent | write the file in the format of the change's flow: intent-first, with a spec, for `flow: 2`; the earlier format otherwise |
+| `no-criterion-items` | error | Old format: Success Criteria has text but no `### Criterion:` | add a `### Criterion:` under `## Success Criteria` |
+| `no-constraint-items` | error | Old format: Constraints has text but no `### Constraint:` | add a `### Constraint:` under `## Constraints` |
+| `hook-missing` | warning | An OpenIntend hook the project installed is missing (on the file it lives in) | run `openintend hooks install` |
+| `hook-out-of-date` | warning | An installed OpenIntend hook is out of date | run `openintend hooks install` |
+| `hooks-disabled` | warning | The hooks are turned off by `disableAllHooks` | take `disableAllHooks` out of the settings file, so the hooks run again |
 
 Old-format intents and changes without `flow: 2` also get the codes listed under
 [the earlier workflow](#changes-opened-before-the-intent-first-workflow).
@@ -836,7 +879,14 @@ starting work and stop when it exits `1`.
 ```
 $ openintend gate shift-handover intent
 shift-handover intent: closed (no approval)
+Next (owner): openintend approve shift-handover. An agent stops here and says so.
 ```
+
+A closed gate is followed by the hint that opens it: `intent` closed is the owner's
+`openintend approve <id>`; `accept` closed is the owner's `openintend accept <id>` after
+a passing verify (the agent's fix and verify when the last acceptance answered `fix`);
+`archive` closed is the agent's `openintend verify <id>`, unless an earlier gate is
+closed.
 
 | Step | Open when | Closed reasons |
 |---|---|---|
@@ -851,7 +901,7 @@ only when no file has changed since it was made, and otherwise runs the checks a
 itself.
 
 `--json` prints `{ "change", "step", "open": true, "by", "at", "note"? }` or
-`{ "change", "step", "open": false, "reason" }`.
+`{ "change", "step", "open": false, "reason", "hint" }`.
 
 ### `openintend status [change] [--json]`
 
@@ -928,8 +978,9 @@ reads the file. A block is recorded with [`openintend block`](#openintend-block-
 Without `change` it lists every open change, sorted by ID, as
 `<id>  <risk>  <who>: <command>`, or prints `No open changes.` A change whose
 `change.yaml` cannot be read is listed as
-`<id>  unreadable  implementer: fix openintend/changes/<id>/change.yaml, then openintend status (<error>)`
-instead of stopping the list; any other broken project file still exits `2`. A change
+`<id>  unreadable  owner: repair openintend/changes/<id>/change.yaml, then openintend approve <id> (<error>)`
+instead of stopping the list: `change.yaml` is an approved file, so the repair is the
+owner's, never the implementer's; any other broken project file still exits `2`. A change
 that is not open but is in the ledger prints `<id>: archived on <date>` and exits `0`.
 An unknown change exits `2`.
 

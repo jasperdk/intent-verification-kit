@@ -29,10 +29,22 @@ import type { CommandResult } from './project.js';
 import { findProjectRoot } from './project.js';
 import { createTerminal } from './prompt.js';
 import { gitUserName } from './git.js';
+import { ownerNext, usage } from './hints.js';
 
 const defaultName = (cwd: string) => gitUserName(findProjectRoot(cwd) ?? cwd);
 
-function finish(result: CommandResult): void {
+/**
+ * With --json, a refusal or usage error that prints nothing on stdout also prints
+ * `{ "error": { "exitCode", "message", "hint" } }` there; stderr is as without --json.
+ */
+export function withJson(result: CommandResult, json: boolean): CommandResult {
+  if (!json || result.exitCode === 0 || result.stdout !== '' || result.hint === undefined) return result;
+  const error = { exitCode: result.exitCode, message: result.message ?? result.stderr, hint: result.hint };
+  return { ...result, stdout: JSON.stringify({ error }, null, 2) };
+}
+
+function finish(raw: CommandResult): void {
+  const result = withJson(raw, process.argv.slice(2).includes('--json'));
   if (result.stdout) console.log(result.stdout);
   if (result.stderr) console.error(result.stderr);
   process.exitCode = result.exitCode;
@@ -185,11 +197,13 @@ export function buildProgram(): Command {
       const cwd = process.cwd();
       const publish = { noPr: !options.pr };
       if (options.all) {
-        if (change !== undefined) return finish({ exitCode: 2, stdout: '', stderr: 'approve --all takes no change: it asks about every change whose intent waits' });
+        if (change !== undefined) {
+          return finish(usage('approve --all takes no change: it asks about every change whose intent waits', ownerNext('openintend approve --all, with no change')));
+        }
         const terminal = createTerminal(process.stdin, process.stdout);
         return finish(await runApproveAll({ cwd, terminal, defaultName: () => defaultName(cwd), publish }));
       }
-      if (change === undefined) return finish({ exitCode: 2, stdout: '', stderr: 'approve needs a change ID, or --all' });
+      if (change === undefined) return finish(usage('approve needs a change ID, or --all', ownerNext('openintend approve <change>, or openintend approve --all')));
       const terminal = createTerminal(process.stdin, process.stdout);
       finish(await runApprove({ cwd, change, step, terminal, defaultName: () => defaultName(cwd), publish }));
     });

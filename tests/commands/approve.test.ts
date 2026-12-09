@@ -15,6 +15,7 @@ import { REPO } from '../helpers/build.js';
 import { approveAs, approveIntentAs, cli, fakeTerminal, words } from '../helpers/cli.js';
 import { changeFiles, flow2Files, HIGH_OK, INTENT_OK, project, snapshot, STANDARD_OK, write } from '../helpers/project.js';
 import { fillReport, passingRunner, reviewAs } from '../helpers/workflow.js';
+import { withoutHint } from '../helpers/hints.js';
 
 const yaml = (root: string) => readFileSync(join(root, 'openintend/changes/c1/change.yaml'), 'utf8');
 const GIT_NAME = 'Ada Lovelace';
@@ -352,7 +353,7 @@ test('flow 2: choice 2 records nothing', async () => {
   const before = yaml(root);
   const r = await approve(root, undefined, ['', '2']);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('No approval recorded: not approved');
+  expect(withoutHint(r.stderr)).toBe('No approval recorded: not approved');
   expect(yaml(root)).toBe(before);
 });
 
@@ -363,7 +364,7 @@ test.each([[['', '', '']], [['y', 'yes', 'approve']], [['0', '3', '1 ok']], [[]]
     const before = yaml(root);
     const r = await approve(root, undefined, ['', ...answers]);
     expect(r.exitCode).toBe(1);
-    expect(r.stderr).toBe('No approval recorded: no choice was made');
+    expect(withoutHint(r.stderr)).toBe('No approval recorded: no choice was made');
     expect(yaml(root)).toBe(before);
     expect(gate(root, 'intent')).toBe(false);
   },
@@ -418,7 +419,7 @@ test.each(['archive', 'review', 'design', 'tasks', 'fidelity', 'nope'])(
     const before = yaml(root);
     const r = await approve(root, step, ['', '1']);
     expect(r.exitCode).toBe(2);
-    expect(r.stderr).toBe(`"${step}" cannot be approved in this change: only its intent is approved ("openintend approve c1")`);
+    expect(withoutHint(r.stderr)).toBe(`"${step}" cannot be approved in this change: only its intent is approved ("openintend approve c1")`);
     expect(yaml(root)).toBe(before);
   },
 );
@@ -477,7 +478,7 @@ test('flow 2: an intent edited during confirmation is not approved', async () =>
   const r = await approveWhileEditing(root, () =>
     write(root, { 'openintend/changes/c1/intents/cap/intent.md': `${INTENT_OK}more\n` }),
   );
-  expect(r).toMatchObject({ exitCode: 1, stdout: '', stderr: CHANGED_WHILE_ASKED });
+  expect({ ...r, stderr: withoutHint(r.stderr) }).toMatchObject({ exitCode: 1, stdout: '', stderr: CHANGED_WHILE_ASKED });
   expect(approvals(root)).toEqual([]);
   expect(gate(root, 'intent')).toBe(false);
 });
@@ -485,7 +486,7 @@ test('flow 2: an intent edited during confirmation is not approved', async () =>
 test('flow 2: a canonical intent edited during confirmation is not approved', async () => {
   const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': INTENT_OK });
   const r = await approveWhileEditing(root, () => write(root, { 'openintend/intents/cap/intent.md': `${INTENT_OK}x\n` }));
-  expect(r).toMatchObject({ exitCode: 1, stderr: CHANGED_WHILE_ASKED });
+  expect({ ...r, stderr: withoutHint(r.stderr) }).toMatchObject({ exitCode: 1, stderr: CHANGED_WHILE_ASKED });
   expect(approvals(root)).toEqual([]);
 });
 
@@ -494,7 +495,7 @@ test('flow 2: an effective risk raised during confirmation is not approved', asy
   const r = await approveWhileEditing(root, () =>
     write(root, { 'openintend/intents/cap/capability.yaml': 'risk: high\n' }),
   );
-  expect(r).toMatchObject({ exitCode: 1, stderr: CHANGED_WHILE_ASKED });
+  expect({ ...r, stderr: withoutHint(r.stderr) }).toMatchObject({ exitCode: 1, stderr: CHANGED_WHILE_ASKED });
   expect(approvals(root)).toEqual([]);
 });
 
@@ -650,7 +651,7 @@ test('a stopped loop is not approved without a confirmation', async () => {
     for (const [answers, message] of refused) {
       const r = await approve(root, undefined, ['', ...answers]);
       expect(r.exitCode).toBe(1);
-      expect(r.stderr).toBe(message);
+      expect(withoutHint(r.stderr)).toBe(message);
     }
     expect(snapshot(root)).toEqual(before);
     expect(approvals(root)).toHaveLength(1);
@@ -673,7 +674,7 @@ test('a stopped loop still needs an interactive terminal', async () => {
 test('a block lifted while the owner is asked is not approved', async () => {
   const root = blockedChange();
   const r = await approveWhileEditing(root, () => runBlock({ cwd: root, change: 'c1', lift: true }));
-  expect(r).toMatchObject({ exitCode: 1, stdout: '', stderr: CHANGED_WHILE_ASKED });
+  expect({ ...r, stderr: withoutHint(r.stderr) }).toMatchObject({ exitCode: 1, stdout: '', stderr: CHANGED_WHILE_ASKED });
   expect(approvals(root)).toHaveLength(1);
 });
 
@@ -778,7 +779,7 @@ test('approve --all: three invalid answers record nothing', async () => {
   const before = snapshot(root);
   const r = await approveAll(root, ['', '1', '', '', '']);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('No approval recorded for any change: no choice was made for "b"');
+  expect(withoutHint(r.stderr)).toBe('No approval recorded for any change: no choice was made for "b"');
   expect(snapshot(root)).toEqual(before);
 });
 
@@ -797,7 +798,7 @@ test('approve --all: a change edited during the prompt records nothing', async (
     run: () => write(root, { 'openintend/changes/a/intents/cap/intent.md': `${INTENT_OK}more\n` }),
   });
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe(
+  expect(withoutHint(r.stderr)).toBe(
     'No approval recorded for any change: "a" was edited while you were asked; run "openintend approve --all" again',
   );
   expect(approvalsOf(root, 'a')).toEqual([]);

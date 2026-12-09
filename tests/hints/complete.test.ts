@@ -29,6 +29,8 @@ test('every Refusal and UsageError is built with a hint', () => {
  */
 const ANSWERS: Record<string, string> = {
   'src/commands/loop.ts': 'the loop answer "keep working" names the next step',
+  'src/commands/guard.ts': 'the findings; each finding carries its own hint',
+  'adapters/claude-code/index.mjs': "exit 2 is Claude Code's refusal of a call; its text is the hook's or the loop's, with the hint",
 };
 
 test('every exit 1 or 2 result is built by a helper that adds the hint', () => {

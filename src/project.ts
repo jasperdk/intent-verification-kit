@@ -1,18 +1,35 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
+import { agentNext, fileHint, usage } from './hints.js';
 import type { Risk } from './intent/types.js';
 
 export const CONFIG_PATH = join('openintend', 'config.yaml');
 export const RISKS: readonly Risk[] = ['low', 'standard', 'high'];
 
-/** A problem with how a command was called or with the project's own files: exit 2. */
-export class UsageError extends Error {}
+/**
+ * A problem with how a command was called or with the project's own files: exit 2.
+ * `hint` says what to do next and whose step it is (see `src/hints.ts`); `message` is
+ * the reason and the hint, one line each. Every `UsageError` under `src/` and `adapters/`
+ * has a hint (tests/hints/complete.test.ts); the evals' own errors may leave it out.
+ */
+export class UsageError extends Error {
+  readonly reason: string;
+  readonly hint: string;
+  constructor(reason: string, hint = '') {
+    super(hint === '' ? reason : `${reason}\n${hint}`);
+    this.reason = reason;
+    this.hint = hint;
+  }
+}
 
 export interface CommandResult {
   exitCode: 0 | 1 | 2;
   stdout: string;
   stderr: string;
+  /** For a refusal or usage error: the message without the hint, and the hint. */
+  message?: string;
+  hint?: string;
 }
 
 /** The nearest folder at or above `cwd` that contains `openintend/config.yaml`. */
@@ -28,7 +45,10 @@ export function findProjectRoot(cwd: string): string | null {
 
 export function requireProjectRoot(cwd: string): string {
   const root = findProjectRoot(cwd);
-  if (!root) throw new UsageError('No OpenIntend project found (looked for openintend/config.yaml)');
+  if (!root) throw new UsageError(
+      'No OpenIntend project found (looked for openintend/config.yaml)',
+      agentNext('run the command inside an OpenIntend project, or make this folder one with openintend init'),
+    );
   return root;
 }
 
@@ -52,7 +72,10 @@ export function asRisk(value: unknown, source: string): Risk {
   if (typeof value === 'string' && (RISKS as readonly string[]).includes(value)) {
     return value as Risk;
   }
-  throw new UsageError(`Invalid risk "${asText(value)}" in ${source}: use low, standard or high`);
+  throw new UsageError(
+    `Invalid risk "${asText(value)}" in ${source}: use low, standard or high`,
+    fileHint(source, 'use low, standard or high as the risk'),
+  );
 }
 
 export function higherRisk(a: Risk, b: Risk): Risk {
@@ -65,7 +88,7 @@ export function readYaml(file: string, label: string): Record<string, unknown> {
     return data !== null && typeof data === 'object' ? (data as Record<string, unknown>) : {};
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message.split('\n')[0] : String(cause);
-    throw new UsageError(`Cannot read ${label}: ${reason}`);
+    throw new UsageError(`Cannot read ${label}: ${reason}`, fileHint(label, 'make it valid YAML'));
   }
 }
 
@@ -86,6 +109,7 @@ export function verifyTimeoutMs(root: string): number {
   if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) {
     throw new UsageError(
       `Invalid verify.timeout_seconds "${asText(seconds)}" in openintend/config.yaml: use a positive number of seconds`,
+      agentNext('set verify.timeout_seconds in openintend/config.yaml to a positive number of seconds'),
     );
   }
   // spawnSync treats 0 as no limit.
@@ -105,6 +129,7 @@ export function loopMaxRounds(root: string): number {
     isMapping
       ? `Invalid loop.max_rounds "${asText(rounds)}" in openintend/config.yaml: use a whole number above zero`
       : 'loop: in openintend/config.yaml must be a map with loop.max_rounds, a whole number above zero',
+    agentNext('set loop.max_rounds in openintend/config.yaml to a whole number above zero'),
   );
 }
 
@@ -124,7 +149,13 @@ export function loopNoProgressRounds(root: string): number {
     isMapping
       ? `Invalid loop.no_progress_rounds "${asText(rounds)}" in openintend/config.yaml: use a whole number above zero`
       : 'loop: in openintend/config.yaml must be a map with loop.no_progress_rounds, a whole number above zero',
+    agentNext('set loop.no_progress_rounds in openintend/config.yaml to a whole number above zero'),
   );
+}
+
+/** The result of a caught UsageError: exit 2, the reason and the hint. */
+export function usageFailure(cause: UsageError): CommandResult {
+  return usage(cause.reason, cause.hint);
 }
 
 /** Run a command body, turning a UsageError into exit code 2. */
@@ -132,7 +163,7 @@ export function usageGuard(body: () => CommandResult): CommandResult {
   try {
     return body();
   } catch (cause) {
-    if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
+    if (cause instanceof UsageError) return usageFailure(cause);
     throw cause;
   }
 }

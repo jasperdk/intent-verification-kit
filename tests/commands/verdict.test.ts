@@ -6,6 +6,7 @@ import { readLedger, summarise } from '../../src/ledger.js';
 import type { Terminal } from '../../src/prompt.js';
 import { cli, fakeTerminal, words } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, STANDARD_OK } from '../helpers/project.js';
+import { withoutHint } from '../helpers/hints.js';
 
 const ARCHIVE = {
   v: 3,
@@ -76,7 +77,7 @@ test('an open change: exit 1, nothing written', async () => {
   const root = archived(flow2Files('c1'));
   const r = await verdict(root, undefined, ['1'], 'c1');
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('"c1" is not an archived change');
+  expect(withoutHint(r.stderr)).toBe('"c1" is not an archived change');
   expect(ledgerText(root)).toBe(LEDGER);
 });
 
@@ -130,7 +131,7 @@ test('no choice, a word, or a number outside the list: nothing is written', asyn
   for (const answers of [[], ['', '', ''], ['met', 'yes', 'y'], ['0', '4', '9'], ['2'], ['2', '', '', ''], ['3', '2', '', '', '']]) {
     const r = await verdict(root, undefined, answers);
     expect(r.exitCode).toBe(1);
-    expect(r.stderr).toBe('No verdict recorded: the answers were incomplete');
+    expect(withoutHint(r.stderr)).toBe('No verdict recorded: the answers were incomplete');
   }
   expect(ledgerText(root)).toBe(LEDGER);
 });
@@ -139,7 +140,7 @@ test('a verdict named on the command line is confirmed with a numbered choice', 
   const root = archived();
   const refused = await verdict(root, 'met', ['2']);
   expect(refused.exitCode).toBe(1);
-  expect(refused.stderr).toBe('No verdict recorded: not recorded');
+  expect(withoutHint(refused.stderr)).toBe('No verdict recorded: not recorded');
   expect(refused.shown).toContain('Recording the verdict "met" on "a"');
   expect(refused.shown).toContain('  1. Record "met": it is appended to the ledger for "a"\n  2. Do not record: nothing is written\nChoice (1-2): ');
   expect(refused.shown).not.toContain('1. met:');

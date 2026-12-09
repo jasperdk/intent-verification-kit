@@ -17,6 +17,7 @@ import { answerSelection, duplicateTests, failedTests, readReports } from './res
 import { type CheckResult, type Runner, runChecks } from './run.js';
 import { placeCheck } from './selection.js';
 import { checkedState } from './state.js';
+import { agentNext } from '../hints.js';
 
 export interface Verification {
   ok: boolean;
@@ -31,6 +32,8 @@ export interface Verification {
   /** Checks that ran fewer tests than in the run before. */
   fewer: FewerTests[];
   refusal?: string;
+  /** With `refusal`: what to do next (`src/hints.ts`). */
+  hint?: string;
 }
 
 const NAMES = ['intent.md', 'delta.md', 'spec.md'];
@@ -51,7 +54,7 @@ export function changeFiles(change: Change): string[] {
 }
 
 const NOTHING = { rows: [], run: null, failures: [], removed: [], dropped: [], fewer: [] };
-const refused = (refusal: string): Verification => ({ ok: false, issues: [], ...NOTHING, refusal });
+const refused = (refusal: string, hint: string): Verification => ({ ok: false, issues: [], ...NOTHING, refusal, hint });
 
 /**
  * Validate a `flow: 2` change, then run every distinct check of the merged spec of
@@ -60,7 +63,10 @@ const refused = (refusal: string): Verification => ({ ok: false, issues: [], ...
  */
 export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date, runner: Runner): Verification {
   if (change.flow !== 2) {
-    return refused(`"${change.id}" is not an intent-first change: use "openintend fidelity ${change.id}"`);
+    return refused(
+      `"${change.id}" is not an intent-first change: use "openintend fidelity ${change.id}"`,
+      agentNext(`prepare the fidelity report with openintend fidelity ${change.id}`),
+    );
   }
   const timeoutMs = verifyTimeoutMs(change.root);
   const merged = mergedCapabilities(change);
@@ -69,7 +75,12 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
     .map((m) => `${m.capability} has an intent but no spec: write openintend/changes/${change.id}/specs/${m.capability}/spec.md`);
   // A changed outcome or constraint is checked by the change's own spec, never by the canonical one alone.
   const refusals = [...missing, ...coverageRefusals(change, merged)];
-  if (refusals.length > 0) return refused(refusals.join('\n'));
+  if (refusals.length > 0) {
+    return refused(
+      refusals.join('\n'),
+      agentNext(`write what is named above under openintend/changes/${change.id}/specs/, then run openintend verify ${change.id} again`),
+    );
+  }
 
   const { reports, errors } = validateFiles(change.root, changeFiles(change));
   const issues = reports.flatMap((report) => report.issues.map((issue) => ({ file: report.path, issue })));

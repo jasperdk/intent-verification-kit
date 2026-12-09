@@ -4,6 +4,7 @@ import { type Document, isMap, parseDocument } from 'yaml';
 import type { Risk } from '../intent/types.js';
 import { writeAtomic } from '../atomic.js';
 import { asRisk, asText, defaultRisk, findProjectRoot, UsageError } from '../project.js';
+import { agentNext, fileHint } from '../hints.js';
 
 export const STEPS = ['intent', 'design', 'tasks', 'fidelity', 'archive'] as const;
 export type Step = (typeof STEPS)[number];
@@ -124,17 +125,20 @@ export function loadChange(root: string, id: string): Change {
   const dir = join(changesDir(root), id);
   const file = join(dir, 'change.yaml');
   if (!isChangeId(id) || !existsSync(file)) {
-    throw new UsageError(`No open change "${id}" (looked for ${label})`);
+    throw new UsageError(
+      `No open change "${id}" (looked for ${label})`,
+      agentNext('name an open change: openintend status lists them'),
+    );
   }
 
   const doc = parseDocument(readFileSync(file, 'utf8'));
   if (doc.errors.length > 0) {
-    throw new UsageError(`Cannot read ${label}: ${doc.errors[0].message.split('\n')[0]}`);
+    throw new UsageError(`Cannot read ${label}: ${doc.errors[0].message.split('\n')[0]}`, fileHint(label, 'make it valid YAML'));
   }
   const data = (isMap(doc.contents) ? doc.toJS() : {}) as Record<string, unknown>;
 
   if (data.id !== undefined && data.id !== id) {
-    throw new UsageError(`${label} has id "${asText(data.id)}" but its folder is "${id}"`);
+    throw new UsageError(`${label} has id "${asText(data.id)}" but its folder is "${id}"`, fileHint(label, `give it the id "${id}"`));
   }
 
   const approvals: Approval[] = [];
@@ -177,7 +181,7 @@ export function loadChange(root: string, id: string): Change {
 
 function readFlow(value: unknown, label: string): 1 | 2 {
   if (value === undefined || value === 1 || value === 2) return value ?? 1;
-  throw new UsageError(`Invalid flow "${asText(value)}" in ${label}: use 2, or leave it out`);
+  throw new UsageError(`Invalid flow "${asText(value)}" in ${label}: use 2, or leave it out`, fileHint(label, 'use flow: 2, or leave it out'));
 }
 
 /** A capability path: `/`-separated segments that each start with a letter or digit. */
@@ -193,6 +197,7 @@ function readList(value: unknown, key: string, label: string, valid: (item: stri
     Array.isArray(value)
       ? `Invalid entry "${asText(bad)}" under ${key}: in ${label}`
       : `${key}: in ${label} must be a list`,
+    fileHint(label, `make ${key}: a list of valid entries`),
   );
 }
 
@@ -210,6 +215,7 @@ function readMaxRounds(value: unknown, label: string): number | null {
     isMapping
       ? `Invalid loop.max_rounds "${asText(rounds)}" in ${label}: use a whole number above zero`
       : `loop: in ${label} must be a map with loop.max_rounds, a whole number above zero`,
+    fileHint(label, 'set loop.max_rounds to a whole number above zero'),
   );
 }
 
@@ -242,18 +248,22 @@ function readReviews(value: unknown, label: string): ReviewRecord[] {
   const isRecord = (entry: unknown) =>
     typeof entry === 'object' && entry !== null && !Array.isArray(entry) && typeof (entry as { seq?: unknown }).seq === 'number';
   const bad = value.findIndex((entry) => !isRecord(entry));
-  if (bad >= 0) throw new UsageError(`Invalid reviews: entry ${bad + 1} in ${label}: a review is a map with a seq`);
+  if (bad >= 0) throw new UsageError(
+      `Invalid reviews: entry ${bad + 1} in ${label}: a review is a map with a seq`,
+      fileHint(label, 'restore the reviews: entries the owner recorded'),
+    );
   return value as ReviewRecord[];
 }
 
 /** The `reviews:` entries of a `flow: 2` change; a malformed one is a broken project file. */
 function readDecisions(value: unknown, label: string): Decision2[] {
   if (value === undefined || value === null) return [];
-  if (!Array.isArray(value)) throw new UsageError(`reviews: in ${label} must be a list`);
+  if (!Array.isArray(value)) throw new UsageError(`reviews: in ${label} must be a list`, fileHint(label, 'restore the reviews: entries the owner recorded'));
   const bad = value.findIndex((entry) => !isDecision2(entry));
   if (bad >= 0) {
     throw new UsageError(
       `Invalid reviews: entry ${bad + 1} in ${label}: an acceptance needs seq, n, by, at, decision, intent and spec`,
+      fileHint(label, 'restore the reviews: entries the owner recorded'),
     );
   }
   return value as Decision2[];
@@ -348,7 +358,7 @@ export function readBytesIfExists(file: string): Buffer | null {
     const root = findProjectRoot(dirname(file));
     const label = root ? relative(root, file).split(sep).join('/') : file;
     const reason = cause instanceof Error ? cause.message.split('\n')[0] : String(cause);
-    throw new UsageError(`Cannot read ${label}: ${reason}`);
+    throw new UsageError(`Cannot read ${label}: ${reason}`, fileHint(label, 'make the file readable'));
   }
 }
 

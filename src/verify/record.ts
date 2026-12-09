@@ -4,6 +4,7 @@ import { stringify } from 'yaml';
 import { writeAtomic } from '../atomic.js';
 import { readYaml, UsageError } from '../project.js';
 import type { CheckRecord } from './evidence.js';
+import { fileHint } from '../hints.js';
 
 /** One recorded run of `verify` (or of `archive`, which runs the checks itself). */
 export interface VerifyRun {
@@ -108,14 +109,17 @@ export function readRuns(changeDir: string): VerifyRun[] {
   const doc = readYaml(file, label);
   const runs = doc.runs;
   if (runs === undefined || runs === null) return [];
-  if (!Array.isArray(runs)) throw new UsageError(`Cannot read ${label}: runs: must be a list of verify runs`);
+  if (!Array.isArray(runs)) throw new UsageError(`Cannot read ${label}: runs: must be a list of verify runs`, fileHint(label, 'runs: must be a list of verify runs'));
   for (const run of runs) {
     const why = runFault(run);
-    if (why !== null) throw new UsageError(`Cannot read ${label}: ${why}`);
+    if (why !== null) throw new UsageError(`Cannot read ${label}: ${why}`, fileHint(label, why));
   }
   const published = doc.published;
   if (published !== undefined && published !== null && !(runs as VerifyRun[]).some((r) => r.n === published)) {
-    throw new UsageError(`Cannot read ${label}: published: ${String(published)} names no recorded run`);
+    throw new UsageError(
+      `Cannot read ${label}: published: ${String(published)} names no recorded run`,
+      fileHint(label, 'published: must name a recorded run'),
+    );
   }
   return runs as VerifyRun[];
 }

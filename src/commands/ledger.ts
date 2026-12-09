@@ -1,6 +1,6 @@
 import { ledgerFile } from '../archive/publish.js';
 import { type LedgerRow, readLedgerFile, summarise } from '../ledger.js';
-import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
+import { type CommandResult, requireProjectRoot, UsageError, usageFailure } from '../project.js';
 
 export interface LedgerOptions {
   cwd: string;
@@ -40,7 +40,7 @@ export function runLedger(opts: LedgerOptions): CommandResult {
       `no verdict ${totals.none}, corrected ${totals.corrected}`;
     return { exitCode: 0, stdout: [...rows.map(formatRow), total].join('\n'), stderr: '' };
   } catch (cause) {
-    if (cause instanceof UsageError) return { exitCode: 2, stdout: '', stderr: cause.message };
+    if (cause instanceof UsageError) return usageFailure(cause);
     throw cause;
   }
 }

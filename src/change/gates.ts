@@ -20,6 +20,7 @@ import {
   readIfExists,
   saveChange,
 } from './load.js';
+import { agentNext, ownerNext } from '../hints.js';
 
 /** The gated steps of a `flow: 2` change. */
 export const FLOW2_STEPS = ['intent', 'accept', 'archive'] as const;
@@ -138,12 +139,16 @@ export function recordIntentApproval(
   expected?: Pick<Hashes, 'approval' | 'base'>,
 ): Approval {
   const reviewer = by.trim();
-  if (reviewer === '') throw new Refusal('No approval recorded: the reviewer name is empty');
-  if (change.flow !== 2) throw new Refusal(`"${change.id}" is not an intent-first change`);
+  if (reviewer === '') {
+    throw new Refusal('No approval recorded: the reviewer name is empty', ownerNext(`openintend approve ${change.id}, giving a name`));
+  }
+  if (change.flow !== 2) {
+    throw new Refusal(`"${change.id}" is not an intent-first change`, ownerNext(`openintend approve ${change.id}, which approves the steps of the earlier workflow`));
+  }
 
   const hashes = changeHashes(change);
   if (expected && (expected.approval !== hashes.approval || expected.base !== hashes.base)) {
-    throw new Refusal(changedWhileAsked(change.id));
+    throw new Refusal(changedWhileAsked(change.id), ownerNext(`openintend approve ${change.id}`));
   }
   const approval: Approval = {
     seq: nextSeq(change),
@@ -184,26 +189,32 @@ export function latestRun(runs: VerifyRun[]): VerifyRun | undefined {
  * Why an acceptance cannot be recorded now, or null. The same checks, in the same order,
  * guard the `accept` command before it asks anything and `recordDecision` itself.
  */
-export function reviewBlocker(change: Change, hashes: Hashes, runs: VerifyRun[]): string | null {
+export function reviewBlocker(change: Change, hashes: Hashes, runs: VerifyRun[]): { reason: string; hint: string } | null {
   const id = change.id;
-  if (change.flow !== 2) return `"${id}" is not an intent-first change: use "openintend fidelity ${id} --review"`;
+  const verify = agentNext(`run openintend verify ${id} until it passes; the acceptance is asked after that`);
+  const archive = agentNext(`nothing to accept: once openintend verify ${id} passes, run openintend archive ${id}`);
+  if (change.flow !== 2) {
+    return { reason: `"${id}" is not an intent-first change: use "openintend fidelity ${id} --review"`, hint: ownerNext(`openintend fidelity ${id} --review`) };
+  }
   const risk = effectiveRisk(change);
-  if (risk !== 'high') return `${id}: no acceptance is asked at risk "${risk}"`;
+  if (risk !== 'high') return { reason: `${id}: no acceptance is asked at risk "${risk}"`, hint: archive };
   const intent = intentGate(change, hashes);
-  if (!intent.open) return `${id}: the intent gate is closed (${intent.reason}): run "openintend approve ${id}" first`;
+  if (!intent.open) {
+    return { reason: `${id}: the intent gate is closed (${intent.reason}): run "openintend approve ${id}" first`, hint: ownerNext(`openintend approve ${id}`) };
+  }
   const again = `run "openintend verify ${id}" first`;
   const run = latestRun(runs);
-  if (!run) return `${id}: no verify run: ${again}`;
-  if (!run.ok) return `${id}: the last verify run failed: ${again}`;
+  if (!run) return { reason: `${id}: no verify run: ${again}`, hint: verify };
+  if (!run.ok) return { reason: `${id}: the last verify run failed: ${again}`, hint: verify };
   if (run.intent !== hashes.intent || run.spec !== hashes.spec) {
-    return `${id}: the last verify run was made against other files: ${again}`;
+    return { reason: `${id}: the last verify run was made against other files: ${again}`, hint: verify };
   }
   const previous = latest(change.decisions);
   if (previous && answerOf(previous.decision) === 'fix') {
     const newer = previous.run !== undefined ? run.n > previous.run : run.at > previous.at;
-    if (!newer) return `${id}: the last acceptance answered fix and no verify run is newer: ${again}`;
+    if (!newer) return { reason: `${id}: the last acceptance answered fix and no verify run is newer: ${again}`, hint: verify };
   }
-  if (!reviewNeeded(change, risk)) return `${id}: no acceptance is asked: every row is checked`;
+  if (!reviewNeeded(change, risk)) return { reason: `${id}: no acceptance is asked: every row is checked`, hint: archive };
   return null;
 }
 
@@ -237,12 +248,18 @@ export function recordDecision(
 ): Decision2 {
   const by = input.by.trim();
   const reason = input.reason?.trim() ?? '';
-  if (by === '') throw new Refusal('No acceptance recorded: the name is empty');
+  if (by === '') throw new Refusal('No acceptance recorded: the name is empty', ownerNext(`openintend accept ${change.id}, giving a name`));
   if (!(ANSWERS as readonly string[]).includes(input.decision)) {
-    throw new Refusal(`No acceptance recorded: the answer must be one of ${ANSWERS.join(', ')}`);
+    throw new Refusal(
+      `No acceptance recorded: the answer must be one of ${ANSWERS.join(', ')}`,
+      ownerNext(`openintend accept ${change.id}, answering ${ANSWERS.join(', ')}`),
+    );
   }
   if (input.decision !== 'accept' && reason === '') {
-    throw new Refusal(`No acceptance recorded: "${input.decision}" needs a reason`);
+    throw new Refusal(
+      `No acceptance recorded: "${input.decision}" needs a reason`,
+      ownerNext(`openintend accept ${change.id}, with a reason for "${input.decision}"`),
+    );
   }
 
   const hashes = changeHashes(change);
@@ -255,13 +272,16 @@ export function recordDecision(
       shown.run !== latestRun(runs)?.n ||
       (shown.fidelity !== undefined && shown.fidelity !== readIfExists(join(change.dir, 'fidelity.md'))))
   ) {
-    throw new Refusal(changedWhileReviewed(change.id));
+    throw new Refusal(changedWhileReviewed(change.id), ownerNext(`openintend accept ${change.id}`));
   }
   const blocker = reviewBlocker(change, hashes, runs);
-  if (blocker) throw new Refusal(`No acceptance recorded: ${blocker}`);
+  if (blocker) throw new Refusal(`No acceptance recorded: ${blocker.reason}`, blocker.hint);
   const run = latestRun(runs)!;
   if (input.decision === 'accept' && reviewRows(change).some((row) => row.status === 'unchecked')) {
-    throw new Refusal(`No acceptance recorded: ${ACCEPT_NEEDS_CHECKED}`);
+    throw new Refusal(
+      `No acceptance recorded: ${ACCEPT_NEEDS_CHECKED}`,
+      ownerNext(`openintend accept ${change.id}, answering accept-with-gaps with a reason for the unchecked rows`),
+    );
   }
 
   const decision: Decision2 = {

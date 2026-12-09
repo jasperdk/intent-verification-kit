@@ -7,6 +7,7 @@ import { join, relative, resolve, sep } from 'node:path';
 import { UsageError } from '../project.js';
 import type { CheckResult } from './run.js';
 import { type Selection, selects } from './selection.js';
+import { agentNext } from '../hints.js';
 
 export interface ReportedTest {
   /** Relative to the project root, with `/`. */
@@ -46,7 +47,11 @@ interface JsonFile {
   assertionResults?: unknown;
 }
 
-const notReport = (path: string) => new UsageError(`${path} is not a JSON test report (a file the json reporter of Vitest or Jest writes)`);
+const notReport = (path: string) =>
+  new UsageError(
+    `${path} is not a JSON test report (a file the json reporter of Vitest or Jest writes)`,
+    agentNext('give --results the JSON report of a test run (vitest --reporter=json), or a folder of them'),
+  );
 
 function readOne(root: string, path: string, into: Reports): void {
   let body: unknown;
@@ -79,14 +84,18 @@ function readOne(root: string, path: string, into: Reports): void {
  */
 export function readReports(root: string, path: string): Reports {
   const at = resolve(root, path);
-  if (!existsSync(at)) throw new UsageError(`--results: ${path} does not exist`);
+  if (!existsSync(at)) {
+    throw new UsageError(`--results: ${path} does not exist`, agentNext('give --results the JSON report of a test run, or a folder of them'));
+  }
   const files = statSync(at).isDirectory()
     ? readdirSync(at, { withFileTypes: true })
         .filter((e) => e.isFile() && e.name.endsWith('.json'))
         .map((e) => join(at, e.name))
         .sort()
     : [at];
-  if (files.length === 0) throw new UsageError(`--results: ${path} holds no test report (*.json)`);
+  if (files.length === 0) {
+    throw new UsageError(`--results: ${path} holds no test report (*.json)`, agentNext('run the tests with a JSON reporter into that folder first'));
+  }
   const reports: Reports = { reports: files, tests: [], files: [] };
   for (const file of files) readOne(root, file, reports);
   return reports;
