@@ -16,6 +16,12 @@ branch's file differs from the one the owner was shown.
 - THEN the pull request's commit changes that `change.yaml` and holds `risk: high` on the branch, and the checkout holds `risk: standard` again
 - CHECK: `npx vitest run tests/commands/publish.test.ts -t "override: a change.yaml edit is published"`
 
+#### Scenario: A change.yaml edit that changes no fact
+- GIVEN the same change, and a proposal for its `change.yaml` that changes only a comment, with every fact and the approvals as they are
+- WHEN the owner confirms the override
+- THEN the pull request's commit changes that `change.yaml` and holds the proposed text exactly on the branch
+- CHECK: `npx vitest run tests/commands/publish.test.ts -t "override: a change.yaml edit of no fact is published"`
+
 #### Scenario: An intent file
 - GIVEN the same change and a corrected intent file
 - WHEN the owner confirms the override
