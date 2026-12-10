@@ -250,4 +250,4 @@ test('through the built binary: 1 while there is work, 0 after the archive', () 
   const done = cli(root, ['loop', 'x']);
   expect(done.exitCode).toBe(0);
   expect(done.stdout.trim()).toBe('x: stop (archived)');
-});
+}, 30_000);

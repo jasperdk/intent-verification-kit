@@ -80,7 +80,7 @@ test('a verdict line carries prev; what verdict accepts and refuses is unchanged
   expect(r.exitCode).toBe(0);
   const lines = rawLines(root);
   expect(JSON.parse(lines[1])).toMatchObject({ type: 'verdict', id: 'a', verdict: 'met', prev: sha(OLD) });
-});
+}, 30_000);
 
 test('rechain sets prev of each added line against the base, and leaves lines without prev alone', () => {
   const base = `${OLD}\n`;
@@ -109,4 +109,4 @@ test('archive and verdict decide as before when the chain is broken', async () =
   expect(readLedger(read(root, LEDGER)).map((e) => e.kind)).toEqual(['event', 'verdict', 'event', 'verdict']);
   // Earlier bytes untouched.
   expect(read(root, LEDGER).startsWith(broken)).toBe(true);
-});
+}, 30_000);

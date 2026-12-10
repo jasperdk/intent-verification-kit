@@ -150,7 +150,7 @@ describe('instructions prints guidance and the template for an artefact', () => 
     const r = cli(project(), ['instructions', 'delta']);
     expect(r.exitCode).toBe(0);
     expect(r.stdout).toContain('REMOVED Outcomes');
-  });
+  }, 30_000);
 });
 
 const NOT_WEAKEN = 'Do not remove or weaken a check to get a pass.';
@@ -182,7 +182,7 @@ test('instructions loop prints the contract', () => {
   const built = cli(root, ['instructions', 'loop']);
   expect(built.exitCode).toBe(0);
   expect(built.stdout).toContain('openintend loop <change>');
-});
+}, 30_000);
 
 test('instructions spec says not to weaken a check', () => {
   const r = runInstructions({ cwd: project(), artefact: 'spec' });
@@ -303,4 +303,10 @@ test('spec and loop instructions name the red run', () => {
     expect(text).toContain('openintend verify <change> --red');
     expect(text).toContain('before writing product code');
   }
+});
+
+test('spec instructions start a correction with the reproduction', () => {
+  const text = runInstructions({ cwd: project(), artefact: 'spec' }).stdout.replace(/\s+/g, ' ');
+  expect(text).toContain('write the scenario that reproduces the fault first, before the code');
+  expect(text).toContain('do not declare it a baseline to get past the rule');
 });

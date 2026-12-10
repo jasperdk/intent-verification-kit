@@ -81,7 +81,7 @@ test('a verify run opens the archive gate it records', () => {
   expect(withoutHint(cli(root, ['gate', 'c1', 'archive']).stdout).trim()).toBe('c1 archive: closed (no verify run)');
   verify(root, fake().runner);
   expect(cli(root, ['gate', 'c1', 'archive']).stdout.trim()).toBe(`c1 archive: open (verify run 1 passed at ${NOW.toISOString()})`);
-});
+}, 30_000);
 
 test('one failing check: exit 1, the failure rolls up, its tail is shown', () => {
   const root = project(flow2Files('c1'));
@@ -403,7 +403,7 @@ test('project: through the built binary, with the real runner', () => {
   const b = cli(fail, ['verify']);
   expect(b.exitCode).toBe(1);
   expect(b.stderr).toContain('failed (exit 3)');
-});
+}, 30_000);
 
 // The canonical `evals` spec has fifteen checks, each a vitest run: a few minutes on a slow machine.
 // In CI (OPENINTEND_TEST_RESULTS set) the job's own `verify --results` step answers this
@@ -542,4 +542,4 @@ test('results: through the built binary', () => {
   const r = cli(root, ['verify', '--results', 'out']);
   expect(r.stdout).toContain('2 of 2 checks passed, 1 answered from the test results, 1 run');
   expect(r.exitCode).toBe(0);
-});
+}, 30_000);

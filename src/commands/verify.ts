@@ -4,7 +4,7 @@ import { type CommandResult, requireProjectRoot, UsageError, usageGuard } from '
 import { checkList, renderCheckList } from '../verify/list.js';
 import { failureLine } from '../verify/report.js';
 import { type CheckResult, type Runner, shellRunner } from '../verify/run.js';
-import { missingAdvice, missingLine } from '../verify/red.js';
+import { missingAdvice, missingLine, noReproduction, REPRODUCE, REPRODUCTION_ADVICE } from '../verify/red.js';
 import type { ReplayItem } from '../verify/record.js';
 import { replayChange, replaySince } from '../verify/replay.js';
 import { verifyChange, verifyProject, verifyRed } from '../verify/verify.js';
@@ -175,7 +175,8 @@ function checkReplayUsage(opts: VerifyOptions): void {
 
 /**
  * Run a change's checks. Exit 0 only when validation is clean, a check ran, every check
- * passed and, for a change bound to red before green, every new item was seen red.
+ * passed and, for a change bound to red before green, every new item was seen red and a
+ * correcting change has a reproduction.
  */
 export function runVerify(opts: VerifyOptions): CommandResult {
   return usageGuard(() => {
@@ -197,13 +198,17 @@ export function runVerify(opts: VerifyOptions): CommandResult {
     if (opts.replay) return replayResult(change, opts);
     const v = verifyChange(change, 'verify', opts.now ?? new Date(), opts.runner ?? shellRunner);
     if (v.refusal !== undefined) return refused(v.refusal, v.hint ?? agentNext(`run openintend status ${change.id}`));
+    const reproduction = v.red?.reproduction;
+    const unreproduced = reproduction === 'missing';
     const hint = v.run === null
       ? agentNext(`resolve each error above (openintend validate prints the fix of each), then run openintend verify ${change.id} again`)
-      : agentNext(`make the failing checks pass without weakening them, then run openintend verify ${change.id} again`);
+      : unreproduced
+        ? agentNext(`${REPRODUCE}, then run openintend verify ${change.id} --red on the code from before the correction`)
+        : agentNext(`make the failing checks pass without weakening them, then run openintend verify ${change.id} again`);
 
-    // Missing red is a property of the change, not of the run: the run keeps what its checks did.
+    // Missing red or reproduction is a property of the change, not of the run: the run keeps what its checks did.
     const missing = v.red?.bound ? v.red.missing : [];
-    const exitCode = v.ok && missing.length === 0 ? 0 : 1;
+    const exitCode = v.ok && missing.length === 0 && !unreproduced ? 0 : 1;
     // `verified` fires for a recorded passing run, after verify.yaml and fidelity.md are written.
     const fired: Fired | null =
       v.ok && v.run !== null
@@ -222,8 +227,9 @@ export function runVerify(opts: VerifyOptions): CommandResult {
       }));
       const body = {
         change: change.id, ok, run, rows, failures, issues, removed, dropped, fewer_tests: fewer, missing_red: missingRed,
+        ...(reproduction === undefined ? {} : { reproduction }),
         ...eventsKey(fired, root),
-        ...(ok ? {} : { hint }),
+        ...(ok && !unreproduced ? {} : { hint }),
       };
       return { exitCode, stdout: JSON.stringify(body, null, 2), stderr: withWarnings('', fired ?? []) };
     }
@@ -235,12 +241,14 @@ export function runVerify(opts: VerifyOptions): CommandResult {
     const run = v.run;
     const stdout =
       `${change.id}: run ${run.n}, ${run.passed} of ${run.checks} checks passed` +
-      `${run.unchecked > 0 ? `, ${run.unchecked} unchecked` : ''}; wrote openintend/changes/${change.id}/fidelity.md`;
+      `${run.unchecked > 0 ? `, ${run.unchecked} unchecked` : ''}; wrote openintend/changes/${change.id}/fidelity.md` +
+      (reproduction === 'only removes' ? `\n${change.id}: the correction only removes: no reproduction was asked` : '');
     const stderr = [
       ...(v.failures.length > 0 ? [failureText(v.failures)] : []),
       ...(run.checks === 0 ? [`${change.id}: no check ran; at least one check must run`] : []),
       ...missing.map(missingLine),
       ...(missing.length > 0 ? [`${change.id}: ${missing.length} new item(s) not seen red: ${missingAdvice(change.id)}`] : []),
+      ...(unreproduced ? [`${change.id}: ${noReproduction(change.corrects)}: ${REPRODUCTION_ADVICE}`] : []),
       ...(exitCode === 0 ? [] : [hint]),
     ].join('\n');
     return { exitCode, stdout, stderr: withWarnings(stderr, fired ?? []) };

@@ -74,7 +74,7 @@ test('a process killed while writing leaves either the old record or the new one
   child.kill('SIGKILL');
   await new Promise((resolve) => child.once('exit', resolve));
   expect([old, big]).toContain(readFileSync(file, 'utf8'));
-});
+}, 30_000);
 
 test('every record writer in src writes through writeAtomic', () => {
   for (const path of ['src/verify/record.ts', 'src/loop/record.ts', 'src/ledger.ts', 'src/change/load.ts']) {

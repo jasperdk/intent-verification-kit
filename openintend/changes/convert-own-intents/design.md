@@ -54,8 +54,9 @@ Each capability gets a complete `intent.md` in the intent-first format and a com
    naming the capability whose archive changed the behaviour. *My call:* where a
    newer capability owns the detail, the converted outcome defers to it by name
    instead of restating it, so two canonical intents never say the same thing twice.
-7. **Checks** point at existing tests and every item is declared a
-   [baseline](../../../README.md#scenario-classes): the behaviour already exists,
+7. **Checks** point at existing tests, or at `tests/own-intents.test.ts` for a statement
+   no test showed, and every item is declared a
+   [baseline](../../../docs/intents-and-specs.md#scenario-classes): the behaviour already exists,
    and `scenario-classes` allows baselines for a capability with no canonical spec.
    No production code changes.
 
@@ -120,12 +121,10 @@ pull request after `openintend verify convert-own-intents` passes. Before that:
    Nothing is built before `openintend gate convert-own-intents intent` exits `0`.
 2. The agent finishes the five specs (narrows every check to the tests of its
    scenario, carries over the remaining old scenarios), removes the "Converting this
-   repository's own intents" item from the README's "Not built yet" and its sentence
-   about the root intent, and runs `verify` until it passes.
-3. The effective risk is `high`. The draft specs leave some constraints
-   `CHECK: none`, so an acceptance would be asked; the build aims to check each one
-   instead, and when it cannot, `status` names `openintend accept convert-own-intents`
-   as the owner's step, and the archive moves to a second pull request.
+   repository's own intents" item, with its sentence about the root intent, from
+   `docs/not-built-yet.md`, and runs `verify` until it passes.
+3. The effective risk is `high`. The specs check every constraint, so no row is
+   unchecked, no acceptance is asked and the archive is in the same pull request.
 4. `archive` writes the five `intent.md` and `spec.md` files, keeps `capability.yaml`
    at `high`, writes `before.yaml` and appends one ledger line. The guard sees the
    canonical files change only through that archive.
@@ -139,21 +138,22 @@ Three open changes also touch these capabilities' wording; none has a folder for
 of them, and all three list the old-format intents as out of scope:
 
 - `intent-driven-naming` (intent approved in PR #314, not yet built): terminology.
-- `docs-split` (draft): moves README sections into `docs/`; its design (My call 11)
-  names two old-format constraints that mention the README.
-- `product-name` (draft): renames the product and command; keeps the capability ID
+- `docs-split` (archived on 2026-12-10): moved README sections into `docs/`; its design
+  (My call 11) names two old-format constraints that mention the README.
+- `product-name` (approved, to be redrafted): renames the product and command; keeps the capability ID
   `openintend` and the `openintend/` folder.
 
 *My call:* the converted text is written so that it holds before and after all
-three: it uses the terms `intent-driven-naming` sets (intent-driven development, no
-dials, no "Intent Specification"), says "the documentation" rather than "the README",
+three: it names the practice as `intent-driven-naming` does (intent-driven
+development, no dials, no "Intent Specification") and, since the corrections below, the
+intent-driven workflow and format; it says "the documentation" rather than "the README",
 and does not state the product's or command's name in prose; commands are written
 bare (`approve`, `verify`). So none of the three needs a delta against these five, and
 this change needs none against them.
 
-*My call:* order of archives. This change is approved whenever the owner is ready, and
-archived **last of the four**, after `intent-driven-naming`, `docs-split` and
-`product-name`:
+*My call:* order of archives. This change was planned to be archived **last of the
+four**. On 2026-12-10 the orchestrator decided that it may be archived before
+`product-name`, whose intents are redrafted anyway. The reasons for the order were:
 
 1. Their approved text stays as approved: none of them has to be redrafted to cover
    five more capabilities.
@@ -166,6 +166,29 @@ If one of the three stalls, this change does not wait for it: it archives, and t
 stalled change then carries spec deltas for whatever of these five it touches, which
 it can because they are no longer old-format.
 
+## Corrections found while building
+
+Capabilities archived after the approval (`fix-hints`, `project-guidance`,
+`risk-policy`) made some approved statements false or true only by default, and others
+were incomplete when approved. The owner corrects them with `openintend override` and approves the intent again:
+
+| Intent | Statement | What holds |
+|---|---|---|
+| `openintend` | Every read command has `--json` | `guard` and `skills status` have none |
+| `openintend` | A failed archive writes nothing | A run whose checks fail is recorded with the change |
+| `openintend`, `intent-format` | A failure prints one line | A second line names the next step |
+| `change-authoring` | Templates fail `validate` until filled in | The tool's own do; a project's template is validated as any other text |
+| `intent-first-workflow`, `openintend` | The elements each risk class needs | The default; `risk-policy` makes it a setting |
+| `intent-first-workflow`, `openintend` | When an acceptance is asked | The default; `risk-policy` makes it a setting |
+| `intent-first-workflow` | What the approval covers | Also the loop budget and the `red` mark |
+| `intent-first-workflow` | `review` is an alias of `accept` (a note) | It records nothing and only names `accept` |
+| `change-authoring` | Templates and instructions are part of the CLI | The tool's own are; a project can replace a template and add instructions |
+| all five | "intent-first" | "intent-driven", as `intent-driven-naming` says; the capability ID stays |
+
+`remove-earlier-workflow` was approved against the old-format text of three of these
+capabilities. The archive closes its intent gate, so the owner approves it again in the
+archive's pull request.
+
 ## Risks
 
 - **Meaning drift in rewording.** Mitigated by the one-to-one names and the table
@@ -173,7 +196,7 @@ it can because they are no longer old-format.
 - **Unchecked constraints at `high`.** Each one asks an acceptance. The build checks
   what a test can show.
 - **Size of the build.** About 75 outcomes and 150 old scenarios. No production code
-  changes; the work is the specs and two README lines.
+  changes; the work is the specs, one test file and one item of `docs/not-built-yet.md`.
 - **Retiring the earlier workflow later.** When that change lands it retires
   `governed-workflow` and narrows `intent-format`, as #259's draft constraint asks;
   converting them now keeps `verify` covering that code until then.

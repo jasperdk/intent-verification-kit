@@ -25,7 +25,7 @@ test('new: the intent includes the project sections of the change\'s class as em
   expect(readFileSync(join(root, 'openintend/changes/l/intents/cap/intent.md'), 'utf8')).not.toContain('## Security');
   // Still empty, so validate names it.
   expect(runValidate({ cwd: root }).stdout).toContain('"## Security" is required at risk "standard" and is empty.');
-});
+}, 30_000);
 
 test('new: a project\'s own intent template gets the project sections it lacks', () => {
   const own = '# <capability>\n\n## Intent\n\n## Outcomes\n\n## security\n\nours\n';

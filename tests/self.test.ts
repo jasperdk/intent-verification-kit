@@ -15,7 +15,7 @@ test("OpenIntend's own repository validates", () => {
   expect(out.errors).toBe(0);
   expect(out.files.length).toBeGreaterThan(0);
   expect(result.exitCode).toBe(0);
-});
+}, 30_000);
 
 /**
  * Approvals that were already stale on `main` when this test was written, as

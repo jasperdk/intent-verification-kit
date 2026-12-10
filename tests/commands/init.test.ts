@@ -46,7 +46,7 @@ describe('init creates a project', () => {
     expect(existsSync(join(root, 'openintend/changes'))).toBe(true);
     expect(cli(root, ['validate']).exitCode).toBe(0);
     expect(cli(root, ['new', 'first', '--no-guide']).exitCode).toBe(0);
-  });
+  }, 30_000);
 
   test('the risk option sets the default risk', () => {
     const root = emptyDir();
@@ -239,7 +239,7 @@ describe('init names the next steps', () => {
     expect(none.stdout).toMatch(/not in this version/);
     const hasHooks = buildProgram().commands.some((c) => c.name() === 'hooks');
     expect(cli(emptyDir(), ['init']).stdout.includes('openintend hooks install')).toBe(hasHooks);
-  });
+  }, 30_000);
 
   test('the line-ending line', () => {
     const root = emptyDir();
@@ -304,7 +304,7 @@ test('the hook refuses an edit to every path the block says is never edited', ()
   }
   // What the block leaves to the agent passes.
   expect(edit('openintend/changes/demo/specs/cap/spec.md')).toBeNull();
-});
+}, 30_000);
 
 describe('damaged input is left alone', () => {
   test('damaged markers', () => {

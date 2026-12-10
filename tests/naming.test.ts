@@ -16,7 +16,7 @@ const SELF = 'tests/naming.test.ts';
 const ROOT_FILES = ['README.md', 'CLAUDE.md', 'AGENTS.md', 'package.json'];
 
 /** Folders of current text, read in full except the parts named in `SKIPPED`. */
-const FOLDERS = ['src', 'tests', 'docs', 'examples', 'adapters', 'scripts', 'evals/prompts', 'evals/tasks'];
+const FOLDERS = ['src', 'tests', 'docs', 'examples', 'adapters', 'scripts', 'schemas', 'evals/prompts', 'evals/tasks'];
 
 /** History and build output inside those folders. */
 const SKIPPED = new Set(['docs/superpowers', 'node_modules', 'dist']);
@@ -151,7 +151,7 @@ test('naming check: canonical text and history are not read', () => {
   for (const prefix of ['openintend/', 'docs/superpowers/', 'research_notes/', 'reports/', 'evals/results/']) {
     expect(files.filter((path) => path.startsWith(prefix)), prefix).toEqual([]);
   }
-  for (const path of ['README.md', 'CLAUDE.md', 'AGENTS.md', 'package.json', 'src/cli.ts', 'docs/workflow.md', 'evals/README.md']) {
+  for (const path of ['README.md', 'CLAUDE.md', 'AGENTS.md', 'package.json', 'src/cli.ts', 'docs/workflow.md', 'schemas/change.schema.json', 'schemas/json/show.schema.json', 'evals/README.md']) {
     expect(files, path).toContain(path);
   }
 });

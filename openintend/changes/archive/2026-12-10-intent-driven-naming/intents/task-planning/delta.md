@@ -46,8 +46,8 @@ missing, and a change that has either works as it does today.
 
 ### Outcome: A change needs no task list
 An intent-driven change that has neither a task list nor a progress file can be
-validated, approved, verified, reviewed and archived, and no command reports either
-file as missing.
+validated, approved, verified, accepted where an acceptance is asked, and archived,
+and no command reports either file as missing.
 
 ### Outcome: The documentation presents tasks as a choice
 The documentation (`README.md` and the pages under `docs/`), the tool's own
@@ -57,7 +57,8 @@ of the workflow.
 
 ### Outcome: A change needs no design
 An intent-driven change that has no design can be validated, approved, verified,
-reviewed and archived, at any risk, and no command reports the file as missing.
+accepted where an acceptance is asked, and archived, at any risk, and no command
+reports the file as missing.
 
 ### Outcome: The guidance says when a design is worth writing
 The tool's explanation of the design, the documentation (`README.md` and the pages
@@ -70,7 +71,7 @@ spec.
 ## MODIFIED Constraints
 
 ### Constraint: Nothing about approval changes
-No gate, digest, approval, review, verify run or ledger line of any change is
+No gate, digest, approval, acceptance, verify run or ledger line of any change is
 computed differently. Neither the task list nor the design of an intent-driven change
 was approved before, and neither is approved now. Nothing is refused because of a
 change's risk that was not refused before: risk is guidance for whether to write a

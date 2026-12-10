@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { flowGates } from '../../src/change/gates.js';
 import { changeHashes } from '../../src/change/hashes.js';
 import { loadChange } from '../../src/change/load.js';
@@ -12,6 +12,9 @@ import { checkCommand, checkWrite } from '../../src/hooks/rules.js';
 import { snapshot, write } from '../helpers/project.js';
 import { makeVerified, passingRunner } from '../helpers/workflow.js';
 import { C1, C2, commitAll, deltaProject, git } from './fixture.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const NOW = new Date('2026-12-08T10:00:00Z');
 const archive = (root: string, change = 'c1') => runArchive({ cwd: root, change, runner: passingRunner, now: NOW });

@@ -27,7 +27,8 @@ import {
   usageGuard,
   UsageError,
 } from '../project.js';
-import { agentNext, fileHint, hintIssue, ownerNext } from '../hints.js';
+import { agentNext, fileHint, ownerNext } from '../hints.js';
+import { hintIssue } from '../issue-hints.js';
 
 const INTENT_FILE = 'intent.md';
 const DELTA_FILE = 'delta.md';

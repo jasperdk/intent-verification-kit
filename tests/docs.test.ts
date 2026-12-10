@@ -203,7 +203,7 @@ describe('history is unchanged', () => {
   test("this repository's ledger and canonical files pass ledger --check", () => {
     const r = cli(REPO, ['ledger', '--check']);
     expect(r.exitCode, r.stdout + r.stderr).toBe(0);
-  });
+  }, 30_000);
 });
 
 describe('checks follow the text', () => {

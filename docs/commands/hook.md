@@ -30,7 +30,10 @@ The tool-call hook refuses:
 - edits of the ledger, canonical intents and specs, the archive, the `loop.yaml` of a
   change, and the approved files of a change that has an approval (`change.yaml` and
   `intents/`, and for a change without `flow: 2` also `design.md` and `tasks.md`),
-  checked at the path given and at its real destination;
+  checked at the path given and at its real destination. While another archive has moved an
+  item the latest approval of a `flow: 2` change was bound to, the files under its `intents/`
+  may be edited, so the agent can correct them before a person approves again; what was
+  approved decides that, never the files as they are now, and `change.yaml` stays refused;
 - an edit or write that changes the `approvals:` or `reviews:` of an open change's
   `change.yaml`, whether or not the change has an approval yet (a new `change.yaml`
   written with an approval included), judged by the text the edit leaves; an edit

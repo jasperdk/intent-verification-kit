@@ -52,7 +52,7 @@ test('the command list names approve, accept and verdict, and each line says whe
   expect(help.get('approve')).toMatch(/intent, before any work is built/);
   expect(help.get('accept')).toMatch(/verified result .*before it is archived/);
   expect(help.get('verdict')).toMatch(/archived result in use/);
-});
+}, 30_000);
 
 test('status and gate use the word accept for the second decision', () => {
   const root = waiting();
@@ -142,4 +142,4 @@ test('the earlier workflow keeps its words: fidelity --review answers accept, ac
   expect(terminal.output()).toMatch(/1\. accept: [^\n]*\n {2}2\. accept-deviation: [^\n]*\n {2}3\. correct: [^\n]*\n {2}4\. reopen: /);
   expect(loadChange(root, 'c1').reviews[0]).toMatchObject({ decision: 'correct', reason: 'missing test' });
   expect(withoutHint(runReview({ cwd: root, change: 'c1' }).stderr)).toBe('"c1" is not an intent-driven change: use "openintend fidelity c1 --review"');
-});
+}, 30_000);

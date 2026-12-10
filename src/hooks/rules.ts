@@ -3,6 +3,8 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import * as YAML from 'yaml';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, prePushPath, readHookFiles, weakened } from './installed.js';
 import { addsOwnerStepLabel, commandWords, openintendCall, SHELLS, simpleCommands } from './shell.js';
+import { movedUnderApproval } from '../change/binding.js';
+import { answerOf, loadChange } from '../change/load.js';
 import { agentNext, ownerNext } from '../hints.js';
 
 /**
@@ -20,7 +22,8 @@ import { agentNext, ownerNext } from '../hints.js';
  *   - an edit of the ledger, a canonical intent or the archive (rule 4), of a change's
  *     `loop.yaml` (rule 4), or of the approved files of a change that has an approval
  *     (rule 2): change.yaml and intents/**, and for a change without `flow: 2` also
- *     design.md and tasks.md;
+ *     design.md and tasks.md. Once another archive moved an item the approval was bound
+ *     to, intents/** may be edited: the gate is closed and a person approves again;
  *   - an edit that changes the `approvals:` or `reviews:` of an open change's
  *     `change.yaml`, whether or not the change has an approval yet (rule 1);
  *   - an edit or shell command that removes, weakens or turns off OpenIntend's installed
@@ -215,13 +218,35 @@ export function isFlow2(text: string, yaml: Yaml | null = YAML): boolean {
   }
 }
 
+/**
+ * Whether the agent may correct the intents of a `flow: 2` change: another archive gave
+ * an item its latest approval was bound to another canonical text. Only what was approved
+ * decides that, never the files as they are, so an edit cannot make it true. A change the
+ * person sent back with `revise-intent` was closed by that answer. Anything that cannot
+ * be read answers no.
+ */
+function movedItem(root: string, id: string): boolean {
+  try {
+    const change = loadChange(root, id);
+    const approval = change.approvals
+      .filter((a) => a.step === 'intent')
+      .reduce<(typeof change.approvals)[number] | undefined>((best, a) => (!best || a.seq > best.seq ? a : best), undefined);
+    if (change.flow !== 2 || !approval) return false;
+    if (change.decisions.some((d) => answerOf(d.decision) === 'revise-intent' && d.seq >= approval.seq)) return false;
+    return (movedUnderApproval(change, approval) ?? []).length > 0;
+  } catch {
+    return false;
+  }
+}
+
 /** The approved-file pattern of a change that has an approval, or null when it has none. */
 export function protectedFiles(root: string, id: string): RegExp | null {
   const path = join(root, CHANGES, id, 'change.yaml');
   if (!existsSync(path)) return null;
   const text = readFileSync(path, 'utf8');
   if (!approved(text)) return null;
-  return isFlow2(text) ? /^(change\.yaml|intents\/.+)$/ : /^(change\.yaml|design\.md|tasks\.md|intents\/.+)$/;
+  if (!isFlow2(text)) return /^(change\.yaml|design\.md|tasks\.md|intents\/.+)$/;
+  return movedItem(root, id) ? /^change\.yaml$/ : /^(change\.yaml|intents\/.+)$/;
 }
 
 /** The path relative to a project folder, with forward slashes, or null when outside it. */

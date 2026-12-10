@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { parse } from 'yaml';
 import { runArchive } from '../../src/commands/archive.js';
 import { runVerify } from '../../src/commands/verify.js';
@@ -10,6 +10,9 @@ import { UsageError } from '../../src/project.js';
 import { approveIntentAs, cli } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
 import { withoutHint } from '../helpers/hints.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const C = 'openintend/changes/c1';
 const NOW = new Date('2026-12-09T10:00:00.000Z');

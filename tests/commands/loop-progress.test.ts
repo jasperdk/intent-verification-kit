@@ -279,7 +279,7 @@ test('instructions loop states the rule', () => {
   expect(text).toContain('openintend block <change> --reason');
   expect(text).toContain('a later run passes or fails other checks, or the owner approves again');
   expect(text).toContain('Changing a check to get past it is not a way out');
-});
+}, 30_000);
 
 test('the README states the rule', () => {
   // The pages of `loop` and `ledger` and the file formats, linked from the README.

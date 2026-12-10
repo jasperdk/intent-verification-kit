@@ -1,8 +1,9 @@
-import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parse, stringify } from 'yaml';
 import { canonicalDir, type Change, changesDir, readBytesIfExists, readIfExists } from '../change/load.js';
+import { gitBytes } from '../change/history.js';
+import { defaultBranch } from './default-branch.js';
 import { ledgerFile } from './publish.js';
 
 /**
@@ -67,29 +68,6 @@ export function readBeforeFile(file: string): Before | null {
   } catch {
     return null;
   }
-}
-
-function git(root: string, args: string[]): string | null {
-  try {
-    return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
-  } catch {
-    return null;
-  }
-}
-
-function gitBytes(root: string, args: string[]): Buffer | null {
-  try {
-    return execFileSync('git', args, { cwd: root, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
-  } catch {
-    return null;
-  }
-}
-
-/** The default branch of the remote, as the local `origin/HEAD` names it, or null. */
-function defaultBranch(root: string): string | null {
-  const name = git(root, ['rev-parse', '--abbrev-ref', 'origin/HEAD'])?.trim();
-  if (!name || name === 'origin/HEAD') return null;
-  return git(root, ['rev-parse', '--verify', '--quiet', `${name}^{commit}`]) === null ? null : name;
 }
 
 const ledgerLines = (text: string) => text.split('\n').filter((line) => line.trim() !== '');

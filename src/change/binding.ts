@@ -1,146 +1,289 @@
-import { execFileSync } from 'node:child_process';
-import { isUtf8 } from 'node:buffer';
 import { createHash } from 'node:crypto';
-import { join } from 'node:path';
+import { readdirSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 import { INTENT_SCHEMA } from '../intent/intent-file.js';
 import { parseSectionDelta } from '../intent/section-delta.js';
-import { parseSections } from '../intent/sections.js';
+import { parseSections, type Schema } from '../intent/sections.js';
+import { parseSpec, SPEC_SCHEMA } from '../intent/spec-file.js';
+import type { VRow } from '../verify/report.js';
+import { type MergedCapability, mergedCapabilities } from './capabilities.js';
 import { type DigestContent, readDigestContent } from './digest.js';
-import { type Approval, canonicalDir, capabilitiesUnder, type Change, readIfExists } from './load.js';
+import { intentFiles, type IntentFiles } from './hashes.js';
+import { approvedChange, canonicalInHistory } from './history.js';
+import { type Approval, canonicalDir, capabilitiesUnder, type Change } from './load.js';
 
 /**
- * What an intent approval of a `flow: 2` change is bound to in the canonical intents,
- * beyond the change's own files. A capability the change supplies a complete `intent.md`
- * for is bound whole, under the key `<capability>`. A capability it changes with a
- * `delta.md` is bound by its named items only: one key `<capability>: <Kind> "<name>"`
- * per outcome or constraint the delta adds, modifies or removes, holding a hash of that
- * item's text in the canonical intent, or `null` when the canonical intent has none.
+ * What a decision is bound to, by name: a hash of each text, `null` where there was none.
+ *
+ * An intent approval of a `flow: 2` change is bound, beyond the change's own files, to
+ * the canonical intents. A capability the change supplies a complete `intent.md` for is
+ * bound whole, under the key `<capability>`. A capability it changes with a `delta.md` is
+ * bound by its named items only: one key `<capability>: <Kind> "<name>"` per outcome or
+ * constraint the delta adds, modifies or removes.
+ *
+ * An acceptance is bound to what it was made on: `own`, the files under the change's
+ * `intents/` and `specs/`; its named items in the canonical intents and specs; and each
+ * unchecked row, under `unchecked: <capability>: <Kind> "<name>"`. Whole canonical files
+ * are `<capability>/intent.md` and `<capability>/spec.md` there, and an entry under
+ * Constraint Checks is a `Constraint check`, so that no two texts share a key.
  */
 export type Binding = Record<string, string | null>;
 
-/** A canonical intent's content by capability, as the digest reads it; `null` when there is none. */
-type CanonicalReader = (capability: string) => DigestContent | null;
+/** A canonical file's content by capability, as the digest reads it; `null` when there is none. */
+export type CanonicalReader = (capability: string) => DigestContent | null;
 
 const sha = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const normalise = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
 
-/** The capabilities under a change's `intents/`, with whether each is a delta. */
-function capabilities(change: Change): Array<{ capability: string; delta: string | null }> {
-  return capabilitiesUnder(join(change.dir, 'intents')).map((capability) => {
-    const folder = join(change.dir, 'intents', ...capability.split('/'));
-    // A folder with a complete intent.md is bound whole, whether or not it also has a delta.
-    const complete = readIfExists(join(folder, 'intent.md')) !== null;
-    return { capability, delta: complete ? null : readIfExists(join(folder, 'delta.md')) };
-  });
+/** The files a change holds for one capability's intent or spec. */
+interface Supplied {
+  capability: string;
+  complete: DigestContent | null;
+  delta: DigestContent | null;
 }
+
+/** How the items of an intent or a spec are named in a binding. */
+interface Named {
+  schema: Schema;
+  /** The kind a section's items are called by in a key. */
+  kindOf: (section: string) => string | undefined;
+  wholeKey: (capability: string) => string;
+}
+
+const kindIn = (schema: Schema) => (section: string) =>
+  schema.sections.find((s) => normalise(s.name) === normalise(section))?.item?.kind;
+
+const INTENT_NAMED: Named = { schema: INTENT_SCHEMA, kindOf: kindIn(INTENT_SCHEMA), wholeKey: (capability) => capability };
+const SPEC_NAMED: Named = {
+  schema: SPEC_SCHEMA,
+  kindOf: (section) => (normalise(section) === 'constraint checks' ? 'Constraint check' : kindIn(SPEC_SCHEMA)(section)),
+  wholeKey: (capability) => `${capability}/spec.md`,
+};
+
+const suppliedIntents = (files: IntentFiles[]): Supplied[] =>
+  files.map(({ capability, intent, delta }) => ({ capability, complete: intent, delta }));
 
 /** True when the change binds any capability by its named items. */
 export function hasDelta(change: Change): boolean {
-  return capabilities(change).some((c) => c.delta !== null);
+  // A folder with a complete intent.md is bound whole, whether or not it also has a delta.
+  return intentFiles(change).some((f) => f.intent === null && f.delta !== null);
 }
 
-/** The text of the item `name` of `section` in an intent, heading to last line, or null. */
-function itemText(intent: DigestContent | null, section: string, name: string): string | null {
-  if (typeof intent !== 'string') return null;
-  const doc = parseSections(intent, INTENT_SCHEMA);
-  const found = doc.sections.find((s) => normalise(s.name) === normalise(section));
-  const item = found?.items.find((i) => normalise(i.name) === normalise(name));
-  if (!item) return null;
-  return intent.split(/\r?\n/).slice(item.line - 1, item.endLine).join('\n').trimEnd();
+/** The text of every item `name` of `section`, heading to last line. */
+function itemTexts(text: DigestContent | null, schema: Schema, section: string, name: string): string[] {
+  if (typeof text !== 'string') return [];
+  const found = parseSections(text, schema).sections.find((s) => normalise(s.name) === normalise(section));
+  return (found?.items ?? [])
+    .filter((item) => normalise(item.name) === normalise(name))
+    .map((item) => text.split(/\r?\n/).slice(item.line - 1, item.endLine).join('\n').trimEnd());
 }
 
-/** The binding of a change against canonical intents as `read` gives them. */
-export function bindingOf(change: Change, read: CanonicalReader): Binding {
+/** The text of the first item `name` of `section`, or null. */
+export const itemText = (text: DigestContent | null, schema: Schema, section: string, name: string): string | null =>
+  itemTexts(text, schema, section, name)[0] ?? null;
+
+/** The items a delta adds, modifies or removes, by section and name. */
+export function namedItems(delta: DigestContent | null, schema: Schema): Array<{ section: string; name: string }> {
+  // Bytes that are not text hold no heading.
+  return parseSectionDelta(typeof delta === 'string' ? delta : '', schema).operations.flatMap((operation) =>
+    operation.kind === 'items' ? operation.items.map((item) => ({ section: operation.section, name: item.name })) : [],
+  );
+}
+
+/** The binding of some supplied files against canonical files as `read` gives them. */
+function bind(files: Supplied[], read: CanonicalReader, named: Named): Binding {
   const binding: Binding = {};
-  for (const { capability, delta } of capabilities(change)) {
+  for (const { capability, complete, delta } of files) {
     const canonical = read(capability);
-    if (delta === null) {
-      binding[capability] = canonical === null ? null : sha(canonical);
+    if (complete !== null) {
+      binding[named.wholeKey(capability)] = canonical === null ? null : sha(canonical);
       continue;
     }
-    const kinds = new Map(INTENT_SCHEMA.sections.flatMap((s) => (s.item ? [[normalise(s.name), s.item.kind]] : [])));
-    for (const operation of parseSectionDelta(delta, INTENT_SCHEMA).operations) {
-      if (operation.kind !== 'items') continue;
-      const kind = kinds.get(normalise(operation.section));
-      if (!kind) continue;
-      for (const item of operation.items) {
-        const text = itemText(canonical, operation.section, item.name);
-        binding[`${capability}: ${kind} "${item.name}"`] = text === null ? null : sha(text);
-      }
+    for (const { section, name } of namedItems(delta, named.schema)) {
+      const text = itemText(canonical, named.schema, section, name);
+      binding[`${capability}: ${named.kindOf(section)} "${name}"`] = text === null ? null : sha(text);
     }
   }
   return binding;
 }
 
-/** The canonical intents as they are on disk now. */
-export function currentReader(change: Change): CanonicalReader {
-  return (capability) => readDigestContent(join(canonicalDir(change.root, capability), 'intent.md'));
+/** A canonical file as it is on disk now. */
+const onDisk =
+  (root: string, name: 'intent.md' | 'spec.md'): CanonicalReader =>
+  (capability) =>
+    readDigestContent(join(canonicalDir(root, capability), name));
+
+/** The binding an intent approval recorded now would have. */
+export function bindingOf(change: Change): Binding {
+  return bind(suppliedIntents(intentFiles(change)), onDisk(change.root, 'intent.md'), INTENT_NAMED);
 }
 
-const canonicalPath = (capability: string) => `openintend/intents/${capability}/intent.md`;
-
-function gitBytes(root: string, args: string[]): Buffer | null {
-  try {
-    return execFileSync('git', args, { cwd: root, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
-  } catch {
-    return null;
-  }
+/** How a key that is no longer what it was moved, in words. */
+function moved(key: string, was: string | null, is: string | null): string {
+  const whole = /^(.*)\/(intent|spec)\.md$/.exec(key);
+  if (whole) return `${whole[1]}: the canonical ${whole[2]} changed`;
+  if (!key.includes('"')) return `${key}: the canonical intent changed`;
+  return `${key} ${was === null ? 'added' : is === null ? 'removed' : 'altered'} by another archive`;
 }
 
-const found = new Map<string, Map<string, DigestContent | null> | null>();
+const movedKeys = (then: Binding, now: Binding): string[] =>
+  [...new Set([...Object.keys(then), ...Object.keys(now)])]
+    .filter((key) => (then[key] ?? null) !== (now[key] ?? null))
+    .map((key) => moved(key, then[key] ?? null, now[key] ?? null));
 
-/**
- * The canonical intents whose base hash (as `changeHashes` computes `base`) is `base`,
- * looked up in the git history of HEAD: the text the owner read when they approved. `null`
- * when git, the history or a matching commit is missing.
- */
-function canonicalInHistory(change: Change, base: string): Map<string, DigestContent | null> | null {
-  const caps = capabilitiesUnder(join(change.dir, 'intents'));
-  const key = JSON.stringify([change.root, base, caps]);
-  if (found.has(key)) return found.get(key)!;
-  let result: Map<string, DigestContent | null> | null = null;
-  const log = gitBytes(change.root, ['log', '--format=%H', 'HEAD', '--', ...caps.map(canonicalPath)]);
-  for (const commit of log === null ? [] : log.toString('utf8').split('\n').filter(Boolean)) {
-    const contents = new Map<string, DigestContent | null>();
-    for (const capability of caps) {
-      const bytes = gitBytes(change.root, ['show', `${commit}:./${canonicalPath(capability)}`]);
-      contents.set(capability, bytes === null ? null : isUtf8(bytes) ? bytes.toString('utf8') : ['bytes', bytes.toString('base64')]);
-    }
-    if (sha(caps.map((capability) => [capability, contents.get(capability) ?? null])) === base) {
-      result = contents;
-      break;
-    }
-  }
-  found.set(key, result);
-  return result;
-}
-
-/** The binding an approval was made on: recorded with it, or found in git history; `null` when neither. */
-function approvedBinding(change: Change, approval: Approval): Binding | null {
-  if (approval.bound && typeof approval.bound === 'object') return approval.bound;
-  if (typeof approval.base !== 'string') return null;
-  const contents = canonicalInHistory(change, approval.base);
-  return contents === null ? null : bindingOf(change, (capability) => contents.get(capability) ?? null);
+/** A binding as an approval recorded it; `null` when it has none or it cannot be read as one. */
+function recordedBinding(approval: Approval): Binding | null {
+  const { bound } = approval;
+  if (bound === null || typeof bound !== 'object' || Array.isArray(bound)) return null;
+  return Object.values(bound).every((hash) => hash === null || typeof hash === 'string') ? bound : null;
 }
 
 /**
- * Why the canonical intents moved under an intent approval whose base no longer matches:
- * `[]` when nothing the change binds moved (an unrelated archive), one line per key that
- * moved otherwise, or `null` when the change binds no named item or the binding it was
- * approved on cannot be known; the gate then closes as `canonical changed`, as before.
+ * Why the canonical intents moved under an intent approval whose base no longer matches
+ * and whose files are those approved: `[]` when nothing the change binds moved (an
+ * unrelated archive), one line per key that moved otherwise, or `null` when the change
+ * binds no named item or the binding it was approved on cannot be known; the gate then
+ * closes as `canonical changed`, as before.
  */
 export function movedSinceApproval(change: Change, approval: Approval): string[] | null {
   if (!hasDelta(change)) return null;
-  const then = approvedBinding(change, approval);
-  if (then === null) return null;
-  const now = bindingOf(change, currentReader(change));
-  const keys = [...new Set([...Object.keys(then), ...Object.keys(now)])];
-  return keys
-    .filter((key) => (then[key] ?? null) !== (now[key] ?? null))
-    .map((key) => {
-      const was = then[key] ?? null;
-      const is = now[key] ?? null;
-      if (!key.includes('"')) return `${key}: the canonical intent changed`;
-      return `${key} ${was === null ? 'added' : is === null ? 'removed' : 'altered'} by another archive`;
-    });
+  const files = intentFiles(change);
+  let then: Binding | null = approval.bound && typeof approval.bound === 'object' ? approval.bound : null;
+  if (then === null) {
+    if (typeof approval.base !== 'string') return null;
+    const contents = canonicalInHistory(change.root, approval.base, files.map((f) => f.capability));
+    if (contents === null) return null;
+    then = bind(suppliedIntents(files), (capability) => contents.get(capability) ?? null, INTENT_NAMED);
+  }
+  return movedKeys(then, bindingOf(change));
+}
+
+/** A key of an approval's binding: a named item, or the capability it is bound to whole. */
+const ITEM_KEY = /^(.+?): (Outcome|Constraint) "([\s\S]*)"$/;
+const SECTION_OF: Record<string, string> = { Outcome: 'Outcomes', Constraint: 'Constraints' };
+
+/**
+ * What an approval was bound to that has another canonical text now, whatever the
+ * change's files say since: the keys come from the approval, or, when it recorded none,
+ * from the files as they were approved. `null` when neither can be read, so a caller
+ * that lets something through on a moved item lets nothing through.
+ */
+export function movedUnderApproval(change: Change, approval: Approval): string[] | null {
+  const read = onDisk(change.root, 'intent.md');
+  if (approval.bound !== undefined) {
+    const then = recordedBinding(approval);
+    if (then === null) return null;
+    const now: Binding = {};
+    for (const key of Object.keys(then)) {
+      const item = ITEM_KEY.exec(key);
+      const canonical = read(item ? item[1] : key);
+      const text = item ? itemText(canonical, INTENT_SCHEMA, SECTION_OF[item[2]], item[3]) : canonical;
+      now[key] = text === null ? null : sha(text);
+    }
+    return movedKeys(then, now);
+  }
+  if (typeof approval.base !== 'string') return null;
+  const approved = approvedChange(change, approval);
+  if (approved === null) return null;
+  const contents = canonicalInHistory(change.root, approval.base, approved.files.map((f) => f.capability));
+  if (contents === null) return null;
+  const files = suppliedIntents(approved.files);
+  return movedKeys(bind(files, (capability) => contents.get(capability) ?? null, INTENT_NAMED), bind(files, read, INTENT_NAMED));
+}
+
+/* ------------------------------------------------------------------ acceptances */
+
+/** Every file under the change's `intents/` and `specs/`, with its content; hidden files, which nothing reads, left out. */
+function ownFiles(change: Change): Array<[string, DigestContent | null]> {
+  const found: Array<[string, DigestContent | null]> = [];
+  const walk = (dir: string) => {
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch (cause) {
+      if ((cause as NodeJS.ErrnoException).code === 'ENOENT') return;
+      throw cause;
+    }
+    for (const entry of entries) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (!entry.name.startsWith('.')) found.push([relative(change.dir, path).split(sep).join('/'), readDigestContent(path)]);
+    }
+  };
+  for (const folder of ['intents', 'specs']) walk(join(change.dir, folder));
+  return found.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+const KIND: Partial<Record<VRow['kind'], string>> = { outcome: 'Outcome', criterion: 'Criterion', scenario: 'Scenario', constraint: 'Constraint' };
+
+/** The merged text behind an unchecked row: the item, and for a constraint its check entry, so the reason counts. */
+function rowText(m: MergedCapability, row: VRow): unknown {
+  const intent = m.intent.text;
+  const spec = m.spec.text;
+  switch (row.kind) {
+    case 'outcome':
+      return itemTexts(intent, INTENT_SCHEMA, 'Outcomes', row.item);
+    case 'constraint':
+      return [itemTexts(intent, INTENT_SCHEMA, 'Constraints', row.item), itemTexts(spec, SPEC_SCHEMA, 'Constraint Checks', row.item)];
+    case 'criterion':
+      return itemTexts(spec, SPEC_SCHEMA, 'Criteria', row.item);
+    default: {
+      // Scenario names may repeat between criteria: every criterion that has one of the name counts.
+      const holding = parseSpec(spec ?? '').criteria.filter((c) => c.scenarios.some((s) => normalise(s.name) === normalise(row.item)));
+      return holding.map((c) => itemTexts(spec, SPEC_SCHEMA, 'Criteria', c.name));
+    }
+  }
+}
+
+/**
+ * What an acceptance recorded now would be made on. `rows` are the rows of the merged
+ * intent and spec (`reviewRows`); only the unchecked ones count.
+ */
+export function acceptanceBinding(change: Change, rows: VRow[]): Binding {
+  const specs: Supplied[] = capabilitiesUnder(join(change.dir, 'specs'), ['spec.md', 'delta.md']).map((capability) => {
+    const folder = join(change.dir, 'specs', ...capability.split('/'));
+    return { capability, complete: readDigestContent(join(folder, 'spec.md')), delta: readDigestContent(join(folder, 'delta.md')) };
+  });
+  const intents = suppliedIntents(intentFiles(change));
+  const binding: Binding = {
+    own: sha(ownFiles(change)),
+    // `own` is a capability name too, so a whole intent is named by its file here.
+    ...bind(intents, onDisk(change.root, 'intent.md'), { ...INTENT_NAMED, wholeKey: (capability) => `${capability}/intent.md` }),
+    ...bind(specs, onDisk(change.root, 'spec.md'), SPEC_NAMED),
+  };
+  const merged = new Map(mergedCapabilities(change).map((m) => [m.capability, m]));
+  const unchecked = new Map<string, unknown[]>();
+  for (const row of rows) {
+    const m = merged.get(row.capability);
+    if (row.status !== 'unchecked' || m === undefined) continue;
+    const key = `unchecked: ${row.capability}: ${KIND[row.kind] ?? row.kind} "${row.item}"`;
+    unchecked.set(key, [...(unchecked.get(key) ?? []), rowText(m, row)]);
+  }
+  for (const [key, texts] of unchecked) binding[key] = sha(texts);
+  return binding;
+}
+
+/** A row's key. A named item of a capability called `unchecked` has its quote before a second colon. */
+const ROW_KEY = /^unchecked: ([^"]+?: \w+ "[\s\S]*")$/;
+
+/**
+ * What an acceptance was made on that is no longer so, one line each; `[]` when all of
+ * it stands. A row that is unchecked now counts when it was not, or in other words; a
+ * row that no longer is ends nothing.
+ */
+export function changedSinceAcceptance(then: Binding, now: Binding): string[] {
+  const own = then.own !== now.own;
+  const changed = own ? ["the change's own files changed"] : [];
+  const rows: string[] = [];
+  for (const key of Object.keys(now)) {
+    if (key === 'own') continue;
+    const row = ROW_KEY.exec(key);
+    const known = Object.hasOwn(then, key);
+    if (known && then[key] === now[key]) continue;
+    if (row) rows.push(`unchecked row ${row[1]} ${known ? 'reworded' : 'is new'}`);
+    else if (known) changed.push(moved(key, then[key], now[key]));
+    // With other files the change names other items, which the first line says.
+    else if (!own) changed.push(`${key} is not on record`);
+  }
+  return [...changed, ...rows];
 }

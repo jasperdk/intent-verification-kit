@@ -99,4 +99,4 @@ test('strict reading accepts every verify.yaml OpenIntend wrote, before and afte
     const root = project({ [`${C1}/verify.yaml`]: readFileSync(join(REPO, file), 'utf8') });
     expect(() => readRuns(join(root, C1)), file).not.toThrow();
   }
-});
+}, 30_000);

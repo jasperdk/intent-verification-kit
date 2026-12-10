@@ -33,7 +33,7 @@ when no answer to a prompt can be read as its opposite.
   `accept-deviation`, `correct` and `reopen`.
 - **Record:** what is kept of a decision: the entry in `change.yaml` or the line in
   the ledger.
-- **Intent-first change:** a change with `flow: 2` in `change.yaml`.
+- **Intent-driven change:** a change with `flow: 2` in `change.yaml`.
 - **Earlier workflow:** changes without `flow: 2`, with `fidelity --review`. It is
   due to be removed.
 - **Guards:** the Claude Code hook and the CI guard, which keep an agent from
@@ -42,14 +42,14 @@ when no answer to a prompt can be read as its opposite.
 ## MODIFIED Outcomes
 
 ### Outcome: Each decision has one word
-For an intent-first change the three decisions are called approve, accept and
+For an intent-driven change the three decisions are called approve, accept and
 verdict, everywhere a person or an agent meets them: the commands, their prompts and
 refusals, `status`, `gate`, `instructions`, the command help, `README.md` and the
 pages under `docs/`, the walkthrough and `CLAUDE.md`. The second decision is recorded
 with `ivk accept <change>`. The word "review" is no longer used for it.
 
 ### Outcome: The old word leads to the new one
-Someone who runs `ivk review` on an intent-first change is told, in one line,
+Someone who runs `ivk review` on an intent-driven change is told, in one line,
 that the command is now `ivk accept`. Nothing is recorded.
 
 ## MODIFIED Constraints

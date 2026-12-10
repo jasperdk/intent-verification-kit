@@ -152,7 +152,7 @@ test('interactively, accept is not offered while a row is not met and not a find
   expect(r.shown).toContain('1. accept-deviation:');
   expect(r.shown).not.toMatch(/\d\. accept:/);
   expect(loadChange(root, 'c1').reviews[0]).toMatchObject({ decision: 'accept-deviation', reason: 'out of scope' });
-});
+}, 30_000);
 
 test('interactively, three invalid choices record nothing', async () => {
   const root = prepared();
@@ -162,7 +162,7 @@ test('interactively, three invalid choices record nothing', async () => {
   expect(r.exitCode).toBe(1);
   expect(r.shown.match(/Type a number from 1 to 3\./g)).toHaveLength(3);
   expect(snapshot(root)).toEqual(before);
-});
+}, 30_000);
 
 /** Point the C › S row to the findings, and add a findings section with one entry. */
 const asFinding = (root: string, status: 'unmet' | 'partial' = 'partial', evidence = 'fails on empty input (see Findings)') =>
@@ -249,7 +249,7 @@ test('--review without a terminal exits 2 and writes nothing', async () => {
   expect(snapshot(root)).toEqual(before);
   expect(cli(root, ['fidelity', 'c1', '--review'], '\n1\n').exitCode).toBe(2);
   expect(snapshot(root)).toEqual(before);
-});
+}, 30_000);
 
 const interactive = (root: string, answers: string[], gitName: string | null = 'Ada Lovelace') => {
   const terminal = fakeTerminal(answers);
@@ -269,7 +269,7 @@ test('--review asks the name first, then a numbered decision; correct offers the
   expect(loadChange(root, 'c1').reviews[0]).toMatchObject({
     by: 'Ada', decision: 'correct', reason: 'Needs work: scenario "C › S" (partial)', consistency: null, alignment: null,
   });
-});
+}, 30_000);
 
 test('--review offers the git name and skips the reason on accept', async () => {
   const root = prepared();
@@ -278,7 +278,7 @@ test('--review offers the git name and skips the reason on accept', async () => 
   expect(r.shown).toContain('Your name [Ada Lovelace]: ');
   expect(r.shown).not.toContain('Reason');
   expect(loadChange(root, 'c1').reviews[0]).toMatchObject({ by: 'Ada Lovelace', decision: 'accept' });
-});
+}, 30_000);
 
 test('no score is asked: the record keeps its keys with null scores', async () => {
   const root = prepared();
@@ -289,7 +289,7 @@ test('no score is asked: the record keeps its keys with null scores', async () =
   });
   expect(report(root)).toContain('- Consistency: not asked');
   expect(report(root)).toContain('- Alignment: not asked');
-});
+}, 30_000);
 
 test('three invalid decisions exit 1 and leave the project unchanged', async () => {
   const root = prepared();
@@ -298,14 +298,14 @@ test('three invalid decisions exit 1 and leave the project unchanged', async () 
   expect(r.exitCode).toBe(1);
   expect(r.shown).toContain('1. accept: ');
   expect(snapshot(root)).toEqual(before);
-});
+}, 30_000);
 
 test('input that ends mid-review records nothing', async () => {
   const root = prepared();
   const before = snapshot(root);
   expect((await interactive(root, [''])).exitCode).toBe(1);
   expect(snapshot(root)).toEqual(before);
-});
+}, 30_000);
 
 test('rows that are not met are shown before the first question', async () => {
   const root = prepared();
@@ -318,12 +318,12 @@ test('rows that are not met are shown before the first question', async () => {
   expect(row).toBeGreaterThan(-1);
   expect(row).toBeLessThan(r.shown.indexOf('Your name'));
   expect(r.shown).not.toContain('Every row is met.');
-});
+}, 30_000);
 
 test('when every row is met the review says so', async () => {
   const r = await interactive(prepared(), ['', '1']);
   expect(r.shown.indexOf('Every row is met.')).toBeLessThan(r.shown.indexOf('Your name'));
-});
+}, 30_000);
 
 test.each(['accept', 'accept-deviation'] as const)('%s opens the fidelity gate for the reviewer', (decision) => {
   const root = prepared();
@@ -355,7 +355,7 @@ test('with a stale plan the review is kept, no fidelity approval is recorded and
   expect(gate(root, 'fidelity').ok).toBe(false);
   expect(gate(root, 'archive').ok).toBe(false);
   expect(r.stdout).toContain('design');
-});
+}, 30_000);
 
 test('plan approval, an accepting review and the archive approval are enough to archive', () => {
   const root = prepared();

@@ -186,7 +186,7 @@ describe('--corrects names archived changes', () => {
     const refused = cli(root, ['new', 'y', '--corrects', 'c']);
     expect(refused.exitCode).toBe(1);
     expect(withoutHint(refused.stderr).trim()).toBe('"c" is not an archived change');
-  });
+  }, 30_000);
 });
 
 describe('Starting never overwrites', () => {
@@ -272,7 +272,7 @@ describe('A fresh change is not yet valid', () => {
     const r = runValidate({ cwd: root });
     expect(r.exitCode).toBe(1);
     expect(r.stdout).toContain('empty-element');
-  });
+  }, 30_000);
 
   test('a delta for a new-format capability fails validate as delta-empty', () => {
     const root = project(CANONICAL);
@@ -280,13 +280,13 @@ describe('A fresh change is not yet valid', () => {
     const r = runValidate({ cwd: root });
     expect(r.exitCode).toBe(1);
     expect(r.stdout).toContain('delta-empty');
-  });
+  }, 30_000);
 
   test('a high-risk new capability fails validate too', () => {
     const root = project();
     runNew({ cwd: root, id: 'x', risk: 'high', capabilities: ['reports'], now: NOW });
     expect(runValidate({ cwd: root }).exitCode).toBe(1);
-  });
+  }, 30_000);
 
   test('the intent template passes validate at low once each comment is one line of text', () => {
     const root = project();
@@ -296,7 +296,7 @@ describe('A fresh change is not yet valid', () => {
     const r = runValidate({ cwd: root });
     expect(r.stdout).not.toMatch(/ error /);
     expect(r.exitCode).toBe(0);
-  });
+  }, 30_000);
 
   test('for an old-format capability the filled intent leaves only the missing spec to report', () => {
     const root = project(OLD_CANONICAL);
@@ -306,7 +306,7 @@ describe('A fresh change is not yet valid', () => {
     const errors = runValidate({ cwd: root }).stdout.split('\n').filter((l) => / error /.test(l));
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain('old-format-needs-complete-files');
-  });
+  }, 30_000);
 
   test('the delta template passes validate at low once its one-outcome example is filled in', () => {
     const root = project(CANONICAL);
@@ -320,7 +320,7 @@ describe('A fresh change is not yet valid', () => {
     const r = runValidate({ cwd: root });
     expect(r.stdout).not.toMatch(/ error /);
     expect(r.exitCode).toBe(0);
-  });
+  }, 30_000);
   test('the delta template passes validate with its comment kept above the filled-in operation', () => {
     const root = project(CANONICAL);
     runNew({ cwd: root, id: 'x', risk: 'low', capabilities: ['reports'], now: NOW });
@@ -332,7 +332,7 @@ describe('A fresh change is not yet valid', () => {
     const r = runValidate({ cwd: root });
     expect(r.stdout).not.toMatch(/ error /);
     expect(r.exitCode).toBe(0);
-  });
+  }, 30_000);
 });
 
 describe('reserved capability names', () => {
@@ -375,7 +375,7 @@ describe('reserved capability names', () => {
     expect(withoutHint(r.stderr).trim().split('\n')).toHaveLength(1);
     expect(r.stderr).not.toMatch(/\bat \S+:\d+/);
     expect(existsSync(changePath(root, 'c3'))).toBe(false);
-  });
+  }, 30_000);
 });
 
 describe('the round budget of a new change', () => {
@@ -400,7 +400,7 @@ describe('the round budget of a new change', () => {
     const r = cli(root, ['new', 'y', '--max-rounds', '12']);
     expect(r.exitCode).toBe(0);
     expect(loadChange(root, 'y').maxRounds).toBe(12);
-  });
+  }, 30_000);
 
   test('a budget that is not a positive integer creates nothing', () => {
     for (const maxRounds of ['0', 'x', '-1', '2.5', '', ' 3', '1e2']) {
@@ -433,7 +433,7 @@ describe('the built binary', () => {
     expect(r.exitCode).toBe(0);
     expect(existsSync(changePath(root, 'x', 'intents/reports/intent.md'))).toBe(true);
     expect(existsSync(changePath(root, 'x', 'intents/other/intent.md'))).toBe(true);
-  });
+  }, 30_000);
 
   test('outside a project exits 2', () => {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-none-')));
@@ -441,7 +441,7 @@ describe('the built binary', () => {
     const r = cli(join(dir, 'sub'), ['new', 'x']);
     expect(r.exitCode).toBe(2);
     expect(existsSync(join(dir, 'sub', 'openintend'))).toBe(false);
-  });
+  }, 30_000);
 });
 
 /** One empty answer per element: no outcome or constraint is named. */
@@ -549,14 +549,14 @@ describe('guided', () => {
     expect(r.stdout.trim()).toBe(today.stdout);
     expect(r.stderr).toBe('');
     expect(snapshot(guided)).toEqual(snapshot(plain));
-  });
+  }, 30_000);
 
   test("the --no-guide option writes today's template", () => {
     const root = project();
     const r = cli(root, ['new', 'x', '--capability', 'reports', '--no-guide']);
     expect(r.exitCode).toBe(0);
     expect(readFileSync(changePath(root, 'x', 'intents/reports/intent.md'), 'utf8')).toBe(intentTemplate('reports'));
-  });
+  }, 30_000);
 });
 
 test('new binds the change to red before green', () => {

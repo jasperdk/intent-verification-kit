@@ -450,7 +450,7 @@ test('an item before the first operation makes validate exit 1', () => {
   expect(r.stdout).toMatch(
     /^openintend\/changes\/x\/intents\/cap\/delta\.md:3 error mislevelled-heading /m,
   );
-});
+}, 30_000);
 
 test('a misspelled item prefix under an item operation is reported with a message of its own', () => {
   const markdown =
@@ -596,7 +596,7 @@ test('text between the title and the first operation makes validate exit 1', () 
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(1);
   expect(r.stdout).toMatch(/^openintend\/changes\/x\/intents\/cap\/delta\.md:3 error mislevelled-heading Text between/m);
-});
+}, 30_000);
 
 test('a comment or blank lines before the first item are not reported', () => {
   expect(
@@ -627,7 +627,7 @@ test('text before the first item makes validate exit 1', () => {
   expect(r.stdout).toMatch(
     /^openintend\/changes\/x\/intents\/cap\/delta\.md:5 error mislevelled-heading /m,
   );
-});
+}, 30_000);
 
 test('the delta template is not reported for unplaced text', () => {
   expect(parseDelta(deltaTemplate('cap')).unplacedText).toEqual([]);

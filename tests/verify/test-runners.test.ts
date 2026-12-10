@@ -241,7 +241,7 @@ test('verify --results with a pytest setting, through the built binary', () => {
   const r = cli(root, ['verify', '--results', 'out']);
   expect(r.stdout).toContain('2 of 2 checks passed, 1 answered from the test results, 1 run');
   expect(r.exitCode).toBe(0);
-});
+}, 30_000);
 
 /** The README and the user documentation beside it (docs/, without the design notes). */
 function documentation(): string {

@@ -6,13 +6,14 @@ import {
   latestRun,
   recordDecision,
   reviewBlocker,
-  type ReviewShown,
+  shownNow,
 } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
-import { type Answer, loadChange, readIfExists } from '../change/load.js';
+import { type Answer, type Change, loadChange, readIfExists } from '../change/load.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, askName, askReasons, type Choice, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 import { canonicalFolders, OwnerStep, type PublishOptions } from '../owner-step.js';
+import { sinceAcceptance } from '../since.js';
 import { assumptions, changedItems, uncheckedRows } from '../summary.js';
 import { wrapLines } from '../wrap.js';
 import { readRuns, type VerifyRun } from '../verify/record.js';
@@ -66,6 +67,40 @@ function nextLine(id: string, answer: Answer): string {
 }
 
 /**
+ * What a person is shown before they are asked to accept, all of it, wrapped to `width`.
+ * A person who is asked again reads last what changed since their answer. The change has
+ * a verify run.
+ */
+export function acceptPrompt(change: Change, width: number): string {
+  const run = latestRun(readRuns(change.dir))!;
+  const fidelity = readIfExists(join(change.dir, 'fidelity.md'));
+  // Rows and counts are recomputed from the merged files the run was made on.
+  const counts = countChanged(mergedCapabilities(change));
+  const unchecked = uncheckedRows(change);
+  const assumed = assumptions(change);
+  const failures = failuresSection(fidelity);
+  const lines = [
+    `Accept "${change.id}"? Verify run ${run.n} passed at ${run.at}, ${run.passed} of ${run.checks} checks passed`,
+    filesLine(run, acceptedStateNow(change)?.state ?? null),
+    `Changed by this change: ${counts.outcomes} outcome(s), ${counts.criteria} criterion(s), ` +
+      `${counts.checks} check(s), ${counts.unchecked} unchecked, ${counts.assumptions} assumption(s), ${counts.baselines} baseline(s)`,
+    '',
+    ...(unchecked.length === 0
+      ? ['Every row is shown by a check. The last acceptance answered fix, so a person says whether it is right now.']
+      : ['Not shown by any check:', ...unchecked.map((row) => `  - ${row.capability} / ${row.kind} / ${row.item}: ${row.reason}`)]),
+    ...(assumed.length === 0 ? [] : ['The agent assumed:', ...assumed.map((a) => `  - ${a.capability} / ${a.name}: ${a.statement}`)]),
+  ];
+  // The failures are command output, shown as written; the rest is wrapped. accept is
+  // bound by hashes, the run and fidelity.md, never by the shown text or its width.
+  const shownLines = [
+    ...wrapLines(lines, width),
+    ...(failures === 'None.' ? [] : ['Failures:', failures]),
+    ...wrapLines([`Every row: openintend/changes/${change.id}/fidelity.md`, ...sinceAcceptance(change)], width),
+  ];
+  return `${shownLines.join('\n')}\n`;
+}
+
+/**
  * Record a person's acceptance of a verified high-risk `flow: 2` change. Refuses without
  * an interactive terminal before doing anything else. The decision is bound to the
  * hashes, the verify run and the `fidelity.md` shown, and refused if any changed
@@ -89,38 +124,11 @@ export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
     const wait = step.waitFor([`openintend/changes/${change.id}/change.yaml`], `openintend accept ${change.id}`);
     if (wait) return refuse(`${change.id}: ${wait}`, waitHint(again));
 
-    const run = latestRun(runs)!;
-    const fidelity = readIfExists(join(change.dir, 'fidelity.md'));
-    const shown: ReviewShown = { intent: hashes.intent, spec: hashes.spec, run: run.n, fidelity };
-
-    // Rows and counts are recomputed from the merged files the run was made on.
-    const counts = countChanged(mergedCapabilities(change));
+    const shown = shownNow(change);
     const unchecked = uncheckedRows(change);
     const assumed = assumptions(change);
     const changed = changedItems(change);
-    const failures = failuresSection(fidelity);
-    const lines = [
-      `Accept "${change.id}"? Verify run ${run.n} passed at ${run.at}, ${run.passed} of ${run.checks} checks passed`,
-      filesLine(run, acceptedStateNow(change)?.state ?? null),
-      `Changed by this change: ${counts.outcomes} outcome(s), ${counts.criteria} criterion(s), ` +
-        `${counts.checks} check(s), ${counts.unchecked} unchecked, ${counts.assumptions} assumption(s), ${counts.baselines} baseline(s)`,
-      '',
-      ...(unchecked.length === 0
-        ? ['Every row is shown by a check. The last acceptance answered fix, so a person says whether it is right now.']
-        : ['Not shown by any check:', ...unchecked.map((row) => `  - ${row.capability} / ${row.kind} / ${row.item}: ${row.reason}`)]),
-      ...(assumed.length === 0
-        ? []
-        : ['The agent assumed:', ...assumed.map((a) => `  - ${a.capability} / ${a.name}: ${a.statement}`)]),
-    ];
-    // The failures are command output, shown as written; the rest is wrapped. accept is
-    // bound by hashes, the run and fidelity.md, never by the shown text or its width.
-    const width = terminal.width();
-    const shownLines = [
-      ...wrapLines(lines, width),
-      ...(failures === 'None.' ? [] : ['Failures:', failures]),
-      ...wrapLines([`Every row: openintend/changes/${change.id}/fidelity.md`], width),
-    ];
-    terminal.write(`${shownLines.join('\n')}\n`);
+    terminal.write(acceptPrompt(change, terminal.width()));
 
     const abandoned = refuse('No acceptance recorded: the answers were incomplete', ownerNext(`${again}, answering every question`));
     const by = await askName(terminal, opts.defaultName?.() ?? null);

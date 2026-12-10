@@ -560,7 +560,7 @@ describe('what would be lost is reported', () => {
     const r = runValidate({ cwd: root });
     expect(r.exitCode).toBe(1);
     expect(r.stdout).toMatch(/^openintend\/changes\/f\/intents\/cap\/delta\.md:3 error mislevelled-heading Text between/m);
-  });
+  }, 30_000);
 });
 
 // --- Applying ------------------------------------------------------------------

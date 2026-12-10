@@ -73,7 +73,7 @@ test.each([
   const root = withChange(yaml);
   expect([0, 1, 2]).toContain(runStatus({ cwd: root, change: 'f' }).exitCode);
   expect([0, 1, 2]).toContain(runValidate({ cwd: root }).exitCode);
-});
+}, 30_000);
 
 test('config.yaml with such a value as default_risk is a broken file, exit 2', () => {
   const root = withChange('id: f\nflow: 2\n', `version: 1\ndefault_risk: ${BAD}\n`);

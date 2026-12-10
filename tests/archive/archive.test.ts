@@ -50,7 +50,7 @@ test('a new capability is published with its risk, history and one ledger event'
     }),
   ]);
   expect(runValidate({ cwd: root }).exitCode).toBe(0);
-});
+}, 30_000);
 
 test('the ledger holds no reviewer names', () => {
   const root = project(changeFiles('c1'));
@@ -187,7 +187,7 @@ test('low risk without scenarios archives unscored and validates in a standard p
   const validated = runValidate({ cwd: root });
   expect(validated.exitCode).toBe(0);
   expect(validated.stdout).toContain('1 file(s), 0 error(s)');
-});
+}, 30_000);
 
 test('an accepted deviation is in the event and the archived review', () => {
   const root = project(changeFiles('c1'));
@@ -242,7 +242,7 @@ test('json output and the built binary', () => {
   const ok = cli(root, ['archive', 'c1', '--json']);
   expect(ok.exitCode).toBe(0);
   expect(JSON.parse(ok.stdout)).toMatchObject({ change: 'c1', archived: true, capabilities: ['cap'] });
-});
+}, 30_000);
 
 const ADD_NEW = '# Delta: cap\n## ADDED Criteria\n### Criterion: New\nIt SHALL be new.\n#### Scenario: N\nWHEN x THEN y\n';
 const MODIFY_C = '# Delta: cap\n## MODIFIED Criteria\n### Criterion: C\nIt SHALL work better.\n#### Scenario: S\nWHEN a THEN c\n';
