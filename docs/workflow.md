@@ -188,7 +188,7 @@ A change has three gates:
 | `intent` | `openintend approve <change>` by a person | asked | asked | asked |
 | (derive and implement) | the `intent` gate being open | | | |
 | `accept` | `openintend accept <change>` by a person, after a passing verify | | | asked when a row is unchecked |
-| `archive` | the latest run passed and no file has changed since, or every check passes when `archive` runs them; for a change with `red: required`, every new item was also [seen red](intents-and-specs.md#red-before-green) | | | |
+| `archive` | the latest run passed and no file has changed since, or every check passes when `archive` runs them; for a change with `red: required`, every new item was also [seen red](intents-and-specs.md#red-before-green), and a correction [reproduced the fault first](intents-and-specs.md#a-correction-reproduces-the-fault-first) | | | |
 
 - The approval covers `change.yaml` (its `id`, `risk`, `corrects` and `capabilities`,
   not `implementer` or `performers`) and every file under the change's `intents/`, by
@@ -218,6 +218,38 @@ A change has three gates:
 - Edits to the spec, `design.md` or `tasks.md` close nothing.
 - There is no separate approval of the archive at any risk.
 
+### How long a decision lasts
+
+A decision stands for as long as the text it was made on stands. An approval and an
+acceptance are each asked once, and again only when that text changed:
+
+| Decision | Ends when |
+|---|---|
+| An approval (`approve`) | `change.yaml` or a file under `intents/` was edited; another archive altered, added or removed a named item of the change's intents; an acceptance answered `revise-intent` |
+| An acceptance (`accept`) | the change's own files (everything under its `intents/` and `specs/`) changed; another archive altered, added or removed a named item, now also one of the specs; a row that was not unchecked in the same words when the person answered is unchecked |
+
+A *named item* is one that a delta of the change adds, modifies or removes; a complete
+`intent.md` or `spec.md` names its whole canonical file. An unrelated archive ends neither:
+one that alters nothing the decision was made on. After it the checks have to pass again on
+the new merged text before the change is archived, and nobody is asked. A row that got a check
+ends nothing. The reason of a closed gate names what changed
+([`gate`](commands/gate.md)). A decision recorded before these records existed keeps its
+state: an acceptance without them is bound to the whole merged intent and spec.
+
+When another archive moved an item an approved change names:
+
+1. The pull request that archives passes: the [guard](commands/guard.md) prints a notice that
+   names the change whose gate closed and the items. Nothing else waits for that change.
+2. The agent may then correct the files under `intents/` of that change to fit the new text, in
+   a pull request of its own after the archive is merged. `change.yaml` stays protected, and so
+   do the intents of a change whose gate is open or closed for another reason.
+3. A person approves again, for every waiting change in one sitting with
+   `openintend approve --all`. They see the whole summary, and directly above the question each
+   person who is asked again is shown what differs from what was decided before.
+
+What to do on a branch that archived when the default branch moved is on the page of
+[`archive`](commands/archive.md#following-the-default-branch-after-an-archive).
+
 ## Closing a change
 
 The closing pull request (the one that completes the build; for a change with a
@@ -232,9 +264,10 @@ the pull request which applies:
   a second pull request;
 - **the intent gate is closed.**
 
-A review fix or a merge of the default branch after the archive starts with
+A review fix after the archive starts with
 [`openintend archive <change> --undo`](commands/archive.md#taking-back-an-archive---undo),
-then verify and archive again.
+then verify and archive again. A merge of the default branch does not: run
+`openintend archive <change>` again and [the archive follows it](commands/archive.md#following-the-default-branch-after-an-archive).
 
 **Outcomes are checkable before the merge.** An outcome must be checkable in the closing
 pull request. What only shows once the work is merged or in use belongs to the verdict or

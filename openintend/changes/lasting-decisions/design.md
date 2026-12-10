@@ -15,7 +15,8 @@ Issue #370 holds the evidence. Three independent parts and one addition to the p
 
 - Named items come from the intent delta (as today) and, new, the spec delta: `bindingOf` takes the schema as a parameter. A complete `intent.md` or `spec.md` binds that canonical file whole.
 - An unchecked row's hash covers the item's merged text and its spec check entry, so the reason counts.
-- `acceptingDecision`: equal `intent` and `spec` hashes mean current, as now. Otherwise, with `bound`, the acceptance is current when `own` and every named item are equal and every row unchecked **now** is in `bound` with the same hash. A row that is no longer unchecked ends nothing. Without `bound` it is stale, as now.
+- `acceptingDecision`: with `bound`, the acceptance is current when `own` and every named item are equal and every row unchecked **now** is in `bound` with the same hash. A row that is no longer unchecked ends nothing. Without `bound` it is current when the `intent` and `spec` hashes are equal and stale otherwise, as now. *Changed while building:* the draft kept an acceptance with `bound` too when those two hashes are equal. A change that replaces an item hides from them that another archive altered it, and the intent ends an acceptance when a named item changed.
+- The kinds of the spec's items are told apart from the intent's: an intent constraint is `Constraint "A"`, its entry in the spec `Constraint check "A"`.
 - The gate's reason becomes `stale: <what changed>`.
 - The archive gate is not touched: it still wants a run that passed on the current merged hashes.
 
@@ -73,3 +74,13 @@ It is part of the prompt text, so the check that nothing changed while the perso
 ## Order with other changes
 
 `remove-earlier-workflow` (open, not approved) rewrites `intent-first-workflow` and repeats there that an acceptance "is tied to the merged intent and spec". Its draft should say "to what it was made on (see `lasting-decisions`)" before it is approved, when this change is approved first. `acceptance-binding` adds keys to the same `reviews:` entry; the two do not conflict. No open change names the two constraints this change modifies.
+
+`convert-own-intents`, approved the same day as this change, holds the same sentence, and `remove-earlier-workflow` is approved by now too. Both need the sentence through `openintend override` and a new approval; the two proposals are outside the changes.
+
+## Settled while building
+
+- The guard makes the merge again (`src/guard/moved.ts`) from the base branch's canonical text and the archived deltas, because finding C accepts any text in a canonical file of a capability the pull request archives. The archived `intents/` must be those of the base branch.
+- An approval recorded without `bound` is judged in the hook by the files as they were approved, found in the git history (`src/change/history.ts`), never by the delta on disk. A change sent back with `revise-intent` stays protected.
+- The hint of a validation issue follows the hook: for a moved intent it names the agent. It moved to `src/issue-hints.ts`, because `src/hints.ts` would otherwise import the gates that import it.
+- A ledger in order by itself is refused when the branch holds the default branch's tip but not its lines: the conflict was resolved to the branch's own file.
+- What each prompt shows before its first question is one function (`intentPrompt`, `briefPrompt`, `acceptPrompt`), and that text is what is checked and, for an approval, compared before recording. An acceptance is compared by its hashes and by what it would be bound to.

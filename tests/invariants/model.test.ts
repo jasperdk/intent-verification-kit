@@ -9,6 +9,7 @@ import {
   editOther,
   editSpec,
   effectiveRisk,
+  elsewhere,
   gates,
   type Model,
   reviewNeeded,
@@ -115,6 +116,20 @@ test('review: not asked below high; at high with an unchecked row it needs an ac
   expect(gates(decide(verified, 'fix').model).review).toBe(false);
   expect(gates(editSpec(accept(verified))).review).toBe(false);
   expect(gates(editIntent(accept(verified))).review).toBe(false);
+});
+
+test('review: another archive ends an acceptance only by an unchecked row in other words', () => {
+  const accepted = accept(through(start('high'), approve, pass));
+  const reworded = elsewhere(accepted, 'text');
+  // The acceptance stands; the checks have to pass again.
+  expect(gates(reworded)).toEqual({ intent: true, review: true, archive: false });
+  expect(gates(pass(reworded)).archive).toBe(true);
+  const unchecked = elsewhere(accepted, 'unchecked');
+  expect(gates(unchecked).review).toBe(false);
+  const again = accept(pass(unchecked));
+  expect(gates(again).review).toBe(true);
+  expect(gates(elsewhere(again, 'unchecked')).review).toBe(false);
+  expect(gates(elsewhere(again, 'checked')).review).toBe(true);
 });
 
 test('review: a stored high risk asks for a review of a standard change', () => {

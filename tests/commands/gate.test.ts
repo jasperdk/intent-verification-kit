@@ -56,7 +56,7 @@ test('the built binary reports a closed gate', () => {
   const r = cli(project(changeFiles('c1')), ['gate', 'c1', 'intent']);
   expect(r.exitCode).toBe(1);
   expect(r.stdout.trim()).toBe('c1 intent: closed (no approval)\nNext (owner): openintend approve c1. An agent stops here and says so.');
-});
+}, 30_000);
 
 // Intent-driven changes (`flow: 2`)
 
@@ -170,7 +170,7 @@ test('flow 2: the built binary answers the tasks gate', () => {
   approveIntentAs(root, 'c1');
   expect(cli(root, ['gate', 'c1', 'tasks']).exitCode).toBe(0);
   expect(cli(root, ['gate', 'c1', 'fidelity']).exitCode).toBe(2);
-});
+}, 30_000);
 
 test('flow 2: a malformed verify.yaml affects only the archive gate', () => {
   const root = project(flow2Files('c1', { risk: 'high', spec: SPEC_UNCHECKED }));

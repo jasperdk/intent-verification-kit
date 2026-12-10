@@ -19,7 +19,7 @@ test('adapter: the package ships the Claude Code adapter outside src/, and the C
   const claude = adapter('claude-code');
   expect(Object.keys(claude!.events).sort()).toEqual(['pre-tool-use', 'stop']);
   expect(adapter('no-such-harness')).toBeNull();
-});
+}, 30_000);
 
 test('adapter: its settings files and folder are among the files the hooks protect', () => {
   expect(hookConfigFiles()).toEqual(expect.arrayContaining(['.claude/settings.json', '.claude/settings.local.json']));

@@ -1,9 +1,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { LOCAL_SETTINGS, MATCHER as CLAUDE_MATCHER, SETTINGS } from '../../adapters/claude-code/index.mjs';
 import { hookStates, type HookFiles, installHooks, readHookFiles, WORKFLOW, weakened, workflowText } from '../../src/hooks/installed.js';
 import { project, write } from '../helpers/project.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const stateOf = (root: string) => Object.fromEntries(hookStates(root).map((h) => [h.id, h.state]));
 

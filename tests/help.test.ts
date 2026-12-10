@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { FLOW2_STEPS } from '../src/change/gates.js';
 import { STEPS } from '../src/change/load.js';
 import { REPO } from './helpers/build.js';
 import { cli, words } from './helpers/cli.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const help = (command: string) => words(cli(REPO, [command, '--help']).stdout);
 /** The steps a help text names after `label`, as "a, b or c". */

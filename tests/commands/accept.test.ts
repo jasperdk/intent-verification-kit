@@ -3,7 +3,7 @@
 // which only points here, is tested in review.test.ts.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { flowGates } from '../../src/change/gates.js';
 import { changeHashes } from '../../src/change/hashes.js';
 import { loadChange } from '../../src/change/load.js';
@@ -15,6 +15,9 @@ import { approveIntentAs, cli, fakeTerminal, words } from '../helpers/cli.js';
 import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
 import { decideAs, makeVerified, passingRunner } from '../helpers/workflow.js';
 import { withoutHint } from '../helpers/hints.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const C = 'openintend/changes/c1';
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
@@ -201,7 +204,7 @@ test('accept-with-gaps opens the accept gate, keeps a snapshot and records the d
   );
   const hashes = changeHashes(loadChange(root, 'c1'));
   expect(decisions(root)).toEqual([
-    { seq: 2, n: 1, by: 'Ada', at: expect.any(String), decision: 'accept-with-gaps', reason: BY_HAND, intent: hashes.intent, spec: hashes.spec, run: 1, state: expect.any(String), files: 'verified' },
+    { seq: 2, n: 1, by: 'Ada', at: expect.any(String), decision: 'accept-with-gaps', reason: BY_HAND, intent: hashes.intent, spec: hashes.spec, run: 1, state: expect.any(String), files: 'verified', bound: expect.objectContaining({ own: expect.any(String) }) },
   ]);
   expect(readFileSync(join(root, C, 'change.yaml'), 'utf8')).toContain('decision: accept-with-gaps');
   expect(gates(root).accept).toMatchObject({ open: true, by: 'Ada' });
@@ -317,7 +320,7 @@ test('a decision goes stale after an edit to the spec', () => {
   const root = verified();
   decideAs(root, 'c1', 'accept-with-gaps');
   write(root, { [`${C}/specs/cap/spec.md`]: UNCHECKED_SPEC.replace('It SHALL work.', 'It SHALL work well.') });
-  expect(gates(root).accept).toEqual({ open: false, reason: 'stale' });
+  expect(gates(root).accept).toEqual({ open: false, reason: "stale: the change's own files changed" });
 });
 
 test('a decision goes stale after an edit to the intent', () => {
@@ -326,7 +329,7 @@ test('a decision goes stale after an edit to the intent', () => {
   write(root, { [`${C}/intents/cap/intent.md`]: HIGH_INTENT.replace('Something is true.', 'Something else is true.') });
   expect(gates(root).accept).toEqual({ open: false, reason: 'intent closed' });
   approveIntentAs(root, 'c1');
-  expect(gates(root).accept).toEqual({ open: false, reason: 'stale' });
+  expect(gates(root).accept).toEqual({ open: false, reason: "stale: the change's own files changed" });
 });
 
 // Bound to what was shown

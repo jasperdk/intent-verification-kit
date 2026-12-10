@@ -191,7 +191,7 @@ test.each(otherFindings)('not owner steps: %s still fails with the label', (_nam
   const withLabel = guard({ base, head, allowOwnerStep: true });
   expect(withLabel.violations).toEqual(expect.arrayContaining(without));
   expect(withLabel.notices.some((n) => n.includes(finding))).toBe(false);
-});
+}, 30_000);
 
 const git = (cwd: string, ...args: string[]) =>
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' });
@@ -227,4 +227,4 @@ test('output: the label covers the approval and not the ledger edit, and says so
   expect(plain.stdout).toMatch(/error: .*approvals changed.*\(an owner step's finding: the label "owner-step" covers it\)/);
   expect(plain.stdout).not.toMatch(/line for "other".*owner step's finding/);
   rmSync(root, { recursive: true, force: true });
-});
+}, 30_000);

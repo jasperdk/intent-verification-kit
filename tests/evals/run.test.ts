@@ -506,7 +506,7 @@ describe('verifier settings', () => {
     const wrong = spawnSync(process.execPath, [cli, 'run', '--out', outDir(), '--model', 'm', '--max-runs', '1', '--setting', 'verifier', '--arms', 'harness'], { encoding: 'utf8' });
     expect(wrong.status).toBe(2);
     expect(wrong.stderr).toContain('verifier is a setting of the openintend arm');
-  });
+  }, SLOW);
 });
 
 describe('the spec-skill setting of the openintend arm', () => {

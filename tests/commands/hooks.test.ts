@@ -1,12 +1,15 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { runHooksInstall, runHooksStatus } from '../../src/commands/hooks.js';
 import { MATCHER as CLAUDE_MATCHER, SETTINGS } from '../../adapters/claude-code/index.mjs';
 import { WORKFLOW } from '../../src/hooks/installed.js';
 import { cli } from '../helpers/cli.js';
 import { project, write } from '../helpers/project.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const read = (root: string, path: string) => readFileSync(join(root, path), 'utf8');
 

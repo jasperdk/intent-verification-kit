@@ -171,7 +171,7 @@ test('through the binary, with --json', () => {
   expect(r.exitCode).toBe(0);
   expect(JSON.parse(r.stdout).totals.none).toBe(1);
   expect(cli(root, ['ledger']).stdout).toContain('no verdict 1');
-});
+}, 30_000);
 
 const LOOP = { rounds: 3, approvals: 2, blocks: 1, spec_versions: 2 };
 

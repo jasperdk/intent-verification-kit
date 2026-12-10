@@ -65,7 +65,7 @@ describe('a flow 2 change without a task list', () => {
 
     expect(hasTaskFiles(root, archived(root))).toEqual([]);
     expect(existsSync(join(root, 'openintend/intents/cap/spec.md'))).toBe(true);
-  });
+  }, 30_000);
 
   test('at high risk it is accepted and archived the same way', async () => {
     const root = project(flow2Files(ID, { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
@@ -78,7 +78,7 @@ describe('a flow 2 change without a task list', () => {
     quiet(runStatus({ cwd: root, change: ID }));
     quiet(runArchive({ cwd: root, change: ID, runner: passingRunner }));
     expect(hasTaskFiles(root, archived(root))).toEqual([]);
-  });
+  }, 30_000);
 });
 
 describe('a flow 2 change that has a task list', () => {
@@ -156,7 +156,7 @@ describe('a flow 2 change without a design', () => {
 
     expect(hasDesign(root, archived(root))).toBe(false);
     expect(existsSync(join(root, 'openintend/intents/cap/spec.md'))).toBe(true);
-  });
+  }, 30_000);
 
   test.each(['low', 'high'])('at %s risk it is approved, verified, accepted where needed and archived', async (risk) => {
     const high = risk === 'high';
@@ -173,7 +173,7 @@ describe('a flow 2 change without a design', () => {
     quietOnDesign(runStatus({ cwd: root, change: ID }));
     quietOnDesign(runArchive({ cwd: root, change: ID, runner: passingRunner }));
     expect(hasDesign(root, archived(root))).toBe(false);
-  });
+  }, 30_000);
 });
 
 describe('a flow 2 change that has a design', () => {

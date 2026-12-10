@@ -60,11 +60,11 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
     }
 
     try {
-      const { violations, notices, ownerStep } = guard({ base, head, allowOwnerStep: env.GUARD_ALLOW_OWNER_STEP === '1' });
+      const { violations, notices, ownerStep, closedGates } = guard({ base, head, allowOwnerStep: env.GUARD_ALLOW_OWNER_STEP === '1' });
       const inActions = env.GITHUB_ACTIONS === 'true';
       const covered = ` (an owner step's finding: the label "owner-step" covers it)`;
       const lines = [
-        ...notices.map((line) => (inActions ? `::notice::${line}` : `notice: ${line}`)),
+        ...[...closedGates, ...notices].map((line) => (inActions ? `::notice::${line}` : `notice: ${line}`)),
         ...violations
           .map((line) => (ownerStep.includes(line) ? `${line}${covered}` : line))
           .map((line) => (inActions ? `::error::${line}` : `error: ${line}`)),

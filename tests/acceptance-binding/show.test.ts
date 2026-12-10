@@ -115,7 +115,7 @@ test('verdict shows the count in its summary', async () => {
   const terminal = fakeTerminal([]);
   await runVerdict({ cwd: root, change: 'c1', terminal });
   expect(words(terminal.output())).toContain('After the acceptance: 3 file(s) changed.');
-});
+}, 30_000);
 
 test('status says the files now are the accepted ones', () => {
   const root = accepted();

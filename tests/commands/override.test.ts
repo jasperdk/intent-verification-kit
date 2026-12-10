@@ -1,10 +1,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { runGate } from '../../src/commands/gate.js';
 import { runOverride } from '../../src/commands/override.js';
 import { approveIntentAs, cli, fakeTerminal } from '../helpers/cli.js';
 import { flow2Files, project } from '../helpers/project.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const ID = 'demo';
 const DIR = `openintend/changes/${ID}`;

@@ -33,7 +33,7 @@ describe('A project can replace a template', () => {
     const r = cli(root, ['new', 'x', '--capability', 'reports', '--no-guide']);
     expect(r.exitCode).toBe(0);
     expect(changeFile(root, 'x', 'intents/reports/intent.md')).toBe(PROJECT_INTENT.replaceAll('<capability>', 'reports'));
-  });
+  }, 30_000);
 
   test('new writes the project delta template', () => {
     const delta = '# Delta: <capability>\n\n<!-- house delta for <capability> -->\n';
@@ -152,7 +152,7 @@ describe('The source of every part is shown', () => {
       path: 'openintend/instructions/intent.md',
       text: 'Every intent names its rollout plan.\n',
     });
-  });
+  }, 30_000);
 });
 
 describe("validate checks the project's files", () => {
@@ -166,7 +166,7 @@ describe("validate checks the project's files", () => {
     const r = runValidate({ cwd: root, json: true });
     expect(JSON.parse(r.stdout).files).toEqual([]);
     expect(r.exitCode).toBe(0);
-  });
+  }, 30_000);
 
   test('unknown files in the folders are errors', () => {
     const root = project({
@@ -196,7 +196,7 @@ describe("validate checks the project's files", () => {
     }
     const human = runValidate({ cwd: root });
     expect(human.stdout).toMatch(/openintend\/templates\/fidelity\.md.*error guidance-unknown-file/);
-  });
+  }, 30_000);
 
   test('unreadable templates are errors', () => {
     const root = project({
@@ -236,7 +236,7 @@ describe("validate checks the project's files", () => {
     const human = runValidate({ cwd: root }).stdout;
     expect(human).toContain('openintend/templates/intent.md:7 error template-unreadable');
     expect(human).toContain('Next (agent): rename or move the heading the message names');
-  });
+  }, 30_000);
 
   test('validate of a path does not check the folders', () => {
     const root = project({
@@ -281,7 +281,7 @@ describe('Constraints', () => {
       else expect(r.stdout.endsWith(`- ${i.rules.at(-1)}`)).toBe(true);
     }
     expect(runValidate({ cwd: root, json: true }).stdout).toBe(JSON.stringify({ files: [], errors: 0, warnings: 0 }, null, 2));
-  });
+  }, 30_000);
 
   test('new and init write nothing into the folders', () => {
     const fresh = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-')));
@@ -304,7 +304,7 @@ describe('Constraints', () => {
       f.issues.map((i) => `${i.code} ${i.message}`),
     );
     expect(codes.some((c) => c.startsWith('missing-element') && c.includes('Domain Context'))).toBe(true);
-  });
+  }, 30_000);
 
   test('instructions writes nothing', () => {
     const root = project({

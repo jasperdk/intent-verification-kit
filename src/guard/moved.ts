@@ -1,0 +1,99 @@
+import { lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
+import { join } from 'node:path';
+import { mergedCapabilities } from '../change/capabilities.js';
+import { readDigestContent } from '../change/digest.js';
+import { canonicalDir, capabilitiesUnder, loadArchived, readIfExists } from '../change/load.js';
+
+/**
+ * The one closed gate the guard lets through: the intent gate of an open change that
+ * the pull request's own archive closed. The notice only ever blocks more work, so what
+ * has to hold is that nothing else closed it: no file of the change differs, and the
+ * canonical text is what the archive gives and nothing more.
+ */
+
+/** Every file and link under a folder, by path, as its bytes or where it points. */
+function tree(dir: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const walk = (at: string, prefix: string) => {
+    let names: string[];
+    try {
+      names = readdirSync(at);
+    } catch (cause) {
+      if ((cause as NodeJS.ErrnoException).code === 'ENOENT' && prefix === '') return;
+      throw cause;
+    }
+    for (const name of names) {
+      const path = join(at, name);
+      const stat = lstatSync(path);
+      if (stat.isDirectory()) walk(path, `${prefix}${name}/`);
+      else out.set(`${prefix}${name}`, stat.isSymbolicLink() ? `link:${readlinkSync(path)}` : `file:${readFileSync(path).toString('base64')}`);
+    }
+  };
+  walk(dir, '');
+  return out;
+}
+
+function sameTree(a: string, b: string): boolean {
+  const [x, y] = [tree(a), tree(b)];
+  return x.size === y.size && [...x].every(([path, content]) => y.get(path) === content);
+}
+
+export interface ClosedGate {
+  base: string;
+  head: string;
+  /** The open change whose intent gate closed, and why it says it did. */
+  id: string;
+  reason: string;
+  /** The changes this pull request archived, in the order of their ledger lines, with their archive folder's name. */
+  archived: Array<{ id: string; folder: string }>;
+  /** The canonical files the guard found changed outside an archive, project-relative. */
+  foreign: string[];
+}
+
+/**
+ * What archiving closed the gate and which items moved, or `null` when the gate was
+ * closed by anything else, or when that cannot be told.
+ */
+export function closedByArchive({ base, head, id, reason, archived, foreign }: ClosedGate): { by: string[]; moved: string } | null {
+  if (archived.length === 0 || !reason.startsWith('canonical changed')) return null;
+  const folder = (root: string, ...parts: string[]) => join(root, 'openintend', 'changes', ...parts);
+  try {
+    if (!sameTree(folder(base, id), folder(head, id))) return null;
+    const bound = capabilitiesUnder(join(folder(head, id), 'intents'));
+    if (foreign.some((path) => bound.some((capability) => path.startsWith(`openintend/intents/${capability}/`)))) return null;
+
+    // The merge again, from the base branch's text: each archived change on the one before it.
+    const text = new Map<string, string | null>();
+    const before = (capability: string) => readIfExists(join(canonicalDir(base, capability), 'intent.md'));
+    const now = (capability: string) => (text.has(capability) ? text.get(capability)! : before(capability));
+    const touched = new Map<string, string[]>();
+    for (const one of archived) {
+      const own = join(folder(head, 'archive', one.folder), 'intents');
+      const capabilities = capabilitiesUnder(own);
+      if (!capabilities.some((capability) => bound.includes(capability))) continue;
+      // What was archived is what the base branch holds: the intent that was approved.
+      if (!sameTree(folder(base, one.id, 'intents'), own)) return null;
+      const change = loadArchived(head, one.id, one.folder);
+      if (change.flow !== 2) return null;
+      const merged = mergedCapabilities(change, (capability, name) =>
+        name === 'intent.md' ? now(capability) : readIfExists(join(canonicalDir(base, capability), name)),
+      );
+      for (const { capability, intent } of merged.filter((m) => capabilities.includes(m.capability))) {
+        text.set(capability, intent.text);
+        touched.set(capability, [...(touched.get(capability) ?? []), one.id]);
+      }
+    }
+
+    const is = (capability: string) => readDigestContent(join(canonicalDir(head, capability), 'intent.md'));
+    if (bound.some((capability) => is(capability) !== now(capability))) return null;
+    const changed = bound.filter((capability) => is(capability) !== before(capability));
+    if (changed.length === 0) return null;
+    const by = archived.map((one) => one.id).filter((one) => changed.some((capability) => touched.get(capability)?.includes(one)));
+    // A change bound to whole intents gives no item: the capabilities that moved are named.
+    const moved = reason === 'canonical changed' ? `${reason}: ${changed.map((c) => `${c}: the canonical intent changed`).join('; ')}` : reason;
+    return { by, moved };
+  } catch {
+    // Whatever cannot be read is judged as before: the closed gate is a finding.
+    return null;
+  }
+}

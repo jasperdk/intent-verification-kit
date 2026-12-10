@@ -8,7 +8,8 @@ the guard workflow runs the base branch's CLI with `--head` naming the pull requ
 checkout, and the pull request's own copy of the guard never judges it. A `--head`
 folder that is not a project exits `2`. The findings:
 
-- **A.** a gate that was open is closed (for a `flow: 2` change only `intent` counts);
+- **A.** a gate that was open is closed (for a `flow: 2` change only `intent` counts), unless
+  the pull request's own archive closed it: see [below](#a-gate-the-archive-closed);
 - **B.** the approvals or reviews (acceptances) of an open change changed;
 - **C.** the ledger, a canonical intent or spec, or the archive changed other than by
   `openintend archive`, or a verdict line was added;
@@ -41,6 +42,26 @@ folder that is not a project exits `2`. The findings:
   names each setting with both values
   (`openintend/config.yaml: how owner steps are published changed: publish.via "command" -> "none". …`);
   a changed `config.yaml` that cannot be read is reported when the base sets a route.
+
+## A gate the archive closed
+
+When the pull request archives a change and that moves an item another open change names, the
+other change's intent gate closes, which is right, and the pull request is not failed for it.
+The guard prints a notice and passes:
+
+```text
+notice: late-handover: archiving shift-handover in this pull request closed its "intent" gate (canonical changed: handover: Outcome "The next shift knows what is left" altered by another archive). …
+```
+
+It is a notice only when no file of the other change differs from the base branch, byte for
+byte, and the canonical text moved only through the archive: the guard makes the merge again
+from the base branch's text and the intents archived, which have to be the ones on the base
+branch. In any other case the closed gate is finding **A**. The notice is printed with and
+without the label `owner-step` and is not among what the label covers. The other change stays
+closed until a person approves it again (see
+[How long a decision lasts](../workflow.md#how-long-a-decision-lasts)).
+
+## Exit codes and the owner's label
 
 Exit `0` with `Workflow guard: ok`, `1` with one `error:` line per finding, `2` when the
 base cannot be checked out. In GitHub Actions the lines are `::error::` annotations.

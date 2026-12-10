@@ -73,7 +73,11 @@ hosting service, which is the owner's setting.
    For changes without `flow: 2` they are `change.yaml`, `design.md`, `tasks.md` and
    everything under `intents/`. They are approved by hash; any edit closes the gates.
    If one looks wrong, stop and say so (in the issue or to the user) instead of fixing
-   it.
+   it. One exception, for a change with `flow: 2`: when a moved item closed its `intent` gate
+   (another archive altered an item it names: `canonical changed`), correct the files under
+   its `intents/` to fit the new text, in a pull request of its own after that archive is
+   merged; `change.yaml` stays protected and the owner approves again. An unrelated archive
+   closes no gate and ends no acceptance.
 3. **Check the gate before implementing.** For a change with `flow: 2`,
    `node bin/openintend.js gate <change> intent` must exit `0`; for changes without
    `flow: 2`, `node bin/openintend.js gate <change> tasks`. If it does not, stop.
@@ -165,8 +169,12 @@ the guard (see Commands).
   `tasks.md` that of the last task) ends with `openintend archive <id>`: merging it
   finishes the change. Leave the archive out only when an acceptance is asked (the
   change is merged, the owner accepts, and a second pull request archives) or the
-  intent gate is closed, and say in the pull request which exception applies. Before a
-  review fix or a merge of `main` into a branch that archived, run
+  intent gate is closed, and say in the pull request which exception applies. After a merge of `main`
+  into a branch that archived, run `openintend archive <id>` again: its ledger line now
+  follows the default branch's and the archive stands. When it refuses because `main`
+  published the same capability, do it in this order: leave the merge (`git merge --abort`, or
+  go back to the commit before it), run `openintend archive <change> --undo` and commit, then
+  merge `main`, verify and archive. Before a review fix on a branch that archived, run
   `openintend archive <change> --undo` (refused for a merged archive), commit with
   `git add -A openintend` (the reopened change folder is new to git, so
   `git commit -a` would leave it out), then verify and archive again; never repair the ledger, a canonical file or the archive by hand.

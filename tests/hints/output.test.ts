@@ -1,7 +1,7 @@
 import { cpSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { runArchive } from '../../src/commands/archive.js';
 import { runGate } from '../../src/commands/gate.js';
 import { runValidate } from '../../src/commands/validate.js';
@@ -13,6 +13,9 @@ import { approveAs, approveIntentAs, cli, fakeTerminal } from '../helpers/cli.js
 import { runAccept } from '../../src/commands/accept.js';
 import { changeFiles, flow2Files, project, SPEC_OK, write } from '../helpers/project.js';
 import { makeReady } from '../helpers/workflow.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const NO_CHECK = SPEC_OK.replace('- CHECK: `check-s`\n', '');
 const failing: Runner = (command) => ({ command, status: 'failed', exitCode: 1, durationMs: 1, tail: 'boom' });

@@ -159,6 +159,7 @@ export function verifiedInputOf(change: Change): VerifiedInput {
     loop: loopState(change, events),
     noProgress: noProgress(change, events, lastRun, loopNoProgressRounds(change.root)),
     missingRed: red.bound ? red.missing : [],
+    unreproduced: red.reproduction === 'missing' ? change.corrects : [],
     replayOwed: replayOwed(change, hashes),
   };
 }
@@ -312,6 +313,7 @@ function verifiedJson({ change, input, progress, classes, acceptedFiles, red, ne
       red: redLabel(red.items[i].red, red),
     })),
     red: { bound: red.bound, seen: red.seen, missing: red.missing.length, red_to_baseline: red.turnedBaseline },
+    reproduction: red.reproduction,
     progress,
     next: nextJson(next),
   };

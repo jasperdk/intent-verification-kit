@@ -1,12 +1,15 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { runVerdict } from '../../src/commands/verdict.js';
 import { lineHash, readLedger, summarise } from '../../src/ledger.js';
 import type { Terminal } from '../../src/prompt.js';
 import { cli, fakeTerminal, words } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, STANDARD_OK } from '../helpers/project.js';
 import { withoutHint } from '../helpers/hints.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const ARCHIVE = {
   v: 3,

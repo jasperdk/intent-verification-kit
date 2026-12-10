@@ -12,6 +12,7 @@ import { agentNext } from '../hints.js';
 import { gateHint, gateHint2 } from './gate.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
+import { followDefaultBranch, startOver } from '../archive/follow.js';
 import { undoArchive } from '../archive/undo.js';
 import { type Runner, shellRunner } from '../verify/run.js';
 import { eventsKey, type Fired, fireEvent, withWarnings } from '../events.js';
@@ -54,7 +55,8 @@ function archiveHint(change: Change): string {
 
 /**
  * Publish a change: a `flow: 2` change on passing checks, any other once reviewed. Checks everything first and, on any refusal,
- * exits 1 having written nothing. Archiving an archived change is a no-op.
+ * exits 1 having written nothing. Archiving an archived change is a no-op, but for a branch
+ * that merged the default branch since: its ledger line is put after the default branch's.
  */
 export function runArchive(opts: ArchiveOptions): CommandResult {
   return usageGuard(() => {
@@ -102,6 +104,29 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
         { change: opts.change, undone: true, capabilities },
         `${opts.change}: archive taken back; the change is open again in openintend/changes/${opts.change}, ` +
           `the canonical files of ${capabilities.join(', ')} and the ledger are as they were before it`,
+      );
+    }
+
+    // Asked before the ledger is read as one: during a merge it holds git's conflict markers.
+    const follow = followDefaultBranch(root, opts.change);
+    if (follow.outcome === 'refused') {
+      const branch = follow.branch ?? 'the default branch';
+      return out(
+        1,
+        { change: opts.change, archived: true, alreadyArchived: true, refusals: follow.refusals },
+        [`${opts.change}: already archived, and its ledger line cannot follow ${branch}; nothing written`, ...follow.refusals.map((r) => `  - ${r}`)].join('\n'),
+        agentNext(
+          follow.mergeFirst
+            ? `merge ${branch}, then run openintend archive ${opts.change} again`
+            : startOver(opts.change, branch),
+        ),
+      );
+    }
+    if (follow.outcome === 'followed') {
+      return out(
+        0,
+        { change: opts.change, archived: true, alreadyArchived: true, followed: true },
+        `${opts.change}: already archived; its ledger line now follows the default branch's`,
       );
     }
 

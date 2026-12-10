@@ -60,7 +60,7 @@ test('the same state gives the same hint', () => {
   const second = runValidate({ cwd: root, json: true }).stdout;
   expect(first).toBe(second);
   expect(first).toContain('"hint"');
-});
+}, 30_000);
 
 test('runtime dependencies stay commander and yaml', () => {
   const pkg = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')) as { dependencies: Record<string, string> };

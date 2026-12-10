@@ -381,6 +381,10 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'verify or archive until each new item was seen failing for its present text and CHECK lines; an edit ' +
         'after its red makes it stale. A new check that passes before the code means the behaviour exists ' +
         'already (declare a baseline with a reason) or the check tests nothing.',
+      'A change that corrects an archived one ("corrects:" in change.yaml): write the scenario that reproduces ' +
+        'the fault first, before the code, and see it fail in the red run. Without one new item seen red the change ' +
+        'does not verify or archive, unless it only removes. A reproduction that passes on the present code is ' +
+        'wrong, or the behaviour was never broken: do not declare it a baseline to get past the rule.',
       'A replay runs the present checks on the code at the commit of the red run: new items must still fail there. ' +
         'Commit the spec and the tests before the red run, and do not rebase after it: merge the default branch. ' +
         'When a file a check runs is both test and product code, write "- REPLAY: none (<reason>)" beside its CHECK lines.',
@@ -500,10 +504,14 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'acceptance is asked (risk high with an unchecked row, or the last acceptance answered fix: the owner ' +
         'accepts once it is merged, and a second pull request archives) or the intent gate is closed; an ' +
         'implementer who leaves it out says in the pull request which exception applies.',
-      'Before a review fix or a merge of the default branch into a branch that archived, run ' +
+      'After a merge of the default branch into a branch that archived, run "openintend archive <change>" ' +
+        'again: it puts the ledger line of the branch after the new ones, and the archive stands. When it ' +
+        'refuses, because the default branch published the same capability, follow the order it prints: leave ' +
+        'the merge first, and only then take the archive back.',
+      'Before a review fix on a branch that archived, run ' +
         '"openintend archive <change> --undo": the change is open again and the canonical files and the ledger ' +
         'are as they were. Commit everything it changed with "git add -A openintend" (the reopened change ' +
-        'folder is new to git, so "git commit -a" would leave it out), fix or merge, run ' +
+        'folder is new to git, so "git commit -a" would leave it out), fix, run ' +
         '"openintend verify <change>", and archive again. Undo refuses a ' +
         'merged archive. Never edit the ledger, a canonical file or the archive by hand.',
     ],

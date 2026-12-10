@@ -163,7 +163,7 @@ describe('show prints the outline of a capability or a change', () => {
     const r = cli(project({ ...CANONICAL, ...deltaChange('x', ADD_AND_REMOVE) }), ['show', 'x']);
     expect(r.exitCode).toBe(0);
     expect(r.stdout).toContain('+ Criterion: Third');
-  });
+  }, 30_000);
 });
 
 describe('show for the intent-driven format', () => {

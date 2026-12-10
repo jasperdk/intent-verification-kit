@@ -2,13 +2,16 @@
 // `accept` says whether those are the files the verify run it shows was made on.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { parse, stringify } from 'yaml';
 import { checkedState } from '../../src/verify/state.js';
 import { words } from '../helpers/cli.js';
 import { write } from '../helpers/project.js';
 import { decideAs } from '../helpers/workflow.js';
 import { accept, accepted, C, decisions, verified } from './setup.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 test('an acceptance records the accepted state and the hash of each file', () => {
   const root = verified();

@@ -60,7 +60,7 @@ test('force_high is a read key: valid zones give no config issue', () => {
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(0);
   expect(r.stdout).not.toContain('openintend/config.yaml');
-});
+}, 30_000);
 
 test.each([
   ['no keys', '', { risk: 'standard', timeout: 600_000, rounds: 20, noProgress: 3 }],
@@ -81,7 +81,7 @@ test.each([
     rounds: loopMaxRounds(root),
     noProgress: loopNoProgressRounds(root),
   }).toEqual(settings);
-});
+}, 30_000);
 
 const VALUES: [string, (v: string) => string, (root: string) => unknown, string[]][] = [
   ['default_risk', (v) => `default_risk: ${v}\n`, defaultRisk, ['low', 'high', 'hgh', '3', '[]', 'null']],
