@@ -12,7 +12,7 @@ learns about a structural problem from the tool, before any implementation start
 
 Nothing is written in the old format any more. A project may still hold canonical
 intents in it, and the archive does, so it can be read and outlined, and it is
-replaced by an intent-first intent the next time a change touches the capability.
+replaced by an intent-driven intent the next time a change touches the capability.
 
 ## Domain Context
 
@@ -74,7 +74,7 @@ For a delta file, `validate` also applies it and checks the merged intent at the
 higher of the change's risk and the capability's stored risk.
 
 ### Outcome: Structural mistakes reported
-In an intent-first intent, duplicate elements, duplicate item names, a missing title,
+In an intent-driven intent, duplicate elements, duplicate item names, a missing title,
 an unfilled required element and mis-levelled `Outcome` or `Constraint` headings are
 reported as errors.
 
@@ -113,13 +113,14 @@ re-rendered from a parsed form, so wording, spacing and comments outside the cha
 items survive.
 
 ### Constraint: One line on failure
-When `validate` fails it prints a single line saying what failed and no stack trace.
+When `validate` cannot run it prints one line saying what failed and one saying what to
+do next, and no stack trace.
 *My call:* this was a line of the old Validation element; it states behaviour, so it
 becomes a constraint rather than a scenario of the spec.
 
 ## Out of Scope
 
-What an intent-first intent must contain at each risk class, the spec, `Serves:` and
+What an intent-driven intent must contain at each risk class, the spec, `Serves:` and
 checks: they belong to `intent-first-workflow`. Writing an intent or a delta in the old
 format: nothing does, and a change that holds one is refused. Converting a project's
 old-format intents automatically: a change does it, supplying complete files.

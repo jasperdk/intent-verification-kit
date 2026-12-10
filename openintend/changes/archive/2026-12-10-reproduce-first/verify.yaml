@@ -1078,3 +1078,264 @@ runs:
         red_run: 1
         commit: c397d4016444a1e686ef9d63feaea4b74442e8ee
         replay: passed
+  - n: 6
+    at: 2026-12-10T19:31:47.450Z
+    by: verify
+    intent: 15839ec73329247de01f564691bbcccba1adcc8c8d00ec7b3547cbb0d78c919d
+    spec: 7262c39758dbbc91dec93d901e900c7406e3a8d19f9a207ef6098502fa48279f
+    state: 8ffcd3390f67321d1e5349ce6b8589bcc4aa7dd67633af42faf672e18fac7c42
+    checks: 42
+    passed: 42
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verify/red.test.ts -t "a red run records each
+          item"
+        status: passed
+        exit_code: 0
+        duration_ms: 703
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "a red run writes no
+          fidelity report"
+        status: passed
+        exit_code: 0
+        duration_ms: 708
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "red is wrong usage with
+          list, results or no change"
+        status: passed
+        exit_code: 0
+        duration_ms: 775
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "a red run with nothing to
+          run records nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 631
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "a new check that passes is
+          a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 666
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "timed out and no tests are
+          not red"
+        status: passed
+        exit_code: 0
+        duration_ms: 676
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "a failing baseline is a
+          finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 669
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "verify of a bound change
+          without red exits 1"
+        status: passed
+        exit_code: 0
+        duration_ms: 658
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "verify after red passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 666
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "archive gate and archive
+          refuse without red"
+        status: passed
+        exit_code: 0
+        duration_ms: 821
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "a bound change with red
+          archives"
+        status: passed
+        exit_code: 0
+        duration_ms: 838
+        tests: 1
+      - command: npx vitest run tests/commands/new.test.ts -t "new binds the change to
+          red before green"
+        status: passed
+        exit_code: 0
+        duration_ms: 612
+        tests: 1
+      - command: npx vitest run tests/commands/validate.test.ts -t "an unknown red value
+          is an error"
+        status: passed
+        exit_code: 0
+        duration_ms: 690
+        tests: 1
+      - command: npx vitest run tests/change/hashes.test.ts -t "the red mark is part of
+          the approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 597
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "an edit after red makes it
+          stale"
+        status: passed
+        exit_code: 0
+        duration_ms: 829
+        tests: 1
+      - command: npx vitest run tests/change/classes.test.ts -t "item hash leaves
+          BASELINE lines out"
+        status: passed
+        exit_code: 0
+        duration_ms: 602
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "a new item turned baseline
+          is counted"
+        status: passed
+        exit_code: 0
+        duration_ms: 706
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "status and loop name the
+          red run"
+        status: passed
+        exit_code: 0
+        duration_ms: 1201
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "spec and loop
+          instructions name the red run"
+        status: passed
+        exit_code: 0
+        duration_ms: 609
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "fidelity shows the red
+          column"
+        status: passed
+        exit_code: 0
+        duration_ms: 677
+        tests: 1
+      - command: npx vitest run tests/commands/ledger.test.ts -t "ledger shows red
+          counts"
+        status: passed
+        exit_code: 0
+        duration_ms: 605
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "show and status carry red"
+        status: passed
+        exit_code: 0
+        duration_ms: 1176
+        tests: 1
+      - command: npx vitest run tests/evals/guards.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 17348
+        tests: 24
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction with
+          only baselines is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 996
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "an item without a
+          command is no reproduction"
+        status: passed
+        exit_code: 0
+        duration_ms: 666
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction with
+          a reproduction archives"
+        status: passed
+        exit_code: 0
+        duration_ms: 1051
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a missing red is
+          named once"
+        status: passed
+        exit_code: 0
+        duration_ms: 640
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "json says where
+          the reproduction stands"
+        status: passed
+        exit_code: 0
+        duration_ms: 1382
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction that
+          only removes archives"
+        status: passed
+        exit_code: 0
+        duration_ms: 672
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction that
+          only drops a constraint archives"
+        status: passed
+        exit_code: 0
+        duration_ms: 676
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a removal beside
+          another change needs a reproduction"
+        status: passed
+        exit_code: 0
+        duration_ms: 650
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "status and loop
+          name the reproduction first"
+        status: passed
+        exit_code: 0
+        duration_ms: 1770
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "spec
+          instructions start a correction with the reproduction"
+        status: passed
+        exit_code: 0
+        duration_ms: 609
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "regressions and baselines
+          need no red"
+        status: passed
+        exit_code: 0
+        duration_ms: 703
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "a red run is never the
+          passing run"
+        status: passed
+        exit_code: 0
+        duration_ms: 1130
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "an unbound change needs no
+          red"
+        status: passed
+        exit_code: 0
+        duration_ms: 949
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "the rule binds at every
+          risk"
+        status: passed
+        exit_code: 0
+        duration_ms: 768
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "runs without kind read as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 661
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "red adds no owner step"
+        status: passed
+        exit_code: 0
+        duration_ms: 1512
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies
+          stay commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 627
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "no reproduction is
+          asked without corrects or the red mark"
+        status: passed
+        exit_code: 0
+        duration_ms: 1256
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction of
+          the spec alone needs a reproduction"
+        status: passed
+        exit_code: 0
+        duration_ms: 846
+        tests: 1
+published: 6
