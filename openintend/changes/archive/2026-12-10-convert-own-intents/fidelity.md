@@ -1,6 +1,6 @@
 # Fidelity: convert-own-intents
 
-Verified: run 2 at 2026-12-10T16:02:07.471Z, 222 of 222 checks passed
+Verified: run 4 at 2026-12-10T19:26:40.620Z, 222 of 222 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -594,228 +594,228 @@ Removed: none
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/commands/new.test.ts -t "a new capability gets an intent template"` | passed | 0 | 1608 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "a new-format capability gets a delta template\|an old-format capability gets a complete intent"` | passed | 0 | 670 ms | 2 |
-| `npx vitest run tests/commands/new.test.ts -t "risk and implementer are recorded with an empty approvals list\|change.yaml has flow 2 right after risk\|defaults are the project default risk"` | passed | 0 | 658 ms | 3 |
-| `npx vitest run tests/commands/new.test.ts -t "the same capability twice is created once\|a nested capability creates nested folders"` | passed | 0 | 656 ms | 2 |
-| `npx vitest run tests/commands/new.test.ts -t "the intent template passes validate at low\|the delta template passes validate at low"` | passed | 0 | 698 ms | 2 |
-| `npx vitest run tests/commands/new.test.ts -t "an ID in the ledger\|an ID with an archive folder but no ledger event\|an archive folder of a longer ID does not count"` | passed | 0 | 662 ms | 3 |
-| `npx vitest run tests/commands/new.test.ts -t "an open change ID"` | passed | 0 | 616 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "is a usage error and writes nothing"` | passed | 0 | 638 ms | 16 |
-| `npx vitest run tests/commands/new.test.ts -t "a new capability fails validate with empty required elements\|fails validate as delta-empty\|a high-risk new capability fails validate too"` | passed | 0 | 661 ms | 3 |
-| `npx vitest run tests/project-guidance.test.ts -t "a change from a template without a required section is refused"` | passed | 0 | 661 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "flow 2, standard: walked from approval to archive\|flow 2: human output shows the three gates"` | passed | 0 | 844 ms | 2 |
-| `npx vitest run tests/commands/status.test.ts -t "flow 2, high with an unchecked row: walked through"` | passed | 0 | 849 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "an intent with validation errors: fix them first\|a delta that does not fit: fix it first\|flow 2: validation errors come first"` | passed | 0 | 704 ms | 3 |
-| `npx vitest run tests/commands/status.test.ts -t "no approvals: the owner approves the plan\|plan approved, no report\|work accepted: the owner approves the archive\|intent reopened: shows the reason"` | passed | 0 | 723 ms | 4 |
-| `npx vitest run tests/status.test.ts -t "s step is never reported as the implementer"` | passed | 0 | 582 ms | 2 |
-| `npx vitest run tests/commands/status.test.ts -t "an archived ID says when it was archived"` | passed | 0 | 607 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "the list form with two open changes, sorted by ID\|the list form with one open change\|the list form shows both flows"` | passed | 0 | 685 ms | 3 |
-| `npx vitest run tests/commands/status.test.ts -t "the list form with no open changes"` | passed | 0 | 633 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "does not stop the list"` | passed | 0 | 663 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts -t "delta names every operation and every delta issue code"` | passed | 0 | 592 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts -t "prints its template\|the intent and delta templates are the ones\|the artefacts include spec\|instructions loop prints the contract\|elicit tells the agent"` | passed | 0 | 724 ms | 10 |
-| `npx vitest run tests/project-guidance.test.ts -t "new and init write nothing into the folders\|the built-in templates as project templates are valid"` | passed | 0 | 647 ms | 2 |
-| `npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a capability: its name, then an unmarked outline\|a new-format capability: outcomes, constraints, then criteria\|outcomes, constraints, then criteria with what they serve\|lists criteria with their scenarios, then constraints"` | passed | 0 | 653 ms | 4 |
-| `npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a misplaced scenario is shown under the criterion it sits in\|a misplaced scenario is listed under the criterion it sits in"` | passed | 0 | 622 ms | 2 |
-| `npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a change with a delta: markers\|a modified criterion is marked\|a flow 2 change with deltas marks what it adds\|a flow 2 change removing a constraint marks it removed\|added, modified and removed outcomes"` | passed | 0 | 649 ms | 6 |
-| `npx vitest run tests/commands/show.test.ts -t "a name that is both a change and a capability shows the change"` | passed | 0 | 600 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "json has gates, review, report, progress and next\|flow 2: --json has change, risk, flow, gates\|the built binary prints status as JSON"` | passed | 0 | 810 ms | 3 |
-| `npx vitest run tests/commands/instructions.test.ts tests/commands/show.test.ts -t "json prints the instructions object with keys in order\|--json for a capability\|--json for a change\|a new-format capability as JSON\|a flow 2 change as JSON"` | passed | 0 | 636 ms | 5 |
-| `npx vitest run tests/commands/instructions.test.ts -t "an unknown artefact is a usage error that lists the artefacts"` | passed | 0 | 595 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts tests/commands/status.test.ts tests/commands/instructions.test.ts tests/commands/show.test.ts -t "outside a project exits 2\|outside a project is a usage error\|an unknown ID and a folder outside a project exit 2\|an unknown name is a usage error"` | passed | 0 | 746 ms | 5 |
-| `npx vitest run tests/commands/instructions.test.ts tests/commands/show.test.ts tests/commands/status.test.ts -t "writes nothing"` | passed | 0 | 669 ms | 4 |
-| `npx vitest run tests/commands/new.test.ts -t "stdout lists the created paths"` | passed | 0 | 604 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml"` | passed | 0 | 558 ms | 1 |
-| `npx vitest run tests/own-intents.test.ts -t "package: an ES module for Node 26 or later"` | passed | 0 | 656 ms | 1 |
-| `npx vitest run tests/commands/gate.test.ts tests/change/approvals.test.ts -t "no approval"` | passed | 0 | 618 ms | 2 |
-| `npx vitest run tests/commands/gate.test.ts tests/change/approvals.test.ts -t "current approval exits 0\|a recorded approval is current"` | passed | 0 | 640 ms | 2 |
-| `npx vitest run tests/commands/gate.test.ts tests/change/approvals.test.ts -t "stale approval exits 1\|editing an artefact makes its approval and later ones stale"` | passed | 0 | 644 ms | 2 |
-| `npx vitest run tests/archive/archive.test.ts -t "refused without a current"` | passed | 0 | 824 ms | 5 |
-| `npx vitest run tests/change/approvals.test.ts -t "editing intent closes every gate\|deleting an intent file makes the approval stale"` | passed | 0 | 629 ms | 2 |
-| `npx vitest run tests/change/approvals.test.ts -t "each input changes its own step and every later one, and nothing earlier"` | passed | 0 | 579 ms | 1 |
-| `npx vitest run tests/change/approvals.test.ts -t "raising risk closes the intent gate"` | passed | 0 | 606 ms | 1 |
-| `npx vitest run tests/change/approvals.test.ts -t "progress.md does not affect any gate"` | passed | 0 | 636 ms | 1 |
-| `npx vitest run tests/change/approvals.test.ts -t "editing delta.md makes the intent approval stale"` | passed | 0 | 600 ms | 1 |
-| `npx vitest run tests/archive/archive.test.ts -t "a delta adding a criterion archives the merged text"` | passed | 0 | 659 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts -t "^without a terminal it exits 2 and changes nothing\|the built binary refuses piped input"` | passed | 0 | 870 ms | 2 |
-| `npx vitest run tests/commands/approve.test.ts -t "confirms\|declines and records nothing"` | passed | 0 | 752 ms | 8 |
-| `npx vitest run tests/commands/approve.test.ts -t "input that ends before the confirmation records nothing"` | passed | 0 | 625 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts -t "the archive of a high-risk change needs the change ID typed\|other approvals accept y"` | passed | 0 | 730 ms | 2 |
-| `npx vitest run tests/commands/approve.test.ts -t "the published package contains no test helpers"` | passed | 0 | 909 ms | 1 |
-| `npx vitest run tests/hooks/rules.test.ts tests/claude-hook.test.ts -t "a shell command that records an approval is refused\|a shell command that records a review is refused"` | passed | 0 | 638 ms | 28 |
-| `npx vitest run tests/commands/approve.test.ts -t "no step: one confirmation approves the whole plan"` | passed | 0 | 735 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts -t "no step: declining records none of the plan"` | passed | 0 | 651 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts -t "no step: a stale design re-approves design and tasks only"` | passed | 0 | 675 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts -t "no step: with the work accepted it asks for the archive approval"` | passed | 0 | 675 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts -t "no step: with the plan approved and no accepting review, nothing is recorded\|no step: when everything is approved it says so"` | passed | 0 | 688 ms | 2 |
-| `npx vitest run tests/commands/approve.test.ts -t "a named step approves exactly that step"` | passed | 0 | 651 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts tests/change/approvals.test.ts -t "approving a named step out of order is refused\|recordApproval refuses a step whose previous step is not approved"` | passed | 0 | 641 ms | 2 |
-| `npx vitest run tests/commands/approve.test.ts tests/git.test.ts -t "Enter accepts the git name\|returns the configured name of a repository"` | passed | 0 | 648 ms | 2 |
-| `npx vitest run tests/commands/approve.test.ts -t "a typed name replaces the default"` | passed | 0 | 638 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts tests/git.test.ts tests/change/approvals.test.ts -t "with no git name a name must be typed\|returns null without a name\|returns null when git cannot be run\|recordApproval refuses a blank reviewer"` | passed | 0 | 675 ms | 4 |
-| `npx vitest run tests/prompt.test.ts -t "an invalid answer is explained once and asked again"` | passed | 0 | 589 ms | 1 |
-| `npx vitest run tests/prompt.test.ts tests/fidelity/review.test.ts -t "three invalid answers give up\|three invalid decisions exit 1\|interactively, three invalid choices record nothing"` | passed | 0 | 712 ms | 3 |
-| `npx vitest run tests/fidelity/review.test.ts tests/fidelity/report.test.ts -t "fidelity writes a report with rows and computed scores\|a new capability reports every row\|one row per criterion, scenario, constraint"` | passed | 0 | 638 ms | 3 |
-| `npx vitest run tests/fidelity/review.test.ts -t "a delta modifying one criterion reports that criterion and its scenarios only"` | passed | 0 | 615 ms | 1 |
-| `npx vitest run tests/fidelity/review.test.ts -t "a complete file differing from the canonical intent in one constraint reports one row"` | passed | 0 | 620 ms | 1 |
-| `npx vitest run tests/fidelity/review.test.ts tests/fidelity/report.test.ts -t "no scenarios: correctness"` | passed | 0 | 654 ms | 2 |
-| `npx vitest run tests/fidelity/review.test.ts tests/fidelity/report.test.ts -t "re-running keeps evidence\|a criterion added to the intent appears as not addressed\|merge keeps entered evidence"` | passed | 0 | 668 ms | 3 |
-| `npx vitest run tests/fidelity/review.test.ts -t "review without a terminal exits 2 and writes nothing"` | passed | 0 | 765 ms | 1 |
-| `npx vitest run tests/fidelity/review.test.ts tests/commands/fidelity.test.ts -t "review asks the name first, then a numbered decision\|--review offers the git name\|no score is asked\|review: a plain accept asks no score and no reason"` | passed | 0 | 763 ms | 4 |
-| `npx vitest run tests/fidelity/review.test.ts -t "refused: no implementation reference\|refused: blank reviewer\|refused: unknown decision"` | passed | 0 | 671 ms | 3 |
-| `npx vitest run tests/fidelity/review.test.ts -t "rows that are not met are shown before the first question\|when every row is met the review says so"` | passed | 0 | 713 ms | 2 |
-| `npx vitest run tests/fidelity/review.test.ts -t "input that ends mid-review records nothing"` | passed | 0 | 644 ms | 1 |
-| `npx vitest run tests/fidelity/review.test.ts tests/commands/fidelity.test.ts -t "opens the fidelity gate for the reviewer\|close: an accept also approves the archive\|close: an accept-deviation also approves the archive"` | passed | 0 | 770 ms | 4 |
-| `npx vitest run tests/fidelity/review.test.ts tests/commands/fidelity.test.ts -t "records no fidelity approval\|approves no archive"` | passed | 0 | 734 ms | 4 |
-| `npx vitest run tests/fidelity/review.test.ts -t "editing the report after an accepted review closes the fidelity gate"` | passed | 0 | 648 ms | 1 |
-| `npx vitest run tests/fidelity/review.test.ts tests/change/approvals.test.ts -t "reopen closes the intent gate with no file edited\|an approval recorded before a reopen review is superseded"` | passed | 0 | 657 ms | 2 |
-| `npx vitest run tests/archive/archive.test.ts -t "refused when the latest review decided"` | passed | 0 | 714 ms | 2 |
-| `npx vitest run tests/fidelity/review.test.ts tests/change/approvals.test.ts -t "correct keeps earlier gates open and needs a different implementation next time\|a correct review leaves earlier approvals current"` | passed | 0 | 659 ms | 2 |
-| `npx vitest run tests/fidelity/review.test.ts -t "accept-deviation without a reason\|correct without a reason\|reopen without a reason"` | passed | 0 | 667 ms | 3 |
-| `npx vitest run tests/fidelity/review.test.ts -t "is refused and names accept-deviation\|a row not met without a finding still refuses accept"` | passed | 0 | 687 ms | 3 |
-| `npx vitest run tests/archive/archive.test.ts -t "an accepted deviation is in the event and the archived review"` | passed | 0 | 663 ms | 1 |
-| `npx vitest run tests/archive/archive.test.ts tests/fidelity/review.test.ts -t "both revisions are archived after a reopen\|keeps the first intent\|a revision snapshot"` | passed | 0 | 728 ms | 3 |
-| `npx vitest run tests/archive/archive.test.ts -t "refused without a current\|refused with no review"` | passed | 0 | 833 ms | 6 |
-| `npx vitest run tests/archive/archive.test.ts -t "refused when the canonical base changed after archive approval\|a delta is refused when the canonical base changed"` | passed | 0 | 688 ms | 2 |
-| `npx vitest run tests/archive/archive.test.ts -t "refused when an intent does not validate at the risk it would be stored with\|a merged intent that does not validate at its stored risk is refused"` | passed | 0 | 698 ms | 2 |
-| `npx vitest run tests/archive/archive.test.ts -t "a folder in the way of one capability refuses the whole archive\|a dangling link at a publish target refuses\|are both refused in one run"` | passed | 0 | 771 ms | 4 |
-| `npx vitest run tests/archive/archive.test.ts -t "a new capability is published with its risk, history and one ledger event"` | passed | 0 | 685 ms | 1 |
-| `npx vitest run tests/archive/archive.test.ts -t "archiving again exits 0 and writes nothing"` | passed | 0 | 704 ms | 1 |
-| `npx vitest run tests/archive/archive.test.ts -t "replacing one capability and adding another\|one change with a delta for one capability and a complete file for another"` | passed | 0 | 762 ms | 2 |
-| `npx vitest run tests/archive/archive.test.ts tests/ledger.test.ts -t "existing ledger lines are untouched and a legacy row\|first ledger line is read as a legacy row\|appending leaves earlier bytes unchanged"` | passed | 0 | 767 ms | 3 |
-| `npx vitest run tests/archive/archive.test.ts tests/ledger.test.ts -t "low risk without scenarios archives unscored\|events have a fixed key order and keep nulls\|the ledger holds no reviewer names"` | passed | 0 | 767 ms | 3 |
-| `npx vitest run tests/invariants/dependencies.test.ts tests/own-intents.test.ts -t "runtime dependencies are commander and yaml\|plain files: no source opens"` | passed | 0 | 650 ms | 2 |
-| `npx vitest run tests/own-intents.test.ts -t "documentation: an archive is not safe against interruption"` | passed | 0 | 642 ms | 1 |
-| `npx vitest run tests/own-intents.test.ts -t "declared risk: a change keeps the risk of its"` | passed | 0 | 784 ms | 1 |
-| `npx vitest run tests/self.test.ts tests/change/load.test.ts -t "is still current\|are byte-identical to before\|a review record with a seq still loads\|bootstrap approvals without a digest are ignored"` | passed | 0 | 631 ms | 4 |
-| `npx vitest run tests/commands/verify.test.ts tests/commands/accept.test.ts -t "an old-flow change"` | passed | 0 | 669 ms | 2 |
-| `npx vitest run tests/archive/verified.test.ts tests/archive/reuse.test.ts -t "a change without flow: 2 archives as before"` | passed | 0 | 706 ms | 2 |
-| `npx vitest run tests/commands/approve.test.ts -t "flow 2: approve x"` | passed | 0 | 632 ms | 6 |
-| `npx vitest run tests/intent/intent-file.test.ts tests/commands/validate.test.ts -t "scenario-in-intent\|lower-case given/when/then and prose are not scenarios\|flow 2: a scenario in the intent is an error on its line"` | passed | 0 | 659 ms | 6 |
-| `npx vitest run tests/intent/intent-file.test.ts -t "no-outcome at standard and high\|standard without Domain Context is missing-element\|standard does not require Constraints"` | passed | 0 | 605 ms | 3 |
-| `npx vitest run tests/intent/intent-file.test.ts -t "low with only\|no-outcome-or-constraint at low\|low does not require Domain Context or Outcomes"` | passed | 0 | 618 ms | 3 |
-| `npx vitest run tests/intent/intent-file.test.ts -t "high requires all six\|high with an empty Out of Scope is empty-element"` | passed | 0 | 653 ms | 2 |
-| `npx vitest run tests/commands/validate-risk-policy.test.ts tests/risk-policy.test.ts -t "required sections: without a risk map the issues are today\|reading the policy: no risk map gives today"` | passed | 0 | 649 ms | 2 |
-| `npx vitest run tests/intent/spec-file.test.ts -t "outcome-not-served at standard and high\|at low an unserved outcome is not an error"` | passed | 0 | 625 ms | 2 |
-| `npx vitest run tests/intent/spec-file.test.ts -t "criterion-without-serves\|unknown-serves\|served names match outcomes and constraints"` | passed | 0 | 2179 ms | 4 |
-| `npx vitest run tests/intent/spec-file.test.ts -t "scenario-check-none, at the check line\|scenario-without-check\|criterion-without-scenario"` | passed | 0 | 1099 ms | 3 |
-| `npx vitest run tests/intent/spec-file.test.ts -t "constraint-not-covered\|a constraint served by a criterion needs no constraint check\|a constraint check of none .reason. is accepted"` | passed | 0 | 829 ms | 3 |
-| `npx vitest run tests/intent/section-delta.test.ts -t "adds a criterion with its scenarios after the last criterion\|adds, modifies and removes a criterion with scenarios"` | passed | 0 | 766 ms | 2 |
-| `npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies and removes outcomes and constraints; untouched lines are byte-identical\|replaces the prose section"` | passed | 0 | 725 ms | 5 |
-| `npx vitest run tests/intent/section-delta.test.ts tests/commands/validate.test.ts -t "checking delta-item\|flow 2: delta issues are reported against the delta with their line"` | passed | 0 | 859 ms | 1 |
-| `npx vitest run tests/change/capabilities.test.ts tests/commands/validate.test.ts -t "a delta against an old-format c\|an old-format capability needs a complete\|complete new files over an old-format capability are fine\|a complete intent may replace an old-format canonical intent"` | passed | 0 | 881 ms | 6 |
-| `npx vitest run tests/commands/validate.test.ts -t "with one old-format warning"` | passed | 0 | 814 ms | 1 |
-| `npx vitest run tests/change/gates.test.ts tests/ci-guard.test.ts -t "intent: stays open after editing a spec, design.md and tasks.md\|of an approved flow 2 change passes"` | passed | 0 | 1068 ms | 4 |
-| `npx vitest run tests/change/gates.test.ts tests/commands/gate.test.ts -t "intent: stale after editing\|flow 2: the intent gate, closed and open"` | passed | 0 | 864 ms | 3 |
-| `npx vitest run tests/change/hashes.test.ts -t "changes approval\|does not change approval\|editing implementer or performers changes no hash"` | passed | 0 | 742 ms | 9 |
-| `npx vitest run tests/change/gates.test.ts tests/close-in-one-pr/binding.test.ts -t "intent: canonical changed after editing the canonical intent\|a named item altered by another archive closes the gate"` | passed | 0 | 745 ms | 2 |
-| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated archive leaves the intent gate of a delta open"` | passed | 0 | 735 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "flow 2: without a terminal it exits 2 and writes nothing\|^without a terminal: exit 2\|the CLI registers accept and refuses input\|piped input through the binary: exit 2"` | passed | 0 | 1050 ms | 5 |
-| `npx vitest run tests/commands/approve.test.ts -t "flow 2: a low change on a high capability shows the effective risk\|the prompt says what is asked next"` | passed | 0 | 828 ms | 4 |
-| `npx vitest run tests/public-interfaces.test.ts tests/invariants/labelled.test.ts tests/commands/approve.test.ts -t "no recording function is exported or reachable\|no file records an approval, a decision or a review itself\|the published package contains no test helpers"` | passed | 0 | 3023 ms | 3 |
-| `npx vitest run tests/commands/verify.test.ts -t "all checks pass: exit 0"` | passed | 0 | 699 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts tests/verify/run.test.ts -t "one command named by three scenarios runs once\|runChecks runs each distinct command once"` | passed | 0 | 697 ms | 2 |
-| `npx vitest run tests/commands/verify.test.ts -t "a spec whose only check is none: no check ran, exit 1"` | passed | 0 | 671 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "a delta runs the checks of the whole merged spec\|one failing check: exit 1"` | passed | 0 | 664 ms | 2 |
-| `npx vitest run tests/commands/verify.test.ts tests/archive/verified.test.ts -t "a validation error runs nothing and writes nothing\|a capability with an intent and no spec is refused\|an intent without a spec is refused before anything runs"` | passed | 0 | 654 ms | 3 |
-| `npx vitest run tests/commands/verify.test.ts tests/verify/run.test.ts -t "a timed-out check fails the run\|shellRunner: pass, fail, timeout\|a check stopped at the time limit leaves no process running"` | passed | 0 | 3832 ms | 3 |
-| `npx vitest run tests/commands/verify.test.ts -t "verify.timeout_seconds sets the limit"` | passed | 0 | 741 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "project: a failing canonical check fails it\|project: canonical checks pass"` | passed | 0 | 679 ms | 2 |
-| `npx vitest run tests/commands/verify.test.ts -t "project: a failure in a capability an approved flow-2 change touches is pending\|project: with that change unapproved"` | passed | 0 | 715 ms | 2 |
-| `npx vitest run tests/commands/verify.test.ts -t "project: nothing to verify exits 0\|project: nothing is written"` | passed | 0 | 658 ms | 2 |
-| `npx vitest run tests/change/gates.test.ts tests/archive/verified.test.ts -t "accept: no acceptance, when a row is unchecked\|accept: a low change on a capability stored high\|accept: open after accept\|high with an unchecked row and no decision is refused\|a high change with an unchecked row archives with its review"` | passed | 0 | 794 ms | 5 |
-| `npx vitest run tests/change/gates.test.ts tests/commands/status.test.ts -t "accept: not asked at high risk when every row is checked\|flow 2, high with every row checked: no acceptance is asked"` | passed | 0 | 945 ms | 2 |
-| `npx vitest run tests/change/gates.test.ts tests/commands/accept.test.ts -t "accept: closed after fix, also when every row is checked\|fix, then refused until a newer run"` | passed | 0 | 893 ms | 2 |
-| `npx vitest run tests/change/gates.test.ts tests/commands/accept.test.ts -t "accept: stale after editing the spec, when a row is unchecked\|a decision stays current after another verify run\|a decision goes stale after an edit"` | passed | 0 | 848 ms | 4 |
-| `npx vitest run tests/change/gates.test.ts tests/commands/accept.test.ts -t "accept: not asked below high risk\|below high effective risk no acceptance is asked"` | passed | 0 | 723 ms | 2 |
-| `npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance: without a risk map the rule is today"` | passed | 0 | 799 ms | 1 |
-| `npx vitest run tests/archive/verified.test.ts -t "a standard change archives: merged files published, folder moved, one v 3 line\|a second archive is a no-op"` | passed | 0 | 798 ms | 2 |
-| `npx vitest run tests/archive/verified.test.ts tests/archive/reuse.test.ts -t "a check failing at archive time: exit 1\|a failed latest run is not published on"` | passed | 0 | 839 ms | 2 |
-| `npx vitest run tests/archive/verified.test.ts -t "without an approval is refused before anything runs\|an edit to the intent after approval is refused\|high with an unchecked row and no decision is refused before anything runs"` | passed | 0 | 807 ms | 3 |
-| `npx vitest run tests/archive/reuse.test.ts -t "archive reuses a passing run when no file has changed\|since the run"` | passed | 0 | 924 ms | 6 |
-| `npx vitest run tests/archive/verified.test.ts -t "a spec edited while the checks run is refused\|edited while the checks run is refused"` | passed | 0 | 790 ms | 2 |
-| `npx vitest run tests/commands/verify.test.ts tests/change/capabilities.test.ts tests/commands/validate.test.ts -t "a change that only changes the spec of an existing capability still verifies\|a spec-only change takes the canonical intent\|flow 2: a spec-only change checks the inherited intent"` | passed | 0 | 738 ms | 3 |
-| `npx vitest run tests/archive/verified.test.ts tests/ledger.test.ts -t "a failed earlier run is counted\|v 3 archive and verdict lines have the fixed key order\|a high-risk archive line keeps its review and corrects"` | passed | 0 | 740 ms | 3 |
-| `npx vitest run tests/verify/report.test.ts -t "countChanged counts only added and modified items"` | passed | 0 | 641 ms | 1 |
-| `npx vitest run tests/commands/verdict.test.ts tests/commands/ledger.test.ts -t "the verdict is picked from three numbered choices\|a later verdict is appended and wins\|the latest verdict for an ID wins"` | passed | 0 | 722 ms | 3 |
-| `npx vitest run tests/commands/verdict.test.ts -t "an open change: exit 1, nothing written\|an ID that was never archived"` | passed | 0 | 644 ms | 2 |
-| `npx vitest run tests/commands/ledger.test.ts tests/ledger.test.ts -t "mixed ledger: both listed\|summarise: a v 2 row keeps its overall\|summarise: legacy and unknown lines\|verdict and unknown lines among archive lines"` | passed | 0 | 643 ms | 4 |
-| `npx vitest run tests/archive/verified.test.ts tests/verdict-evidence.test.ts -t "a performer named as a person is refused\|an implementer with a name after the agent name is refused\|nobody is named"` | passed | 0 | 741 ms | 3 |
-| `npx vitest run tests/commands/validate.test.ts tests/commands/verify.test.ts tests/change/answers.test.ts tests/commands/verdict.test.ts -t "an old-format canonical intent is validated as before\|project: old-format and spec-less capabilities are skipped\|an earlier accept-deviation opens the accept gate\|a v 2 archived change can be given a verdict"` | passed | 0 | 980 ms | 4 |
-| `npx vitest run tests/commands/new.test.ts tests/archive/verified.test.ts tests/commands/ledger.test.ts -t "an archived change is written as corrects\|corrects naming an archived change is written to the line\|a corrected row names what corrected it"` | passed | 0 | 746 ms | 3 |
-| `npx vitest run tests/commands/new.test.ts tests/archive/verified.test.ts -t "is refused with exit 1 and nothing written\|corrects naming a change that is not archived is refused\|a verdict line alone does not make a change archived"` | passed | 0 | 769 ms | 5 |
-| `npx vitest run tests/commands/new.test.ts tests/commands/instructions.test.ts -t "change.yaml has flow 2 right after risk\|a new capability gets an intent template\|intent describes outcomes and Out of Scope\|spec --json has a template with CHECK"` | passed | 0 | 686 ms | 4 |
-| `npx vitest run tests/commands/status.test.ts -t "flow 2, standard: walked from approval to archive"` | passed | 0 | 797 ms | 1 |
-| `npx vitest run tests/change/load.test.ts tests/self.test.ts -t "the step digests of a change without flow: 2 are byte-identical to before\|is still current"` | passed | 0 | 659 ms | 2 |
-| `npx vitest run tests/archive/verified.test.ts tests/fidelity/review.test.ts -t "a change without flow: 2 archives as before and runs no check\|plan approval, an accepting review and the archive approval are enough to archive"` | passed | 0 | 725 ms | 2 |
-| `npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough: intent, spec, verify, archive, a partly verdict and a correcting change"` | passed | 0 | 9801 ms | 1 |
-| `npx vitest run tests/walkthrough.test.ts -t "the README asks the person for an approval per change\|the README walks from new to ledger"` | passed | 0 | 765 ms | 2 |
-| `npx vitest run tests/verify/run.test.ts tests/commands/verify.test.ts -t "shellRunner: pass, fail\|through the built binary, with the real runner"` | passed | 0 | 2367 ms | 2 |
-| `npx vitest run tests/own-intents.test.ts -t "documentation: checks run with the permissions"` | passed | 0 | 885 ms | 1 |
-| `npx vitest run tests/intent/parse.test.ts -t "CRLF, case and trailing space are tolerated\|title and six elements"` | passed | 0 | 1009 ms | 2 |
-| `npx vitest run tests/intent/parse.test.ts -t "criteria carry their scenarios\|constraints are itemised"` | passed | 0 | 1192 ms | 2 |
-| `npx vitest run tests/intent/parse.test.ts tests/intent/fence.test.ts -t "headings in code fences are ignored\|a fence line with an info string does not close\|a fence closes only with the same character\|up to three spaces of indent"` | passed | 0 | 1207 ms | 5 |
-| `npx vitest run tests/intent/parse.test.ts -t "empty input\|a criterion outside Success Criteria is not an item"` | passed | 0 | 1097 ms | 2 |
-| `npx vitest run tests/intent/validate.test.ts -t "low risk needs only Intent and Constraints\|criterion without scenario is fine at low"` | passed | 0 | 1210 ms | 2 |
-| `npx vitest run tests/intent/validate.test.ts -t "required elements by risk"` | passed | 0 | 1160 ms | 1 |
-| `npx vitest run tests/intent/validate.test.ts -t "high risk requires Ethical Considerations\|complete fixture is clean at high"` | passed | 0 | 1218 ms | 2 |
-| `npx vitest run tests/intent/validate.test.ts -t "criterion without scenario at standard\|scenario without WHEN and THEN\|scenario keywords are case-insensitive"` | passed | 0 | 1396 ms | 3 |
-| `npx vitest run tests/commands/validate.test.ts -t "a canonical capability is validated at its stored risk"` | passed | 0 | 2070 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "a canonical capability without stored risk uses the project default\|default risk comes from config.yaml"` | passed | 0 | 2050 ms | 2 |
-| `npx vitest run tests/commands/validate.test.ts -t "stored risk that is not a risk class exits 2"` | passed | 0 | 1761 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "risk overrides\|invalid --risk exits 2\|risk comes from change.yaml"` | passed | 0 | 1734 ms | 4 |
-| `npx vitest run tests/archive/archive.test.ts tests/change/merged.test.ts -t "stored risk never falls\|a replaced capability with no stored risk keeps at least the project default\|storedRisk never falls"` | passed | 0 | 2058 ms | 4 |
-| `npx vitest run tests/intent/delta.test.ts -t "one criterion added and one modified come back under their operations\|every operation is parsed with its items\|scenarios stay with the criterion"` | passed | 0 | 1787 ms | 3 |
-| `npx vitest run tests/intent/delta.test.ts -t "a removal keeps its name and reason"` | passed | 0 | 2084 ms | 1 |
-| `npx vitest run tests/intent/delta-apply.test.ts -t "modifies the second criterion and leaves the others byte-identical"` | passed | 0 | 1327 ms | 1 |
-| `npx vitest run tests/intent/delta-apply.test.ts -t "adds a criterion after the last one\|removes a criterion without leaving\|adds, modifies and removes a constraint\|several operations in one delta"` | passed | 0 | 1246 ms | 4 |
-| `npx vitest run tests/intent/delta-apply.test.ts -t "and keeps its heading"` | passed | 0 | 1431 ms | 4 |
-| `npx vitest run tests/intent/delta-apply.test.ts -t "CRLF canonical with an LF delta\|replacing the last line of a file without a final newline\|an item followed by a fenced block\|removing the last two items"` | passed | 0 | 1262 ms | 4 |
-| `npx vitest run tests/intent/delta-apply.test.ts -t "a delta that does not fit leaves the canonical text unchanged"` | passed | 0 | 1238 ms | 1 |
-| `npx vitest run tests/intent/delta.test.ts tests/commands/validate.test.ts -t "delta-item-missing\|delta issues are reported against the delta file"` | passed | 0 | 1805 ms | 2 |
-| `npx vitest run tests/intent/delta.test.ts -t "delta-item-exists\|delta-removal-without-reason\|delta-unknown-operation\|delta-replace-not-allowed"` | passed | 0 | 1495 ms | 4 |
-| `npx vitest run tests/intent/delta.test.ts tests/commands/validate.test.ts -t "delta-for-new-capability\|a delta for a capability that does not exist is reported"` | passed | 0 | 1549 ms | 2 |
-| `npx vitest run tests/intent/delta.test.ts tests/commands/validate.test.ts -t "intent-and-delta: a capability folder\|intent.md and delta.md together are reported"` | passed | 0 | 1410 ms | 2 |
-| `npx vitest run tests/commands/validate.test.ts -t "a delta that removes the only constraint is reported for the merged intent"` | passed | 0 | 1396 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "the merged intent is validated at the higher of change and stored risk"` | passed | 0 | 1601 ms | 1 |
-| `npx vitest run tests/intent/validate.test.ts -t "three-hash scenario is an error, not silence"` | passed | 0 | 1124 ms | 1 |
-| `npx vitest run tests/intent/validate.test.ts -t "whitespace-only element is empty\|comment-only element is empty"` | passed | 0 | 1005 ms | 2 |
-| `npx vitest run tests/intent/validate.test.ts -t "duplicate element\|duplicate constraint names, ignoring case\|duplicate criterion names\|missing title"` | passed | 0 | 899 ms | 4 |
-| `npx vitest run tests/commands/validate.test.ts -t "outside a project exits 2\|unreadable config exits 2 without a stack trace\|missing path exits 2"` | passed | 0 | 939 ms | 3 |
-| `npx vitest run tests/commands/validate.test.ts -t "warnings alone exit 0\|clean project exits 0"` | passed | 0 | 942 ms | 2 |
-| `npx vitest run tests/commands/validate.test.ts -t "errors exit 1 and name the file\|issue lines carry path, line, level and code"` | passed | 0 | 1651 ms | 2 |
-| `npx vitest run tests/commands/validate.test.ts -t "json shape is stable and files are sorted"` | passed | 0 | 905 ms | 1 |
-| `npx vitest run tests/self.test.ts -t "own repository validates"` | passed | 0 | 1017 ms | 1 |
-| `npx vitest run tests/own-intents.test.ts -t "pure core: the old-format module"` | passed | 0 | 792 ms | 3 |
-| `npx vitest run tests/own-intents.test.ts tests/invariants/dependencies.test.ts -t "pure core: the old-format module\|runtime dependencies are commander and yaml"` | passed | 0 | 781 ms | 4 |
-| `npx vitest run tests/commands/validate.test.ts tests/change/merged.test.ts tests/archive/archive.test.ts -t "without flow: 2 validates exactly as before\|a complete file is merged as it is\|one change with a delta for one capability and a complete file for another"` | passed | 0 | 987 ms | 3 |
-| `npx vitest run tests/commands/validate.test.ts tests/intent/intent-file.test.ts -t "old flow: a new-format intent or a spec is the wrong format\|an old-format intent in the change is the wrong format\|true for the old-format fixture"` | passed | 0 | 979 ms | 3 |
-| `npx vitest run tests/own-intents.test.ts -t "failure: "` | passed | 0 | 3005 ms | 2 |
-| `npx vitest run tests/commands/validate.test.ts tests/commands/show.test.ts tests/self.test.ts -t "a new-format canonical intent and its spec are validated at the stored risk\|a new-format capability: outcomes, constraints\|own repository validates"` | passed | 0 | 879 ms | 3 |
-| `npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough: intent, spec, verify"` | passed | 0 | 9292 ms | 1 |
-| `npx vitest run tests/archive/verified.test.ts -t "a standard change archives: merged files published"` | passed | 0 | 792 ms | 1 |
-| `npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies and removes outcomes and constraints; untouched lines are byte-identical"` | passed | 0 | 710 ms | 1 |
-| `npx vitest run tests/change/gates.test.ts tests/archive/verified.test.ts -t "intent: no approval\|without an approval is refused before anything runs"` | passed | 0 | 838 ms | 2 |
-| `npx vitest run tests/change/gates.test.ts -t "intent: stale after editing an intent file"` | passed | 0 | 718 ms | 1 |
-| `npx vitest run tests/archive/verified.test.ts -t "high with an unchecked row and no decision is refused"` | passed | 0 | 771 ms | 1 |
-| `npx vitest run tests/claude-hook.test.ts tests/ci-guard.test.ts -t "a shell command that records an approval is refused\|a shell command that records an acceptance is refused\|a shell command that records a verdict is refused\|recording the intent approval of a flow 2 change is refused\|recording an acceptance on a flow 2 change is refused\|a verdict line is refused, and allowed"` | passed | 0 | 1022 ms | 70 |
-| `npx vitest run tests/invariants/gate-sequences.test.ts tests/invariants/gate-order.test.ts tests/invariants/archive-sequences.test.ts` | passed | 0 | 5560 ms | 3 |
-| `npx vitest run tests/archive/verified.test.ts -t "a check failing at archive time: exit 1\|a high change whose checks fail is not archived"` | passed | 0 | 1272 ms | 2 |
-| `npx vitest run tests/archive/verified.test.ts -t "without an approval is refused before anything runs\|is refused before anything runs"` | passed | 0 | 1487 ms | 8 |
-| `npx vitest run tests/archive/verified.test.ts tests/commands/verdict.test.ts -t "one v 3 line\|a second archive is a no-op\|a later verdict is appended and wins"` | passed | 0 | 978 ms | 3 |
-| `npx vitest run tests/archive/archive.test.ts tests/archive/verified.test.ts -t "isPerformer accepts\|isPerformer refuses\|a performer named as a person is refused"` | passed | 0 | 957 ms | 10 |
-| `npx vitest run tests/atomic.test.ts -t "a write that fails half way\|a process killed while writing leaves\|every record writer in src writes through writeAtomic"` | passed | 0 | 829 ms | 3 |
-| `npx vitest run tests/intent/intent-file.test.ts -t "low with only\|standard without Domain Context is missing-element\|high requires all six"` | passed | 0 | 734 ms | 3 |
-| `npx vitest run tests/change/gates.test.ts -t "accept: not asked below high risk\|accept: not asked at high risk when every row is checked\|accept: no acceptance, when a row is unchecked"` | passed | 0 | 962 ms | 3 |
-| `npx vitest run tests/self.test.ts tests/docs.test.ts -t "own repository validates\|ledger and canonical files pass ledger --check"` | passed | 0 | 1550 ms | 2 |
-| `npx vitest run tests/own-intents.test.ts -t "built with itself: every canonical capability"` | passed | 0 | 952 ms | 1 |
-| `npx vitest run tests/own-intents.test.ts -t "built with itself: the instructions ask for a list"` | passed | 0 | 722 ms | 1 |
-| `npx vitest run tests/own-intents.test.ts -t "package: OpenSpec is no dependency"` | passed | 0 | 713 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts tests/own-intents.test.ts -t "runtime dependencies are commander and yaml\|package: an ES module for Node 26 or later"` | passed | 0 | 753 ms | 2 |
-| `npx vitest run tests/own-intents.test.ts -t "plain files: no source opens"` | passed | 0 | 734 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: an approval is committed on a new branch\|publish: without a remote, without gh"` | passed | 0 | 2780 ms | 2 |
-| `npx vitest run tests/own-intents.test.ts -t "read commands: "` | passed | 0 | 5770 ms | 2 |
+| `npx vitest run tests/commands/new.test.ts -t "a new capability gets an intent template"` | passed | 0 | 638 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "a new-format capability gets a delta template\|an old-format capability gets a complete intent"` | passed | 0 | 648 ms | 2 |
+| `npx vitest run tests/commands/new.test.ts -t "risk and implementer are recorded with an empty approvals list\|change.yaml has flow 2 right after risk\|defaults are the project default risk"` | passed | 0 | 618 ms | 3 |
+| `npx vitest run tests/commands/new.test.ts -t "the same capability twice is created once\|a nested capability creates nested folders"` | passed | 0 | 631 ms | 2 |
+| `npx vitest run tests/commands/new.test.ts -t "the intent template passes validate at low\|the delta template passes validate at low"` | passed | 0 | 670 ms | 2 |
+| `npx vitest run tests/commands/new.test.ts -t "an ID in the ledger\|an ID with an archive folder but no ledger event\|an archive folder of a longer ID does not count"` | passed | 0 | 616 ms | 3 |
+| `npx vitest run tests/commands/new.test.ts -t "an open change ID"` | passed | 0 | 615 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "is a usage error and writes nothing"` | passed | 0 | 634 ms | 16 |
+| `npx vitest run tests/commands/new.test.ts -t "a new capability fails validate with empty required elements\|fails validate as delta-empty\|a high-risk new capability fails validate too"` | passed | 0 | 688 ms | 3 |
+| `npx vitest run tests/project-guidance.test.ts -t "a change from a template without a required section is refused"` | passed | 0 | 668 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "flow 2, standard: walked from approval to archive\|flow 2: human output shows the three gates"` | passed | 0 | 783 ms | 2 |
+| `npx vitest run tests/commands/status.test.ts -t "flow 2, high with an unchecked row: walked through"` | passed | 0 | 851 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "an intent with validation errors: fix them first\|a delta that does not fit: fix it first\|flow 2: validation errors come first"` | passed | 0 | 669 ms | 3 |
+| `npx vitest run tests/commands/status.test.ts -t "no approvals: the owner approves the plan\|plan approved, no report\|work accepted: the owner approves the archive\|intent reopened: shows the reason"` | passed | 0 | 737 ms | 4 |
+| `npx vitest run tests/status.test.ts -t "s step is never reported as the implementer"` | passed | 0 | 603 ms | 2 |
+| `npx vitest run tests/commands/status.test.ts -t "an archived ID says when it was archived"` | passed | 0 | 646 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "the list form with two open changes, sorted by ID\|the list form with one open change\|the list form shows both flows"` | passed | 0 | 676 ms | 3 |
+| `npx vitest run tests/commands/status.test.ts -t "the list form with no open changes"` | passed | 0 | 648 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "does not stop the list"` | passed | 0 | 695 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts -t "delta names every operation and every delta issue code"` | passed | 0 | 608 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts -t "prints its template\|the intent and delta templates are the ones\|the artefacts include spec\|instructions loop prints the contract\|elicit tells the agent"` | passed | 0 | 744 ms | 10 |
+| `npx vitest run tests/project-guidance.test.ts -t "new and init write nothing into the folders\|the built-in templates as project templates are valid"` | passed | 0 | 650 ms | 2 |
+| `npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a capability: its name, then an unmarked outline\|a new-format capability: outcomes, constraints, then criteria\|outcomes, constraints, then criteria with what they serve\|lists criteria with their scenarios, then constraints"` | passed | 0 | 615 ms | 4 |
+| `npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a misplaced scenario is shown under the criterion it sits in\|a misplaced scenario is listed under the criterion it sits in"` | passed | 0 | 625 ms | 2 |
+| `npx vitest run tests/commands/show.test.ts tests/outline.test.ts -t "a change with a delta: markers\|a modified criterion is marked\|a flow 2 change with deltas marks what it adds\|a flow 2 change removing a constraint marks it removed\|added, modified and removed outcomes"` | passed | 0 | 632 ms | 6 |
+| `npx vitest run tests/commands/show.test.ts -t "a name that is both a change and a capability shows the change"` | passed | 0 | 608 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "json has gates, review, report, progress and next\|flow 2: --json has change, risk, flow, gates\|the built binary prints status as JSON"` | passed | 0 | 846 ms | 3 |
+| `npx vitest run tests/commands/instructions.test.ts tests/commands/show.test.ts -t "json prints the instructions object with keys in order\|--json for a capability\|--json for a change\|a new-format capability as JSON\|a flow 2 change as JSON"` | passed | 0 | 625 ms | 5 |
+| `npx vitest run tests/commands/instructions.test.ts -t "an unknown artefact is a usage error that lists the artefacts"` | passed | 0 | 605 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts tests/commands/status.test.ts tests/commands/instructions.test.ts tests/commands/show.test.ts -t "outside a project exits 2\|outside a project is a usage error\|an unknown ID and a folder outside a project exit 2\|an unknown name is a usage error"` | passed | 0 | 762 ms | 5 |
+| `npx vitest run tests/commands/instructions.test.ts tests/commands/show.test.ts tests/commands/status.test.ts -t "writes nothing"` | passed | 0 | 671 ms | 4 |
+| `npx vitest run tests/commands/new.test.ts -t "stdout lists the created paths"` | passed | 0 | 617 ms | 1 |
+| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml"` | passed | 0 | 569 ms | 1 |
+| `npx vitest run tests/own-intents.test.ts -t "package: an ES module for Node 26 or later"` | passed | 0 | 604 ms | 1 |
+| `npx vitest run tests/commands/gate.test.ts tests/change/approvals.test.ts -t "no approval"` | passed | 0 | 614 ms | 2 |
+| `npx vitest run tests/commands/gate.test.ts tests/change/approvals.test.ts -t "current approval exits 0\|a recorded approval is current"` | passed | 0 | 630 ms | 2 |
+| `npx vitest run tests/commands/gate.test.ts tests/change/approvals.test.ts -t "stale approval exits 1\|editing an artefact makes its approval and later ones stale"` | passed | 0 | 628 ms | 2 |
+| `npx vitest run tests/archive/archive.test.ts -t "refused without a current"` | passed | 0 | 869 ms | 5 |
+| `npx vitest run tests/change/approvals.test.ts -t "editing intent closes every gate\|deleting an intent file makes the approval stale"` | passed | 0 | 637 ms | 2 |
+| `npx vitest run tests/change/approvals.test.ts -t "each input changes its own step and every later one, and nothing earlier"` | passed | 0 | 586 ms | 1 |
+| `npx vitest run tests/change/approvals.test.ts -t "raising risk closes the intent gate"` | passed | 0 | 613 ms | 1 |
+| `npx vitest run tests/change/approvals.test.ts -t "progress.md does not affect any gate"` | passed | 0 | 623 ms | 1 |
+| `npx vitest run tests/change/approvals.test.ts -t "editing delta.md makes the intent approval stale"` | passed | 0 | 597 ms | 1 |
+| `npx vitest run tests/archive/archive.test.ts -t "a delta adding a criterion archives the merged text"` | passed | 0 | 683 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts -t "^without a terminal it exits 2 and changes nothing\|the built binary refuses piped input"` | passed | 0 | 889 ms | 2 |
+| `npx vitest run tests/commands/approve.test.ts -t "confirms\|declines and records nothing"` | passed | 0 | 734 ms | 8 |
+| `npx vitest run tests/commands/approve.test.ts -t "input that ends before the confirmation records nothing"` | passed | 0 | 645 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts -t "the archive of a high-risk change needs the change ID typed\|other approvals accept y"` | passed | 0 | 755 ms | 2 |
+| `npx vitest run tests/commands/approve.test.ts -t "the published package contains no test helpers"` | passed | 0 | 935 ms | 1 |
+| `npx vitest run tests/hooks/rules.test.ts tests/claude-hook.test.ts -t "a shell command that records an approval is refused\|a shell command that records a review is refused"` | passed | 0 | 627 ms | 28 |
+| `npx vitest run tests/commands/approve.test.ts -t "no step: one confirmation approves the whole plan"` | passed | 0 | 657 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts -t "no step: declining records none of the plan"` | passed | 0 | 641 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts -t "no step: a stale design re-approves design and tasks only"` | passed | 0 | 690 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts -t "no step: with the work accepted it asks for the archive approval"` | passed | 0 | 703 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts -t "no step: with the plan approved and no accepting review, nothing is recorded\|no step: when everything is approved it says so"` | passed | 0 | 699 ms | 2 |
+| `npx vitest run tests/commands/approve.test.ts -t "a named step approves exactly that step"` | passed | 0 | 652 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts tests/change/approvals.test.ts -t "approving a named step out of order is refused\|recordApproval refuses a step whose previous step is not approved"` | passed | 0 | 640 ms | 2 |
+| `npx vitest run tests/commands/approve.test.ts tests/git.test.ts -t "Enter accepts the git name\|returns the configured name of a repository"` | passed | 0 | 677 ms | 2 |
+| `npx vitest run tests/commands/approve.test.ts -t "a typed name replaces the default"` | passed | 0 | 661 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts tests/git.test.ts tests/change/approvals.test.ts -t "with no git name a name must be typed\|returns null without a name\|returns null when git cannot be run\|recordApproval refuses a blank reviewer"` | passed | 0 | 683 ms | 4 |
+| `npx vitest run tests/prompt.test.ts -t "an invalid answer is explained once and asked again"` | passed | 0 | 614 ms | 1 |
+| `npx vitest run tests/prompt.test.ts tests/fidelity/review.test.ts -t "three invalid answers give up\|three invalid decisions exit 1\|interactively, three invalid choices record nothing"` | passed | 0 | 716 ms | 3 |
+| `npx vitest run tests/fidelity/review.test.ts tests/fidelity/report.test.ts -t "fidelity writes a report with rows and computed scores\|a new capability reports every row\|one row per criterion, scenario, constraint"` | passed | 0 | 653 ms | 3 |
+| `npx vitest run tests/fidelity/review.test.ts -t "a delta modifying one criterion reports that criterion and its scenarios only"` | passed | 0 | 625 ms | 1 |
+| `npx vitest run tests/fidelity/review.test.ts -t "a complete file differing from the canonical intent in one constraint reports one row"` | passed | 0 | 623 ms | 1 |
+| `npx vitest run tests/fidelity/review.test.ts tests/fidelity/report.test.ts -t "no scenarios: correctness"` | passed | 0 | 658 ms | 2 |
+| `npx vitest run tests/fidelity/review.test.ts tests/fidelity/report.test.ts -t "re-running keeps evidence\|a criterion added to the intent appears as not addressed\|merge keeps entered evidence"` | passed | 0 | 676 ms | 3 |
+| `npx vitest run tests/fidelity/review.test.ts -t "review without a terminal exits 2 and writes nothing"` | passed | 0 | 788 ms | 1 |
+| `npx vitest run tests/fidelity/review.test.ts tests/commands/fidelity.test.ts -t "review asks the name first, then a numbered decision\|--review offers the git name\|no score is asked\|review: a plain accept asks no score and no reason"` | passed | 0 | 783 ms | 4 |
+| `npx vitest run tests/fidelity/review.test.ts -t "refused: no implementation reference\|refused: blank reviewer\|refused: unknown decision"` | passed | 0 | 677 ms | 3 |
+| `npx vitest run tests/fidelity/review.test.ts -t "rows that are not met are shown before the first question\|when every row is met the review says so"` | passed | 0 | 715 ms | 2 |
+| `npx vitest run tests/fidelity/review.test.ts -t "input that ends mid-review records nothing"` | passed | 0 | 645 ms | 1 |
+| `npx vitest run tests/fidelity/review.test.ts tests/commands/fidelity.test.ts -t "opens the fidelity gate for the reviewer\|close: an accept also approves the archive\|close: an accept-deviation also approves the archive"` | passed | 0 | 779 ms | 4 |
+| `npx vitest run tests/fidelity/review.test.ts tests/commands/fidelity.test.ts -t "records no fidelity approval\|approves no archive"` | passed | 0 | 721 ms | 4 |
+| `npx vitest run tests/fidelity/review.test.ts -t "editing the report after an accepted review closes the fidelity gate"` | passed | 0 | 650 ms | 1 |
+| `npx vitest run tests/fidelity/review.test.ts tests/change/approvals.test.ts -t "reopen closes the intent gate with no file edited\|an approval recorded before a reopen review is superseded"` | passed | 0 | 664 ms | 2 |
+| `npx vitest run tests/archive/archive.test.ts -t "refused when the latest review decided"` | passed | 0 | 738 ms | 2 |
+| `npx vitest run tests/fidelity/review.test.ts tests/change/approvals.test.ts -t "correct keeps earlier gates open and needs a different implementation next time\|a correct review leaves earlier approvals current"` | passed | 0 | 667 ms | 2 |
+| `npx vitest run tests/fidelity/review.test.ts -t "accept-deviation without a reason\|correct without a reason\|reopen without a reason"` | passed | 0 | 675 ms | 3 |
+| `npx vitest run tests/fidelity/review.test.ts -t "is refused and names accept-deviation\|a row not met without a finding still refuses accept"` | passed | 0 | 681 ms | 3 |
+| `npx vitest run tests/archive/archive.test.ts -t "an accepted deviation is in the event and the archived review"` | passed | 0 | 681 ms | 1 |
+| `npx vitest run tests/archive/archive.test.ts tests/fidelity/review.test.ts -t "both revisions are archived after a reopen\|keeps the first intent\|a revision snapshot"` | passed | 0 | 746 ms | 3 |
+| `npx vitest run tests/archive/archive.test.ts -t "refused without a current\|refused with no review"` | passed | 0 | 884 ms | 6 |
+| `npx vitest run tests/archive/archive.test.ts -t "refused when the canonical base changed after archive approval\|a delta is refused when the canonical base changed"` | passed | 0 | 732 ms | 2 |
+| `npx vitest run tests/archive/archive.test.ts -t "refused when an intent does not validate at the risk it would be stored with\|a merged intent that does not validate at its stored risk is refused"` | passed | 0 | 743 ms | 2 |
+| `npx vitest run tests/archive/archive.test.ts -t "a folder in the way of one capability refuses the whole archive\|a dangling link at a publish target refuses\|are both refused in one run"` | passed | 0 | 809 ms | 4 |
+| `npx vitest run tests/archive/archive.test.ts -t "a new capability is published with its risk, history and one ledger event"` | passed | 0 | 705 ms | 1 |
+| `npx vitest run tests/archive/archive.test.ts -t "archiving again exits 0 and writes nothing"` | passed | 0 | 684 ms | 1 |
+| `npx vitest run tests/archive/archive.test.ts -t "replacing one capability and adding another\|one change with a delta for one capability and a complete file for another"` | passed | 0 | 746 ms | 2 |
+| `npx vitest run tests/archive/archive.test.ts tests/ledger.test.ts -t "existing ledger lines are untouched and a legacy row\|first ledger line is read as a legacy row\|appending leaves earlier bytes unchanged"` | passed | 0 | 703 ms | 3 |
+| `npx vitest run tests/archive/archive.test.ts tests/ledger.test.ts -t "low risk without scenarios archives unscored\|events have a fixed key order and keep nulls\|the ledger holds no reviewer names"` | passed | 0 | 749 ms | 3 |
+| `npx vitest run tests/invariants/dependencies.test.ts tests/own-intents.test.ts -t "runtime dependencies are commander and yaml\|plain files: no source opens"` | passed | 0 | 628 ms | 2 |
+| `npx vitest run tests/own-intents.test.ts -t "documentation: an archive is not safe against interruption"` | passed | 0 | 613 ms | 1 |
+| `npx vitest run tests/own-intents.test.ts -t "declared risk: a change keeps the risk of its"` | passed | 0 | 823 ms | 1 |
+| `npx vitest run tests/self.test.ts tests/change/load.test.ts -t "is still current\|are byte-identical to before\|a review record with a seq still loads\|bootstrap approvals without a digest are ignored"` | passed | 0 | 640 ms | 4 |
+| `npx vitest run tests/commands/verify.test.ts tests/commands/accept.test.ts -t "an old-flow change"` | passed | 0 | 633 ms | 2 |
+| `npx vitest run tests/archive/verified.test.ts tests/archive/reuse.test.ts -t "a change without flow: 2 archives as before"` | passed | 0 | 710 ms | 2 |
+| `npx vitest run tests/commands/approve.test.ts -t "flow 2: approve x"` | passed | 0 | 638 ms | 6 |
+| `npx vitest run tests/intent/intent-file.test.ts tests/commands/validate.test.ts -t "scenario-in-intent\|lower-case given/when/then and prose are not scenarios\|flow 2: a scenario in the intent is an error on its line"` | passed | 0 | 666 ms | 6 |
+| `npx vitest run tests/intent/intent-file.test.ts -t "no-outcome at standard and high\|standard without Domain Context is missing-element\|standard does not require Constraints"` | passed | 0 | 586 ms | 3 |
+| `npx vitest run tests/intent/intent-file.test.ts -t "low with only\|no-outcome-or-constraint at low\|low does not require Domain Context or Outcomes"` | passed | 0 | 585 ms | 3 |
+| `npx vitest run tests/intent/intent-file.test.ts -t "high requires all six\|high with an empty Out of Scope is empty-element"` | passed | 0 | 592 ms | 2 |
+| `npx vitest run tests/commands/validate-risk-policy.test.ts tests/risk-policy.test.ts -t "required sections: without a risk map the issues are today\|reading the policy: no risk map gives today"` | passed | 0 | 618 ms | 2 |
+| `npx vitest run tests/intent/spec-file.test.ts -t "outcome-not-served at standard and high\|at low an unserved outcome is not an error"` | passed | 0 | 601 ms | 2 |
+| `npx vitest run tests/intent/spec-file.test.ts -t "criterion-without-serves\|unknown-serves\|served names match outcomes and constraints"` | passed | 0 | 597 ms | 4 |
+| `npx vitest run tests/intent/spec-file.test.ts -t "scenario-check-none, at the check line\|scenario-without-check\|criterion-without-scenario"` | passed | 0 | 610 ms | 3 |
+| `npx vitest run tests/intent/spec-file.test.ts -t "constraint-not-covered\|a constraint served by a criterion needs no constraint check\|a constraint check of none .reason. is accepted"` | passed | 0 | 593 ms | 3 |
+| `npx vitest run tests/intent/section-delta.test.ts -t "adds a criterion with its scenarios after the last criterion\|adds, modifies and removes a criterion with scenarios"` | passed | 0 | 627 ms | 2 |
+| `npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies and removes outcomes and constraints; untouched lines are byte-identical\|replaces the prose section"` | passed | 0 | 612 ms | 5 |
+| `npx vitest run tests/intent/section-delta.test.ts tests/commands/validate.test.ts -t "checking delta-item\|flow 2: delta issues are reported against the delta with their line"` | passed | 0 | 664 ms | 1 |
+| `npx vitest run tests/change/capabilities.test.ts tests/commands/validate.test.ts -t "a delta against an old-format c\|an old-format capability needs a complete\|complete new files over an old-format capability are fine\|a complete intent may replace an old-format canonical intent"` | passed | 0 | 725 ms | 6 |
+| `npx vitest run tests/commands/validate.test.ts -t "with one old-format warning"` | passed | 0 | 679 ms | 1 |
+| `npx vitest run tests/change/gates.test.ts tests/ci-guard.test.ts -t "intent: stays open after editing a spec, design.md and tasks.md\|of an approved flow 2 change passes"` | passed | 0 | 710 ms | 4 |
+| `npx vitest run tests/change/gates.test.ts tests/commands/gate.test.ts -t "intent: stale after editing\|flow 2: the intent gate, closed and open"` | passed | 0 | 651 ms | 3 |
+| `npx vitest run tests/change/hashes.test.ts -t "changes approval\|does not change approval\|editing implementer or performers changes no hash"` | passed | 0 | 622 ms | 9 |
+| `npx vitest run tests/change/gates.test.ts tests/close-in-one-pr/binding.test.ts -t "intent: canonical changed after editing the canonical intent\|a named item altered by another archive closes the gate"` | passed | 0 | 657 ms | 2 |
+| `npx vitest run tests/close-in-one-pr/binding.test.ts -t "an unrelated archive leaves the intent gate of a delta open"` | passed | 0 | 640 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "flow 2: without a terminal it exits 2 and writes nothing\|^without a terminal: exit 2\|the CLI registers accept and refuses input\|piped input through the binary: exit 2"` | passed | 0 | 889 ms | 5 |
+| `npx vitest run tests/commands/approve.test.ts -t "flow 2: a low change on a high capability shows the effective risk\|the prompt says what is asked next"` | passed | 0 | 707 ms | 4 |
+| `npx vitest run tests/public-interfaces.test.ts tests/invariants/labelled.test.ts tests/commands/approve.test.ts -t "no recording function is exported or reachable\|no file records an approval, a decision or a review itself\|the published package contains no test helpers"` | passed | 0 | 2868 ms | 3 |
+| `npx vitest run tests/commands/verify.test.ts -t "all checks pass: exit 0"` | passed | 0 | 635 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts tests/verify/run.test.ts -t "one command named by three scenarios runs once\|runChecks runs each distinct command once"` | passed | 0 | 637 ms | 2 |
+| `npx vitest run tests/commands/verify.test.ts -t "a spec whose only check is none: no check ran, exit 1"` | passed | 0 | 631 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "a delta runs the checks of the whole merged spec\|one failing check: exit 1"` | passed | 0 | 653 ms | 2 |
+| `npx vitest run tests/commands/verify.test.ts tests/archive/verified.test.ts -t "a validation error runs nothing and writes nothing\|a capability with an intent and no spec is refused\|an intent without a spec is refused before anything runs"` | passed | 0 | 650 ms | 3 |
+| `npx vitest run tests/commands/verify.test.ts tests/verify/run.test.ts -t "a timed-out check fails the run\|shellRunner: pass, fail, timeout\|a check stopped at the time limit leaves no process running"` | passed | 0 | 3849 ms | 3 |
+| `npx vitest run tests/commands/verify.test.ts -t "verify.timeout_seconds sets the limit"` | passed | 0 | 639 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "project: a failing canonical check fails it\|project: canonical checks pass"` | passed | 0 | 626 ms | 2 |
+| `npx vitest run tests/commands/verify.test.ts -t "project: a failure in a capability an approved flow-2 change touches is pending\|project: with that change unapproved"` | passed | 0 | 661 ms | 2 |
+| `npx vitest run tests/commands/verify.test.ts -t "project: nothing to verify exits 0\|project: nothing is written"` | passed | 0 | 638 ms | 2 |
+| `npx vitest run tests/change/gates.test.ts tests/archive/verified.test.ts -t "accept: no acceptance, when a row is unchecked\|accept: a low change on a capability stored high\|accept: open after accept\|high with an unchecked row and no decision is refused\|a high change with an unchecked row archives with its review"` | passed | 0 | 744 ms | 5 |
+| `npx vitest run tests/change/gates.test.ts tests/commands/status.test.ts -t "accept: not asked at high risk when every row is checked\|flow 2, high with every row checked: no acceptance is asked"` | passed | 0 | 697 ms | 2 |
+| `npx vitest run tests/change/gates.test.ts tests/commands/accept.test.ts -t "accept: closed after fix, also when every row is checked\|fix, then refused until a newer run"` | passed | 0 | 721 ms | 2 |
+| `npx vitest run tests/change/gates.test.ts tests/commands/accept.test.ts -t "accept: stale after editing the spec, when a row is unchecked\|a decision stays current after another verify run\|a decision goes stale after an edit"` | passed | 0 | 745 ms | 4 |
+| `npx vitest run tests/change/gates.test.ts tests/commands/accept.test.ts -t "accept: not asked below high risk\|below high effective risk no acceptance is asked"` | passed | 0 | 660 ms | 2 |
+| `npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance: without a risk map the rule is today"` | passed | 0 | 687 ms | 1 |
+| `npx vitest run tests/archive/verified.test.ts -t "a standard change archives: merged files published, folder moved, one v 3 line\|a second archive is a no-op"` | passed | 0 | 734 ms | 2 |
+| `npx vitest run tests/archive/verified.test.ts tests/archive/reuse.test.ts -t "a check failing at archive time: exit 1\|a failed latest run is not published on"` | passed | 0 | 697 ms | 2 |
+| `npx vitest run tests/archive/verified.test.ts -t "without an approval is refused before anything runs\|an edit to the intent after approval is refused\|high with an unchecked row and no decision is refused before anything runs"` | passed | 0 | 716 ms | 3 |
+| `npx vitest run tests/archive/reuse.test.ts -t "archive reuses a passing run when no file has changed\|since the run"` | passed | 0 | 897 ms | 6 |
+| `npx vitest run tests/archive/verified.test.ts -t "a spec edited while the checks run is refused\|edited while the checks run is refused"` | passed | 0 | 719 ms | 2 |
+| `npx vitest run tests/commands/verify.test.ts tests/change/capabilities.test.ts tests/commands/validate.test.ts -t "a change that only changes the spec of an existing capability still verifies\|a spec-only change takes the canonical intent\|flow 2: a spec-only change checks the inherited intent"` | passed | 0 | 723 ms | 3 |
+| `npx vitest run tests/archive/verified.test.ts tests/ledger.test.ts -t "a failed earlier run is counted\|v 3 archive and verdict lines have the fixed key order\|a high-risk archive line keeps its review and corrects"` | passed | 0 | 700 ms | 3 |
+| `npx vitest run tests/verify/report.test.ts -t "countChanged counts only added and modified items"` | passed | 0 | 608 ms | 1 |
+| `npx vitest run tests/commands/verdict.test.ts tests/commands/ledger.test.ts -t "the verdict is picked from three numbered choices\|a later verdict is appended and wins\|the latest verdict for an ID wins"` | passed | 0 | 660 ms | 3 |
+| `npx vitest run tests/commands/verdict.test.ts -t "an open change: exit 1, nothing written\|an ID that was never archived"` | passed | 0 | 609 ms | 2 |
+| `npx vitest run tests/commands/ledger.test.ts tests/ledger.test.ts -t "mixed ledger: both listed\|summarise: a v 2 row keeps its overall\|summarise: legacy and unknown lines\|verdict and unknown lines among archive lines"` | passed | 0 | 611 ms | 4 |
+| `npx vitest run tests/archive/verified.test.ts tests/verdict-evidence.test.ts -t "a performer named as a person is refused\|an implementer with a name after the agent name is refused\|nobody is named"` | passed | 0 | 690 ms | 3 |
+| `npx vitest run tests/commands/validate.test.ts tests/commands/verify.test.ts tests/change/answers.test.ts tests/commands/verdict.test.ts -t "an old-format canonical intent is validated as before\|project: old-format and spec-less capabilities are skipped\|an earlier accept-deviation opens the accept gate\|a v 2 archived change can be given a verdict"` | passed | 0 | 727 ms | 4 |
+| `npx vitest run tests/commands/new.test.ts tests/archive/verified.test.ts tests/commands/ledger.test.ts -t "an archived change is written as corrects\|corrects naming an archived change is written to the line\|a corrected row names what corrected it"` | passed | 0 | 686 ms | 3 |
+| `npx vitest run tests/commands/new.test.ts tests/archive/verified.test.ts -t "is refused with exit 1 and nothing written\|corrects naming a change that is not archived is refused\|a verdict line alone does not make a change archived"` | passed | 0 | 690 ms | 5 |
+| `npx vitest run tests/commands/new.test.ts tests/commands/instructions.test.ts -t "change.yaml has flow 2 right after risk\|a new capability gets an intent template\|intent describes outcomes and Out of Scope\|spec --json has a template with CHECK"` | passed | 0 | 621 ms | 4 |
+| `npx vitest run tests/commands/status.test.ts -t "flow 2, standard: walked from approval to archive"` | passed | 0 | 750 ms | 1 |
+| `npx vitest run tests/change/load.test.ts tests/self.test.ts -t "the step digests of a change without flow: 2 are byte-identical to before\|is still current"` | passed | 0 | 623 ms | 2 |
+| `npx vitest run tests/archive/verified.test.ts tests/fidelity/review.test.ts -t "a change without flow: 2 archives as before and runs no check\|plan approval, an accepting review and the archive approval are enough to archive"` | passed | 0 | 706 ms | 2 |
+| `npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough: intent, spec, verify, archive, a partly verdict and a correcting change"` | passed | 0 | 7970 ms | 1 |
+| `npx vitest run tests/walkthrough.test.ts -t "the README asks the person for an approval per change\|the README walks from new to ledger"` | passed | 0 | 606 ms | 2 |
+| `npx vitest run tests/verify/run.test.ts tests/commands/verify.test.ts -t "shellRunner: pass, fail\|through the built binary, with the real runner"` | passed | 0 | 1679 ms | 2 |
+| `npx vitest run tests/own-intents.test.ts -t "documentation: checks run with the permissions"` | passed | 0 | 610 ms | 1 |
+| `npx vitest run tests/intent/parse.test.ts -t "CRLF, case and trailing space are tolerated\|title and six elements"` | passed | 0 | 571 ms | 2 |
+| `npx vitest run tests/intent/parse.test.ts -t "criteria carry their scenarios\|constraints are itemised"` | passed | 0 | 578 ms | 2 |
+| `npx vitest run tests/intent/parse.test.ts tests/intent/fence.test.ts -t "headings in code fences are ignored\|a fence line with an info string does not close\|a fence closes only with the same character\|up to three spaces of indent"` | passed | 0 | 576 ms | 5 |
+| `npx vitest run tests/intent/parse.test.ts -t "empty input\|a criterion outside Success Criteria is not an item"` | passed | 0 | 578 ms | 2 |
+| `npx vitest run tests/intent/validate.test.ts -t "low risk needs only Intent and Constraints\|criterion without scenario is fine at low"` | passed | 0 | 578 ms | 2 |
+| `npx vitest run tests/intent/validate.test.ts -t "required elements by risk"` | passed | 0 | 576 ms | 1 |
+| `npx vitest run tests/intent/validate.test.ts -t "high risk requires Ethical Considerations\|complete fixture is clean at high"` | passed | 0 | 569 ms | 2 |
+| `npx vitest run tests/intent/validate.test.ts -t "criterion without scenario at standard\|scenario without WHEN and THEN\|scenario keywords are case-insensitive"` | passed | 0 | 583 ms | 3 |
+| `npx vitest run tests/commands/validate.test.ts -t "a canonical capability is validated at its stored risk"` | passed | 0 | 685 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "a canonical capability without stored risk uses the project default\|default risk comes from config.yaml"` | passed | 0 | 675 ms | 2 |
+| `npx vitest run tests/commands/validate.test.ts -t "stored risk that is not a risk class exits 2"` | passed | 0 | 636 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "risk overrides\|invalid --risk exits 2\|risk comes from change.yaml"` | passed | 0 | 702 ms | 4 |
+| `npx vitest run tests/archive/archive.test.ts tests/change/merged.test.ts -t "stored risk never falls\|a replaced capability with no stored risk keeps at least the project default\|storedRisk never falls"` | passed | 0 | 829 ms | 4 |
+| `npx vitest run tests/intent/delta.test.ts -t "one criterion added and one modified come back under their operations\|every operation is parsed with its items\|scenarios stay with the criterion"` | passed | 0 | 626 ms | 3 |
+| `npx vitest run tests/intent/delta.test.ts -t "a removal keeps its name and reason"` | passed | 0 | 630 ms | 1 |
+| `npx vitest run tests/intent/delta-apply.test.ts -t "modifies the second criterion and leaves the others byte-identical"` | passed | 0 | 576 ms | 1 |
+| `npx vitest run tests/intent/delta-apply.test.ts -t "adds a criterion after the last one\|removes a criterion without leaving\|adds, modifies and removes a constraint\|several operations in one delta"` | passed | 0 | 595 ms | 4 |
+| `npx vitest run tests/intent/delta-apply.test.ts -t "and keeps its heading"` | passed | 0 | 574 ms | 4 |
+| `npx vitest run tests/intent/delta-apply.test.ts -t "CRLF canonical with an LF delta\|replacing the last line of a file without a final newline\|an item followed by a fenced block\|removing the last two items"` | passed | 0 | 582 ms | 4 |
+| `npx vitest run tests/intent/delta-apply.test.ts -t "a delta that does not fit leaves the canonical text unchanged"` | passed | 0 | 572 ms | 1 |
+| `npx vitest run tests/intent/delta.test.ts tests/commands/validate.test.ts -t "delta-item-missing\|delta issues are reported against the delta file"` | passed | 0 | 657 ms | 2 |
+| `npx vitest run tests/intent/delta.test.ts -t "delta-item-exists\|delta-removal-without-reason\|delta-unknown-operation\|delta-replace-not-allowed"` | passed | 0 | 607 ms | 4 |
+| `npx vitest run tests/intent/delta.test.ts tests/commands/validate.test.ts -t "delta-for-new-capability\|a delta for a capability that does not exist is reported"` | passed | 0 | 659 ms | 2 |
+| `npx vitest run tests/intent/delta.test.ts tests/commands/validate.test.ts -t "intent-and-delta: a capability folder\|intent.md and delta.md together are reported"` | passed | 0 | 685 ms | 2 |
+| `npx vitest run tests/commands/validate.test.ts -t "a delta that removes the only constraint is reported for the merged intent"` | passed | 0 | 673 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "the merged intent is validated at the higher of change and stored risk"` | passed | 0 | 655 ms | 1 |
+| `npx vitest run tests/intent/validate.test.ts -t "three-hash scenario is an error, not silence"` | passed | 0 | 585 ms | 1 |
+| `npx vitest run tests/intent/validate.test.ts -t "whitespace-only element is empty\|comment-only element is empty"` | passed | 0 | 572 ms | 2 |
+| `npx vitest run tests/intent/validate.test.ts -t "duplicate element\|duplicate constraint names, ignoring case\|duplicate criterion names\|missing title"` | passed | 0 | 579 ms | 4 |
+| `npx vitest run tests/commands/validate.test.ts -t "outside a project exits 2\|unreadable config exits 2 without a stack trace\|missing path exits 2"` | passed | 0 | 637 ms | 3 |
+| `npx vitest run tests/commands/validate.test.ts -t "warnings alone exit 0\|clean project exits 0"` | passed | 0 | 671 ms | 2 |
+| `npx vitest run tests/commands/validate.test.ts -t "errors exit 1 and name the file\|issue lines carry path, line, level and code"` | passed | 0 | 684 ms | 2 |
+| `npx vitest run tests/commands/validate.test.ts -t "json shape is stable and files are sorted"` | passed | 0 | 663 ms | 1 |
+| `npx vitest run tests/self.test.ts -t "own repository validates"` | passed | 0 | 746 ms | 1 |
+| `npx vitest run tests/own-intents.test.ts -t "pure core: the old-format module"` | passed | 0 | 602 ms | 3 |
+| `npx vitest run tests/own-intents.test.ts tests/invariants/dependencies.test.ts -t "pure core: the old-format module\|runtime dependencies are commander and yaml"` | passed | 0 | 614 ms | 4 |
+| `npx vitest run tests/commands/validate.test.ts tests/change/merged.test.ts tests/archive/archive.test.ts -t "without flow: 2 validates exactly as before\|a complete file is merged as it is\|one change with a delta for one capability and a complete file for another"` | passed | 0 | 712 ms | 3 |
+| `npx vitest run tests/commands/validate.test.ts tests/intent/intent-file.test.ts -t "old flow: a new-format intent or a spec is the wrong format\|an old-format intent in the change is the wrong format\|true for the old-format fixture"` | passed | 0 | 718 ms | 3 |
+| `npx vitest run tests/own-intents.test.ts -t "failure: "` | passed | 0 | 2526 ms | 2 |
+| `npx vitest run tests/commands/validate.test.ts tests/commands/show.test.ts tests/self.test.ts -t "a new-format canonical intent and its spec are validated at the stored risk\|a new-format capability: outcomes, constraints\|own repository validates"` | passed | 0 | 750 ms | 3 |
+| `npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough: intent, spec, verify"` | passed | 0 | 7899 ms | 1 |
+| `npx vitest run tests/archive/verified.test.ts -t "a standard change archives: merged files published"` | passed | 0 | 688 ms | 1 |
+| `npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies and removes outcomes and constraints; untouched lines are byte-identical"` | passed | 0 | 610 ms | 1 |
+| `npx vitest run tests/change/gates.test.ts tests/archive/verified.test.ts -t "intent: no approval\|without an approval is refused before anything runs"` | passed | 0 | 650 ms | 2 |
+| `npx vitest run tests/change/gates.test.ts -t "intent: stale after editing an intent file"` | passed | 0 | 654 ms | 1 |
+| `npx vitest run tests/archive/verified.test.ts -t "high with an unchecked row and no decision is refused"` | passed | 0 | 688 ms | 1 |
+| `npx vitest run tests/claude-hook.test.ts tests/ci-guard.test.ts -t "a shell command that records an approval is refused\|a shell command that records an acceptance is refused\|a shell command that records a verdict is refused\|recording the intent approval of a flow 2 change is refused\|recording an acceptance on a flow 2 change is refused\|a verdict line is refused, and allowed"` | passed | 0 | 777 ms | 70 |
+| `npx vitest run tests/invariants/gate-sequences.test.ts tests/invariants/gate-order.test.ts tests/invariants/archive-sequences.test.ts` | passed | 0 | 4894 ms | 3 |
+| `npx vitest run tests/archive/verified.test.ts -t "a check failing at archive time: exit 1\|a high change whose checks fail is not archived"` | passed | 0 | 754 ms | 2 |
+| `npx vitest run tests/archive/verified.test.ts -t "without an approval is refused before anything runs\|is refused before anything runs"` | passed | 0 | 794 ms | 8 |
+| `npx vitest run tests/archive/verified.test.ts tests/commands/verdict.test.ts -t "one v 3 line\|a second archive is a no-op\|a later verdict is appended and wins"` | passed | 0 | 724 ms | 3 |
+| `npx vitest run tests/archive/archive.test.ts tests/archive/verified.test.ts -t "isPerformer accepts\|isPerformer refuses\|a performer named as a person is refused"` | passed | 0 | 665 ms | 10 |
+| `npx vitest run tests/atomic.test.ts -t "a write that fails half way\|a process killed while writing leaves\|every record writer in src writes through writeAtomic"` | passed | 0 | 712 ms | 3 |
+| `npx vitest run tests/intent/intent-file.test.ts -t "low with only\|standard without Domain Context is missing-element\|high requires all six"` | passed | 0 | 590 ms | 3 |
+| `npx vitest run tests/change/gates.test.ts -t "accept: not asked below high risk\|accept: not asked at high risk when every row is checked\|accept: no acceptance, when a row is unchecked"` | passed | 0 | 650 ms | 3 |
+| `npx vitest run tests/self.test.ts tests/docs.test.ts -t "own repository validates\|ledger and canonical files pass ledger --check"` | passed | 0 | 753 ms | 2 |
+| `npx vitest run tests/own-intents.test.ts -t "built with itself: every canonical capability"` | passed | 0 | 628 ms | 1 |
+| `npx vitest run tests/own-intents.test.ts -t "built with itself: the instructions ask for a list"` | passed | 0 | 598 ms | 1 |
+| `npx vitest run tests/own-intents.test.ts -t "package: OpenSpec is no dependency"` | passed | 0 | 616 ms | 1 |
+| `npx vitest run tests/invariants/dependencies.test.ts tests/own-intents.test.ts -t "runtime dependencies are commander and yaml\|package: an ES module for Node 26 or later"` | passed | 0 | 626 ms | 2 |
+| `npx vitest run tests/own-intents.test.ts -t "plain files: no source opens"` | passed | 0 | 611 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: an approval is committed on a new branch\|publish: without a remote, without gh"` | passed | 0 | 2155 ms | 2 |
+| `npx vitest run tests/own-intents.test.ts -t "read commands: "` | passed | 0 | 5075 ms | 2 |
 
 ## Dropped checks
 
