@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { loadChange, saveChange } from '../../src/change/load.js';
+import { runValidate } from '../../src/commands/validate.js';
 import { checkWrite } from '../../src/hooks/rules.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { project, write } from '../helpers/project.js';
@@ -41,6 +42,21 @@ test('change.yaml stays protected, the gate stays closed, and an approval closes
   approveIntentAs(root, 'h');
   expect(gatesOf(root, 'h').intent.open).toBe(true);
   expect(refusal(root)).toMatch(/Rule 2/);
+});
+
+test('what validate finds in a moved intent is the agent\'s to correct, and the owner\'s before it moved', () => {
+  const root = projectWith(H);
+  approveIntentAs(root, 'h');
+  const next = () => {
+    const r = runValidate({ cwd: root, json: true });
+    const file = (JSON.parse(r.stdout) as { files: Array<{ path: string; issues: Array<{ hint: string }> }> }).files.find((f) => f.path === DELTA);
+    return file!.issues.map((issue) => issue.hint).join(' ');
+  };
+  write(root, { [DELTA]: `${read(root, DELTA)}## MODIFIED Constraints\n### Constraint: None such\nx\n` });
+  expect(next()).toContain('Next (owner)');
+  move(root, 'Something is true.', 'Something is always true.');
+  expect(next()).toContain('Next (agent)');
+  expect(next()).not.toContain('Next (owner)');
 });
 
 test('an agent cannot open the door with an edit: only what was approved counts', () => {
