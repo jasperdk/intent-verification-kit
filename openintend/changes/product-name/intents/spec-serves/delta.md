@@ -3,7 +3,7 @@
 ## REPLACED Intent
 
 A criterion of a spec names the outcomes and constraints it serves on its `Serves:`
-line, separated by commas. An outcome or a constraint of an intent-first intent may
+line, separated by commas. An outcome or a constraint of an intent in the intent-driven format may
 have a comma in its name, and `ivk validate` accepts that intent. The `Serves:`
 line is then split at that comma, so the name arrives as two names that the intent
 does not have. No criterion can serve the outcome. At risk `standard` and `high` the
@@ -33,7 +33,7 @@ reads that line agrees on what it names.
 
 ## REPLACED Domain Context
 
-- **Intent-first intent:** the `intent.md` or `delta.md` of a capability in a change
+- **Intent in the intent-driven format:** the `intent.md` or `delta.md` of a capability in a change
   with `flow: 2`, or a canonical intent with outcomes and constraints.
 - **Serves line:** the `Serves:` line of a criterion in a spec or a spec delta: one or
   more names of outcomes or constraints of the intent, separated by commas.

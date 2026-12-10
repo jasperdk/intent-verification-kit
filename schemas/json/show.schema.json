@@ -300,7 +300,7 @@
     {
       "type": "object",
       "additionalProperties": false,
-      "description": "A canonical capability, in the intent-first format or the old one.",
+      "description": "A canonical capability, in the intent-driven format or the old one.",
       "required": [
         "kind",
         "name",

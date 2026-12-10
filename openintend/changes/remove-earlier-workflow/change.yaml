@@ -27,3 +27,23 @@ approvals:
       intent-format: 0d21754496cf40f58754f5191984ab419430303f011c7ade0a21bbe87088fd67
       'red-before-green: Constraint "Unbound changes behave as before"': 7ea79219f945ed6a70794e4291b9fd22fd131bd16efc307bd7c58f24acf3e730
       'task-planning: Constraint "Governed changes are unaffected"': 419b0f54ed7a5f10873461f8930ad847fa629ed81d19bbb7f203585dc350219c
+  - seq: 2
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-10T14:50:15.792Z
+    digest: b0628d30868fdd1c8fb1dc554d0d92abe2ca5b4f507ebd9a9827ee2ce9e50680
+    base: 3d6db136a454a6c422ed08934d9a053c8030ad01c782ea6242c9582598283138
+    bound:
+      'decision-prompts: Outcome "Every pending approval in one sitting"': 2f762beead990228e58eb7977ea72cbe7ae2b74d21e417865b23db02593bd929
+      'decision-prompts: Outcome "A plain accept asks for nothing more"': 24201e18ff95e7591e29090f86dd5ca4bff6c26ff901fb96e06174c568c9e815
+      'decision-prompts: Outcome "Known findings do not block an accept"': c7d7f1751cdb12b24dbc49ec9ed33b96d1c6be914f5b6505a50cb1dcc16da390
+      'decision-prompts: Outcome "An earlier-workflow change closes with one owner command"': efc3ace9a7f2770173fa1345949dfe07df4a373ddbe9d04153425e026c543ea9
+      'decision-prompts: Constraint "The earlier workflow is unchanged"': 835e6076fccaccc1120b409e16a0cdec8ee7abda88ce2509689f7199a6c1c114
+      'decision-prompts: Constraint "An accept that relied on findings says so"': 7f52736b7f268a6dc4aca4f2d024c36f4cfacb186a7032b2e011a1198ffb64d8
+      'decision-words: Outcome "The old word leads to the new one"': a34daa26cc59427b06c553cfdd5799045bf456eeb7ebbda3b4a406d8cf594669
+      'decision-words: Constraint "The earlier workflow is unchanged"': 2af860abe9f59981b490f9bdd8f047b6d12a76af676be1adad65f66877631ca1
+      governed-workflow: cc9950a29e4e0f9869037669022fb5bafc236a20d954477b5dee77dcbe1be3c2
+      intent-first-workflow: 71e44c5ec17eabd7eccce15bc637c3c8b2cc862b87038b709bab6f58fe5bd6f3
+      intent-format: 0d21754496cf40f58754f5191984ab419430303f011c7ade0a21bbe87088fd67
+      'red-before-green: Constraint "Unbound changes behave as before"': 7ea79219f945ed6a70794e4291b9fd22fd131bd16efc307bd7c58f24acf3e730
+      'task-planning: Constraint "Governed changes are unaffected"': 419b0f54ed7a5f10873461f8930ad847fa629ed81d19bbb7f203585dc350219c

@@ -32,7 +32,7 @@ Before it asks anything, `approve` SHALL show for every capability whose intent 
 
 ### Criterion: A decision is a numbered choice
 Serves: A decision is picked from a few options, Nothing is chosen for the person, No ratings
-Every decision asked by `approve`, `accept` and `verdict` on an intent-first change SHALL be offered as a numbered list of two or three choices, each followed by what it leads to, and answered with the number of a choice. No choice SHALL be preselected: an empty answer, a word, or a number outside the list SHALL be explained and asked again, and after three such answers, or when input ends, nothing SHALL be recorded and the command SHALL exit `1`. No prompt SHALL ask for a number on a scale.
+Every decision asked by `approve`, `accept` and `verdict` on an intent-driven change SHALL be offered as a numbered list of two or three choices, each followed by what it leads to, and answered with the number of a choice. No choice SHALL be preselected: an empty answer, a word, or a number outside the list SHALL be explained and asked again, and after three such answers, or when input ends, nothing SHALL be recorded and the command SHALL exit `1`. No prompt SHALL ask for a number on a scale.
 
 #### Scenario: The choices of approve
 - GIVEN an unapproved change
@@ -120,10 +120,10 @@ A change whose checks do not all pass SHALL NOT be archived, at any risk, whethe
 
 ### Criterion: The intent approval and the terminal check stay
 Serves: The intent is always approved by a person, A person's act still needs a terminal
-Every intent-first change SHALL need a recorded approval of its intent before its `intent` gate opens, at every risk. `approve`, `accept` and `verdict` SHALL exit `2` without an interactive terminal before anything is shown or read, and SHALL write nothing when they refuse or when the answers stop before the end.
+Every intent-driven change SHALL need a recorded approval of its intent before its `intent` gate opens, at every risk. `approve`, `accept` and `verdict` SHALL exit `2` without an interactive terminal before anything is shown or read, and SHALL write nothing when they refuse or when the answers stop before the end.
 
 #### Scenario: No approval, no open gate
-- GIVEN intent-first changes at any risk without an approval, or whose approved files were edited
+- GIVEN intent-driven changes at any risk without an approval, or whose approved files were edited
 - WHEN their gates are read and `archive` runs
 - THEN the `intent` gate is closed and nothing is archived
 - CHECK: `npx vitest run tests/change/gates.test.ts tests/archive/verified.test.ts tests/invariants/gate-order.test.ts -t "intent: no approval|accept: intent closed|without an approval is refused before anything runs|gate"`
@@ -348,7 +348,7 @@ No command or option SHALL commit, push or open a pull request except at the end
 
 ### Criterion: The tests of accept say accept
 Serves: The tests use the words of the decision
-The tests of `openintend accept` SHALL be in `tests/commands/accept.test.ts`, with titles that use accept, `accept-with-gaps`, `fix` and `revise-intent` for the second decision of an intent-first change. `tests/commands/review.test.ts` SHALL hold only tests of the old name `review`. The titles of the tests of that decision in `tests/change/gates.test.ts`, `tests/commands/status.test.ts` and `tests/task-planning.test.ts` SHALL use the same words. `fidelity --review` of the earlier workflow keeps its word.
+The tests of `openintend accept` SHALL be in `tests/commands/accept.test.ts`, with titles that use accept, `accept-with-gaps`, `fix` and `revise-intent` for the second decision of an intent-driven change. `tests/commands/review.test.ts` SHALL hold only tests of the old name `review`. The titles of the tests of that decision in `tests/change/gates.test.ts`, `tests/commands/status.test.ts` and `tests/task-planning.test.ts` SHALL use the same words. `fidelity --review` of the earlier workflow keeps its word.
 
 #### Scenario: Where the tests are
 - GIVEN the test files of this repository
@@ -358,7 +358,7 @@ The tests of `openintend accept` SHALL be in `tests/commands/accept.test.ts`, wi
 
 ### Criterion: An acceptance is asked only when a row is unchecked
 Serves: A person is asked only when there is a real choice
-At `high` effective risk the `accept` gate of an intent-first change SHALL be open without an acceptance, with the note `not asked: every row is checked`, when its intent gate is open, no row of its merged intent and spec is `unchecked` and its latest acceptance did not answer `fix`. It SHALL be closed until a person accepts when a row is `unchecked` or the latest acceptance answered `fix`. Below `high` it SHALL be open as before. `accept` SHALL refuse with exit `1` and `<id>: no acceptance is asked: every row is checked` when no acceptance is asked, and SHALL write nothing.
+At `high` effective risk the `accept` gate of an intent-driven change SHALL be open without an acceptance, with the note `not asked: every row is checked`, when its intent gate is open, no row of its merged intent and spec is `unchecked` and its latest acceptance did not answer `fix`. It SHALL be closed until a person accepts when a row is `unchecked` or the latest acceptance answered `fix`. Below `high` it SHALL be open as before. `accept` SHALL refuse with exit `1` and `<id>: no acceptance is asked: every row is checked` when no acceptance is asked, and SHALL write nothing.
 
 #### Scenario: Every row checked at high risk
 - GIVEN a high-risk change with an approved intent whose spec gives every outcome and constraint a check
@@ -398,7 +398,7 @@ At `high` effective risk the `accept` gate of an intent-first change SHALL be op
 
 ### Criterion: Status and approve say whether an acceptance will be asked
 Serves: A person is asked only when there is a real choice
-`status <change>` of an intent-first change at `high` effective risk SHALL print an `Accept:` line saying whether a person will be asked and why, and SHALL name `openintend accept <id>` as the next step only while the `accept` gate is closed. The approval prompt at `high` SHALL say that the person is asked once more only if the agent leaves something unchecked.
+`status <change>` of an intent-driven change at `high` effective risk SHALL print an `Accept:` line saying whether a person will be asked and why, and SHALL name `openintend accept <id>` as the next step only while the `accept` gate is closed. The approval prompt at `high` SHALL say that the person is asked once more only if the agent leaves something unchecked.
 
 #### Scenario: Status at high risk
 - GIVEN high-risk changes without a spec, with an unchecked row, and with every row checked and verified
