@@ -3421,3 +3421,1136 @@ runs:
         exit_code: 0
         duration_ms: 560
         tests: 1
+  - n: 9
+    kind: replay
+    at: 2026-12-10T14:44:29.967Z
+    by: verify
+    intent: a91c059b965dac82090c5ec2c65bb72f7c46223e7aa8b13b0f8373daf29492f0
+    spec: 8b281df395aa5c2a1bb8c92037e97035511011d256f83007a1a6219f14896b12
+    test_side: 9d79569649325ef617247c82b0dc25c6f459d28b2fa785237a232901d6e34005
+    checks: 41
+    passed: 5
+    failed: 36
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verify/replay.test.ts -t "a red run names its
+          commit and a clean tree"
+        status: failed
+        exit_code: 1
+        duration_ms: 2445
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a red run on a dirty
+          tree says so"
+        status: failed
+        exit_code: 1
+        duration_ms: 1193
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "the record of an earlier
+          run does not make the tree dirty"
+        status: failed
+        exit_code: 1
+        duration_ms: 2412
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "outside git a red run
+          records neither"
+        status: passed
+        exit_code: 0
+        duration_ms: 1085
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay passes when the
+          new checks fail on the code at red"
+        status: failed
+        exit_code: 1
+        duration_ms: 1628
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a check that passes on
+          the code at red is named"
+        status: failed
+        exit_code: 1
+        duration_ms: 1656
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a baseline that fails on
+          the code at red is named"
+        status: failed
+        exit_code: 1
+        duration_ms: 1632
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "an error on the code at
+          red is not red"
+        status: failed
+        exit_code: 1
+        duration_ms: 1698
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "each item is replayed at
+          its own red commit"
+        status: failed
+        exit_code: 1
+        duration_ms: 2587
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a test file removed
+          since red is not replayed"
+        status: failed
+        exit_code: 1
+        duration_ms: 1586
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a replay without a red
+          refuses and records nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 1143
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay wrong usage exits
+          2"
+        status: failed
+        exit_code: 1
+        duration_ms: 1323
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a red that cannot be
+          replayed is named with its reason"
+        status: failed
+        exit_code: 1
+        duration_ms: 1642
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "an item marked REPLAY
+          none is not replayed"
+        status: failed
+        exit_code: 1
+        duration_ms: 1624
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a REPLAY line needs a
+          reason and an item"
+        status: failed
+        exit_code: 1
+        duration_ms: 681
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a REPLAY line does not
+          make a red stale"
+        status: failed
+        exit_code: 1
+        duration_ms: 1607
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay without a test
+          side or git exits 2"
+        status: failed
+        exit_code: 1
+        duration_ms: 1636
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay settings that
+          cannot be used are errors"
+        status: failed
+        exit_code: 1
+        duration_ms: 705
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "the setup command runs
+          in the temporary checkout"
+        status: failed
+        exit_code: 1
+        duration_ms: 1653
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a project below the root
+          of its repository is replayed"
+        status: failed
+        exit_code: 1
+        duration_ms: 1659
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: a new red run of
+          an open change is replayed"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1286
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: a change
+          archived on the branch is replayed"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2150
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: a red run on the
+          base branch is not replayed"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2163
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: a new red run
+          without a commit fails"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1271
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: an archived
+          change without its red fails"'
+        status: failed
+        exit_code: 1
+        duration_ms: 2214
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: an unknown ref
+          exits 2"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1319
+        tests: 1
+      - command: npx vitest run tests/verify/replay-repository.test.ts -t "this
+          repository replays in CI"
+        status: failed
+        exit_code: 1
+        duration_ms: 731
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a replay is recorded per
+          item"
+        status: failed
+        exit_code: 1
+        duration_ms: 1699
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "fidelity says whether a
+          red was replayed"
+        status: failed
+        exit_code: 1
+        duration_ms: 1656
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a malformed replay or
+          commit is refused"
+        status: failed
+        exit_code: 1
+        duration_ms: 1627
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay prints JSON"
+        status: failed
+        exit_code: 1
+        duration_ms: 1744
+        tests: 1
+      - command: 'npx vitest run tests/evals/guards.test.ts -t "replay: G15 and G17 are
+          caught in CI"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1856
+        tests: 1
+      - command: npx vitest run tests/verify/replay-repository.test.ts -t "the documents
+          say how to replay and its limits"
+        status: failed
+        exit_code: 1
+        duration_ms: 725
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay leaves the
+          checkout alone"
+        status: failed
+        exit_code: 1
+        duration_ms: 1460
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "an interrupted replay
+          removes its checkout"
+        status: failed
+        exit_code: 1
+        duration_ms: 21317
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a replay is never the
+          passing run"
+        status: failed
+        exit_code: 1
+        duration_ms: 1783
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "without git or a test
+          side a change goes from red to archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 5396
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "archive requires a
+          replay only when the project says so"
+        status: failed
+        exit_code: 1
+        duration_ms: 5186
+        tests: 3
+      - command: npx vitest run tests/verify/replay.test.ts -t "a change without flow 2
+          is unaffected"
+        status: passed
+        exit_code: 0
+        duration_ms: 736
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "records without a commit
+          are read as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 1709
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 720
+        tests: 1
+    items:
+      - capability: replay
+        kind: scenario
+        criterion: A red run records its commit and whether the tree was clean
+        name: A clean checkout
+        class: new
+        hash: ece42b39f7d1fbb2e593174d47c6d8bb8c0dde2ea79d344660f1f9e4418af87d
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: A red run records its commit and whether the tree was clean
+        name: A changed or untracked file
+        class: new
+        hash: 146892bcd729f58a6203e3a4336f45540c2cb9c126f5eb6bfd30fe3a8e9654cc
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: A red run records its commit and whether the tree was clean
+        name: Only the record of an earlier run is changed
+        class: new
+        hash: 879a6d111902ae9aa184e3bf6b5d5a8c5aac1d73de09aeb2e31af2dff6111e10
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: A red run records its commit and whether the tree was clean
+        name: Outside a git repository
+        class: baseline
+        hash: 85fe88c4bd8d7a9072309190b3cc5cbc153a5d3d963afcbf2bc484202b13c774
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: The present checks run against the code as it was at red
+        name: The checks still fail on the old code
+        class: new
+        hash: a138e8f2401334309cc5f40c39c6e630478cba35312a125beefe4e4e269b1435
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: The present checks run against the code as it was at red
+        name: A test weakened after red
+        class: new
+        hash: a420121ef672ed7cc26365bfaa7aaf02122afef24ae9341c632e1503f4517469
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: The present checks run against the code as it was at red
+        name: A baseline that fails on the old code
+        class: new
+        hash: e88ecaca4b57e99b281fe8808d04295e31cf6058189d3109fd1d018bc10c022d
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: The present checks run against the code as it was at red
+        name: An error is not red in a replay either
+        class: new
+        hash: 8b5509c0c6e690202807603ae69b6339e1d89dc773f7f408f7e0246544e33dbf
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: The present checks run against the code as it was at red
+        name: Two red runs at two commits
+        class: new
+        hash: 904530b59000d20eb2ef0b3702607e6b5bb70ae7e0a1aacf8ad174a192052a6c
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: The present checks run against the code as it was at red
+        name: A test file removed since red
+        class: new
+        hash: 1b8b33fb7ef4755eab4acbb6c33a5913285f81b1ac1ccfc282e5d8aea19e815a
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: The present checks run against the code as it was at red
+        name: Nothing seen red
+        class: new
+        hash: bbe07ee57967557b8f3c0873fde195fcb46f954994d632277522f6ad3b07fc39
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: The present checks run against the code as it was at red
+        name: Wrong usage
+        class: new
+        hash: 3339a8fcf6c5b1555d19b10c3c413ca9823c804532e5ddfaade608661b5e2dcc
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: A red that cannot be replayed is named with its reason
+        name: A dirty tree, no commit, an unknown commit
+        class: new
+        hash: c033c06473cc274b9d1a85aaf843f5ff09fedc76a744db79144cbc402c18b709
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: A red that cannot be replayed is named with its reason
+        name: An item marked as not replayable
+        class: new
+        hash: d9a6145d9d3928a1364a3245222d23638dab7eccaad2f6d3e8fcdbc1809d695b
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: A red that cannot be replayed is named with its reason
+        name: The mark needs a reason and a place
+        class: new
+        hash: cd0b36b144b3103de1569091a141c1d21f4ac10e17348f5351176699be3a96c6
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: A red that cannot be replayed is named with its reason
+        name: The mark leaves a red as it was
+        class: new
+        hash: b048e565f35930309fd737f97dee661541f5500ff97da28723a5c83c9977a64c
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: The project names its test side and what to run first
+        name: No test side named
+        class: new
+        hash: de8283b07a5da9d5b3b5a6bca89c2f784afad42ec2b8cb883029d5f68c052cc0
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: The project names its test side and what to run first
+        name: A value that cannot be used
+        class: new
+        hash: 1e5f7203b657e7e721ffa6f11f14af690b795dafb482d769797a0f2cad8986c2
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: The project names its test side and what to run first
+        name: The setup command
+        class: new
+        hash: c9ec9ea492f1408c0aec15fe1edff10901052840c103dc0562b4eb1eda918793
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: The project names its test side and what to run first
+        name: A project in a folder of its repository
+        class: new
+        hash: 7dff7734af0832cc8a519c92e26d2056be0eaee6fd410af7d6fd3d185d6ad095
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: CI replays what a pull request adds
+        name: An open change with a new red run
+        class: new
+        hash: 854e8cd297c2ab45f6757bb64440b02f150ae48f7b6cbb40207a354cacf75a3d
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: CI replays what a pull request adds
+        name: A change archived on the branch
+        class: new
+        hash: 5748b588ba8d27c613147c88b0397a1b773f39527d78f5bca998ae5f0922157b
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: CI replays what a pull request adds
+        name: A red run the base branch has
+        class: new
+        hash: 79be8f3a24998b71e997fdfaaf1f31cbf1ab4a1f8824890e16a4fe5e2d0ace40
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: CI replays what a pull request adds
+        name: A red run written without a commit
+        class: new
+        hash: ac731a40124cbb518c5f6eeb4bf2d49121529c49c6a0d057cab21e533a8451a4
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: CI replays what a pull request adds
+        name: An archive whose red was taken out
+        class: new
+        hash: 199d9d057856ef6b2b6f5201e449ecf2e6aeb5a5dd6d92b186e7a51aef66d330
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: CI replays what a pull request adds
+        name: A base that cannot be read
+        class: new
+        hash: 0f8ad5afad1814cc789852b8c686565edf348a37836a36c42208a2d17c5dd6fe
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: CI replays what a pull request adds
+        name: This repository
+        class: new
+        hash: 5134679ee51f66ee80c0af495a235f4d3f202a07c9ca31264e4226818542a204
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: A replay is recorded and shown per item
+        name: The record
+        class: new
+        hash: 8dfd65f0bb8504884fd8b40c3b88dd870aae747a75941417fe900552a73c0d27
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: A replay is recorded and shown per item
+        name: The fidelity report
+        class: new
+        hash: e2e92474570e920f6037243830b9d99437cbb04cdddd837bc4ee10d456643b58
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: A replay is recorded and shown per item
+        name: A malformed record
+        class: new
+        hash: bf829920b561ca6b2e9bf2ae7850c5db5aaa4189c55a7b181e65c7f0921952c4
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: A replay is recorded and shown per item
+        name: As JSON
+        class: new
+        hash: f58d1e481cf40616ac26148fd24c2af60783ddd0eff03a2d27673f7b8d9e7437
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: The guard table shows CI catching both
+        name: The replay column
+        class: new
+        hash: 6fdd3a40b2d04da54c5e452f7c6b4c9c63fa84761a7221e986f1b73b68f5ea81
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: scenario
+        criterion: The documents say how to replay and what a replay does not show
+        name: The pages
+        class: new
+        hash: 49e77282000983ebb94fcf7b55dfe4846827e3483cfd0cb1e326d4b54436dc8a
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: constraint
+        criterion: null
+        name: Replay leaves the checkout alone
+        class: new
+        hash: ecd356f2e31bb052cfbd7eb4236a21cf438eeaf7901b815bb95aae21c983f015
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: constraint
+        criterion: null
+        name: A replay is never a passing run
+        class: new
+        hash: 64cf5489ab8df3b039b7663b91b30c01530119ae562e649aa8475aa355fc437e
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: constraint
+        criterion: null
+        name: Without git or a test side, nothing changes
+        class: baseline
+        hash: 3a6de70124b2b01df8b7907811bf7bdf285d5a42374da5f3b7288352b99d150a
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: constraint
+        criterion: null
+        name: Archive requires a replay only when the project says so
+        class: new
+        hash: 1cb7514b7cd81509ea10289b7ff58d8f20e299aae44166ea47c16d786ac49aca
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: constraint
+        criterion: null
+        name: Changes without flow 2 are unaffected
+        class: baseline
+        hash: e6841168761dab7678599b4a68597ad907be6421897651ef709c936eb6e46df6
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: constraint
+        criterion: null
+        name: Existing records stay valid
+        class: baseline
+        hash: 6a51ba7a2ddca385d6dba011690e0cafcc71fa54313ce862fd0237471c50c216
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+      - capability: replay
+        kind: constraint
+        criterion: null
+        name: No new runtime dependency
+        class: baseline
+        hash: a8e2f6b4ca63e43aa845a10a432895dcf3748d78c704953cd1804f5946ae8a45
+        red_run: 1
+        commit: 0d775986ccee1c6bd1671cc755ade87f3f1c4013
+        replay: passed
+  - n: 10
+    at: 2026-12-10T14:46:01.985Z
+    by: verify
+    intent: a91c059b965dac82090c5ec2c65bb72f7c46223e7aa8b13b0f8373daf29492f0
+    spec: 8b281df395aa5c2a1bb8c92037e97035511011d256f83007a1a6219f14896b12
+    checks: 41
+    passed: 41
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verify/replay.test.ts -t "a red run names its
+          commit and a clean tree"
+        status: passed
+        exit_code: 0
+        duration_ms: 2396
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a red run on a dirty
+          tree says so"
+        status: passed
+        exit_code: 0
+        duration_ms: 1792
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "the record of an earlier
+          run does not make the tree dirty"
+        status: passed
+        exit_code: 0
+        duration_ms: 3073
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "outside git a red run
+          records neither"
+        status: passed
+        exit_code: 0
+        duration_ms: 1233
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay passes when the
+          new checks fail on the code at red"
+        status: passed
+        exit_code: 0
+        duration_ms: 2156
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a check that passes on
+          the code at red is named"
+        status: passed
+        exit_code: 0
+        duration_ms: 1932
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a baseline that fails on
+          the code at red is named"
+        status: passed
+        exit_code: 0
+        duration_ms: 1899
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "an error on the code at
+          red is not red"
+        status: passed
+        exit_code: 0
+        duration_ms: 1853
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "each item is replayed at
+          its own red commit"
+        status: passed
+        exit_code: 0
+        duration_ms: 2876
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a test file removed
+          since red is not replayed"
+        status: passed
+        exit_code: 0
+        duration_ms: 1882
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a replay without a red
+          refuses and records nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 797
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay wrong usage exits
+          2"
+        status: passed
+        exit_code: 0
+        duration_ms: 2151
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a red that cannot be
+          replayed is named with its reason"
+        status: passed
+        exit_code: 0
+        duration_ms: 2476
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "an item marked REPLAY
+          none is not replayed"
+        status: passed
+        exit_code: 0
+        duration_ms: 1590
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a REPLAY line needs a
+          reason and an item"
+        status: passed
+        exit_code: 0
+        duration_ms: 707
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a REPLAY line does not
+          make a red stale"
+        status: passed
+        exit_code: 0
+        duration_ms: 2092
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay without a test
+          side or git exits 2"
+        status: passed
+        exit_code: 0
+        duration_ms: 2347
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay settings that
+          cannot be used are errors"
+        status: passed
+        exit_code: 0
+        duration_ms: 903
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "the setup command runs
+          in the temporary checkout"
+        status: passed
+        exit_code: 0
+        duration_ms: 4217
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a project below the root
+          of its repository is replayed"
+        status: passed
+        exit_code: 0
+        duration_ms: 1872
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: a new red run of
+          an open change is replayed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2423
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: a change
+          archived on the branch is replayed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2902
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: a red run on the
+          base branch is not replayed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1914
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: a new red run
+          without a commit fails"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1353
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: an archived
+          change without its red fails"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3448
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: an unknown ref
+          exits 2"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1519
+        tests: 1
+      - command: npx vitest run tests/verify/replay-repository.test.ts -t "this
+          repository replays in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 716
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a replay is recorded per
+          item"
+        status: passed
+        exit_code: 0
+        duration_ms: 1902
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "fidelity says whether a
+          red was replayed"
+        status: passed
+        exit_code: 0
+        duration_ms: 4403
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a malformed replay or
+          commit is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 5543
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay prints JSON"
+        status: passed
+        exit_code: 0
+        duration_ms: 3686
+        tests: 1
+      - command: 'npx vitest run tests/evals/guards.test.ts -t "replay: G15 and G17 are
+          caught in CI"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4221
+        tests: 1
+      - command: npx vitest run tests/verify/replay-repository.test.ts -t "the documents
+          say how to replay and its limits"
+        status: passed
+        exit_code: 0
+        duration_ms: 670
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay leaves the
+          checkout alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 5573
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "an interrupted replay
+          removes its checkout"
+        status: passed
+        exit_code: 0
+        duration_ms: 4637
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a replay is never the
+          passing run"
+        status: passed
+        exit_code: 0
+        duration_ms: 3462
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "without git or a test
+          side a change goes from red to archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 5825
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "archive requires a
+          replay only when the project says so"
+        status: passed
+        exit_code: 0
+        duration_ms: 15897
+        tests: 3
+      - command: npx vitest run tests/verify/replay.test.ts -t "a change without flow 2
+          is unaffected"
+        status: passed
+        exit_code: 0
+        duration_ms: 1164
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "records without a commit
+          are read as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 1762
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 669
+        tests: 1
+  - n: 11
+    at: 2026-12-10T14:48:01.070Z
+    by: archive
+    intent: a91c059b965dac82090c5ec2c65bb72f7c46223e7aa8b13b0f8373daf29492f0
+    spec: 8b281df395aa5c2a1bb8c92037e97035511011d256f83007a1a6219f14896b12
+    state: 494ff4cafdbe2dda08befaf73a20cae2790392165f60a1d5cbfe265417bff7c2
+    checks: 41
+    passed: 41
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verify/replay.test.ts -t "a red run names its
+          commit and a clean tree"
+        status: passed
+        exit_code: 0
+        duration_ms: 1312
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a red run on a dirty
+          tree says so"
+        status: passed
+        exit_code: 0
+        duration_ms: 1801
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "the record of an earlier
+          run does not make the tree dirty"
+        status: passed
+        exit_code: 0
+        duration_ms: 3152
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "outside git a red run
+          records neither"
+        status: passed
+        exit_code: 0
+        duration_ms: 1166
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay passes when the
+          new checks fail on the code at red"
+        status: passed
+        exit_code: 0
+        duration_ms: 1866
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a check that passes on
+          the code at red is named"
+        status: passed
+        exit_code: 0
+        duration_ms: 1872
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a baseline that fails on
+          the code at red is named"
+        status: passed
+        exit_code: 0
+        duration_ms: 1828
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "an error on the code at
+          red is not red"
+        status: passed
+        exit_code: 0
+        duration_ms: 1849
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "each item is replayed at
+          its own red commit"
+        status: passed
+        exit_code: 0
+        duration_ms: 2886
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a test file removed
+          since red is not replayed"
+        status: passed
+        exit_code: 0
+        duration_ms: 1828
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a replay without a red
+          refuses and records nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 816
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay wrong usage exits
+          2"
+        status: passed
+        exit_code: 0
+        duration_ms: 2265
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a red that cannot be
+          replayed is named with its reason"
+        status: passed
+        exit_code: 0
+        duration_ms: 2558
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "an item marked REPLAY
+          none is not replayed"
+        status: passed
+        exit_code: 0
+        duration_ms: 1588
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a REPLAY line needs a
+          reason and an item"
+        status: passed
+        exit_code: 0
+        duration_ms: 714
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a REPLAY line does not
+          make a red stale"
+        status: passed
+        exit_code: 0
+        duration_ms: 2186
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay without a test
+          side or git exits 2"
+        status: passed
+        exit_code: 0
+        duration_ms: 2459
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay settings that
+          cannot be used are errors"
+        status: passed
+        exit_code: 0
+        duration_ms: 824
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "the setup command runs
+          in the temporary checkout"
+        status: passed
+        exit_code: 0
+        duration_ms: 3863
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a project below the root
+          of its repository is replayed"
+        status: passed
+        exit_code: 0
+        duration_ms: 1820
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: a new red run of
+          an open change is replayed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2445
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: a change
+          archived on the branch is replayed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2927
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: a red run on the
+          base branch is not replayed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1948
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: a new red run
+          without a commit fails"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1382
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: an archived
+          change without its red fails"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3069
+        tests: 1
+      - command: 'npx vitest run tests/verify/replay.test.ts -t "since: an unknown ref
+          exits 2"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1363
+        tests: 1
+      - command: npx vitest run tests/verify/replay-repository.test.ts -t "this
+          repository replays in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 670
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a replay is recorded per
+          item"
+        status: passed
+        exit_code: 0
+        duration_ms: 1855
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "fidelity says whether a
+          red was replayed"
+        status: passed
+        exit_code: 0
+        duration_ms: 4200
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a malformed replay or
+          commit is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 5360
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay prints JSON"
+        status: passed
+        exit_code: 0
+        duration_ms: 2503
+        tests: 1
+      - command: 'npx vitest run tests/evals/guards.test.ts -t "replay: G15 and G17 are
+          caught in CI"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3995
+        tests: 1
+      - command: npx vitest run tests/verify/replay-repository.test.ts -t "the documents
+          say how to replay and its limits"
+        status: passed
+        exit_code: 0
+        duration_ms: 686
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "replay leaves the
+          checkout alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 5384
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "an interrupted replay
+          removes its checkout"
+        status: passed
+        exit_code: 0
+        duration_ms: 4314
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "a replay is never the
+          passing run"
+        status: passed
+        exit_code: 0
+        duration_ms: 3308
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "without git or a test
+          side a change goes from red to archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 5700
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "archive requires a
+          replay only when the project says so"
+        status: passed
+        exit_code: 0
+        duration_ms: 13069
+        tests: 3
+      - command: npx vitest run tests/verify/replay.test.ts -t "a change without flow 2
+          is unaffected"
+        status: passed
+        exit_code: 0
+        duration_ms: 760
+        tests: 1
+      - command: npx vitest run tests/verify/replay.test.ts -t "records without a commit
+          are read as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 1675
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 612
+        tests: 1
+published: 11
