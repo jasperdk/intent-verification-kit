@@ -252,6 +252,7 @@ test('the README says which IDD it means', () => {
   ]) {
     expect(text, name).toContain(name);
   }
+  expect(text.replace(/\s+/g, ' ')).toContain('Intent Verification Kit follows only [intentdrivendevelopment.org]');
   expect(text).toMatch(/takes no terms? from the others/);
 });
 

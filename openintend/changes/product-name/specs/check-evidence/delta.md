@@ -25,6 +25,7 @@ that ran. Any other check, and a selection whose report cannot be read, SHALL re
 - GIVEN a command that mentions vitest but has an option Intent Verification Kit does not read
 - WHEN it is run
 - THEN it is run exactly as written, by exit code, never counted
+- BASELINE: only the name in this text changes; the behaviour is the one from before the rename
 - CHECK: `npx vitest run tests/verify/evidence.test.ts -t "a command that mentions vitest but is no selection"`
 
 ## MODIFIED Assumptions
