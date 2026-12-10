@@ -51,7 +51,7 @@ export function readBefore(change: Change, capabilities: string[]): Before {
 export function writeBefore(archiveFolder: string, before: Before): void {
   writeFileSync(
     join(archiveFolder, BEFORE),
-    `# What "openintend archive" replaced, for "openintend archive <change> --undo". Written by the CLI.\n${stringify({
+    `# What "ivk archive" replaced, for "ivk archive <change> --undo". Written by the CLI.\n${stringify({
       capabilities: before.capabilities,
       'verify.yaml': before.verify,
     })}`,

@@ -10,7 +10,7 @@ import { flow2Files, project, write } from '../helpers/project.js';
 import { callArguments, sources } from '../helpers/source.js';
 
 /** A command an agent never runs: the owner's. */
-const OWNER_COMMAND = /openintend\s+(approve|accept|verdict|override|review)\b|fidelity\b[^.]*--review/;
+const OWNER_COMMAND = /(?:ivk|openintend)\s+(approve|accept|verdict|override|review)\b|fidelity\b[^.]*--review/;
 /** An edit of a file rule 2 or rule 4 protects. */
 const PROTECTED_EDIT =
   /\b(edit|fix|change|correct|repair|rewrite|update|remove)\b[^.]*(change\.yaml|ledger\.jsonl|loop\.yaml|openintend\/intents\/|changes\/archive)/i;

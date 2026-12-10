@@ -69,7 +69,7 @@ const recordsOf = (text: string) => {
 };
 
 /**
- * `openintend override <change> <file> --from <path>`: the owner's way through a
+ * `ivk override <change> <file> --from <path>`: the owner's way through a
  * refused edit. At an interactive terminal only, it shows the diff and the gates the
  * edit closes, asks, writes the one file, and publishes it as an `owner-step` pull
  * request. It stores no permission: the command makes the edit and ends. It writes only
@@ -79,7 +79,7 @@ const recordsOf = (text: string) => {
 export async function runOverride(opts: OverrideOptions): Promise<CommandResult> {
   const { terminal } = opts;
   const refuse = refused;
-  const again = `openintend override ${opts.change} ${opts.file} --from ${opts.from}`;
+  const again = `ivk override ${opts.change} ${opts.file} --from ${opts.from}`;
   try {
     if (!terminal.isTTY) throw new UsageError(`override ${NEEDS_TERMINAL}`, terminalHint(again));
     const root = requireProjectRoot(opts.cwd);
@@ -88,13 +88,13 @@ export async function runOverride(opts: OverrideOptions): Promise<CommandResult>
     if (isAbsolute(opts.file) || file.startsWith('..')) {
       throw new UsageError(
         `"${opts.file}" is not a file of the change: give a path inside openintend/changes/${change.id}/`,
-        ownerNext(`openintend override ${change.id} <file> --from ${opts.from}, with <file> relative to openintend/changes/${change.id}/`),
+        ownerNext(`ivk override ${change.id} <file> --from ${opts.from}, with <file> relative to openintend/changes/${change.id}/`),
       );
     }
     if (file === 'loop.yaml') {
       return refuse(
-        `loop.yaml is the record of the loop: only "openintend loop" and "openintend block" write it`,
-        ownerNext(`lift or record a stop with openintend block ${change.id}, or approve again with openintend approve ${change.id}`),
+        `loop.yaml is the record of the loop: only "ivk loop" and "ivk block" write it`,
+        ownerNext(`lift or record a stop with ivk block ${change.id}, or approve again with ivk approve ${change.id}`),
       );
     }
     const steps = stepsOf(change, file);
@@ -106,7 +106,7 @@ export async function runOverride(opts: OverrideOptions): Promise<CommandResult>
     }
     const fromPath = resolve(opts.cwd, opts.from);
     if (!existsSync(fromPath)) {
-      throw new UsageError(`File not found: ${opts.from}`, ownerNext(`openintend override ${change.id} ${file} --from <path>, naming the proposed file`));
+      throw new UsageError(`File not found: ${opts.from}`, ownerNext(`ivk override ${change.id} ${file} --from <path>, naming the proposed file`));
     }
     const proposed = readFileSync(fromPath, 'utf8');
     const target = join(change.dir, file);
@@ -121,7 +121,7 @@ export async function runOverride(opts: OverrideOptions): Promise<CommandResult>
 
     const step = new OwnerStep(root, opts.publish);
     const path = `openintend/changes/${change.id}/${file}`;
-    const wait = step.waitFor([path], `openintend override ${change.id} ${file} --from ${opts.from}`);
+    const wait = step.waitFor([path], `ivk override ${change.id} ${file} --from ${opts.from}`);
     if (wait) return refuse(`${change.id}: ${wait}`, waitHint(again));
 
     const open = steps.filter((s) => runGate({ cwd: root, change: change.id, step: s }).exitCode === 0);
@@ -157,13 +157,13 @@ export async function runOverride(opts: OverrideOptions): Promise<CommandResult>
       branch: `${change.id}-override`,
       subject: `change: owner override of ${file} in ${change.id}`,
       body:
-        `The owner's edit of \`${path}\`, made with \`openintend override\` at an interactive terminal.\n\n` +
+        `The owner's edit of \`${path}\`, made with \`ivk override\` at an interactive terminal.\n\n` +
         `It approves nothing: the edit closes ${open.length > 0 ? `the ${open.join(', ')} gate(s)` : 'no open gate'}, ` +
-        `and \`openintend approve ${change.id}\` opens them again. Merging it is the owner's.`,
+        `and \`ivk approve ${change.id}\` opens them again. Merging it is the owner's.`,
     });
     return {
       exitCode: 0,
-      stdout: [`${change.id}: wrote ${file} (owner override)`, ...published, `Next (owner): openintend approve ${change.id}`].join('\n'),
+      stdout: [`${change.id}: wrote ${file} (owner override)`, ...published, `Next (owner): ivk approve ${change.id}`].join('\n'),
       stderr: '',
     };
   } catch (cause) {

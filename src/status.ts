@@ -47,7 +47,7 @@ const withNote = (next: Next, note: string | undefined): Next =>
 export function nextStep(input: StatusInput): Next {
   const { id, gates, review, report } = input;
 
-  if (input.validationErrors > 0) return { command: 'openintend validate', who: 'implementer' };
+  if (input.validationErrors > 0) return { command: 'ivk validate', who: 'implementer' };
 
   const reopened = PLAN.some((step) => {
     const gate = gates[step];
@@ -58,17 +58,17 @@ export function nextStep(input: StatusInput): Next {
       {
         command: 'revise the intent',
         who: 'implementer',
-        then: { command: `openintend approve ${id}`, who: 'owner' },
+        then: { command: `ivk approve ${id}`, who: 'owner' },
       },
       review.reason,
     );
   }
 
-  if (PLAN.some((step) => !gates[step].ok)) return { command: `openintend approve ${id}`, who: 'owner' };
+  if (PLAN.some((step) => !gates[step].ok)) return { command: `ivk approve ${id}`, who: 'owner' };
 
   if (report === null || report.notAddressed > 0) {
     return {
-      command: `openintend fidelity ${id}`,
+      command: `ivk fidelity ${id}`,
       who: 'implementer',
       note: 'implement the tasks, then fill the report',
     };
@@ -81,10 +81,10 @@ export function nextStep(input: StatusInput): Next {
     );
   }
 
-  if (!isAcceptance(review?.decision)) return { command: `openintend fidelity ${id} --review`, who: 'owner' };
-  if (!gates.fidelity.ok) return { command: `openintend approve ${id} fidelity`, who: 'owner' };
-  if (!gates.archive.ok) return { command: `openintend approve ${id}`, who: 'owner' };
-  return { command: `openintend archive ${id}`, who: 'implementer' };
+  if (!isAcceptance(review?.decision)) return { command: `ivk fidelity ${id} --review`, who: 'owner' };
+  if (!gates.fidelity.ok) return { command: `ivk approve ${id} fidelity`, who: 'owner' };
+  if (!gates.archive.ok) return { command: `ivk approve ${id}`, who: 'owner' };
+  return { command: `ivk archive ${id}`, who: 'implementer' };
 }
 
 /** What `status` has read about one open `flow: 2` change. */
@@ -132,14 +132,14 @@ function newerThan(run: VerifyRun | null, decision: Decision2): boolean {
  */
 export function nextStepVerified(input: VerifiedInput): Next {
   const next = stepOf(input);
-  const workLeft = next.who === 'implementer' && next.then === undefined && next.command !== `openintend archive ${input.id}`;
-  if (input.loop.budgetSpent && workLeft) return { command: `openintend approve ${input.id}`, who: 'owner', stop: 'budget' };
+  const workLeft = next.who === 'implementer' && next.then === undefined && next.command !== `ivk archive ${input.id}`;
+  if (input.loop.budgetSpent && workLeft) return { command: `ivk approve ${input.id}`, who: 'owner', stop: 'budget' };
   if (input.noProgress && workLeft) {
     return {
-      command: `openintend approve ${input.id}`,
+      command: `ivk approve ${input.id}`,
       who: 'owner',
       stop: 'no-progress',
-      note: `${describeNoProgress(input.noProgress)}. The agent may say why: openintend block ${input.id} --reason "<text>"`,
+      note: `${describeNoProgress(input.noProgress)}. The agent may say why: ivk block ${input.id} --reason "<text>"`,
     };
   }
   return next;
@@ -148,25 +148,25 @@ export function nextStepVerified(input: VerifiedInput): Next {
 function stepOf(input: VerifiedInput): Next {
   const { id, gates, decision, lastRun } = input;
 
-  if (input.validationErrors > 0) return { command: 'openintend validate', who: 'implementer' };
+  if (input.validationErrors > 0) return { command: 'ivk validate', who: 'implementer' };
 
   if (decision && answerOf(decision.decision) === 'revise-intent' && !gates.intent.open) {
     return withNote(
       {
         command: 'revise the intent',
         who: 'implementer',
-        then: { command: `openintend approve ${id}`, who: 'owner' },
+        then: { command: `ivk approve ${id}`, who: 'owner' },
       },
       decision.reason,
     );
   }
 
-  if (!gates.intent.open) return { command: `openintend approve ${id}`, who: 'owner' };
+  if (!gates.intent.open) return { command: `ivk approve ${id}`, who: 'owner' };
 
   // A block is a signal, not a gate: with the intent gate closed, the approval that opens it also answers the block.
   if (input.loop.blocked) {
     return {
-      command: `read the block, then openintend approve ${id} or openintend block ${id} --lift`,
+      command: `read the block, then ivk approve ${id} or ivk block ${id} --lift`,
       who: 'owner',
       stop: 'blocked',
       note: input.loop.blocked.reason,
@@ -182,7 +182,7 @@ function stepOf(input: VerifiedInput): Next {
           ' (a correction that only removes needs none); '
         : '';
     return {
-      command: `write the spec for what the change alters, then openintend verify ${id}`,
+      command: `write the spec for what the change alters, then ivk verify ${id}`,
       who: 'implementer',
       note:
         first +
@@ -194,7 +194,7 @@ function stepOf(input: VerifiedInput): Next {
 
   if (unreproduced.length > 0) {
     return {
-      command: `${REPRODUCE}, then openintend verify ${id} --red`,
+      command: `${REPRODUCE}, then ivk verify ${id} --red`,
       who: 'implementer',
       note: `before writing product code; the change ${noReproduction(unreproduced)} (a correction that only removes needs none)`,
     };
@@ -202,22 +202,22 @@ function stepOf(input: VerifiedInput): Next {
 
   // Red before green: the red run is the step before the product code.
   if (input.missingRed !== undefined && input.missingRed.length > 0) {
-    return { command: `openintend verify ${id} --red`, who: 'implementer', note: redStepNote(input.missingRed) };
+    return { command: `ivk verify ${id} --red`, who: 'implementer', note: redStepNote(input.missingRed) };
   }
 
   if (decision && answerOf(decision.decision) === 'fix' && !newerThan(lastRun, decision)) {
     return withNote(
-      { command: `fix the implementation, then openintend verify ${id}`, who: 'implementer' },
+      { command: `fix the implementation, then ivk verify ${id}`, who: 'implementer' },
       decision.reason,
     );
   }
 
-  if (!lastRun || !lastRun.ok || !input.runCurrent) return { command: `openintend verify ${id}`, who: 'implementer' };
+  if (!lastRun || !lastRun.ok || !input.runCurrent) return { command: `ivk verify ${id}`, who: 'implementer' };
 
   // Before the acceptance: the agent's own step comes before a person is asked.
-  if (input.replayOwed) return { command: `openintend verify ${id} --replay`, who: 'implementer', note: input.replayOwed };
+  if (input.replayOwed) return { command: `ivk verify ${id} --replay`, who: 'implementer', note: input.replayOwed };
 
-  if (input.reviewAsked && !gates.accept.open) return { command: `openintend accept ${id}`, who: 'owner' };
+  if (input.reviewAsked && !gates.accept.open) return { command: `ivk accept ${id}`, who: 'owner' };
 
-  return { command: `openintend archive ${id}`, who: 'implementer' };
+  return { command: `ivk archive ${id}`, who: 'implementer' };
 }

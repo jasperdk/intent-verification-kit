@@ -1,4 +1,4 @@
-# `openintend gate <change> <step> [--json]`
+# `ivk gate <change> <step> [--json]`
 
 Reports whether a step is open. `step` is `intent`, `accept` or `archive`; `design`
 and `tasks` answer as `intent`, so instructions that call them still hold, and
@@ -7,15 +7,15 @@ and `tasks` answer as `intent`, so instructions that call them still hold, and
 starting work and stop when it exits `1`.
 
 ```
-$ openintend gate shift-handover intent
+$ ivk gate shift-handover intent
 shift-handover intent: closed (no approval)
-Next (owner): openintend approve shift-handover. An agent stops here and says so.
+Next (owner): ivk approve shift-handover. An agent stops here and says so.
 ```
 
 A closed gate is followed by the hint that opens it: `intent` closed is the owner's
-`openintend approve <id>`; `accept` closed is the owner's `openintend accept <id>` after
+`ivk approve <id>`; `accept` closed is the owner's `ivk accept <id>` after
 a passing verify (the agent's fix and verify when the last acceptance answered `fix`);
-`archive` closed is the agent's `openintend verify <id>`, unless an earlier gate is
+`archive` closed is the agent's `ivk verify <id>`, unless an earlier gate is
 closed.
 
 | Step | Open when | Closed reasons |

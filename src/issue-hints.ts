@@ -15,13 +15,13 @@ export function issueHint(root: string, path: string, code: string): string {
   const canonical = /^openintend\/intents\/(.+)\/[^/]+$/.exec(path);
   if (canonical) {
     return ownerNext(
-      `open a change for ${canonical[1]} (openintend new <change> --capability ${canonical[1]}), and in it ${fix}: ` +
-        `${path} is canonical and written only by openintend archive`,
+      `open a change for ${canonical[1]} (ivk new <change> --capability ${canonical[1]}), and in it ${fix}: ` +
+        `${path} is canonical and written only by ivk archive`,
     );
   }
   const inChange = /^openintend\/changes\/([^/]+)\/(.+)$/.exec(path);
   if (inChange && inChange[1] !== 'archive' && protectedFiles(root, inChange[1])?.test(inChange[2])) {
-    return ownerNext(`in the approved ${path}, ${fix}, then openintend approve ${inChange[1]}`);
+    return ownerNext(`in the approved ${path}, ${fix}, then ivk approve ${inChange[1]}`);
   }
   if (code === 'hooks-disabled') return ownerNext(`${fix} (${path})`);
   return agentNext(fix);

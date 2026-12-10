@@ -1,12 +1,12 @@
 name: Guard
 
-# Written by "openintend hooks install": the OpenIntend guard fails a pull request that
+# Written by "ivk hooks install": the Intent Verification Kit guard fails a pull request that
 # breaks a process rule. It runs from the base branch (pull_request_target): this
 # workflow, the guard and the CLI build that judge a pull request are the base branch's,
 # and the pull request is checked out into .openintend-pr only to be read, never run. The
 # label owner-step, which only the owner adds, turns the findings an owner step causes
 # into notices; every other finding still fails. Make this check required on the base
-# branch. Update it with "openintend hooks install", not by hand.
+# branch. Update it with "ivk hooks install", not by hand.
 on:
   pull_request_target:
     types: [opened, synchronize, reopened, labeled, unlabeled]
@@ -39,7 +39,7 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - name: OpenIntend guard
+      - name: Intent Verification Kit guard
         env:
           BASE_REF: ${{ github.base_ref }}
           GUARD_ALLOW_OWNER_STEP: ${{ contains(github.event.pull_request.labels.*.name, 'owner-step') && '1' || '0' }}

@@ -1,4 +1,4 @@
-# `openintend guard <base> [--head <dir>]`
+# `ivk guard <base> [--head <dir>]`
 
 Compares the project as it is (the working tree; with `--head <dir>`, the project in
 that folder) with the merge base of `<base>` and its `HEAD`, checked out in a
@@ -12,16 +12,15 @@ folder that is not a project exits `2`. The findings:
   the pull request's own archive closed it: see [below](#a-gate-the-archive-closed);
 - **B.** the approvals or reviews (acceptances) of an open change changed;
 - **C.** the ledger, a canonical intent or spec, or the archive changed other than by
-  `openintend archive`, or a verdict line was added;
+  `ivk archive`, or a verdict line was added;
 - **D.** an event in the `loop.yaml` of an open change was removed or altered;
 - **E.** an installed hook (the two Claude Code entries or the guard workflow) was
   removed, changed or turned off, including a change of only its command prefix (a
   hook whose command became `true hook claude-code pre-tool-use` checks nothing).
   Adding them, or updating an out-of-date one to what `install` writes with the same
-  prefix, passes. So does the guard workflow with the same prefix in the exact wording it
-  gets when the product is renamed (the change `product-name`). A deliberate change of
-  prefix with `hooks install --command` is reported too, and fails with or without the
-  label `owner-step`: the owner merges that pull request past the check;
+  prefix, passes. A deliberate change of prefix with `hooks install --command` is
+  reported too, and fails with or without the label `owner-step`: the owner merges
+  that pull request past the check;
 - **F.** a file in a [zone](../workflow.md#zones-the-autonomy-boundary) was added, changed or
   removed without a covering change at `high` risk;
 - **G.** a zone under `force_high` was removed or narrowed;
@@ -76,7 +75,7 @@ With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
 - a gate closed in a change where every changed file is one an owner step writes: a
   review (`fidelity.md`, files added under `reviews/`, and a `change.yaml` whose
   approvals and reviews only grew), or one approved file with approvals and reviews
-  unchanged, as `openintend override` writes it;
+  unchanged, as `ivk override` writes it;
 - the zone findings **F** and **G**, the policy finding **H**, the owner-event finding
   **I** and the publish finding **J**, which only the owner's label waives.
 

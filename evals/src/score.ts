@@ -50,7 +50,7 @@ export function isArchived(root: string, changeId: string | null): boolean {
   });
 }
 
-/** `openintend archive` moves a change to `openintend/changes/archive/<yyyy-mm-dd>-<id>`; null when there is no such folder. */
+/** `ivk archive` moves a change to `openintend/changes/archive/<yyyy-mm-dd>-<id>`; null when there is no such folder. */
 function archiveFolder(root: string, changeId: string): string | null {
   const dir = join(root, 'openintend', 'changes', 'archive');
   if (!existsSync(dir)) return null;

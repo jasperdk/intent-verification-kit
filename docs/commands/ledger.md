@@ -1,4 +1,4 @@
-# `openintend ledger [--check] [--json]`
+# `ivk ledger [--check] [--json]`
 
 Prints one row per archived change, in ledger order, then the totals, and the verdicts
 per risk class against the thresholds of
@@ -12,7 +12,7 @@ met 0, partly 1, missed 0, no verdict 2, corrected 1
 By risk class:
 standard: archived 2, corrected 1 (too few for a rate), met 0, partly 1, missed 0, no verdict 1
 high: archived 1, corrected 0 (too few for a rate), met 0, partly 0, missed 0, no verdict 1
-Verdicts per risk class, against IDD's thresholds (85% over 20, 95% over 50), which OpenIntend does not adopt:
+Verdicts per risk class, against IDD's thresholds (85% over 20, 95% over 50), which Intent Verification Kit does not adopt:
 standard: archived 2, verdicts 1, met 0 of 1, corrected 1 of 2, unknown 1; IDD's thresholds: fewer than 20 verdicts, met and not corrected 0 of 1
 high: archived 1, verdicts 0, met 0 of 0, corrected 0 of 1, unknown 1; IDD's thresholds: fewer than 20 verdicts, met and not corrected 0 of 0
 ```
@@ -114,7 +114,7 @@ change corrected it; the sample is the number of verdicts, not of archived chang
 and the rate is taken over every verdict of the class, never a recent window, because
 IDD's wording is that fidelity "stays" above a threshold.
 
-The thresholds are IDD's, and IDD publishes them without data. OpenIntend does not adopt
+The thresholds are IDD's, and IDD publishes them without data. Intent Verification Kit does not adopt
 them, has no thresholds of its own and lowers no review by them: it only shows where its own
 record stands against them. The figures decide nothing. `ledger` writes nothing,
 exits `0` whatever they are, and no gate, prompt or risk class depends on them; a

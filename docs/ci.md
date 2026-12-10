@@ -1,12 +1,12 @@
 # CI
 
 CI (`.github/workflows/ci.yml`) runs on every pull request and on `main`, and runs
-each test once. It sets `OPENINTEND_TEST_RESULTS` to a folder, and with it set every
+each test once. It sets `IVK_TEST_RESULTS` to a folder, and with it set every
 vitest run writes a JSON report there (`vitest.config.ts`). After `npm ci` and
 `npm run build` it runs `npm test -- --exclude 'tests/invariants/**'`, then
-`validate`, then `node bin/openintend.js ledger --check` (see
+`validate`, then `node bin/ivk.js ledger --check` (see
 [What the chain proves](file-formats.md#what-the-chain-proves)), then
-`node bin/openintend.js verify --results "$OPENINTEND_TEST_RESULTS"`.
+`node bin/ivk.js verify --results "$IVK_TEST_RESULTS"`.
 That last step runs the one canonical check that is not a test selection,
 `node tests/invariants/support/budget.mjs`, which runs and times the invariant tests
 the suite step left out, and answers every other canonical check from the reports.
@@ -15,13 +15,14 @@ With the variable set, the test `project: this repository verifies`, which runs 
 whole `verify` from inside the suite, is skipped: the verify step answers it. Locally
 nothing changes: `npm test` runs every test and `verify` runs every check.
 
-What this saved, measured on GitHub's runners (the whole `verify` job):
+What this saved, measured on GitHub's runners (the whole `verify` job). The two runs are from the
+repository before it moved and exist only there:
 
 - Before: 11 min 30 s (`npm test` 7 min 43 s, `verify` 3 min 40 s) ([run 47805192197](https://github.com/Simplicitdk/OpenIntend/actions/runs/47805192197))
 - After: 4 min 16 s (`npm test` without the invariant tests 3 min 51 s, `verify --results` 17 s) ([run 47814675559](https://github.com/Simplicitdk/OpenIntend/actions/runs/47814675559))
 
 On pull requests the job `replay` of the same workflow runs
-`node bin/openintend.js verify --replay --since "origin/$BASE_REF"`
+`node bin/ivk.js verify --replay --since "origin/$BASE_REF"`
 ([replay](commands/verify.md#replay-a-red-run---replay)): the present checks of every change
 with a red run the pull request adds, run on the code at the commit that red run names.
 It fetches the whole history, because the red commits are on the branch. It runs tests a
@@ -45,7 +46,7 @@ replay:
       with:
         fetch-depth: 0          # the red commits are in the history
     - run: npm ci               # whatever your checks need
-    - run: npx openintend verify --replay --since "origin/$BASE_REF"
+    - run: npx ivk verify --replay --since "origin/$BASE_REF"
       env:
         BASE_REF: ${{ github.base_ref }}
 ```
@@ -53,14 +54,14 @@ replay:
 ## The guard workflow
 
 On pull requests a second workflow, `.github/workflows/openintend-guard.yml` (written
-by `openintend hooks install`), builds the base branch and runs its `node
+by `ivk hooks install`), builds the base branch and runs its `node
 bin/openintend.js guard "origin/$BASE_REF" --head .openintend-pr` (see
-[`openintend guard`](commands/guard.md)), which fails a pull request that closes an
+[`ivk guard`](commands/guard.md)), which fails a pull request that closes an
 open gate, changes a change's approvals or reviews (acceptances, for a `flow: 2`
 change), adds a verdict line to the ledger, removes or alters an event in the
-[`loop.yaml`](file-formats.md#loopyaml) of an open change (appending events, as `openintend loop`
-and `openintend block` do, passes), or edits the ledger, a canonical intent or
-spec, or the archive other than through `openintend archive`. For a `flow: 2` change
+[`loop.yaml`](file-formats.md#loopyaml) of an open change (appending events, as `ivk loop`
+and `ivk block` do, passes), or edits the ledger, a canonical intent or
+spec, or the archive other than through `ivk archive`. For a `flow: 2` change
 only the `intent` gate counts: its spec, `design.md` and `tasks.md` may change. A pull
 request that carries the owner's own approval, acceptance, review or verdict has the label
 `owner-step`, which turns only the findings an owner step causes into notices. The guard

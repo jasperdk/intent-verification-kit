@@ -369,7 +369,7 @@ describe('nextStepVerified, first rule that applies', () => {
   });
 
   test("an owner's step is never reported as the implementer's, nor the reverse", () => {
-    const owners = /^openintend (approve|accept)\b/;
+    const owners = /^ivk (approve|accept)\b/;
     for (const [, input] of rows2) {
       const next = nextStepVerified(input);
       for (const step of [next, ...(next.then ? [next.then] : [])]) {

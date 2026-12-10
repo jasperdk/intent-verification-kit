@@ -178,7 +178,7 @@ const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Cons
 const failing: Runner = (command) => ({ command, status: 'failed', exitCode: 1, durationMs: 1, tail: 'boom' });
 const verifyX = (root: string, runner: Runner = passingRunner) => runVerify({ cwd: root, change: 'x', runner });
 const SPEC_FILE = 'openintend/changes/x/specs/cap/spec.md';
-const OWNER = /^openintend (approve|accept)\b/;
+const OWNER = /^ivk (approve|accept)\b/;
 
 /** Archive with every check passing, then `status` reports the change as archived. */
 function archiveAndCheck(root: string) {

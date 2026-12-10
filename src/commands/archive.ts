@@ -40,7 +40,7 @@ function archiveHint2(change: Change): string {
   }
   if (gates && (!gates.intent.open || !gates.accept.open)) return gateHint2(change.id, 'accept', gates);
   return agentNext(
-    `resolve what is listed above, run openintend verify ${change.id} until it passes, then openintend archive ${change.id} again`,
+    `resolve what is listed above, run ivk verify ${change.id} until it passes, then ivk archive ${change.id} again`,
   );
 }
 
@@ -50,7 +50,7 @@ function archiveHint(change: Change): string {
   const closed = STEPS.find((step) => !gateStatus(change, digests, step).ok);
   if (closed !== undefined) return gateHint(change.id, closed);
   if (!isAcceptance(latestReview(change)?.decision)) return gateHint(change.id, 'fidelity');
-  return agentNext(`resolve what is listed above, then run openintend archive ${change.id} again`);
+  return agentNext(`resolve what is listed above, then run ivk archive ${change.id} again`);
 }
 
 /**
@@ -86,7 +86,7 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
     };
 
     if (opts.undo) {
-      if (opts.fresh) throw new UsageError('--undo and --fresh cannot be used together', agentNext(`run openintend archive ${opts.change} --undo alone`));
+      if (opts.fresh) throw new UsageError('--undo and --fresh cannot be used together', agentNext(`run ivk archive ${opts.change} --undo alone`));
       const { refusals, capabilities } = undoArchive(root, opts.change);
       if (refusals.length > 0) {
         return out(
@@ -94,8 +94,8 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
           { change: opts.change, undone: false, refusals },
           [`${opts.change}: undo refused; nothing written`, ...refusals.map((r) => `  - ${r}`)].join('\n'),
           agentNext(
-            `resolve what is listed above and run openintend archive ${opts.change} --undo again; ` +
-              `a merged archive stays, and a new change corrects it (openintend new <id> --corrects ${opts.change})`,
+            `resolve what is listed above and run ivk archive ${opts.change} --undo again; ` +
+              `a merged archive stays, and a new change corrects it (ivk new <id> --corrects ${opts.change})`,
           ),
         );
       }
@@ -117,7 +117,7 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
         [`${opts.change}: already archived, and its ledger line cannot follow ${branch}; nothing written`, ...follow.refusals.map((r) => `  - ${r}`)].join('\n'),
         agentNext(
           follow.mergeFirst
-            ? `merge ${branch}, then run openintend archive ${opts.change} again`
+            ? `merge ${branch}, then run ivk archive ${opts.change} again`
             : startOver(opts.change, branch),
         ),
       );

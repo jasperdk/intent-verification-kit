@@ -22,13 +22,13 @@ import { changedSettings, publishSettings } from './publish.js';
  *   B. changes the approvals or reviews (for `flow: 2`, acceptances) of an
  *      open change, or
  *   C. changes the ledger, a canonical intent or spec, or the archive other than by
- *      `openintend archive`. A verdict line in the ledger is always a finding: only
- *      the owner records one, with `openintend verdict`; or
+ *      `ivk archive`. A verdict line in the ledger is always a finding: only
+ *      the owner records one, with `ivk verdict`; or
  *   D. removes or alters an event in the `loop.yaml` of an open change. Appending
- *      events is what `openintend loop` and `openintend block` do, and passes; or
- *   E. removes, changes or turns off one of OpenIntend's installed hooks (a harness's
+ *      events is what `ivk loop` and `ivk block` do, and passes; or
+ *   E. removes, changes or turns off one of Intent Verification Kit's installed hooks (a harness's
  *      settings entries and the CI guard workflow). Adding them, or updating them to what
- *      `openintend hooks install` writes, passes; or
+ *      `ivk hooks install` writes, passes; or
  *   F. adds, changes or removes a file in a zone (`force_high` in config.yaml) without a
  *      covering change: one with `flow: 2`, risk `high` and an approved intent that the
  *      pull request works on (a file in its folder changed) or archives; or
@@ -317,7 +317,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
             `${id}: archiving ${closed.by.join(', ')} in this pull request closed its "intent" gate (${closed.moved}). ` +
               `No file of "${id}" was changed. It stays closed until its intent fits the new text and a person approves it again. ` +
               `${agentNext(`once this is merged, correct the files under ${CHANGES}/${id}/intents/ where they no longer fit`)} ` +
-              ownerNext(`openintend approve ${id}`),
+              ownerNext(`ivk approve ${id}`),
           );
           continue;
         }
@@ -344,7 +344,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
     const dir = `${CHANGES}/${id}/reviews`;
     const before = files(base, dir);
     for (const path of changed(before, files(head, dir))) {
-      const what = isFlow2(head, id) ? 'acceptance records are written only by "openintend accept"' : 'review records are written only by "openintend fidelity --review"';
+      const what = isFlow2(head, id) ? 'acceptance records are written only by "ivk accept"' : 'review records are written only by "ivk fidelity --review"';
       (before.has(path) ? (f: string) => found.push(f) : byOwner)(
         `${path}: ${what}. ${putBack(path, 'the owner records these')} ${OWNER_LABEL}`,
       );
@@ -362,26 +362,26 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
     if (!kept) {
       found.push(
         `${path}: an event recorded earlier was removed or changed. The loop record is written only by ` +
-          '"openintend loop" and "openintend block", which append to it. ' +
-          putBack(path, 'only openintend loop and openintend block write it'),
+          '"ivk loop" and "ivk block", which append to it. ' +
+          putBack(path, 'only ivk loop and ivk block write it'),
       );
     }
   }
 
-  // C. The ledger, canonical intents and the archive change only through `openintend archive`.
+  // C. The ledger, canonical intents and the archive change only through `ivk archive`.
   const added: string[] = [];
   if (after !== before) {
     if (!after.startsWith(before)) {
       found.push(
         `${LEDGER}: earlier lines were changed. The ledger is append-only and never edited by hand. ` +
-          putBack(LEDGER, 'only openintend archive appends to it'),
+          putBack(LEDGER, 'only ivk archive appends to it'),
       );
     } else {
       for (const line of after.slice(before.length).split('\n').filter((l) => l.trim())) {
         const { id, verdict } = ledgerLine(line);
         if (verdict) {
           byOwner(
-            `${LEDGER}: a verdict on "${id}" was added. Only the repository owner records a verdict, with "openintend verdict". ` +
+            `${LEDGER}: a verdict on "${id}" was added. Only the repository owner records a verdict, with "ivk verdict". ` +
               `${putBack(LEDGER, 'the owner records a verdict')} ${OWNER_LABEL}`,
           );
           continue;
@@ -390,7 +390,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
         if (!archived.has(id)) {
           found.push(
             `${LEDGER}: line for "${id}" was added without archiving that change in this pull request. ` +
-              agentNext(`take the line out of the pull request, or archive "${id}" with openintend archive ${id}`),
+              agentNext(`take the line out of the pull request, or archive "${id}" with ivk archive ${id}`),
           );
         }
       }
@@ -400,7 +400,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
     if (added.filter((a) => a === id).length !== 1) {
       found.push(
         `${LEDGER}: "${id}" was moved to the archive without exactly one new ledger line. ` +
-          agentNext(`take the archive back with openintend archive ${id} --undo, then run openintend archive ${id} again`),
+          agentNext(`take the archive back with ivk archive ${id} --undo, then run ivk archive ${id} again`),
       );
     }
   }
@@ -409,24 +409,24 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
     if (!newFolders.some((folder) => path.startsWith(`${folder}/`))) {
       found.push(
         `${path}: changed outside an archive. Archived changes are never edited by hand. ` +
-          putBack(path, 'a new change corrects an archived one (openintend new <id> --corrects <change>)'),
+          putBack(path, 'a new change corrects an archived one (ivk new <id> --corrects <change>)'),
       );
     }
   }
 
   for (const path of foreign) {
     found.push(
-      `${path}: changed outside an archive. Canonical intents and specs are written only by "openintend archive". ` +
+      `${path}: changed outside an archive. Canonical intents and specs are written only by "ivk archive". ` +
         putBack(path, 'a canonical file changes through a change and its archive'),
     );
   }
 
-  // E. OpenIntend's installed hooks are not removed, changed or turned off.
+  // E. Intent Verification Kit's installed hooks are not removed, changed or turned off.
   for (const { id, file } of weakened(readHookFiles(base, false), readHookFiles(head, false))) {
     found.push(
-      `${file}: the OpenIntend hook "${id}" was removed, changed or turned off. ` +
-        'Agents never weaken the hooks; "openintend hooks install" adds or updates them. ' +
-          putBack(file, 'or run openintend hooks install to bring the hooks up to date'),
+      `${file}: the Intent Verification Kit hook "${id}" was removed, changed or turned off. ` +
+        'Agents never weaken the hooks; "ivk hooks install" adds or updates them. ' +
+          putBack(file, 'or run ivk hooks install to bring the hooks up to date'),
     );
   }
 

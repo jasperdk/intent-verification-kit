@@ -61,7 +61,7 @@ function git(cwd: string, args: string[]): { status: number | null; stdout: stri
   return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }
 
-/** Read-only git in the OpenIntend repository; a failing call is an error, never an empty answer. */
+/** Read-only git in the Intent Verification Kit repository; a failing call is an error, never an empty answer. */
 function repoGit(repo: string, args: string[]): string {
   const r = git(repo, args);
   if (r.status !== 0) throw new UsageError(`git ${args.join(' ')} failed in the repository (${r.status}): ${r.stderr.trim()}`);

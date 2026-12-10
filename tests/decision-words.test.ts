@@ -73,7 +73,7 @@ test('status and gate use the word accept for the second decision', () => {
 test('the instructions name accept and never the old command', () => {
   for (const artefact of ['spec', 'fidelity', 'loop', 'design', 'intent']) {
     const text = runInstructions({ cwd: project({}), artefact }).stdout;
-    expect(text, artefact).not.toMatch(/openintend review|a review is asked|reviews and verdicts/);
+    expect(text, artefact).not.toMatch(/ivk review|a review is asked|reviews and verdicts/);
   }
   expect(runInstructions({ cwd: project({}), artefact: 'fidelity' }).stdout).toContain('"ivk accept <id>"');
   expect(runInstructions({ cwd: project({}), artefact: 'loop' }).stdout).toContain('Approvals, acceptances and verdicts');

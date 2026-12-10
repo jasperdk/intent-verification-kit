@@ -246,7 +246,7 @@ describe('the verifier settings', () => {
     expect(existsSync(join(root, 'agents'))).toBe(false);
     // a setting asks a person for nothing the baseline does not
     for (const name of ['self-review', 'verifier']) {
-      expect(read(`evals/prompts/${settingFor(name).instruction}`), name).not.toMatch(/owner|person|openintend (approve|accept)/i);
+      expect(read(`evals/prompts/${settingFor(name).instruction}`), name).not.toMatch(/owner|person|(?:ivk|openintend) (approve|accept)/i);
     }
   }, 60_000);
 

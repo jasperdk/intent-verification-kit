@@ -6,7 +6,7 @@ import { adapters, type HookState, type SeenHook } from './harness.js';
 export type { HookState } from './harness.js';
 
 /**
- * The hooks OpenIntend installs into a project, in one place: their files, the text
+ * The hooks Intent Verification Kit installs into a project, in one place: their files, the text
  * `hooks install` writes, and the state each one is in. `hooks install`, `hooks
  * status`, `validate`, the tool-call hook and the guard all read them from here, so
  * they agree on what "current", "out of date" and "weakened" mean. The CI guard
@@ -15,7 +15,7 @@ export type { HookState } from './harness.js';
  */
 
 export const WORKFLOW = '.github/workflows/openintend-guard.yml';
-export const DEFAULT_COMMAND = 'npx --no-install openintend';
+export const DEFAULT_COMMAND = 'npx --no-install ivk';
 export const WORKFLOW_ID = 'ci guard workflow';
 export const PRE_PUSH_ID = 'git pre-push';
 
@@ -33,7 +33,9 @@ export interface HookReport {
 }
 
 const GUARD_TAIL = 'guard "origin/$BASE_REF" --head .openintend-pr';
-const PRE_PUSH_MARK = '# Written by "openintend hooks install"';
+const PRE_PUSH_MARK = '# Written by "ivk hooks install"';
+/** The mark before the rename: a hook with it is the tool's own, and out of date. */
+const EARLIER_PRE_PUSH_MARK = '# Written by "openintend hooks install"';
 
 /** The folder the guard workflow checks the pull request out into: read, never run. */
 export const PR_FOLDER = '.openintend-pr';
@@ -47,13 +49,13 @@ export const PR_FOLDER = '.openintend-pr';
 export function workflowText(prefix: string): string {
   return `name: Guard
 
-# Written by "openintend hooks install": the OpenIntend guard fails a pull request that
+# Written by "ivk hooks install": the Intent Verification Kit guard fails a pull request that
 # breaks a process rule. It runs from the base branch (pull_request_target): this
 # workflow, the guard and the CLI build that judge a pull request are the base branch's,
 # and the pull request is checked out into ${PR_FOLDER} only to be read, never run. The
 # label owner-step, which only the owner adds, turns the findings an owner step causes
 # into notices; every other finding still fails. Make this check required on the base
-# branch. Update it with "openintend hooks install", not by hand.
+# branch. Update it with "ivk hooks install", not by hand.
 on:
   pull_request_target:
     types: [opened, synchronize, reopened, labeled, unlabeled]
@@ -86,7 +88,7 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - name: OpenIntend guard
+      - name: Intent Verification Kit guard
         env:
           BASE_REF: \${{ github.base_ref }}
           GUARD_ALLOW_OWNER_STEP: \${{ contains(github.event.pull_request.labels.*.name, 'owner-step') && '1' || '0' }}
@@ -94,29 +96,18 @@ jobs:
 `;
 }
 
-/**
- * The workflow in the words it gets when the product is renamed (the change
- * product-name). The guard that judges a pull request is the base branch's, so it must
- * know this text before the pull request that writes it. Nothing here writes it yet.
- */
-function renamedWorkflowText(prefix: string): string {
-  return workflowText(prefix)
-    .replaceAll('"openintend hooks install"', '"ivk hooks install"')
-    .replaceAll('OpenIntend guard', 'Intent Verification Kit guard');
-}
-
 /** The git pre-push hook `install --pre-push` writes. */
 export function prePushText(prefix: string, base: string): string {
   return `#!/bin/sh
-${PRE_PUSH_MARK}: the OpenIntend guard runs before every push.
-# Update it with "openintend hooks install --pre-push", not by hand.
+${PRE_PUSH_MARK}: the Intent Verification Kit guard runs before every push.
+# Update it with "ivk hooks install --pre-push", not by hand.
 exec ${prefix} guard ${base}
 `;
 }
 
 /**
- * The command prefix of the guard workflow, or null when the text is not OpenIntend's
- * workflow. An older workflow, without `--head`, still reads as OpenIntend's, so
+ * The command prefix of the guard workflow, or null when the text is not Intent Verification Kit's
+ * workflow. An older workflow, without `--head`, still reads as Intent Verification Kit's, so
  * `hooks install` updates it.
  */
 export function workflowPrefix(text: string): string | null {
@@ -124,9 +115,9 @@ export function workflowPrefix(text: string): string | null {
   return m ? m[1] : null;
 }
 
-/** The prefix and base of an OpenIntend pre-push hook, or null when the text is not one. */
+/** The prefix and base of an Intent Verification Kit pre-push hook, or null when the text is not one. */
 export function prePushParts(text: string): { prefix: string; base: string } | null {
-  if (!text.includes(PRE_PUSH_MARK)) return null;
+  if (!text.includes(PRE_PUSH_MARK) && !text.includes(EARLIER_PRE_PUSH_MARK)) return null;
   const m = /^exec (.+) guard (\S+)\s*$/m.exec(text);
   return m ? { prefix: m[1], base: m[2] } : null;
 }
@@ -186,9 +177,9 @@ function seen(files: HookFiles): SeenHook[] {
  * changed, and that afterwards is not current or runs a different command prefix. A
  * hook reads as current for whatever prefix it has, so a hand edit that swaps the
  * prefix for a no-op (`true`, `echo`) is caught by the prefix. Adding a hook, updating
- * it to current with the same prefix, giving the workflow its exact wording after the
- * rename, and edits that leave OpenIntend's entries alone weaken nothing. Choosing
- * another prefix is `hooks install --command`'s, run by a person.
+ * it to current with the same prefix, and edits that leave Intent Verification Kit's
+ * entries alone weaken nothing. Choosing another prefix is `hooks install --command`'s,
+ * run by a person.
  */
 export function weakened(before: HookFiles, after: HookFiles): Array<{ id: string; file: string }> {
   const b = new Map(seen(before).map((h) => [h.id, h]));
@@ -196,8 +187,7 @@ export function weakened(before: HookFiles, after: HookFiles): Array<{ id: strin
     .filter((a) => {
       const was = b.get(a.id);
       if (was === undefined || was.state === 'missing' || a.text === was.text) return false;
-      const renamed = a.id === WORKFLOW_ID && a.prefix !== null && a.text === renamedWorkflowText(a.prefix);
-      return (a.state !== 'current' && !renamed) || a.prefix !== was.prefix;
+      return a.state !== 'current' || a.prefix !== was.prefix;
     })
     .map(({ id, file }) => ({ id, file }));
 }
@@ -267,8 +257,8 @@ function writeFile(path: string, text: string, mode?: number): void {
 }
 
 /**
- * Write OpenIntend's hooks into a project, merged into what is there. Each file is
- * written only when its text changes; a file it cannot read as OpenIntend's, or as
+ * Write Intent Verification Kit's hooks into a project, merged into what is there. Each file is
+ * written only when its text changes; a file it cannot read as Intent Verification Kit's, or as
  * settings, is reported and left unchanged.
  */
 export function installHooks(root: string, opts: InstallOptions): InstallResult {
@@ -293,7 +283,7 @@ export function installHooks(root: string, opts: InstallOptions): InstallResult 
   const workflow = files.files[WORKFLOW] ?? null;
   const ciPrefix = opts.ciCommand ?? opts.command ?? (workflow ? workflowPrefix(workflow) : null) ?? DEFAULT_COMMAND;
   if (workflow !== null && workflowPrefix(workflow) === null) {
-    refused.push(`${WORKFLOW}: exists and is not OpenIntend's guard workflow; left unchanged.`);
+    refused.push(`${WORKFLOW}: exists and is not Intent Verification Kit's guard workflow; left unchanged.`);
   } else {
     const text = workflowText(ciPrefix);
     if (workflow === text) lines.push(`${WORKFLOW}: unchanged ${WORKFLOW_ID}`);
@@ -312,7 +302,7 @@ export function installHooks(root: string, opts: InstallOptions): InstallResult 
       const parts = files.prePush === null ? null : prePushParts(files.prePush);
       const where = prePushShown(root);
       if (files.prePush !== null && parts === null) {
-        refused.push(`${where}: a pre-push hook that is not OpenIntend's is there; left unchanged.`);
+        refused.push(`${where}: a pre-push hook that is not Intent Verification Kit's is there; left unchanged.`);
       } else {
         const text = prePushText(opts.command ?? parts?.prefix ?? DEFAULT_COMMAND, opts.base ?? parts?.base ?? defaultBase(root));
         if (files.prePush === text) lines.push(`${where}: unchanged ${PRE_PUSH_ID}`);

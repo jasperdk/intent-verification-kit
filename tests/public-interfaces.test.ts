@@ -366,7 +366,8 @@ describe('the package', () => {
   });
 
   test('the bin entry stays', () => {
-    expect(PACKAGE.bin).toEqual({ openintend: 'bin/openintend.js' });
+    // `ivk` was added beside it; the entry a project may already use is as it was.
+    expect(PACKAGE.bin).toEqual({ ivk: 'bin/ivk.js', openintend: 'bin/openintend.js' });
   });
 });
 

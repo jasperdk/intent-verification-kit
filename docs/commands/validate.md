@@ -1,4 +1,4 @@
-# `openintend validate [path] [--risk <class>] [--json]`
+# `ivk validate [path] [--risk <class>] [--json]`
 
 Checks intents, specs and deltas against the rules above and the elements their risk
 requires.
@@ -46,7 +46,7 @@ warnings do not fail. `--json` prints
 
 The hint is the agent's (`Next (agent): <fix>`) for a file the agent writes: a spec, or
 an intent no one has approved yet. For an approved file of an open change it is the
-owner's (`Next (owner): in the approved <path>, <fix>, then openintend approve <id>`),
+owner's (`Next (owner): in the approved <path>, <fix>, then ivk approve <id>`),
 for a canonical file the owner's through a new change, and for `openintend/config.yaml`
 (the owner's settings: `force_high` zones, the risk policy and the loop budget) the owner's. The table
 gives the fix of each code.
@@ -110,8 +110,8 @@ gives the fix of each code.
 | `red-unknown` | error | `red:` in a `flow: 2` change's `change.yaml` holds a value other than `required` (reported against `change.yaml`) | set `red:` to `required`, or leave the key out |
 | `no-criterion-items` | error | Old format: Success Criteria has text but no `### Criterion:` | add a `### Criterion:` under `## Success Criteria` |
 | `no-constraint-items` | error | Old format: Constraints has text but no `### Constraint:` | add a `### Constraint:` under `## Constraints` |
-| `hook-missing` | warning | An OpenIntend hook the project installed is missing (on the file it lives in) | run `openintend hooks install` |
-| `hook-out-of-date` | warning | An installed OpenIntend hook is out of date | run `openintend hooks install` |
+| `hook-missing` | warning | An Intent Verification Kit hook the project installed is missing (on the file it lives in) | run `ivk hooks install` |
+| `hook-out-of-date` | warning | An installed Intent Verification Kit hook is out of date | run `ivk hooks install` |
 | `hooks-disabled` | warning | The hooks are turned off by `disableAllHooks` | take `disableAllHooks` out of the settings file, so the hooks run again |
 
 Old-format intents and changes without `flow: 2` also get the codes listed under

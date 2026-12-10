@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/archive.schema.json",
-  "title": "openintend archive <change> --json",
+  "title": "ivk archive <change> --json",
   "description": "Whether the change was archived, and the ledger line written; or why not.",
   "oneOf": [
     {

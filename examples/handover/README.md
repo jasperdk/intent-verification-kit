@@ -1,6 +1,6 @@
 # Handover walkthrough
 
-A small application taken through OpenIntend from a person's intent to the ledger.
+A small application taken through Intent Verification Kit from a person's intent to the ledger.
 It takes about ten minutes and shows the one thing checks cannot: a result that
 passes every check the agent wrote and still falls short of what the person wanted.
 The verdict records that, and a correcting change fixes it.
@@ -13,7 +13,7 @@ marked **Agent** can be done by a coding agent or by you.
 
 ## Set up
 
-In the OpenIntend repository:
+In the Intent Verification Kit repository:
 
 ```sh
 npm install && npm run build && npm link
@@ -26,12 +26,12 @@ cp -R examples/handover ~/handover-walkthrough && cd ~/handover-walkthrough
 ```
 
 The copy has its own `openintend/` folder and an empty ledger. Nothing you do here is
-written to OpenIntend's own ledger. The application is `handover.js`: it prints a
+written to Intent Verification Kit's own ledger. The application is `handover.js`: it prints a
 handover note from `tasks.json` for the next shift. It starts as a first attempt that
 is not right yet. `drafts/` holds the files the
 walkthrough has you or the agent write, so you can copy them instead of typing.
 
-`tests/walkthrough.test.ts` in the OpenIntend repository replays every command in the
+`tests/walkthrough.test.ts` in the Intent Verification Kit repository replays every command in the
 `bash` blocks below, in order, and checks the output shown after them.
 
 ## The intent
@@ -39,14 +39,14 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
 1. **You** open a change for a new capability, `shift-handover`:
 
    ```bash
-   openintend new shift-handover --capability shift-handover --implementer agent:example
+   ivk new shift-handover --capability shift-handover --implementer agent:example
    ```
 
    It writes `change.yaml` (with `flow: 2`) and a template for the intent. The
    untouched template is not a valid intent yet:
 
    ```bash
-   openintend validate   # exits 1: the intent's elements are empty
+   ivk validate   # exits 1: the intent's elements are empty
    ```
 
 2. **You** write the intent. It says why the note exists and what must be true for the
@@ -76,19 +76,19 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
 
    ```bash
    cp drafts/intent.md openintend/changes/shift-handover/intents/shift-handover/intent.md
-   openintend validate
+   ivk validate
    ```
 
 3. **Agent** checks whether it may start:
 
    ```bash
-   openintend gate shift-handover intent   # exits 1: nobody has approved the intent
-   openintend status shift-handover
+   ivk gate shift-handover intent   # exits 1: nobody has approved the intent
+   ivk status shift-handover
    ```
 
    ```
    shift-handover intent: closed (no approval)
-   Next (owner): openintend approve shift-handover
+   Next (owner): ivk approve shift-handover
    ```
 
    `status` shows the gates and the next step, and whose it is. Run it at any point in
@@ -97,7 +97,7 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
 4. **You** approve the intent:
 
    ```bash
-   openintend approve shift-handover
+   ivk approve shift-handover
    ```
 
    It shows a summary of the intent (its purpose, outcomes and constraints), what the
@@ -143,7 +143,7 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
    ```bash
    mkdir -p openintend/changes/shift-handover/specs/shift-handover
    cp drafts/spec-first.md openintend/changes/shift-handover/specs/shift-handover/spec.md
-   openintend validate
+   ivk validate
    ```
 
 6. **Agent** shows red before green. Before it fixes the code, `handover.js` as it is
@@ -151,14 +151,14 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
    the code as it is, and the baseline's check must pass:
 
    ```bash
-   openintend verify shift-handover --red
+   ivk verify shift-handover --red
    ```
 
    ```
    shift-handover: run 1 is a red run; 2 of 2 items did what their class says
    ```
 
-   `openintend new` wrote `red: required` into `change.yaml`, so `verify` and `archive`
+   `ivk new` wrote `red: required` into `change.yaml`, so `verify` and `archive`
    will not pass until every new scenario has been seen failing like this, for the text
    and command it has. A check that passed here would be a finding: the behaviour
    exists already, or the check tests nothing. Then the agent runs the spec's checks
@@ -166,7 +166,7 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
 
    ```bash
    node handover.js
-   openintend verify shift-handover   # exits 1: the note lists a task that is done
+   ivk verify shift-handover   # exits 1: the note lists a task that is done
    ```
 
    ```
@@ -187,16 +187,16 @@ itself; it asks:
 7. **Agent** asks whether it may stop:
 
    ```bash
-   openintend loop shift-handover   # exits 1: keep working
+   ivk loop shift-handover   # exits 1: keep working
    ```
 
    ```
-   shift-handover: continue (round 1 of 20). Next (implementer): openintend verify shift-handover
+   shift-handover: continue (round 1 of 20). Next (implementer): ivk verify shift-handover
    ```
 
    Exit `1` means there is work left. A harness that runs the agent in a loop uses
    this exit code to send it back to work. The round is recorded in the change's
-   `loop.yaml`, and `20` is the round budget `openintend new` wrote into `change.yaml`,
+   `loop.yaml`, and `20` is the round budget `ivk new` wrote into `change.yaml`,
    which you approved with the intent.
 
 8. **Agent** gets stuck. Fixing the note, it sees a cancelled task and cannot tell from
@@ -204,13 +204,13 @@ itself; it asks:
    check: it hands the question to you and stops.
 
    ```bash
-   openintend block shift-handover --reason "The intent does not say whether a cancelled task belongs on the note" --item "The next shift knows what is left"
-   openintend loop shift-handover
+   ivk block shift-handover --reason "The intent does not say whether a cancelled task belongs on the note" --item "The next shift knows what is left"
+   ivk loop shift-handover
    ```
 
    ```
-   shift-handover: blocked. Next (owner): read the block, then openintend approve shift-handover or openintend block shift-handover --lift
-   shift-handover: stop (blocked). Next (owner): read the block, then openintend approve shift-handover or openintend block shift-handover --lift
+   shift-handover: blocked. Next (owner): read the block, then ivk approve shift-handover or ivk block shift-handover --lift
+   shift-handover: stop (blocked). Next (owner): read the block, then ivk approve shift-handover or ivk block shift-handover --lift
    ```
 
    Now `loop` exits `0`: the agent may stop, because the next step is yours.
@@ -218,12 +218,12 @@ itself; it asks:
 9. **You** read the block and answer it:
 
    ```bash
-   openintend status shift-handover
+   ivk status shift-handover
    ```
 
    ```
    Loop: round 1 of 20; blocked
-   Next (owner): read the block, then openintend approve shift-handover or openintend block shift-handover --lift
+   Next (owner): read the block, then ivk approve shift-handover or ivk block shift-handover --lift
    Note: The intent does not say whether a cancelled task belongs on the note
    ```
 
@@ -231,7 +231,7 @@ itself; it asks:
    you, and you approve it again as it is, which tells the agent to go on:
 
    ```bash
-   openintend approve shift-handover
+   ivk approve shift-handover
    ```
 
    This time `approve` shows why the loop stopped (`The loop stopped: blocked.`, with
@@ -240,11 +240,11 @@ itself; it asks:
 10. **Agent** asks again, and goes on:
 
     ```bash
-    openintend loop shift-handover   # exits 1: keep working
+    ivk loop shift-handover   # exits 1: keep working
     ```
 
     ```
-    shift-handover: continue (round 1 of 20). Next (implementer): openintend verify shift-handover
+    shift-handover: continue (round 1 of 20). Next (implementer): ivk verify shift-handover
     ```
 
     The count starts again with your approval. Told to go on with the intent as it is,
@@ -265,7 +265,7 @@ itself; it asks:
     cp drafts/spec.md openintend/changes/shift-handover/specs/shift-handover/spec.md
     cp drafts/handover.js handover.js
     node handover.js
-    openintend verify shift-handover
+    ivk verify shift-handover
     ```
 
     ```
@@ -278,9 +278,9 @@ itself; it asks:
     file changed, it would run every check again itself and publish only if they pass:
 
     ```bash
-    openintend archive shift-handover
-    openintend show shift-handover
-    openintend loop shift-handover
+    ivk archive shift-handover
+    ivk show shift-handover
+    ivk loop shift-handover
     ```
 
     ```
@@ -302,7 +302,7 @@ itself; it asks:
     the question through. The intent was met only in part:
 
     ```bash
-    openintend verdict shift-handover partly
+    ivk verdict shift-handover partly
     ```
 
     ```
@@ -321,7 +321,7 @@ itself; it asks:
 13. **You** open a change that corrects the archived one:
 
     ```bash
-    openintend new handover-cancelled --capability shift-handover --corrects shift-handover --implementer agent:example
+    ivk new handover-cancelled --capability shift-handover --corrects shift-handover --implementer agent:example
     ```
 
     `shift-handover` now has a canonical intent, so `new` writes a `delta.md` instead
@@ -338,13 +338,13 @@ itself; it asks:
 
     ```bash
     cp drafts/correction/intent-delta.md openintend/changes/handover-cancelled/intents/shift-handover/delta.md
-    openintend validate
+    ivk validate
     ```
 
 14. **You** approve it, as before:
 
     ```bash
-    openintend approve handover-cancelled
+    ivk approve handover-cancelled
     ```
 
 15. **Agent** adds a criterion for cancelled tasks and removes the assumption, as a
@@ -354,7 +354,7 @@ itself; it asks:
     mkdir -p openintend/changes/handover-cancelled/specs/shift-handover
     cp drafts/correction/spec-delta.md openintend/changes/handover-cancelled/specs/shift-handover/delta.md
     cp drafts/correction/handover.test.js handover.test.js
-    openintend verify handover-cancelled --red
+    ivk verify handover-cancelled --red
     ```
 
     ```
@@ -380,8 +380,8 @@ itself; it asks:
 16. **Agent** verifies and archives:
 
     ```bash
-    openintend verify handover-cancelled
-    openintend archive handover-cancelled
+    ivk verify handover-cancelled
+    ivk archive handover-cancelled
     ```
 
     ```
@@ -397,7 +397,7 @@ itself; it asks:
 17. Anyone can read what happened:
 
     ```bash
-    openintend ledger
+    ivk ledger
     ```
 
     ```
@@ -412,7 +412,7 @@ itself; it asks:
     assumptions and baselines, how many verify runs failed, the rounds of its loop, how
     many new items were seen red, the verdict, and what corrected it. The first change shows `partly` and
     `corrected by handover-cancelled`; the totals count one `partly` and one corrected,
-    and the last line gives the same per risk class. `openintend ledger --check` checks
+    and the last line gives the same per risk class. `ivk ledger --check` checks
     that each line is chained to the one before it and that the canonical files are the
     ones the ledger says were published.
     You can give the correcting change a verdict of its own later.

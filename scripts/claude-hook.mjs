@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// This repository's Claude Code hook: a thin wrapper over `openintend hook claude-code`.
+// This repository's Claude Code hook: a thin wrapper over `ivk hook claude-code`.
 //
 // The rules live in the package (src/hooks/). This file runs the built CLI with its
 // arguments, or with `hook claude-code pre-tool-use` when it is given none, so
@@ -23,8 +23,8 @@ import { fileURLToPath } from 'node:url';
 
 const CLI = new URL('../dist/cli.js', import.meta.url);
 
-const BUILD = 'Refused: OpenIntend is not built in this worktree, so its hook cannot check this call. Run "npm ci && npm run build" first.';
-const FAILED = 'This is the hook failing, not a rule being broken. Check the hook ("npm run build", "openintend hooks status") and say so.';
+const BUILD = 'Refused: Intent Verification Kit is not built in this worktree, so its hook cannot check this call. Run "npm ci && npm run build" first.';
+const FAILED = 'This is the hook failing, not a rule being broken. Check the hook ("npm run build", "ivk hooks status") and say so.';
 const SHELL_TOOLS = ['Bash', 'PowerShell'];
 /** The only calls that pass while the hook's code cannot load: they rebuild it. */
 const BUILD_COMMANDS = Object.freeze(['npm run build', 'npm ci', 'npm ci && npm run build']);
@@ -41,7 +41,7 @@ function readInput() {
 }
 
 function refuseUnreadable() {
-  process.stderr.write(`Refused: OpenIntend's hook could not read its input, so it cannot tell whether this call keeps the rules. ${FAILED}\n`);
+  process.stderr.write(`Refused: Intent Verification Kit's hook could not read its input, so it cannot tell whether this call keeps the rules. ${FAILED}\n`);
   return 2;
 }
 
@@ -49,7 +49,7 @@ function refuseUnreadable() {
 function stale(args, error) {
   const message = error instanceof Error ? error.message : String(error);
   const fix =
-    `OpenIntend's hook cannot load its own code (${message}). The build in dist/ is stale or broken, as after a merge that changed src/hooks/. ` +
+    `Intent Verification Kit's hook cannot load its own code (${message}). The build in dist/ is stale or broken, as after a merge that changed src/hooks/. ` +
     `Run "npm run build" (or "npm ci && npm run build"); only those commands pass until it loads. This is the hook failing, not a rule being broken.`;
   if (args[2] !== 'pre-tool-use') {
     // Stop and any other event: let the agent go, and tell it the fix.
@@ -138,7 +138,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     const args = argv.length > 0 ? argv : ['hook', 'claude-code', 'pre-tool-use'];
     const message = error instanceof Error ? error.message : String(error);
     if (args[0] === 'hook' && args[2] === 'pre-tool-use') {
-      process.stderr.write(`Refused: OpenIntend's hook failed while checking this call (${message}). ${FAILED}\n`);
+      process.stderr.write(`Refused: Intent Verification Kit's hook failed while checking this call (${message}). ${FAILED}\n`);
       process.exitCode = 2;
     } else {
       process.stderr.write(`${message}\n`);

@@ -3,7 +3,7 @@ import type { Risk } from './intent/types.js';
 import { renderFidelity } from './verify/report.js';
 
 /*
- * The files `openintend new` writes. Guidance sits in HTML comments, which `validate`
+ * The files `ivk new` writes. Guidance sits in HTML comments, which `validate`
  * treats as empty, so an unfilled template fails until someone writes the content.
  * Example headings inside a comment are fenced: the parsers skip fenced lines but not
  * comments, and an unfenced example would count as a real heading.
@@ -246,7 +246,7 @@ goes in progress.md, one line per task done: "- <n>. <task title>". Shape:
 }
 
 /*
- * What `openintend instructions <artefact>` prints. It sits next to the templates so
+ * What `ivk instructions <artefact>` prints. It sits next to the templates so
  * the guidance and the files `new` writes cannot drift apart.
  */
 
@@ -291,12 +291,12 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'Names of outcomes and constraints are unique, compared case-insensitively.',
       'Approving the intent covers change.yaml and everything under the change\'s intents/: any edit ' +
         'afterwards closes the intent gate.',
-      'Run "openintend validate" until it reports no errors.',
+      'Run "ivk validate" until it reports no errors.',
       'An outcome must be checkable in the closing pull request, the one that completes the build: a ' +
         'check or a person can see it hold before the merge. What only shows once the work is merged or in ' +
         'use, such as adoption or fewer incidents, belongs to the verdict or to a later change.',
       'When a person starts the change through you, lead them through its intent as ' +
-        '"openintend instructions elicit" says, and write it from their answers.',
+        '"ivk instructions elicit" says, and write it from their answers.',
     ],
   },
   delta: {
@@ -327,7 +327,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         '(delta-for-new-capability), and so does one whose canonical intent is in the old format ' +
         '(delta-against-old-format): write a complete intent.md and spec.md. A capability folder ' +
         'holds a complete file or delta.md, never both (intent-and-delta).',
-      'Run "openintend validate": it checks the delta and the merged file at the higher of the ' +
+      'Run "ivk validate": it checks the delta and the merged file at the higher of the ' +
         "change's risk and the capability's stored risk.",
     ],
   },
@@ -336,7 +336,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'A spec says how the agent will show that an approved intent is met: criteria that serve its ' +
       'outcomes and constraints, scenarios, and the commands that check them. The agent writes it ' +
       'after the intent is approved; it is not approved itself. It lives at ' +
-      'openintend/changes/<id>/specs/<capability>/spec.md, and "openintend verify" runs its checks.',
+      'openintend/changes/<id>/specs/<capability>/spec.md, and "ivk verify" runs its checks.',
     contains: [
       'A title "# Spec: <capability>".',
       'Criteria: one "### Criterion: <name>" per behaviour, saying SHALL or MUST, with a ' +
@@ -366,18 +366,18 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'units, zero, negative); identity and permission; quality attributes, which need a number and a unit.',
       'An area the criterion leaves open is a finding. Decide each one on record: where the intent answers ' +
         'it, write a scenario; where the intent is silent and its purpose decides it, write an "### Assumption:" ' +
-        'with the reason; where it is too large to assume, run "openintend block <id> --reason <text>" and stop. ' +
+        'with the reason; where it is too large to assume, run "ivk block <id> --reason <text>" and stop. ' +
         'An area the criterion does not leave open needs nothing written.',
       'A limit is a number or a time in a criterion that separates accepted from refused, or one behaviour ' +
         'from another. For each limit, write one scenario exactly at the limit and one just outside it.',
       'A scenario describes an observable outcome: what a person or another system can see or receive, in ' +
         "the domain's own words, not the files, functions, tables or endpoints that produce it. " +
-        '"openintend validate" warns (then-names-code) about a THEN line that names a source file or a ' +
+        '"ivk validate" warns (then-names-code) about a THEN line that names a source file or a ' +
         'function of the project; it is a warning, never an error.',
       'A spec runs as a script: its checks run with the permissions of whoever runs verify or archive.',
       'Red before green: once the spec covers the change and before writing product code, run ' +
-        '"openintend verify <change> --red". Every check of a new item must fail and every check of a baseline ' +
-        'must pass. A change whose change.yaml says "red: required" (every change "openintend new" opens) does not ' +
+        '"ivk verify <change> --red". Every check of a new item must fail and every check of a baseline ' +
+        'must pass. A change whose change.yaml says "red: required" (every change "ivk new" opens) does not ' +
         'verify or archive until each new item was seen failing for its present text and CHECK lines; an edit ' +
         'after its red makes it stale. A new check that passes before the code means the behaviour exists ' +
         'already (declare a baseline with a reason) or the check tests nothing.',
@@ -390,7 +390,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'When a file a check runs is both test and product code, write "- REPLAY: none (<reason>)" beside its CHECK lines.',
       'The spec is yours and may change, but a check exists to show that an outcome or a constraint ' +
         'holds. Do not remove or weaken a check to get a pass. When a check and the intent conflict, ' +
-        'record it with "openintend block <id> --reason <text>" and stop.',
+        'record it with "ivk block <id> --reason <text>" and stop.',
     ],
   },
   design: {
@@ -410,7 +410,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'change without one has nothing that explains the approach.',
       'A small change needs none. A change without a design is built from its intent and spec, ' +
         'and nothing is missing: no gate, check or archive reads design.md.',
-      '"openintend new" does not write it: create design.md from the template below when you decide to.',
+      '"ivk new" does not write it: create design.md from the template below when you decide to.',
       'Where it and the approved intent differ, the intent wins. Where a task description differs ' +
         'from it, the design wins.',
       'Keep it to what the change needs; later work goes under "out of scope".',
@@ -428,7 +428,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'The tests that prove each task is done.',
     ],
     rules: [
-      '"openintend new" does not write it: create tasks.md from the template below when you split the work.',
+      '"ivk new" does not write it: create tasks.md from the template below when you split the work.',
       'Record progress in progress.md, which you also create yourself: one line "- <n>. <title>" per task done.',
       'Tasks that run in parallel should own different files.',
       'Without tasks.md and progress.md nothing is missing: no gate, check or archive reads them.',
@@ -436,8 +436,8 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
   },
   fidelity: {
     purpose:
-      'fidelity.md shows, row by row, what the last check run found. "openintend verify <id>" ' +
-      'writes it, and "openintend archive <id>" rewrites it when it runs the checks again; nobody ' +
+      'fidelity.md shows, row by row, what the last check run found. "ivk verify <id>" ' +
+      'writes it, and "ivk archive <id>" rewrites it when it runs the checks again; nobody ' +
       'edits it by hand.',
     contains: [
       'A "Verified:" line: the run number, its time, and how many checks passed.',
@@ -449,77 +449,77 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'Statuses: passed, failed, timed out, unchecked.',
       'verify exits 0 only when validation has no errors, at least one check ran, and every check passed.',
       'At risk high a person is asked to accept it only when a row is unchecked (or the last acceptance answered fix): ' +
-        'the owner then records the acceptance with "openintend accept <id>"; an agent never does. ' +
+        'the owner then records the acceptance with "ivk accept <id>"; an agent never does. ' +
         'When every row is checked nobody is asked and the change is archived when its checks pass.',
     ],
   },
   loop: {
     purpose:
       'The contract for an agent that works on a change in a loop, whatever runs the loop. The goal ' +
-      'is the approved intent of the change. "openintend loop <change>" says whether you may stop: ' +
+      'is the approved intent of the change. "ivk loop <change>" says whether you may stop: ' +
       'exit 0 means stop, exit 1 means keep working.',
     contains: [
       'Read progress.md, if the change has one, and fidelity.md: what was done, and what the last check run found.',
-      'Before writing product code, run "openintend verify <change> --red": the checks of the new items must fail.',
+      'Before writing product code, run "ivk verify <change> --red": the checks of the new items must fail.',
       'Do one piece of work.',
-      'Run "openintend verify <change>".',
+      'Run "ivk verify <change>".',
       'Note what you did in progress.md, when the change has one.',
     ],
     rules: [
       'The spec is yours and may change, but a check exists to show that an outcome or a constraint ' +
         'holds. Do not remove or weaken a check to get a pass.',
       'Red before green: once the spec covers the change and before writing product code, run ' +
-        '"openintend verify <change> --red". Every check of a new item must fail and every check of a baseline ' +
-        'must pass. A change whose change.yaml says "red: required" (every change "openintend new" opens) does not ' +
+        '"ivk verify <change> --red". Every check of a new item must fail and every check of a baseline ' +
+        'must pass. A change whose change.yaml says "red: required" (every change "ivk new" opens) does not ' +
         'verify or archive until each new item was seen failing for its present text and CHECK lines; an edit ' +
         'after its red makes it stale. A new check that passes before the code means the behaviour exists ' +
         'already (declare a baseline with a reason) or the check tests nothing.',
       'Commit the spec and the tests before the red run: it records the commit and whether the tree was clean, and ' +
-        '"openintend verify <change> --replay" (in CI, for every red run a pull request adds) runs the present checks ' +
+        '"ivk verify <change> --replay" (in CI, for every red run a pull request adds) runs the present checks ' +
         'on the code at that commit, where new items must still fail. So after red do not weaken a test, and do not ' +
         'rebase: merge the default branch, or the commit is gone and the red cannot be replayed.',
-      'When you think you are done, or want to stop, run "openintend loop <change>". Exit 1 means ' +
+      'When you think you are done, or want to stop, run "ivk loop <change>". Exit 1 means ' +
         'keep working: the line it prints names the next step. Exit 0 means you may stop: the change ' +
         'is archived, the next step is the owner\'s, the round budget is spent, a block stands, or ' +
         'the loop made no progress.',
       'When the latest run fails the same checks at loop.no_progress_rounds rounds in a row (3 unless ' +
-        'config.yaml says otherwise), "openintend loop" says stop (no progress) and names the checks. ' +
-        'Stop, and say why with "openintend block <change> --reason <text>". The stop ends when a later ' +
+        'config.yaml says otherwise), "ivk loop" says stop (no progress) and names the checks. ' +
+        'Stop, and say why with "ivk block <change> --reason <text>". The stop ends when a later ' +
         'run passes or fails other checks, or the owner approves again. Changing a check to get past it ' +
         'is not a way out: each round records the checks that failed and the spec they ran on, and the ' +
         'owner reads it.',
-      'Run "openintend block <change> --reason <text>", with "--item <name>" for the outcome, ' +
+      'Run "ivk block <change> --reason <text>", with "--item <name>" for the outcome, ' +
         'constraint, criterion or scenario it is about, and stop, when a check and the intent ' +
         'conflict, when two parts of the intent cannot both hold, or when the intent is silent on ' +
         'something too large to settle as an assumption in the spec. That is a correct way to end a round.',
-      'The owner answers a block by approving again; "openintend block <change> --lift" is for when ' +
+      'The owner answers a block by approving again; "ivk block <change> --lift" is for when ' +
         'the owner answered in conversation.',
       'The round budget is in change.yaml, which the owner approved: an edit closes the intent gate, ' +
-        'and "openintend loop" then says stop. Never edit loop.yaml: the CLI writes it.',
+        'and "ivk loop" then says stop. Never edit loop.yaml: the CLI writes it.',
       'Approvals, acceptances and verdicts are the owner\'s. When one is next, stop and say which command ' +
         'the owner needs to run.',
-      'The closing pull request of a change ends with "openintend archive <change>": the one that completes ' +
+      'The closing pull request of a change ends with "ivk archive <change>": the one that completes ' +
         'the build (for a change with tasks.md, that of the last task) holds the code, the spec, the passing ' +
         'verify run and the archive, so merging it finishes the change. Leave the archive out only when an ' +
         'acceptance is asked (risk high with an unchecked row, or the last acceptance answered fix: the owner ' +
         'accepts once it is merged, and a second pull request archives) or the intent gate is closed; an ' +
         'implementer who leaves it out says in the pull request which exception applies.',
-      'After a merge of the default branch into a branch that archived, run "openintend archive <change>" ' +
+      'After a merge of the default branch into a branch that archived, run "ivk archive <change>" ' +
         'again: it puts the ledger line of the branch after the new ones, and the archive stands. When it ' +
         'refuses, because the default branch published the same capability, follow the order it prints: leave ' +
         'the merge first, and only then take the archive back.',
       'Before a review fix on a branch that archived, run ' +
-        '"openintend archive <change> --undo": the change is open again and the canonical files and the ledger ' +
+        '"ivk archive <change> --undo": the change is open again and the canonical files and the ledger ' +
         'are as they were. Commit everything it changed with "git add -A openintend" (the reopened change ' +
         'folder is new to git, so "git commit -a" would leave it out), fix, run ' +
-        '"openintend verify <change>", and archive again. Undo refuses a ' +
+        '"ivk verify <change>", and archive again. Undo refuses a ' +
         'merged archive. Never edit the ledger, a canonical file or the archive by hand.',
     ],
   },
   elicit: {
     purpose:
       'How to lead a person through the intent of a change they start through you: the same questions ' +
-      'and follow-ups that "openintend new" asks at a terminal, so that the intent they approve holds ' +
+      'and follow-ups that "ivk new" asks at a terminal, so that the intent they approve holds ' +
       'their words, not yours.',
     // Rendered from the guided dialogue by `instructionsFor`, so the two cannot drift apart.
     contains: [],
@@ -537,11 +537,11 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'use, such as adoption or fewer incidents, belongs to the verdict or to a later change.',
       'Do not ask again what the user\'s own words in their request already answer; say which of ' +
         'their words you used for it.',
-      'Create the change with "openintend new <id> --no-guide" (and "--capability <path>"), so the ' +
+      'Create the change with "ivk new <id> --no-guide" (and "--capability <path>"), so the ' +
         'command itself asks nothing, then write the answers into its intent.md and run ' +
-        '"openintend validate".',
+        '"ivk validate".',
       'Approving the intent is the user\'s step: once it is written, tell them to run ' +
-        '"openintend approve <id>".',
+        '"ivk approve <id>".',
     ],
   },
 };

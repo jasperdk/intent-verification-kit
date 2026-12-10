@@ -56,7 +56,7 @@ test('install: keeps the command prefix it finds, and takes a new one when given
   runHooksInstall({ cwd: root, command: 'node bin/openintend.js' });
   runHooksInstall({ cwd: root });
   expect(read(root, SETTINGS)).toContain('node bin/openintend.js hook claude-code stop');
-  runHooksInstall({ cwd: root, command: 'openintend', ciCommand: 'npx openintend' });
+  runHooksInstall({ cwd: root, command: 'ivk', ciCommand: 'npx ivk' });
   expect(read(root, SETTINGS)).toContain('"ivk hook claude-code stop"');
   expect(read(root, WORKFLOW)).toContain('npx ivk guard "origin/$BASE_REF"');
 });

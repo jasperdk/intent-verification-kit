@@ -14,7 +14,7 @@ vi.setConfig({ testTimeout: 30_000 });
 const PR = '.openintend-pr';
 
 test('workflow: runs from the base branch and only reads the pull request', () => {
-  const text = workflowText('npx --no-install openintend');
+  const text = workflowText('npx --no-install ivk');
   expect(text).toMatch(/^on:\n {2}pull_request_target:\n/m);
   expect(text).not.toMatch(/^ {2}pull_request:/m);
   // Two checkouts, neither keeping credentials; the pull request into its own folder.
@@ -27,7 +27,7 @@ test('workflow: runs from the base branch and only reads the pull request', () =
   const runs = text.split('\n').filter((line) => /^\s*(- )?run: /.test(line));
   expect(runs).toEqual(['      - run: npm ci', `        run: npx --no-install ivk guard "origin/$BASE_REF" --head ${PR}`]);
   expect(text).toContain('permissions:\n  contents: read\n');
-  expect(workflowPrefix(text)).toBe('npx --no-install openintend');
+  expect(workflowPrefix(text)).toBe('npx --no-install ivk');
 });
 
 test("workflow: this repository's guard workflow is the one install writes", () => {

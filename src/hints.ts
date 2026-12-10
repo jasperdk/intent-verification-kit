@@ -54,12 +54,12 @@ export function failure(exitCode: 1 | 2, cause: { reason: string; hint: string }
  */
 export function fileHint(label: string, fix: string): string {
   const change = /^openintend\/changes\/([^/]+)\/change\.yaml$/.exec(label);
-  if (change && change[1] !== 'archive') return ownerNext(`repair ${label} (${fix}), then openintend approve ${change[1]}`);
+  if (change && change[1] !== 'archive') return ownerNext(`repair ${label} (${fix}), then ivk approve ${change[1]}`);
   if (/(^|\/)loop\.yaml$/.test(label)) {
-    return ownerNext(`repair ${label} (${fix}): the loop record is written only by openintend loop and openintend block`);
+    return ownerNext(`repair ${label} (${fix}): the loop record is written only by ivk loop and ivk block`);
   }
   if (label === 'openintend/ledger.jsonl' || label.startsWith('openintend/intents/') || label.startsWith('openintend/changes/archive/')) {
-    return ownerNext(`repair ${label} (${fix}): it is written only by openintend archive`);
+    return ownerNext(`repair ${label} (${fix}): it is written only by ivk archive`);
   }
   return agentNext(`${fix} in ${label}`);
 }
@@ -130,8 +130,8 @@ export const ISSUE_FIXES: Record<string, string> = {
   'guidance-unknown-file': 'rename the file to an artefact the folder accepts, or remove it',
   'template-unreadable': 'rename or move the heading the message names so the parser can place it, or remove it',
   'red-unknown': 'set `red:` to `required`, or leave the key out',
-  'hook-missing': 'run `openintend hooks install`',
-  'hook-out-of-date': 'run `openintend hooks install`',
+  'hook-missing': 'run `ivk hooks install`',
+  'hook-out-of-date': 'run `ivk hooks install`',
   'hooks-disabled': 'take `disableAllHooks` out of the settings file, so the hooks run again',
 };
 

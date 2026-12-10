@@ -50,7 +50,7 @@ function environment(binDir: string): Record<string, string> {
 }
 
 /**
- * `openintend validate` of the prepared project. A request that adds an outcome to a
+ * `ivk validate` of the prepared project. A request that adds an outcome to a
  * capability that already has a spec leaves that outcome without a criterion until the
  * spec is written, which is the first thing the work does; that error is expected, for
  * the outcomes the delta adds and for no other.
@@ -61,7 +61,7 @@ function validateRequest(cwd: string, env: Record<string, string>, request: stri
   );
   const expected = (issue: { code: string; message?: string }): boolean =>
     issue.code === 'outcome-not-served' && added.some((name) => issue.message?.includes(`"${name}"`) === true);
-  const r = spawnSync('openintend validate --json', { cwd, env, shell: true, encoding: 'utf8' });
+  const r = spawnSync('ivk validate --json', { cwd, env, shell: true, encoding: 'utf8' });
   if (r.status === 0) return;
   let errors: Array<{ code: string; message?: string }> = [];
   try {
@@ -71,7 +71,7 @@ function validateRequest(cwd: string, env: Record<string, string>, request: stri
     errors = [{ code: 'unreadable' }];
   }
   if (r.status !== 1 || errors.length === 0 || errors.some((e) => !expected(e))) {
-    throw new Error(`openintend validate exited ${r.status}: ${r.stdout}${r.stderr}`);
+    throw new Error(`ivk validate exited ${r.status}: ${r.stdout}${r.stderr}`);
   }
 }
 
@@ -111,7 +111,7 @@ function fill(template: string, values: Record<string, string>): string {
 const REQUIREMENTS = 'The current requirements are in `docs/requirements.md`.';
 
 /**
- * Take the `red: required` mark that `openintend new` writes out of a prepared change,
+ * Take the `red: required` mark that `ivk new` writes out of a prepared change,
  * before it is approved. The seed is existing behaviour adopted as canonical, and the
  * main grid measures the `openintend` arm as it was designed, without the red rule
  * enforced; the `red-rule` setting adds the rule as an instruction.

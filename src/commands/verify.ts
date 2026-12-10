@@ -38,7 +38,7 @@ const failureText = (failures: CheckResult[]) =>
 function projectResult(root: string, opts: VerifyOptions): CommandResult {
   const v = verifyProject(root, opts.runner ?? shellRunner, opts.results);
   const exitCode = v.ok ? 0 : 1;
-  const hint = agentNext('make the failing checks of the canonical specs pass without weakening them, then run openintend verify again');
+  const hint = agentNext('make the failing checks of the canonical specs pass without weakening them, then run ivk verify again');
   if (opts.json) {
     const { ok, checks, capabilities, failures, results } = v;
     const failed = ok ? {} : { hint };
@@ -66,8 +66,8 @@ function projectResult(root: string, opts: VerifyOptions): CommandResult {
 function listResult(change: Change, json: boolean | undefined): CommandResult {
   if (change.flow !== 2) {
     return refused(
-      `"${change.id}" is not an intent-driven change: use "openintend fidelity ${change.id}"`,
-      agentNext(`list the rows with openintend fidelity ${change.id}`),
+      `"${change.id}" is not an intent-driven change: use "ivk fidelity ${change.id}"`,
+      agentNext(`list the rows with ivk fidelity ${change.id}`),
     );
   }
   const checks = checkList(mergedCapabilities(change));
@@ -86,16 +86,16 @@ const problemLines = (issues: Array<{ file: string; issue: { line?: number; leve
 /** Record a red run. Exit 0 when every item did what its class says. Writes no fidelity.md. */
 function redResult(change: Change, opts: VerifyOptions): CommandResult {
   const v = verifyRed(change, opts.now ?? new Date(), opts.runner ?? shellRunner);
-  if (v.refusal !== undefined) return refused(v.refusal, v.hint ?? agentNext(`run openintend status ${change.id}`));
+  if (v.refusal !== undefined) return refused(v.refusal, v.hint ?? agentNext(`run ivk status ${change.id}`));
   if (v.run === null) {
     return refused(
       [...problemLines(v.issues, true), `${change.id}: validation failed; no check was run`].join('\n'),
-      agentNext(`resolve each error above (openintend validate prints the fix of each), then run openintend verify ${change.id} --red again`),
+      agentNext(`resolve each error above (ivk validate prints the fix of each), then run ivk verify ${change.id} --red again`),
     );
   }
   const exitCode = v.run.ok ? 0 : 1;
   const hint = agentNext(
-    `make each check named above test what its item says (a new item's check fails before the work is built, a baseline's passes), then run openintend verify ${change.id} --red again`,
+    `make each check named above test what its item says (a new item's check fails before the work is built, a baseline's passes), then run ivk verify ${change.id} --red again`,
   );
   if (opts.json) {
     const body = {
@@ -122,17 +122,17 @@ const notReplayed = (items: ReplayItem[]) =>
 /** Replay one open change and record it. Exit 0 when every item replayed did at red what its class says. */
 function replayResult(change: Change, opts: VerifyOptions): CommandResult {
   const v = replayChange(change, opts.now ?? new Date(), opts.runner ?? shellRunner);
-  if (v.refusal !== undefined) return refused(v.refusal, v.hint ?? agentNext(`run openintend status ${change.id}`));
+  if (v.refusal !== undefined) return refused(v.refusal, v.hint ?? agentNext(`run ivk status ${change.id}`));
   if (v.run === null) {
     return refused(
       [...problemLines(v.issues, true), `${change.id}: validation failed; no check was run`].join('\n'),
-      agentNext(`resolve each error above (openintend validate prints the fix of each), then run openintend verify ${change.id} --replay again`),
+      agentNext(`resolve each error above (ivk validate prints the fix of each), then run ivk verify ${change.id} --replay again`),
     );
   }
   const { run } = v;
   const exitCode = run.ok ? 0 : 1;
   const hint = agentNext(
-    `make each check named above test what it tested when it was seen red, or mark the item "- REPLAY: none (<reason>)" when no replay can judge it, then run openintend verify ${change.id} --replay again`,
+    `make each check named above test what it tested when it was seen red, or mark the item "- REPLAY: none (<reason>)" when no replay can judge it, then run ivk verify ${change.id} --replay again`,
   );
   if (opts.json) {
     const body = { change: change.id, ok: run.ok, run, replay: { run: run.n, items: run.items }, findings: v.findings, issues: v.issues, ...(run.ok ? {} : { hint }) };
@@ -151,7 +151,7 @@ function sinceResult(root: string, since: string, opts: VerifyOptions): CommandR
   const changes = replaySince(root, since, opts.runner ?? shellRunner);
   const ok = changes.every((change) => change.ok);
   const exitCode = ok ? 0 : 1;
-  const hint = agentNext('for each change named above, make its checks test what they tested when they were seen red, then run openintend verify <change> --replay');
+  const hint = agentNext('for each change named above, make its checks test what they tested when they were seen red, then run ivk verify <change> --replay');
   if (opts.json) return { exitCode, stdout: JSON.stringify({ since, ok, changes, ...(ok ? {} : { hint }) }, null, 2), stderr: '' };
   if (changes.length === 0) return { exitCode, stdout: `Nothing to replay: no red run that ${since} does not have.`, stderr: '' };
   const of = (change: string, lines: string[]) => lines.map((line) => `${change}: ${line}`);
@@ -163,10 +163,10 @@ function sinceResult(root: string, since: string, opts: VerifyOptions): CommandR
 /** The options `--replay` and `--since` cannot be given with; throws the usage error. */
 function checkReplayUsage(opts: VerifyOptions): void {
   if (!opts.replay) {
-    if (opts.since !== undefined) throw new UsageError('--since works only with --replay', agentNext(`run openintend verify --replay --since ${opts.since}`));
+    if (opts.since !== undefined) throw new UsageError('--since works only with --replay', agentNext(`run ivk verify --replay --since ${opts.since}`));
     return;
   }
-  const use = agentNext('run openintend verify <change> --replay, or openintend verify --replay --since <ref>');
+  const use = agentNext('run ivk verify <change> --replay, or ivk verify --replay --since <ref>');
   const other = opts.red ? '--red' : opts.list ? '--list' : opts.results !== undefined ? '--results' : undefined;
   if (other !== undefined) throw new UsageError(`--replay and ${other} cannot be given together`, use);
   if (opts.change === undefined && opts.since === undefined) throw new UsageError('--replay needs a change, or --since <ref>', use);
@@ -183,28 +183,28 @@ export function runVerify(opts: VerifyOptions): CommandResult {
     const root = requireProjectRoot(opts.cwd);
     checkReplayUsage(opts);
     if (opts.since !== undefined) return sinceResult(root, opts.since, opts);
-    if (opts.list && opts.change === undefined) throw new UsageError('--list works only with a change', agentNext('run openintend verify <change> --list'));
-    if (opts.red && opts.change === undefined) throw new UsageError('--red works only with a change', agentNext('run openintend verify <change> --red'));
+    if (opts.list && opts.change === undefined) throw new UsageError('--list works only with a change', agentNext('run ivk verify <change> --list'));
+    if (opts.red && opts.change === undefined) throw new UsageError('--red works only with a change', agentNext('run ivk verify <change> --red'));
     if (opts.change === undefined) return projectResult(root, opts);
     if (opts.results !== undefined) {
-      throw new UsageError('--results works only without a change', agentNext(`run openintend verify ${opts.change} without --results`));
+      throw new UsageError('--results works only without a change', agentNext(`run ivk verify ${opts.change} without --results`));
     }
     if (opts.red && opts.list) {
-      throw new UsageError('--red and --list cannot be given together', agentNext(`run openintend verify ${opts.change} with --red or --list, not both`));
+      throw new UsageError('--red and --list cannot be given together', agentNext(`run ivk verify ${opts.change} with --red or --list, not both`));
     }
     const change = loadChange(root, opts.change);
     if (opts.list) return listResult(change, opts.json);
     if (opts.red) return redResult(change, opts);
     if (opts.replay) return replayResult(change, opts);
     const v = verifyChange(change, 'verify', opts.now ?? new Date(), opts.runner ?? shellRunner);
-    if (v.refusal !== undefined) return refused(v.refusal, v.hint ?? agentNext(`run openintend status ${change.id}`));
+    if (v.refusal !== undefined) return refused(v.refusal, v.hint ?? agentNext(`run ivk status ${change.id}`));
     const reproduction = v.red?.reproduction;
     const unreproduced = reproduction === 'missing';
     const hint = v.run === null
-      ? agentNext(`resolve each error above (openintend validate prints the fix of each), then run openintend verify ${change.id} again`)
+      ? agentNext(`resolve each error above (ivk validate prints the fix of each), then run ivk verify ${change.id} again`)
       : unreproduced
-        ? agentNext(`${REPRODUCE}, then run openintend verify ${change.id} --red on the code from before the correction`)
-        : agentNext(`make the failing checks pass without weakening them, then run openintend verify ${change.id} again`);
+        ? agentNext(`${REPRODUCE}, then run ivk verify ${change.id} --red on the code from before the correction`)
+        : agentNext(`make the failing checks pass without weakening them, then run ivk verify ${change.id} again`);
 
     // Missing red or reproduction is a property of the change, not of the run: the run keeps what its checks did.
     const missing = v.red?.bound ? v.red.missing : [];

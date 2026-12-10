@@ -11,6 +11,6 @@ export function git(cwd: string, args: string[]): void {
 
 /** Run the `openintend` shim in the workspace, through a shell; throws unless it exits 0. */
 export function openintend(cwd: string, env: Record<string, string>, args: string[]): void {
-  const r = spawnSync(`openintend ${args.join(' ')}`, { cwd, env, shell: true, encoding: 'utf8' });
-  if (r.status !== 0) throw new Error(`openintend ${args.join(' ')} exited ${r.status}: ${r.stdout}${r.stderr}`);
+  const r = spawnSync(`ivk ${args.join(' ')}`, { cwd, env, shell: true, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`ivk ${args.join(' ')} exited ${r.status}: ${r.stdout}${r.stderr}`);
 }

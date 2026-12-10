@@ -46,7 +46,7 @@ Which elements a file needs depends on its risk; see [Risk classes](workflow.md#
 ## Specs
 
 The agent writes the spec after the intent is approved
-(`openintend instructions spec` explains it). It lives at
+(`ivk instructions spec` explains it). It lives at
 `specs/<capability>/spec.md` in the change, and at `spec.md` beside the canonical
 `intent.md` once archived:
 
@@ -113,7 +113,7 @@ Use the domain's words in `THEN`. For a handover note, “the note lists Restock
 gloves” is something the next shift can check. A call to `saveInvoice()` or a
 reference to a source file describes the implementation.
 
-`openintend instructions spec` prints this guidance for any harness. The agent
+`ivk instructions spec` prints this guidance for any harness. The agent
 chooses the boundary cases. `validate` warns with `then-names-code` when a
 `THEN` names a source file or a code-shaped call. Examples include `.ts` or
 `.py` files, `store.save(order)` and `send_reminder(user)`. A one-letter
@@ -169,11 +169,11 @@ then seen passing.
 
 1. Once the spec covers the change, and **before writing product code**, the agent
    commits the spec and the tests and runs
-   [`openintend verify <change> --red`](commands/verify.md#record-a-red-run---red). It runs the checks of
+   [`ivk verify <change> --red`](commands/verify.md#record-a-red-run---red). It runs the checks of
    the change's `new` and `baseline` items: each check of a new item must fail, each
    check of a baseline must pass. The run is recorded in `verify.yaml` as a red run.
-2. The agent writes the code and runs `openintend verify <change>`, as before.
-3. A [replay](commands/verify.md#replay-a-red-run---replay) (`openintend verify <change> --replay`,
+2. The agent writes the code and runs `ivk verify <change>`, as before.
+3. A [replay](commands/verify.md#replay-a-red-run---replay) (`ivk verify <change> --replay`,
    or CI for every red run a pull request adds) runs the finished checks on the code at
    the commit the red run names: they have to fail there still. An item no replay can
    judge has the line `- REPLAY: none (<reason>)` beside its `CHECK` lines; `validate` reports
@@ -190,16 +190,16 @@ passes in a red run is a finding: the behaviour exists already (declare the item
 baseline with a reason) or the check tests nothing (a mistyped test name, a missing
 assertion). A baseline whose check fails in a red run is not a baseline.
 
-**Which changes it binds.** `openintend new` writes `red: required` into every
+**Which changes it binds.** `ivk new` writes `red: required` into every
 `change.yaml` it creates; the intent approval covers it, so removing or changing it
 closes the `intent` gate. For such a *bound* change:
 
 - `verify <change>` still runs every check, records the run and writes `fidelity.md`,
   but exits `1` while a new item is not seen red, naming each (`<capability> > <item>:
-  new, no red on record`) and `openintend verify <change> --red`;
+  new, no red on record`) and `ivk verify <change> --red`;
 - `gate <change> archive` is closed with `no red: <n> new item(s)`, and `archive`
   refuses before any check runs, naming the same items;
-- `status` and `loop` name `openintend verify <change> --red` as the implementer's next
+- `status` and `loop` name `ivk verify <change> --red` as the implementer's next
   step, with the note `before writing product code`.
 
 **An edit after red takes it away.** When a new item's text or `CHECK` lines change
@@ -223,7 +223,7 @@ weakened after its red run with the command unchanged. A
 
 #### A correction reproduces the fault first
 
-A change that names an archived change in `corrects` (`openintend new <id> --corrects
+A change that names an archived change in `corrects` (`ivk new <id> --corrects
 <archived-change>`) starts with the scenario that reproduces the fault. When the change
 is bound (`red: required`), at least one new item has to be seen red: a check that failed
 before the correction. Without it the fault can come back unnoticed. One reproduction is
@@ -249,7 +249,7 @@ everything in it, so write such a correction as a `delta.md`. `verify` then says
 
 A reproduction that passes on the present code is wrong, or the behaviour was never
 broken. Do not declare it a baseline to get past the rule. When no command can show the
-fault, record it with [`openintend block`](commands/block.md) and hand the change back to
+fault, record it with [`ivk block`](commands/block.md) and hand the change back to
 the owner. The rule sees that a check failed, not that it shows the fault the archived
 change had: that is for a reader to judge. It holds for a correction of the spec alone
 too, and never for a change without `corrects` or without `red: required`.

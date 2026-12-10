@@ -172,7 +172,7 @@ export function flowGates(change: Change, hashes: Hashes, runs: VerifyRun[], ris
 
 /** Why an approval is refused when what was shown changed before it was confirmed. */
 export function changedWhileAsked(id: string): string {
-  return `No approval recorded: the change was edited while you were asked; run "openintend approve ${id}" again`;
+  return `No approval recorded: the change was edited while you were asked; run "ivk approve ${id}" again`;
 }
 
 /**
@@ -188,15 +188,15 @@ export function recordIntentApproval(
 ): Approval {
   const reviewer = by.trim();
   if (reviewer === '') {
-    throw new Refusal('No approval recorded: the reviewer name is empty', ownerNext(`openintend approve ${change.id}, giving a name`));
+    throw new Refusal('No approval recorded: the reviewer name is empty', ownerNext(`ivk approve ${change.id}, giving a name`));
   }
   if (change.flow !== 2) {
-    throw new Refusal(`"${change.id}" is not an intent-driven change`, ownerNext(`openintend approve ${change.id}, which approves the steps of the earlier workflow`));
+    throw new Refusal(`"${change.id}" is not an intent-driven change`, ownerNext(`ivk approve ${change.id}, which approves the steps of the earlier workflow`));
   }
 
   const hashes = changeHashes(change);
   if (expected && (expected.approval !== hashes.approval || expected.base !== hashes.base)) {
-    throw new Refusal(changedWhileAsked(change.id), ownerNext(`openintend approve ${change.id}`));
+    throw new Refusal(changedWhileAsked(change.id), ownerNext(`ivk approve ${change.id}`));
   }
   const approval: Approval = {
     seq: nextSeq(change),
@@ -239,18 +239,18 @@ export function latestRun(runs: VerifyRun[]): VerifyRun | undefined {
  */
 export function reviewBlocker(change: Change, hashes: Hashes, runs: VerifyRun[]): { reason: string; hint: string } | null {
   const id = change.id;
-  const verify = agentNext(`run openintend verify ${id} until it passes; the acceptance is asked after that`);
-  const archive = agentNext(`nothing to accept: once openintend verify ${id} passes, run openintend archive ${id}`);
+  const verify = agentNext(`run ivk verify ${id} until it passes; the acceptance is asked after that`);
+  const archive = agentNext(`nothing to accept: once ivk verify ${id} passes, run ivk archive ${id}`);
   if (change.flow !== 2) {
-    return { reason: `"${id}" is not an intent-driven change: use "openintend fidelity ${id} --review"`, hint: ownerNext(`openintend fidelity ${id} --review`) };
+    return { reason: `"${id}" is not an intent-driven change: use "ivk fidelity ${id} --review"`, hint: ownerNext(`ivk fidelity ${id} --review`) };
   }
   const risk = effectiveRisk(change);
   if (!acceptanceAsked(change, risk)) return { reason: `${id}: no acceptance is asked at risk "${risk}"`, hint: archive };
   const intent = intentGate(change, hashes);
   if (!intent.open) {
-    return { reason: `${id}: the intent gate is closed (${intent.reason}): run "openintend approve ${id}" first`, hint: ownerNext(`openintend approve ${id}`) };
+    return { reason: `${id}: the intent gate is closed (${intent.reason}): run "ivk approve ${id}" first`, hint: ownerNext(`ivk approve ${id}`) };
   }
-  const again = `run "openintend verify ${id}" first`;
+  const again = `run "ivk verify ${id}" first`;
   const run = latestRun(runs);
   if (!run) return { reason: `${id}: no verify run: ${again}`, hint: verify };
   if (!run.ok) return { reason: `${id}: the last verify run failed: ${again}`, hint: verify };
@@ -304,7 +304,7 @@ export function stillShown(change: Change, shown: ReviewShown): boolean {
 
 /** Why an acceptance is refused when what was shown changed before it was recorded. */
 export function changedWhileReviewed(id: string): string {
-  return `No acceptance recorded: the change or its verify runs changed while you were asked; run "openintend accept ${id}" again`;
+  return `No acceptance recorded: the change or its verify runs changed while you were asked; run "ivk accept ${id}" again`;
 }
 
 /**
@@ -324,17 +324,17 @@ export function recordDecision(
 ): Decision2 {
   const by = input.by.trim();
   const reason = input.reason?.trim() ?? '';
-  if (by === '') throw new Refusal('No acceptance recorded: the name is empty', ownerNext(`openintend accept ${change.id}, giving a name`));
+  if (by === '') throw new Refusal('No acceptance recorded: the name is empty', ownerNext(`ivk accept ${change.id}, giving a name`));
   if (!(ANSWERS as readonly string[]).includes(input.decision)) {
     throw new Refusal(
       `No acceptance recorded: the answer must be one of ${ANSWERS.join(', ')}`,
-      ownerNext(`openintend accept ${change.id}, answering ${ANSWERS.join(', ')}`),
+      ownerNext(`ivk accept ${change.id}, answering ${ANSWERS.join(', ')}`),
     );
   }
   if (input.decision !== 'accept' && reason === '') {
     throw new Refusal(
       `No acceptance recorded: "${input.decision}" needs a reason`,
-      ownerNext(`openintend accept ${change.id}, with a reason for "${input.decision}"`),
+      ownerNext(`ivk accept ${change.id}, with a reason for "${input.decision}"`),
     );
   }
 
@@ -342,7 +342,7 @@ export function recordDecision(
   const runs = change.flow === 2 ? readRuns(change.dir) : [];
   // What was shown is compared first: a change since then is reported as such.
   if (shown && !stillShown(change, shown)) {
-    throw new Refusal(changedWhileReviewed(change.id), ownerNext(`openintend accept ${change.id}`));
+    throw new Refusal(changedWhileReviewed(change.id), ownerNext(`ivk accept ${change.id}`));
   }
   const blocker = reviewBlocker(change, hashes, runs);
   if (blocker) throw new Refusal(`No acceptance recorded: ${blocker.reason}`, blocker.hint);
@@ -350,7 +350,7 @@ export function recordDecision(
   if (input.decision === 'accept' && reviewRows(change).some((row) => row.status === 'unchecked')) {
     throw new Refusal(
       `No acceptance recorded: ${ACCEPT_NEEDS_CHECKED}`,
-      ownerNext(`openintend accept ${change.id}, answering accept-with-gaps with a reason for the unchecked rows`),
+      ownerNext(`ivk accept ${change.id}, answering accept-with-gaps with a reason for the unchecked rows`),
     );
   }
 
