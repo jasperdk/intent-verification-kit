@@ -79,10 +79,28 @@ recorded. No prompt asks for a number on a scale.
 The acceptance is written to `reviews:` in `change.yaml` (the key keeps its name, which
 the earlier workflow shares) with the hashes of the merged intent and spec and the
 number of the verify run it was made on, and `fidelity.md` and `verify.yaml` as shown
-are copied to `reviews/<nn>/`. An acceptance is tied to the merged intent and spec:
-another verify run leaves it current, and an edit to either makes it `stale`. If the
-change, its verify runs or `fidelity.md` change while you are being asked, nothing is
-recorded.
+are copied to `reviews/<nn>/`. If the change, its verify runs, `fidelity.md` or the text
+it is made on change while you are being asked, nothing is recorded.
+
+**What ends an acceptance.** An acceptance is tied to what it was made on, which it records
+under `bound:`: the change's own files under `intents/` and `specs/`, the canonical text of each
+item they add, modify or remove, and every unchecked row with its reason. While that stands it
+stays current: another verify run, or the archive of another change that alters none of it,
+asks nobody again, although the checks have to pass on the new merged text before `archive`
+publishes. When some of it changed, the `accept` gate closes with `stale: <what changed>`, for
+instance `stale: the change's own files changed` or
+`stale: unchecked row handover: Constraint "The note is plain text" is new`. A row that got a
+check ends nothing. An acceptance recorded before `bound:` existed is tied to the merged intent
+and spec as a whole, and reads `stale`. See
+[How long a decision lasts](../workflow.md#how-long-a-decision-lasts).
+
+When you are asked again, the prompt ends, directly above the question, with the names of
+what changed, under the whole summary:
+
+```text
+What changed since acceptance 1 of 2026-12-01:
+  - handover: Criterion "The note lists open tasks" altered by another archive
+```
 
 **What an acceptance covers.** An acceptance also records its **accepted state**
 (`state:`), the checked state of every file a check could read when it was recorded:

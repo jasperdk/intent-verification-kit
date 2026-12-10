@@ -10,7 +10,7 @@ import { runVerify } from '../../../src/commands/verify.js';
 import { readRuns } from '../../../src/verify/record.js';
 import type { Runner } from '../../../src/verify/run.js';
 import { approveIntentAs } from '../../helpers/cli.js';
-import { flow2Files, INTENT_OK, project, snapshot, SPEC_UNCHECKED, write } from '../../helpers/project.js';
+import { flow2Files, INTENT_OK, project, snapshot, SPEC_OK, SPEC_UNCHECKED, write } from '../../helpers/project.js';
 import { decideAs, passingRunner } from '../../helpers/workflow.js';
 import { countingClock } from './clock.js';
 import * as model from './model.js';
@@ -52,6 +52,7 @@ export type StepKind =
   | 'edit intent'
   | 'edit spec'
   | 'set check'
+  | 'other archive'
   | 'edit design'
   | 'edit tasks'
   | 'edit progress'
@@ -79,6 +80,20 @@ export type Observe = (done: Done, world: World, project: Project) => void;
 
 export function newProject(risk: model.Risk): Project {
   const root = project(flow2Files(ID, { risk, intent: INTENT, spec: SPEC_UNCHECKED }));
+  return { root, id: ID, dir: join(root, 'openintend/changes', ID), approvedIntent: null, now: countingClock(), edits: 0 };
+}
+
+/** A capability the change only touches, for the steps in which another change was archived on it. */
+const ELSEWHERE = 'other';
+
+/** `newProject` with a change that also touches a capability it holds no file for. */
+export function newProjectWithOther(risk: model.Risk): Project {
+  const root = project({
+    ...flow2Files(ID, { risk, intent: INTENT, spec: SPEC_UNCHECKED, extra: `capabilities: [${ELSEWHERE}]\n` }),
+    [`openintend/intents/${ELSEWHERE}/intent.md`]: INTENT,
+    [`openintend/intents/${ELSEWHERE}/spec.md`]: SPEC_OK,
+    [`openintend/intents/${ELSEWHERE}/capability.yaml`]: 'risk: low\n',
+  });
   return { root, id: ID, dir: join(root, 'openintend/changes', ID), approvedIntent: null, now: countingClock(), edits: 0 };
 }
 
@@ -281,6 +296,61 @@ class SetCheck extends Step {
   }
 }
 
+/** What the archive of another change leaves in a capability this change only touches. */
+export class OtherArchive extends Step {
+  constructor(
+    observe: Observe,
+    private readonly what: 'text' | 'unchecked' | 'checked',
+  ) {
+    super(observe);
+  }
+  get text() {
+    return { text: 'another archive rewords a criterion elsewhere', unchecked: 'another archive leaves a row unchecked elsewhere, in new words', checked: 'another archive gives the row elsewhere a check' }[this.what];
+  }
+  run(world: World, p: Project): void {
+    const file = join(p.root, `openintend/intents/${ELSEWHERE}/spec.md`);
+    const before = readFileSync(file, 'utf8');
+    const n = ++p.edits;
+    const row = /- CHECK: (?:`check-a`|none \(.*\))/;
+    const after =
+      this.what === 'text'
+        ? before.replace(/^It SHALL work.*$/m, `It SHALL work as in ${n}.`)
+        : before.replace(row, this.what === 'unchecked' ? `- CHECK: none (reason ${n})` : CHECKED_LINE);
+    writeFileSync(file, after);
+    world.model = model.elsewhere(world.model, this.what);
+    this.observe({ kind: 'other archive', text: this.text }, world, p);
+  }
+}
+
+/** The steps of other archives, for a project of `newProjectWithOther`. */
+export function otherArchiveSteps(observe: Observe): fc.Arbitrary<fc.Command<World, Project>>[] {
+  return (['text', 'text', 'unchecked', 'checked'] as const).map((what) => fc.constant<fc.Command<World, Project>>(new OtherArchive(observe, what)));
+}
+
+/** An accepted change through every kind of other archive: what leaves its acceptance, what ends it, and the answer again. */
+export function walkOtherArchives(observe: Observe): void {
+  const p = newProjectWithOther('high');
+  const world: World = { model: model.start('high') };
+  const accepted = [new Verify(observe, true), new Decide(observe, 'accepting')];
+  const steps: Step[] = [
+    new Approve(observe),
+    ...accepted,
+    new OtherArchive(observe, 'text'),
+    new Verify(observe, true),
+    new OtherArchive(observe, 'unchecked'),
+    ...accepted,
+    new OtherArchive(observe, 'text'),
+    new OtherArchive(observe, 'unchecked'),
+    ...accepted,
+    new OtherArchive(observe, 'checked'),
+  ];
+  try {
+    for (const step of steps) step.run(world, p);
+  } finally {
+    rmSync(p.root, { recursive: true, force: true });
+  }
+}
+
 /** `accepting`: the accepting decision the rules allow, `accept-with-gaps` while a row is unchecked. */
 type Asked = model.Decision | 'accepting';
 
@@ -296,7 +366,7 @@ export class Decide extends Step {
   }
   run(world: World, p: Project): void {
     const decision: model.Decision =
-      this.asked === 'accepting' ? (world.model.unchecked ? 'accept-with-gaps' : 'accept') : this.asked;
+      this.asked === 'accepting' ? (model.anyUnchecked(world.model) ? 'accept-with-gaps' : 'accept') : this.asked;
     let refused = false;
     let why = '';
     try {

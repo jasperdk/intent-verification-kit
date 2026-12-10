@@ -314,7 +314,10 @@ reviews: []                   # acceptances, written by `openintend accept`
   `corrects` must be a list of change IDs, `capabilities` a list of capability paths,
   and every `reviews:` entry a complete acceptance record (`seq`, `n`, `by`, `at`,
   `decision`, `intent`, `spec`, and optionally `reason`, `run`, a positive whole
-  number, `state`, a hash, and `files`, `verified`, `changed` or `unknown`); `decision` is an answer, `accept`, `accept-with-gaps`, `fix` or
+  number, `state`, a hash, `files`, `verified`, `changed` or `unknown`, and `bound`, what
+  the acceptance was made on: hashes of the change's own files (`own`), of each canonical item
+  they name, such as `'handover: Criterion "The note lists open tasks"'` (`null` when there was
+  none), and of each unchecked row, `'unchecked: handover: Constraint "Read only"'`); `decision` is an answer, `accept`, `accept-with-gaps`, `fix` or
   `revise-intent`, or one of the earlier words `accept-deviation`, `correct` and
   `reopen`, read as before. Anything else is a broken project file: every command that reads the change
   exits `2`. For a change without `flow: 2` a `reviews:` entry must at least be a map

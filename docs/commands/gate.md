@@ -21,11 +21,12 @@ closed.
 | Step | Open when | Closed reasons |
 |---|---|---|
 | `intent` | The latest intent approval matches `change.yaml` and `intents/` as they are now, the canonical intents it was made against have not changed, and no later acceptance answered `revise-intent` | `no approval`, `stale`, `canonical changed`, `canonical changed: <capability>: <Kind> "<name>" altered by another archive` (or `removed`, `added`; see [Changes and gates](../workflow.md#changes-and-gates)), `superseded by revise-intent` |
-| `accept` | Follows the acceptance rule of the effective risk in the [risk policy](../workflow.md#the-risk-policy) (`risk.<class>.acceptance`; by default `when-unchecked` at `high` and `never` below). At `never`: always (`not asked at this risk`). Otherwise: the latest acceptance answered `accept` or `accept-with-gaps` on the current merged intent and spec, or, at `when-unchecked` only, no acceptance is asked because no row is `unchecked` and the latest acceptance did not answer `fix` (`not asked: every row is checked`). At `always` an acceptance is asked even when every row is checked | `intent closed`, `no acceptance`, `stale`, `answered <answer>` |
+| `accept` | Follows the acceptance rule of the effective risk in the [risk policy](../workflow.md#the-risk-policy) (`risk.<class>.acceptance`; by default `when-unchecked` at `high` and `never` below). At `never`: always (`not asked at this risk`). Otherwise: the latest acceptance answered `accept` or `accept-with-gaps` and [what it was made on](accept.md) still stands, or, at `when-unchecked` only, no acceptance is asked because no row is `unchecked` and the latest acceptance did not answer `fix` (`not asked: every row is checked`). At `always` an acceptance is asked even when every row is checked | `intent closed`, `no acceptance`, `stale: <what changed>` (`stale` alone for an acceptance recorded without what it was made on), `answered <answer>` |
 | `archive` | `intent` and `accept` are open and the latest run in `verify.yaml` passed on the current merged intent and spec | the first closed gate's reason, `no verify run`, `last verify run failed`, `verified against other files` |
 
-An open gate prints what opened it. An edit that changes the merged spec makes an
-earlier acceptance `stale`, and `archive` needs a new passing run on it.
+An open gate prints what opened it. An edit of the change's spec makes an earlier
+acceptance `stale`; any change to the merged spec means `archive` needs a new passing run
+on it. See [How long a decision lasts](../workflow.md#how-long-a-decision-lasts).
 `gate <change> archive` reports the last recorded run; `archive` publishes on that run
 only when no file has changed since it was made, and otherwise runs the checks again
 itself.

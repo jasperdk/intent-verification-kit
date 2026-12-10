@@ -69,6 +69,12 @@ is then approved, verified, accepted and archived, so that every case has two ar
 The first change of a `ledger-grows` case begins with one step of each kind, so that the
 steps its line reports per kind do not depend on what was generated.
 
+The change of a `gate-sequences` case also touches a capability it holds no file for. The
+steps called `other archive` edit that capability as the archive of another change would:
+they reword a criterion, leave its constraint unchecked in new words, or give it a check.
+`walkOtherArchives` takes an accepted change through each of them once, so that a run
+always holds an acceptance that stands after another archive and one that ends.
+
 Before their generated sequences, `gate-sequences` and `archive-only-verified` take one
 change through every kind of step once (`walkEveryKind` in `support/steps.ts`): each
 edit, the implementer, the risk, an approval, a passing run, an accepting review and,
@@ -97,7 +103,7 @@ restates:
 | The intent gate is open when the risk and the intent are what the last approval covered and that approval is later than the last reopen. | "The approval covers `change.yaml` (its `id`, `risk`, `corrects` and `capabilities`, not `implementer` or `performers`) and every file under the change's `intents/`, by hash. An edit to either closes the `intent` gate." |
 | Edits to the spec, `design.md`, `tasks.md`, `progress.md`, the implementer or a performer close no gate. | "Edits to the spec, `design.md` or `tasks.md` close nothing." |
 | A run can be reused when it is the last run, it passed on the intent and spec as they are, and `design.md`, `tasks.md` and `progress.md` were not edited since. An approval, a review decision, the risk, the implementer or a performer written after the run does not count as an edit. | "an edit to any other file, `design.md` and `tasks.md` of the change included, gives another state"; "An approval or an acceptance recorded after a run therefore leaves its state as it was". |
-| The review gate is open below high risk; at high risk it needs an open intent gate and, when a review is asked (a row is unchecked, or the last answer is `fix`), a last decision that accepts the intent and spec as they are. | "An acceptance is asked only when there is something for a person to decide: at `high` effective risk, when a row is `unchecked` or the latest acceptance answered `fix`."; "An acceptance is tied to the merged intent and spec"; "It does not close the `accept` gate or ask anyone again: code changed after an acceptance is archived when its checks pass." |
+| The review gate is open below high risk; at high risk it needs an open intent gate and, when a review is asked (a row is unchecked, or the last answer is `fix`), a last decision that accepts and was made on the change's intent and spec as they are and on every row that is unchecked now, in the same words. What another archive changed elsewhere does not count. | "An acceptance is asked only when there is something for a person to decide: at `high` effective risk, when a row is `unchecked` or the latest acceptance answered `fix`."; "An acceptance is tied to what it was made on"; "A row that got a check ends nothing."; "It does not close the `accept` gate or ask anyone again: code changed after an acceptance is archived when its checks pass." |
 | The effective risk is the higher of the change's risk and the capability's stored risk. | "A change's effective risk is the higher of its own risk and the stored risk of every capability it touches." |
 | A decision is refused unless a review is asked, the intent gate is open and the last run passed on the files as they are; after `fix`, a newer run is needed; `accept` is refused while a row is unchecked. | "Accept the verified result of a `high` change, before it is archived, when a row is unchecked"; the `accept` command's refusals; "Offered only when no row is `unchecked`". |
 | Giving a constraint a check, or declaring it unchecked, is an edit of the spec. | "a constraint whose only check is `CHECK: none (reason)`" |

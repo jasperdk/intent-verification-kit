@@ -105,7 +105,9 @@ shift-handover: archived 1 capability(ies) (shift-handover); verify run 2 passed
 Acceptance 1: the files are those it was made on
 ```
 
-Running it again for an archived change does nothing and exits `0`. `--json` prints
+Running it again for an archived change does nothing and exits `0`, but on a branch that
+merged the default branch since (see
+[Following the default branch after an archive](#following-the-default-branch-after-an-archive)). `--json` prints
 `{ "change", "archived", "capabilities", "event", "run", "reused", "acceptance"? }`, where `run` is
 the number of the run the change was published on, `reused` is `true` when no
 check was run again, and `acceptance`, only for a change published with an
@@ -160,11 +162,51 @@ check by hand that the canonical intent and spec are the new ones, that the chan
 is under `changes/archive/`, and that the ledger has one line for the change. Do not run
 two archives in one project at once.
 
+## Following the default branch after an archive
+
+Two archives always meet on the last line of the ledger. On a branch that archived, merge the
+default branch, and run the same command again, while the merge is open or after it is
+committed:
+
+```
+$ git merge origin/main        # stops on openintend/ledger.jsonl
+$ openintend archive shift-handover
+shift-handover: already archived; its ledger line now follows the default branch's
+$ git add -A openintend && git commit --no-edit
+```
+
+It writes only the ledger: the default branch's lines as they are there, then the branch's own,
+of which only `prev`, the hash of the line before, changes. The archive stands: nothing is taken
+back, verified or accepted again, and CI runs every canonical check on the result. A conflict in
+another file is yours to resolve, as in any merge. The default branch is the one the local
+`origin/HEAD` names, and nothing is fetched. A ledger that is in order, such as before the merge,
+is left alone.
+
+It exits `1` and writes nothing when the default branch published a capability this archive
+published too (`origin/main published handover too, with late-handover`), when a line of the
+default branch is missing from the ledger, when a canonical file is not what the branch
+published, or when a line does not say what it published. The archive then has to be made again
+on the new text, in this order, which the refusal prints:
+
+1. Leave the merge: `git merge --abort`, or when it is committed, go back to the commit before
+   it, on a new branch from that commit when the merge was pushed, so that no history is
+   rewritten.
+2. Take the archive back with `openintend archive <change> --undo`, and commit with
+   `git add -A openintend`.
+3. Run `git merge origin/main`, then `openintend verify <change>` and
+   `openintend archive <change>`.
+
+Do not take the archive back first: after a committed merge that puts back the canonical text
+from before the archive, without what the default branch published, and merging again changes
+nothing. When the branch does not hold the newest default branch and its ledger is out of order,
+it says to merge it first. `--json` adds `"followed": true` when the line was moved, and prints
+`{ "change", "archived": true, "alreadyArchived": true, "refusals" }` when it is refused.
+
 ## Taking back an archive: `--undo`
 
 `openintend archive <change> --undo` takes back an archive that is not on the
-default branch yet, so a pull request that archived can still take a review fix or a
-merge of the default branch. It puts back every canonical file from `before.yaml`
+default branch yet, so a pull request that archived can still take a review fix, or
+start over when it cannot [follow the default branch](#following-the-default-branch-after-an-archive). It puts back every canonical file from `before.yaml`
 (removing those that were not there), moves the archive folder back to
 `openintend/changes/<change>/` without `before.yaml`, restores `verify.yaml` without
 `published:` (a run `archive` made itself stays), and removes the change's ledger
@@ -187,7 +229,7 @@ It exits `1`, says why and writes nothing when:
   never taken back`);
 - a canonical file it would write over is, as it is now, the default branch's version.
 
-To follow the default branch after archiving:
+To change something after archiving, or to start over on a newer default branch:
 
 ```
 $ openintend archive shift-handover --undo
