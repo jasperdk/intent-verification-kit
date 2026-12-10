@@ -11,7 +11,7 @@ Success Criteria and Validation, is read, how a delta to it is applied, and what
 a structural problem from the tool, before any implementation starts.
 
 The old format is no longer written for new work: changes with `flow: 2` use the
-intent-first format. It is still read for changes without `flow: 2`, for old-format
+intent-driven format. It is still read for changes without `flow: 2`, for old-format
 canonical intents in other projects, and for the records of past archives.
 
 ## Domain Context
@@ -124,15 +124,16 @@ format with Outcomes and Out of Scope, and the spec file, belong to the
 `intent-first-workflow` capability.
 
 ### Constraint: One line on failure
-When `validate` fails it prints a single line saying what failed and no stack trace.
+When `validate` cannot run it prints one line saying what failed and one saying what to
+do next, and no stack trace.
 *My call:* this was a line of the old Validation element; it states behaviour, so it
 becomes a constraint rather than a scenario of the spec.
 
 ## Out of Scope
 
-The intent-first format (Outcomes, Out of Scope, the spec, `Serves:` and checks) and
+The intent-driven format (Outcomes, Out of Scope, the spec, `Serves:` and checks) and
 its validation: they belong to `intent-first-workflow`. Writing new intents in the old
-format: `new` writes only the intent-first format. Removing the old format, which
+format: `new` writes only the intent-driven format. Removing the old format, which
 belongs to the change that removes the earlier workflow; old-format files stay
 readable after it. Converting a project's old-format intents automatically: a change
 does it, supplying complete files.

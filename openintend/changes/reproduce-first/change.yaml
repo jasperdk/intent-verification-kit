@@ -6,4 +6,16 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-10"
-approvals: []
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-10T14:50:15.792Z
+    digest: b80bbdd088586d18fb6a3f73fa97f0da930df8cd2ea1eb6596f0ffc50d82f79e
+    base: 28763f25c49f0ff407a446a477be7a0523b81086c3954de49b4bc33373642d35
+    bound:
+      'red-before-green: Outcome "A correcting change shows the fault"': null
+      'red-before-green: Outcome "A correction that only removes needs no reproduction"': null
+      'red-before-green: Outcome "The agent starts with the reproduction"': null
+      'red-before-green: Constraint "Only bound correcting changes are asked for a reproduction"': null
+      'red-before-green: Constraint "A correction of the spec alone is bound too"': null

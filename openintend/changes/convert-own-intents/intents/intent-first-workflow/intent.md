@@ -15,14 +15,14 @@ commands, and a passing run opens the archive. Afterwards a person records wheth
 intent was met.
 
 It succeeds when a change asks a person for one decision before the work, a high-risk
-change asks for a second only when the checks leave something for a person to judge,
-and the ledger shows how often the agent got it right.
+change by default asks for a second only when the checks leave something for a person
+to judge, and the ledger shows how often the agent got it right.
 
 ## Domain Context
 
-- **Flow:** a change with `flow: 2` in `change.yaml` is an intent-first change. A
+- **Flow:** a change with `flow: 2` in `change.yaml` is an intent-driven change. A
   change without it follows the earlier workflow (`governed-workflow`).
-- **Intent file:** `intent.md` in the intent-first format: Intent, Domain Context,
+- **Intent file:** `intent.md` in the intent-driven format: Intent, Domain Context,
   Outcomes, Constraints, Out of Scope, Ethical Considerations.
 - **Outcome:** `### Outcome: <name>` with one or two sentences about what is true for
   a person or a system once the work is done. It has no scenarios.
@@ -39,20 +39,20 @@ and the ledger shows how often the agent got it right.
 - **Effective risk:** the higher of the change's risk and the stored risk of every
   capability it touches.
 - **Verify run:** one execution of a change's checks, recorded in `verify.yaml`.
-- **Acceptance:** a person's answer on a verified high-risk change, recorded by
-  `accept`: `accept`, `accept-with-gaps`, `fix` or `revise-intent`.
+- **Acceptance:** a person's answer on a verified change, by default a high-risk one,
+  recorded by `accept`: `accept`, `accept-with-gaps`, `fix` or `revise-intent`.
 - **Verdict:** `met`, `partly` or `missed`, recorded on an archived change.
 
 ## Outcomes
 
 ### Outcome: An intent holds outcomes, not scenarios
-`validate` accepts an intent-first intent file with the six elements above and
+`validate` accepts an intent-driven intent file with the six elements above and
 reports a scenario heading or a GIVEN, WHEN or THEN list line in it as an error.
 
 ### Outcome: Intent requirements scale with risk
-`validate` requires Intent and at least one outcome or constraint at `low`; also
-Domain Context and at least one outcome at `standard`; and all six elements, none
-empty, at `high`.
+By default, `validate` requires Intent and at least one outcome or constraint at `low`;
+also Domain Context and at least one outcome at `standard`; and all six elements, none
+empty, at `high`. `risk-policy` lets a project set the required elements of a class.
 
 ### Outcome: A spec is checked against its intent
 `validate` reports a criterion that serves nothing or serves a name the intent does
@@ -71,9 +71,10 @@ supplies a complete intent and a complete spec. `validate` reports the old forma
 warning and a delta against it as an error.
 
 ### Outcome: One approval covers the intent
-The `intent` gate of an intent-first change is open only while a person's approval
-matches `change.yaml` (ID, risk, `corrects`, `capabilities`) and every file under the
-change's `intents/`. Editing the spec, the design or the tasks does not close it.
+The `intent` gate of an intent-driven change is open only while a person's approval
+matches `change.yaml` (ID, risk, `corrects`, `capabilities`, the loop budget and the
+`red` mark) and every file under the change's `intents/`. Editing the spec, the design
+or the tasks does not close it.
 
 ### Outcome: The approval is tied to the canonical intent
 The `intent` gate closes when the canonical intent the approval was made against has
@@ -86,7 +87,7 @@ it instead of repeating the rule.
 `approve`, `accept` and `verdict` refuse to run without an interactive terminal and
 write nothing when they refuse.
 *My call:* the old criterion named `review`, which `decision-words` renamed to
-`accept` and kept as an alias.
+`accept`; `review` itself now records nothing and only names `accept`.
 
 ### Outcome: The approval prompt says what follows
 `approve` shows the effective risk and says whether the person will be asked again.
@@ -112,17 +113,18 @@ open `intent` gate is reported as pending, and a project with nothing to check e
 `0`. It writes nothing.
 
 ### Outcome: A high-risk result is accepted when there is something to decide
-When the effective risk is `high` and a row is unchecked, or the latest acceptance
-answered `fix`, archive requires a person's accepting answer recorded by `accept`
-after a passing verify run. The answer is tied to the merged intent and spec: running
-the checks again leaves it current, and editing the intent or the spec makes it
-stale. Below `high`, and at `high` when every row is checked, no acceptance is asked.
+By default, when the effective risk is `high` and a row is unchecked, or the latest
+acceptance answered `fix`, archive requires a person's accepting answer recorded by
+`accept` after a passing verify run. The answer is tied to the merged intent and spec:
+running the checks again leaves it current, and editing the intent or the spec makes
+it stale. By default no acceptance is asked below `high`, nor at `high` when every row
+is checked; `risk-policy` lets a project ask for one more or less often.
 *My call:* the old criterion, "A high-risk change is reviewed", asked a review of
 every high-risk change; `decision-prompts` limited it to changes with something
 unchecked, and `decision-words` renamed the review to an acceptance.
 
 ### Outcome: Archive publishes only verified work
-`archive` of an intent-first change publishes only on a passing verify run of the
+`archive` of an intent-driven change publishes only on a passing verify run of the
 checked state as it is at archive time, running the checks itself unless a passing run
 of that same state can be reused, and only while the `intent` and `accept` gates are
 open. It then writes the merged intent and spec to `openintend/intents/`, moves the
@@ -132,7 +134,7 @@ its own.
 `check-reuse` lets archive reuse a run of the same state, which this outcome allows.
 
 ### Outcome: The ledger records what the agent did
-The ledger line of an intent-first change has `v` 3 and `type` `archive`, and records
+The ledger line of an intent-driven change has `v` 3 and `type` `archive`, and records
 the effective risk, implementer, performers, the number of outcomes, criteria,
 checks, unchecked constraints and assumptions the change added or modified, the
 number of verify runs and failed runs, the acceptance answer or `null`, and
@@ -152,10 +154,10 @@ refuses an ID that is not archived.
 and totals of `met`, `partly`, `missed`, no verdict and corrected. Lines written
 before this capability appear with their old scores.
 
-### Outcome: New changes are intent-first
-`new` writes `flow: 2` and templates in the intent-first format. `instructions`
+### Outcome: New changes are intent-driven
+`new` writes `flow: 2` and templates in the intent-driven format. `instructions`
 describes the intent, delta and spec formats, and `status` names the next step and
-whose it is for an intent-first change.
+whose it is for an intent-driven change.
 
 ### Outcome: Changes of the earlier workflow are unaffected
 A change without `flow: 2` keeps its digests, gates, commands, report and `v` 2
@@ -174,7 +176,7 @@ outcome as a `partly` verdict and a correction.
 
 ### Constraint: The spec is never approved
 No command asks a person to approve a spec, a design or a task list of an
-intent-first change, and no gate depends on their content other than through the
+intent-driven change, and no gate depends on their content other than through the
 checks.
 
 ### Constraint: No person's act without a terminal
@@ -219,10 +221,10 @@ changed items (`change-coverage`), scenario classes and baselines
 
 This capability removes human checkpoints on purpose, so the harm to consider is work
 that nobody looked at being treated as correct. Three things limit it. A person still
-approves what is asked for in every change. A high-risk change with something no check
-shows is still accepted by a person before it becomes the source of truth. And the
-report and the documentation say plainly that a passing check proves only what the
-command tests, because the agent writes both the scenario and the check.
+approves what is asked for in every change. By default, a high-risk change with
+something no check shows is still accepted by a person before it becomes the source of
+truth. And the report and the documentation say plainly that a passing check proves
+only what the command tests, because the agent writes both the scenario and the check.
 
 `verify` executes commands found in repository files. Someone who can write a spec can
 make another person's machine or the CI runner execute a command, which is the same
