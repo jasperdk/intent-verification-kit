@@ -1,12 +1,18 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, test } from 'vitest';
 import { parse } from 'yaml';
+import { mergedCapabilities } from '../src/change/capabilities.js';
+import { changesDir, loadChange } from '../src/change/load.js';
 import { commands, parseSpec } from '../src/intent/spec-file.js';
 import { placeCheck } from '../src/verify/selection.js';
 import { REPO } from './helpers/build.js';
+import { flow2Files, INTENT_OK, project, SPEC_OK } from './helpers/project.js';
 import { COMMAND as BUDGET_COMMAND } from './invariants/support/budget.mjs';
+
+/** The one canonical check that is not a test selection. */
+const BUDGET_CHECK = 'node tests/invariants/support/budget.mjs';
 
 interface Step {
   id?: string;
@@ -34,6 +40,32 @@ function canonicalChecks(): string[] {
   };
   walk(dir);
   return [...found];
+}
+
+/**
+ * The checks of every open change that CI would reject in a canonical spec, read from
+ * each spec as `archive` would publish it. One line per check, with what to write instead.
+ */
+function openChangeProblems(root: string): string[] {
+  return readdirSync(changesDir(root))
+    .filter((id) => existsSync(join(changesDir(root), id, 'change.yaml')))
+    .map((id) => loadChange(root, id))
+    .filter((change) => change.flow === 2)
+    .flatMap((change) =>
+      mergedCapabilities(change).flatMap(({ spec }) =>
+        commands(parseSpec(spec.text ?? ''))
+          .filter((c) => c !== BUDGET_CHECK && placeCheck(c).kind !== 'selection')
+          .map((c) => {
+            // The line in the change's own file, which for a delta is not the merged spec's line.
+            const lines = readFileSync(join(root, spec.file!), 'utf8').split('\n');
+            const line = lines.findIndex((l) => /check:/i.test(l) && l.includes(`\`${c}\``)) + 1;
+            return (
+              `change ${change.id}: ${spec.file}:${line} \`${c}\` is not a test selection, so CI fails once the change is archived. ` +
+              'Put what it checks in a test and write: - CHECK: `npx vitest run tests/<file>.test.ts -t "<test title>"`'
+            );
+          }),
+      ),
+    );
 }
 
 /** The test options of vitest.config.ts with OPENINTEND_TEST_RESULTS set to `value`, or unset. */
@@ -67,7 +99,7 @@ test('each test runs once in CI', async () => {
 
   // The budget check is the only other check: a new one must be placed here by someone.
   const placed = canonicalChecks().map((c) => ({ c, kind: placeCheck(c).kind }));
-  expect(placed.filter((p) => p.kind === 'other').map((p) => p.c)).toEqual(['node tests/invariants/support/budget.mjs']);
+  expect(placed.filter((p) => p.kind === 'other').map((p) => p.c)).toEqual([BUDGET_CHECK]);
   expect(placed.filter((p) => p.kind === 'unplaceable')).toEqual([]);
 
   // With the variable set every vitest run writes a JSON report into the folder.
@@ -79,6 +111,46 @@ test('each test runs once in CI', async () => {
   expect(read('tests/commands/verify.test.ts')).toContain(
     "test.skipIf(Boolean(process.env.OPENINTEND_TEST_RESULTS))('project: this repository verifies'",
   );
+});
+
+test("an open change's spec holds only checks CI accepts once it is archived", () => {
+  expect(openChangeProblems(REPO)).toEqual([]);
+});
+
+// The specs that passed validate, verify and accept, and failed CI once archived (issue #381).
+test.each([
+  ['red-before-green', `node -e "const d=Object.keys(require('./package.json').dependencies).sort().join(',');if(d!=='commander,yaml'){console.error(d);process.exit(1)}"`],
+  ['docs-split', 'node bin/openintend.js ledger --check'],
+  ['intent-driven-naming', 'node bin/openintend.js validate'],
+])('a plain command in the open change %s is reported with its line and what to write', (id, command) => {
+  const spec = SPEC_OK.replace('check-s', 'npx vitest run tests/a.test.ts -t "s"').replace('check-a', command);
+  const line = spec.split('\n').findIndex((l) => l.includes(command)) + 1;
+  const problems = openChangeProblems(project(flow2Files(id, { spec })));
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toContain(`change ${id}: openintend/changes/${id}/specs/cap/spec.md:${line} `);
+  expect(problems[0]).toContain(command);
+  expect(problems[0]).toContain('- CHECK: `npx vitest run tests/<file>.test.ts -t "<test title>"`');
+});
+
+test("an open change's spec delta is read as merged with the canonical spec", () => {
+  const selection = 'npx vitest run tests/a.test.ts';
+  const canonical = SPEC_OK.replace('check-s', selection).replace('check-a', BUDGET_CHECK);
+  const problems = (check: string) =>
+    openChangeProblems(
+      project({
+        'openintend/intents/cap/intent.md': INTENT_OK,
+        'openintend/intents/cap/spec.md': canonical,
+        ...flow2Files('delta', { spec: null }),
+        'openintend/changes/delta/specs/cap/delta.md':
+          `# Delta: cap\n## MODIFIED Constraint Checks\n### Constraint: A\n- CHECK: \`${check}\`\n`,
+      }),
+    );
+  expect(problems(BUDGET_CHECK)).toEqual([]);
+  expect(problems(selection)).toEqual([]);
+  // A Vitest command CI cannot read as a selection is rejected as well.
+  for (const check of ['npm run lint', `${selection} --bail 1`]) {
+    expect(problems(check)).toEqual([expect.stringContaining('change delta: openintend/changes/delta/specs/cap/delta.md:4 ')]);
+  }
 });
 
 test('the verify step runs when the tests failed', () => {
