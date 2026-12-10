@@ -216,6 +216,7 @@ session for an issue.
 | `src/skills.ts` | The one skill `openintend skills` installs; where a harness reads it and in what format is its adapter's (`skillFile`) |
 | `tests/` | Mirrors `src/`; helpers in `tests/helpers/` |
 | `examples/handover/` | The walkthrough, replayed by `tests/walkthrough.test.ts` |
+| `site/` | The page at intentverification.dev, not in the npm package. `site/README.md` says how to change it; `public/index.html` is generated. Tested by `tests/site/`, which fails when a command, an output or a sentence the page relies on changes |
 | `src/hooks/` | The process rules (`rules.ts`), the installed hooks (`installed.ts`) and the adapter loader (`harness.ts`); harness-neutral; tested by `tests/hooks/` |
 | `adapters/` | One folder per harness, shipped in the package, outside `src/`: `claude-code/` translates Claude Code's hooks and settings; tested by `tests/claude-hook.test.ts` and `tests/hooks/` |
 | `src/guard/` | The guard for the rules above (`openintend guard`); tested by `tests/ci-guard.test.ts` |
@@ -238,9 +239,10 @@ session for an issue.
 - Names of criteria, scenarios and constraints match case-insensitively.
 - TypeScript is strict ESM (`NodeNext`): relative imports end in `.js`.
 - Runtime dependencies are `commander` and `yaml`. Do not add another.
-- Tests use temporary projects from `tests/helpers/project.ts`. Approvals and reviews
-  in tests go through `approveAs`, `reviewAs` and `makeReady`, as a labelled test
-  reviewer. Tests never touch this repository's own `openintend/ledger.jsonl`.
+- Tests use temporary projects from `tests/helpers/project.ts`. Approvals,
+  acceptances and reviews in tests go through `approveIntentAs`, `decideAs` and
+  `makeVerified` for a change with `flow: 2`, and `approveAs`, `reviewAs` and
+  `makeReady` for one without, as a labelled test reviewer. Tests never touch this repository's own `openintend/ledger.jsonl`.
 - `dist/` is build output and is not committed.
 - People are never named in the ledger or in `performers`: use `human` or
   `agent:<name>`.

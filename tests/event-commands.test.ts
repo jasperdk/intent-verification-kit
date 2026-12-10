@@ -215,6 +215,15 @@ test('a missing program is a warning', () => {
   expect(r.stderr).toMatch(/^event blocked: "no-such-program-for-openintend --now" (exited 127|could not start)/);
 });
 
+test('a command ended by a signal is named with the signal, not as one that could not start', () => {
+  const root = approvedProject('  blocked: echo begun; kill -9 $$\n');
+  const r = block(root);
+  expect(r.exitCode).toBe(0);
+  expect(r.stderr).toContain('event blocked: "echo begun; kill -9 $$" was ended by SIGKILL');
+  expect(r.stderr).toContain('begun');
+  expect(r.stderr).not.toContain('could not start');
+});
+
 test('a succeeding command prints nothing', () => {
   const plain = project(flow2Files('c1'));
   approveIntentAs(plain, 'c1');
