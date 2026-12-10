@@ -48,12 +48,12 @@ A bound correcting change SHALL need no reproduction when its spec removes at le
 
 ### Criterion: The next step of a correcting change is the reproduction
 Serves: The agent starts with the reproduction
-For an approved bound correcting change that has no new item and does not only remove, `openintend status` and `openintend loop` SHALL name writing the scenario that reproduces the fault as the implementer's next step, before the code, and `openintend instructions spec` SHALL say to write it first and not to declare it a baseline when it passes on the present code.
+For an approved bound correcting change that has no new item with a command to run and does not only remove, `openintend status` and `openintend loop` SHALL name writing the scenario that reproduces the fault as the implementer's next step, before the code, and `openintend instructions spec` SHALL say to write it first and not to declare it a baseline when it passes on the present code.
 
-#### Scenario: Before the spec and with only baselines
-- GIVEN an approved bound change that corrects `a`, first without a spec and then with a spec of baselines only
+#### Scenario: Before the spec, with only baselines and with nothing to run
+- GIVEN an approved bound change that corrects `a`, first without a spec, then with a spec of baselines only, then with a passing verify run and a spec whose only new item has no command to run and a reason
 - WHEN `status` and `loop` run
-- THEN each time both name the scenario that reproduces the fault as the next step, before the code, and `loop` exits 1
+- THEN each time both name the scenario that reproduces the fault as the next step, before the code, and neither an acceptance nor an archive, and `loop` exits 1
 - CHECK: `npx vitest run tests/verify/reproduction.test.ts -t "status and loop name the reproduction first"`
 
 #### Scenario: The spec instructions

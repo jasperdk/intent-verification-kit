@@ -9,7 +9,7 @@ A bound change that names an archived change in `corrects` has at least one new 
 A correcting change that only takes something out, such as an over-reach, has nothing to show red. It verifies and archives without a reproduction when its spec removes at least one scenario or constraint check, every one that is left is unchanged from the canonical spec, and its intent adds or modifies no outcome or constraint. `openintend verify <change>` says that the correction only removes and that no reproduction was asked.
 
 ### Outcome: The agent starts with the reproduction
-For a bound correcting change whose intent is approved, `openintend status` and `openintend loop` name the scenario that reproduces the fault as the first thing to write, before the code, until the change has a new item or only removes. `openintend instructions spec` says the same, and says that a reproduction which passes on the present code is wrong, or the behaviour was never broken, and is not to be declared a baseline to get past the rule.
+For a bound correcting change whose intent is approved, `openintend status` and `openintend loop` name the scenario that reproduces the fault as the first thing to write, before the code, until the change has a new item with a command to run, or only removes. `openintend instructions spec` says the same, and says that a reproduction which passes on the present code is wrong, or the behaviour was never broken, and is not to be declared a baseline to get past the rule.
 
 ## ADDED Constraints
 
