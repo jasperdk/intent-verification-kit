@@ -206,7 +206,7 @@ per-agent dials, and any step that passes without a person's approval. Removing 
 workflow: a later change does that, and with it retires this capability; old-format
 files and `v` 1 and 2 ledger lines stay readable after it. Publishing a decision as a
 pull request, which `decision-prompts` describes. The handover walkthrough, which now
-runs the intent-first workflow and is described by `intent-first-workflow`.
+runs the intent-driven workflow and is described by `intent-first-workflow`.
 *My call:* the old criterion "The walkthrough shows a person changing the outcome"
 and the constraint "Example data stays separate" move to `intent-first-workflow`,
 because the walkthrough no longer uses this workflow.
