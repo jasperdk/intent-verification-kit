@@ -22,14 +22,15 @@ recording SHALL say accept or acceptance, never review.
 
 ### Criterion: The documents use the three words
 Serves: Each decision has one word
-`README.md`, `CLAUDE.md` and the walkthrough SHALL use approve, accept and verdict for
-an intent-driven change; `openintend review` SHALL appear only where the old name of
-`accept` is explained, and the README SHALL describe `openintend accept <change>`.
+`README.md`, the pages under `docs/`, `CLAUDE.md` and the walkthrough SHALL use approve,
+accept and verdict for an intent-driven change; `openintend review` SHALL appear only
+where the old name of `accept` is explained, and the documentation SHALL describe
+`openintend accept <change>` on its own page.
 
 #### Scenario: The documents
-- GIVEN the README, CLAUDE.md and the walkthrough of the handover example
+- GIVEN the README, the pages under `docs/`, CLAUDE.md and the walkthrough of the handover example
 - WHEN they are read
-- THEN every line with `openintend review` also names accept, no line speaks of a review gate or review decision, and the README has a section for `openintend accept <change>`
+- THEN every line with `openintend review` also names accept, no line speaks of a review gate or review decision, and `docs/commands/accept.md` is the page of `openintend accept <change>`
 - CHECK: `npx vitest run tests/decision-words.test.ts -t "the documents use accept for the second decision"`
 - CHECK: `npx vitest run tests/walkthrough.test.ts`
 
