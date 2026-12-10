@@ -1,6 +1,6 @@
 # Fidelity: reproduce-first
 
-Verified: run 2 at 2026-12-10T18:06:15.674Z, 42 of 42 checks passed
+Verified: run 4 at 2026-12-10T19:05:06.545Z, 42 of 42 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -46,18 +46,18 @@ Removed: none
 | red-before-green | criterion | The guard rows the rule stops are caught by the CLI | The table and the observed layers agree | passed |  |  |  |
 | red-before-green | scenario | The table and the observed layers agree | `npx vitest run tests/evals/guards.test.ts` | passed |  | regression | regression |
 | red-before-green | criterion | A correcting change needs one new item seen red | Only baselines, A new item with nothing to run, One new item seen red, A new item still waiting for red, Where the reproduction stands, in JSON | passed | yes |  |  |
-| red-before-green | scenario | Only baselines | `npx vitest run tests/verify/reproduction.test.ts -t "a correction with only baselines is refused"` | passed | yes | new | run 1 |
-| red-before-green | scenario | A new item with nothing to run | `npx vitest run tests/verify/reproduction.test.ts -t "an item without a command is no reproduction"` | passed | yes | new | run 1 |
+| red-before-green | scenario | Only baselines | `npx vitest run tests/verify/reproduction.test.ts -t "a correction with only baselines is refused"` | passed | yes | new | run 1, replayed |
+| red-before-green | scenario | A new item with nothing to run | `npx vitest run tests/verify/reproduction.test.ts -t "an item without a command is no reproduction"` | passed | yes | new | run 1, replayed |
 | red-before-green | scenario | One new item seen red | `npx vitest run tests/verify/reproduction.test.ts -t "a correction with a reproduction archives"` | passed | yes | baseline | baseline |
 | red-before-green | scenario | A new item still waiting for red | `npx vitest run tests/verify/reproduction.test.ts -t "a missing red is named once"` | passed | yes | baseline | baseline |
-| red-before-green | scenario | Where the reproduction stands, in JSON | `npx vitest run tests/verify/reproduction.test.ts -t "json says where the reproduction stands"` | passed | yes | new | run 1 |
+| red-before-green | scenario | Where the reproduction stands, in JSON | `npx vitest run tests/verify/reproduction.test.ts -t "json says where the reproduction stands"` | passed | yes | new | run 1, replayed |
 | red-before-green | criterion | A correction that only removes passes without a reproduction | One scenario of a criterion is dropped, A constraint is dropped with its check, Something is removed and something else changed | passed | yes |  |  |
-| red-before-green | scenario | One scenario of a criterion is dropped | `npx vitest run tests/verify/reproduction.test.ts -t "a correction that only removes archives"` | passed | yes | new | run 1 |
-| red-before-green | scenario | A constraint is dropped with its check | `npx vitest run tests/verify/reproduction.test.ts -t "a correction that only drops a constraint archives"` | passed | yes | new | run 1 |
-| red-before-green | scenario | Something is removed and something else changed | `npx vitest run tests/verify/reproduction.test.ts -t "a removal beside another change needs a reproduction"` | passed | yes | new | run 1 |
+| red-before-green | scenario | One scenario of a criterion is dropped | `npx vitest run tests/verify/reproduction.test.ts -t "a correction that only removes archives"` | passed | yes | new | run 1, replayed |
+| red-before-green | scenario | A constraint is dropped with its check | `npx vitest run tests/verify/reproduction.test.ts -t "a correction that only drops a constraint archives"` | passed | yes | new | run 1, replayed |
+| red-before-green | scenario | Something is removed and something else changed | `npx vitest run tests/verify/reproduction.test.ts -t "a removal beside another change needs a reproduction"` | passed | yes | new | run 1, replayed |
 | red-before-green | criterion | The next step of a correcting change is the reproduction | Before the spec, with only baselines and with nothing to run, The spec instructions | passed | yes |  |  |
-| red-before-green | scenario | Before the spec, with only baselines and with nothing to run | `npx vitest run tests/verify/reproduction.test.ts -t "status and loop name the reproduction first"` | passed | yes | new | run 1 |
-| red-before-green | scenario | The spec instructions | `npx vitest run tests/commands/instructions.test.ts -t "spec instructions start a correction with the reproduction"` | passed | yes | new | run 1 |
+| red-before-green | scenario | Before the spec, with only baselines and with nothing to run | `npx vitest run tests/verify/reproduction.test.ts -t "status and loop name the reproduction first"` | passed | yes | new | run 1, replayed |
+| red-before-green | scenario | The spec instructions | `npx vitest run tests/commands/instructions.test.ts -t "spec instructions start a correction with the reproduction"` | passed | yes | new | run 1, replayed |
 | red-before-green | constraint | Regressions and baselines never need a failing run | `npx vitest run tests/verify/red.test.ts -t "regressions and baselines need no red"` | passed |  | regression | regression |
 | red-before-green | constraint | A red run is never a passing run | `npx vitest run tests/verify/red.test.ts -t "a red run is never the passing run"` | passed |  | regression | regression |
 | red-before-green | constraint | Unbound changes behave as before | `npx vitest run tests/verify/red.test.ts -t "an unbound change needs no red"` | passed |  | regression | regression |
@@ -66,7 +66,7 @@ Removed: none
 | red-before-green | constraint | No new step for a person | `npx vitest run tests/verify/red.test.ts -t "red adds no owner step"` | passed |  | regression | regression |
 | red-before-green | constraint | No new runtime dependency | `npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies stay commander and yaml"` | passed |  | regression | regression |
 | red-before-green | constraint | Only bound correcting changes are asked for a reproduction | `npx vitest run tests/verify/reproduction.test.ts -t "no reproduction is asked without corrects or the red mark"` | passed | yes | baseline | baseline |
-| red-before-green | constraint | A correction of the spec alone is bound too | `npx vitest run tests/verify/reproduction.test.ts -t "a correction of the spec alone needs a reproduction"` | passed | yes | new | run 1 |
+| red-before-green | constraint | A correction of the spec alone is bound too | `npx vitest run tests/verify/reproduction.test.ts -t "a correction of the spec alone needs a reproduction"` | passed | yes | new | run 1, replayed |
 | red-before-green | assumption | A red run needs a check to run |  |  |  |  |  |
 | red-before-green | assumption | Red runs are left out of the run counts |  |  |  |  |  |
 | red-before-green | assumption | A stale red is any red run that holds the item with another hash |  |  |  |  |  |
@@ -87,48 +87,48 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/verify/red.test.ts -t "a red run records each item"` | passed | 0 | 768 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "a red run writes no fidelity report"` | passed | 0 | 746 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "red is wrong usage with list, results or no change"` | passed | 0 | 778 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "a red run with nothing to run records nothing"` | passed | 0 | 669 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "a new check that passes is a finding"` | passed | 0 | 705 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "timed out and no tests are not red"` | passed | 0 | 783 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "a failing baseline is a finding"` | passed | 0 | 739 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "verify of a bound change without red exits 1"` | passed | 0 | 741 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "verify after red passes"` | passed | 0 | 821 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "archive gate and archive refuse without red"` | passed | 0 | 1121 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "a bound change with red archives"` | passed | 0 | 1259 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "new binds the change to red before green"` | passed | 0 | 772 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "an unknown red value is an error"` | passed | 0 | 840 ms | 1 |
-| `npx vitest run tests/change/hashes.test.ts -t "the red mark is part of the approval"` | passed | 0 | 840 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "an edit after red makes it stale"` | passed | 0 | 997 ms | 1 |
-| `npx vitest run tests/change/classes.test.ts -t "item hash leaves BASELINE lines out"` | passed | 0 | 754 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "a new item turned baseline is counted"` | passed | 0 | 882 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "status and loop name the red run"` | passed | 0 | 1524 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts -t "spec and loop instructions name the red run"` | passed | 0 | 709 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "fidelity shows the red column"` | passed | 0 | 792 ms | 1 |
-| `npx vitest run tests/commands/ledger.test.ts -t "ledger shows red counts"` | passed | 0 | 706 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "show and status carry red"` | passed | 0 | 1353 ms | 1 |
-| `npx vitest run tests/evals/guards.test.ts` | passed | 0 | 18672 ms | 24 |
-| `npx vitest run tests/verify/reproduction.test.ts -t "a correction with only baselines is refused"` | passed | 0 | 975 ms | 1 |
-| `npx vitest run tests/verify/reproduction.test.ts -t "an item without a command is no reproduction"` | passed | 0 | 681 ms | 1 |
-| `npx vitest run tests/verify/reproduction.test.ts -t "a correction with a reproduction archives"` | passed | 0 | 1076 ms | 1 |
-| `npx vitest run tests/verify/reproduction.test.ts -t "a missing red is named once"` | passed | 0 | 676 ms | 1 |
-| `npx vitest run tests/verify/reproduction.test.ts -t "json says where the reproduction stands"` | passed | 0 | 1433 ms | 1 |
-| `npx vitest run tests/verify/reproduction.test.ts -t "a correction that only removes archives"` | passed | 0 | 681 ms | 1 |
-| `npx vitest run tests/verify/reproduction.test.ts -t "a correction that only drops a constraint archives"` | passed | 0 | 720 ms | 1 |
-| `npx vitest run tests/verify/reproduction.test.ts -t "a removal beside another change needs a reproduction"` | passed | 0 | 688 ms | 1 |
-| `npx vitest run tests/verify/reproduction.test.ts -t "status and loop name the reproduction first"` | passed | 0 | 1815 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts -t "spec instructions start a correction with the reproduction"` | passed | 0 | 645 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "regressions and baselines need no red"` | passed | 0 | 745 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "a red run is never the passing run"` | passed | 0 | 1156 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "an unbound change needs no red"` | passed | 0 | 989 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "the rule binds at every risk"` | passed | 0 | 812 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "runs without kind read as before"` | passed | 0 | 692 ms | 1 |
-| `npx vitest run tests/verify/red.test.ts -t "red adds no owner step"` | passed | 0 | 1601 ms | 1 |
-| `npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies stay commander and yaml"` | passed | 0 | 676 ms | 1 |
-| `npx vitest run tests/verify/reproduction.test.ts -t "no reproduction is asked without corrects or the red mark"` | passed | 0 | 1309 ms | 1 |
-| `npx vitest run tests/verify/reproduction.test.ts -t "a correction of the spec alone needs a reproduction"` | passed | 0 | 949 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "a red run records each item"` | passed | 0 | 712 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "a red run writes no fidelity report"` | passed | 0 | 708 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "red is wrong usage with list, results or no change"` | passed | 0 | 742 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "a red run with nothing to run records nothing"` | passed | 0 | 626 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "a new check that passes is a finding"` | passed | 0 | 664 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "timed out and no tests are not red"` | passed | 0 | 661 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "a failing baseline is a finding"` | passed | 0 | 697 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "verify of a bound change without red exits 1"` | passed | 0 | 696 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "verify after red passes"` | passed | 0 | 714 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "archive gate and archive refuse without red"` | passed | 0 | 841 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "a bound change with red archives"` | passed | 0 | 843 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "new binds the change to red before green"` | passed | 0 | 620 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "an unknown red value is an error"` | passed | 0 | 693 ms | 1 |
+| `npx vitest run tests/change/hashes.test.ts -t "the red mark is part of the approval"` | passed | 0 | 626 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "an edit after red makes it stale"` | passed | 0 | 856 ms | 1 |
+| `npx vitest run tests/change/classes.test.ts -t "item hash leaves BASELINE lines out"` | passed | 0 | 609 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "a new item turned baseline is counted"` | passed | 0 | 713 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "status and loop name the red run"` | passed | 0 | 1212 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts -t "spec and loop instructions name the red run"` | passed | 0 | 642 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "fidelity shows the red column"` | passed | 0 | 817 ms | 1 |
+| `npx vitest run tests/commands/ledger.test.ts -t "ledger shows red counts"` | passed | 0 | 675 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "show and status carry red"` | passed | 0 | 1224 ms | 1 |
+| `npx vitest run tests/evals/guards.test.ts` | passed | 0 | 17836 ms | 24 |
+| `npx vitest run tests/verify/reproduction.test.ts -t "a correction with only baselines is refused"` | passed | 0 | 993 ms | 1 |
+| `npx vitest run tests/verify/reproduction.test.ts -t "an item without a command is no reproduction"` | passed | 0 | 645 ms | 1 |
+| `npx vitest run tests/verify/reproduction.test.ts -t "a correction with a reproduction archives"` | passed | 0 | 1063 ms | 1 |
+| `npx vitest run tests/verify/reproduction.test.ts -t "a missing red is named once"` | passed | 0 | 649 ms | 1 |
+| `npx vitest run tests/verify/reproduction.test.ts -t "json says where the reproduction stands"` | passed | 0 | 1390 ms | 1 |
+| `npx vitest run tests/verify/reproduction.test.ts -t "a correction that only removes archives"` | passed | 0 | 693 ms | 1 |
+| `npx vitest run tests/verify/reproduction.test.ts -t "a correction that only drops a constraint archives"` | passed | 0 | 680 ms | 1 |
+| `npx vitest run tests/verify/reproduction.test.ts -t "a removal beside another change needs a reproduction"` | passed | 0 | 645 ms | 1 |
+| `npx vitest run tests/verify/reproduction.test.ts -t "status and loop name the reproduction first"` | passed | 0 | 1744 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts -t "spec instructions start a correction with the reproduction"` | passed | 0 | 634 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "regressions and baselines need no red"` | passed | 0 | 733 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "a red run is never the passing run"` | passed | 0 | 1140 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "an unbound change needs no red"` | passed | 0 | 976 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "the rule binds at every risk"` | passed | 0 | 787 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "runs without kind read as before"` | passed | 0 | 669 ms | 1 |
+| `npx vitest run tests/verify/red.test.ts -t "red adds no owner step"` | passed | 0 | 1521 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies stay commander and yaml"` | passed | 0 | 624 ms | 1 |
+| `npx vitest run tests/verify/reproduction.test.ts -t "no reproduction is asked without corrects or the red mark"` | passed | 0 | 1254 ms | 1 |
+| `npx vitest run tests/verify/reproduction.test.ts -t "a correction of the spec alone needs a reproduction"` | passed | 0 | 853 ms | 1 |
 
 ## Dropped checks
 
