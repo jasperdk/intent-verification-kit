@@ -1,6 +1,6 @@
 # Fidelity: replay-red
 
-Verified: run 6 at 2026-12-10T12:42:21.895Z, 41 of 41 checks passed
+Verified: run 8 at 2026-12-10T12:53:41.384Z, 41 of 41 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -66,6 +66,7 @@ Removed: none
 | replay | assumption | A red run on the base branch without a commit is let through in CI |  |  | yes |  |  |
 | replay | assumption | An archived change bound to red needs its red on record |  |  | yes |  |  |
 | replay | assumption | A required replay needs a test side |  |  | yes |  |  |
+| replay | assumption | A required replay is of the tests as they are, not of the product code |  |  | yes |  |  |
 
 A red run is a record the agent writes, not proof that it came before the code. Red: the red run in which a new item was seen failing; stale: its text or a CHECK line changed since; error: its checks failed only for a reason that is not red (not found or not executable, a test file did not load, tests ran but none failed, the test report could not be read); no red: never seen failing. Replayed: the present checks, run on the code at the commit of that run, did there what the class of the item says; a red run alone was never replayed.
 
@@ -81,47 +82,47 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/verify/replay.test.ts -t "a red run names its commit and a clean tree"` | passed | 0 | 1230 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "a red run on a dirty tree says so"` | passed | 0 | 1694 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "the record of an earlier run does not make the tree dirty"` | passed | 0 | 3001 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "outside git a red run records neither"` | passed | 0 | 1170 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "replay passes when the new checks fail on the code at red"` | passed | 0 | 1715 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "a check that passes on the code at red is named"` | passed | 0 | 1719 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "a baseline that fails on the code at red is named"` | passed | 0 | 1738 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "an error on the code at red is not red"` | passed | 0 | 1725 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "each item is replayed at its own red commit"` | passed | 0 | 2675 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "a test file removed since red is not replayed"` | passed | 0 | 1699 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "a replay without a red refuses and records nothing"` | passed | 0 | 753 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "replay wrong usage exits 2"` | passed | 0 | 2076 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "a red that cannot be replayed is named with its reason"` | passed | 0 | 2442 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "an item marked REPLAY none is not replayed"` | passed | 0 | 1541 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "a REPLAY line needs a reason and an item"` | passed | 0 | 679 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "a REPLAY line does not make a red stale"` | passed | 0 | 2131 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "replay without a test side or git exits 2"` | passed | 0 | 2336 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "replay settings that cannot be used are errors"` | passed | 0 | 757 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "the setup command runs in the temporary checkout"` | passed | 0 | 3686 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "a project below the root of its repository is replayed"` | passed | 0 | 1755 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "since: a new red run of an open change is replayed"` | passed | 0 | 2380 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "since: a change archived on the branch is replayed"` | passed | 0 | 2882 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "since: a red run on the base branch is not replayed"` | passed | 0 | 1872 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "since: a new red run without a commit fails"` | passed | 0 | 1314 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "since: an archived change without its red fails"` | passed | 0 | 3164 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "since: an unknown ref exits 2"` | passed | 0 | 2136 ms | 1 |
-| `npx vitest run tests/verify/replay-repository.test.ts -t "this repository replays in CI"` | passed | 0 | 779 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "a replay is recorded per item"` | passed | 0 | 2362 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "fidelity says whether a red was replayed"` | passed | 0 | 4481 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "a malformed replay or commit is refused"` | passed | 0 | 5028 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "replay prints JSON"` | passed | 0 | 2401 ms | 1 |
-| `npx vitest run tests/evals/guards.test.ts -t "replay: G15 and G17 are caught in CI"` | passed | 0 | 3700 ms | 1 |
-| `npx vitest run tests/verify/replay-repository.test.ts -t "the documents say how to replay and its limits"` | passed | 0 | 631 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "replay leaves the checkout alone"` | passed | 0 | 5102 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "an interrupted replay removes its checkout"` | passed | 0 | 4169 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "a replay is never the passing run"` | passed | 0 | 3111 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "without git or a test side a change goes from red to archive"` | passed | 0 | 5504 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "archive requires a replay only when the project says so"` | passed | 0 | 5538 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "a change without flow 2 is unaffected"` | passed | 0 | 686 ms | 1 |
-| `npx vitest run tests/verify/replay.test.ts -t "records without a commit are read as before"` | passed | 0 | 1635 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml"` | passed | 0 | 594 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "a red run names its commit and a clean tree"` | passed | 0 | 1101 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "a red run on a dirty tree says so"` | passed | 0 | 1558 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "the record of an earlier run does not make the tree dirty"` | passed | 0 | 2769 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "outside git a red run records neither"` | passed | 0 | 1027 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "replay passes when the new checks fail on the code at red"` | passed | 0 | 1582 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "a check that passes on the code at red is named"` | passed | 0 | 1599 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "a baseline that fails on the code at red is named"` | passed | 0 | 1597 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "an error on the code at red is not red"` | passed | 0 | 1592 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "each item is replayed at its own red commit"` | passed | 0 | 2496 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "a test file removed since red is not replayed"` | passed | 0 | 1592 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "a replay without a red refuses and records nothing"` | passed | 0 | 676 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "replay wrong usage exits 2"` | passed | 0 | 1921 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "a red that cannot be replayed is named with its reason"` | passed | 0 | 2216 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "an item marked REPLAY none is not replayed"` | passed | 0 | 1405 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "a REPLAY line needs a reason and an item"` | passed | 0 | 627 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "a REPLAY line does not make a red stale"` | passed | 0 | 1898 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "replay without a test side or git exits 2"` | passed | 0 | 2109 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "replay settings that cannot be used are errors"` | passed | 0 | 705 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "the setup command runs in the temporary checkout"` | passed | 0 | 3427 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "a project below the root of its repository is replayed"` | passed | 0 | 1599 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "since: a new red run of an open change is replayed"` | passed | 0 | 2141 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "since: a change archived on the branch is replayed"` | passed | 0 | 2582 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "since: a red run on the base branch is not replayed"` | passed | 0 | 1703 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "since: a new red run without a commit fails"` | passed | 0 | 1199 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "since: an archived change without its red fails"` | passed | 0 | 2676 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "since: an unknown ref exits 2"` | passed | 0 | 1179 ms | 1 |
+| `npx vitest run tests/verify/replay-repository.test.ts -t "this repository replays in CI"` | passed | 0 | 588 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "a replay is recorded per item"` | passed | 0 | 1638 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "fidelity says whether a red was replayed"` | passed | 0 | 3730 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "a malformed replay or commit is refused"` | passed | 0 | 4681 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "replay prints JSON"` | passed | 0 | 2179 ms | 1 |
+| `npx vitest run tests/evals/guards.test.ts -t "replay: G15 and G17 are caught in CI"` | passed | 0 | 3439 ms | 1 |
+| `npx vitest run tests/verify/replay-repository.test.ts -t "the documents say how to replay and its limits"` | passed | 0 | 598 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "replay leaves the checkout alone"` | passed | 0 | 4946 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "an interrupted replay removes its checkout"` | passed | 0 | 4007 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "a replay is never the passing run"` | passed | 0 | 2926 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "without git or a test side a change goes from red to archive"` | passed | 0 | 5019 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "archive requires a replay only when the project says so"` | passed | 0 | 11399 ms | 3 |
+| `npx vitest run tests/verify/replay.test.ts -t "a change without flow 2 is unaffected"` | passed | 0 | 635 ms | 1 |
+| `npx vitest run tests/verify/replay.test.ts -t "records without a commit are read as before"` | passed | 0 | 1538 ms | 1 |
+| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml"` | passed | 0 | 560 ms | 1 |
 
 ## Dropped checks
 
