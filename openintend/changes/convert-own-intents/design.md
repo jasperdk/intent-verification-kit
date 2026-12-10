@@ -145,8 +145,8 @@ of them, and all three list the old-format intents as out of scope:
 
 *My call:* the converted text is written so that it holds before and after all
 three: it names the practice as `intent-driven-naming` does (intent-driven
-development, no dials, no "Intent Specification"), though it still calls the format and
-the workflow "intent-first", which the specs do not; it says "the documentation" rather than "the README",
+development, no dials, no "Intent Specification") and, since the corrections below, the
+intent-driven workflow and format; it says "the documentation" rather than "the README",
 and does not state the product's or command's name in prose; commands are written
 bare (`approve`, `verify`). So none of the three needs a delta against these five, and
 this change needs none against them.
@@ -169,8 +169,8 @@ it can because they are no longer old-format.
 ## Corrections found while building
 
 Capabilities archived after the approval (`fix-hints`, `project-guidance`,
-`risk-policy`) made six approved statements false or true only by default. The owner
-corrects them with `openintend override` and approves the intent again:
+`risk-policy`) made some approved statements false or true only by default, and others
+were incomplete when approved. The owner corrects them with `openintend override` and approves the intent again:
 
 | Intent | Statement | What holds |
 |---|---|---|
@@ -180,6 +180,10 @@ corrects them with `openintend override` and approves the intent again:
 | `change-authoring` | Templates fail `validate` until filled in | The tool's own do; a project's template is validated as any other text |
 | `intent-first-workflow`, `openintend` | The elements each risk class needs | The default; `risk-policy` makes it a setting |
 | `intent-first-workflow`, `openintend` | When an acceptance is asked | The default; `risk-policy` makes it a setting |
+| `intent-first-workflow` | What the approval covers | Also the loop budget and the `red` mark |
+| `intent-first-workflow` | `review` is an alias of `accept` (a note) | It records nothing and only names `accept` |
+| `change-authoring` | Templates and instructions are part of the CLI | The tool's own are; a project can replace a template and add instructions |
+| all five | "intent-first" | "intent-driven", as `intent-driven-naming` says; the capability ID stays |
 
 `remove-earlier-workflow` was approved against the old-format text of three of these
 capabilities. The archive closes its intent gate, so the owner approves it again in the
