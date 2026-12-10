@@ -109,6 +109,8 @@ export interface VerifiedInput {
   noProgress?: NoProgress | null;
   /** A change bound to red before green: its new items not seen red. Absent or empty for any other change. */
   missingRed?: ItemRed[];
+  /** Why `archive` waits for a replay (`replayOwed`); null or absent when it does not. */
+  replayOwed?: string | null;
 }
 
 /** A run is newer than a decision when its number is higher, or, for a decision without one, its time is later. */
@@ -193,6 +195,9 @@ function stepOf(input: VerifiedInput): Next {
   }
 
   if (!lastRun || !lastRun.ok || !input.runCurrent) return { command: `openintend verify ${id}`, who: 'implementer' };
+
+  // Before the acceptance: the agent's own step comes before a person is asked.
+  if (input.replayOwed) return { command: `openintend verify ${id} --replay`, who: 'implementer', note: input.replayOwed };
 
   if (input.reviewAsked && !gates.accept.open) return { command: `openintend accept ${id}`, who: 'owner' };
 

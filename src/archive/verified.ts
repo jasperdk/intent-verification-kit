@@ -19,6 +19,7 @@ import type { Runner } from '../verify/run.js';
 import { coverageRefusals } from '../change/coverage.js';
 import { verifyChange } from '../verify/verify.js';
 import { missingAdvice, missingLine, redStatus } from '../verify/red.js';
+import { replayOwed } from '../verify/replay-owed.js';
 import { archiveTarget, blockedTargets, destinationRefusals, isPerformer } from './preflight.js';
 import { ledgerFile } from './publish.js';
 import { readBefore, writeBefore } from './undo.js';
@@ -119,6 +120,10 @@ function check(change: Change, now: Date): Checked {
   } else if (!gates.accept.open) {
     refusals.push(`accept: ${gates.accept.reason}`);
   }
+
+  // A replay of these files, when the project asks for one.
+  const owed = replayOwed(change, hashes);
+  if (owed !== null) refusals.push(`${owed}: run "openintend verify ${id} --replay" (verify.replay_required in openintend/config.yaml)`);
 
   // 4. Performers.
   if (!isPerformer(change.implementer)) {

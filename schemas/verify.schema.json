@@ -13,13 +13,16 @@
     "count": { "type": "integer", "minimum": 1 },
     "tally": { "type": "integer", "minimum": 0 },
     "text": { "type": "string", "pattern": "\\S" },
+    "commit": { "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
     "run": {
       "type": "object",
       "additionalProperties": false,
       "required": ["n", "at", "by", "intent", "spec", "checks", "passed", "failed", "unchecked", "ok"],
       "properties": {
         "n": { "$ref": "#/$defs/count" },
-        "kind": { "description": "red on a red run (verify --red); absent on every other run.", "const": "red" },
+        "kind": { "description": "red on a red run (verify --red), replay on a replay (verify --replay); absent on every other run.", "enum": ["red", "replay"] },
+        "commit": { "description": "A red run in a git repository: the commit checked out when it started.", "$ref": "#/$defs/commit" },
+        "clean": { "description": "With commit: whether nothing in the repository was changed or untracked then.", "type": "boolean" },
         "at": { "$ref": "#/$defs/text" },
         "by": { "enum": ["verify", "archive"] },
         "intent": { "description": "The hash of the merged intent the run checked.", "$ref": "#/$defs/text" },
@@ -31,7 +34,7 @@
         "unchecked": { "$ref": "#/$defs/tally" },
         "ok": { "type": "boolean" },
         "results": { "type": "array", "items": { "$ref": "#/$defs/result" } },
-        "items": { "description": "A red run only: one entry per new and baseline item.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/redItem" } }
+        "items": { "description": "A red run: one entry per new and baseline item. A replay: one per item with a red.", "type": "array", "minItems": 1, "items": { "anyOf": [{ "$ref": "#/$defs/redItem" }, { "$ref": "#/$defs/replayItem" }] } }
       }
     },
     "result": {
@@ -59,6 +62,23 @@
         "class": { "enum": ["new", "baseline"] },
         "hash": { "$ref": "#/$defs/text" },
         "red": { "type": "boolean" }
+      }
+    },
+    "replayItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capability", "kind", "criterion", "name", "class", "hash", "red_run", "commit", "replay"],
+      "properties": {
+        "capability": { "$ref": "#/$defs/text" },
+        "kind": { "enum": ["scenario", "constraint"] },
+        "criterion": { "oneOf": [{ "$ref": "#/$defs/text" }, { "type": "null" }] },
+        "name": { "$ref": "#/$defs/text" },
+        "class": { "enum": ["new", "baseline"] },
+        "hash": { "$ref": "#/$defs/text" },
+        "red_run": { "description": "The red run whose commit the item was replayed at.", "$ref": "#/$defs/count" },
+        "commit": { "oneOf": [{ "$ref": "#/$defs/commit" }, { "type": "null" }] },
+        "replay": { "enum": ["passed", "failed", "not replayed", "cannot replay"] },
+        "reason": { "description": "Why, for every result but passed.", "$ref": "#/$defs/text" }
       }
     }
   }

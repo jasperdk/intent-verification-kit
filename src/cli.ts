@@ -216,8 +216,11 @@ export function buildProgram(): Command {
     .option('--results <path>', 'without a change: answer test selections from a JSON test report, or a folder of them, instead of running them')
     .option('--list', "with a change: print its checks and the items each serves, and run nothing")
     .option('--red', "with a change: record a red run before the code: each new item's checks must fail, each baseline's must pass")
-    .action((change: string | undefined, options: { json?: boolean; results?: string; list?: boolean; red?: boolean }) => {
-      finish(runVerify({ cwd: process.cwd(), change, json: options.json, results: options.results, list: options.list, red: options.red }));
+    .option('--replay', "with a change, or with --since: run the present checks on the code at the commit of each item's red run; new ones must fail there, baselines pass")
+    .option('--since <ref>', 'with --replay and no change: replay every change whose red runs the ref does not have, and record nothing')
+    .action((change: string | undefined, options: { json?: boolean; results?: string; list?: boolean; red?: boolean; replay?: boolean; since?: string }) => {
+      const { json, results, list, red, replay, since } = options;
+      finish(runVerify({ cwd: process.cwd(), change, json, results, list, red, replay, since }));
     });
 
   program

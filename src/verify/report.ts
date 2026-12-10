@@ -7,7 +7,7 @@ import { servedNames } from '../intent/serves.js';
 import { type Check, parseSpec } from '../intent/spec-file.js';
 import type { DroppedCheck, FewerTests, RemovedItem } from './evidence.js';
 import type { VerifyRun } from './record.js';
-import { redLabel, type RedStatus } from './red.js';
+import { type RedStatus, redWithReplay } from './red.js';
 import type { CheckResult, CheckStatus } from './run.js';
 
 export type RowKind = 'outcome' | 'criterion' | 'scenario' | 'constraint' | 'assumption';
@@ -27,7 +27,7 @@ export interface VRow {
   class: ItemClass | '';
   /** The reason of a baseline; `null` otherwise. */
   reason: string | null;
-  /** The red of a classed row (`redLabel`); absent or `''` for any other row. */
+  /** The red of a classed row (`redWithReplay`); absent or `''` for any other row. */
   red?: string;
 }
 
@@ -159,7 +159,7 @@ function analyse(m: MergedCapability, statusOf: (command: string) => RowStatus):
 /** The rows with the red of each scenario row and each constraint row that has a class. */
 export function withRed(rows: VRow[], status: RedStatus): VRow[] {
   const labels = new Map(
-    status.items.map(({ item, red }) => [`${item.capability}\u0000${item.kind}\u0000${key(item.name)}`, redLabel(red, status)]),
+    status.items.map((i) => [`${i.item.capability}\u0000${i.item.kind}\u0000${key(i.item.name)}`, redWithReplay(i, status)]),
   );
   return rows.map((row) =>
     row.class === '' ? row : { ...row, red: labels.get(`${row.capability}\u0000${row.kind}\u0000${key(row.item)}`) ?? '' },
@@ -221,7 +221,9 @@ export const RED_NOTE =
   'A red run is a record the agent writes, not proof that it came before the code. Red: the red run in which a new item was seen failing; ' +
   'stale: its text or a CHECK line changed since; error: its checks failed only for a reason that is not red ' +
   '(not found or not executable, a test file did not load, tests ran but none failed, the test report could not be read); ' +
-  'no red: never seen failing.';
+  'no red: never seen failing. ' +
+  'Replayed: the present checks, run on the code at the commit of that run, did there what the class of the item says; ' +
+  'a red run alone was never replayed.';
 
 const NO_EVIDENCE: Evidence = { removed: [], dropped: [], fewer: [] };
 
@@ -244,7 +246,7 @@ export function renderFidelity(id: string, rows: VRow[], run: VerifyRun, failure
     '|---|---|---|---|---|---|---|---|',
     ...rows.map(
       (r) =>
-        `| ${cell(r.capability)} | ${r.kind} | ${cell(r.item)} | ${cell(r.via)} | ${r.status} | ${r.changed ? 'yes' : ''} | ${r.class} | ${r.red ?? ''} |`,
+        `| ${cell(r.capability)} | ${r.kind} | ${cell(r.item)} | ${cell(r.via)} | ${r.status} | ${r.changed ? 'yes' : ''} | ${r.class} | ${cell(r.red ?? '')} |`,
     ),
     ...removed.map(removedRow),
     ...(evidence.redNote ? ['', RED_NOTE] : []),

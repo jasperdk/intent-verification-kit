@@ -98,13 +98,16 @@ interface Kind {
 const INTENT: Kind = { noun: 'intent', folder: 'intents', complete: 'intent.md', schema: INTENT_SCHEMA };
 const SPEC: Kind = { noun: 'spec', folder: 'specs', complete: 'spec.md', schema: SPEC_SCHEMA };
 
-function mergeFile(change: Change, capability: string, kind: Kind, oldFormat: boolean): MergedFile {
+/** The text of a canonical file of a capability, or `null` when it has none. */
+export type CanonicalText = (capability: string, name: 'intent.md' | 'spec.md') => string | null;
+
+function mergeFile(change: Change, capability: string, kind: Kind, oldFormat: boolean, canonicalText: CanonicalText): MergedFile {
   const { root } = change;
   const folder = join(change.dir, kind.folder, ...capability.split('/'));
   const canonicalFile = join(canonicalDir(root, capability), kind.complete);
   const projectPath = (file: string) => relative(root, file).split(sep).join('/');
   // An old-format capability has no canonical spec to build on.
-  const canonical = readIfExists(canonicalFile);
+  const canonical = canonicalText(capability, kind.complete);
   const base = oldFormat ? null : canonical;
   const complete = readIfExists(join(folder, kind.complete));
   const delta = readIfExists(join(folder, 'delta.md'));
@@ -190,17 +193,24 @@ function mergeFile(change: Change, capability: string, kind: Kind, oldFormat: bo
   };
 }
 
-/** Every capability a `flow: 2` change touches, with its merged intent and spec. */
-export function mergedCapabilities(change: Change): MergedCapability[] {
+/**
+ * Every capability a `flow: 2` change touches, with its merged intent and spec. The
+ * canonical files are read from the project unless `canonicalText` gives them: for an
+ * archived change, what they were before its archive replaced them.
+ */
+export function mergedCapabilities(
+  change: Change,
+  canonicalText: CanonicalText = (capability, name) => readIfExists(join(canonicalDir(change.root, capability), name)),
+): MergedCapability[] {
   return touchedCapabilities(change).map((capability) => {
-    const canonical = readIfExists(join(canonicalDir(change.root, capability), 'intent.md'));
+    const canonical = canonicalText(capability, 'intent.md');
     const oldFormat = canonical !== null && isOldFormat(canonical);
     return {
       capability,
       exists: canonical !== null,
       oldFormat,
-      intent: mergeFile(change, capability, INTENT, oldFormat),
-      spec: mergeFile(change, capability, SPEC, oldFormat),
+      intent: mergeFile(change, capability, INTENT, oldFormat, canonicalText),
+      spec: mergeFile(change, capability, SPEC, oldFormat, canonicalText),
     };
   });
 }

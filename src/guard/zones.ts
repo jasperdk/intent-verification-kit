@@ -20,7 +20,7 @@ export interface Zones {
 }
 
 /** Why a pattern is not valid, or null when it is. */
-function patternProblem(pattern: unknown): string | null {
+export function patternProblem(pattern: unknown): string | null {
   if (typeof pattern !== 'string' || pattern === '') return `"${asText(pattern)}" is not a path pattern`;
   if (pattern.startsWith('/')) return `"${pattern}" starts with "/": patterns are relative to the project root`;
   if (pattern.includes('\\')) return `"${pattern}" holds a backslash: separate segments with "/"`;

@@ -21,15 +21,35 @@ export interface RedItem {
   red: boolean;
 }
 
+/** What a replay found for one item; every result but `passed` has a reason. */
+export const REPLAY_RESULTS = ['passed', 'failed', 'not replayed', 'cannot replay'] as const;
+export type ReplayResult = (typeof REPLAY_RESULTS)[number];
+
+/** One item of a replay: what its present checks did on the code at the commit of its red run. */
+export interface ReplayItem extends Omit<RedItem, 'red'> {
+  /** The red run whose commit the item was replayed at. */
+  red_run: number;
+  /** The commit that red run names; `null` when it names none. */
+  commit: string | null;
+  replay: ReplayResult;
+  /** Why, for every result but `passed`. Holds no output of a check. */
+  reason?: string;
+}
+
 /**
  * One recorded run of `verify` (or of `archive`, which runs the checks itself). A run
- * with `kind: red` is a red run (`verify <change> --red`); every other run is a green
- * run, and only green runs are read by `readRuns`.
+ * with `kind: red` is a red run (`verify <change> --red`), one with `kind: replay` a
+ * replay (`verify <change> --replay`); every other run is a green run, and only green
+ * runs are read by `readRuns`.
  */
 export interface VerifyRun {
   n: number;
-  /** `red` on a red run; absent on every other run. */
-  kind?: 'red';
+  /** `red` on a red run, `replay` on a replay; absent on every other run. */
+  kind?: 'red' | 'replay';
+  /** A red run in a git repository: the commit checked out when it started. */
+  commit?: string;
+  /** With `commit`: no file of the repository was changed or untracked then, the change's own `verify.yaml` aside. */
+  clean?: boolean;
   at: string;
   by: 'verify' | 'archive';
   /** The hash of the merged intent the run checked. */
@@ -52,9 +72,12 @@ export interface VerifyRun {
    * check results existed: such a run has none.
    */
   results?: CheckRecord[];
-  /** A red run only: one entry per new and baseline item it ran. */
-  items?: RedItem[];
+  /** A red run: one entry per new and baseline item it ran. A replay: one per item with a red. */
+  items?: RedItem[] | ReplayItem[];
 }
+
+export type RedRun = VerifyRun & { kind: 'red'; items: RedItem[] };
+export type ReplayRun = VerifyRun & { kind: 'replay'; items: ReplayItem[] };
 
 /**
  * Why a check of a new item is not red in a red run. `passed`, `timed out` and `no tests`
@@ -74,8 +97,11 @@ const isCount = (value: unknown): boolean => typeof value === 'number' && Number
 const isTally = (value: unknown): boolean => typeof value === 'number' && Number.isInteger(value) && value >= 0;
 const isText = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
 
-/** What is wrong with one entry under `items:` of a red run, or null. */
-function itemFault(value: unknown): string | null {
+/** A full commit id, as git names it with SHA-1 or SHA-256. */
+const COMMIT = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+
+/** What is wrong with one entry under `items:` of a red run or a replay, or null. */
+function itemFault(value: unknown, kind: 'red' | 'replay'): string | null {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return 'must be a map';
   const i = value as Record<string, unknown>;
   if (!isText(i.capability)) return 'needs capability';
@@ -84,7 +110,12 @@ function itemFault(value: unknown): string | null {
   if (!isText(i.name)) return 'needs name';
   if (i.class !== 'new' && i.class !== 'baseline') return 'needs class: new or baseline';
   if (!isText(i.hash)) return 'needs hash';
-  if (typeof i.red !== 'boolean') return 'needs red, true or false';
+  if (kind === 'red') return typeof i.red === 'boolean' ? null : 'needs red, true or false';
+  if (!isCount(i.red_run)) return 'needs red_run, the number of a red run';
+  if (!(i.commit === null || (typeof i.commit === 'string' && COMMIT.test(i.commit)))) return 'needs commit, a commit id or null';
+  if (!(REPLAY_RESULTS as readonly unknown[]).includes(i.replay)) return `needs replay: ${REPLAY_RESULTS.join(', ')}`;
+  if (i.replay !== 'passed' && !isText(i.reason)) return 'needs reason: its replay did not pass';
+  if (i.reason !== undefined && !isText(i.reason)) return 'reason must be text';
   return null;
 }
 
@@ -116,7 +147,12 @@ function runFault(value: unknown): string | null {
   const run = value as Record<string, unknown>;
   if (!isCount(run.n)) return 'a run needs n, a whole number above zero';
   const name = `run ${run.n}`;
-  if (run.kind !== undefined && run.kind !== 'red') return `${name}: kind must be red, or left out`;
+  if (run.kind !== undefined && run.kind !== 'red' && run.kind !== 'replay') return `${name}: kind must be red or replay, or left out`;
+  if (run.commit !== undefined || run.clean !== undefined) {
+    if (run.kind !== 'red') return `${name}: only a red run has commit and clean`;
+    if (typeof run.commit !== 'string' || !COMMIT.test(run.commit)) return `${name}: commit must be a full commit id, beside clean`;
+    if (typeof run.clean !== 'boolean') return `${name} needs clean, true or false, beside commit`;
+  }
   if (!isText(run.at)) return `${name} needs at, a time`;
   if (run.by !== 'verify' && run.by !== 'archive') return `${name} needs by: verify or archive`;
   if (!isText(run.intent)) return `${name} needs intent, a hash`;
@@ -129,23 +165,29 @@ function runFault(value: unknown): string | null {
   const checks = run.checks as number;
   const failed = run.failed as number;
   if ((run.passed as number) + failed !== checks) return `${name}: passed and failed must add up to checks`;
-  if (run.kind === 'red') {
-    // On a red run ok means "every item did what its class says", not "every check passed".
-    if (!Array.isArray(run.items) || run.items.length === 0) return `${name}: a red run needs items, a list of the items it ran`;
+  if (run.kind === 'red' || run.kind === 'replay') {
+    const { kind } = run;
+    // Here ok means "every item did what its class says", not "every check passed"; an item that is not replayed is no failure.
+    if (!Array.isArray(run.items) || run.items.length === 0) {
+      return `${name}: a ${kind === 'red' ? 'red run' : 'replay'} needs items, a list of the items it ran`;
+    }
     for (const [i, item] of run.items.entries()) {
-      const why = itemFault(item);
+      const why = itemFault(item, kind);
       if (why !== null) return `${name}: item ${i + 1} ${why}`;
     }
-    const done = run.items.every((item: { red: boolean }) => item.red);
+    const done =
+      kind === 'red'
+        ? run.items.every((item: RedItem) => item.red)
+        : run.items.every((item: ReplayItem) => item.replay === 'passed' || item.replay === 'not replayed');
     if (run.ok !== done) {
       return run.ok ? `${name}: ok is true but an item did not do what its class says` : `${name}: ok is false but every item did what its class says`;
     }
   } else if (run.items !== undefined) {
-    return `${name}: only a red run has items`;
+    return `${name}: only a red run or a replay has items`;
   }
-  // On a red run the counts and results still mean what they mean on every run; only ok differs.
+  // On a red run and a replay the counts and results still mean what they mean on every run; only ok differs.
   const ok = checks > 0 && failed === 0;
-  if (run.kind !== 'red' && run.ok !== ok) {
+  if (run.kind === undefined && run.ok !== ok) {
     if (run.ok) return checks === 0 ? `${name}: ok is true but no check ran` : `${name}: ok is true but ${failed} of ${checks} checks failed`;
     return `${name}: ok is false but every one of ${checks} checks passed`;
   }
@@ -192,17 +234,22 @@ function readAllRuns(changeDir: string): VerifyRun[] {
 }
 
 /**
- * The green runs of a change: every recorded run but its red runs. A red run is never
- * the latest run, a passing run or a run to compare with; this is what every reader of
- * "the runs" sees. The whole file is checked, red runs included.
+ * The green runs of a change: every recorded run but its red runs and replays. Neither
+ * is ever the latest run, a passing run or a run to compare with; this is what every
+ * reader of "the runs" sees. The whole file is checked, red runs and replays included.
  */
 export function readRuns(changeDir: string): VerifyRun[] {
-  return readAllRuns(changeDir).filter((run) => run.kind !== 'red');
+  return readAllRuns(changeDir).filter((run) => run.kind === undefined);
 }
 
 /** The red runs of a change (`kind: red`), in file order. */
-export function readRedRuns(changeDir: string): Array<VerifyRun & { kind: 'red'; items: RedItem[] }> {
-  return readAllRuns(changeDir).filter((run): run is VerifyRun & { kind: 'red'; items: RedItem[] } => run.kind === 'red');
+export function readRedRuns(changeDir: string): RedRun[] {
+  return readAllRuns(changeDir).filter((run): run is RedRun => run.kind === 'red');
+}
+
+/** The replays of a change (`kind: replay`), in file order. */
+export function readReplays(changeDir: string): ReplayRun[] {
+  return readAllRuns(changeDir).filter((run): run is ReplayRun => run.kind === 'replay');
 }
 
 /** Append a run, numbered one past the highest recorded. */

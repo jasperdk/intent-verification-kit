@@ -5,6 +5,7 @@ import type { Risk } from '../intent/types.js';
 import { acceptanceRule, riskPolicy } from '../risk-policy.js';
 import { readRuns, type VerifyRun } from '../verify/record.js';
 import { redStatus } from '../verify/red.js';
+import { replayOwed } from '../verify/replay-owed.js';
 import { buildRows, type VRow } from '../verify/report.js';
 import type { CheckResult } from '../verify/run.js';
 import { acceptedStateNow, runFiles, writeAcceptedFiles } from './accepted.js';
@@ -133,6 +134,8 @@ function archiveGate(change: Change, hashes: Hashes, runs: VerifyRun[], before: 
   // A change bound to red before green: every new item seen red for its present text.
   const missing = isBound(change) ? redStatus(change).missing.length : 0;
   if (missing > 0) return { open: false, reason: `no red: ${missing} new item(s)` };
+  const owed = replayOwed(change, hashes);
+  if (owed !== null) return { open: false, reason: owed };
   return { open: true, at: run.at, note: `verify run ${run.n} passed at ${run.at}` };
 }
 

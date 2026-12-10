@@ -142,8 +142,17 @@ export function changesDir(root: string): string {
 
 /** Load an open change by ID. Archived changes are not open changes. */
 export function loadChange(root: string, id: string): Change {
-  const label = `openintend/changes/${id}/change.yaml`;
-  const dir = join(changesDir(root), id);
+  return loadFrom(root, id, id);
+}
+
+/** Load an archived change, to read it only: `folder` is its folder under `changes/archive/`. */
+export function loadArchived(root: string, id: string, folder: string): Change {
+  return loadFrom(root, id, `archive/${folder}`);
+}
+
+function loadFrom(root: string, id: string, folder: string): Change {
+  const label = `openintend/changes/${folder}/change.yaml`;
+  const dir = join(changesDir(root), folder);
   const file = join(dir, 'change.yaml');
   if (!isChangeId(id) || !existsSync(file)) {
     throw new UsageError(
