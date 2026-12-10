@@ -529,3 +529,181 @@ runs:
         exit_code: 0
         duration_ms: 883
         tests: 1
+  - n: 4
+    at: 2026-12-10T07:50:52.105Z
+    by: verify
+    intent: 0ce5ebf5596d1043966a117dbba996e2d4160600aa87e7d8891760946f7e196d
+    spec: 8fbd1b8a1f0333045a52eddc2ed0f6ac5b8afacf2f3bf1601c1727abc7a74f13
+    state: b2a5bc654b99b503c243d2b48d47e8e378ff6690c212ff5782ffc1e060e7973d
+    checks: 32
+    passed: 32
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/claude-hook.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 4022
+        tests: 142
+      - command: npx vitest run tests/commands/hook.test.ts -t "pre-tool-use"
+        status: passed
+        exit_code: 0
+        duration_ms: 1413
+        tests: 2
+      - command: npx vitest run tests/ci-guard.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2672
+        tests: 30
+      - command: npx vitest run tests/commands/guard.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2520
+        tests: 5
+      - command: npx vitest run tests/scripts.test.ts -t "wrapper"
+        status: passed
+        exit_code: 0
+        duration_ms: 1539
+        tests: 2
+      - command: npx vitest run tests/scripts.test.ts -t "not built"
+        status: passed
+        exit_code: 0
+        duration_ms: 1224
+        tests: 1
+      - command: npx vitest run tests/commands/hook.test.ts -t "stop"
+        status: passed
+        exit_code: 0
+        duration_ms: 1241
+        tests: 3
+      - command: npx vitest run tests/commands/hooks.test.ts -t "install"
+        status: passed
+        exit_code: 0
+        duration_ms: 1669
+        tests: 9
+      - command: npx vitest run tests/commands/hooks.test.ts -t "twice"
+        status: passed
+        exit_code: 0
+        duration_ms: 823
+        tests: 1
+      - command: npx vitest run tests/commands/hooks.test.ts -t "parse"
+        status: passed
+        exit_code: 0
+        duration_ms: 781
+        tests: 1
+      - command: npx vitest run tests/commands/hooks.test.ts -t "dry run"
+        status: passed
+        exit_code: 0
+        duration_ms: 812
+        tests: 1
+      - command: npx vitest run tests/commands/hooks.test.ts -t "pre-push"
+        status: passed
+        exit_code: 0
+        duration_ms: 982
+        tests: 2
+      - command: npx vitest run tests/commands/hooks.test.ts -t "status"
+        status: passed
+        exit_code: 0
+        duration_ms: 1565
+        tests: 3
+      - command: npx vitest run tests/hooks/installed.test.ts -t "state"
+        status: passed
+        exit_code: 0
+        duration_ms: 1042
+        tests: 5
+      - command: npx vitest run tests/commands/validate.test.ts -t "hook"
+        status: passed
+        exit_code: 0
+        duration_ms: 1007
+        tests: 3
+      - command: npx vitest run tests/hooks/claude-code.test.ts -t "settings"
+        status: passed
+        exit_code: 0
+        duration_ms: 1284
+        tests: 19
+      - command: npx vitest run tests/hooks/claude-code.test.ts -t "shell"
+        status: passed
+        exit_code: 0
+        duration_ms: 1210
+        tests: 23
+      - command: npx vitest run tests/ci-guard.test.ts -t "hook"
+        status: passed
+        exit_code: 0
+        duration_ms: 920
+        tests: 3
+      - command: npx vitest run tests/commands/override.test.ts -t "terminal"
+        status: passed
+        exit_code: 0
+        duration_ms: 1068
+        tests: 2
+      - command: npx vitest run tests/commands/override.test.ts -t "confirm"
+        status: passed
+        exit_code: 0
+        duration_ms: 851
+        tests: 2
+      - command: npx vitest run tests/commands/override.test.ts -t "refuse"
+        status: passed
+        exit_code: 0
+        duration_ms: 940
+        tests: 3
+      - command: npx vitest run tests/hooks/claude-code.test.ts -t "override"
+        status: passed
+        exit_code: 0
+        duration_ms: 786
+        tests: 1
+      - command: npx vitest run tests/hooks/rules.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 868
+        tests: 3
+      - command: npx vitest run tests/loop/no-harness.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 767
+        tests: 2
+      - command: npx vitest run tests/hooks/harness.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1085
+        tests: 2
+      - command: npx vitest run tests/readme.test.ts -t "hooks"
+        status: passed
+        exit_code: 0
+        duration_ms: 739
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a
+          change.yaml edit is published"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1337
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a
+          change.yaml edit of no fact is published"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1511
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "override: an intent
+          edit is published"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1572
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a file
+          changed on the default branch"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1411
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: a commit
+          with no changes opens no pull request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1375
+        tests: 1
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 715
+        tests: 1
+published: 4
