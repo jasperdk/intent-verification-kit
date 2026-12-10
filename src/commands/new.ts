@@ -18,7 +18,8 @@ import {
 import { projectTemplate } from '../guidance.js';
 import { askIntent, guidedIntent, stillEmpty } from '../guide.js';
 import { askValid, type Terminal } from '../prompt.js';
-import { changeYaml, deltaTemplate, intentTemplate } from '../templates.js';
+import { changeYaml, deltaTemplate, intentTemplate, withSections } from '../templates.js';
+import { projectSectionsAt, riskPolicy } from '../risk-policy.js';
 import { agentNext, ISSUE_FIXES, refused } from '../hints.js';
 
 export interface NewOptions {
@@ -67,13 +68,14 @@ function usedBy(root: string, ledger: LedgerEntry[], id: string): string | null 
  * the old format, which a delta cannot apply to. The project's own template for that
  * artefact, when it has one, with `<capability>` filled in.
  */
-function capabilityFile(root: string, capability: string): [string, string] {
+function capabilityFile(root: string, capability: string, risk: Risk): [string, string] {
   const canonical = readIfExists(join(canonicalDir(root, capability), 'intent.md'));
   const artefact = canonical !== null && !isOldFormat(canonical) ? 'delta' : 'intent';
   const own = projectTemplate(root, artefact)?.text.replaceAll('<capability>', capability);
-  return artefact === 'delta'
-    ? [`intents/${capability}/delta.md`, own ?? deltaTemplate(capability)]
-    : [`intents/${capability}/intent.md`, own ?? intentTemplate(capability)];
+  if (artefact === 'delta') return [`intents/${capability}/delta.md`, own ?? deltaTemplate(capability)];
+  // The project sections the risk policy requires at the change's class, as empty headings.
+  const sections = projectSectionsAt(riskPolicy(root), risk);
+  return [`intents/${capability}/intent.md`, own === undefined ? intentTemplate(capability, sections) : withSections(own, sections)];
 }
 
 interface NewPlan {
@@ -136,7 +138,7 @@ function planNew(opts: NewOptions): NewPlan | CommandResult {
         maxRounds,
       }),
     ],
-    ...capabilities.map((capability) => capabilityFile(root, capability)),
+    ...capabilities.map((capability) => capabilityFile(root, capability, risk)),
   ];
   return { root, risk, rel: `openintend/changes/${opts.id}`, files };
 }
@@ -209,10 +211,11 @@ export async function runNewGuided(opts: NewOptions & { terminal: Terminal }): P
         `\nThe intent of "${capability}": answer in your own words.\n` +
           'End an answer with an empty line. An empty answer skips the question; Ctrl+C stops without writing anything.\n',
       );
-      const answers = await askIntent(terminal, plan.risk, entry[1]);
+      const policy = riskPolicy(plan.root);
+      const answers = await askIntent(terminal, plan.risk, entry[1], policy);
       if (answers === null) return INTERRUPTED;
       entry[1] = guidedIntent(entry[1], answers);
-      for (const element of stillEmpty(answers, plan.risk)) {
+      for (const element of stillEmpty(answers, plan.risk, policy)) {
         if (!empty.includes(element)) empty.push(element);
       }
     }

@@ -1,22 +1,25 @@
 # `openintend accept <change>`
 
-Records your acceptance of a verified change at `high` effective risk that leaves
-something for a person to decide: the second of the three decisions, about the result
+Records your acceptance of a verified change whose effective risk asks for one under the
+[risk policy](../workflow.md#the-risk-policy) (by default: at `high`, when the change leaves something for a person to decide): the second of the three decisions, about the result
 before it is archived. Needs an interactive terminal. In order, it refuses:
 
 1. without an interactive terminal (`accept needs an interactive terminal: ...`),
    exit `2`, before anything is read;
 2. a change without `flow: 2` (`"<id>" is not an intent-driven change: use "openintend
    fidelity <id> --review"`);
-3. a change whose effective risk is not `high` (`<id>: no acceptance is asked at risk
-   "<risk>"`);
+3. a change whose effective risk has the acceptance rule `never` in the [risk policy](../workflow.md#the-risk-policy)
+   (`risk.<class>.acceptance`; by default every class below `high`) (`<id>: no acceptance is
+   asked at risk "<risk>"`);
 4. a closed `intent` gate (`<id>: the intent gate is closed (<reason>): run
    "openintend approve <id>" first`);
 5. no verify run, a latest run that failed, or a latest run made against other merged
    files than the current ones (`<id>: <why>: run "openintend verify <id>" first`);
 6. a latest acceptance that answered `fix` with no verify run since;
-7. a change in which nothing is left to decide: no row is `unchecked` and the latest
-   acceptance did not answer `fix` (`<id>: no acceptance is asked: every row is checked`).
+7. at the rule `when-unchecked` (the default at `high`), a change in which nothing is
+   left to decide: no row is `unchecked` and the latest acceptance did not answer `fix`
+   (`<id>: no acceptance is asked: every row is checked`). At `always` this refusal does
+   not apply.
 
 Each of these exits `1`, and a broken `verify.yaml` exits `2`. It then shows a summary
 you can decide on without opening a file: the latest run, whether the files are those
@@ -123,3 +126,5 @@ latest run was made on. Whether that run passed, its number and its time are rea
 A recorded acceptance is [published in a pull request](../commands.md#an-owner-step-opens-its-own-pull-request)
 labelled `owner-step`, holding `change.yaml` and `reviews/<nn>/`; with `--no-pr` the
 commands that publish it are printed instead.
+
+A recorded acceptance fires the event `accepted`, after it is recorded and its pull request opened. A failing event command is a warning; it never changes the step. See [Event commands](../file-formats.md#event-commands).

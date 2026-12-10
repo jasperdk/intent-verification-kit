@@ -1,0 +1,70 @@
+id: "docs-split"
+risk: "standard"
+flow: 2
+loop:
+  max_rounds: 20
+implementer: "agent:claude"
+created: "2026-12-08"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-09T11:17:15.284Z
+    digest: c3d85ffe65e419b8db8b9d6a7809d6d6adb3a2fe1c89002e6a44625b8f427859
+    base: 7fb0fc38e484c2d7c5913428bd3dfe2cd1474d1ae154f06c818e9683fddbeb5a
+reviews:
+  - seq: 2
+    n: 1
+    by: Jasper Arildslund
+    at: 2026-12-09T13:46:11.056Z
+    decision: accept-with-gaps
+    reason: "Accepted without a check: constraint \"Tests only\" (it is a property of this change's pull requests, not of the code: each pull request's file list shows that nothing under src/, bin/ or scripts/ changed, and a command comparing against a branch would mean nothing once the spec is canonical)"
+    intent: 7ef654f8085dd1ad0f1776c4cc611b8a72b5287403fb3592f0374f18335854ae
+    spec: 95e284f435ae8ad543e562a3b0b0edfadbdb46ae4058e42a179c8c848a7c2e06
+    run: 1
+    state: f1ec58303130b94ae40a1e3172c5c882daa0ac3c8a4f29077b33a9dae036ae82
+    files: changed
+  - seq: 3
+    n: 2
+    by: Jasper Arildslund
+    at: 2026-12-09T14:33:08.833Z
+    decision: accept-with-gaps
+    reason: "Accepted without a check: constraint \"Tests only\" (it is a property of this change's pull requests, not of the code: each pull request's file list shows that nothing under src/, bin/ or scripts/ changed, and a command comparing against a branch would mean nothing once the spec is canonical)"
+    intent: f8fe1653b6c68c03e5f56d5fc881f5e0ec755632249172fa599484ea8f6c706e
+    spec: ea840856759c92cfeaccd02e0b82c104c5609aab1c13aaba656ae8cb53f3004b
+    run: 2
+    state: d60d56b8e59112f0fc7be3b90df7ff06db3e97f3054792affb797ef4b65f7afb
+    files: unknown
+  - seq: 4
+    n: 3
+    by: Jasper Arildslund
+    at: 2026-12-09T14:52:12.006Z
+    decision: accept-with-gaps
+    reason: "Accepted without a check: constraint \"Tests only\" (it is a property of this change's pull requests, not of the code: each pull request's file list shows that nothing under src/, bin/ or scripts/ changed, and a command comparing against a branch would mean nothing once the spec is canonical)"
+    intent: dad80d5f649a058a216bf72fda6f519f1f6afe78b2282d139c70318fc146e407
+    spec: 7cf2ceee551f1618a5f4b98d937e4f8c1752295ae01760529809b1fea88cb217
+    run: 3
+    state: c48bb51de71c2592df49fa4806985ac9ff21c63393c8222cf0a738f146aa785c
+    files: unknown
+  - seq: 5
+    n: 4
+    by: Jasper Arildslund
+    at: 2026-12-09T14:57:18.850Z
+    decision: accept-with-gaps
+    reason: "Accepted without a check: constraint \"Tests only\" (it is a property of this change's pull requests, not of the code: each pull request's file list shows that nothing under src/, bin/ or scripts/ changed, and a command comparing against a branch would mean nothing once the spec is canonical)"
+    intent: dad80d5f649a058a216bf72fda6f519f1f6afe78b2282d139c70318fc146e407
+    spec: 7cf2ceee551f1618a5f4b98d937e4f8c1752295ae01760529809b1fea88cb217
+    run: 3
+    state: eb7ca1863165fec174d332626d797ce5358fe19c0bc79e9109eb92a7bfb25c0c
+    files: unknown
+  - seq: 6
+    n: 5
+    by: Jasper Arildslund
+    at: 2026-12-09T20:20:07.232Z
+    decision: accept-with-gaps
+    reason: "Accepted without a check: constraint \"Tests only\" (it is a property of this change's pull requests, not of the code: each pull request's file list shows that nothing under src/, bin/ or scripts/ changed, and a command comparing against a branch would mean nothing once the spec is canonical)"
+    intent: dad80d5f649a058a216bf72fda6f519f1f6afe78b2282d139c70318fc146e407
+    spec: 07923f910c261f99a2cd1a88728bb85f7cfa01fe456fa174a0d1adf99838c422
+    run: 8
+    state: c2eed0aa11dd0a2fc3b36b26481aacbe4d38923359459fa3ec5c2f13bbd212e0
+    files: verified

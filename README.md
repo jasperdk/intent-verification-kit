@@ -17,14 +17,11 @@ own development. The approach comes from [Intent-Driven Development](https://int
 
 ## Documentation
 
-- [The workflow](docs/workflow.md): who writes which files, risk classes, zones, and
-  the gates of a change.
-- [Intents and specs](docs/intents-and-specs.md): intent files, specs, scenario
-  classes, change coverage and deltas.
-- [File formats](docs/file-formats.md): the project layout, `config.yaml`,
-  `change.yaml`, the fidelity report, `verify.yaml`, `loop.yaml` and the ledger.
-- [Commands](docs/commands.md): exit codes, what every command shares, and
-  [one page per command](#commands).
+- [The workflow](docs/workflow.md): who writes which files, risk classes, zones and gates.
+- [Intents and specs](docs/intents-and-specs.md): intent files, specs, scenarios and deltas.
+- [File formats](docs/file-formats.md): the project layout, every file under `openintend/` and the ledger.
+- [Commands](docs/commands.md): exit codes, what commands share, and [one page per command](#commands).
+- [Library](docs/library.md): what is public, the functions and the JSON Schemas.
 - [Running a change as a loop](docs/loops.md): connect an agent, and the limits of the loop.
 - [Hooks](docs/hooks.md): keep an agent to the process, and the limits of the hooks.
 - [CI](docs/ci.md): what CI runs and the guard workflow.
@@ -32,8 +29,8 @@ own development. The approach comes from [Intent-Driven Development](https://int
 - [Not built yet](docs/not-built-yet.md) for planned features.
 - [Development](docs/development.md) for tests, task issues and the evals.
 
-[evals/README.md](evals/README.md) holds the adoption evals. [docs/README.md](docs/README.md)
-indexes the pages; `docs/superpowers/` holds dated design history.
+[docs/README.md](docs/README.md) lists every page. See also the
+[handover walkthrough](examples/handover/README.md) and the [evals](evals/README.md).
 
 ## Install
 
@@ -109,26 +106,22 @@ sequenceDiagram
   `openintend verify <change>` and reads the results in `fidelity.md`. If the intent leaves a question too important to
   guess, the agent records it with `openintend block` and hands it back to you.
   A harness can use `openintend loop` to decide whether to start another round.
-- **Before archive**, a high-risk change needs your acceptance if a row is
-  unchecked or your last answer was `fix`. You can accept, request a fix, or
-  reopen the intent. `archive` can reuse a passing run if the checked files still
-  match. Otherwise it runs the checks again.
-- **Closing a change.** The closing pull request (the one that completes the build;
-  for a change with a `tasks.md`, that of the last task) ends with
-  `openintend archive <change>`, so merging one pull request finishes the change: the
-  code, the spec, the verify run and the archive land together. There are two
-  exceptions, and an implementer who leaves the archive out says in the pull request
-  which applies: an acceptance is asked (`high` risk with an unchecked row, or the last
-  acceptance answered `fix`; `accept` works on files on the default branch, so the
-  change is merged, accepted, and archived in a second pull request), or the intent
-  gate is closed. A review fix or a merge of the default branch after the archive
-  starts with `openintend archive <change> --undo`, then verify and archive again.
-- **Outcomes are checkable before the merge.** An outcome must be checkable in the
-  closing pull request. What only shows once the work is merged or in use belongs to
-  the verdict or to a later change.
-- **After people use the change**, you can record a verdict of `met`, `partly`
-  or `missed`. The ledger keeps that judgment alongside the history of the work.
-  For example, start a correction with
+- **Before archive**, a high-risk change needs your acceptance if a row is unchecked or your last answer was
+  `fix`. A project can tune this, and the intent sections each risk class requires, with its [risk
+  policy](docs/workflow.md#the-risk-policy). You can accept, request a fix, or reopen the intent. `archive` can
+  reuse a passing run if the checked files still match. Otherwise it runs the checks again.
+- **Closing a change.** The closing pull request (the one that completes the build; for a change with a
+  `tasks.md`, that of the last task) ends with `openintend archive <change>`, so merging one pull request
+  finishes the change: the code, the spec, the verify run and the archive land together. There are two
+  exceptions, and an implementer who leaves the archive out says in the pull request which applies: an
+  acceptance is asked (by default `high` risk with an unchecked row, or the last acceptance answered `fix`; the
+  risk policy can change when; `accept` works on files on the default branch, so the change is merged, accepted,
+  and archived in a second pull request), or the intent gate is closed. A review fix or a merge of the default
+  branch after the archive starts with `openintend archive <change> --undo`, then verify and archive again.
+- **Outcomes are checkable before the merge.** An outcome must be checkable in the closing pull request. What
+  only shows once the work is merged or in use belongs to the verdict or to a later change.
+- **After people use the change**, you can record a verdict of `met`, `partly` or `missed`. The ledger keeps that
+  judgment alongside the history of the work. For example, start a correction with
   `openintend new handover-fix --capability shift-handover --corrects shift-handover`.
 
 Who writes which files, when a design or a task list is worth writing, the risk
@@ -147,11 +140,10 @@ classes, zones and the gates are in [docs/workflow.md](docs/workflow.md).
 | Intent Fidelity | The fidelity report (`fidelity.md`) and the owner's verdict (`met`, `partly`, `missed`) | Not a percentage here: the verdict is a word. The overall score of an earlier-workflow fidelity report is computed from the report's rows, not measured in use. |
 | Intent Hierarchy, Intent Promotion, Maturity Model, Human Layer and AI Layer | Not built | OpenIntend has none of these. |
 
-"IDD" and "intent-driven development" also name unrelated things: intent-driven.dev;
-intent-driven-development.com and its `intent-cli`; the CircleCI article on intent-driven
-development; the Medium article "5 IDD architect decisions"; and [ArcBlock/idd](https://github.com/ArcBlock/idd),
-a Claude Code plugin that writes "Intent Driven Development" without a hyphen. OpenIntend
-follows only [intentdrivendevelopment.org](https://intentdrivendevelopment.org) and takes no terms from the others.
+"IDD" and "intent-driven development" also name unrelated things: intent-driven.dev; intent-driven-development.com and
+its `intent-cli`; the CircleCI article on intent-driven development; the Medium article "5 IDD architect decisions";
+and [ArcBlock/idd](https://github.com/ArcBlock/idd), a Claude Code plugin that writes "Intent Driven Development".
+OpenIntend follows only [intentdrivendevelopment.org](https://intentdrivendevelopment.org) and takes no terms from the others.
 
 ## Commands
 
@@ -182,48 +174,58 @@ the exit code is the answer. Every option is on its command's page; what they sh
 | [`override`](docs/commands/override.md) | Write the owner's own edit of an approved file a hook refuses | a person |
 | [`fidelity`](docs/earlier-workflow.md) | Prepare and review the fidelity report; belongs to the earlier workflow | anyone; `--review` a person |
 
-The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --review`,
-commit what they recorded and open a pull request for it: see
-[An owner step opens its own pull request](docs/commands.md#an-owner-step-opens-its-own-pull-request).
-A project can replace the templates in `openintend/templates/` and add its own rules in
-`openintend/instructions/`: see [Project guidance](docs/commands/instructions.md#project-guidance).
+The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --review`, commit what they recorded and
+open a pull request for it: see [An owner step opens its own pull
+request](docs/commands.md#an-owner-step-opens-its-own-pull-request). A project can replace the templates, in
+`openintend/templates/`, and add rules, in `openintend/instructions/`: see [Project guidance](docs/commands/instructions.md#project-guidance).
+
+**Use from code.** The public interface is the CLI (commands, options, exit codes, `--json` output), the library and
+the JSON Schemas in `schemas/` of every file format and `--json` output.
+`import { parseIntentFile } from 'openintend'` also gives `validateIntentFile`, `parseSpec`, `validateSpec`,
+`parseDelta`, `checkDelta` and `loadChange`, with their types. Everything else may change in any release: see
+[docs/library.md](docs/library.md).
+
+## Event commands
+
+An `on:` map in `config.yaml` names shell commands to run after a change is `approved`, `verified`, `blocked`,
+`accepted` or `archived` ([details](docs/file-formats.md#event-commands)). They run with the permissions of
+whoever runs the step; what they send leaves the project. The guard sees only the files an `approved` or
+`accepted` command names, not what they import or call: use a program outside the repository or a self-contained
+file that imports nothing else from it.
 
 ## Limits
 
 - **A spec is a script.** `verify` and `archive` run commands taken from files in the
   repository, with the permissions of whoever runs them. Read a spec before you run
   it, as you would a script.
-- **A change after an acceptance is recorded and shown, not refused.** An acceptance
-  records the state of the files it was made on, and `status`, `archive`, the fidelity
-  report and the ledger say whether files changed after it and name them where they
-  can. It does not close the `accept` gate or ask anyone again: code changed after an
-  acceptance is archived when its checks pass. The state covers every file of the
-  project, so other merged work counts as changed too. A line that says nothing changed
-  says only that the person saw the files that were published, not that the result is
-  right; one that says files changed does not say it is wrong.
+- **A change after an acceptance is recorded and shown, not refused.** It closes no gate and asks nobody again: the
+  change is archived when its checks pass. A line that says nothing changed says only that the person saw the files
+  that were published, not that the result is right; one that says files changed does not say it is wrong, and counts
+  other merged work too: see [its page](docs/commands/archive.md#files-changed-after-an-acceptance).
 - **A `high` change whose checks all pass is archived with nobody looking.** The agent
   that did the work also wrote the checks, and a person is asked only about what the
   spec declares unchecked. Work that is wrong in a way its own checks do not see goes
   through; the verdict is where that is found out. A ledger line with `"review":null`
   at `high` says nobody was asked to accept the result.
-- **A passing check proves only what the command tests.** The agent writes both the
-  scenario and the check, so `verify` cannot show that the intent was met. A command
-  that matches no test, such as a mistyped test name, can still exit `0` and pass; for
-  a change with `red: required` such a check passes in the red run too, so it is never
+- **A passing check proves only what the command tests.** The agent writes both the scenario and the check, so
+  `verify` cannot show that the intent was met. A command that matches no test, such as a mistyped test name, can
+  still exit `0` and pass; for a change with `red: required` such a check passes in the red run too, so it is never
   seen red and the change does not verify. The verdict is the measurement.
 - **A red run is a record, not proof of order.** `verify.yaml` is a file an agent can
   write, like every other record here, and a red run written by hand is not detected.
   Red is bound to the spec's text and commands, not to the files a command runs: a test
-  file weakened after its red run, with the command unchanged, is not seen. Any `failed`
-  status counts as red, a crash or a missing module included.
+  file weakened after its red run, with the command unchanged, is not seen.
+- **What counts as red.** A test selection is red only when its report lists a failed test; when a test file did not
+  load, its report could not be read, or no test failed, that is an error, not red. Any other command is judged by
+  its exit code alone, where `126` and `127` (not found or not executable) are errors. A red check is no proof that it
+  tests the missing behaviour: see [the red run](docs/commands/verify.md#record-a-red-run---red).
 - **An approval, an acceptance and a verdict are records, not proof.** The commands that
   record them refuse to run without an interactive terminal, but anyone who can write
   to the repository, including an agent with shell access, can edit `change.yaml` or
   the ledger directly. The gates govern what the CLI will do; they do not make the
   files tamper-proof.
-- **A loop has limits of its own.** The round count is a record, the agent writes the
-  checks it loops against, and a block can be lifted by the agent:
-  see [Limits of the loop](docs/loops.md#limits-of-the-loop).
+- **A loop has limits of its own.** The round count is a record, the agent writes the checks it loops against, and a
+  block can be lifted by the agent: see [Limits of the loop](docs/loops.md#limits-of-the-loop).
 - **Which failures the layers catch.** The CLI, the Claude Code hook and the CI guard
   each catch some failures and miss others; [`evals/GUARDS.md`](evals/GUARDS.md) is the
   table, generated from scenarios that `npm test` runs, misses included.
@@ -235,15 +237,13 @@ A project can replace the templates in `openintend/templates/` and add its own r
   part-way, check by hand that the canonical intent and spec are the new ones, that
   the change folder is under `changes/archive/`, and that the ledger has one line for
   the change. Do not run two archives in one project at once.
-- **The hooks have limits of their own.** They bound an agent that cooperates with its
-  harness and are not a security boundary: see
-  [Limits of the hooks](docs/hooks.md#limits-of-the-hooks).
+- **The hooks have limits of their own.** They bound an agent that cooperates with its harness and are not a
+  security boundary: see [Limits of the hooks](docs/hooks.md#limits-of-the-hooks).
 
 ## Contributing
 
-Building and testing OpenIntend, the invariant tests, task issues and the evals are in
-[docs/development.md](docs/development.md); what CI runs is in [docs/ci.md](docs/ci.md).
-Rules for people and agents working on OpenIntend itself are in [CLAUDE.md](CLAUDE.md).
+See [docs/development.md](docs/development.md), and [CLAUDE.md](CLAUDE.md) for the rules
+for people and agents working on OpenIntend itself.
 
 ## License
 

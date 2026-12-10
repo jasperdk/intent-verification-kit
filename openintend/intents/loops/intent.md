@@ -91,16 +91,17 @@ every harness: the goal is the approved intent, a check is not removed or weaken
 get a pass, how to ask whether it may stop, and when and how to hand back.
 
 ### Outcome: Recipes that were run
-The README shows how to wire the contract into harnesses, and every recipe printed
-there was run on the handover example with the harness version it names. A recipe that
-was not run, or did not work, is not printed. The README also states the limits of the
-contract plainly.
+The documentation page on loops, which the README links to, shows how to wire the
+contract into harnesses, and every recipe printed there was run on the handover
+example with the harness version it names. A recipe that was not run, or did not
+work, is not printed. That page also states the limits of the contract plainly, and
+the README's limits link to them.
 
 ## Constraints
 
 ### Constraint: No harness code in the product
 Nothing under `src/` is specific to a harness. Wiring a harness is a recipe in the
-README and configuration the owner adds.
+documentation and configuration the owner adds.
 
 ### Constraint: Existing approvals hold
 A change without a budget hashes as it does today, so approvals recorded before this

@@ -1,6 +1,7 @@
 /**
  * Runs one check command for `shellRunner`, as a process of its own:
- * `node child.js <command> <timeoutMs> <maxBytes>`.
+ * `node child.js <command> <timeoutMs> <maxBytes> [stdin]`. With `stdin` the command
+ * reads what this process reads on stdin; without it the command's stdin is closed.
  *
  * `spawnSync` with a `timeout` ends only the shell it started, so the program the
  * shell started kept running after the time limit. This process watches the command
@@ -25,7 +26,8 @@ export interface ChildReport {
 /** As many trailing lines as the report keeps of each stream. */
 const KEEP_LINES = 20;
 
-const [command = '', timeoutArg = '', maxBytesArg = ''] = process.argv.slice(2);
+const [command = '', timeoutArg = '', maxBytesArg = '', stdinArg = ''] = process.argv.slice(2);
+const passStdin = stdinArg === 'stdin';
 const timeoutMs = Number(timeoutArg);
 const maxBytes = Number(maxBytesArg);
 
@@ -37,9 +39,15 @@ const startedMs = Date.now() - 1000;
 const child = spawn(command, {
   shell: true,
   detached: process.platform !== 'win32',
-  stdio: ['ignore', 'pipe', 'pipe'],
+  stdio: [passStdin ? 'pipe' : 'ignore', 'pipe', 'pipe'],
   windowsHide: true,
 });
+
+if (passStdin && child.stdin) {
+  // A command that does not read its input, or exits first, closes the pipe: not an error.
+  child.stdin.on('error', () => {});
+  process.stdin.pipe(child.stdin);
+}
 
 /**
  * Windows has no process group to signal. `taskkill /T` ends the tree it finds, but a
@@ -110,7 +118,7 @@ function stop(): void {
 const timer = setTimeout(stop, timeoutMs);
 
 for (const name of ['stdout', 'stderr'] as const) {
-  child[name].on('data', (chunk: Buffer) => {
+  child[name]!.on('data', (chunk: Buffer) => {
     if (reported) return;
     sizes[name] += chunk.length;
     if (sizes[name] > maxBytes) stop();

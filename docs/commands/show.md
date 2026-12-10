@@ -30,7 +30,8 @@ For a `flow: 2` change with a spec, each scenario and each constraint with a
 constraint check entry ends with its [class](../intents-and-specs.md#scenario-classes): `[new]`,
 `[regression]` or `[baseline: <reason>]`; a removed item has none. For a change with
 `red: required`, or one with a red run, a new item also says what the red runs show:
-`[new, red in run 1]`, `[new, red stale]` or `[new, no red]` (`red` in `--json`):
+`[new, red in run 1]`, `[new, red stale]`, `[new, red error]` (its checks failed only
+for a reason that is not red) or `[new, no red]` (`red` in `--json`):
 
 ```
 $ openintend show handover-totals
@@ -58,6 +59,11 @@ without `flow: 2`, are outlined as criteria with their scenarios, then constrain
 An open change wins over a capability of the same name; the first line then says
 `"<name>" is both a change and a capability; showing the change.` A name that is
 neither, or running outside a project, exits `2`.
+
+A [project section](../workflow.md#the-risk-policy) of an intent in the intent-driven format is shown
+after the items as `  Section: <name>: <first paragraph>`, and in `--json` as
+`"sections": [{ "name", "text" }]` on its capability; without project sections the key
+is absent.
 
 `--json` prints `{ "kind", "name", "capabilities" }`, with `kind` `"change"` or
 `"capability"`. For a `flow: 2` change each entry of `capabilities` is

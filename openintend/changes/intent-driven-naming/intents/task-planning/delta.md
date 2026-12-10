@@ -50,20 +50,22 @@ validated, approved, verified, reviewed and archived, and no command reports eit
 file as missing.
 
 ### Outcome: The documentation presents tasks as a choice
-The README, the tool's own explanations and this repository's agent instructions say
-that a task list is optional for an intent-driven change, when one is worth writing,
-and that tasks are not a step of the workflow.
+The documentation (`README.md` and the pages under `docs/`), the tool's own
+explanations and this repository's agent instructions say that a task list is optional
+for an intent-driven change, when one is worth writing, and that tasks are not a step
+of the workflow.
 
 ### Outcome: A change needs no design
 An intent-driven change that has no design can be validated, approved, verified,
 reviewed and archived, at any risk, and no command reports the file as missing.
 
 ### Outcome: The guidance says when a design is worth writing
-The tool's explanation of the design, the README and this repository's agent
-instructions say that a design is optional for an intent-driven change and name what
-decides it: the size of the change and its risk. They say that where a change has a
-design and a task description differs from it, the design wins, and that a change
-without a design is built from its intent and spec.
+The tool's explanation of the design, the documentation (`README.md` and the pages
+under `docs/`) and this repository's agent instructions say that a design is optional
+for an intent-driven change and name what decides it: the size of the change and its
+risk. They say that where a change has a design and a task description differs from
+it, the design wins, and that a change without a design is built from its intent and
+spec.
 
 ## MODIFIED Constraints
 

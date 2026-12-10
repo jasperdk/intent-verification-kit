@@ -279,8 +279,9 @@ the failure is then pinned and reported, not retried until it passes.
 
 ### Assumption: The list lives beside the tests
 "In one place" is read as one file, `tests/invariants/INVARIANTS.md`, with a pointer
-from the README's Development section. The README's own sections describe the product
-to its users and are not the place for a list of test rules.
+from the development notes (`docs/development.md`, linked from the README). The
+documentation's other pages describe the product to its users and are not the place
+for a list of test rules.
 
 ### Assumption: Commands run in process
 The tests call the `run<Name>` functions and the internal gate functions, not the

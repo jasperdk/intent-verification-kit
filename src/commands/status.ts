@@ -7,7 +7,8 @@ import { effectiveRisk, mergedCapabilities } from '../change/capabilities.js';
 import { type ClassedItem, classifyItems, countClasses } from '../change/classes.js';
 import { describeUncovered, uncoveredItems } from '../change/coverage.js';
 import { changeDigests } from '../change/digest.js';
-import { FLOW2_STEPS, flowGates, type Gate2, latestRun, reviewNeeded, reviewRows } from '../change/gates.js';
+import { acceptanceAsked, FLOW2_STEPS, flowGates, type Gate2, latestRun, reviewNeeded, reviewRows } from '../change/gates.js';
+import { acceptanceRule, riskPolicy } from '../risk-policy.js';
 import { changeHashes } from '../change/hashes.js';
 import {
   answerOf,
@@ -77,13 +78,15 @@ interface VerifiedStatus {
  * there is a spec nothing is settled: the spec decides whether a row is left unchecked.
  */
 function reviewLine(change: Change, risk: Risk, hasSpec: boolean): string | null {
-  if (risk !== 'high') return null;
-  if (!hasSpec) return 'asked only if the spec leaves a row unchecked';
+  if (!acceptanceAsked(change, risk)) return null;
+  const always = acceptanceRule(riskPolicy(change.root), risk) === 'always';
+  const byPolicy = `asked: the risk policy asks at risk "${risk}"`;
+  if (!hasSpec) return always ? byPolicy : 'asked only if the spec leaves a row unchecked';
   if (!reviewNeeded(change, risk)) return 'not asked: every row is checked';
   const unchecked = reviewRows(change).filter((row) => row.status === 'unchecked').length;
-  return unchecked > 0
-    ? `asked: ${unchecked} row(s) not shown by any check`
-    : 'asked: the last acceptance answered fix';
+  if (unchecked > 0) return `asked: ${unchecked} row(s) not shown by any check`;
+  const last = change.decisions.reduce<Change['decisions'][number] | undefined>((b, d) => (!b || d.seq > b.seq ? d : b), undefined);
+  return last && answerOf(last.decision) === 'fix' ? 'asked: the last acceptance answered fix' : byPolicy;
 }
 
 /** IDs of the open changes, sorted: folders under `changes/` with a `change.yaml`, except `archive`. */
@@ -144,7 +147,7 @@ export function verifiedInputOf(change: Change): VerifiedInput {
     id: change.id,
     validationErrors: validateFiles(change.root, changeFiles(change)).errors,
     gates: flowGates(change, hashes, runs),
-    reviewAsked: effectiveRisk(change) === 'high',
+    reviewAsked: acceptanceAsked(change),
     hasSpec:
       merged.some((m) => m.spec.source !== 'none') &&
       merged.every((m) => m.intent.source === 'none' || m.spec.source !== 'none'),
@@ -160,7 +163,7 @@ export function verifiedInputOf(change: Change): VerifiedInput {
 
 /** Whether the files now are those the latest acceptance was made on; null when no acceptance is on record. */
 function acceptedFilesOf(change: Change, risk: Risk): AfterAcceptance | null {
-  const decision = risk === 'high' ? latestAcceptance(change) : undefined;
+  const decision = acceptanceAsked(change, risk) ? latestAcceptance(change) : undefined;
   return decision ? afterAcceptance(change, decision) : null;
 }
 
@@ -351,7 +354,7 @@ function nextLines(next: Next): string[] {
  */
 function redLine(red: RedStatus): string | null {
   if (!red.bound && !red.recorded) return null;
-  const owed = red.items.filter(({ red: r }) => r.state === 'red' || r.state === 'stale' || r.state === 'none').length;
+  const owed = red.items.filter(({ red: r }) => r.state === 'red' || r.state === 'stale' || r.state === 'none' || r.state === 'error').length;
   const stale = red.missing.filter(({ red: r }) => r.state === 'stale').map(({ item }) => itemName(item));
   return (
     `Red: ${red.seen} of ${owed} new item(s) seen red` +

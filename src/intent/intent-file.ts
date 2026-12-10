@@ -1,6 +1,7 @@
 import { fenceTracker } from './fence.js';
 import { isEmptyBody, parseSections, section, type Schema, type SectionDoc, type SItem } from './sections.js';
 import type { Issue, Risk } from './types.js';
+import { DEFAULT_POLICY, projectSections, type RiskPolicy, sectionKey } from '../risk-policy.js';
 
 /** The intent file of the intent-driven format: what a person asked for. */
 export const INTENT_SCHEMA: Schema = {
@@ -14,19 +15,37 @@ export const INTENT_SCHEMA: Schema = {
   ],
 };
 
-const REQUIRED: Record<Risk, readonly string[]> = {
-  low: ['Intent'],
-  standard: ['Intent', 'Domain Context'],
-  high: INTENT_SCHEMA.sections.map((s) => s.name),
-};
+/**
+ * The intent schema under a risk policy: the six built-in sections, then each project
+ * section the policy names, as a section with no items.
+ */
+export function intentSchema(policy: RiskPolicy = DEFAULT_POLICY): Schema {
+  const extra = projectSections(policy);
+  return extra.length === 0 ? INTENT_SCHEMA : { sections: [...INTENT_SCHEMA.sections, ...extra.map((name) => ({ name }))] };
+}
 
 /**
- * The elements an intent must fill at a risk class: those `validateIntentFile` requires,
- * plus Outcomes where it asks for at least one outcome.
+ * The elements an intent must fill at a risk class: those `validateIntentFile` requires
+ * under the policy, plus Outcomes where it asks for at least one outcome. Built-in
+ * sections first, in the schema's order, then the project sections.
  */
-export function requiredElements(risk: Risk): string[] {
-  const required = new Set<string>([...REQUIRED[risk], ...(risk === 'low' ? [] : ['Outcomes'])]);
-  return INTENT_SCHEMA.sections.map((s) => s.name).filter((name) => required.has(name));
+export function requiredElements(risk: Risk, policy: RiskPolicy = DEFAULT_POLICY): string[] {
+  const required = new Set<string>([...policy[risk].sections, ...(risk === 'low' ? [] : ['Outcomes'])].map(sectionKey));
+  return intentSchema(policy)
+    .sections.map((s) => s.name)
+    .filter((name) => required.has(sectionKey(name)));
+}
+
+/**
+ * The project sections an intent holds under a policy, in the policy's order, each with
+ * its text: what `show` and the approval summary print beside the outcomes and constraints.
+ */
+export function projectSectionsOf(markdown: string, policy: RiskPolicy): Array<{ name: string; text: string }> {
+  const doc = parseSections(markdown, intentSchema(policy));
+  return projectSections(policy).flatMap((name) => {
+    const found = section(doc, name);
+    return found ? [{ name, text: found.body.replace(/<!--[\s\S]*?-->/g, '').trim() }] : [];
+  });
 }
 
 /** A list line that starts GIVEN, WHEN or THEN in capitals. */
@@ -46,8 +65,9 @@ export interface IntentFile {
   scenarioLines?: number[];
 }
 
-export function parseIntentFile(markdown: string): IntentFile {
-  const doc = parseSections(markdown, INTENT_SCHEMA);
+/** Parse an intent; under a policy with project sections, those are read as sections too. */
+export function parseIntentFile(markdown: string, policy: RiskPolicy = DEFAULT_POLICY): IntentFile {
+  const doc = parseSections(markdown, intentSchema(policy));
   const fenced = fenceTracker();
   const scenarioLines: number[] = [];
   markdown.split(/\r?\n/).forEach((raw, index) => {
@@ -78,8 +98,20 @@ function duplicateNames(items: SItem[]): SItem[] {
   });
 }
 
+export interface IntentCheck {
+  /** The risk policy; today's rules when omitted. Parse the file under the same policy. */
+  policy?: RiskPolicy;
+  /**
+   * The intent is approved (its change's `intent` gate is open) or canonical: a section
+   * the policy requires beyond today's rules is a warning, not an error, because the
+   * file may no longer be edited.
+   */
+  settled?: boolean;
+}
+
 /** Report what is missing or malformed in an intent file of the intent-driven format for a risk class. */
-export function validateIntentFile(file: IntentFile, risk: Risk): Issue[] {
+export function validateIntentFile(file: IntentFile, risk: Risk, check: IntentCheck = {}): Issue[] {
+  const { policy = DEFAULT_POLICY, settled = false } = check;
   const { doc } = file;
   const issues: Issue[] = [];
   const add = (level: Issue['level'], code: string, message: string, line?: number) =>
@@ -90,12 +122,14 @@ export function validateIntentFile(file: IntentFile, risk: Risk): Issue[] {
     error('missing-title', 'The file has no "# <Capability>" title.');
   }
 
-  for (const name of REQUIRED[risk]) {
+  const today = new Set(DEFAULT_POLICY[risk].sections.map(sectionKey));
+  for (const name of policy[risk].sections) {
+    const level = settled && !today.has(sectionKey(name)) ? 'warning' : 'error';
     const found = section(doc, name);
     if (!found) {
-      error('missing-element', `"## ${name}" is required at risk "${risk}" and is missing.`);
+      add(level, 'missing-element', `"## ${name}" is required at risk "${risk}" and is missing.`);
     } else if (isEmptyBody(found.body)) {
-      error('empty-element', `"## ${name}" is required at risk "${risk}" and is empty.`, found.line);
+      add(level, 'empty-element', `"## ${name}" is required at risk "${risk}" and is empty.`, found.line);
     }
   }
 

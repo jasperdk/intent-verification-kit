@@ -121,6 +121,7 @@ export const ISSUE_FIXES: Record<string, string> = {
     "write the file in the format of the change's flow: intent-driven, with a spec, for `flow: 2`; the earlier format otherwise",
   'force-high-invalid': 'write `force_high` as a list of path patterns relative to the project, each without a leading `/`, a backslash, an empty segment or a `.` or `..` segment',
   'force-high-no-match': 'correct the pattern so that it matches a file of the project, or take it out of `force_high`',
+  'risk-policy-invalid': 'give the `risk:` value the message names one the risk policy allows: a class low, standard or high, with `sections` a list of names and `acceptance` never, when-unchecked or always',
   'config-unknown-key': 'rename the key to the known key the message names, or take it out',
   'config-invalid-value': 'give the key a value the message allows',
   'config-not-read': 'nothing now: this version reads no such key; take it out to silence the warning',
@@ -143,7 +144,7 @@ const fixOf = (code: string) => ISSUE_FIXES[code] ?? 'correct what the message n
 export function issueHint(root: string, path: string, code: string): string {
   const fix = fixOf(code);
   if (code === 'old-format' || code === 'config-not-read') return agentNext(fix);
-  // config.yaml holds the owner's settings: risk zones (`force_high`) and the loop budget.
+  // config.yaml holds the owner's settings: risk zones (`force_high`), the risk policy (`risk:`) and the loop budget.
   if (path === 'openintend/config.yaml') return ownerNext(`${fix}, in ${path}`);
   const canonical = /^openintend\/intents\/(.+)\/[^/]+$/.exec(path);
   if (canonical) {

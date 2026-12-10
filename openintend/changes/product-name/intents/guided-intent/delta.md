@@ -68,9 +68,9 @@ request already answer is not asked again; the agent says which of their words i
 used.
 
 ### Outcome: The README says how
-`README.md` describes the guided dialogue, when it runs and when it does not,
-`--no-guide`, what happens on an empty answer and on Ctrl+C, and the topic `elicit`
-of `ivk instructions`.
+The documentation of `ivk new`, which the README links to, describes the guided
+dialogue, when it runs and when it does not, `--no-guide`, what happens on an empty
+answer and on Ctrl+C, and the topic `elicit` of `ivk instructions`.
 
 ## MODIFIED Constraints
 

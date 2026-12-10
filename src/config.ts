@@ -1,6 +1,6 @@
 import { isMap, isScalar, LineCounter, type Node, parseDocument, type YAMLMap } from 'yaml';
 import type { Issue } from './intent/types.js';
-import { asText, type ConfigKey, UsageError } from './project.js';
+import { asText, CLOSED_MAPS, type ConfigKey, UsageError } from './project.js';
 
 export type { ConfigKey } from './project.js';
 
@@ -78,7 +78,8 @@ export function checkConfig(text: string, keys: readonly ConfigKey[]): { issues:
       } else {
         const suggestion = nearest(name, namesAt(prefix));
         issues.push({
-          level: 'warning',
+          // A key under `on:` would be a command nobody runs: an error (event-commands).
+          level: CLOSED_MAPS.includes(prefix) ? 'error' : 'warning',
           code: 'config-unknown-key',
           message: `unknown key "${path}"${suggestion ? `: did you mean "${suggestion}"?` : ''}`,
           line,

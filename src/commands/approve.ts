@@ -3,12 +3,14 @@ import { effectiveRisk } from '../change/capabilities.js';
 import { changedWhileAsked, flowGates, recordIntentApproval } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
 import { approvalBlocker, approvalTargets, gateStatus, recordApproval, Refusal } from '../change/approvals.js';
+import { type Fired, fireEvent, withWarnings } from '../events.js';
 import { changeDigests } from '../change/digest.js';
 import { capabilitiesUnder, capabilityFilesIn, type Change, loadChange, type Step } from '../change/load.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, askName, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 import { intentBrief, intentSummary } from '../summary.js';
 import { wrapLines } from '../wrap.js';
+import { acceptanceRule, riskPolicy } from '../risk-policy.js';
 import { canonicalFolders, OwnerStep, type PublishOptions, waitLine, WROTE_ONLY } from '../owner-step.js';
 import { validateFiles } from './validate.js';
 import { readEvents } from '../loop/record.js';
@@ -105,7 +107,9 @@ function coveredIntent(change: Change): string[] {
 
 /** The sentence that tells the person what else they will be asked, at the change's effective risk. */
 export function askedNext(change: Change): string {
-  return effectiveRisk(change) === 'high'
+  const rule = acceptanceRule(riskPolicy(change.root), effectiveRisk(change));
+  if (rule === 'always') return 'You will be asked once more, to accept the result after its checks pass.';
+  return rule === 'when-unchecked'
     ? 'You will be asked once more only if the agent leaves something unchecked; otherwise the change is archived when its checks pass.'
     : 'You will not be asked again: the change is archived when its checks pass.';
 }
@@ -231,10 +235,12 @@ async function approveIntent(
     opens: [changeFolder(change.id)],
     body: prBody(`The owner's approval of the intent of \`${change.id}\`.`, `openintend approve ${change.id}`),
   });
+  // `approved` fires after the approval is recorded and published.
+  const fired = fireEvent(change.root, 'approved', { change: change.id, risk: current.risk, at: approval.at }, { steps: ['intent'], by: approval.by });
   return {
     exitCode: 0,
     stdout: [`${change.id} intent: approved by ${approval.by} at ${approval.at}`, ...published].join('\n'),
-    stderr: '',
+    stderr: withWarnings('', fired),
   };
 }
 
@@ -337,12 +343,14 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
   const before = step.watch(current.map((s) => changeFolder(s.change.id)));
   const now = opts.now ?? new Date();
   const lines: string[] = [];
+  const approvals: Array<{ change: Change; by: string; at: string }> = [];
   for (const s of shown) {
     if (!s.approve) {
       lines.push(`${s.change.id}: skipped, nothing recorded`);
       continue;
     }
     const approval = recordIntentApproval(loadChange(root, s.change.id), name, now, s.hashes);
+    approvals.push({ change: s.change, by: approval.by, at: approval.at });
     lines.push(`${s.change.id} intent: approved by ${approval.by} at ${approval.at}`);
   }
   const ids = chosen.map((s) => s.change.id);
@@ -360,7 +368,11 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
             'openintend approve --all',
           ),
         });
-  return { exitCode: 0, stdout: [...lines, ...skipped.map((l) => l.trim()), ...published].join('\n'), stderr: '' };
+  // `approved` fires once per change approved, after every approval is recorded and published.
+  const fired: Fired[] = approvals.map((a) =>
+    fireEvent(root, 'approved', { change: a.change.id, risk: a.change.risk, at: a.at }, { steps: ['intent'], by: a.by }),
+  );
+  return { exitCode: 0, stdout: [...lines, ...skipped.map((l) => l.trim()), ...published].join('\n'), stderr: withWarnings('', fired) };
 }
 
 /**
@@ -465,6 +477,7 @@ export async function runApprove(opts: ApproveOptions): Promise<CommandResult> {
       subject: `change: approve ${change.id}`,
       body: prBody(`The owner's approval of ${what} of \`${change.id}\`.`, `openintend approve ${change.id}${named ? ` ${named}` : ''}`),
     });
+    const fired = fireEvent(change.root, 'approved', { change: change.id, risk: change.risk, at: recorded[0].at }, { steps, by: name });
     return {
       exitCode: 0,
       stdout: [
@@ -473,7 +486,7 @@ export async function runApprove(opts: ApproveOptions): Promise<CommandResult> {
           : `${change.id}: approved ${steps.join(', ')} by ${name} at ${recorded[0].at}`,
         ...published,
       ].join('\n'),
-      stderr: '',
+      stderr: withWarnings('', fired),
     };
   } catch (cause) {
     if (cause instanceof UsageError) return failure(2, cause);

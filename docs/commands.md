@@ -29,7 +29,8 @@ filled in from the files: the same state gives the same hint. With `--json`, a r
 or usage error that prints nothing else on stdout prints
 `{ "error": { "exitCode", "message", "hint" } }` there; its text on stderr is as
 without `--json`. Where a command's JSON already describes the refusal (`gate`,
-`archive`, `verify`), it gains a field `hint`.
+`archive`, `verify`), it gains a field `hint`. The `--json` output of every command has a JSON Schema in the
+package: see [library.md](library.md#--json-output).
 
 | Command | What it does | Who |
 |---|---|---|

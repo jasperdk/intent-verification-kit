@@ -1,0 +1,15 @@
+id: "agent-skills"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+red: required
+implementer: "agent:claude"
+created: "2026-12-09"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-10T07:09:27.506Z
+    digest: 6a18628b2cfefd41418d29a59f8688c579fa2cd79b16cea4dc0637a5d4db1ea7
+    base: 8e12c005f0e475ab3dc83b3013365de038a827c3459ac5d03e7f8b95c3bfbcaf

@@ -9,9 +9,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { MergedCapability } from '../change/capabilities.js';
 import { type Check, parseSpec } from '../intent/spec-file.js';
-import type { VerifyRun } from './record.js';
+import type { RedReason, VerifyRun } from './record.js';
 import type { CheckResult, CheckStatus, Runner } from './run.js';
 import { readJunit } from './junit.js';
+import { selectionReport } from './results.js';
 import { placeWith, type ReportFormat, type TestRunner, VITEST } from './selection.js';
 
 /** One check of one run as `verify.yaml` records it, under `results:`. Holds no output. */
@@ -23,6 +24,8 @@ export interface CheckRecord {
   duration_ms: number;
   /** Tests a test selection ran; `null` when not known, and for every other check. */
   tests: number | null;
+  /** A red run only: why a check of a new item is not red. Absent on a red check, a baseline's check and every other run. */
+  not_red?: RedReason;
 }
 
 /** An item of a canonical spec that the change's merged spec no longer holds. */
@@ -96,10 +99,11 @@ function runSelection(command: string, cwd: string, timeoutMs: number, runner: R
     const file = join(dir, testRunner.reportFormat === 'junit' ? 'report.xml' : 'report.json');
     const result = runner(withReport(command, file, testRunner), cwd, timeoutMs);
     const tests = testsInReport(file, testRunner.reportFormat);
+    const report = selectionReport(cwd, file, testRunner.reportFormat);
     if (result.status === 'passed' && tests === 0) {
-      return { ...result, command, status: 'no tests', tests, tail: result.tail === '' ? NO_TESTS : `${result.tail}\n${NO_TESTS}` };
+      return { ...result, command, status: 'no tests', tests, report, tail: result.tail === '' ? NO_TESTS : `${result.tail}\n${NO_TESTS}` };
     }
-    return { ...result, command, tests };
+    return { ...result, command, tests, report };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

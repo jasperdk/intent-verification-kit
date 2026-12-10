@@ -6,6 +6,7 @@ import { loopState } from '../loop/state.js';
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
 import { openChangeIds } from './status.js';
 import { agentNext, ownerNext, refused } from '../hints.js';
+import { fireEvent, withWarnings } from '../events.js';
 
 export interface BlockOptions {
   cwd: string;
@@ -79,10 +80,12 @@ export function runBlock(opts: BlockOptions): CommandResult {
       );
     }
     appendEvent(change.dir, { at, type: 'block', reason: reason as string, ...(item === undefined ? {} : { item }) });
+    // `blocked` fires after the block is in loop.yaml.
+    const fired = fireEvent(root, 'blocked', { change: id, risk: change.risk, at }, { reason, ...(item === undefined ? {} : { item }) });
     return {
       exitCode: 0,
       stdout: `${id}: blocked. Next (owner): read the block, then openintend approve ${id} or openintend block ${id} --lift`,
-      stderr: '',
+      stderr: withWarnings('', fired),
     };
   });
 }
