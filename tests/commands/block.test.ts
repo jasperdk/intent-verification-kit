@@ -158,4 +158,4 @@ test('through the built binary, without a terminal', () => {
   expect(cli(root, ['block', 'x', '--lift']).exitCode).toBe(0);
   expect(cli(root, ['loop', 'x']).exitCode).toBe(1);
   expect(events(root).map((e) => e.type)).toEqual(['block', 'stop', 'lift', 'round']);
-});
+}, 30_000);

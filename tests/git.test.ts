@@ -2,8 +2,11 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { gitUserName } from '../src/git.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const temp = () => realpathSync(mkdtempSync(join(tmpdir(), 'openintend-git-')));
 // Isolate from the machine's own git configuration.

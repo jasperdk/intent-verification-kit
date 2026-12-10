@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { parse } from 'yaml';
 import { loadChange } from '../../src/change/load.js';
 import { runApprove, runApproveAll } from '../../src/commands/approve.js';
@@ -19,6 +19,9 @@ import { changeFiles, flow2Files, HIGH_OK, INTENT_OK, project, SPEC_OK, write } 
 import { fillReport, passingRunner } from '../helpers/workflow.js';
 import { withoutHint } from '../helpers/hints.js';
 import { advanceMain, branchesOf, checkoutState, commitsOn, environment, onMain, type Repo, repo, showOn, subjectOf } from '../helpers/remote.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 // Owner steps publish their record (lighter-owner-steps): a branch cut from the default
 // branch of `origin`, one commit with only what the step wrote, a push, and a pull

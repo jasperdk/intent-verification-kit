@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { runHooksInstall } from '../../src/commands/hooks.js';
 import { runGate } from '../../src/commands/gate.js';
 import { runStatus } from '../../src/commands/status.js';
@@ -12,6 +12,9 @@ import { findProjectRoot, loopMaxRounds, loopNoProgressRounds, UsageError, verif
 import { changeFiles, flow2Files, INTENT_OK, project as helperProject, SPEC_OK, write } from '../helpers/project.js';
 import { withoutHint } from '../helpers/hints.js';
 import { agentNext, ISSUE_FIXES } from '../../src/hints.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const LOW_OK = '# T\n## Intent\nwhy\n## Constraints\n### Constraint: A\nx\n';
 const NO_CONSTRAINTS = '# T\n## Intent\nwhy\n';

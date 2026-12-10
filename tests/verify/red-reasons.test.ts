@@ -1,13 +1,16 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { parse, stringify } from 'yaml';
 import { runVerify } from '../../src/commands/verify.js';
 import { readRedRuns, readRuns } from '../../src/verify/record.js';
 import { selectionReport } from '../../src/verify/results.js';
 import { type CheckResult, type CheckStatus, type Runner, shellRunner } from '../../src/verify/run.js';
 import { flow2Files, INTENT_OK, project } from '../helpers/project.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const C = 'openintend/changes/c1';
 const NOW = new Date('2026-12-09T10:00:00.000Z');

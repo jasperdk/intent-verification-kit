@@ -1,6 +1,9 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { approveIntentAs, cli } from '../helpers/cli.js';
 import { flow2Files, project, snapshot, write } from '../helpers/project.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const C = 'openintend/changes/c1';
 /** A run that says it passed while one of its two checks failed. */

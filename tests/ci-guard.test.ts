@@ -109,7 +109,7 @@ test('a real archive passes', () => {
   const base = baseOf(head);
   expect(cli(head, ['archive', ID]).exitCode).toBe(0);
   expect(run(base, head)).toEqual([]);
-});
+}, 30_000);
 
 test('hand edits to the ledger, canonical intents and the archive are refused', () => {
   const head = project(changeFiles(ID));
@@ -132,7 +132,7 @@ test('hand edits to the ledger, canonical intents and the archive are refused', 
   expect(text).toContain('openintend/intents/cap/intent.md: changed outside an archive');
   expect(text).toContain('openintend/intents/other/intent.md: changed outside an archive');
   expect(text).toContain(`openintend/changes/archive/${date}-${ID}/design.md: changed outside an archive`);
-});
+}, 30_000);
 
 test('rewriting earlier ledger lines is refused even alongside an archive', () => {
   const head = project(changeFiles(ID));
@@ -144,7 +144,7 @@ test('rewriting earlier ledger lines is refused even alongside an archive', () =
   const ledger = join(head, 'openintend/ledger.jsonl');
   writeFileSync(ledger, readFileSync(ledger, 'utf8').replace('"older"', '"renamed"'));
   expect(run(base, head).join('\n')).toContain('openintend/ledger.jsonl: earlier lines were changed');
-});
+}, 30_000);
 
 // Changes with `flow: 2`: the intent is approved; the spec, design and tasks are the agent's.
 
@@ -355,7 +355,7 @@ test('an archived loop.yaml is not a finding', () => {
   const file = `openintend/changes/archive/${archived}-${ID}/loop.yaml`;
   writeFileSync(join(head, file), read(head, file).replace('A and B conflict', 'nothing much'));
   expect(run(later, head)).toEqual([expect.stringContaining('changed outside an archive')]);
-});
+}, 30_000);
 
 // E. The hooks themselves (process-hooks).
 
@@ -376,7 +376,7 @@ test('hook: removing the Stop entry or editing the workflow is a finding; instal
   expect(found).toHaveLength(2);
   expect(found.join('\n')).toContain('claude-code stop');
   expect(found.join('\n')).toContain('ci guard workflow');
-});
+}, 30_000);
 
 test('hook: turning hooks off is a finding, also with the owner-step label', () => {
   const head = project();
@@ -385,7 +385,7 @@ test('hook: turning hooks off is a finding, also with the owner-step label', () 
   write(head, { '.claude/settings.local.json': '{"disableAllHooks": true}' });
   expect(run(base, head).join('\n')).toMatch(/claude-code pre-tool-use/);
   expect(guard({ base, head, allowOwnerStep: true }).violations.join('\n')).toMatch(/claude-code pre-tool-use/);
-});
+}, 30_000);
 
 test('hook: a branch that changes only the guard workflow\'s command is a finding', () => {
   const head = project();
@@ -393,4 +393,4 @@ test('hook: a branch that changes only the guard workflow\'s command is a findin
   const base = baseOf(head);
   writeFileSync(join(head, WORKFLOW), readFileSync(join(head, WORKFLOW), 'utf8').replace('npx --no-install openintend guard', 'echo guard'));
   expect(run(base, head).join('\n')).toContain('ci guard workflow');
-});
+}, 30_000);

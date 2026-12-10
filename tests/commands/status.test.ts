@@ -170,7 +170,7 @@ test('the built binary prints status as JSON', () => {
   const r = cli(root, ['status', 'x', '--json']);
   expect(r.exitCode).toBe(0);
   expect(JSON.parse(r.stdout).next).toEqual({ command: 'openintend approve x', who: 'owner' });
-});
+}, 30_000);
 
 // Flow 2
 

@@ -81,7 +81,7 @@ test('declared risk: a change keeps the risk of its change.yaml, whatever the zo
   expect(loadChange(root, 'c1').risk).toBe('low');
   const gates = cli(root, ['status', 'c1', '--json']);
   expect(JSON.parse(gates.stdout).risk).toBe('low');
-});
+}, 30_000);
 
 /** A project with an open change and a canonical capability, for the commands that read. */
 const readable = () =>

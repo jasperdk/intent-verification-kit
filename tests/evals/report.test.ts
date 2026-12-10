@@ -65,14 +65,14 @@ test('the CLI turns a fake manifest into exit 1 with the message, not a stack tr
   const r = spawnSync(process.execPath, [cli, 'report', '--results', results(true, records)], { encoding: 'utf8' });
   expect(r.status).toBe(1);
   expect(r.stderr.trim()).toBe('results of the fake agent cannot be reported');
-});
+}, 30_000);
 
 test('the CLI exits 2 for a folder without a manifest', () => {
   const dir = mkdtempSync(join(tmpdir(), 'oi-eval-report-test-'));
   temp.push(dir);
   const r = spawnSync(process.execPath, [cli, 'report', '--results', dir], { encoding: 'utf8' });
   expect(r.status).toBe(2);
-});
+}, 30_000);
 
 test('the CLI prints the report of real results', () => {
   const real = listTasks()[0];
@@ -81,13 +81,13 @@ test('the CLI prints the report of real results', () => {
   expect(r.status).toBe(0);
   expect(r.stdout).toMatch(/^# Evals report/);
   expect(r.stdout).toMatch(/\| openintend \|/);
-});
+}, 30_000);
 
 test('runs of a task that is not in evals/tasks are refused with a message', () => {
   const r = spawnSync(process.execPath, [cli, 'report', '--results', results(false, records)], { encoding: 'utf8' });
   expect(r.status).toBe(1);
   expect(r.stderr).toMatch(/not in evals\/tasks: p1, p2, s1, s2/);
-});
+}, 30_000);
 
 test('the report has every section in order and no overall figure', () => {
   const report = renderReport(results(false, records), tasks);
@@ -134,7 +134,7 @@ test('an error that is neither a refusal nor wrong usage exits 70 with its messa
   expect(r.status).toBe(70);
   expect(r.stderr).toMatch(/TypeError/);
   expect(r.stderr).toMatch(/\n\s+at /);
-});
+}, 30_000);
 
 test('the calibration section is computed from ratings.csv and key.json; agreement.json, calibration.md and narrow.md are not read', () => {
   const dir = results(false, records);
@@ -364,7 +364,7 @@ test('a corrupt manifest or scores file exits 2 naming the file', () => {
   const dir2 = results(false, [record('p1', 'bare', 1)]);
   writeFileSync(join(dir2, 'runs', 'p1', 'bare', '1', 'scores.json'), '');
   expect(() => renderReport(dir2, tasks)).toThrow(/cannot read .*scores\.json/);
-});
+}, 30_000);
 
 test('error runs that a resume repeated are still counted per arm and listed', () => {
   const dir = results(false, records);

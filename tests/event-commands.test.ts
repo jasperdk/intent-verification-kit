@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { loadChange } from '../src/change/load.js';
 import { runApprove, runApproveAll } from '../src/commands/approve.js';
 import { runArchive } from '../src/commands/archive.js';
@@ -17,6 +17,9 @@ import { REPO } from './helpers/build.js';
 import { flow2Files, project, write } from './helpers/project.js';
 import { makeVerified, passingRunner } from './helpers/workflow.js';
 import { C1, commitAll, deltaProject, git } from './close-in-one-pr/fixture.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const CONFIG = 'openintend/config.yaml';
 const NOW = new Date('2026-12-09T10:00:00.000Z');

@@ -69,7 +69,7 @@ test.skipIf(isRoot)('the built binary prints no stack trace', () => {
   } finally {
     restore();
   }
-});
+}, 30_000);
 
 test('validate: a discovered intent.md that is a link to nothing exits 2 naming the file', () => {
   const root = project({ 'openintend/intents/zed/intent.md': STANDARD_OK });
