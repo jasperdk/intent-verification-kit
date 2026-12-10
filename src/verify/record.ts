@@ -62,6 +62,11 @@ export interface VerifyRun {
    * before `archive` could reuse a run have none, and are never reused.
    */
   state?: string;
+  /**
+   * A replay: the hash of the test side and replay settings it ran (`testSideHash`),
+   * when they were the same before and after the checks ran.
+   */
+  test_side?: string;
   checks: number;
   passed: number;
   failed: number;
@@ -158,6 +163,10 @@ function runFault(value: unknown): string | null {
   if (!isText(run.intent)) return `${name} needs intent, a hash`;
   if (!isText(run.spec)) return `${name} needs spec, a hash`;
   if (run.state !== undefined && !isText(run.state)) return `${name}: state must be a hash`;
+  if (run.test_side !== undefined) {
+    if (run.kind !== 'replay') return `${name}: only a replay has test_side`;
+    if (!isText(run.test_side)) return `${name}: test_side must be a hash`;
+  }
   for (const field of ['checks', 'passed', 'failed', 'unchecked']) {
     if (!isTally(run[field])) return `${name} needs ${field}, a whole number of zero or more`;
   }

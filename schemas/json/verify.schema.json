@@ -938,6 +938,9 @@
         "state": {
           "type": "string"
         },
+        "test_side": {
+          "type": "string"
+        },
         "checks": {
           "type": "integer"
         },

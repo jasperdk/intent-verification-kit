@@ -21,7 +21,7 @@ import { appendRun, readRedRuns, type RedReason, type RedRun, type ReplayItem, t
 import { type ItemRed, itemName, redReason, redStatus } from './red.js';
 import { type ReplaySettings, replaySettings } from './replay-config.js';
 import type { CheckResult, Runner } from './run.js';
-import { type Checkout, checkoutAt, git, hasCommit, testSide } from './tree.js';
+import { type Checkout, checkoutAt, git, hasCommit, testSide, testSideHash } from './tree.js';
 import { changeFiles, refusalOf, specsHint } from './verify.js';
 
 type Issues = Array<{ file: string; issue: Issue }>;
@@ -228,7 +228,10 @@ export function replayChange(change: Change, now: Date, runner: Runner): ReplayV
       hint: agentNext(`commit the spec and the tests, then run openintend verify ${change.id} --red before writing product code`),
     };
   }
+  const before = testSideHash(change.root, settings);
   const { items, results, findings } = replayTargets(change.root, targets, settings, runner);
+  // Recorded only when the files stayed as they were: else the replay is of no test side that can be named.
+  const sameSide = before !== null && testSideHash(change.root, settings) === before;
   const failed = results.filter((r) => r.status !== 'passed').length;
   const run = appendRun(change.dir, {
     kind: 'replay',
@@ -236,6 +239,7 @@ export function replayChange(change: Change, now: Date, runner: Runner): ReplayV
     by: 'verify',
     intent: hashes.intent,
     spec: hashes.spec,
+    ...(sameSide ? { test_side: before } : {}),
     checks: results.length,
     passed: results.length - failed,
     failed,

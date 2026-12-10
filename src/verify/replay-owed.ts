@@ -1,22 +1,30 @@
 import type { Change } from '../change/load.js';
 import type { Hashes } from '../change/hashes.js';
-import { readReplays } from './record.js';
-import { redStatus } from './red.js';
+import { readReplays, type ReplayRun } from './record.js';
+import { itemName, redStatus } from './red.js';
 import { replaySettings } from './replay-config.js';
-import { git } from './tree.js';
+import { git, testSideHash } from './tree.js';
 
 /**
  * Why `archive` waits for a replay, or null. Only when the project sets
  * `verify.replay_required`, and only where a replay can be made: in a git repository,
- * with a test side named, of a change that has a red to replay.
+ * with a test side named, of a change that has a red to replay. The last replay counts
+ * when it passed, ran the files a replay would run now, and covered the latest red of
+ * every item that a replay can judge.
  */
 export function replayOwed(change: Change, hashes: Hashes): string | null {
-  const { required, testPaths } = replaySettings(change.root);
-  if (change.flow !== 2 || !required || testPaths.length === 0) return null;
+  const settings = replaySettings(change.root);
+  if (change.flow !== 2 || !settings.required || settings.testPaths.length === 0) return null;
   if (git(change.root, ['rev-parse', '--show-toplevel']) === null) return null;
-  if (!redStatus(change).items.some((item) => item.at !== undefined)) return null;
-  const last = readReplays(change.dir).reduce<ReturnType<typeof readReplays>[number] | undefined>((best, r) => (!best || r.n > best.n ? r : best), undefined);
+  const items = redStatus(change).items.filter((item) => item.at !== undefined);
+  if (items.length === 0) return null;
+  const last = readReplays(change.dir).reduce<ReplayRun | undefined>((best, r) => (!best || r.n > best.n ? r : best), undefined);
   if (last === undefined) return 'no replay';
   if (!last.ok) return 'the last replay failed';
-  return last.intent === hashes.intent && last.spec === hashes.spec ? null : 'replayed against other files';
+  const same =
+    last.intent === hashes.intent && last.spec === hashes.spec && last.test_side !== undefined && last.test_side === testSideHash(change.root, settings);
+  if (!same) return 'replayed against other files';
+  // A red run after the replay, or one that saw another item red, is a red nobody replayed.
+  const left = items.filter(({ item, replay }) => item.unreplayable === null && replay !== 'passed');
+  return left.length === 0 ? null : `no replay of the red of ${left.map(({ item }) => itemName(item)).join('; ')}`;
 }

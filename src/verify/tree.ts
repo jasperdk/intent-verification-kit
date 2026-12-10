@@ -1,9 +1,11 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { chmodSync, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readlinkSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { chmodSync, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inZone } from '../guard/zones.js';
+import type { ReplaySettings } from './replay-config.js';
 
 /** What git prints for `args` run in `cwd`, or `null` when it fails or there is no git. */
 export function git(cwd: string, args: string[], env: NodeJS.ProcessEnv = process.env): string | null {
@@ -91,6 +93,28 @@ export function testSide(root: string, patterns: readonly string[]): string[] {
   const listed = git(root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard']);
   if (listed === null) throw new Error('git could not list the files of the project');
   return [...new Set(lines(listed))].filter((path) => inZone(patterns, path) !== undefined && kindOf(join(root, path)) === 'file');
+}
+
+/**
+ * One hash of what a replay takes from the present checkout: the files of the test side,
+ * their content, mode and links, and the settings that choose and prepare them. The
+ * product code is not in it, since a replay takes that from the red commit. `null` when
+ * a file cannot be read: an unknown test side matches no other.
+ */
+export function testSideHash(root: string, { testPaths, setup }: Pick<ReplaySettings, 'testPaths' | 'setup'>): string | null {
+  try {
+    const files = testSide(root, testPaths)
+      .sort()
+      .map((path) => {
+        const file = join(root, path);
+        const stat = lstatSync(file);
+        if (stat.isSymbolicLink()) return [path, 'link', readlinkSync(file)];
+        return [path, (stat.mode & 0o111) !== 0, createHash('sha256').update(readFileSync(file)).digest('hex')];
+      });
+    return createHash('sha256').update(JSON.stringify([testPaths, setup, files])).digest('hex');
+  } catch {
+    return null;
+  }
 }
 
 /**

@@ -280,3 +280,6 @@ With `--since`, an item whose red run is on the base branch and names no commit 
 
 ### Assumption: A required replay needs a test side
 `verify.replay_required: true` asks for a replay only in a git repository with `verify.test_paths` and only of a change that has a red to replay. Without them no replay can be made, and the intent says such a project archives as before.
+
+### Assumption: A required replay is of the tests as they are, not of the product code
+A required replay counts while the intent, the spec, the test side and the replay settings are those it ran, and only when it covered the latest red of every item a replay can judge. Product code may change after it: a replay takes that from the red commit, so no edit of it can change what the replay shows. The intent says a passing replay and not how old it may be.

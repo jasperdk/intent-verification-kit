@@ -93,7 +93,7 @@ dotted path.
 | `verify.test_runners` | [Test runners](commands/verify.md#other-test-runners) besides Vitest whose checks are test selections | none | a list of runner settings | `verify`, `archive` |
 | `verify.test_paths` | The test side of a [replay](commands/verify.md#replay-a-red-run---replay): every other file comes from the red commit | none | a list of path patterns | `verify --replay`, `gate`, `status`, `archive` |
 | `verify.replay_setup` | The command a replay runs in each temporary checkout before its checks, with the path of the starting checkout in `OPENINTEND_CHECKOUT` | none | a command | `verify --replay` |
-| `verify.replay_required` | Whether `archive` asks for a passing replay of the files as they are; asks nothing without `verify.test_paths`, outside a git repository, or of a change with no red to replay | `false` | `true`, `false` | `gate`, `status`, `loop`, `archive` |
+| `verify.replay_required` | Whether `archive` asks for a [passing replay](commands/verify.md#replay-a-red-run---replay) of every red and of the test files, intent and spec as they are; asks nothing without `verify.test_paths`, outside a git repository, or of a change with no red to replay | `false` | `true`, `false` | `gate`, `status`, `loop`, `archive` |
 | `loop.max_rounds` | The round budget `new` gives a change | `20` | a whole number above zero | `new` |
 | `loop.no_progress_rounds` | Rounds in a row with the same failing checks before the loop stops | `3` | a whole number above zero | `loop`, `status` |
 | `force_high` | The [zones](workflow.md#zones-the-autonomy-boundary): paths only a change at high risk may touch | no zones | a list of path patterns | `guard`, `validate` |
@@ -406,6 +406,7 @@ replay` and one entry per item with a red. It is left out wherever a red run is.
   - n: 3
     kind: replay
     # at, by, intent, spec, the counts and results as on any run
+    test_side: 77b0c1…        # hash of the test files and replay settings it ran; left out when they changed meanwhile
     ok: true                  # no item failed and none could not be replayed
     items:
       - capability: shift-handover
@@ -432,7 +433,7 @@ recorded.
 `n` a whole number above zero; `at`, `intent` and `spec` text; `by` `verify` or
 `archive`; `checks`, `passed`, `failed` and `unchecked` whole numbers of zero or more;
 `ok` true or false; `state`, when present, text; `kind`, when present, `red` or
-`replay`; `commit`, a full commit id, and `clean`, true or false, only on a red run and only together. A run must agree with itself:
+`replay`; `commit`, a full commit id, and `clean`, true or false, only on a red run and only together; `test_side`, when present, text, only on a replay. A run must agree with itself:
 `passed` and `failed` add up to `checks`, and `ok` is true exactly when at least one
 check ran and none failed. On a red run `ok` is true exactly when every entry of
 `items` has `red: true`, and `items` is a non-empty list whose entries each have

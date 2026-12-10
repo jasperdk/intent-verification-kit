@@ -189,7 +189,10 @@ The replay is appended to `verify.yaml` with `kind: replay`, and the `Red` colum
 next `fidelity.md` says what it found; see
 [the file format](../file-formats.md#the-fidelity-report-and-verifyyaml). It is never the passing run
 `accept`, `gate` or `archive` look for. `archive` asks for a replay only when the project
-sets `verify.replay_required: true`.
+sets `verify.replay_required: true`. Then the `archive` gate stays closed until the last
+replay passed on the present intent, spec, test side and replay settings, and covered
+the latest red of every item but those marked `REPLAY: none`. Product code may change
+after it: a replay takes that from the red commit.
 
 **Setting it up.** In `openintend/config.yaml`:
 

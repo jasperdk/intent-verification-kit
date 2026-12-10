@@ -763,6 +763,69 @@ test('archive requires a replay only when the project says so', () => {
   expect(runArchive({ cwd: root, change: 'c1' }).exitCode).toBe(0);
 });
 
+/** Why the archive gate of a project that requires a replay is closed, or `open`. */
+function archiveGate(root: string): string {
+  const gate = runGate({ cwd: root, change: 'c1', step: 'archive' });
+  return gate.exitCode === 0 ? 'open' : gate.stdout + gate.stderr;
+}
+const REQUIRED = `${CONFIG}  replay_required: true\n`;
+
+test('archive requires a replay only when the project says so: of every red, not only of those the last replay ran', () => {
+  const T_TEST = "import * as code from '../code.mjs';\nif (code.third !== 3) process.exit(1);\n";
+  const root = repository({
+    config: REQUIRED,
+    spec: spec(S, scenario('T', 'CHECK: `node tests/t.mjs`')),
+    // T's test is wrong at first: it passes on any code, so T is not seen red.
+    files: { 'tests/t.mjs': "import '../code.mjs';\n" },
+  });
+  approveIntentAs(root, 'c1');
+  commit(root);
+  expect(red(root).exitCode).toBe(1);
+  expect(replay(root).exitCode).toBe(0);
+  write(root, { 'tests/t.mjs': T_TEST });
+  commit(root, 'the test of T');
+  expect(red(root).exitCode).toBe(0);
+  write(root, { 'code.mjs': `${NEW_CODE}export const third = 3;\n` });
+  expect(verify(root).exitCode).toBe(0);
+  expect(archiveGate(root)).not.toBe('open');
+  expect(runArchive({ cwd: root, change: 'c1' }).stderr).toContain('openintend verify c1 --replay');
+  expect(replay(root).exitCode).toBe(0);
+  expect(archiveGate(root)).toBe('open');
+  // The same tests, seen red once more: that red was not replayed.
+  write(root, { 'code.mjs': OLD_CODE });
+  expect(red(root).exitCode).toBe(0);
+  write(root, { 'code.mjs': `${NEW_CODE}export const third = 3;\n` });
+  expect(archiveGate(root)).toContain('no replay of the red of cap > S');
+  expect(archiveGate(root)).toContain('cap > T');
+});
+
+test('archive requires a replay only when the project says so: of the tests as they are', () => {
+  const root = repository({ config: REQUIRED });
+  approveIntentAs(root, 'c1');
+  commit(root);
+  expect(red(root).exitCode).toBe(0);
+  expect(replay(root).exitCode).toBe(0);
+  // The code comes from the red commit, so writing it leaves the replay standing.
+  write(root, { 'code.mjs': NEW_CODE });
+  expect(verify(root).exitCode).toBe(0);
+  expect(archiveGate(root)).toBe('open');
+  // The test is weakened, its command unchanged.
+  write(root, { 'tests/s.mjs': WEAK_TEST });
+  expect(verify(root).exitCode).toBe(0);
+  expect(archiveGate(root)).toContain('replayed against other files');
+  expect(runArchive({ cwd: root, change: 'c1' }).exitCode).toBe(1);
+  write(root, { 'tests/s.mjs': S_TEST });
+  expect(archiveGate(root)).toBe('open');
+  // A file added to the test side, and other settings, count as well.
+  write(root, { 'tests/extra.mjs': '' });
+  expect(archiveGate(root)).toContain('replayed against other files');
+  rmSync(join(root, 'tests/extra.mjs'));
+  write(root, { 'openintend/config.yaml': `${REQUIRED}  replay_setup: 'true'\n` });
+  expect(archiveGate(root)).toContain('replayed against other files');
+  write(root, { 'openintend/config.yaml': REQUIRED });
+  expect(runArchive({ cwd: root, change: 'c1' }).exitCode).toBe(0);
+});
+
 test('a change without flow 2 is unaffected', () => {
   const root = project(changeFiles('old'), CONFIG);
   const r = runVerify({ cwd: root, change: 'old', replay: true } as VerifyOptions);
