@@ -5,10 +5,6 @@ These are designed but not in the CLI:
 - **Removing the earlier workflow**: its code, the five approvals, `fidelity` and
   `fidelity --review`, once no open change needs them. Old-format canonical files and
   `v` 1 and 2 ledger lines stay readable after that.
-- **Converting this repository's own intents** to the intent-driven format, with specs
-  whose checks point at the existing tests, declared as
-  [baselines](intents-and-specs.md#scenario-classes). Until then they are old-format, and the
-  criteria of the root `openintend` intent describe the earlier workflow.
 - **Agent skills for the other steps**: working a change in a loop, closing a change, and
   leading a person through an intent. The one skill there is, for
   [writing the spec](commands/skills.md), comes first; skills for the other steps wait for
