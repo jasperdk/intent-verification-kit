@@ -209,7 +209,7 @@ test('accept: stale after editing the spec, when a row is unchecked', () => {
   approveIntentAs(root, 'c1');
   decide(root, 'accept-with-gaps');
   write(root, { [`${C}/specs/cap/spec.md`]: `${SPEC_UNCHECKED}more\n` });
-  expect(gates(root).accept).toEqual({ open: false, reason: "stale: the change's own files changed" });
+  expect(gates(root).accept).toEqual({ open: false, reason: 'stale' });
 });
 
 test('accept: a revise-intent closes the intent, so the accept gate answers intent closed', () => {
