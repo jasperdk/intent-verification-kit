@@ -198,6 +198,7 @@ session for an issue.
 | `src/verify/` | Run a spec's checks and record verify runs (`flow: 2`) |
 | `src/loop/` | The loop record (`loop.yaml`) and the loop state: rounds, budget, block (`flow: 2`) |
 | `src/archive/` | Preflight (reads only) and publish; `verified.ts` archives a `flow: 2` change |
+| `src/skills.ts` | The one skill `openintend skills` installs; where a harness reads it and in what format is its adapter's (`skillFile`) |
 | `tests/` | Mirrors `src/`; helpers in `tests/helpers/` |
 | `examples/handover/` | The walkthrough, replayed by `tests/walkthrough.test.ts` |
 | `src/hooks/` | The process rules (`rules.ts`), the installed hooks (`installed.ts`) and the adapter loader (`harness.ts`); harness-neutral; tested by `tests/hooks/` |

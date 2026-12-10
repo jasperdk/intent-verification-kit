@@ -151,6 +151,7 @@ and writes nothing.
 | [`verdict`](docs/commands/verdict.md) | Judge an archived result in use | a person |
 | [`ledger`](docs/commands/ledger.md) | List archived changes, verdicts and corrections per risk class; `--check` the chain and the canonical files | anyone |
 | [`hooks install`](docs/commands/hooks.md#openintend-hooks-install), [`hooks status`](docs/commands/hooks.md#openintend-hooks-status---json) | Install the hooks that keep agents to the process, or show their state | anyone |
+| [`skills install`](docs/commands/skills.md#openintend-skills-install---dry-run), [`skills status`](docs/commands/skills.md#openintend-skills-status) | Install the skill that leads an agent to the spec instructions (its effect is not measured yet), or show its state | anyone |
 | [`hook`](docs/commands/hook.md) | Answer a harness's hook (run by the harness) | a harness |
 | [`guard`](docs/commands/guard.md) | Report every way a branch breaks a process rule | anyone, CI |
 | [`override`](docs/commands/override.md) | Write the owner's own edit of an approved file a hook refuses | a person |

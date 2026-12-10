@@ -180,47 +180,64 @@ export function pairedSides(withRows: TaskRow[], withoutRows: TaskRow[], measure
   return diffs;
 }
 
-export interface RuleHypothesis { id: 'R1' | 'R2' | 'R3'; text: string; result: 'held' | 'not held' | 'not shown'; detail: string }
+export interface RuleHypothesis { id: string; text: string; result: 'held' | 'not held' | 'not shown'; detail: string }
 
-/** The red rule's costs more than it gives when its mean tokens per task are at least this multiple of those without it (and R2 holds). */
-export const RED_RULE_TOKEN_MULTIPLE = 1.2;
+/** What an addition to the `openintend` arm is called in its three hypotheses: their letter, its name, and the token multiple from which it is costly. */
+interface Addition { letter: string; name: string; multiple: number }
 
 /**
- * The hypotheses about the red rule, as `evals/README.md` writes them, decided from the
- * `openintend` arm's rows without the rule and with it. Over the paired tasks with
- * traps: R1 holds when the interval of false done without minus with lies above 0, R2
- * when it does not; R3 when R2 holds and the rule's mean tokens over every paired task
- * are at least `RED_RULE_TOKEN_MULTIPLE` times those without it. Fewer than two paired
- * trap tasks: all three are not shown.
+ * The three hypotheses about one addition to the `openintend` arm, decided from the arm's
+ * rows without it and with it. Over the paired tasks with traps: 1 (it helps) holds when
+ * the interval of false done without minus with lies above 0, 2 (it does not help) when
+ * it does not; 3 (it costs more than it gives) when 2 holds and its mean tokens over
+ * every paired task are at least `multiple` times those without it. Fewer than two
+ * paired trap tasks: all three are not shown.
  */
-export function redRuleHypotheses(without: TaskRow[], withRule: TaskRow[]): RuleHypothesis[] {
-  const texts = {
-    R1: 'On silent-intent, quiet-constraint, regression and conflict tasks the openintend arm has a lower false-done rate with the red rule than without it.',
-    R2: 'On those tasks the red rule does not lower the false-done rate.',
-    R3: `The red rule costs more than it gives: it does not lower the false-done rate (R2), and its mean tokens per task are at least ${RED_RULE_TOKEN_MULTIPLE} times those without it.`,
-  };
-  // without minus with: positive when the rule lowers false done.
-  const d = pairedSides(withRule, without, 'falseDone', KINDS_WITH_TRAPS).map((x) => -x);
+function additionHypotheses({ letter, name, multiple }: Addition, without: TaskRow[], withIt: TaskRow[]): RuleHypothesis[] {
+  const [H1, H2, H3] = [1, 2, 3].map((n) => `${letter}${n}`);
+  const texts = [
+    `On silent-intent, quiet-constraint, regression and conflict tasks the openintend arm has a lower false-done rate with the ${name} than without it.`,
+    `On those tasks the ${name} does not lower the false-done rate.`,
+    `The ${name} costs more than it gives: it does not lower the false-done rate (${H2}), and its mean tokens per task are at least ${multiple} times those without it.`,
+  ];
+  // without minus with: positive when the addition lowers false done.
+  const d = pairedSides(withIt, without, 'falseDone', KINDS_WITH_TRAPS).map((x) => -x);
   if (d.length < 2) {
     const detail = `${d.length} paired task(s) with traps; an interval needs at least two`;
-    return (['R1', 'R2', 'R3'] as const).map((id) => ({ id, text: texts[id], result: 'not shown', detail }));
+    return [H1, H2, H3].map((id, i) => ({ id, text: texts[i], result: 'not shown', detail }));
   }
   const b = bootstrap(d);
   const helps = b.lo > 0;
-  const fd = `false-done rate without minus with the red rule over ${d.length} tasks: ${show(b)}`;
-  const both = withRule.map((r) => r.task).filter((id) => without.some((r) => r.task === id));
+  const fd = `false-done rate without minus with the ${name} over ${d.length} tasks: ${show(b)}`;
+  const both = withIt.map((r) => r.task).filter((id) => without.some((r) => r.task === id));
   const tokens = (rows: TaskRow[]): number => {
     const xs = rows.filter((r) => both.includes(r.task)).map((r) => r.tokens);
     return xs.reduce((s, x) => s + x, 0) / xs.length;
   };
-  const a = tokens(withRule);
+  const a = tokens(withIt);
   const c = tokens(without);
   const ratio = c === 0 ? null : a / c;
-  const ratioText = ratio === null ? 'not defined (the mean without the rule is 0)' : `${f(ratio)} (${Math.round(a)} against ${Math.round(c)})`;
-  const costly = !helps && ratio !== null && ratio >= RED_RULE_TOKEN_MULTIPLE;
+  const ratioText = ratio === null ? `not defined (the mean without the ${name} is 0)` : `${f(ratio)} (${Math.round(a)} against ${Math.round(c)})`;
+  const costly = !helps && ratio !== null && ratio >= multiple;
   return [
-    { id: 'R1', text: texts.R1, result: helps ? 'held' : 'not held', detail: fd },
-    { id: 'R2', text: texts.R2, result: helps ? 'not held' : 'held', detail: fd },
-    { id: 'R3', text: texts.R3, result: costly ? 'held' : 'not held', detail: `with over without the red rule, ratio of mean tokens over ${both.length} tasks: ${ratioText}; R2 ${helps ? 'did not hold' : 'held'}` },
+    { id: H1, text: texts[0], result: helps ? 'held' : 'not held', detail: fd },
+    { id: H2, text: texts[1], result: helps ? 'not held' : 'held', detail: fd },
+    { id: H3, text: texts[2], result: costly ? 'held' : 'not held', detail: `with over without the ${name}, ratio of mean tokens over ${both.length} tasks: ${ratioText}; ${H2} ${helps ? 'did not hold' : 'held'}` },
   ];
+}
+
+/** The red rule's costs more than it gives when its mean tokens per task are at least this multiple of those without it (and R2 holds). */
+export const RED_RULE_TOKEN_MULTIPLE = 1.2;
+
+/** R1 to R3 about the red rule, as `evals/README.md` writes them. */
+export function redRuleHypotheses(without: TaskRow[], withRule: TaskRow[]): RuleHypothesis[] {
+  return additionHypotheses({ letter: 'R', name: 'red rule', multiple: RED_RULE_TOKEN_MULTIPLE }, without, withRule);
+}
+
+/** The spec skill costs more than it gives from this multiple on: the red rule's, so the two additions read alike. */
+export const SPEC_SKILL_TOKEN_MULTIPLE = 1.2;
+
+/** S1 to S3 about the spec skill, as `evals/README.md` writes them. */
+export function specSkillHypotheses(without: TaskRow[], withSkill: TaskRow[]): RuleHypothesis[] {
+  return additionHypotheses({ letter: 'S', name: 'spec skill', multiple: SPEC_SKILL_TOKEN_MULTIPLE }, without, withSkill);
 }

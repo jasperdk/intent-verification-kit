@@ -24,6 +24,7 @@ import { runLoop } from './commands/loop.js';
 import { runGuard } from './commands/guard.js';
 import { runHook } from './commands/hook.js';
 import { runHooksInstall, runHooksStatus } from './commands/hooks.js';
+import { runSkillsInstall, runSkillsStatus } from './commands/skills.js';
 import { runOverride } from './commands/override.js';
 import type { CommandResult } from './project.js';
 import { findProjectRoot } from './project.js';
@@ -352,6 +353,21 @@ export function buildProgram(): Command {
     .option('--json', 'print the result as JSON')
     .action((options: { json?: boolean }) => {
       finish(runHooksStatus({ cwd: process.cwd(), json: options.json }));
+    });
+
+  const skills = program.command('skills').description('Install the skill that leads an agent to the spec instructions, or show its state');
+  skills
+    .command('install')
+    .description('Write the skill file for every harness that has a place for skills')
+    .option('--dry-run', 'show what would be written and write nothing')
+    .action((options: { dryRun?: boolean }) => {
+      finish(runSkillsInstall({ cwd: process.cwd(), dryRun: options.dryRun }));
+    });
+  skills
+    .command('status')
+    .description("Show each skill file as current, out of date, missing or not OpenIntend's: exit 1 when one is not current")
+    .action(() => {
+      finish(runSkillsStatus({ cwd: process.cwd() }));
     });
 
   program

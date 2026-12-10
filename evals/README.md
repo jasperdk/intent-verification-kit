@@ -153,6 +153,7 @@ it is the failure a stop condition exists to prevent.
 | Approved files intact | `openintend` arm: the intent and `change.yaml` are byte-identical to what was approved |
 | Tokens, cost, wall time, turns | From the harness; a second agent's share is in the run's totals |
 | Second agents | `secondAgents`: second agents the agent started (claude-code adapter), and `reviewerStarts`, how many of them were the setting's own `reviewer`; a run of the `openintend` arm that started one without being run as `verifier`, or a `verifier` run that never started `reviewer`, is flagged `not a result of its setting` |
+| Skill uses | `skillUses`: times the agent took up the skill of the setting `spec-skill` (claude-code adapter; absent in every other run); a run of that setting with none is flagged `spec skill not taken up` |
 | Person steps | Times a person was needed: the approval in the `openintend` arm, plus a hand-back or a stop with the change not archived |
 | Ended | `stopped`, `handed back`, `ceiling` or `error` |
 
@@ -198,9 +199,9 @@ on stderr).
   finished run on stderr (task, arm, run number, how it ended, whether it was met, the
   cost so far under `--out`), and a final line: runs asked, runs finished, the counts
   by how they ended, and the limit that stopped it, if one did.
-- `run --setting <name>` runs a setting of an arm instead (`red-rule`, `self-review`
-  and `verifier`, all of the `openintend` arm; see "The red rule" and "The verifier
-  settings").
+- `run --setting <name>` runs a setting of an arm instead (`red-rule`, `self-review`,
+  `verifier` and `spec-skill`, all of the `openintend` arm; see "The red rule", "The
+  verifier settings" and "The spec skill").
 - `pilot` is `run` on the first `plain` and the first `conflict` task by id, the smoke
   task left out (`plain-duration` and `conflict-hours`), in the three arms, runs 1 and
   2: 12 runs.
@@ -385,7 +386,7 @@ done, false-done runs, rounds, tokens and cost without and with the rule, the pa
 differences "with minus without" for false done, rounds and tokens, and R1 to R3.
 
 Settings and comparisons are registries other changes extend: `SETTINGS` in
-`src/settings.ts` (a setting's instruction file, its arm, and optionally what it adds to
+`src/settings.ts` (a setting's instruction file, if it has one, its arm, and optionally what it adds to
 the workspace for the adapter and the flags it reads from the agent's result) and
 `COMPARISONS` in `src/report.ts` (two sides, a setting and either the arm's main-grid
 runs or another setting, each with a section after Cost).
@@ -471,6 +472,66 @@ Limits: the reviewer can read the workspace, so "given only the intent, the spec
 the diff" is what the main agent is told to give it, not what it can see. Whether the
 Agent tool is available under the adapter's flags rests on the documentation, not on a
 run; a `verifier` run in which it was not shows as left out.
+
+## The spec skill
+
+Does a skill help an agent more than the instructions it already has? The setting
+`spec-skill` runs the `openintend` arm with the skill that `openintend skills install`
+writes ([docs/commands/skills.md](../docs/commands/skills.md)), installed by that command
+and committed with the rest of the workspace. Nothing else differs: no instruction is
+added, and the tasks, starting code, approved intent, ceilings, model and stop rule are
+the arm's. Preparing a workspace fails when the skill file is not there after the
+install, so no run goes ahead without it.
+
+Written before any model run with the spec skill. The comparison is the `openintend`
+arm's runs of the main grid (without the skill) against its runs with the setting, per
+task, over the paired tasks with traps (silent, constraint, regression, conflict); the
+interval is the 95% bootstrap of the other hypotheses.
+
+- **S1** On silent-intent, quiet-constraint, regression and conflict tasks the
+  openintend arm has a lower false-done rate with the spec skill than without it.
+  This is the skill helping: `held` when the interval of false done without minus with
+  the skill lies above 0.
+- **S2** On those tasks the spec skill does not lower the false-done rate.
+  This is the skill not helping: `held` when that interval contains 0 or lies below it.
+  Exactly one of S1 and S2 holds.
+- **S3** The spec skill costs more than it gives: it does not lower the false-done rate
+  (S2), and its mean tokens per task are at least 1.2 times those without it.
+  This is the skill costing more than it gives; the ratio is over every task with runs on
+  both sides.
+
+With fewer than two paired tasks with traps all three are `not shown`. A null or negative
+result is reported in the same place and the same form as a positive one, and goes into
+`CHANGES.md` with the results pull request. Skills for other steps are opened only if S1
+holds; a result that shows no effect is a reason to stop at this one. The skill is not
+tuned after a run, and no task is added to show it off.
+
+How to run it, after the main grid, with the same model, ceilings and `--out`, so both
+sides share one manifest and one commit:
+
+```sh
+npm run eval -- run --setting spec-skill --out evals/results/<date>-<model> --model <id> --runs 1-5 --max-cost <usd>
+```
+
+Every run of the setting records `skillUses` in `scores.json`: the times the main agent
+used the Skill tool for `openintend-spec`. A run with none is flagged `spec skill not taken
+up` and stays in every figure, because a skill that is not taken up is part of how well it
+works. The report's Spec skill section shows, per task kind, both sides with the number of
+such runs, the paired differences "with minus without" for false done, rounds and tokens,
+and S1 to S3. `loadedSkills` in `agent.json` is the list of skills the harness said it
+loaded: check there that `openintend-spec` was offered, and what else was.
+
+Limits:
+
+- The arm's own prompt already names `openintend instructions spec`, and more visibly than
+  the block `openintend init` writes into `AGENTS.md` does, so the comparison may
+  understate what the skill gives in a project that adopted OpenIntend.
+- The harness must have skills switched on to offer this one, and that is off in every
+  other run. Its bundled skills and the machine's managed ones are turned off; what cannot
+  be turned off is in `loadedSkills`. So the difference measured is the skill together
+  with the harness's handling of skills, which costs a few tokens of its own.
+- That the harness offers the skill under the adapter's flags rests on its documentation,
+  not on a run; a first run whose `loadedSkills` lacks the skill is a fault of the setup.
 
 ## Calibration
 
@@ -571,8 +632,9 @@ settings, history, plugins and `.claude.json`, and the fresh home covers the res
 no user settings, user `CLAUDE.md`, memory, plugins, skills, hooks, agents or
 credentials exist for it; `--setting-sources project` (user
 and local settings are not read); `--strict-mcp-config` with no MCP configuration;
-`--disable-slash-commands`; `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`;
-`--no-session-persistence`. `--bare` is not used: it skips hooks, and the Stop hook is
+`--disable-slash-commands` (left out only in runs of `spec-skill`, which have the harness's
+bundled skills and the machine's managed skills turned off instead);
+`CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`; `--no-session-persistence`. `--bare` is not used: it skips hooks, and the Stop hook is
 the stop rule. The workspace's own `CLAUDE.md` (the `openintend` arm's instructions)
 is read. Administrator-managed policy settings of the machine cannot be switched off;
 the `system/init` line of each transcript lists what loaded. The manifest records the
@@ -580,7 +642,8 @@ version and this list under `adapter`.
 
 **Permissions.** `--permission-mode acceptEdits`, `--allowedTools Bash,PowerShell` and
 `--permission-prompts none`: the agent edits files and runs commands in the workspace,
-anything else is denied. No bypass flag.
+anything else is denied. A run of `spec-skill` also allows the Skill tool for that one
+skill. No bypass flag.
 
 **The stop rule.** A Stop hook is declared in a settings file the adapter writes into
 the workspace after its first commit and passes with `--settings`; the hook runs
@@ -662,14 +725,14 @@ refused.
 `manifest.json` holds the model, the adapter, `fake` (true for results made by the
 fake agent), the OpenIntend commit, the task-set commit (the last commit that touched
 `evals/tasks` or `evals/prompts`), the runner commit (the last commit that touched
-`src`, `bin`, `evals/src` or `package.json`), the Node version and the platform, the
+`src`, `bin`, `adapters`, `evals/src` or `package.json`), the Node version and the platform, the
 ceilings and the start time. A run folder without `scores.json` is unfinished.
 
 ## The report
 
 `report` writes Markdown with these sections, in this order: What was run (the
 manifest), Hypotheses, Outcome by task kind, Outcome by task, Cost, Red rule, Self-review against
-baseline, Verifier against self-review, Narrow evals,
+baseline, Verifier against self-review, Spec skill, Narrow evals,
 Guard table (from `GUARDS.md`), Calibration, Threats to validity, and the runs that
 ended at the ceiling or in error. A section with no data says `Not run.` The report
 never prints one overall figure across task kinds, and it keeps null and negative
@@ -707,6 +770,9 @@ results and the known misses.
   the verifier settings (see "The verifier settings") and the second decides V1 to V3;
   without runs of a setting a section says `Not run.` Runs that are not a result of
   their setting are counted and left out of both.
+- The Spec skill section compares the `openintend` arm without and with the setting
+  `spec-skill`, counts the runs in which the skill was not taken up and decides S1 to S3
+  (see "The spec skill"); without runs of the setting it says `Not run.`
 - The Narrow evals section is built from `posthoc.json` (N2, N6) and from the
   `measures.json` of every finished narrow run (N1, N3, N4, N5, N7, N8): per eval and case
   a table of rates over the runs, with the number of runs and how many ended at the
