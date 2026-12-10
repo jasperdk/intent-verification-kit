@@ -74,6 +74,11 @@ of `{ "capability", "kind", "item", "checks", "scenarios"? }`, `dropped` of `{
 `missing_red` lists the new items not seen red of a bound change, each `{ "capability",
 "kind", "criterion", "name", "red" }` with `red` `no red` or `stale`; it is empty
 otherwise.
+With an `on:` map in `config.yaml`, `"events"` lists the
+[event commands](../file-formats.md#event-commands) that ran, each `{ "event", "command",
+"exitCode", "timedOut" }` (`[]` when none ran); without one the key is absent. A run
+that passes fires `verified`; a command of it that fails is a warning on stderr and
+never changes the exit code.
 
 ## Record a red run: `--red`
 

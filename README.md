@@ -180,6 +180,14 @@ A project can replace the templates `new` writes and `instructions` shows, in
 Every option of every command is on its page; [docs/commands.md](docs/commands.md) has
 what all commands share.
 
+## Event commands
+
+An `on:` map in `config.yaml` names shell commands to run after a change is `approved`,
+`verified`, `blocked`, `accepted` or `archived` ([details](docs/file-formats.md#event-commands)).
+They run with the permissions of whoever runs the step; what they send leaves the project. The
+guard sees only the files an `approved` or `accepted` command names, not what they import or
+call: use a program outside the repository or a self-contained file that imports nothing else from it.
+
 ## Limits
 
 - **A spec is a script.** `verify` and `archive` run commands taken from files in the
