@@ -629,6 +629,27 @@ describe('--json output', () => {
     expect(filesNamed(join(stalled, 'openintend', 'changes', 'stall'), 'loop.yaml').map((f) => readFileSync(f, 'utf8')).join('')).toContain('reason: no-progress');
   });
 
+  test.skipIf(process.platform === 'win32')('--json output of a check ended by a signal matches its schema', () => {
+    const spec = SPEC_TRUE.replace('`true`', () => '`kill -TERM $$`');
+    const root = project({
+      ...flow2Files('open', { spec }),
+      'openintend/intents/kept/intent.md': INTENT_OK,
+      'openintend/intents/kept/spec.md': spec,
+      'openintend/intents/kept/capability.yaml': 'risk: standard\n',
+    });
+    approveIntentAs(root, 'open');
+    checkJson([
+      { command: 'verify', args: ['verify'], root, exit: [1] },
+      { command: 'verify', args: ['verify', 'open', '--red'], root, exit: [1] },
+      { command: 'verify', args: ['verify', 'open'], root, exit: [1] },
+      { command: 'archive', args: ['archive', 'open'], root, exit: [1] },
+    ]);
+    for (const args of [['verify'], ['verify', 'open']]) {
+      const { failures } = JSON.parse(cli(root, [...args, '--json']).stdout);
+      expect(failures, args.join(' ')).toMatchObject([{ command: 'kill -TERM $$', status: 'failed', exitCode: null }]);
+    }
+  });
+
   test('an extra or a missing key fails', () => {
     const root = project({ ...flow2Files('open', { spec: SPEC_TRUE }) });
     approveIntentAs(root, 'open');

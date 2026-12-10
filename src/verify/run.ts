@@ -14,7 +14,7 @@ export interface CheckResult {
   status: CheckStatus;
   /** `null` when the command was stopped, ended by a signal or never started. */
   exitCode: number | null;
-  /** The signal that ended the command, when one did (a crash, for example). Never recorded. */
+  /** The signal that ended the command, when one did (a crash, for example). Never recorded, nor in `--json`. */
   signal?: string;
   durationMs: number;
   /** The last lines of what it printed: stdout, then stderr. Never recorded. */
