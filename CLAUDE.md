@@ -42,7 +42,8 @@ and the tests before a red run, and merge `main` afterwards, never rebase. On pu
 request's checkout, which is read and never run, so a pull request cannot change its
 own judge. Locally run `node bin/openintend.js guard origin/main` (also
 `node scripts/ci-guard.mjs origin/main`). The guard
-fails when the pull request closes an open gate, changes `approvals:` or `reviews:`,
+fails when the pull request closes an open gate, changes `approvals:` or `reviews:` (also
+of a change it archives),
 adds a verdict line to the ledger, removes or alters an event in a change's
 `loop.yaml`, touches the ledger, a canonical intent or spec,
 or the archive other than through `openintend archive`, or removes, changes or turns

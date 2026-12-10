@@ -10,7 +10,8 @@ folder that is not a project exits `2`. The findings:
 
 - **A.** a gate that was open is closed (for a `flow: 2` change only `intent` counts), unless
   the pull request's own archive closed it: see [below](#a-gate-the-archive-closed);
-- **B.** the approvals or reviews (acceptances) of an open change changed;
+- **B.** the approvals or reviews (acceptances) of an open change changed, or those of a
+  change the pull request archives: see [below](#the-records-of-an-archived-change);
 - **C.** the ledger, a canonical intent or spec, or the archive changed other than by
   `openintend archive`, or a verdict line was added;
 - **D.** an event in the `loop.yaml` of an open change was removed or altered;
@@ -43,6 +44,25 @@ folder that is not a project exits `2`. The findings:
   (`openintend/config.yaml: how owner steps are published changed: publish.via "command" -> "none". …`);
   a changed `config.yaml` that cannot be read is reported when the base sets a route.
 
+## The records of an archived change
+
+When the pull request archives a change, its `approvals:`, its `reviews:` and the files
+under `reviews/` in the archive folder are compared with those of the open change on the
+base. `openintend archive` changes none of them, so archiving a change whose decisions are
+all on the base reports nothing and needs no label, also after `archive --undo` and a new
+archive. A decision that came in on the way is a finding:
+
+```text
+error: openintend/changes/archive/2026-12-10-shift-handover/change.yaml: approvals changed. Only the repository owner records an approval, an acceptance or a review. …
+```
+
+The label `owner-step` covers a decision that was added. One that was altered or removed
+fails with or without it. A change the base does not have open, because it was opened or
+renamed in the same pull request, cannot be archived there: that is finding **C**, which
+the label does not cover.
+
+A change folder that is a symbolic link is judged like any other.
+
 ## A gate the archive closed
 
 When the pull request archives a change and that moves an item another open change names, the
@@ -70,7 +90,7 @@ With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
 `owner-step`, only the findings an owner step causes are notices:
 
 - an approval, acceptance or review added to a `change.yaml` (its list only grew) and
-  a file added under a change's `reviews/`;
+  a file added under a change's `reviews/`, also when the pull request archives the change;
 - a verdict line added to the ledger;
 - a gate closed in a change where every changed file is one an owner step writes: a
   review (`fidelity.md`, files added under `reviews/`, and a `change.yaml` whose
