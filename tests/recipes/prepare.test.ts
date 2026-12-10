@@ -33,6 +33,6 @@ test.skipIf(!dir)('a copy of the handover example, approved and ready to loop', 
   expect(cli(root, ['gate', ID, 'intent']).exitCode).toBe(0);
   // There is work left: the first attempt fails a check, and the loop says continue.
   expect(cli(root, ['verify', ID]).exitCode).toBe(1);
-  expect(cli(root, ['status', ID]).stdout).toContain(`Next (implementer): openintend verify ${ID}`);
+  expect(cli(root, ['status', ID]).stdout).toContain(`Next (implementer): ivk verify ${ID}`);
   // Six starts of the built binary and the example's own tests.
 }, 60_000);

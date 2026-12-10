@@ -161,7 +161,7 @@ test(
     expect(checked.stdout).toContain('3 line(s); chained from line 1; 1 capability(ies) checked');
     expect(checked.exitCode).toBe(0);
 
-    // The example never touches OpenIntend's own ledger.
+    // The example never touches Intent Verification Kit's own ledger.
     expect(readFileSync(join(REPO, 'openintend/ledger.jsonl'), 'utf8')).toBe(repoLedger);
   },
   // About 30 processes, each a Node start-up: well under this limit even under load.
@@ -171,11 +171,11 @@ test(
 test('the README asks the person for an approval per change, an answer to a block and a verdict, and nothing else', () => {
   const owner = commands.filter((line) => /^openintend (approve|accept|review|verdict|fidelity)\b/.test(line));
   expect(owner).toEqual([
-    `openintend approve ${ID}`,
+    `ivk approve ${ID}`,
     // The second approval answers the block.
-    `openintend approve ${ID}`,
-    `openintend verdict ${ID} partly`,
-    `openintend approve ${FIX}`,
+    `ivk approve ${ID}`,
+    `ivk verdict ${ID} partly`,
+    `ivk approve ${FIX}`,
   ]);
   expect(README).toContain(NOTE);
 });
@@ -197,15 +197,15 @@ test('the README loops: a red run, a failing verify, a round, a block, a blocked
 });
 
 test('the README walks from new to ledger, with status, a delta and a correcting change', () => {
-  expect(commands[0]).toMatch(new RegExp(`^openintend new ${ID} `));
-  expect(commands.at(-1)).toBe('openintend ledger');
-  expect(commands).toContain(`openintend status ${ID}`);
-  expect(commands).toContain(`openintend verify ${ID}`);
+  expect(commands[0]).toMatch(new RegExp(`^ivk new ${ID} `));
+  expect(commands.at(-1)).toBe('ivk ledger');
+  expect(commands).toContain(`ivk status ${ID}`);
+  expect(commands).toContain(`ivk verify ${ID}`);
   // Red before green: each change's new checks are seen failing before the code.
-  expect(commands).toContain(`openintend verify ${ID} --red`);
-  expect(commands).toContain(`openintend verify ${FIX} --red`);
-  expect(commands).toContain(`openintend archive ${FIX}`);
-  expect(commands.some((line) => line.startsWith(`openintend new ${FIX} `) && line.includes(`--corrects ${ID}`))).toBe(
+  expect(commands).toContain(`ivk verify ${ID} --red`);
+  expect(commands).toContain(`ivk verify ${FIX} --red`);
+  expect(commands).toContain(`ivk archive ${FIX}`);
+  expect(commands.some((line) => line.startsWith(`ivk new ${FIX} `) && line.includes(`--corrects ${ID}`))).toBe(
     true,
   );
   expect(README).toContain('delta.md');

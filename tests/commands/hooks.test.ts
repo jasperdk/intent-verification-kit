@@ -30,12 +30,12 @@ test('install: merges into existing settings and keeps what was there, in order'
   expect(settings.hooks.PreToolUse[0]).toEqual(EXISTING.hooks.PreToolUse[0]);
   expect(settings.hooks.PreToolUse[1]).toEqual({
     matcher: CLAUDE_MATCHER,
-    hooks: [{ type: 'command', command: 'npx --no-install openintend hook claude-code pre-tool-use', timeout: 10 }],
+    hooks: [{ type: 'command', command: 'npx --no-install ivk hook claude-code pre-tool-use', timeout: 10 }],
   });
   expect(settings.hooks.Stop).toEqual([
-    { hooks: [{ type: 'command', command: 'npx --no-install openintend hook claude-code stop' }] },
+    { hooks: [{ type: 'command', command: 'npx --no-install ivk hook claude-code stop' }] },
   ]);
-  expect(read(root, WORKFLOW)).toContain('npx --no-install openintend guard "origin/$BASE_REF"');
+  expect(read(root, WORKFLOW)).toContain('npx --no-install ivk guard "origin/$BASE_REF"');
   expect(r.stdout).toContain(`${SETTINGS}: added claude-code pre-tool-use`);
   expect(r.stdout).toContain(`${SETTINGS}: added claude-code stop`);
   expect(r.stdout).toContain(`${WORKFLOW}: added ci guard workflow`);
@@ -57,8 +57,8 @@ test('install: keeps the command prefix it finds, and takes a new one when given
   runHooksInstall({ cwd: root });
   expect(read(root, SETTINGS)).toContain('node bin/openintend.js hook claude-code stop');
   runHooksInstall({ cwd: root, command: 'openintend', ciCommand: 'npx openintend' });
-  expect(read(root, SETTINGS)).toContain('"openintend hook claude-code stop"');
-  expect(read(root, WORKFLOW)).toContain('npx openintend guard "origin/$BASE_REF"');
+  expect(read(root, SETTINGS)).toContain('"ivk hook claude-code stop"');
+  expect(read(root, WORKFLOW)).toContain('npx ivk guard "origin/$BASE_REF"');
 });
 
 test('install: updates an out-of-date entry in place', () => {
@@ -107,7 +107,7 @@ test('pre-push: written only when asked for, executable, running the guard', () 
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toMatch(/pre-push: added git pre-push/);
   expect(statSync(hook).mode & 0o111).not.toBe(0);
-  expect(readFileSync(hook, 'utf8')).toContain('npx --no-install openintend guard origin/main');
+  expect(readFileSync(hook, 'utf8')).toContain('npx --no-install ivk guard origin/main');
 });
 
 test('pre-push: a pre-push hook that is not OpenIntend\'s is left unchanged', () => {

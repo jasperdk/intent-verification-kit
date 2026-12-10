@@ -95,7 +95,7 @@ test('the regression and conflict tasks are the existing ones', () => expect(exi
 test.each(existing)('$id: the starting repository verifies and its existing tests pass', (t) => {
   const ws = prepareWorkspace(t, 'openintend', tools);
   temp.push(ws.root);
-  const verify = spawnSync('openintend verify', { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
+  const verify = spawnSync('ivk verify', { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
   expect(verify.status, verify.stdout + verify.stderr).toBe(0);
 
   const plain = prepareWorkspace(t, 'harness', tools);

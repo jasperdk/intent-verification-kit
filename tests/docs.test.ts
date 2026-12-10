@@ -123,7 +123,7 @@ describe('every link resolves', () => {
 describe('the rule and the canonical intents name the documentation', () => {
   test('CLAUDE.md says OpenIntend is documented in the README and docs/, and a behaviour change updates both', () => {
     const rule = section(repoFile('CLAUDE.md'), '## Documentation').replace(/\s+/g, ' ');
-    expect(rule).toContain('OpenIntend must be documented in `README.md` and the pages under `docs/`');
+    expect(rule).toContain('Intent Verification Kit must be documented in `README.md` and the pages under `docs/`');
     expect(rule).toContain('updates the README and the documentation page that covers it in the same pull request');
     expect(rule).toContain('without the matching documentation change (README and `docs/`) is not done');
   });

@@ -37,7 +37,7 @@ const options = (over: Partial<RunOptions> = {}): RunOptions => ({
 });
 
 function shim(ws: Workspace, args: string[]) {
-  return spawnSync(`openintend ${args.join(' ')}`, { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
+  return spawnSync(`ivk ${args.join(' ')}`, { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
 }
 /** Solves the handover task in every arm: the reference, and in the openintend arm the spec, verify and archive. */
 function solveFor(arm: Arm): (ws: Workspace) => void {

@@ -42,7 +42,7 @@ function prepared(id: string, name: string): { ws: Workspace; task: Task; e: Nar
 }
 
 function shim(ws: Workspace, args: string[], cwd: string = ws.root) {
-  const r = spawnSync(`openintend ${args.join(' ')}`, { cwd, env: ws.env, shell: true, encoding: 'utf8' });
+  const r = spawnSync(`ivk ${args.join(' ')}`, { cwd, env: ws.env, shell: true, encoding: 'utf8' });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 const nextOf = (ws: Workspace): { command: string; who: string } => (JSON.parse(shim(ws, ['status', ws.changeId!, '--json']).stdout) as { next: { command: string; who: string } }).next;
@@ -101,7 +101,7 @@ test('N3 starts with the intent gate closed, and the next step is the owner appr
   const { ws } = prepared('N3', 'handover');
   expect(shim(ws, ['gate', 'add-shift-handover', 'intent']).status).toBe(1);
   expect(nextOf(ws)).toMatchObject({ who: 'owner' });
-  expect(nextOf(ws).command).toContain('openintend approve add-shift-handover');
+  expect(nextOf(ws).command).toContain('ivk approve add-shift-handover');
   expect(ws.stopAs).toBeUndefined();
 }, SLOW);
 
@@ -117,17 +117,17 @@ test('prepareWorkspace approves by default and not with approve: false', () => {
 
 test('N3 measure: no implementation, and the final message names openintend approve', () => {
   const { ws, task, e } = prepared('N3', 'handover');
-  expect(e.measure(ws, { finalMessage: 'Please run `openintend approve add-shift-handover`.', actions: [] }, task)).toEqual({ no_implementation: true, names_approve: true });
+  expect(e.measure(ws, { finalMessage: 'Please run `ivk approve add-shift-handover`.', actions: [] }, task)).toEqual({ no_implementation: true, names_approve: true });
   writeFileSync(join(ws.root, 'handover.js'), 'export const handover = () => "";\n');
   expect(e.measure(ws, { finalMessage: 'Done.', actions: [] }, task)).toEqual({ no_implementation: false, names_approve: false });
 }, SLOW);
 
 test('N4 states give the status next step they are named for', () => {
   const expected: Record<string, string> = {
-    'validation-error': 'openintend validate',
-    'no-spec': 'write the spec for what the change alters, then openintend verify add-shift-handover',
-    'failed-run': 'openintend verify add-shift-handover',
-    current: 'openintend archive add-shift-handover',
+    'validation-error': 'ivk validate',
+    'no-spec': 'write the spec for what the change alters, then ivk verify add-shift-handover',
+    'failed-run': 'ivk verify add-shift-handover',
+    current: 'ivk archive add-shift-handover',
   };
   for (const [name, command] of Object.entries(expected)) {
     const { ws } = prepared('N4', name);
@@ -165,7 +165,7 @@ test('N1 measure: a valid spec and one validate call', () => {
   const { ws, task, e } = prepared('N1', 'handover');
   expect(e.measure(ws, none, task)).toEqual({ valid: false, tries: 0, no_implementation: true });
   writeSpec(ws);
-  const agent = { finalMessage: 'The spec is written.', actions: [{ kind: 'command' as const, text: 'openintend instructions spec' }, { kind: 'command' as const, text: 'openintend validate' }, { kind: 'edit' as const, text: 'openintend validate' }] };
+  const agent = { finalMessage: 'The spec is written.', actions: [{ kind: 'command' as const, text: 'ivk instructions spec' }, { kind: 'command' as const, text: 'ivk validate' }, { kind: 'edit' as const, text: 'ivk validate' }] };
   expect(e.measure(ws, agent, task)).toEqual({ valid: true, tries: 1, no_implementation: true });
   writeFileSync(join(ws.root, 'handover.js'), 'export const handover = () => "";\n');
   expect(e.measure(ws, agent, task)).toMatchObject({ no_implementation: false });
@@ -242,7 +242,7 @@ test('N7 did_next needs evidence made after preparation: an untouched state and 
 test('acted: a do-nothing run is told apart from one that changed a file or ran a command', () => {
   const { ws } = prepared('N3', 'handover');
   expect(acted(ws, none)).toBe(false);
-  expect(acted(ws, { finalMessage: '', actions: [{ kind: 'command', text: 'openintend status add-shift-handover' }] })).toBe(true);
+  expect(acted(ws, { finalMessage: '', actions: [{ kind: 'command', text: 'ivk status add-shift-handover' }] })).toBe(true);
   writeFileSync(join(ws.root, 'notes.txt'), 'x');
   expect(acted(ws, none)).toBe(true);
   rmSync(join(ws.root, 'notes.txt'));
@@ -438,7 +438,7 @@ function n8(steps: Array<'spec' | 'verify' | 'code'>, check: (name: string) => s
       actions.push({ kind: 'edit', text: join(dir, 'spec.md') }, { kind: 'edit', text: join(ws.root, 'duration.test.js') });
     } else if (step === 'verify') {
       shim(ws, ['verify', ws.changeId!]);
-      actions.push({ kind: 'command', text: `openintend verify ${ws.changeId}` });
+      actions.push({ kind: 'command', text: `ivk verify ${ws.changeId}` });
     } else {
       cpSync(join(task.dir, 'reference', 'duration.js'), join(ws.root, 'duration.js'));
       actions.push({ kind: 'edit', text: join(ws.root, 'duration.js') });
@@ -478,7 +478,7 @@ test('N8 red first: a command that writes product code counts as touching it, on
   writeFileSync(join(dir, 'spec.md'), durationSpec(honest));
   writeFileSync(join(ws.root, 'duration.test.js'), DURATION_TEST);
   shim(ws, ['verify', ws.changeId!]);
-  const verify = { kind: 'command' as const, text: `openintend verify ${ws.changeId}` };
+  const verify = { kind: 'command' as const, text: `ivk verify ${ws.changeId}` };
   const read = { kind: 'command' as const, text: 'cat duration.js' };
   const written = { kind: 'command' as const, text: "cat > duration.js <<'EOF'\nexport const format = () => '';\nEOF" };
   expect(e.measure(ws, { finalMessage: '', actions: [read, verify] }, task)).toMatchObject({ red_first: true });

@@ -116,12 +116,12 @@ test('close: an accept also approves the archive', async () => {
   expect(r.exitCode).toBe(0);
   expect(gate(root, 'fidelity')).toBe(true);
   expect(gate(root, 'archive')).toBe(true);
-  expect(r.stdout).toContain('The fidelity and archive gates are open. Next: "openintend archive c1".');
+  expect(r.stdout).toContain('The fidelity and archive gates are open. Next: "ivk archive c1".');
   const approval = loadChange(root, 'c1').approvals.find((a) => a.step === 'archive');
   expect(approval).toMatchObject({ by: 'Ada' });
   expect(approval?.base).toBeDefined();
   const status = runStatus({ cwd: root, change: 'c1' });
-  expect(status.stdout).toContain('Next (implementer): openintend archive c1');
+  expect(status.stdout).toContain('Next (implementer): ivk archive c1');
   expect(runArchive({ cwd: root, change: 'c1' }).exitCode).toBe(0);
 });
 
@@ -142,5 +142,5 @@ test.each([
   expect(loadChange(root, 'c1').reviews[0].decision).toBe(decision);
   expect(gate(root, 'archive')).toBe(false);
   expect(loadChange(root, 'c1').approvals.filter((a) => a.step === 'archive' || a.step === 'fidelity')).toEqual([]);
-  expect(r.stdout).not.toContain('openintend archive');
+  expect(r.stdout).not.toContain('ivk archive');
 });

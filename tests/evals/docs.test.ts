@@ -166,7 +166,7 @@ describe('what the owner must know before a model run', () => {
 });
 
 // A check narrowed with `-t "a|b"` passes when only some alternatives match, so a renamed test would
-// silently drop out of `openintend verify`. Every alternative must be found in the file it names.
+// silently drop out of `ivk verify`. Every alternative must be found in the file it names.
 test('every narrowed check of the evals spec still names a test of its file', () => {
   const spec = ['openintend/intents/evals/spec.md', 'openintend/changes/adoption-evals/specs/evals/spec.md'].find((p) => existsSync(join(root, p)));
   expect(spec).toBeDefined();
@@ -274,7 +274,7 @@ test('spec-skill setting: the hypotheses, the limits and the log are written bef
   for (const words of ['helping', 'not helping', 'costing more than it gives', 'null or negative', `${SPEC_SKILL_TOKEN_MULTIPLE} times`, 'spec skill not taken up', 'skillUses']) {
     expect(flat, words).toContain(words);
   }
-  expect(flat).toMatch(/already names `openintend instructions spec`.*understate/);
+  expect(flat).toMatch(/already names `ivk instructions spec`.*understate/);
   const log = /^## .*\(agent-skills\)\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(read('evals/CHANGES.md'))?.[1] ?? '';
   expect(log).toContain('spec-skill');
   expect(log).toMatch(/not measured yet/);

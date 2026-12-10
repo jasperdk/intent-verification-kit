@@ -31,7 +31,7 @@ function tempDir(): string {
 }
 
 function shim(ws: Workspace, args: string[]) {
-  return spawnSync(`openintend ${args.join(' ')}`, { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
+  return spawnSync(`ivk ${args.join(' ')}`, { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
 }
 
 /** A test file in which every test says something about the note, so the do-nothing stub fails each of them. */
@@ -182,8 +182,8 @@ function fakeShim(script: string): { binDir: string } {
   const binDir = tempDir();
   const js = join(binDir, 'fake.js');
   writeFileSync(js, script);
-  writeFileSync(join(binDir, 'openintend'), `#!/bin/sh\nexec node "${js.split('\\').join('/')}" "$@"\n`, { mode: 0o755 });
-  writeFileSync(join(binDir, 'openintend.cmd'), `@echo off\r\nnode "${js}" %*\r\n`);
+  writeFileSync(join(binDir, 'ivk'), `#!/bin/sh\nexec node "${js.split('\\').join('/')}" "$@"\n`, { mode: 0o755 });
+  writeFileSync(join(binDir, 'ivk.cmd'), `@echo off\r\nnode "${js}" %*\r\n`);
   return { binDir };
 }
 

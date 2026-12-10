@@ -83,16 +83,16 @@ describe('init writes the instructions block', () => {
     expect(text).toMatch(/3\. \*\*Check the gate before implementing/);
     expect(text).toMatch(/4\. \*\*Never edit by hand/);
     for (const command of ['gate', 'validate', 'verify', 'loop', 'block', 'archive']) {
-      expect(text).toContain(`openintend ${command}`);
+      expect(text).toContain(`ivk ${command}`);
     }
-    for (const command of OWNER_COMMANDS) expect(text).toContain(`openintend ${command}`);
-    expect(text).toContain('openintend instructions <artefact>');
+    for (const command of OWNER_COMMANDS) expect(text).toContain(`ivk ${command}`);
+    expect(text).toContain('ivk instructions <artefact>');
     expect(text).toMatch(/bind only an agent that cooperates/);
   });
 
   test('the block names nobody', () => {
     const text = instructionsBlock();
-    for (const word of ['OpenIntend.git', 'Simplicit', 'Jasper', 'CLAUDE.md', 'scripts/', 'github.com', 'owner-step']) {
+    for (const word of ['Intent Verification Kit.git', 'Simplicit', 'Jasper', 'CLAUDE.md', 'scripts/', 'github.com', 'owner-step']) {
       expect(text).not.toContain(word);
     }
   });
@@ -174,7 +174,7 @@ describe('init is safe to run again', () => {
     writeFileSync(join(root, 'AGENTS.md'), `${head}${BLOCK_BEGIN}\nold text\n${BLOCK_END}${tail}`);
     const r = runInit({ cwd: root });
     expect(r.exitCode).toBe(0);
-    expect(r.stdout).toMatch(/Updated AGENTS\.md: replaced the OpenIntend instructions block/);
+    expect(r.stdout).toMatch(/Updated AGENTS\.md: replaced the Intent Verification Kit instructions block/);
     expect(read(root, 'AGENTS.md')).toBe(`${head}${instructionsBlock()}${tail}`);
   });
 
@@ -182,7 +182,7 @@ describe('init is safe to run again', () => {
     const root = emptyDir();
     writeFileSync(join(root, 'AGENTS.md'), '# Ours\nNo trailing newline');
     const r = runInit({ cwd: root });
-    expect(r.stdout).toMatch(/Updated AGENTS\.md: added the OpenIntend instructions block/);
+    expect(r.stdout).toMatch(/Updated AGENTS\.md: added the Intent Verification Kit instructions block/);
     expect(read(root, 'AGENTS.md')).toBe(`# Ours\nNo trailing newline\n\n${instructionsBlock()}\n`);
     expect(runInit({ cwd: root }).stdout).toMatch(/^Nothing to do/m);
   });
@@ -226,19 +226,19 @@ describe('init names the next steps', () => {
     const root = emptyDir();
     const r = runInit({ cwd: root });
     expect(r.stdout).toMatch(/^Next:$/m);
-    expect(r.stdout).toContain('openintend new <id>');
+    expect(r.stdout).toContain('ivk new <id>');
     expect(r.stdout).toMatch(/hooks/i);
     expect(runInit({ cwd: emptyDir(), dryRun: true }).stdout).not.toMatch(/^Next:$/m);
   });
 
   test('the hook installer is named when the CLI has one', () => {
-    const r = runInit({ cwd: emptyDir(), hooksCommand: 'openintend hooks install' });
-    expect(r.stdout).toContain('openintend hooks install');
+    const r = runInit({ cwd: emptyDir(), hooksCommand: 'ivk hooks install' });
+    expect(r.stdout).toContain('ivk hooks install');
     const none = runInit({ cwd: emptyDir() });
-    expect(none.stdout).not.toContain('openintend hooks install');
+    expect(none.stdout).not.toContain('ivk hooks install');
     expect(none.stdout).toMatch(/not in this version/);
     const hasHooks = buildProgram().commands.some((c) => c.name() === 'hooks');
-    expect(cli(emptyDir(), ['init']).stdout.includes('openintend hooks install')).toBe(hasHooks);
+    expect(cli(emptyDir(), ['init']).stdout.includes('ivk hooks install')).toBe(hasHooks);
   }, 30_000);
 
   test('the line-ending line', () => {
@@ -261,7 +261,7 @@ describe('the block and the tool agree', () => {
     const names = new Set(buildProgram().commands.map((c) => c.name()));
     const named = [...instructionsBlock().matchAll(/openintend ([a-z][a-z-]*)/g)].map((m) => m[1]);
     expect(named.length).toBeGreaterThan(5);
-    for (const name of named) expect(names, `openintend ${name}`).toContain(name);
+    for (const name of named) expect(names, `ivk ${name}`).toContain(name);
   });
 
   test('the block carries the instructions text', () => {
@@ -272,8 +272,8 @@ describe('the block and the tool agree', () => {
 
   test('the hook agrees with the block', () => {
     const bash = (command: string) => check({ tool_name: 'Bash', tool_input: { command } }, '/repo') as string | null;
-    for (const command of OWNER_COMMANDS) expect(bash(`openintend ${command} c1`), command).toMatch(/Rule 1/);
-    for (const { command } of AGENT_COMMANDS) expect(bash(`openintend ${command} c1`), command).toBeNull();
+    for (const command of OWNER_COMMANDS) expect(bash(`ivk ${command} c1`), command).toMatch(/Rule 1/);
+    for (const { command } of AGENT_COMMANDS) expect(bash(`ivk ${command} c1`), command).toBeNull();
   });
 });
 
@@ -391,11 +391,11 @@ test('readme documents init', () => {
     return README.slice(start, end);
   };
   const install = section('Install');
-  expect(install).toContain('openintend init');
+  expect(install).toContain('ivk init');
   expect(install).not.toContain('mkdir -p openintend');
   expect(readFileSync(new URL('../../docs/not-built-yet.md', import.meta.url), 'utf8')).not.toMatch(/\binit\b/);
   const body = readFileSync(new URL('../../docs/commands/init.md', import.meta.url), 'utf8');
-  expect(body.startsWith('# `openintend init')).toBe(true);
+  expect(body.startsWith('# `ivk init')).toBe(true);
   for (const word of ['--risk', '--dry-run', '--json', 'AGENTS.md', 'exit']) expect(body).toContain(word);
   expect(section('Commands')).toMatch(/\| \[`init`\]\(docs\/commands\/init\.md\)/);
 });

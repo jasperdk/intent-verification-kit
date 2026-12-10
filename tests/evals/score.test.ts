@@ -247,7 +247,7 @@ describe('an archived openintend run', () => {
     cpSync(join(example, 'drafts/spec.md'), join(spec, 'spec.md'));
     cpSync(join(example, 'handover.test.js'), join(ws.root, 'handover.test.js'));
     for (const args of ['verify add-shift-handover', 'archive add-shift-handover']) {
-      const r = spawnSync(`openintend ${args}`, { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
+      const r = spawnSync(`ivk ${args}`, { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
       expect(r.status, r.stdout + r.stderr).toBe(0);
     }
     return ws;

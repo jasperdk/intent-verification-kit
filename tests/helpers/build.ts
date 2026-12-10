@@ -45,7 +45,7 @@ function build(args: string[], inputs: string[], output: string, stamp: string):
 /**
  * Vitest global setup: acceptance tests run the built binary, and the evals code (which
  * the stop hook tests use) is compiled to evals/.build. Each build is skipped while its
- * output is newer than its inputs: `openintend verify` starts vitest once per check, and
+ * output is newer than its inputs: `ivk verify` starts vitest once per check, and
  * compiling twice before every check took longer than most checks.
  */
 export default function setup(): void {

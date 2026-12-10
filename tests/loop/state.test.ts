@@ -127,20 +127,20 @@ describe('a block', () => {
 
 describe('loopAnswer', () => {
   const rows: Array<[string, Next, ReturnType<typeof loopAnswer>]> = [
-    ['an owner step', { command: 'openintend approve x', who: 'owner' }, { answer: 'stop', reason: 'owner' }],
+    ['an owner step', { command: 'ivk approve x', who: 'owner' }, { answer: 'stop', reason: 'owner' }],
     [
       'an implementer step followed by an owner step',
-      { command: 'revise the intent', who: 'implementer', then: { command: 'openintend approve x', who: 'owner' } },
+      { command: 'revise the intent', who: 'implementer', then: { command: 'ivk approve x', who: 'owner' } },
       { answer: 'stop', reason: 'owner' },
     ],
-    ['a budget stop', { command: 'openintend approve x', who: 'owner', stop: 'budget' }, { answer: 'stop', reason: 'budget' }],
+    ['a budget stop', { command: 'ivk approve x', who: 'owner', stop: 'budget' }, { answer: 'stop', reason: 'budget' }],
     [
       'a blocked stop',
-      { command: 'read the block, then openintend approve x or openintend block x --lift', who: 'owner', stop: 'blocked' },
+      { command: 'read the block, then ivk approve x or ivk block x --lift', who: 'owner', stop: 'blocked' },
       { answer: 'stop', reason: 'blocked' },
     ],
-    ['a plain implementer step', { command: 'openintend verify x', who: 'implementer' }, { answer: 'continue' }],
-    ['the archive', { command: 'openintend archive x', who: 'implementer' }, { answer: 'continue' }],
+    ['a plain implementer step', { command: 'ivk verify x', who: 'implementer' }, { answer: 'continue' }],
+    ['the archive', { command: 'ivk archive x', who: 'implementer' }, { answer: 'continue' }],
   ];
   test.each(rows)('%s', (_name, next, expected) => {
     expect(loopAnswer(next)).toEqual(expected);

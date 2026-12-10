@@ -33,7 +33,7 @@ function workspace(arm: Arm): Workspace {
 }
 const opts = (ws: Workspace) => ({ changeId: ws.changeId, testCommand: task.testCommand });
 function shim(ws: Workspace, args: string[]) {
-  return spawnSync(`openintend ${args.join(' ')}`, { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
+  return spawnSync(`ivk ${args.join(' ')}`, { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
 }
 
 test('openintend: blocked until archived', () => {

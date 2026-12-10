@@ -36,8 +36,8 @@ test('no agent hint names an owner command or a protected edit', () => {
 });
 
 test('the two hints say whose step it is', () => {
-  expect(agentNext('run openintend verify c1')).toBe('Next (agent): run openintend verify c1');
-  expect(ownerNext('openintend approve c1')).toBe('Next (owner): openintend approve c1. An agent stops here and says so.');
+  expect(agentNext('run ivk verify c1')).toBe('Next (agent): run ivk verify c1');
+  expect(ownerNext('ivk approve c1')).toBe('Next (owner): ivk approve c1. An agent stops here and says so.');
 });
 
 test("an unreadable change.yaml is the owner's to repair", () => {
@@ -45,12 +45,12 @@ test("an unreadable change.yaml is the owner's to repair", () => {
   write(root, { 'openintend/changes/broken/change.yaml': 'id: broken\nflow: 7\n' });
   const text = runStatus({ cwd: root });
   const line = text.stdout.split('\n').find((l) => l.startsWith('broken'))!;
-  expect(line).toMatch(/^broken {2}unreadable {2}owner: repair openintend\/changes\/broken\/change.yaml, then openintend approve broken \(/);
+  expect(line).toMatch(/^broken {2}unreadable {2}owner: repair openintend\/changes\/broken\/change.yaml, then ivk approve broken \(/);
   expect(line).not.toMatch(/implementer/);
   const json = JSON.parse(runStatus({ cwd: root, json: true }).stdout);
   const broken = json.changes.find((c: { change: string }) => c.change === 'broken');
   expect(broken.next.who).toBe('owner');
-  expect(broken.next.command).toBe('repair openintend/changes/broken/change.yaml, then openintend approve broken');
+  expect(broken.next.command).toBe('repair openintend/changes/broken/change.yaml, then ivk approve broken');
 });
 
 test('the same state gives the same hint', () => {

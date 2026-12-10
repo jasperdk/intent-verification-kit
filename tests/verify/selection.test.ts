@@ -82,6 +82,7 @@ describe('selects', () => {
 function vitestList(args: string[]): string[] {
   const out = join(mkdtempSync(join(tmpdir(), 'oi-list-')), 'list.json');
   const env = { ...process.env };
+  delete env.IVK_TEST_RESULTS;
   delete env.OPENINTEND_TEST_RESULTS;
   const r = spawnSync('npx', ['vitest', 'list', `--json=${out}`, ...args], { cwd: REPO, env, encoding: 'utf8', shell: process.platform === 'win32' });
   expect(r.status, r.stderr).toBe(0);

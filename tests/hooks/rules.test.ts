@@ -11,8 +11,8 @@ vi.setConfig({ testTimeout: 30_000 });
 // Nothing in them knows a harness's input format.
 
 test('a shell command that records an approval is refused, and verify is allowed', () => {
-  expect(checkCommand('openintend approve demo')).toMatch(/Rule 1/);
-  expect(checkCommand('openintend verify demo')).toBeNull();
+  expect(checkCommand('ivk approve demo')).toMatch(/Rule 1/);
+  expect(checkCommand('ivk verify demo')).toBeNull();
 });
 
 test('a write to the ledger or an approved file is refused; other files are allowed', () => {

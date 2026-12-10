@@ -51,9 +51,9 @@ test('readable-approve: a bullet or a number gets a hanging indent', () => {
 
 test('readable-approve: long words and code spans', () => {
   const path = `openintend/changes/${'x'.repeat(60)}/intents/cap/intent.md`;
-  const lines = wrapLine(`    see ${path} and run \`openintend approve --all\` before the end of the day today`, 40);
+  const lines = wrapLine(`    see ${path} and run \`ivk approve --all\` before the end of the day today`, 40);
   expect(lines).toContain(`    ${path}`);
-  expect(lines.some((l) => l.includes('`openintend approve --all`'))).toBe(true);
+  expect(lines.some((l) => l.includes('`ivk approve --all`'))).toBe(true);
   // A code span longer than the width is split at its spaces like any other text.
   const long = `\`${Array.from({ length: 12 }, () => 'abcde').join(' ')}\``;
   expect(widest(wrapLine(`    ${long}`, 40))).toBeLessThanOrEqual(40);

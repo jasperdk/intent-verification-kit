@@ -43,7 +43,7 @@ test('the reference model of the loop imports only the model of the gates', () =
 });
 
 test('the reference model of the loop names no function of the next-step code and none of its commands', () => {
-  for (const name of ['nextStepVerified', 'stepOf', 'loopState', 'loopAnswer', 'budgetSpent:', 'verifiedInputOf', 'openintend approve', 'openintend verify']) {
+  for (const name of ['nextStepVerified', 'stepOf', 'loopState', 'loopAnswer', 'budgetSpent:', 'verifiedInputOf', 'ivk approve', 'ivk verify']) {
     expect(loopModel).not.toContain(name);
   }
 });

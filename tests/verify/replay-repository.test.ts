@@ -32,14 +32,14 @@ test('this repository replays in CI', () => {
   const { verify } = parse(read('openintend/config.yaml'));
   expect(verify.test_paths).toContain('tests/**');
   // The packages are linked one by one: the build stamps of the tests live in node_modules/.cache.
-  expect(verify.replay_setup).toContain('"$OPENINTEND_CHECKOUT"/node_modules/*');
+  expect(verify.replay_setup).toContain('"$IVK_CHECKOUT"/node_modules/*');
   expect(verify.replay_required ?? false).toBe(false);
 });
 
 test('the documents say how to replay and its limits', () => {
   const page = flat('docs/commands/verify.md');
   expect(page).toContain('## Replay a red run: `--replay`');
-  for (const phrase of ['verify.test_paths', 'verify.replay_setup', 'OPENINTEND_CHECKOUT', '--since', 'REPLAY: none (<reason>)', 'cannot replay', 'merge the default branch, do not rebase']) {
+  for (const phrase of ['verify.test_paths', 'verify.replay_setup', 'IVK_CHECKOUT', '--since', 'REPLAY: none (<reason>)', 'cannot replay', 'merge the default branch, do not rebase']) {
     expect(page, phrase).toContain(phrase);
   }
   // What a replay does not show.

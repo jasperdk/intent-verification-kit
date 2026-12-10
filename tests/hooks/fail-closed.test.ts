@@ -90,7 +90,7 @@ test('not built: input that is not JSON is refused', () => {
   expect(r.stderr).toMatch(UNREADABLE);
   const ps = spawn(
     [join(copy, 'scripts', 'claude-hook.mjs')],
-    JSON.stringify({ tool_name: 'PowerShell', tool_input: { command: 'openintend approve demo' } }),
+    JSON.stringify({ tool_name: 'PowerShell', tool_input: { command: 'ivk approve demo' } }),
     copy,
   );
   expect(ps.exitCode).toBe(2);
@@ -139,10 +139,10 @@ test('hook-stale-build: everything else is refused', () => {
   const copy = staleCopy();
   const calls = [
     bash('npm test'),
-    bash('npm run build && openintend approve x'),
+    bash('npm run build && ivk approve x'),
     bash('cd . && npm run build'),
     bash('npm run build > x'),
-    bash('openintend approve x'),
+    bash('ivk approve x'),
     bash('npm test', 'PowerShell'),
     JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: join(copy, 'src', 'x.ts'), old_string: 'a', new_string: 'b' } }),
     JSON.stringify({ tool_name: 'Write', tool_input: { file_path: join(copy, 'README.md'), content: 'x' } }),

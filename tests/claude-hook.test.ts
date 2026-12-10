@@ -28,30 +28,30 @@ function hook(root: string, tool_name: string, tool_input: Record<string, unknow
 const bash = (command: string, root = '/repo') => check({ tool_name: 'Bash', tool_input: { command } }, root);
 
 test.each([
-  'openintend approve demo intent',
+  'ivk approve demo intent',
   'node bin/openintend.js approve demo design',
-  'npx openintend approve demo',
-  'npx --yes openintend approve demo tasks',
+  'npx ivk approve demo',
+  'npx --yes ivk approve demo tasks',
   'cd repo && node ./bin/openintend.js approve demo',
   'yes | node bin/openintend.js approve demo',
   'FOO=1 node bin/openintend.js approve demo',
   'node /abs/path/bin/openintend.js --cwd x approve demo',
   'node dist/cli.js approve demo',
   'bash -c "node bin/openintend.js approve demo"',
-  '(cd x; openintend approve demo)',
+  '(cd x; ivk approve demo)',
   "bash <<'EOF'\nnode bin/openintend.js approve demo\nEOF",
-  "cat <<'EOF'\ntext\nEOF\nopenintend approve demo",
+  "cat <<'EOF'\ntext\nEOF\nivk approve demo",
   'if true; then node bin/openintend.js approve demo; fi',
-  'if [ -f x ]; then echo; else openintend approve demo; fi',
-  'if openintend approve demo; then echo ok; fi',
-  'while true; do openintend approve demo; done',
-  '! openintend approve demo',
-  '{ openintend approve demo; }',
+  'if [ -f x ]; then echo; else ivk approve demo; fi',
+  'if ivk approve demo; then echo ok; fi',
+  'while true; do ivk approve demo; done',
+  '! ivk approve demo',
+  '{ ivk approve demo; }',
   'if true; then bash -c "node bin/openintend.js approve demo"; fi',
-  'if false; then echo; else sh -c "openintend approve demo"; fi',
-  'sudo bash -c "openintend approve demo"',
-  'env FOO=1 bash -lc "openintend fidelity demo --review"',
-  "if true; then bash <<'EOF'\nopenintend approve demo\nEOF\nfi",
+  'if false; then echo; else sh -c "ivk approve demo"; fi',
+  'sudo bash -c "ivk approve demo"',
+  'env FOO=1 bash -lc "ivk fidelity demo --review"',
+  "if true; then bash <<'EOF'\nivk approve demo\nEOF\nfi",
 ])('a shell command that records an approval is refused: %s', (command) => {
   const refusal = bash(command);
   expect(refusal).toMatch(/Rule 1/);
@@ -59,7 +59,7 @@ test.each([
 });
 
 test.each([
-  'openintend fidelity demo --review',
+  'ivk fidelity demo --review',
   'node bin/openintend.js fidelity --review demo',
   'node bin/openintend.js fidelity demo --review=accept',
 ])('a shell command that records a review is refused: %s', (command) => {
@@ -69,12 +69,12 @@ test.each([
 test.each([
   'node bin/openintend.js archive demo',
   'node bin/openintend.js new demo',
-  'openintend fidelity demo',
+  'ivk fidelity demo',
   'node bin/openintend.js gate demo tasks',
-  'grep -n "openintend approve" README.md',
-  'git commit -m "docs: when to run openintend approve; and fidelity --review"',
+  'grep -n "ivk approve" README.md',
+  'git commit -m "docs: when to run ivk approve; and fidelity --review"',
   'npx vitest run tests/commands/approve.test.ts',
-  'echo openintend approve',
+  'echo ivk approve',
   'node bin/openintend.js status && echo approve',
   "gh pr create --body-file - <<'EOF'\nOwner runs:\nnode bin/openintend.js approve demo fidelity\nEOF\necho done",
   'cat > notes.md <<-END\n\topenintend fidelity demo --review\n\tEND',
@@ -204,29 +204,34 @@ test('.claude/settings.json runs the hook before shell commands and file edits',
 
 // Owner-only commands of the intent-driven workflow: `accept` (old name `review`) and `verdict`.
 
-/** Every route the hook covers, for one OpenIntend call. */
-const routes = (call: string) => [
-  `openintend ${call}`,
+/** Every route the hook covers, for one call under the name `ivk` or, as a file, `bin/openintend.js`. */
+const someRoutes = (call: string) => [
+  `ivk ${call}`,
   `node bin/openintend.js ${call}`,
-  `npx openintend ${call}`,
-  `npx --yes openintend ${call}`,
+  `npx ivk ${call}`,
+  `npx --yes ivk ${call}`,
   `cd repo && node ./bin/openintend.js ${call}`,
   `yes | node bin/openintend.js ${call}`,
   `FOO=1 node bin/openintend.js ${call}`,
   `node dist/cli.js ${call}`,
-  `(cd x; openintend ${call})`,
+  `(cd x; ivk ${call})`,
   `bash -c "node bin/openintend.js ${call}"`,
-  `sudo bash -c "openintend ${call}"`,
-  `env FOO=1 bash -lc "openintend ${call}"`,
+  `sudo bash -c "ivk ${call}"`,
+  `env FOO=1 bash -lc "ivk ${call}"`,
   `bash <<'EOF'\nnode bin/openintend.js ${call}\nEOF`,
-  `cat <<'EOF'\ntext\nEOF\nopenintend ${call}`,
+  `cat <<'EOF'\ntext\nEOF\nivk ${call}`,
   `if true; then node bin/openintend.js ${call}; fi`,
-  `if openintend ${call}; then echo ok; fi`,
-  `if false; then echo; else sh -c "openintend ${call}"; fi`,
-  `while true; do openintend ${call}; done`,
-  `! openintend ${call}`,
-  `{ openintend ${call}; }`,
-  `if true; then bash <<'EOF'\nopenintend ${call}\nEOF\nfi`,
+  `if ivk ${call}; then echo ok; fi`,
+  `if false; then echo; else sh -c "ivk ${call}"; fi`,
+  `while true; do ivk ${call}; done`,
+  `! ivk ${call}`,
+  `{ ivk ${call}; }`,
+  `if true; then bash <<'EOF'\nivk ${call}\nEOF\nfi`,
+];
+
+/** The same routes under every name of the CLI: the alias `openintend`, and `bin/ivk.js`. */
+const routes = (call: string) => [
+  ...new Set(someRoutes(call).flatMap((r) => [r, r.replaceAll('ivk ', 'openintend '), r.replaceAll('bin/openintend.js', 'bin/ivk.js')])),
 ];
 
 test.each(routes('accept demo'))('a shell command that records an acceptance is refused: %s', (command) => {
@@ -255,15 +260,15 @@ test.each([...routes('verdict demo met'), 'node bin/openintend.js verdict demo p
 
 test.each([
   'node bin/openintend.js verify demo',
-  'npx openintend verify demo --json',
+  'npx ivk verify demo --json',
   'node bin/openintend.js ledger',
   'node bin/openintend.js ledger demo',
   'node bin/openintend.js gate demo intent',
   'node bin/openintend.js show demo',
-  'grep -n "openintend review" README.md',
-  'grep -n "openintend accept" README.md',
-  'git commit -m "docs: the owner runs openintend accept demo"',
-  'git commit -m "docs: the owner runs openintend verdict demo met"',
+  'grep -n "ivk review" README.md',
+  'grep -n "ivk accept" README.md',
+  'git commit -m "docs: the owner runs ivk accept demo"',
+  'git commit -m "docs: the owner runs ivk verdict demo met"',
   "gh pr create --body-file - <<'EOF'\nOwner runs:\nnode bin/openintend.js review demo\nEOF\necho done",
   'npx vitest run tests/commands/verdict.test.ts',
 ])('an ordinary shell command passes: %s', (command) => {
@@ -314,7 +319,7 @@ test('loop.yaml is not edited by hand', () => {
       const refusal = check({ tool_name, tool_input: { file_path } }, root);
       expect(refusal, `${tool_name} ${id}`).toContain('Rule 4');
       expect(refusal).toContain(`openintend/changes/${id}/loop.yaml`);
-      expect(refusal).toContain('openintend loop');
+      expect(refusal).toContain('ivk loop');
     }
   }
   // A relative path is the same file.
@@ -330,10 +335,10 @@ test('loop.yaml is not edited by hand', () => {
 
 test('the loop and block commands are allowed', () => {
   for (const command of [
-    'openintend loop demo',
+    'ivk loop demo',
     'node bin/openintend.js loop demo --json',
-    'npx openintend loop demo',
-    'openintend block demo --reason "A and B conflict" --item "Read only"',
+    'npx ivk loop demo',
+    'ivk block demo --reason "A and B conflict" --item "Read only"',
     'node bin/openintend.js block demo --lift',
     'node bin/openintend.js verify demo && node bin/openintend.js loop demo',
     'if ! node bin/openintend.js loop demo; then echo continue; fi',
@@ -341,9 +346,9 @@ test('the loop and block commands are allowed', () => {
     expect(bash(command), command).toBeNull();
   }
   // A reason that quotes an owner command is text, not a command.
-  expect(bash('openintend block demo --reason "the owner must run openintend approve demo"')).toBeNull();
+  expect(bash('ivk block demo --reason "the owner must run ivk approve demo"')).toBeNull();
   // The owner's commands are still refused next to them.
-  expect(bash('openintend loop demo; openintend approve demo')).toContain('Rule 1');
+  expect(bash('ivk loop demo; ivk approve demo')).toContain('Rule 1');
   const root = project(flow2Files(ID));
   expect(hook(root, 'Bash', { command: 'node bin/openintend.js loop demo' }).exitCode).toBe(0);
   expect(hook(root, 'Bash', { command: 'node bin/openintend.js block demo --reason stuck' }).exitCode).toBe(0);
@@ -352,7 +357,7 @@ test('the loop and block commands are allowed', () => {
 // lighter-owner-steps: approve --all is an approval, and the owner-step label is the owner's.
 
 test('approve --all is refused', () => {
-  for (const command of ['openintend approve --all', 'node bin/openintend.js approve --all', 'npx openintend approve --all --no-pr']) {
+  for (const command of ['ivk approve --all', 'node bin/openintend.js approve --all', 'npx ivk approve --all --no-pr']) {
     expect(bash(command), command).toMatch(/Rule 1/);
   }
   const root = project(flow2Files(ID));

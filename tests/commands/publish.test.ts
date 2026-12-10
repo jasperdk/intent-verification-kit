@@ -235,7 +235,7 @@ test('publish: an open owner-step pull request on the same files stops the next 
   expect(review.exitCode).toBe(1);
   expect(withoutHint(review.stderr)).toBe(
     'c1: the open owner-step pull request #5 (https://github.com/o/r/pull/5) changes openintend/changes/c1/change.yaml: ' +
-      'merge it first, then run "openintend accept c1" again. Nothing was recorded.',
+      'merge it first, then run "ivk accept c1" again. Nothing was recorded.',
   );
   expect(terminal.output()).toBe('');
   expect(checkoutState(r)).toEqual(before);
@@ -259,7 +259,7 @@ test('publish: an open owner-step pull request on the same files stops the next 
   // A single approve of c1 is refused the same way.
   const single = await approve(s);
   expect(single.exitCode).toBe(1);
-  expect(single.stderr).toContain('merge it first, then run "openintend approve c1" again');
+  expect(single.stderr).toContain('merge it first, then run "ivk approve c1" again');
   expect(single.shown).toBe('');
 });
 

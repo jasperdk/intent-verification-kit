@@ -39,7 +39,7 @@ function testFiles(dir = join(REPO, 'tests')): string[] {
 }
 
 const QUOTED = `\\s*(?:'((?:[^'\\\\]|\\\\.)*)'|"((?:[^"\\\\]|\\\\.)*)"|\`((?:[^\`\\\\]|\\\\.)*)\`)`;
-const TITLE = new RegExp(`^\\s*(?:test|it|describe)(?:\\.(?!each\\b)\\w+)*\\(${QUOTED}`, 'gm');
+const TITLE = new RegExp(`^\\s*(?:test|it|describe)(?:\\.(?:skipIf|runIf)\\([^\\n]*?\\)|\\.(?!each\\b)\\w+)*\\(${QUOTED}`, 'gm');
 const TABLE_TITLE = new RegExp(`^\\s*(?:test|it|describe)\\.each\\(([\\s\\S]*?)\\)\\(${QUOTED}`, 'gm');
 
 const unquote = (match: RegExpMatchArray, from = 1) => (match[from] ?? match[from + 1] ?? match[from + 2]).replace(/\\(.)/g, '$1');
@@ -145,6 +145,18 @@ test('every title selection of the three specs selects a test', () => {
   expect([...all.keys()].sort()).toEqual(CAPABILITIES);
   const found = [...all].flatMap(([capability, spec]) => selectingNothing(spec, files).map((line) => `${capability}: ${line}`));
   expect(found).toEqual([]);
+});
+
+// The change product-name rewords specs that select tests by title; once it is archived, the canonical ones.
+test('every title selection of the specs the rename touches selects a test', () => {
+  const id = 'product-name';
+  const open = existsSync(join(REPO, 'openintend/changes', id));
+  const texts = open
+    ? mergedCapabilities(loadChange(REPO, id)).map((merged) => [merged.capability, merged.spec.text ?? ''] as const)
+    : readdirSync(join(REPO, 'openintend/intents')).map((name) => [name, readFileSync(join(REPO, 'openintend/intents', name, 'spec.md'), 'utf8')] as const);
+  expect(texts.length).toBeGreaterThan(20);
+  const files = testFiles();
+  expect(texts.flatMap(([capability, spec]) => selectingNothing(spec, files).map((line) => `${capability}: ${line}`))).toEqual([]);
 });
 
 test('a title selection is read alternative by alternative', () => {

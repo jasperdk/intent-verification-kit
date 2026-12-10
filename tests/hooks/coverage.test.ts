@@ -9,8 +9,8 @@ const tool = (root: string, tool_name: string, tool_input: Record<string, unknow
 
 test('PowerShell: a command is checked by the same rules as Bash', () => {
   const root = project();
-  expect(tool(root, 'PowerShell', { command: 'openintend approve demo' })).toMatch(/Rule 1/);
-  expect(tool(root, 'PowerShell', { command: 'npx openintend verdict demo; Write-Host done' })).toMatch(/Rule 1/);
+  expect(tool(root, 'PowerShell', { command: 'ivk approve demo' })).toMatch(/Rule 1/);
+  expect(tool(root, 'PowerShell', { command: 'npx ivk verdict demo; Write-Host done' })).toMatch(/Rule 1/);
   expect(tool(root, 'PowerShell', { command: 'gh pr edit 3 --add-label owner-step' })).toMatch(/owner-step/);
   expect(tool(root, 'PowerShell', { command: 'npm test' })).toBeNull();
 });
@@ -46,7 +46,7 @@ test('matcher: the tools the adapter refuses for are the tools every matcher nam
   const root = project();
   // A call each kind of tool would be refused for: an owner command, an edit of the ledger.
   const refused = {
-    command: 'openintend approve demo',
+    command: 'ivk approve demo',
     file_path: join(root, 'openintend/ledger.jsonl'),
     notebook_path: join(root, 'openintend/ledger.jsonl'),
     content: 'x',
@@ -59,7 +59,7 @@ test('matcher: the tools the adapter refuses for are the tools every matcher nam
   expect(names(MATCHER)).toEqual(checked);
   expect(names(preToolUseEntry('npx --no-install openintend').matcher)).toEqual(checked);
 
-  // This repository's settings: the entry that runs OpenIntend's tool-call hook names them all.
+  // This repository's settings: the entry that runs Intent Verification Kit's tool-call hook names them all.
   const settings = JSON.parse(readFileSync(join(REPO, SETTINGS), 'utf8'));
   const ours = settings.hooks.PreToolUse.filter((entry: { hooks: Array<{ command: string }> }) =>
     entry.hooks.some((h) => / hook claude-code pre-tool-use$/.test(h.command)),

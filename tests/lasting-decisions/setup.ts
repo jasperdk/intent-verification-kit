@@ -1,6 +1,6 @@
 // Shared setup of the lasting-decisions tests: a small project with two capabilities,
 // changes on them, and a remote. Everything is reached through the commands and the
-// gates, so that a test fails for what OpenIntend does, not for a missing export.
+// gates, so that a test fails for what Intent Verification Kit does, not for a missing export.
 import { expect } from 'vitest';
 import { mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
