@@ -18,7 +18,7 @@ import { countChanged, failureLine } from '../verify/report.js';
 import type { Runner } from '../verify/run.js';
 import { coverageRefusals } from '../change/coverage.js';
 import { verifyChange } from '../verify/verify.js';
-import { missingAdvice, missingLine, redStatus } from '../verify/red.js';
+import { missingAdvice, missingLine, noReproduction, redStatus, REPRODUCTION_ADVICE } from '../verify/red.js';
 import { replayOwed } from '../verify/replay-owed.js';
 import { archiveTarget, blockedTargets, destinationRefusals, isPerformer } from './preflight.js';
 import { ledgerFile } from './publish.js';
@@ -85,6 +85,7 @@ function check(change: Change, now: Date): Checked {
   if (red.bound && red.missing.length > 0) {
     refusals.push(...red.missing.map(missingLine), `${red.missing.length} new item(s) not seen red: ${missingAdvice(id)}`);
   }
+  if (red.reproduction === 'missing') refusals.push(`${noReproduction(change.corrects)}: ${REPRODUCTION_ADVICE}`);
 
   // 1. Publish targets. 1a. The effective risk, without reading a blocked path.
   const intents = new Set(capabilitiesUnder(join(change.dir, 'intents')));

@@ -38,7 +38,11 @@ anything, it collects every reason it cannot go ahead:
 - every ID under `corrects:` is an archived change in the ledger;
 - for a change with `red: required`, every new item was [seen red](../intents-and-specs.md#red-before-green)
   for its present text: each one that was not is named (`<capability> > <item>: new,
-  no red on record`, or `…: its red is stale: …`), with what to do.
+  no red on record`, or `…: its red is stale: …`), with what to do;
+- for a change with `red: required` that corrects an archived one, a new item was seen red,
+  or the correction only removes
+  ([a correction reproduces the fault first](../intents-and-specs.md#a-correction-reproduces-the-fault-first)):
+  otherwise `corrects <ids> but has no check that failed before the correction`.
 
 If any of these fails it exits `1`, lists every reason, runs nothing and writes
 nothing.

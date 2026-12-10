@@ -26,7 +26,7 @@ function deltaNames(root: string, file: MergedFile, schema: Schema, section: str
 }
 
 /** What the change's intent adds or modifies in a capability: every item of a complete `intent.md`. */
-function changedItems(root: string, m: MergedCapability): { outcomes: string[]; constraints: string[] } {
+export function changedItems(root: string, m: MergedCapability): { outcomes: string[]; constraints: string[] } {
   if (m.intent.source === 'file') {
     const intent = parseIntentFile(m.intent.text ?? '');
     return { outcomes: intent.outcomes.map((o) => o.name), constraints: intent.constraints.map((c) => c.name) };

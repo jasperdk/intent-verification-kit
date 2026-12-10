@@ -325,7 +325,7 @@ test('flow 2: --json has change, risk, flow, gates, run, decision, progress and 
   expect(verifyX(root).exitCode).toBe(0);
   decideAs(root, 'x', 'fix', 'missing test');
   const out = JSON.parse(status(root, 'x', true).stdout);
-  expect(Object.keys(out)).toEqual(['change', 'risk', 'flow', 'gates', 'run', 'removed', 'dropped', 'fewer_tests', 'decision', 'accepted_files', 'loop', 'classes', 'red', 'progress', 'next']);
+  expect(Object.keys(out)).toEqual(['change', 'risk', 'flow', 'gates', 'run', 'removed', 'dropped', 'fewer_tests', 'decision', 'accepted_files', 'loop', 'classes', 'red', 'reproduction', 'progress', 'next']);
   expect(out).toMatchObject({ change: 'x', risk: 'high', flow: 2, progress: ['1. do it'] });
   expect(Object.keys(out.gates)).toEqual(['intent', 'accept', 'archive']);
   expect(out.gates.intent).toMatchObject({ open: true, by: 'test:reviewer' });

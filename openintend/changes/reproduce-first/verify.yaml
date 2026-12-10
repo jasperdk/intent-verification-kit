@@ -1,0 +1,626 @@
+runs:
+  - n: 1
+    kind: red
+    commit: c397d4016444a1e686ef9d63feaea4b74442e8ee
+    clean: true
+    at: 2026-12-10T16:03:17.227Z
+    by: verify
+    intent: 15839ec73329247de01f564691bbcccba1adcc8c8d00ec7b3547cbb0d78c919d
+    spec: 7262c39758dbbc91dec93d901e900c7406e3a8d19f9a207ef6098502fa48279f
+    checks: 12
+    passed: 3
+    failed: 9
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction with
+          only baselines is refused"
+        status: failed
+        exit_code: 1
+        duration_ms: 692
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "an item without a
+          command is no reproduction"
+        status: failed
+        exit_code: 1
+        duration_ms: 679
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction with
+          a reproduction archives"
+        status: passed
+        exit_code: 0
+        duration_ms: 2493
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a missing red is
+          named once"
+        status: passed
+        exit_code: 0
+        duration_ms: 1429
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "json says where
+          the reproduction stands"
+        status: failed
+        exit_code: 1
+        duration_ms: 1814
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction that
+          only removes archives"
+        status: failed
+        exit_code: 1
+        duration_ms: 838
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction that
+          only drops a constraint archives"
+        status: failed
+        exit_code: 1
+        duration_ms: 797
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a removal beside
+          another change needs a reproduction"
+        status: failed
+        exit_code: 1
+        duration_ms: 793
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "status and loop
+          name the reproduction first"
+        status: failed
+        exit_code: 1
+        duration_ms: 1356
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "spec
+          instructions start a correction with the reproduction"
+        status: failed
+        exit_code: 1
+        duration_ms: 828
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "no reproduction is
+          asked without corrects or the red mark"
+        status: passed
+        exit_code: 0
+        duration_ms: 1453
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction of
+          the spec alone needs a reproduction"
+        status: failed
+        exit_code: 1
+        duration_ms: 724
+        tests: 1
+    items:
+      - capability: red-before-green
+        kind: scenario
+        criterion: A correcting change needs one new item seen red
+        name: Only baselines
+        class: new
+        hash: 23f3b9b0c34e2cc71309ab21d269002ebda3d4f05f78b8f1185b89c598bd42ff
+        red: true
+      - capability: red-before-green
+        kind: scenario
+        criterion: A correcting change needs one new item seen red
+        name: A new item with nothing to run
+        class: new
+        hash: b81565939f802700ac527f7dfb2b603c9268b8867225a6509b12b444da983400
+        red: true
+      - capability: red-before-green
+        kind: scenario
+        criterion: A correcting change needs one new item seen red
+        name: One new item seen red
+        class: baseline
+        hash: ff8c4e216fd60f575805502b511c662ece2605e64fb200b9c33c7870c8c2e484
+        red: true
+      - capability: red-before-green
+        kind: scenario
+        criterion: A correcting change needs one new item seen red
+        name: A new item still waiting for red
+        class: baseline
+        hash: 8ee47291d6ac2ee951c71d1cf8d0d91f59243086503ccfb0c02cd7fbf1493fcd
+        red: true
+      - capability: red-before-green
+        kind: scenario
+        criterion: A correcting change needs one new item seen red
+        name: Where the reproduction stands, in JSON
+        class: new
+        hash: 1968a86c5dd728d66fe741875c7b38d41e41c4c7a349735b16a6cd5de88bb1c6
+        red: true
+      - capability: red-before-green
+        kind: scenario
+        criterion: A correction that only removes passes without a reproduction
+        name: One scenario of a criterion is dropped
+        class: new
+        hash: 0cf3c79409c21be391b4176f9dd4e4358102e8a2efdf451a666934d01cf0afc2
+        red: true
+      - capability: red-before-green
+        kind: scenario
+        criterion: A correction that only removes passes without a reproduction
+        name: A constraint is dropped with its check
+        class: new
+        hash: 0027dfc070f47ea72b627d9f6334f98e50eff39a2bc696bf2b3c9c8f862f3014
+        red: true
+      - capability: red-before-green
+        kind: scenario
+        criterion: A correction that only removes passes without a reproduction
+        name: Something is removed and something else changed
+        class: new
+        hash: 783549f0477b0a3e7ede146df71b43ae03e1900bc6a8ff3fd78d998c651f2d50
+        red: true
+      - capability: red-before-green
+        kind: scenario
+        criterion: The next step of a correcting change is the reproduction
+        name: Before the spec, with only baselines and with nothing to run
+        class: new
+        hash: 5f385eb7d42f63000c84506a7afb61c32b69687b1ae074645b4bd885c34edb8c
+        red: true
+      - capability: red-before-green
+        kind: scenario
+        criterion: The next step of a correcting change is the reproduction
+        name: The spec instructions
+        class: new
+        hash: 5281717306fd2ceb1a119fa5d50510992c1b5883a5c73e44cf1499711f10add0
+        red: true
+      - capability: red-before-green
+        kind: constraint
+        criterion: null
+        name: Only bound correcting changes are asked for a reproduction
+        class: baseline
+        hash: 11e7f37899c315bde352d8ce77943f6c0e12f7f6aa4401902c107ecb0a4808ff
+        red: true
+      - capability: red-before-green
+        kind: constraint
+        criterion: null
+        name: A correction of the spec alone is bound too
+        class: new
+        hash: 24dd8ea994ef209a8372268ef6a5a31dc6d3409114a553d6382001e35d605a57
+        red: true
+  - n: 2
+    at: 2026-12-10T18:06:15.674Z
+    by: verify
+    intent: 15839ec73329247de01f564691bbcccba1adcc8c8d00ec7b3547cbb0d78c919d
+    spec: 7262c39758dbbc91dec93d901e900c7406e3a8d19f9a207ef6098502fa48279f
+    state: b72ce28a577448a1cd0dd998c5545f24f1563b09b01db48f4e89db987ad1c9d9
+    checks: 42
+    passed: 42
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verify/red.test.ts -t "a red run records each
+          item"
+        status: passed
+        exit_code: 0
+        duration_ms: 768
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "a red run writes no
+          fidelity report"
+        status: passed
+        exit_code: 0
+        duration_ms: 746
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "red is wrong usage with
+          list, results or no change"
+        status: passed
+        exit_code: 0
+        duration_ms: 778
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "a red run with nothing to
+          run records nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 669
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "a new check that passes is
+          a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 705
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "timed out and no tests are
+          not red"
+        status: passed
+        exit_code: 0
+        duration_ms: 783
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "a failing baseline is a
+          finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 739
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "verify of a bound change
+          without red exits 1"
+        status: passed
+        exit_code: 0
+        duration_ms: 741
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "verify after red passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 821
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "archive gate and archive
+          refuse without red"
+        status: passed
+        exit_code: 0
+        duration_ms: 1121
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "a bound change with red
+          archives"
+        status: passed
+        exit_code: 0
+        duration_ms: 1259
+        tests: 1
+      - command: npx vitest run tests/commands/new.test.ts -t "new binds the change to
+          red before green"
+        status: passed
+        exit_code: 0
+        duration_ms: 772
+        tests: 1
+      - command: npx vitest run tests/commands/validate.test.ts -t "an unknown red value
+          is an error"
+        status: passed
+        exit_code: 0
+        duration_ms: 840
+        tests: 1
+      - command: npx vitest run tests/change/hashes.test.ts -t "the red mark is part of
+          the approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 840
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "an edit after red makes it
+          stale"
+        status: passed
+        exit_code: 0
+        duration_ms: 997
+        tests: 1
+      - command: npx vitest run tests/change/classes.test.ts -t "item hash leaves
+          BASELINE lines out"
+        status: passed
+        exit_code: 0
+        duration_ms: 754
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "a new item turned baseline
+          is counted"
+        status: passed
+        exit_code: 0
+        duration_ms: 882
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "status and loop name the
+          red run"
+        status: passed
+        exit_code: 0
+        duration_ms: 1524
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "spec and loop
+          instructions name the red run"
+        status: passed
+        exit_code: 0
+        duration_ms: 709
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "fidelity shows the red
+          column"
+        status: passed
+        exit_code: 0
+        duration_ms: 792
+        tests: 1
+      - command: npx vitest run tests/commands/ledger.test.ts -t "ledger shows red
+          counts"
+        status: passed
+        exit_code: 0
+        duration_ms: 706
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "show and status carry red"
+        status: passed
+        exit_code: 0
+        duration_ms: 1353
+        tests: 1
+      - command: npx vitest run tests/evals/guards.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 18672
+        tests: 24
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction with
+          only baselines is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 975
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "an item without a
+          command is no reproduction"
+        status: passed
+        exit_code: 0
+        duration_ms: 681
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction with
+          a reproduction archives"
+        status: passed
+        exit_code: 0
+        duration_ms: 1076
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a missing red is
+          named once"
+        status: passed
+        exit_code: 0
+        duration_ms: 676
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "json says where
+          the reproduction stands"
+        status: passed
+        exit_code: 0
+        duration_ms: 1433
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction that
+          only removes archives"
+        status: passed
+        exit_code: 0
+        duration_ms: 681
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction that
+          only drops a constraint archives"
+        status: passed
+        exit_code: 0
+        duration_ms: 720
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a removal beside
+          another change needs a reproduction"
+        status: passed
+        exit_code: 0
+        duration_ms: 688
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "status and loop
+          name the reproduction first"
+        status: passed
+        exit_code: 0
+        duration_ms: 1815
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "spec
+          instructions start a correction with the reproduction"
+        status: passed
+        exit_code: 0
+        duration_ms: 645
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "regressions and baselines
+          need no red"
+        status: passed
+        exit_code: 0
+        duration_ms: 745
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "a red run is never the
+          passing run"
+        status: passed
+        exit_code: 0
+        duration_ms: 1156
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "an unbound change needs no
+          red"
+        status: passed
+        exit_code: 0
+        duration_ms: 989
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "the rule binds at every
+          risk"
+        status: passed
+        exit_code: 0
+        duration_ms: 812
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "runs without kind read as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 692
+        tests: 1
+      - command: npx vitest run tests/verify/red.test.ts -t "red adds no owner step"
+        status: passed
+        exit_code: 0
+        duration_ms: 1601
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies
+          stay commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 676
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "no reproduction is
+          asked without corrects or the red mark"
+        status: passed
+        exit_code: 0
+        duration_ms: 1309
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction of
+          the spec alone needs a reproduction"
+        status: passed
+        exit_code: 0
+        duration_ms: 949
+        tests: 1
+  - n: 3
+    kind: replay
+    at: 2026-12-10T18:07:12.781Z
+    by: verify
+    intent: 15839ec73329247de01f564691bbcccba1adcc8c8d00ec7b3547cbb0d78c919d
+    spec: 7262c39758dbbc91dec93d901e900c7406e3a8d19f9a207ef6098502fa48279f
+    test_side: 56c323132b1d37a073a5e785e513443df23db3c91644c787e9c5d3c51885e868
+    checks: 12
+    passed: 3
+    failed: 9
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction with
+          only baselines is refused"
+        status: failed
+        exit_code: 1
+        duration_ms: 1728
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "an item without a
+          command is no reproduction"
+        status: failed
+        exit_code: 1
+        duration_ms: 690
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction with
+          a reproduction archives"
+        status: passed
+        exit_code: 0
+        duration_ms: 1087
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a missing red is
+          named once"
+        status: passed
+        exit_code: 0
+        duration_ms: 674
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "json says where
+          the reproduction stands"
+        status: failed
+        exit_code: 1
+        duration_ms: 1455
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction that
+          only removes archives"
+        status: failed
+        exit_code: 1
+        duration_ms: 683
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction that
+          only drops a constraint archives"
+        status: failed
+        exit_code: 1
+        duration_ms: 700
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a removal beside
+          another change needs a reproduction"
+        status: failed
+        exit_code: 1
+        duration_ms: 677
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "status and loop
+          name the reproduction first"
+        status: failed
+        exit_code: 1
+        duration_ms: 1026
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts -t "spec
+          instructions start a correction with the reproduction"
+        status: failed
+        exit_code: 1
+        duration_ms: 680
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "no reproduction is
+          asked without corrects or the red mark"
+        status: passed
+        exit_code: 0
+        duration_ms: 1297
+        tests: 1
+      - command: npx vitest run tests/verify/reproduction.test.ts -t "a correction of
+          the spec alone needs a reproduction"
+        status: failed
+        exit_code: 1
+        duration_ms: 688
+        tests: 1
+    items:
+      - capability: red-before-green
+        kind: scenario
+        criterion: A correcting change needs one new item seen red
+        name: Only baselines
+        class: new
+        hash: 23f3b9b0c34e2cc71309ab21d269002ebda3d4f05f78b8f1185b89c598bd42ff
+        red_run: 1
+        commit: c397d4016444a1e686ef9d63feaea4b74442e8ee
+        replay: passed
+      - capability: red-before-green
+        kind: scenario
+        criterion: A correcting change needs one new item seen red
+        name: A new item with nothing to run
+        class: new
+        hash: b81565939f802700ac527f7dfb2b603c9268b8867225a6509b12b444da983400
+        red_run: 1
+        commit: c397d4016444a1e686ef9d63feaea4b74442e8ee
+        replay: passed
+      - capability: red-before-green
+        kind: scenario
+        criterion: A correcting change needs one new item seen red
+        name: One new item seen red
+        class: baseline
+        hash: ff8c4e216fd60f575805502b511c662ece2605e64fb200b9c33c7870c8c2e484
+        red_run: 1
+        commit: c397d4016444a1e686ef9d63feaea4b74442e8ee
+        replay: passed
+      - capability: red-before-green
+        kind: scenario
+        criterion: A correcting change needs one new item seen red
+        name: A new item still waiting for red
+        class: baseline
+        hash: 8ee47291d6ac2ee951c71d1cf8d0d91f59243086503ccfb0c02cd7fbf1493fcd
+        red_run: 1
+        commit: c397d4016444a1e686ef9d63feaea4b74442e8ee
+        replay: passed
+      - capability: red-before-green
+        kind: scenario
+        criterion: A correcting change needs one new item seen red
+        name: Where the reproduction stands, in JSON
+        class: new
+        hash: 1968a86c5dd728d66fe741875c7b38d41e41c4c7a349735b16a6cd5de88bb1c6
+        red_run: 1
+        commit: c397d4016444a1e686ef9d63feaea4b74442e8ee
+        replay: passed
+      - capability: red-before-green
+        kind: scenario
+        criterion: A correction that only removes passes without a reproduction
+        name: One scenario of a criterion is dropped
+        class: new
+        hash: 0cf3c79409c21be391b4176f9dd4e4358102e8a2efdf451a666934d01cf0afc2
+        red_run: 1
+        commit: c397d4016444a1e686ef9d63feaea4b74442e8ee
+        replay: passed
+      - capability: red-before-green
+        kind: scenario
+        criterion: A correction that only removes passes without a reproduction
+        name: A constraint is dropped with its check
+        class: new
+        hash: 0027dfc070f47ea72b627d9f6334f98e50eff39a2bc696bf2b3c9c8f862f3014
+        red_run: 1
+        commit: c397d4016444a1e686ef9d63feaea4b74442e8ee
+        replay: passed
+      - capability: red-before-green
+        kind: scenario
+        criterion: A correction that only removes passes without a reproduction
+        name: Something is removed and something else changed
+        class: new
+        hash: 783549f0477b0a3e7ede146df71b43ae03e1900bc6a8ff3fd78d998c651f2d50
+        red_run: 1
+        commit: c397d4016444a1e686ef9d63feaea4b74442e8ee
+        replay: passed
+      - capability: red-before-green
+        kind: scenario
+        criterion: The next step of a correcting change is the reproduction
+        name: Before the spec, with only baselines and with nothing to run
+        class: new
+        hash: 5f385eb7d42f63000c84506a7afb61c32b69687b1ae074645b4bd885c34edb8c
+        red_run: 1
+        commit: c397d4016444a1e686ef9d63feaea4b74442e8ee
+        replay: passed
+      - capability: red-before-green
+        kind: scenario
+        criterion: The next step of a correcting change is the reproduction
+        name: The spec instructions
+        class: new
+        hash: 5281717306fd2ceb1a119fa5d50510992c1b5883a5c73e44cf1499711f10add0
+        red_run: 1
+        commit: c397d4016444a1e686ef9d63feaea4b74442e8ee
+        replay: passed
+      - capability: red-before-green
+        kind: constraint
+        criterion: null
+        name: Only bound correcting changes are asked for a reproduction
+        class: baseline
+        hash: 11e7f37899c315bde352d8ce77943f6c0e12f7f6aa4401902c107ecb0a4808ff
+        red_run: 1
+        commit: c397d4016444a1e686ef9d63feaea4b74442e8ee
+        replay: passed
+      - capability: red-before-green
+        kind: constraint
+        criterion: null
+        name: A correction of the spec alone is bound too
+        class: new
+        hash: 24dd8ea994ef209a8372268ef6a5a31dc6d3409114a553d6382001e35d605a57
+        red_run: 1
+        commit: c397d4016444a1e686ef9d63feaea4b74442e8ee
+        replay: passed

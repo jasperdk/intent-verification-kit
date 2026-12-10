@@ -392,6 +392,15 @@
             }
           }
         },
+        "reproduction": {
+          "enum": [
+            "not asked",
+            "seen",
+            "pending",
+            "only removes",
+            "missing"
+          ]
+        },
         "hint": {
           "type": "string"
         },

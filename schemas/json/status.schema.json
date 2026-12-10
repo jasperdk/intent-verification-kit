@@ -374,6 +374,7 @@
         "loop",
         "classes",
         "red",
+        "reproduction",
         "progress",
         "next"
       ],
@@ -796,6 +797,15 @@
               "type": "integer"
             }
           }
+        },
+        "reproduction": {
+          "enum": [
+            "not asked",
+            "seen",
+            "pending",
+            "only removes",
+            "missing"
+          ]
         },
         "progress": {
           "oneOf": [

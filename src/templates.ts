@@ -381,6 +381,10 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'verify or archive until each new item was seen failing for its present text and CHECK lines; an edit ' +
         'after its red makes it stale. A new check that passes before the code means the behaviour exists ' +
         'already (declare a baseline with a reason) or the check tests nothing.',
+      'A change that corrects an archived one ("corrects:" in change.yaml): write the scenario that reproduces ' +
+        'the fault first, before the code, and see it fail in the red run. Without one new item seen red the change ' +
+        'does not verify or archive, unless it only removes. A reproduction that passes on the present code is ' +
+        'wrong, or the behaviour was never broken: do not declare it a baseline to get past the rule.',
       'A replay runs the present checks on the code at the commit of the red run: new items must still fail there. ' +
         'Commit the spec and the tests before the red run, and do not rebase after it: merge the default branch. ' +
         'When a file a check runs is both test and product code, write "- REPLAY: none (<reason>)" beside its CHECK lines.',

@@ -3,7 +3,7 @@ import type { Gate2, Step2, VerifyRun } from './change/gates.js';
 import { answerOf, type Decision2, type ReviewRecord, type Step } from './change/load.js';
 import { describeNoProgress, type NoProgress } from './loop/progress.js';
 import type { LoopState } from './loop/state.js';
-import { type ItemRed, redStepNote } from './verify/red.js';
+import { type ItemRed, noReproduction, redStepNote, REPRODUCE } from './verify/red.js';
 
 /** Whose a step is. Approvals and reviews are always the owner's. */
 export type Who = 'implementer' | 'owner';
@@ -109,6 +109,8 @@ export interface VerifiedInput {
   noProgress?: NoProgress | null;
   /** A change bound to red before green: its new items not seen red. Absent or empty for any other change. */
   missingRed?: ItemRed[];
+  /** The archived changes a bound change corrects without a reproduction; absent or empty when none is owed. */
+  unreproduced?: string[];
   /** Why `archive` waits for a replay (`replayOwed`); null or absent when it does not. */
   replayOwed?: string | null;
 }
@@ -171,14 +173,30 @@ function stepOf(input: VerifiedInput): Next {
     };
   }
 
+  // A correcting change starts with the scenario that shows the fault, whatever else its spec needs.
+  const unreproduced = input.unreproduced ?? [];
   if (!input.hasSpec || input.uncovered.length > 0) {
+    const first =
+      unreproduced.length > 0
+        ? `before writing product code, start with the scenario that reproduces the fault in ${unreproduced.join(', ')}` +
+          ' (a correction that only removes needs none); '
+        : '';
     return {
       command: `write the spec for what the change alters, then openintend verify ${id}`,
       who: 'implementer',
       note:
-        input.uncovered.length > 0
+        first +
+        (input.uncovered.length > 0
           ? `not covered by the change's own spec: ${input.uncovered.join('; ')}`
-          : 'derive the spec and implement it first',
+          : 'derive the spec and implement it first'),
+    };
+  }
+
+  if (unreproduced.length > 0) {
+    return {
+      command: `${REPRODUCE}, then openintend verify ${id} --red`,
+      who: 'implementer',
+      note: `before writing product code; the change ${noReproduction(unreproduced)} (a correction that only removes needs none)`,
     };
   }
 
