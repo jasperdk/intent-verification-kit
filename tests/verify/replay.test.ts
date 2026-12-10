@@ -1,5 +1,5 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Ajv2020Module from 'ajv/dist/2020.js';
@@ -491,6 +491,70 @@ test('since: an unknown ref exits 2', () => {
   const r = since(branch(), { since: 'nowhere' });
   expect(r.exitCode).toBe(2);
   expect(r.stderr).toContain('"nowhere"');
+});
+
+test('since: an old red run on the base branch without a commit is let through', () => {
+  const root = branch();
+  editRuns(root, (run) => (delete run.commit, delete run.clean));
+  commit(root, 'a red run from before runs named their commit');
+  git(root, 'checkout', '-q', 'main');
+  git(root, 'merge', '-q', '--ff-only', 'work');
+  git(root, 'checkout', '-q', '-b', 'more');
+  // The branch adds a second scenario with a red run of its own.
+  write(root, {
+    'tests/t.mjs': "import * as code from '../code.mjs';\nif (code.third !== 3) process.exit(1);\n",
+    [`${C}/specs/cap/spec.md`]: spec(S, scenario('T', 'CHECK: `node tests/t.mjs`')),
+  });
+  commit(root, 'a test of T');
+  red(root);
+  write(root, { 'code.mjs': `${NEW_CODE}export const third = 3;\n` });
+  commit(root, 'T');
+  const r = since(root);
+  expect(r.stderr).toBe('');
+  expect(r.exitCode).toBe(0);
+  expect(r.stdout).toContain('c1: cap > S: not replayed: red run 1 is on main and names no commit');
+  expect(r.stdout).toContain('c1: 2 of 3 items did');
+});
+
+test('since: an archive whose before.yaml was edited fails', () => {
+  const root = branch();
+  const folder = archived(root);
+  const file = join(root, folder, 'before.yaml');
+  const before = parse(readFileSync(file, 'utf8'));
+  // As if the new scenario had been in the canonical spec all along: then it would be a regression and not replayed.
+  before.capabilities[0].files['intent.md'] = readFileSync(join(root, 'openintend/intents/cap/intent.md'), 'utf8');
+  before.capabilities[0].files['spec.md'] = SPEC;
+  writeFileSync(file, stringify(before));
+  const r = since(root);
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toContain('before.yaml does not hold the spec of cap that main has');
+});
+
+/* ------------------------------------------------------------------ the temporary checkout */
+
+test('a link at the red commit does not lead the test side out of the checkout', () => {
+  const outside = realpathSync(mkdtempSync(join(tmpdir(), 'replay-outside-')));
+  write(outside, { 's.mjs': S_TEST.replace('../code.mjs', `${outside}/code.mjs`), 'a.mjs': '', 'code.mjs': OLD_CODE });
+  const root = project({ 'code.mjs': OLD_CODE, ...flow2Files('c1', { spec: SPEC, extra: BOUND }) }, CONFIG);
+  symlinkSync(outside, join(root, 'tests'));
+  git(root, 'init', '-q', '-b', 'main');
+  commit(root);
+  expect(red(root).exitCode).toBe(0);
+  rmSync(join(root, 'tests'));
+  write(root, { 'code.mjs': NEW_CODE, 'tests/s.mjs': S_TEST, 'tests/a.mjs': A_TEST });
+  const before = snapshot(outside);
+  const r = replay(root);
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toContain('cannot replay');
+  expect(r.stderr).toContain('"tests" is not a folder at that commit');
+  expect(snapshot(outside)).toEqual(before);
+});
+
+test('a file left out of archives of the repository is in the checkout', () => {
+  const root = built({ files: { '.gitattributes': 'data.txt export-ignore\n', 'data.txt': 'x', 'tests/a.mjs': "import { readFileSync } from 'node:fs';\nreadFileSync('data.txt');\n" } });
+  const r = replay(root);
+  expect(r.stderr).toBe('');
+  expect(r.exitCode).toBe(0);
 });
 
 /* ------------------------------------------------------------------ the record */

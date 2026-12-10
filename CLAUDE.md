@@ -19,6 +19,7 @@ node bin/openintend.js verify            # checks of every canonical spec; must 
 node bin/openintend.js verify --results <dir>   # CI: answer test selections from test reports
 node bin/openintend.js gate <change> <step>   # is a step approved? exit 0 = open
 node bin/openintend.js verify <change>   # run a flow 2 change's checks; writes fidelity.md
+node bin/openintend.js verify <change> --replay   # the present checks on the code at red; CI runs it
 node bin/openintend.js loop <change>     # may I stop? exit 0 = stop, exit 1 = keep working
 node bin/openintend.js block <change> --reason "<text>"   # hand the change back to the owner
 node bin/openintend.js ledger --check    # the ledger's chain and the canonical files agree; CI runs it
@@ -33,7 +34,9 @@ CI (`.github/workflows/ci.yml`) runs the same four on every pull request and on
 JSON report, the test step is `npm test -- --exclude 'tests/invariants/**'`, and the
 last step, `node bin/openintend.js verify --results "$OPENINTEND_TEST_RESULTS"`, runs
 the invariant-tests budget check (which runs those tests) and answers every other
-canonical check from the reports (see `docs/ci.md`). On pull requests `.github/workflows/openintend-guard.yml` runs the guard from the base branch
+canonical check from the reports (see `docs/ci.md`). On pull requests its `replay` job
+runs `node bin/openintend.js verify --replay --since "origin/$BASE_REF"`: commit the spec
+and the tests before a red run, and merge `main` afterwards, never rebase. On pull requests `.github/workflows/openintend-guard.yml` runs the guard from the base branch
 (`pull_request_target`): it builds the base branch and runs its
 `node bin/openintend.js guard "origin/$BASE_REF" --head .openintend-pr` on the pull
 request's checkout, which is read and never run, so a pull request cannot change its

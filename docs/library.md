@@ -122,7 +122,7 @@ The formats themselves are described in [file-formats.md](file-formats.md).
 | `schemas/json/status.schema.json` | [`status --json`](commands/status.md), with and without a change |
 | `schemas/json/instructions.schema.json` | [`instructions --json`](commands/instructions.md) |
 | `schemas/json/show.schema.json` | [`show --json`](commands/show.md) |
-| `schemas/json/verify.schema.json` | [`verify --json`](commands/verify.md): the project, `--list`, a change and `--red` |
+| `schemas/json/verify.schema.json` | [`verify --json`](commands/verify.md): the project, `--list`, a change, `--red` and `--replay` |
 | `schemas/json/loop.schema.json` | [`loop --json`](commands/loop.md) |
 | `schemas/json/ledger.schema.json` | [`ledger --json`](commands/ledger.md), with and without `--check` |
 | `schemas/json/archive.schema.json` | [`archive --json`](commands/archive.md), `--undo` included; its `event` is a ledger line |

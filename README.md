@@ -201,10 +201,10 @@ file that imports nothing else from it.
   that matches no test, such as a mistyped test name, can still exit `0` and pass; for
   a change with `red: required` such a check passes in the red run too, so it is never
   seen red and the change does not verify. The verdict is the measurement.
-- **A red run is a record, not proof of order.** `verify.yaml` is a file an agent can
-  write, like every other record here, and a red run written by hand is not detected.
-  Red is bound to the spec's text and commands, not to the files a command runs: a test
-  file weakened after its red run, with the command unchanged, is not seen.
+- **A red run is a record, not proof of order.** An agent can write one by hand, or weaken
+  a test file after it with the command unchanged. A [replay](docs/commands/verify.md#replay-a-red-run---replay)
+  shows both, and binds only where CI runs it. It shows that today's tests fail on the
+  code at red, not that they test the intent well; it runs the repository's commands.
 - **What counts as red.** A test selection is red only when its report lists a failed
   test; when a test file did not load, its report could not be read, or no test failed,
   that is an error, not red. Any other command is judged by its exit code alone: `126`

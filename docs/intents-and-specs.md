@@ -128,7 +128,7 @@ is an *item*, and each item of a `flow: 2` change has one class:
 
 | Class | When |
 |---|---|
-| `regression` | its text, its `CHECK` lines included, is the same as in the canonical spec (blank lines, trailing whitespace and `BASELINE` lines do not count) |
+| `regression` | its text, its `CHECK` lines included, is the same as in the canonical spec (blank lines, trailing whitespace, `BASELINE` and `REPLAY` lines do not count) |
 | `baseline` | it is not a regression and holds a `- BASELINE: <reason>` line: the agent declares that the code already behaves this way, and says why |
 | `new` | everything else |
 
@@ -167,14 +167,21 @@ failed: a command that matches no test passes, and a check written after the cod
 be fitted to it. So each `new` item's checks are seen failing before the code exists,
 then seen passing.
 
-1. Once the spec covers the change, and **before writing product code**, the agent runs
+1. Once the spec covers the change, and **before writing product code**, the agent
+   commits the spec and the tests and runs
    [`openintend verify <change> --red`](commands/verify.md#record-a-red-run---red). It runs the checks of
    the change's `new` and `baseline` items: each check of a new item must fail, each
    check of a baseline must pass. The run is recorded in `verify.yaml` as a red run.
 2. The agent writes the code and runs `openintend verify <change>`, as before.
+3. A [replay](commands/verify.md#replay-a-red-run---replay) (`openintend verify <change> --replay`,
+   or CI for every red run a pull request adds) runs the finished checks on the code at
+   the commit the red run names: they have to fail there still. An item no replay can
+   judge has the line `- REPLAY: none (<reason>)` beside its `CHECK` lines; `validate` reports
+   one without a reason (`replay-malformed`), outside an item (`replay-misplaced`) or
+   given twice (`replay-repeated`).
 
 A new item is **seen red** when every one of its checks ended `failed` in one red run,
-recorded against a hash of its text and `CHECK` lines (`BASELINE` lines left out). A
+recorded against a hash of its text and `CHECK` lines (`BASELINE` and `REPLAY` lines left out). A
 check that timed out, or a test selection that ran no test, is not red. Nor is an error:
 a command not found or not executable (exit `126` or `127`), a test file that did not
 load, a test report that could not be read, or a selection whose tests ran with none
