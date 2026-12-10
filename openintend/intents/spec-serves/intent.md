@@ -3,13 +3,12 @@
 ## Intent
 
 A criterion of a spec names the outcomes and constraints it serves on its `Serves:`
-line, separated by commas. An outcome or a constraint of an intent in the
-intent-driven format may have a comma in its name, and `openintend validate` accepts
-that intent. The `Serves:` line is then split at that comma, so the name arrives as
-two names that the intent does not have. No criterion can serve the outcome. At risk
-`standard` and `high` the spec cannot be made valid, and by then the intent is
-approved, so the only way out is to edit an approved file and approve it again
-(issue #160).
+line, separated by commas. An outcome or a constraint of an intent-first intent may
+have a comma in its name, and `openintend validate` accepts that intent. The `Serves:`
+line is then split at that comma, so the name arrives as two names that the intent
+does not have. No criterion can serve the outcome. At risk `standard` and `high` the
+spec cannot be made valid, and by then the intent is approved, so the only way out is
+to edit an approved file and approve it again (issue #160).
 
 This happened in the change `loop-contract`: its first approved intent had the outcome
 "A loop ends in one of four ways, and each is recorded" and the constraint "Gates,
@@ -34,9 +33,8 @@ reads that line agrees on what it names.
 
 ## Domain Context
 
-- **Intent in the intent-driven format:** the `intent.md` or `delta.md` of a
-  capability in a change with `flow: 2`, or a canonical intent with outcomes and
-  constraints.
+- **Intent-first intent:** the `intent.md` or `delta.md` of a capability in a change
+  with `flow: 2`, or a canonical intent with outcomes and constraints.
 - **Serves line:** the `Serves:` line of a criterion in a spec or a spec delta: one or
   more names of outcomes or constraints of the intent, separated by commas.
 - **Comma name:** the name of an outcome or a constraint that contains a comma.

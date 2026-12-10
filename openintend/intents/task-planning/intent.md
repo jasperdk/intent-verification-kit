@@ -2,10 +2,10 @@
 
 ## Intent
 
-An intent-driven change asks a person to approve the intent and nothing else. The
+An intent-first change asks a person to approve the intent and nothing else. The
 agent derives the spec, and the checks decide whether the work is right. The task
 list and the design are left over from the earlier workflow, where a person approved
-both. No gate, check or archive of an intent-driven change reads either one.
+both. No gate, check or archive of an intent-first change reads either one.
 
 The task list is already a choice: an agent that works on a change alone plans
 however it likes, and writes a task list when the work is to be split across several
@@ -29,7 +29,7 @@ missing, and a change that has either works as it does today.
 
 ## Domain Context
 
-- **Intent-driven change:** a change with `flow: 2` in `change.yaml`.
+- **Intent-first change:** a change with `flow: 2` in `change.yaml`.
 - **Governed change:** a change without `flow: 2`. Its `design.md` and `tasks.md` are
   approved by a person and are part of its plan.
 - **Task list:** `tasks.md` in a change folder: numbered tasks, each small enough for
@@ -45,7 +45,7 @@ missing, and a change that has either works as it does today.
 ## Outcomes
 
 ### Outcome: A change needs no task list
-An intent-driven change that has neither a task list nor a progress file can be
+An intent-first change that has neither a task list nor a progress file can be
 validated, approved, verified, accepted where an acceptance is asked, and archived,
 and no command reports either file as missing.
 
@@ -67,11 +67,11 @@ task list, not that the change does not exist.
 ### Outcome: The documentation presents tasks as a choice
 The documentation (`README.md` and the pages under `docs/`), the tool's own
 explanations and this repository's agent instructions say that a task list is optional
-for an intent-driven change, when one is worth writing, and that tasks are not a step
+for an intent-first change, when one is worth writing, and that tasks are not a step
 of the workflow.
 
 ### Outcome: A change needs no design
-An intent-driven change that has no design can be validated, approved, verified,
+An intent-first change that has no design can be validated, approved, verified,
 accepted where an acceptance is asked, and archived, at any risk, and no command
 reports the file as missing.
 
@@ -83,7 +83,7 @@ design when asked.
 ### Outcome: The guidance says when a design is worth writing
 The tool's explanation of the design, the documentation (`README.md` and the pages
 under `docs/`) and this repository's agent instructions say that a design is optional
-for an intent-driven change and name what decides it: the size of the change and its
+for an intent-first change and name what decides it: the size of the change and its
 risk. They say that where a change has a design and a task description differs from
 it, the design wins, and that a change without a design is built from its intent and
 spec.
@@ -96,20 +96,20 @@ digests, gates, commands and report are exactly as they were.
 
 ### Constraint: Nothing about approval changes
 No gate, digest, approval, acceptance, verify run or ledger line of any change is
-computed differently. Neither the task list nor the design of an intent-driven change
+computed differently. Neither the task list nor the design of an intent-first change
 was approved before, and neither is approved now. Nothing is refused because of a
 change's risk that was not refused before: risk is guidance for whether to write a
 design, not a rule the tool enforces.
 
 ### Constraint: Changes that have a task list keep working
-An open intent-driven change that already has a task list and a progress file behaves
+An open intent-first change that already has a task list and a progress file behaves
 as it did, and so do the archived changes that contain them.
 
 ### Constraint: No new runtime dependency
 Runtime dependencies stay `commander` and `yaml`.
 
 ### Constraint: Changes that have a design keep working
-An open intent-driven change that already has a design behaves as it did, and so do
+An open intent-first change that already has a design behaves as it did, and so do
 the archived changes that contain one. A design, where there is one, is still not an
 approved file, and editing it closes no gate.
 
@@ -132,7 +132,7 @@ approved file, and editing it closes no gate.
 ## Ethical Considerations
 
 A task list shows a person how the work will be cut up before it starts, and a
-design shows how it will be built. In an intent-driven change nobody approves either,
+design shows how it will be built. In an intent-first change nobody approves either,
 so removing the requirement takes away no checkpoint a person had. What it does
 remove is a habit that made the plan visible in the repository. The intent a person
 approved, the spec, and the checks that ran remain the record of what was asked for

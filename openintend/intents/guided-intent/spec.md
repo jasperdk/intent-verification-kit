@@ -161,7 +161,7 @@ no questions.
 - CHECK: `npx vitest run tests/commands/new.test.ts -t "the --no-guide option writes today's template"`
 
 #### Scenario: A delta
-- GIVEN a capability whose canonical intent is in the intent-driven format
+- GIVEN a capability whose canonical intent is in the intent-first format
 - WHEN `new` is run in the dialogue for it
 - THEN it writes the delta template and asks nothing
 - CHECK: `npx vitest run tests/commands/new.test.ts -t "guided: a capability that takes a delta is not asked about"`
