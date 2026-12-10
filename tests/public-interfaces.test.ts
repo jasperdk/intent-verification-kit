@@ -135,6 +135,20 @@ function policyProject(): string {
   );
 }
 
+/** A project with event commands, one change that passes and one, bound to red, whose check cannot run. */
+function eventProject(): string {
+  const root = project(
+    {
+      ...flow2Files('fires', { spec: SPEC_TRUE, capability: 'fires-cap' }),
+      ...flow2Files('errs', { spec: SPEC_OK.replace('check-s', 'no-such-command-here').replace('check-a', 'true'), capability: 'errs-cap', extra: 'red: required\n' }),
+    },
+    "version: 1\non:\n  verified: 'true'\n  archived:\n    - 'true'\n    - 'false'\n  blocked:\n",
+  );
+  approveIntentAs(root, 'fires');
+  approveIntentAs(root, 'errs');
+  return root;
+}
+
 /**
  * A project the workflow has been through: a flow 2 change verified, looped, blocked,
  * lifted and archived through the built binary; a high-risk flow 2 change accepted with
@@ -397,6 +411,9 @@ describe('schemas and code agree', () => {
     expect(validator('config')({ version: 1, default_risk: 'standard' })).toBeNull();
     expect(validator('config')({ version: 1, defualt_risk: 'standard' })).not.toBeNull();
     expect(validator('config')({ risk: { high: { acceptance: 'always' } } })).toBeNull();
+    expect(validator('config')({ on: { approved: 'a', archived: ['a', 'b'] } })).toBeNull();
+    expect(validator('config')({ on: { merged: 'a' } })).not.toBeNull();
+    expect(validator('config')({ on: { approved: ' ' } })).not.toBeNull();
     expect(validator('config')({ risk: { medium: {} } })).not.toBeNull();
     expect(validator('config')({ risk: { high: { acceptance: 'sometimes' } } })).not.toBeNull();
     expect(validator('config')({ risk: { high: { sections: ['# Security'] } } })).not.toBeNull();
@@ -531,6 +548,29 @@ describe('--json output', () => {
     approveIntentAs(root, 'open');
     expect(cli(root, ['verify', 'open']).exitCode).toBe(1);
     checkJson(runs);
+  });
+
+  test('--json output with event commands and red errors matches its schema', () => {
+    const root = eventProject();
+    checkJson([
+      { command: 'verify', args: ['verify', 'errs', '--red'], root, exit: [1] },
+      { command: 'verify', args: ['verify', 'errs'], root, exit: [1] },
+      { command: 'status', args: ['status', 'errs'], root, exit: [0] },
+      { command: 'show', args: ['show', 'errs'], root, exit: [0] },
+      { command: 'archive', args: ['archive', 'errs'], root, exit: [1] },
+      { command: 'verify', args: ['verify', 'fires'], root, exit: [0] },
+      { command: 'archive', args: ['archive', 'fires'], root, exit: [0] },
+      { command: 'archive', args: ['archive', 'fires'], root, exit: [0] },
+    ]);
+    // What was checked holds the keys this test is about.
+    const errs = JSON.parse(cli(root, ['verify', 'errs', '--json']).stdout);
+    expect(errs.events).toEqual([]);
+    expect(errs.missing_red.map((m: { red: string }) => m.red)).toContain('error');
+    const reasons = filesNamed(join(root, 'openintend', 'changes', 'errs'), 'verify.yaml').map((f) => readFileSync(f, 'utf8')).join('');
+    expect(reasons).toContain('not_red: not runnable');
+    expect(reasons).toContain('not_red: passed');
+    const counts = checkProject(root);
+    expect(counts.verify).toBe(2);
   });
 
   test('an extra or a missing key fails', () => {

@@ -19,6 +19,20 @@ export interface CheckResult {
   tail: string;
   /** For a test selection of a `flow: 2` change, how many tests it ran; `null` or absent: not known. */
   tests?: number | null;
+  /**
+   * For a test selection of a `flow: 2` change, what its report says, read by a red
+   * run only; `null` when the report could not be read; absent for every other check.
+   * Never recorded.
+   */
+  report?: SelectionReport | null;
+}
+
+/** What a test selection's report says: tests that ran (passed or failed), tests that failed, and the first file that failed to load. */
+export interface SelectionReport {
+  ran: number;
+  failed: number;
+  /** `<file>: <first line of its message>`; `null` when every file loaded. */
+  loadFailure: string | null;
 }
 
 export type Runner = (command: string, cwd: string, timeoutMs: number) => CheckResult;
@@ -55,11 +69,21 @@ function readReport(stdout: string): ChildReport | undefined {
  * limit or printed more than `maxBytes` (16 MiB) on stdout or stderr. A command that
  * is stopped is stopped together with every process it started: a second process
  * (`child.ts`) watches it, because `spawnSync` alone would end only the shell.
+ * With `input` the command reads it on stdin.
  */
-export const shellRunner = (command: string, cwd: string, timeoutMs: number, maxBytes: number = MAX_BUFFER): CheckResult => {
+export const shellRunner = (
+  command: string,
+  cwd: string,
+  timeoutMs: number,
+  maxBytes: number = MAX_BUFFER,
+  /** Text the command reads on stdin (an event command's payload); without it stdin is empty. */
+  input?: string,
+): CheckResult => {
   const started = performance.now();
-  const r = spawnSync(process.execPath, [CHILD, command, String(timeoutMs), String(maxBytes)], {
+  const args = [CHILD, command, String(timeoutMs), String(maxBytes), ...(input === undefined ? [] : ['stdin'])];
+  const r = spawnSync(process.execPath, args, {
     cwd,
+    ...(input === undefined ? {} : { input }),
     timeout: timeoutMs + GRACE_MS,
     encoding: 'utf8',
     maxBuffer: MAX_BUFFER,

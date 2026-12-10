@@ -47,6 +47,23 @@
       "type": ["array", "null"],
       "items": { "type": "string", "minLength": 1 }
     },
+    "on": {
+      "description": "Event commands: shell commands run after a step has recorded its result.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "approved": { "$ref": "#/$defs/eventCommands" },
+            "verified": { "$ref": "#/$defs/eventCommands" },
+            "blocked": { "$ref": "#/$defs/eventCommands" },
+            "accepted": { "$ref": "#/$defs/eventCommands" },
+            "archived": { "$ref": "#/$defs/eventCommands" }
+          }
+        },
+        { "type": "null" }
+      ]
+    },
     "risk": {
       "description": "The risk policy: per class, the required intent sections and when a person is asked to accept. A class or field left out keeps today's rule.",
       "oneOf": [{ "$ref": "#/$defs/riskPolicy" }, { "type": "null" }]
@@ -54,6 +71,11 @@
   },
   "$defs": {
     "risk": { "enum": ["low", "standard", "high"] },
+    "command": { "type": "string", "pattern": "\\S" },
+    "eventCommands": {
+      "description": "One command, or a list run in order.",
+      "oneOf": [{ "$ref": "#/$defs/command" }, { "type": "array", "items": { "$ref": "#/$defs/command" } }, { "type": "null" }]
+    },
     "riskPolicy": {
       "type": "object",
       "additionalProperties": false,

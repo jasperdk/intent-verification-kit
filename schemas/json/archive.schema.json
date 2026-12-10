@@ -65,6 +65,9 @@
         },
         "acceptance": {
           "$ref": "#/$defs/afterAcceptance"
+        },
+        "events": {
+          "$ref": "#/$defs/events"
         }
       }
     },
@@ -94,6 +97,9 @@
         "event": {
           "type": "object",
           "description": "The ledger line written: see schemas/ledger-line.schema.json."
+        },
+        "events": {
+          "$ref": "#/$defs/events"
         }
       }
     },
@@ -132,6 +138,9 @@
         },
         "hint": {
           "type": "string"
+        },
+        "events": {
+          "$ref": "#/$defs/events"
         }
       }
     },
@@ -287,6 +296,18 @@
             "integer",
             "null"
           ]
+        },
+        "not_red": {
+          "description": "A red run only: why a check of a new item is not red.",
+          "enum": [
+            "passed",
+            "timed out",
+            "no tests",
+            "no failed test",
+            "not runnable",
+            "load failure",
+            "no report"
+          ]
         }
       }
     },
@@ -434,6 +455,43 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/redItem"
+          }
+        }
+      }
+    },
+    "events": {
+      "description": "The event commands that ran; present only when config.yaml has an on: map.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event",
+          "command",
+          "exitCode",
+          "timedOut"
+        ],
+        "properties": {
+          "event": {
+            "enum": [
+              "approved",
+              "verified",
+              "blocked",
+              "accepted",
+              "archived"
+            ]
+          },
+          "command": {
+            "type": "string"
+          },
+          "exitCode": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "timedOut": {
+            "type": "boolean"
           }
         }
       }

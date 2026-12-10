@@ -65,6 +65,11 @@ risk:                     # the risk policy per class; today's rules when omitte
   high:
     sections: [Intent, Domain Context, Outcomes, Constraints, Out of Scope, Ethical Considerations, Security]
     acceptance: when-unchecked   # never, when-unchecked or always
+on:                       # event commands: shell commands run after a step; none when omitted
+  verified: ./scripts/notify-chat.sh
+  archived:
+    - ./scripts/notify-chat.sh
+    - ./scripts/move-ticket.sh
 ```
 
 `capability.yaml` holds one key, `risk`, and is written by `archive`. Do not edit
@@ -86,6 +91,11 @@ dotted path.
 | `loop.no_progress_rounds` | Rounds in a row with the same failing checks before the loop stops | `3` | a whole number above zero | `loop`, `status` |
 | `force_high` | The [zones](workflow.md#zones-the-autonomy-boundary): paths only a change at high risk may touch | no zones | a list of path patterns | `guard`, `validate` |
 | `risk` | The [risk policy](workflow.md#the-risk-policy): per class `low`, `standard`, `high`, the required intent `sections` and the `acceptance` rule | today's rules | a map of classes, each with `sections` (a list of names) and `acceptance` (`never`, `when-unchecked`, `always`) | `validate`, `new`, `show`, `approve`, `status`, `gate`, `accept`, `archive`, `guard` |
+| `on.approved` | [Event commands](#event-commands) run after `approve` records an approval, once per change | none | a command or a list of commands | `approve`, `guard` |
+| `on.verified` | Event commands run after `verify <change>` records a passing run | none | a command or a list of commands | `verify` |
+| `on.blocked` | Event commands run after `block` records a block | none | a command or a list of commands | `block` |
+| `on.accepted` | Event commands run after `accept` records an acceptance | none | a command or a list of commands | `accept`, `guard` |
+| `on.archived` | Event commands run after `archive` publishes a change | none | a command or a list of commands | `archive` |
 
 A command that reads a key refuses a value it does not accept as a broken project file
 (exit `2`). A project-wide `validate` checks the whole config first: a key that is not
@@ -95,7 +105,67 @@ the error `config-invalid-value`, with that command's message; a `version` other
 `1` is the warning `config-unknown-version`. A key that is designed but not read by
 this version would be the warning `config-not-read`; no key is in that state now.
 Unknown keys are warnings, not errors, so a config written for a newer version still
-works with an older one.
+works with an older one. The exception is a key under `on:` that is not one of the five
+events: it would be a command that never runs, so it is the error `config-unknown-key`.
+
+### Event commands
+
+The `on:` map names shell commands that run when a step has recorded its result, so a
+project can post to its chat, move a ticket or feed a dashboard without polling the
+ledger. There is no plugin interface: an event command is a shell command, like a
+check. Without an `on:` map nothing runs and every command behaves as it does without
+one.
+
+| Event | Fired by | What the payload adds |
+|---|---|---|
+| `approved` | `approve`, once for each change it recorded an approval for (`approve --all` too) | `steps`: the steps approved; `by`: the name given |
+| `verified` | `verify <change>` that records a passing run; not a failing run, a red run or a project-wide `verify` | `run`: `{ "n", "checks", "passed", "failed", "unchecked" }` |
+| `blocked` | `block <change> --reason`; not `--lift` | `reason`, and `item` when given |
+| `accepted` | `accept` | `answer` (`accept`, `accept-with-gaps`, `fix` or `revise-intent`) and `reason` (`null` when none) |
+| `archived` | `archive` that publishes; not `--undo` or an archive of an archived change | `ledger`: the archive line as written to the ledger |
+
+Each event holds one command or a list. The commands run one at a time in the order
+listed, from the project root, after the step has written everything it records (and,
+for `approve` and `accept`, after it has opened its pull request). Each reads the event
+as one line of JSON on stdin:
+
+```json
+{"version":1,"event":"blocked","change":"shift-handover","risk":"high","at":"2026-12-09T10:00:00.000Z","reason":"the intent is silent on retries"}
+```
+
+`version` is `1`; a later shape gets a new version. `risk` is the change's risk as
+`change.yaml` declares it. `at` is the time the step recorded.
+
+An event command informs; it never changes the step. A command that exits other than
+`0`, cannot be started or runs out of time is a warning on stderr,
+`event <event>: "<command>" exited <code>` (or `timed out after <n>s`, or
+`could not start`), followed by the last 20 lines of its output; the next command still
+runs, and the step's own output and exit code stand. A command that exits `0` prints
+nothing. A command has the time limit of a check, `verify.timeout_seconds`: past it, the
+command and every process it started are stopped. An `on:` map a step cannot use (a
+value that is not a command) runs nothing and is one warning; `validate` reports it as
+an error with its line. `verify <change> --json` and `archive --json` list the commands
+that ran under `events`, each `{ "event", "command", "exitCode", "timedOut" }`
+(`exitCode` is `null` for a command stopped or never started); the key is there only
+when `config.yaml` has an `on:` map. `approve`, `accept` and `block` have no `--json`.
+
+**Permissions.** An event command runs as whoever ran the step, with that person's or
+agent's environment and permissions, as a check does. Commands under `approved` and
+`accepted` run on the owner's machine when the owner approves or accepts. Whatever a
+command sends, a block's reason or a change's ID, leaves the project: choose where it
+goes.
+
+**The guard.** Because a command under `approved` or `accepted` (an owner event) runs
+with the owner's permissions, the [guard](commands/guard.md) reports finding **I** when
+a pull request adds or changes such a command, or adds, changes or removes a file such a
+command names on the base or the head; only the label `owner-step` waives it. A file is
+named when a word of the command is the path of a file in the repository, relative to
+the project root; a command that runs `npm` (`npm run <script>`, `npm <script>`) names
+`package.json`. Removing or reordering commands is not a finding, and commands under
+`verified`, `blocked` and `archived` are not either: those steps are run by the agent,
+so a command there gives it nothing it could not run itself. The guard does not follow
+what a named file imports or calls: a command under an owner event should be a program
+outside the repository or a self-contained file that imports nothing else from it.
 
 ## `change.yaml`
 
@@ -183,7 +253,7 @@ Removed: none
 | shift-handover | constraint | Read only | `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js` | passed | yes | baseline | baseline |
 | shift-handover | assumption | Cancelled tasks are left off |  |  | yes |  |  |
 
-A red run is a record the agent writes, not proof that it came before the code. Red: the red run in which a new item was seen failing; stale: its text or a CHECK line changed since; no red: never seen failing.
+A red run is a record the agent writes, not proof that it came before the code. Red: the red run in which a new item was seen failing; stale: its text or a CHECK line changed since; error: its checks failed only for a reason that is not red (not found or not executable, a test file did not load, tests ran but none failed, the test report could not be read); no red: never seen failing.
 
 ## Baselines
 
@@ -219,7 +289,9 @@ None.
   constraint with no constraint check entry, have none.
 - `Red` says, for each row with a class, what the red runs show (see
   [Red before green](intents-and-specs.md#red-before-green)): `run <n>` for a new item seen red in red run
-  `n` (the latest), `stale` when its text or `CHECK` lines changed since, `no red` when
+  `n` (the latest), `stale` when its text or `CHECK` lines changed since, `error` when
+  the latest red run of its present text saw its checks fail only as errors (see
+  [what counts as red](commands/verify.md#record-a-red-run---red)), `no red` when
   it was never seen red, and `baseline` or `regression`, which need none. It is `-` for
   a new item with nothing to run (`CHECK: none`), and on every row of a change without
   `red: required` that has no red run. For a bound change, or one with a red run, a line
@@ -292,7 +364,13 @@ and `items`, one entry per new and baseline item it ran:
     failed: 1
     unchecked: 0
     ok: true                  # every item did what its class says
-    results: [...]            # as on any run
+    results:                  # as on any run, and:
+      - command: npx vitest run tests/handover.test.ts
+        status: failed
+        exit_code: 1
+        duration_ms: 812
+        tests: 0
+        not_red: load failure # a new item's check that is not red: why
     items:
       - capability: shift-handover
         kind: scenario        # or constraint
@@ -309,6 +387,12 @@ fewer-test comparisons read only the other runs, and `verify_runs`, `failed_runs
 `spec_versions` in the ledger count only those. A run without `kind` is not a red run,
 so every `verify.yaml` written before red runs existed reads as before.
 
+On a red run, each entry of `results` that belongs to a new item and is not red has
+`not_red`, one of `passed`, `timed out`, `no tests`, `no failed test`, `not runnable`,
+`load failure` and `no report`; a red check and a check run only for a baseline have
+none. A red run recorded before `not_red` existed has none, and its items are read as
+recorded.
+
 `verify.yaml` is read strictly. Every field of every run must be there with its type:
 `n` a whole number above zero; `at`, `intent` and `spec` text; `by` `verify` or
 `archive`; `checks`, `passed`, `failed` and `unchecked` whole numbers of zero or more;
@@ -319,7 +403,8 @@ check ran and none failed. On a red run `ok` is true exactly when every entry of
 `capability`, `kind`, `criterion`, `name`, `class`, `hash` and `red`; only a red run has
 `items`. `results`, when present, holds one whole entry per check
 (`command`, `status`, `exit_code`, `duration_ms`, `tests`), and as many of them did not
-pass as `failed` says. `published`, when present, names a recorded run. Keys it does
+pass as `failed` says. `not_red`, when present, is on a red run and is one of the
+reasons above. `published`, when present, names a recorded run. Keys it does
 not know are left alone. A run that breaks any of these makes the file broken: every
 command that reads it (`gate`, `status`, `loop`, `accept`, `verify`, `archive`) exits
 `2` with `Cannot read openintend/changes/<id>/verify.yaml: run <n>: <what is wrong>`,

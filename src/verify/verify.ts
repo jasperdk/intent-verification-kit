@@ -12,8 +12,8 @@ import type { Issue } from '../intent/types.js';
 import { testRunners, verifyTimeoutMs } from '../project.js';
 import { type DroppedCheck, droppedChecks, type FewerTests, fewerTests, type RemovedItem, removedItems, runChangeChecks, toRecord } from './evidence.js';
 import { classifyItems } from '../change/classes.js';
-import { appendRun, readRuns, type RedItem, type VerifyRun } from './record.js';
-import { redStatus, type RedStatus } from './red.js';
+import { appendRun, readRuns, type RedItem, type RedReason, type VerifyRun } from './record.js';
+import { redReason, redStatus, type RedStatus } from './red.js';
 import { buildRows, renderFidelity, type VRow, withRed } from './report.js';
 import { answerSelection, duplicateTests, failedTests, readReports } from './results.js';
 import { type CheckResult, type Runner, runChecks } from './run.js';
@@ -88,15 +88,33 @@ function refusalOf(change: Change, merged: ReturnType<typeof mergedCapabilities>
   return refusals.length > 0 ? refusals.join('\n') : undefined;
 }
 
-/** Why a check of an item did not do what the item's class says. */
-function finding(item: { capability: string; name: string }, cls: 'new' | 'baseline', command: string, status: string): string {
-  const what = `${item.capability} > ${item.name}: ${cls}, but \`${command}\``;
-  if (cls === 'baseline') return `${what} ${status}: it is not a baseline`;
-  if (status === 'passed') {
-    return `${what} passed before the code: the behaviour exists already (declare a baseline with a reason) or the check tests nothing`;
+const indent = (text: string) => text.split('\n').map((line) => `    ${line}`).join('\n');
+
+/** Why a baseline's check did not pass. */
+function baselineFinding(item: { capability: string; name: string }, command: string, status: string): string {
+  return `${item.capability} > ${item.name}: baseline, but \`${command}\` ${status}: it is not a baseline`;
+}
+
+/** Why a check of a new item is not red; for a command that could not run or a file that did not load, with the end of its output. */
+function newFinding(item: { capability: string; name: string }, result: CheckResult, reason: RedReason): string {
+  const what = `${item.capability} > ${item.name}: new, but \`${result.command}\``;
+  const withTail = (line: string) => (result.tail === '' ? line : `${line}\n${indent(result.tail)}`);
+  switch (reason) {
+    case 'passed':
+      return `${what} passed before the code: the behaviour exists already (declare a baseline with a reason) or the check tests nothing`;
+    case 'no tests':
+      return `${what} ran no test: the check tests nothing`;
+    case 'timed out':
+      return `${what} timed out: a check that timed out is not red`;
+    case 'not runnable':
+      return withTail(`${what} is not red: not found or not executable (${result.exitCode === null ? 'it did not start' : `exit ${result.exitCode}`})`);
+    case 'load failure':
+      return withTail(`${what} is not red: a test file did not load: ${result.report?.loadFailure ?? ''}`);
+    case 'no failed test':
+      return `${what} is not red: tests ran but none failed`;
+    case 'no report':
+      return `${what} is not red: its test report could not be read`;
   }
-  if (status === 'no tests') return `${what} ran no test: the check tests nothing`;
-  return `${what} timed out: a check that timed out is not red`;
 }
 
 /**
@@ -134,11 +152,17 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
     runner,
     testRunners(change.root),
   );
+  const reasons = new Map([...results].map(([command, result]) => [command, redReason(result)]));
+  const ofNew = new Set(items.filter((item) => item.class === 'new').flatMap((item) => item.commands));
   const findings: string[] = [];
   const recorded = items.map((item): RedItem => {
-    const expected = item.class === 'new' ? 'failed' : 'passed';
-    const wrong = [...new Set(item.commands)].filter((c) => results.get(c)!.status !== expected);
-    for (const command of wrong) findings.push(finding(item, item.class, command, results.get(command)!.status));
+    const commands = [...new Set(item.commands)];
+    const wrong =
+      item.class === 'new' ? commands.filter((c) => reasons.get(c) !== null) : commands.filter((c) => results.get(c)!.status !== 'passed');
+    for (const command of wrong) {
+      const result = results.get(command)!;
+      findings.push(item.class === 'new' ? newFinding(item, result, reasons.get(command)!) : baselineFinding(item, command, result.status));
+    }
     return {
       capability: item.capability,
       kind: item.kind,
@@ -161,7 +185,10 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
     failed,
     unchecked: 0,
     ok: recorded.every((item) => item.red),
-    results: [...results.values()].map(toRecord),
+    results: [...results.values()].map((result) => {
+      const reason = reasons.get(result.command);
+      return ofNew.has(result.command) && reason !== null && reason !== undefined ? { ...toRecord(result), not_red: reason } : toRecord(result);
+    }),
     items: recorded,
   });
   return { issues, run, items: recorded, findings };
@@ -197,7 +224,8 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   const results = runChangeChecks(toRun, change.root, timeoutMs, runner, runners);
   const red = redStatus(change, merged);
   const rows = withRed(buildRows(merged, results), red);
-  const failures = [...results.values()].filter((r) => r.status !== 'passed');
+  // What a selection's report says is read by red runs only: a passing run shows what it showed before.
+  const failures = [...results.values()].filter((r) => r.status !== 'passed').map(({ report: _report, ...rest }) => rest);
   const passed = results.size - failures.length;
   const ok = results.size > 0 && failures.length === 0;
   // Recorded only when the checks left the files as they found them: a run of files

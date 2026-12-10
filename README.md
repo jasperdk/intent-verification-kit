@@ -109,28 +109,22 @@ sequenceDiagram
   `openintend verify <change>` and reads the results in `fidelity.md`. If the intent leaves a question too important to
   guess, the agent records it with `openintend block` and hands it back to you.
   A harness can use `openintend loop` to decide whether to start another round.
-- **Before archive**, a high-risk change needs your acceptance if a row is
-  unchecked or your last answer was `fix`. A project can tune this, and the intent
-  sections each risk class requires, with its
-  [risk policy](docs/workflow.md#the-risk-policy). You can accept, request a fix, or
-  reopen the intent. `archive` can reuse a passing run if the checked files still
-  match. Otherwise it runs the checks again.
-- **Closing a change.** The closing pull request (the one that completes the build;
-  for a change with a `tasks.md`, that of the last task) ends with
-  `openintend archive <change>`, so merging one pull request finishes the change: the
-  code, the spec, the verify run and the archive land together. There are two
-  exceptions, and an implementer who leaves the archive out says in the pull request
-  which applies: an acceptance is asked (by default `high` risk with an unchecked row, or the last
-  acceptance answered `fix`; the risk policy can change when; `accept` works on files on the default branch, so the
-  change is merged, accepted, and archived in a second pull request), or the intent
-  gate is closed. A review fix or a merge of the default branch after the archive
-  starts with `openintend archive <change> --undo`, then verify and archive again.
-- **Outcomes are checkable before the merge.** An outcome must be checkable in the
-  closing pull request. What only shows once the work is merged or in use belongs to
-  the verdict or to a later change.
-- **After people use the change**, you can record a verdict of `met`, `partly`
-  or `missed`. The ledger keeps that judgment alongside the history of the work.
-  For example, start a correction with
+- **Before archive**, a high-risk change needs your acceptance if a row is unchecked or your last answer was
+  `fix`. A project can tune this, and the intent sections each risk class requires, with its [risk
+  policy](docs/workflow.md#the-risk-policy). You can accept, request a fix, or reopen the intent. `archive` can
+  reuse a passing run if the checked files still match. Otherwise it runs the checks again.
+- **Closing a change.** The closing pull request (the one that completes the build; for a change with a
+  `tasks.md`, that of the last task) ends with `openintend archive <change>`, so merging one pull request
+  finishes the change: the code, the spec, the verify run and the archive land together. There are two
+  exceptions, and an implementer who leaves the archive out says in the pull request which applies: an
+  acceptance is asked (by default `high` risk with an unchecked row, or the last acceptance answered `fix`; the
+  risk policy can change when; `accept` works on files on the default branch, so the change is merged, accepted,
+  and archived in a second pull request), or the intent gate is closed. A review fix or a merge of the default
+  branch after the archive starts with `openintend archive <change> --undo`, then verify and archive again.
+- **Outcomes are checkable before the merge.** An outcome must be checkable in the closing pull request. What
+  only shows once the work is merged or in use belongs to the verdict or to a later change.
+- **After people use the change**, you can record a verdict of `met`, `partly` or `missed`. The ledger keeps that
+  judgment alongside the history of the work. For example, start a correction with
   `openintend new handover-fix --capability shift-handover --corrects shift-handover`.
 
 Who writes which files, when a design or a task list is worth writing, the risk
@@ -138,13 +132,11 @@ classes, zones and the gates are in [docs/workflow.md](docs/workflow.md).
 
 ## Commands
 
-Every command exits `0` on success, `1` when the workflow refuses or a check fails,
-and `2` for wrong usage, a broken project file, or when no project is found. For
-[`loop`](docs/commands/loop.md) the exit code is the answer: `0` stop, `1`
-continue. A project
-file that is there but cannot be read, such as a canonical `intent.md` without read
-permission, is a broken project file: the command prints one line,
-`Cannot read <path>: <reason>`, and writes nothing.
+Every command exits `0` on success, `1` when the workflow refuses or a check fails, and `2` for wrong usage, a
+broken project file, or when no project is found. For [`loop`](docs/commands/loop.md) the exit code is the
+answer: `0` stop, `1` continue. A project file that is there but cannot be read, such as a canonical `intent.md`
+without read permission, is a broken project file: the command prints one line, `Cannot read <path>: <reason>`,
+and writes nothing.
 
 | Command | What it does | Who |
 |---|---|---|
@@ -169,24 +161,27 @@ permission, is a broken project file: the command prints one line,
 | [`override`](docs/commands/override.md) | Write the owner's own edit of an approved file a hook refuses | a person |
 | [`fidelity`](docs/earlier-workflow.md) | Prepare and review the fidelity report; belongs to the earlier workflow | anyone; `--review` a person |
 
-The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --review`,
-commit what they recorded and open a pull request for it: see
-[An owner step opens its own pull request](docs/commands.md#an-owner-step-opens-its-own-pull-request).
-A project can replace the templates `new` writes and `instructions` shows, in
-`openintend/templates/`, and add its own rules to the instructions, in
-`openintend/instructions/`; `instructions` marks the project's text by its path and
-`validate` checks both folders: see
-[Project guidance](docs/commands/instructions.md#project-guidance).
-Every option of every command is on its page; [docs/commands.md](docs/commands.md) has
-what all commands share.
+The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --review`, commit what they recorded
+and open a pull request for it: see [An owner step opens its own pull
+request](docs/commands.md#an-owner-step-opens-its-own-pull-request). A project can replace the templates `new`
+writes and `instructions` shows, in `openintend/templates/`, and add its own rules to the instructions, in
+`openintend/instructions/`; `instructions` marks the project's text by its path and `validate` checks both
+folders: see [Project guidance](docs/commands/instructions.md#project-guidance). Every option of every command
+is on its page; [docs/commands.md](docs/commands.md) has what all commands share.
 
-**Use from code.** The public interface is the CLI's commands, options, exit codes and
-`--json` output; the library: `import { parseIntentFile } from 'openintend'` gives
-`parseIntentFile`, `validateIntentFile`, `parseSpec`, `validateSpec`, `parseDelta`,
-`checkDelta` and `loadChange`, with their types; and the JSON Schemas in `schemas/`
-(`openintend/schemas/<name>.schema.json`) of every file format and every `--json` output.
-Nothing in it records an approval. Everything else in the package may change in any
-release: see [docs/library.md](docs/library.md).
+**Use from code.** The public interface is the CLI (commands, options, exit codes, `--json` output), the library and
+the JSON Schemas in `schemas/` of every file format and `--json` output.
+`import { parseIntentFile } from 'openintend'` also gives `validateIntentFile`, `parseSpec`, `validateSpec`,
+`parseDelta`, `checkDelta` and `loadChange`, with their types. Everything else may change in any release: see
+[docs/library.md](docs/library.md).
+
+## Event commands
+
+An `on:` map in `config.yaml` names shell commands to run after a change is `approved`, `verified`, `blocked`,
+`accepted` or `archived` ([details](docs/file-formats.md#event-commands)). They run with the permissions of
+whoever runs the step; what they send leaves the project. The guard sees only the files an `approved` or
+`accepted` command names, not what they import or call: use a program outside the repository or a self-contained
+file that imports nothing else from it.
 
 ## Limits
 
@@ -214,8 +209,13 @@ release: see [docs/library.md](docs/library.md).
 - **A red run is a record, not proof of order.** `verify.yaml` is a file an agent can
   write, like every other record here, and a red run written by hand is not detected.
   Red is bound to the spec's text and commands, not to the files a command runs: a test
-  file weakened after its red run, with the command unchanged, is not seen. Any `failed`
-  status counts as red, a crash or a missing module included.
+  file weakened after its red run, with the command unchanged, is not seen.
+- **What counts as red.** A test selection is red only when its report lists a failed
+  test; when a test file did not load, its report could not be read, or no test failed,
+  that is an error, not red. Any other command is judged by its exit code alone: `126`
+  and `127` (not found or not executable) are errors, any other non-zero exit is
+  red. A red check is still only a failed test, not proof that it tests the missing
+  behaviour: see [the red run](docs/commands/verify.md#record-a-red-run---red).
 - **An approval, an acceptance and a verdict are records, not proof.** The commands that
   record them refuse to run without an interactive terminal, but anyone who can write
   to the repository, including an agent with shell access, can edit `change.yaml` or

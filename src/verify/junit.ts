@@ -12,6 +12,12 @@ export interface JunitTest {
   classname?: string;
   name: string;
   status: 'passed' | 'failed' | 'skipped';
+  /**
+   * Set when the testcase stands for a module that could not be collected (pytest writes
+   * an `<error message="collection failure">`): its first line. No test of it ran; its
+   * `status` is still `failed`. Read by a red run only.
+   */
+  loadError?: string;
 }
 
 /** A suite with an `<error>` or `<failure>` of its own: a file that failed to load. */
@@ -135,6 +141,9 @@ function parseDocument(source: string): Element {
   return root;
 }
 
+/** The message pytest gives the `<error>` of a module it could not import or parse. */
+const COLLECTION_ERROR = 'collection failure';
+
 const firstLine = (text: string) => text.trim().split('\n')[0]!.trim();
 
 function readSuite(suite: Element, inherited: string | undefined, into: JunitReport): void {
@@ -148,7 +157,14 @@ function readSuite(suite: Element, inherited: string | undefined, into: JunitRep
       const status = has('failure') || has('error') ? 'failed' : has('skipped') ? 'skipped' : 'passed';
       const at = child.attrs.get('file') ?? file;
       const classname = child.attrs.get('classname');
-      into.tests.push({ ...(at === undefined ? {} : { file: at }), ...(classname === undefined ? {} : { classname }), name, status });
+      const uncollected = child.children.find((c) => c.name === 'error' && c.attrs.get('message') === COLLECTION_ERROR);
+      into.tests.push({
+        ...(at === undefined ? {} : { file: at }),
+        ...(classname === undefined ? {} : { classname }),
+        name,
+        status,
+        ...(uncollected === undefined ? {} : { loadError: firstLine(uncollected.text) || COLLECTION_ERROR }),
+      });
     } else if (child.name === 'error' || child.name === 'failure') {
       const loadError = firstLine(child.attrs.get('message') ?? '') || firstLine(child.text) || 'failed to load';
       const suiteName = suite.attrs.get('name');

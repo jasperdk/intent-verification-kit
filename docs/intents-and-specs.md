@@ -175,7 +175,10 @@ then seen passing.
 
 A new item is **seen red** when every one of its checks ended `failed` in one red run,
 recorded against a hash of its text and `CHECK` lines (`BASELINE` lines left out). A
-check that timed out, or a test selection that ran no test, is not red. A new check that
+check that timed out, or a test selection that ran no test, is not red. Nor is an error:
+a command not found or not executable (exit `126` or `127`), a test file that did not
+load, a test report that could not be read, or a selection whose tests ran with none
+failing ([what counts as red](commands/verify.md#record-a-red-run---red)). A new check that
 passes in a red run is a finding: the behaviour exists already (declare the item a
 baseline with a reason) or the check tests nothing (a mistyped test name, a missing
 assertion). A baseline whose check fails in a red run is not a baseline.
