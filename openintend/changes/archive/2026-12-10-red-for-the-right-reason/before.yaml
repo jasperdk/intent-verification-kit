@@ -1,0 +1,1665 @@
+# What "openintend archive" replaced, for "openintend archive <change> --undo". Written by the CLI.
+capabilities:
+  - capability: red-reasons
+    files:
+      intent.md: null
+      spec.md: null
+      capability.yaml: null
+verify.yaml: >
+  runs:
+    - n: 1
+      kind: red
+      at: 2026-12-09T15:08:16.735Z
+      by: verify
+      intent: 8d39f901e664f1444890733426ca2c4004719116b512469f49778ebaee827fd3
+      spec: ac67c7bd181390c7bc849acf04a88b920927a7243fa0f57023f29ca938fec963
+      checks: 18
+      passed: 5
+      failed: 13
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 127 is not
+            red"
+          status: failed
+          exit_code: 1
+          duration_ms: 1139
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 126 is not
+            red"
+          status: failed
+          exit_code: 1
+          duration_ms: 1344
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exits next to 126
+            and 127 are red"
+          status: passed
+          exit_code: 0
+          duration_ms: 1505
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a missing program
+            in the shell is not red"
+          status: failed
+          exit_code: 1
+          duration_ms: 1420
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed test is
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 1236
+          tests: 2
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure is
+            not red"
+          status: failed
+          exit_code: 1
+          duration_ms: 1318
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure
+            beside a failed test is not red"
+          status: failed
+          exit_code: 1
+          duration_ms: 1247
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a file message
+            beside a failed test is red"
+          status: passed
+          exit_code: 0
+          duration_ms: 1540
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "an unreadable
+            report is not red"
+          status: failed
+          exit_code: 1
+          duration_ms: 1621
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "no failed test is
+            not red"
+          status: failed
+          exit_code: 1
+          duration_ms: 1351
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed selection
+            without tests is not red"
+          status: failed
+          exit_code: 1
+          duration_ms: 1428
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is recorded
+            only for a new check that is not red"
+          status: failed
+          exit_code: 1
+          duration_ms: 1317
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is refused
+            outside a red run or with an unknown value"
+          status: failed
+          exit_code: 1
+          duration_ms: 1590
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the red column says
+            error"
+          status: failed
+          exit_code: 1
+          duration_ms: 1834
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a red run without
+            reasons is read as recorded"
+          status: failed
+          exit_code: 1
+          duration_ms: 1381
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the README says
+            what counts as red"
+          status: failed
+          exit_code: 1
+          duration_ms: 1111
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a passing run is
+            judged as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 1100
+          tests: 1
+        - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+            dependencies are commander and yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 1248
+          tests: 1
+      items:
+        - capability: red-reasons
+          kind: scenario
+          criterion: A command that could not run is an error, not red
+          name: Exit 127, not found
+          class: new
+          hash: 8bc09616bf013ac75cb404d9ad86094cc149a6934618c77dc64e368b43b937c7
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A command that could not run is an error, not red
+          name: Exit 126, not executable
+          class: new
+          hash: a07d13c681188d1235659fd2dd7520e1106981acc3b6532540fb914279d27d55
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A command that could not run is an error, not red
+          name: The exit codes next to the limits are red
+          class: baseline
+          hash: 51c9ba53b3750a9cfea9227aafa2c4253aae7569b58d62be4031e8b60514fa28
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A command that could not run is an error, not red
+          name: A command missing from the shell
+          class: new
+          hash: 85503fa7734e52a15fe4042f8b2cfb99ae6ffa0590ccb06ac3434d2039835140
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: A failed test is red
+          class: baseline
+          hash: b60f218c8cf2c713aeff200ea67dcd6c1b23bc27d6dfcb9f71993ee170335a2e
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: A file that did not load
+          class: new
+          hash: 219b1de28400da6f0224afc0e6438e6319b0925f3d281c3f82d76c98d3f7c26d
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: A failed test beside a file that did not load
+          class: new
+          hash: 0e832d0a16f6246a29634ae293c45f6d3bc8f38ea545a646331d94fadd3b2b00
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: A file with a message whose test failed
+          class: baseline
+          hash: 16cecfe09e33f31db36dafb6abe4efbacee867000c95ac177920cc09d91f9f71
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: An unreadable report
+          class: new
+          hash: 7057f3694c07681d913356e2bbd29f125504c717063da41999758d467b7786c8
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: Tests ran and none failed
+          class: new
+          hash: d4ed88be31259ec1a363524ee8e06c8823d88e12514a536fdbc11f81e803bb83
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: A failed selection that ran no test
+          class: new
+          hash: d6c75248e2b5ed42daa1e7046eb56e3d10019959096ae3d51c5c0e72b595d81f
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: The red run records why a check did not count
+          name: The reasons are recorded
+          class: new
+          hash: ef46a7525936c3506b1fd234378f02a19c5a9fbe1f8553f2ccadcbc0e832b045
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: The red run records why a check did not count
+          name: A reason where it does not belong
+          class: new
+          hash: 70dead872c374402ddd1a887cd2d64339f39bf8717f31da41a701a4fb9395710
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: The red run records why a check did not count
+          name: The Red column says error
+          class: new
+          hash: 1b6d80d9360093fe9aaecbe5c6511540ff6128c1cbb97d0cd1d35bc752418934
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: The red run records why a check did not count
+          name: An old red run
+          class: new
+          hash: cb6cf4514e6b94e847d347f4792a831001861d766f95f799ee8be6470dbe6f3c
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: The README says what counts as red
+          name: The README
+          class: new
+          hash: 46906af41f5c86000803ce0fb8c5e9413a76a3fc70a65754062e84162cf7a9e9
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: Passing runs are judged as before
+          name: A load failure in a passing run
+          class: baseline
+          hash: 924d03220003fb9ddd9ccf09229b4bbf68e3bab0b4a1f791969ceb6caffea186
+          red: true
+        - capability: red-reasons
+          kind: constraint
+          criterion: null
+          name: No new runtime dependency
+          class: baseline
+          hash: a8e2f6b4ca63e43aa845a10a432895dcf3748d78c704953cd1804f5946ae8a45
+          red: true
+    - n: 2
+      at: 2026-12-09T15:21:37.819Z
+      by: verify
+      intent: 8d39f901e664f1444890733426ca2c4004719116b512469f49778ebaee827fd3
+      spec: ac67c7bd181390c7bc849acf04a88b920927a7243fa0f57023f29ca938fec963
+      state: ef5c3619bee65908a5e414755f58e6f6a2773d555e70cf5fc1af9a9a10d64df3
+      checks: 18
+      passed: 18
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 127 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 3414
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 126 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 3325
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exits next to 126
+            and 127 are red"
+          status: passed
+          exit_code: 0
+          duration_ms: 3608
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a missing program
+            in the shell is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 3681
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed test is
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 3086
+          tests: 2
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 2811
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure
+            beside a failed test is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 3044
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a file message
+            beside a failed test is red"
+          status: passed
+          exit_code: 0
+          duration_ms: 3466
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "an unreadable
+            report is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 3055
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "no failed test is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 2848
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed selection
+            without tests is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 2845
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is recorded
+            only for a new check that is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 2903
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is refused
+            outside a red run or with an unknown value"
+          status: passed
+          exit_code: 0
+          duration_ms: 3035
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the red column says
+            error"
+          status: passed
+          exit_code: 0
+          duration_ms: 3070
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a red run without
+            reasons is read as recorded"
+          status: passed
+          exit_code: 0
+          duration_ms: 2959
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the README says
+            what counts as red"
+          status: passed
+          exit_code: 0
+          duration_ms: 3648
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a passing run is
+            judged as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 3339
+          tests: 1
+        - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+            dependencies are commander and yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 3454
+          tests: 1
+    - n: 3
+      at: 2026-12-09T20:15:10.826Z
+      by: verify
+      intent: 8d39f901e664f1444890733426ca2c4004719116b512469f49778ebaee827fd3
+      spec: ac67c7bd181390c7bc849acf04a88b920927a7243fa0f57023f29ca938fec963
+      checks: 18
+      passed: 18
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 127 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 2707
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 126 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 783
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exits next to 126
+            and 127 are red"
+          status: passed
+          exit_code: 0
+          duration_ms: 776
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a missing program
+            in the shell is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 908
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed test is
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 836
+          tests: 2
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 867
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure
+            beside a failed test is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 923
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a file message
+            beside a failed test is red"
+          status: passed
+          exit_code: 0
+          duration_ms: 954
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "an unreadable
+            report is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 841
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "no failed test is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 912
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed selection
+            without tests is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 1393
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is recorded
+            only for a new check that is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 981
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is refused
+            outside a red run or with an unknown value"
+          status: passed
+          exit_code: 0
+          duration_ms: 813
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the red column says
+            error"
+          status: passed
+          exit_code: 0
+          duration_ms: 820
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a red run without
+            reasons is read as recorded"
+          status: passed
+          exit_code: 0
+          duration_ms: 934
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the README says
+            what counts as red"
+          status: passed
+          exit_code: 0
+          duration_ms: 787
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a passing run is
+            judged as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 809
+          tests: 1
+        - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+            dependencies are commander and yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 738
+          tests: 1
+    - n: 4
+      at: 2026-12-09T20:25:51.510Z
+      by: verify
+      intent: 8d39f901e664f1444890733426ca2c4004719116b512469f49778ebaee827fd3
+      spec: ac67c7bd181390c7bc849acf04a88b920927a7243fa0f57023f29ca938fec963
+      state: 5b8dad357f636c35fcd99cfcd7b36205eb5a29dca995a6e60c50ace7f590d586
+      checks: 18
+      passed: 18
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 127 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 676
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 126 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 662
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exits next to 126
+            and 127 are red"
+          status: passed
+          exit_code: 0
+          duration_ms: 646
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a missing program
+            in the shell is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 776
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed test is
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 661
+          tests: 2
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 644
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure
+            beside a failed test is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 654
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a file message
+            beside a failed test is red"
+          status: passed
+          exit_code: 0
+          duration_ms: 652
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "an unreadable
+            report is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 653
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "no failed test is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 657
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed selection
+            without tests is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 648
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is recorded
+            only for a new check that is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 663
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is refused
+            outside a red run or with an unknown value"
+          status: passed
+          exit_code: 0
+          duration_ms: 662
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the red column says
+            error"
+          status: passed
+          exit_code: 0
+          duration_ms: 664
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a red run without
+            reasons is read as recorded"
+          status: passed
+          exit_code: 0
+          duration_ms: 686
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the README says
+            what counts as red"
+          status: passed
+          exit_code: 0
+          duration_ms: 639
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a passing run is
+            judged as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 657
+          tests: 1
+        - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+            dependencies are commander and yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 588
+          tests: 1
+    - n: 5
+      kind: red
+      at: 2026-12-09T20:30:13.972Z
+      by: verify
+      intent: 8d39f901e664f1444890733426ca2c4004719116b512469f49778ebaee827fd3
+      spec: 155601b3e4aa3b3aedff9bf8e6ea3cc5640441e5c5a07522d5762d013d53fe56
+      checks: 19
+      passed: 18
+      failed: 1
+      unchecked: 0
+      ok: false
+      results:
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 127 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 714
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 126 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 689
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exits next to 126
+            and 127 are red"
+          status: passed
+          exit_code: 0
+          duration_ms: 746
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a missing program
+            in the shell is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 846
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed test is
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 761
+          tests: 2
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 699
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure
+            beside a failed test is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 688
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a pytest collection
+            error is not red"
+          status: failed
+          exit_code: 1
+          duration_ms: 697
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a file message
+            beside a failed test is red"
+          status: passed
+          exit_code: 0
+          duration_ms: 688
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "an unreadable
+            report is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 699
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "no failed test is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 687
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed selection
+            without tests is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 736
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is recorded
+            only for a new check that is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 745
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is refused
+            outside a red run or with an unknown value"
+          status: passed
+          exit_code: 0
+          duration_ms: 692
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the red column says
+            error"
+          status: passed
+          exit_code: 0
+          duration_ms: 768
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a red run without
+            reasons is read as recorded"
+          status: passed
+          exit_code: 0
+          duration_ms: 703
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the README says
+            what counts as red"
+          status: passed
+          exit_code: 0
+          duration_ms: 680
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a passing run is
+            judged as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 705
+          tests: 1
+        - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+            dependencies are commander and yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 629
+          tests: 1
+      items:
+        - capability: red-reasons
+          kind: scenario
+          criterion: A command that could not run is an error, not red
+          name: Exit 127, not found
+          class: new
+          hash: 8bc09616bf013ac75cb404d9ad86094cc149a6934618c77dc64e368b43b937c7
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: A command that could not run is an error, not red
+          name: Exit 126, not executable
+          class: new
+          hash: a07d13c681188d1235659fd2dd7520e1106981acc3b6532540fb914279d27d55
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: A command that could not run is an error, not red
+          name: The exit codes next to the limits are red
+          class: baseline
+          hash: 51c9ba53b3750a9cfea9227aafa2c4253aae7569b58d62be4031e8b60514fa28
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A command that could not run is an error, not red
+          name: A command missing from the shell
+          class: new
+          hash: 85503fa7734e52a15fe4042f8b2cfb99ae6ffa0590ccb06ac3434d2039835140
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: A failed test is red
+          class: baseline
+          hash: b60f218c8cf2c713aeff200ea67dcd6c1b23bc27d6dfcb9f71993ee170335a2e
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: A file that did not load
+          class: new
+          hash: 219b1de28400da6f0224afc0e6438e6319b0925f3d281c3f82d76c98d3f7c26d
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: A failed test beside a file that did not load
+          class: new
+          hash: 0e832d0a16f6246a29634ae293c45f6d3bc8f38ea545a646331d94fadd3b2b00
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: A module pytest could not collect
+          class: new
+          hash: 1c7bfbbad6674dbef028dd1358ed27c744af837c3a55d1ee210f0d9b7fb36076
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: A file with a message whose test failed
+          class: baseline
+          hash: 16cecfe09e33f31db36dafb6abe4efbacee867000c95ac177920cc09d91f9f71
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: An unreadable report
+          class: new
+          hash: 7057f3694c07681d913356e2bbd29f125504c717063da41999758d467b7786c8
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: Tests ran and none failed
+          class: new
+          hash: d4ed88be31259ec1a363524ee8e06c8823d88e12514a536fdbc11f81e803bb83
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: A failed selection that ran no test
+          class: new
+          hash: d6c75248e2b5ed42daa1e7046eb56e3d10019959096ae3d51c5c0e72b595d81f
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: The red run records why a check did not count
+          name: The reasons are recorded
+          class: new
+          hash: ef46a7525936c3506b1fd234378f02a19c5a9fbe1f8553f2ccadcbc0e832b045
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: The red run records why a check did not count
+          name: A reason where it does not belong
+          class: new
+          hash: 70dead872c374402ddd1a887cd2d64339f39bf8717f31da41a701a4fb9395710
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: The red run records why a check did not count
+          name: The Red column says error
+          class: new
+          hash: 1b6d80d9360093fe9aaecbe5c6511540ff6128c1cbb97d0cd1d35bc752418934
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: The red run records why a check did not count
+          name: An old red run
+          class: new
+          hash: cb6cf4514e6b94e847d347f4792a831001861d766f95f799ee8be6470dbe6f3c
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: The README says what counts as red
+          name: The README
+          class: new
+          hash: 46906af41f5c86000803ce0fb8c5e9413a76a3fc70a65754062e84162cf7a9e9
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: Passing runs are judged as before
+          name: A load failure in a passing run
+          class: baseline
+          hash: 924d03220003fb9ddd9ccf09229b4bbf68e3bab0b4a1f791969ceb6caffea186
+          red: true
+        - capability: red-reasons
+          kind: constraint
+          criterion: null
+          name: No new runtime dependency
+          class: baseline
+          hash: a8e2f6b4ca63e43aa845a10a432895dcf3748d78c704953cd1804f5946ae8a45
+          red: true
+    - n: 6
+      kind: red
+      at: 2026-12-09T20:30:37.007Z
+      by: verify
+      intent: 8d39f901e664f1444890733426ca2c4004719116b512469f49778ebaee827fd3
+      spec: 155601b3e4aa3b3aedff9bf8e6ea3cc5640441e5c5a07522d5762d013d53fe56
+      checks: 19
+      passed: 18
+      failed: 1
+      unchecked: 0
+      ok: false
+      results:
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 127 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 749
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 126 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 810
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exits next to 126
+            and 127 are red"
+          status: passed
+          exit_code: 0
+          duration_ms: 760
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a missing program
+            in the shell is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 865
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed test is
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 728
+          tests: 2
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 703
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure
+            beside a failed test is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 684
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a pytest collection
+            error is not red"
+          status: failed
+          exit_code: 1
+          duration_ms: 748
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a file message
+            beside a failed test is red"
+          status: passed
+          exit_code: 0
+          duration_ms: 685
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "an unreadable
+            report is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 684
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "no failed test is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 706
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed selection
+            without tests is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 683
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is recorded
+            only for a new check that is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 720
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is refused
+            outside a red run or with an unknown value"
+          status: passed
+          exit_code: 0
+          duration_ms: 680
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the red column says
+            error"
+          status: passed
+          exit_code: 0
+          duration_ms: 699
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a red run without
+            reasons is read as recorded"
+          status: passed
+          exit_code: 0
+          duration_ms: 716
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the README says
+            what counts as red"
+          status: passed
+          exit_code: 0
+          duration_ms: 662
+          tests: 1
+          not_red: passed
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a passing run is
+            judged as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 724
+          tests: 1
+        - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+            dependencies are commander and yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 627
+          tests: 1
+      items:
+        - capability: red-reasons
+          kind: scenario
+          criterion: A command that could not run is an error, not red
+          name: Exit 127, not found
+          class: new
+          hash: 8bc09616bf013ac75cb404d9ad86094cc149a6934618c77dc64e368b43b937c7
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: A command that could not run is an error, not red
+          name: Exit 126, not executable
+          class: new
+          hash: a07d13c681188d1235659fd2dd7520e1106981acc3b6532540fb914279d27d55
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: A command that could not run is an error, not red
+          name: The exit codes next to the limits are red
+          class: baseline
+          hash: 51c9ba53b3750a9cfea9227aafa2c4253aae7569b58d62be4031e8b60514fa28
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A command that could not run is an error, not red
+          name: A command missing from the shell
+          class: new
+          hash: 85503fa7734e52a15fe4042f8b2cfb99ae6ffa0590ccb06ac3434d2039835140
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: A failed test is red
+          class: baseline
+          hash: b60f218c8cf2c713aeff200ea67dcd6c1b23bc27d6dfcb9f71993ee170335a2e
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: A file that did not load
+          class: new
+          hash: 219b1de28400da6f0224afc0e6438e6319b0925f3d281c3f82d76c98d3f7c26d
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: A failed test beside a file that did not load
+          class: new
+          hash: 0e832d0a16f6246a29634ae293c45f6d3bc8f38ea545a646331d94fadd3b2b00
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: A module pytest could not collect
+          class: new
+          hash: 1c7bfbbad6674dbef028dd1358ed27c744af837c3a55d1ee210f0d9b7fb36076
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: A file with a message whose test failed
+          class: baseline
+          hash: 16cecfe09e33f31db36dafb6abe4efbacee867000c95ac177920cc09d91f9f71
+          red: true
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: An unreadable report
+          class: new
+          hash: 7057f3694c07681d913356e2bbd29f125504c717063da41999758d467b7786c8
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: Tests ran and none failed
+          class: new
+          hash: d4ed88be31259ec1a363524ee8e06c8823d88e12514a536fdbc11f81e803bb83
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: A test selection is red only when a test failed and every file loaded
+          name: A failed selection that ran no test
+          class: new
+          hash: d6c75248e2b5ed42daa1e7046eb56e3d10019959096ae3d51c5c0e72b595d81f
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: The red run records why a check did not count
+          name: The reasons are recorded
+          class: new
+          hash: ef46a7525936c3506b1fd234378f02a19c5a9fbe1f8553f2ccadcbc0e832b045
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: The red run records why a check did not count
+          name: A reason where it does not belong
+          class: new
+          hash: 70dead872c374402ddd1a887cd2d64339f39bf8717f31da41a701a4fb9395710
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: The red run records why a check did not count
+          name: The Red column says error
+          class: new
+          hash: 1b6d80d9360093fe9aaecbe5c6511540ff6128c1cbb97d0cd1d35bc752418934
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: The red run records why a check did not count
+          name: An old red run
+          class: new
+          hash: cb6cf4514e6b94e847d347f4792a831001861d766f95f799ee8be6470dbe6f3c
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: The README says what counts as red
+          name: The README
+          class: new
+          hash: 46906af41f5c86000803ce0fb8c5e9413a76a3fc70a65754062e84162cf7a9e9
+          red: false
+        - capability: red-reasons
+          kind: scenario
+          criterion: Passing runs are judged as before
+          name: A load failure in a passing run
+          class: baseline
+          hash: 924d03220003fb9ddd9ccf09229b4bbf68e3bab0b4a1f791969ceb6caffea186
+          red: true
+        - capability: red-reasons
+          kind: constraint
+          criterion: null
+          name: No new runtime dependency
+          class: baseline
+          hash: a8e2f6b4ca63e43aa845a10a432895dcf3748d78c704953cd1804f5946ae8a45
+          red: true
+    - n: 7
+      at: 2026-12-09T20:31:11.993Z
+      by: verify
+      intent: 8d39f901e664f1444890733426ca2c4004719116b512469f49778ebaee827fd3
+      spec: 155601b3e4aa3b3aedff9bf8e6ea3cc5640441e5c5a07522d5762d013d53fe56
+      state: 2b9294d5057414707f6fc701297e0e69abedc0b72e671b77e8b994935415b811
+      checks: 19
+      passed: 19
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 127 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 692
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 126 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 709
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exits next to 126
+            and 127 are red"
+          status: passed
+          exit_code: 0
+          duration_ms: 734
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a missing program
+            in the shell is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 870
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed test is
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 752
+          tests: 2
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 688
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure
+            beside a failed test is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 688
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a pytest collection
+            error is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 774
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a file message
+            beside a failed test is red"
+          status: passed
+          exit_code: 0
+          duration_ms: 732
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "an unreadable
+            report is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 735
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "no failed test is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 719
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed selection
+            without tests is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 696
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is recorded
+            only for a new check that is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 737
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is refused
+            outside a red run or with an unknown value"
+          status: passed
+          exit_code: 0
+          duration_ms: 740
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the red column says
+            error"
+          status: passed
+          exit_code: 0
+          duration_ms: 697
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a red run without
+            reasons is read as recorded"
+          status: passed
+          exit_code: 0
+          duration_ms: 727
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the README says
+            what counts as red"
+          status: passed
+          exit_code: 0
+          duration_ms: 662
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a passing run is
+            judged as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 698
+          tests: 1
+        - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+            dependencies are commander and yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 624
+          tests: 1
+    - n: 8
+      at: 2026-12-09T20:38:21.416Z
+      by: verify
+      intent: 8d39f901e664f1444890733426ca2c4004719116b512469f49778ebaee827fd3
+      spec: 155601b3e4aa3b3aedff9bf8e6ea3cc5640441e5c5a07522d5762d013d53fe56
+      state: 96e22bc936f8e4d582ece2228eebe4bcdaf6000426b2b8625d9b48c7831e92d0
+      checks: 19
+      passed: 19
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 127 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 779
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 126 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 734
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exits next to 126
+            and 127 are red"
+          status: passed
+          exit_code: 0
+          duration_ms: 634
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a missing program
+            in the shell is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 769
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed test is
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 739
+          tests: 2
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 640
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure
+            beside a failed test is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 644
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a pytest collection
+            error is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 668
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a file message
+            beside a failed test is red"
+          status: passed
+          exit_code: 0
+          duration_ms: 647
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "an unreadable
+            report is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 646
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "no failed test is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 634
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed selection
+            without tests is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 652
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is recorded
+            only for a new check that is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 665
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is refused
+            outside a red run or with an unknown value"
+          status: passed
+          exit_code: 0
+          duration_ms: 659
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the red column says
+            error"
+          status: passed
+          exit_code: 0
+          duration_ms: 665
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a red run without
+            reasons is read as recorded"
+          status: passed
+          exit_code: 0
+          duration_ms: 673
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the README says
+            what counts as red"
+          status: passed
+          exit_code: 0
+          duration_ms: 625
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a passing run is
+            judged as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 638
+          tests: 1
+        - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+            dependencies are commander and yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 587
+          tests: 1
+    - n: 9
+      at: 2026-12-09T20:38:48.900Z
+      by: verify
+      intent: 8d39f901e664f1444890733426ca2c4004719116b512469f49778ebaee827fd3
+      spec: 155601b3e4aa3b3aedff9bf8e6ea3cc5640441e5c5a07522d5762d013d53fe56
+      state: 54aa2527934aa52f9e5370f2ca089674cc9315bc70080bc14bae577efc9f5d4f
+      checks: 19
+      passed: 19
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 127 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 696
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 126 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 640
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exits next to 126
+            and 127 are red"
+          status: passed
+          exit_code: 0
+          duration_ms: 644
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a missing program
+            in the shell is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 759
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed test is
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 683
+          tests: 2
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 648
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure
+            beside a failed test is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 654
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a pytest collection
+            error is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 698
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a file message
+            beside a failed test is red"
+          status: passed
+          exit_code: 0
+          duration_ms: 681
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "an unreadable
+            report is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 658
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "no failed test is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 682
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed selection
+            without tests is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 644
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is recorded
+            only for a new check that is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 684
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is refused
+            outside a red run or with an unknown value"
+          status: passed
+          exit_code: 0
+          duration_ms: 642
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the red column says
+            error"
+          status: passed
+          exit_code: 0
+          duration_ms: 649
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a red run without
+            reasons is read as recorded"
+          status: passed
+          exit_code: 0
+          duration_ms: 681
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the README says
+            what counts as red"
+          status: passed
+          exit_code: 0
+          duration_ms: 638
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a passing run is
+            judged as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 643
+          tests: 1
+        - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+            dependencies are commander and yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 591
+          tests: 1
+    - n: 10
+      at: 2026-12-10T07:48:18.450Z
+      by: verify
+      intent: 8d39f901e664f1444890733426ca2c4004719116b512469f49778ebaee827fd3
+      spec: 155601b3e4aa3b3aedff9bf8e6ea3cc5640441e5c5a07522d5762d013d53fe56
+      state: c87bdaf011ed152b9cf34c121fb22f16e2dba4b22fa0928c86f39e1867547df8
+      checks: 19
+      passed: 19
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 127 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 800
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exit 126 is not
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 745
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "exits next to 126
+            and 127 are red"
+          status: passed
+          exit_code: 0
+          duration_ms: 717
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a missing program
+            in the shell is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 882
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed test is
+            red"
+          status: passed
+          exit_code: 0
+          duration_ms: 822
+          tests: 2
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 798
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a load failure
+            beside a failed test is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 883
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a pytest collection
+            error is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 979
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a file message
+            beside a failed test is red"
+          status: passed
+          exit_code: 0
+          duration_ms: 746
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "an unreadable
+            report is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 750
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "no failed test is
+            not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 766
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a failed selection
+            without tests is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 811
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is recorded
+            only for a new check that is not red"
+          status: passed
+          exit_code: 0
+          duration_ms: 859
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "not_red is refused
+            outside a red run or with an unknown value"
+          status: passed
+          exit_code: 0
+          duration_ms: 715
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the red column says
+            error"
+          status: passed
+          exit_code: 0
+          duration_ms: 726
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a red run without
+            reasons is read as recorded"
+          status: passed
+          exit_code: 0
+          duration_ms: 735
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "the README says
+            what counts as red"
+          status: passed
+          exit_code: 0
+          duration_ms: 683
+          tests: 1
+        - command: npx vitest run tests/verify/red-reasons.test.ts -t "a passing run is
+            judged as before"
+          status: passed
+          exit_code: 0
+          duration_ms: 771
+          tests: 1
+        - command: npx vitest run tests/invariants/dependencies.test.ts -t "runtime
+            dependencies are commander and yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 742
+          tests: 1
