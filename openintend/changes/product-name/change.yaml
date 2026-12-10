@@ -100,3 +100,34 @@ approvals:
       'scenario-classes: Outcome "A baseline is declared in the spec with a reason"': 51b261ba4479acff6367f75990fbea881d20f240ba4a7566609b7169f9467d34
       'scenario-classes: Outcome "The owner sees the class where they read the result"': 1c4d4059fba18fdfc3efb58a6b2de1cac9b7a290c38b5351a1899c8c2b5dffde
       'scenario-classes: Outcome "The ledger counts the baselines of a change"': bedc7d9e336a7781158d8b9b255209932577d1b957a9645e93b5e03a072bbc00
+  - seq: 4
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-10T21:08:52.263Z
+    digest: 5b76f26c12aae9ce1b756e622d3eb2d6b78c5c300d2760521e0726d96b598c8b
+    base: 0382060fd0bb1d7233afda5c541b4994603d75e30d16e504fd2555584954e148
+    bound:
+      'agent-skills: Outcome "The state of the skill is shown"': 4eb5a6228a91e884d2998b22554bf80014e657e6bdeb1d3837d7978d5e2ec6d7
+      'agent-skills: Constraint "Only its own file"': e33a4293b840923de49ef8e259dd53639202cde12a098ffa181480789eb50ca4
+      'check-evidence: Constraint "A check that is not a test selection behaves as before"': e22efdb559aae5fc1521759e4f08d92bfef269e9069743a667aca8a865e5dcd1
+      'documentation: Outcome "The README is an overview"': 4095ca3b405c057a1b551076510fd483a9eb86297de0426857eebbe0438cd729
+      'documentation: Outcome "The documentation rule names the README and docs"': 7a15fbf592bb7c506816515cdb1aa6dbda252c248f8cb34d6323993d8d69f6c8
+      'documentation: Constraint "The limits stay in the README"': 69873ee92f2d4874fdb20175510c922927d43724dbe47cb4b99a1af40b8fd21a
+      'guided-intent: Constraint "No model and no new dependency"': fa78dcde1f428c0293f7e6d7b7c9fe07515a09e76883ffeac614de4742f46c72
+      'loops: Outcome "One command says whether the agent may stop"': c72350351e0794ab087cbefae7f7a3fb5ae425e67510633cefeba1cc7bb011a2
+      'loops: Outcome "The agent is told the contract"': 0b9ecd486ffba5b188929921f68ee198107ed21130f40344da62fa98f3a39932
+      'naming: Outcome "The practice has one name, written one way"': 9342da49544e074f4a8561556e378e9ae4e0bb31491953e94264fdef7e37e4e3
+      'naming: Outcome "The README says which IDD it means"': aec2c78bc2bb9eadfa12638b84a613ce94ea5f3646a988b3bcfe0c4129aaffdc
+      "naming: Outcome \"The README maps the framework's terms to OpenIntend's\"": 1a195db206600a20dfe4fe06d3d3da6e03d5bda6e3e3338e8f533bb6a562dd68
+      "naming: Outcome \"The README maps the framework's terms to Intent Verification Kit's\"": null
+      'naming: Constraint "No term claims what the tool does not do"': 3f2df40c6a6c38fed764b3697ec041bbdcd0da6252b69c4216b12d20e1664816
+      'process-hooks: Outcome "Missing or stale hooks are reported"': cbab61e6109eda5590ddddda9d8117b54d3d139e78074adb1baecd43d62f23bb
+      'process-hooks: Constraint "Existing settings are kept"': 39fd8dfae712a23ff5d1d7cf6e09b653a272206bdf8aa2a1e4a9045af0dcd825
+      product-name: null
+      'record-hardening: Constraint "Valid records stay valid"': d27d7ca3159b3f339e307eeb491b07fdeda91dbf3fee15d3f973ad23f07eb4a7
+      'risk-zones: Outcome "The zones of a project are read and checked"': 6a3853462636f205dbce7f26a5f9d0068e90fe174be7c5f52c5521d393a8bd48
+      'risk-zones: Outcome "A pull request that touches a zone needs a change at high risk"': 76bc20d681250c4901dcdf0e47722dafda4249868e1bb10fab92326ac90674b5
+      'risk-zones: Constraint "No new runtime dependency"': feff9655c1965bb2ed6859d9d01bb6e8f61be5165cd5be082d30bd545e2726d5
+      'scenario-classes: Outcome "Every item of a change has a class"': 53691f6e3b2c8a7575335da64fe3468f84ba656179ee0cc864ce5819eff5cc06
+      'test-runners: Constraint "A wrong runner setting is a broken project file"': d0c37d9454b673941d60ca58bd39f00b3733f6986801cb48863c23243f792e3e
+      "verdict-evidence: Outcome \"Each class is placed against IDD's thresholds\"": b521dca385608931035488b69aa26023ccef939bf847951e3eea4a9b370b1c86

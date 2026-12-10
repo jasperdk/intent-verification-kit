@@ -58,13 +58,13 @@ A delta SHALL be applied to the canonical file as text surgery, reported when it
 
 ### Criterion: Results are readable by tools and the repository checks itself
 Serves: Machine-readable results, Self-validation, One line on failure
-`validate --json` SHALL print a stable document, `validate` SHALL exit `0`, `1` or `2` as the intent says and print one line on failure, and `validate` in this repository SHALL exit `0`.
+`validate --json` SHALL print a stable document, `validate` SHALL exit `0`, `1` or `2` as the intent says and, when it cannot run, print one line saying what failed and one saying what to do next, and `validate` in this repository SHALL exit `0`.
 
 #### Scenario: Run outside a project
 - GIVEN a folder with no project
 - WHEN `validate` runs
-- THEN it prints one line, no stack trace, and exits `2`
-- CHECK: `npx vitest run tests/commands/validate.test.ts`
+- THEN it prints what failed and what to do next, one line each, no stack trace, and exits `2`
+- CHECK: `npx vitest run tests/own-intents.test.ts -t "failure: "`
 
 #### Scenario: The repository checks itself
 - GIVEN this repository
@@ -75,10 +75,10 @@ Serves: Machine-readable results, Self-validation, One line on failure
 ## Constraint Checks
 
 ### Constraint: Pure core
-- CHECK: none (a property of the code's structure: the parser and validator take text, not paths; reviewed, not tested)
+- CHECK: `npx vitest run tests/own-intents.test.ts -t "pure core: no module of src/intent imports the file system"`
 
 ### Constraint: No Markdown library
-- CHECK: none (the runtime dependencies are checked under the root capability's Minimal dependencies)
+- CHECK: `npx vitest run tests/own-intents.test.ts tests/invariants/dependencies.test.ts -t "pure core: no module of src/intent imports the file system|runtime dependencies are commander and yaml"`
 
 ### Constraint: Complete files remain valid
 - CHECK: `npx vitest run tests/commands/validate.test.ts`

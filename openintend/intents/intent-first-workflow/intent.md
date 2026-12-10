@@ -1,26 +1,28 @@
-# Intent-first workflow
+# intent-first-workflow
 
 ## Intent
 
-OpenIntend is meant to be an experiment in intent-driven development. With the
-governed workflow a person approves criteria and scenarios, a design and a task list,
-then reviews the result and approves the archive. That is spec-driven development
-with stricter approvals, so there is nothing to compare it with.
+This tool is an experiment in intent-driven development. In the earlier workflow a
+person approves criteria and scenarios, a design and a task list, then reviews the
+result and approves the archive. That is spec-driven development with stricter
+approvals, so it tests nothing new.
 
-This capability adds the workflow that tests a different claim: an agent does good
-work when a person hands it the purpose and the limits, and the agent works out the
-behaviour itself. A person approves a short intent. The agent derives a spec from it,
-with a command that proves each scenario. The tool runs those commands, and a passing
-run opens the archive. Afterwards a person records whether the intent was met.
+This capability is the workflow every new change follows, and it tests a different
+claim: an agent does good work when a person hands it the purpose and the limits, and
+the agent works out the behaviour itself. A person approves a short intent. The agent
+derives a spec from it, with a command that proves each scenario. The tool runs those
+commands, and a passing run opens the archive. Afterwards a person records whether the
+intent was met.
 
-It succeeds when a change at low or standard risk asks a person for one decision, a
-change at high risk for two, and the ledger shows how often the agent got it right.
+It succeeds when a change asks a person for one decision before the work, a high-risk
+change by default asks for a second only when the checks leave something for a person
+to judge, and the ledger shows how often the agent got it right.
 
 ## Domain Context
 
-- **Flow:** a change with `flow: 2` in `change.yaml` is an intent-first change. A
-  change without it follows the governed workflow.
-- **Intent file:** `intent.md` in the intent-first format: Intent, Domain Context,
+- **Flow:** a change with `flow: 2` in `change.yaml` is an intent-driven change. A
+  change without it follows the earlier workflow (`governed-workflow`).
+- **Intent file:** `intent.md` in the intent-driven format: Intent, Domain Context,
   Outcomes, Constraints, Out of Scope, Ethical Considerations.
 - **Outcome:** `### Outcome: <name>` with one or two sentences about what is true for
   a person or a system once the work is done. It has no scenarios.
@@ -28,6 +30,8 @@ change at high risk for two, and the ledger shows how often the agent got it rig
 - **Serves:** the line of a criterion that names the outcomes or constraints it is for.
 - **Check:** a `CHECK:` line holding one shell command in backticks. Exit code `0`
   means it passed. `CHECK: none (reason)` declares a constraint unchecked.
+- **Unchecked row:** a row of the report that no check shows, such as a constraint
+  declared `CHECK: none`.
 - **Assumption:** a decision the agent made where the intent was silent.
 - **Merged:** an intent or spec as it will read after archive: the change's complete
   file, or the canonical file with the change's delta applied.
@@ -35,280 +39,149 @@ change at high risk for two, and the ledger shows how often the agent got it rig
 - **Effective risk:** the higher of the change's risk and the stored risk of every
   capability it touches.
 - **Verify run:** one execution of a change's checks, recorded in `verify.yaml`.
-- **Decision:** `accept`, `accept-deviation`, `correct` or `reopen`, recorded by
-  `review` on a high-risk change.
+- **Acceptance:** a person's answer on a verified change, by default a high-risk one,
+  recorded by `accept`: `accept`, `accept-with-gaps`, `fix` or `revise-intent`.
 - **Verdict:** `met`, `partly` or `missed`, recorded on an archived change.
 
-## Success Criteria
+## Outcomes
 
-### Criterion: An intent holds outcomes, not scenarios
-`validate` SHALL accept an intent-first intent file with the six elements above and
-SHALL report a scenario heading or a GIVEN, WHEN or THEN list line in it as an error.
+### Outcome: An intent holds outcomes, not scenarios
+`validate` accepts an intent-driven intent file with the six elements above and
+reports a scenario heading or a GIVEN, WHEN or THEN list line in it as an error.
 
-#### Scenario: A scenario in an intent
-- GIVEN an intent-first change whose intent has `#### Scenario: x` under an outcome
-- WHEN `validate` runs
-- THEN it exits `1` with `scenario-in-intent` and the line number
+### Outcome: Intent requirements scale with risk
+By default, `validate` requires Intent and at least one outcome or constraint at `low`;
+also Domain Context and at least one outcome at `standard`; and all six elements, none
+empty, at `high`. `risk-policy` lets a project set the required elements of a class.
 
-### Criterion: Intent requirements scale with risk
-`validate` SHALL require Intent and at least one outcome or constraint at `low`;
-also Domain Context and at least one outcome at `standard`; and all six elements,
-none empty, at `high`.
-
-#### Scenario: Standard without an outcome
-- GIVEN a standard-risk intent with constraints and no outcome
-- WHEN `validate` runs
-- THEN it reports `no-outcome`
-
-### Criterion: A spec is checked against its intent
-`validate` SHALL report a criterion that serves nothing or serves a name the intent
-does not have, an outcome no criterion serves at `standard` and `high`, a criterion
+### Outcome: A spec is checked against its intent
+`validate` reports a criterion that serves nothing or serves a name the intent does
+not have, an outcome no criterion serves at `standard` and `high`, a criterion
 without a scenario, a scenario without a check, and a constraint that is neither
 served by a criterion nor listed under Constraint Checks.
 
-#### Scenario: An outcome nobody serves
-- GIVEN a standard-risk intent with outcomes `A` and `B` and a spec whose criteria serve only `A`
-- WHEN `validate` runs
-- THEN it reports `outcome-not-served` naming `B`
+### Outcome: Deltas work for intents and specs
+A change can add, modify and remove outcomes and constraints and replace a prose
+element of an intent, and add, modify and remove criteria, constraint checks and
+assumptions of a spec, with a `delta.md`.
 
-#### Scenario: A scenario declared unchecked
-- GIVEN a scenario whose only check is `CHECK: none (cannot test)`
-- WHEN `validate` runs
-- THEN it reports `scenario-check-none`
+### Outcome: Old-format capabilities are replaced whole
+A change that touches a capability whose canonical intent is in the old format
+supplies a complete intent and a complete spec. `validate` reports the old format as a
+warning and a delta against it as an error.
 
-### Criterion: Deltas work for intents and specs
-A change SHALL be able to add, modify and remove outcomes and constraints and replace
-a prose element of an intent, and add, modify and remove criteria, constraint checks
-and assumptions of a spec, with a `delta.md`.
+### Outcome: One approval covers the intent
+The `intent` gate of an intent-driven change is open only while a person's approval
+matches `change.yaml` (ID, risk, `corrects`, `capabilities`, the loop budget and the
+`red` mark) and every file under the change's `intents/`. Editing the spec, the design
+or the tasks does not close it.
 
-#### Scenario: A spec delta adds a criterion
-- GIVEN a canonical spec with one criterion and a spec delta that adds a second
-- WHEN the change is validated
-- THEN the merged spec has both criteria and every other line is unchanged
+### Outcome: The approval is tied to the canonical intent
+The `intent` gate closes when the canonical intent the approval was made against has
+changed in what the change approved, as `close-in-one-pr` says which changes count.
+*My call:* the old criterion closed the gate on any change to the canonical intent;
+`close-in-one-pr` narrowed it to the items a change names, and this outcome defers to
+it instead of repeating the rule.
 
-### Criterion: Old-format capabilities are replaced whole
-A change that touches a capability whose canonical intent is in the old format MUST
-supply a complete intent and a complete spec. `validate` SHALL report the old format
-as a warning and a delta against it as an error.
+### Outcome: Approval is a person's act in every new command
+`approve`, `accept` and `verdict` refuse to run without an interactive terminal and
+write nothing when they refuse.
+*My call:* the old criterion named `review`, which `decision-words` renamed to
+`accept`; `review` itself now records nothing and only names `accept`.
 
-#### Scenario: A delta against an old-format intent
-- GIVEN an old-format canonical intent and an intent-first change with a `delta.md` for it
-- WHEN `validate` runs
-- THEN it reports `delta-against-old-format`
+### Outcome: The approval prompt says what follows
+`approve` shows the effective risk and says whether the person will be asked again.
 
-### Criterion: One approval covers the intent
-The `intent` gate of an intent-first change SHALL be open only while a person's
-approval matches `change.yaml` (ID, risk, `corrects`, `capabilities`) and every file
-under the change's `intents/`. Editing the spec, the design or the tasks SHALL NOT
-close it.
+### Outcome: Verify runs every check once
+`verify <change>` validates the intent and the spec, runs each distinct check command
+of the merged spec of every touched capability once, writes `fidelity.md` and appends
+the run to `verify.yaml`. It exits `0` only when there are no validation errors, at
+least one check ran and every check passed.
 
-#### Scenario: The spec is edited after approval
-- GIVEN an approved intent-first change
-- WHEN its `spec.md` is edited
-- THEN `gate <change> intent` still exits `0`
+### Outcome: An invalid spec runs nothing
+`verify` and `archive` execute no command when the intent or the spec has a
+validation error.
 
-#### Scenario: The intent is edited after approval
-- GIVEN an approved intent-first change
-- WHEN an intent file is edited
-- THEN `gate <change> intent` exits `1` with reason `stale`
-
-### Criterion: The approval is tied to the canonical intent
-The `intent` gate SHALL close when the canonical intent of a capability the change's
-`intents/` folder touches has changed since the approval.
-
-#### Scenario: Another change is archived first
-- GIVEN an approved intent delta
-- WHEN the canonical intent it applies to changes
-- THEN `gate <change> intent` exits `1` with reason `canonical changed`
-
-### Criterion: Approval is a person's act in every new command
-`approve`, `review` and `verdict` SHALL refuse to run without an interactive terminal
-and SHALL write nothing when they refuse.
-
-#### Scenario: Piped input
-- GIVEN an archived change
-- WHEN `verdict <change> met` runs with input that is not a terminal
-- THEN it exits `2` and the ledger is unchanged
-
-### Criterion: The approval prompt says what follows
-`approve` SHALL show the effective risk and say whether the person will be asked
-again.
-
-#### Scenario: A low change on a high capability
-- GIVEN a low-risk change that touches a capability stored at `high`
-- WHEN `approve` runs
-- THEN the prompt says a review will be asked before archive
-
-### Criterion: Verify runs every check once
-`verify <change>` SHALL validate the intent and the spec, run each distinct check
-command of the merged spec of every touched capability once, write `fidelity.md` and
-append the run to `verify.yaml`. It SHALL exit `0` only when there are no validation
-errors, at least one check ran and every check passed.
-
-#### Scenario: A shared command
-- GIVEN three scenarios that name the same command
-- WHEN `verify` runs
-- THEN the command runs once and all three rows show its result
-
-#### Scenario: Nothing was checked
-- GIVEN a spec whose only check is `none`
-- WHEN `verify` runs
-- THEN it exits `1`
-
-#### Scenario: A regression in an untouched criterion
-- GIVEN a spec delta that modifies one of two criteria
-- WHEN `verify` runs and the untouched criterion's check fails
-- THEN it exits `1`
-
-### Criterion: An invalid spec runs nothing
-`verify` and `archive` SHALL NOT execute any command when the intent or the spec has
-a validation error.
-
-#### Scenario: A malformed check
-- GIVEN a spec with a `CHECK:` line that has no backticks
-- WHEN `verify` runs
-- THEN it exits `1` with `check-malformed` and no command was executed
-
-### Criterion: A check has a time limit
-A check SHALL be stopped after `verify.timeout_seconds` (default 600) and reported as
+### Outcome: A check has a time limit
+A check is stopped after `verify.timeout_seconds` (default 600) and reported as
 `timed out`.
 
-#### Scenario: A command that never ends
-- GIVEN a check that does not exit
-- WHEN `verify` runs with a short limit
-- THEN the row is `timed out` and `verify` exits `1`
+### Outcome: Project-wide verify shows drift
+`verify` without a change runs the checks of every canonical spec and exits `1` when
+one fails, except that a failure in a capability touched by an open change with an
+open `intent` gate is reported as pending, and a project with nothing to check exits
+`0`. It writes nothing.
 
-### Criterion: Project-wide verify shows drift
-`verify` without a change SHALL run the checks of every canonical spec and exit `1`
-when one fails, except that a failure in a capability touched by an open change with
-an open `intent` gate is reported as pending, and a project with nothing to check
-exits `0`. It SHALL write nothing.
+### Outcome: A high-risk result is accepted when there is something to decide
+By default, when the effective risk is `high` and a row is unchecked, or the latest
+acceptance answered `fix`, archive requires a person's accepting answer recorded by
+`accept` after a passing verify run. The answer is tied to the merged intent and spec:
+running the checks again leaves it current, and editing the intent or the spec makes
+it stale. By default no acceptance is asked below `high`, nor at `high` when every row
+is checked; `risk-policy` lets a project ask for one more or less often.
+*My call:* the old criterion, "A high-risk change is reviewed", asked a review of
+every high-risk change; `decision-prompts` limited it to changes with something
+unchecked, and `decision-words` renamed the review to an acceptance.
 
-#### Scenario: Work in progress
-- GIVEN a canonical check that fails and an approved open change touching that capability
-- WHEN `verify` runs without a change
-- THEN the capability is reported as `pending <change>` and the exit code is `0`
+### Outcome: Archive publishes only verified work
+`archive` of an intent-driven change publishes only on a passing verify run of the
+checked state as it is at archive time, running the checks itself unless a passing run
+of that same state can be reused, and only while the `intent` and `accept` gates are
+open. It then writes the merged intent and spec to `openintend/intents/`, moves the
+change folder to the archive and appends one ledger line. It asks for no approval of
+its own.
+*My call:* the old criterion, "Archive runs the checks itself", always ran them;
+`check-reuse` lets archive reuse a run of the same state, which this outcome allows.
 
-### Criterion: A high-risk change is reviewed
-When the effective risk is `high`, archive SHALL require a person's accepting decision
-recorded by `review` after a passing verify run. The decision SHALL be tied to the
-merged intent and spec: running the checks again leaves it current, and editing the
-intent or the spec makes it stale. At `low` and `standard` no review is asked.
-
-#### Scenario: The spec changes after the review
-- GIVEN a high-risk change with an accepting decision
-- WHEN its spec is edited
-- THEN `gate <change> review` exits `1` with reason `stale`
-
-#### Scenario: Review at standard risk
-- GIVEN a standard-risk change
-- WHEN `review` runs in a terminal
-- THEN it exits `1` and says no review is asked at that risk
-
-### Criterion: Archive runs the checks itself
-`archive` of an intent-first change SHALL run the checks immediately before
-publishing and SHALL publish only when they pass and the `intent` and `review` gates
-are open. It SHALL then write the merged intent and spec to `openintend/intents/`,
-move the change folder to the archive and append one ledger line. It asks for no
-approval of its own.
-
-#### Scenario: A check fails at archive time
-- GIVEN an approved change whose last verify run passed
-- WHEN `archive` runs and a check now fails
-- THEN it exits `1` and the canonical files and the ledger are unchanged
-
-#### Scenario: A spec-only change
-- GIVEN a change with `capabilities: [cap]`, a new `specs/cap/spec.md` and no intent file
-- WHEN it is approved, verified and archived
-- THEN the canonical `spec.md` is replaced and the canonical `intent.md` is byte-identical
-
-### Criterion: The ledger records what the agent did
-The ledger line of an intent-first change SHALL have `v` 3 and `type` `archive`, and
-record the effective risk, implementer, performers, the number of outcomes, criteria,
+### Outcome: The ledger records what the agent did
+The ledger line of an intent-driven change has `v` 3 and `type` `archive`, and records
+the effective risk, implementer, performers, the number of outcomes, criteria,
 checks, unchecked constraints and assumptions the change added or modified, the
-number of verify runs and failed runs, the review decision or `null`, and `corrects`.
+number of verify runs and failed runs, the acceptance answer or `null`, and
+`corrects`. Keys that later capabilities add are described by them.
 
-#### Scenario: A standard change
-- GIVEN a standard-risk change that failed verify once and then passed
-- WHEN it is archived
-- THEN its ledger line has `failed_runs` `1` and `review` `null`
+### Outcome: A person records a verdict afterwards
+`verdict <change> <met|partly|missed>` appends a `v` 3 `verdict` line for an archived
+change, with a note, and blocks or changes nothing else. The latest verdict for a
+change is the one readers use.
 
-### Criterion: A person records a verdict afterwards
-`verdict <change> <met|partly|missed>` SHALL append a `v` 3 `verdict` line for an
-archived change, with a note, and SHALL NOT block or change anything else. The latest
-verdict for a change is the one readers use.
+### Outcome: A change can name what it corrects
+`new --corrects <id>` records an archived change as corrected by the new one, and
+refuses an ID that is not archived.
 
-#### Scenario: A change that is still open
-- GIVEN an open change
-- WHEN `verdict <change> met` runs in a terminal
-- THEN it exits `1` and nothing is written
+### Outcome: The ledger can be read as a result
+`ledger` prints one row per archived change with its counts, verdict and corrections,
+and totals of `met`, `partly`, `missed`, no verdict and corrected. Lines written
+before this capability appear with their old scores.
 
-### Criterion: A change can name what it corrects
-`new --corrects <id>` SHALL record an archived change as corrected by the new one,
-and SHALL refuse an ID that is not archived.
+### Outcome: New changes are intent-driven
+`new` writes `flow: 2` and templates in the intent-driven format. `instructions`
+describes the intent, delta and spec formats, and `status` names the next step and
+whose it is for an intent-driven change.
 
-#### Scenario: Correcting an archived change
-- GIVEN an archived change `a`
-- WHEN change `b` is created with `--corrects a` and archived
-- THEN `ledger` shows `a` as corrected by `b`
+### Outcome: Changes of the earlier workflow are unaffected
+A change without `flow: 2` keeps its digests, gates, commands, report and `v` 2
+ledger line as `governed-workflow` describes them.
 
-### Criterion: The ledger can be read as a result
-`ledger` SHALL print one row per archived change with its counts, verdict and
-corrections, and totals of `met`, `partly`, `missed`, no verdict and corrected.
-Lines written before this capability SHALL appear with their old scores.
-
-#### Scenario: Mixed ledger
-- GIVEN a ledger with a `v` 2 line and a `v` 3 line with a `partly` verdict
-- WHEN `ledger` runs
-- THEN both changes are listed and the totals show one `partly` and one without a verdict
-
-### Criterion: New changes are intent-first
-`new` SHALL write `flow: 2` and templates in the intent-first format. `instructions`
-SHALL describe the intent, delta and spec formats, and `status` SHALL name the next
-step and whose it is for an intent-first change.
-
-#### Scenario: Status after approval
-- GIVEN an approved intent-first change with no spec
-- WHEN `status <change>` runs
-- THEN the next step is the implementer's and names `openintend verify <change>`
-
-### Criterion: Governed changes are unaffected
-A change without `flow: 2` SHALL keep its digests, gates, commands, report and `v` 2
-ledger line exactly as they were.
-
-#### Scenario: An approval recorded before this capability
-- GIVEN an open change without `flow: 2` with a current approval
-- WHEN the new version of the tool computes its gates
-- THEN the approval is still current
-
-## Validation
-
-- Unit tests for the two parsers, the spec validator and the delta functions, with
-  one test per issue code and its line number.
-- Every command is tested in a temporary project. Checks are run through a fake
-  runner in all tests but one; that one runs real commands for pass, fail, timeout
-  and large output.
-- A pinned test shows that the digests of a governed change are byte-identical
-  before and after.
-- The walkthrough is replayed from its README from `new` to `ledger`, with real
-  checks.
-- Edge cases: CRLF files; headings and check lines inside fences; a check line
-  without backticks; a command that prints megabytes; a ledger with verdict lines
-  and an unknown line type; a verdict for an ID that was never archived; a low
-  change on a high capability.
-- On failure a command prints what failed and the end of the failing command's
-  output, with no stack trace.
+### Outcome: The walkthrough shows a person changing the outcome
+The repository holds a runnable shift-handover example whose walkthrough takes a
+person from `new` through approving an intent, verifying and archiving the work,
+recording a verdict that it was only partly met, and a change that corrects it, to
+`ledger`; a test replays it.
+*My call:* this outcome comes from `governed-workflow`, whose walkthrough showed a
+`reopen` decision. The walkthrough now runs this workflow and shows the change of
+outcome as a `partly` verdict and a correction.
 
 ## Constraints
 
 ### Constraint: The spec is never approved
 No command asks a person to approve a spec, a design or a task list of an
-intent-first change, and no gate depends on their content other than through the
+intent-driven change, and no gate depends on their content other than through the
 checks.
 
 ### Constraint: No person's act without a terminal
-Nothing shipped in the package records an approval, a decision or a verdict without
-an interactive terminal. Test helpers that do so live under `tests/`.
+Nothing shipped in the package records an approval, an acceptance or a verdict
+without an interactive terminal. Test helpers that do so live under `tests/`.
 
 ### Constraint: Nobody is named in the ledger
 Ledger lines record `human` or `agent:<name>`. A verdict records no name.
@@ -319,29 +192,44 @@ dependency is added.
 
 ### Constraint: Commands run as the user
 Checks run in a shell from the project root with the permissions of whoever runs
-`verify` or `archive`. There is no sandbox. The README says so.
+`verify` or `archive`. There is no sandbox. The documentation says so.
 
-### Constraint: The governed workflow stays until it is removed
-This capability adds to the tool. The governed workflow's code, commands and formats
-are removed by a later change, not this one.
+### Constraint: The earlier workflow stays until it is removed
+The earlier workflow's code, commands and formats are removed by a later change, not
+by this capability.
 
 ### Constraint: Old records stay readable
 Archived changes, canonical intents in the old format and ledger lines with `v` 1 or
 2 are read as before.
 
+### Constraint: Example data stays separate
+The handover example runs in its own folder with its own configuration and ledger.
+Nothing from it is written to this repository's own ledger.
+
+## Out of Scope
+
+Dials, earned autonomy, or any rule that lets the record of past changes remove a
+person's decision. A sandbox for checks. A second agent that verifies the work inside
+the product. Removing the earlier workflow. What later capabilities add to this
+workflow and describe themselves: loops and their budget (`loops`), coverage of
+changed items (`change-coverage`), scenario classes and baselines
+(`scenario-classes`), check evidence (`check-evidence`), reuse of a verify run
+(`check-reuse`), the decision prompts and their pull requests (`decision-prompts`,
+`decision-words`), and closing a change in one pull request (`close-in-one-pr`).
+
 ## Ethical Considerations
 
 This capability removes human checkpoints on purpose, so the harm to consider is work
 that nobody looked at being treated as correct. Three things limit it. A person still
-approves what is asked for in every change. A high-risk change is still reviewed
-before it becomes the source of truth. And the report and the README say plainly that
-a passing check proves only what the command tests, because the agent writes both the
-scenario and the check.
+approves what is asked for in every change. By default, a high-risk change with
+something no check shows is still accepted by a person before it becomes the source of
+truth. And the report and the documentation say plainly that a passing check proves
+only what the command tests, because the agent writes both the scenario and the check.
 
 `verify` executes commands found in repository files. Someone who can write a spec can
 make another person's machine or the CI runner execute a command, which is the same
-trust a test script already has; the README states it.
+trust a test script already has; the documentation states it.
 
-The ledger now measures how often an agent's work was judged as meeting the intent.
-It records `human` or `agent:<name>` and never a person's name, and a verdict records
-no name, so it cannot serve as a record of an individual's performance or judgement.
+The ledger measures how often an agent's work was judged as meeting the intent. It
+records `human` or `agent:<name>` and never a person's name, and a verdict records no
+name, so it cannot serve as a record of an individual's performance or judgement.
