@@ -257,6 +257,13 @@ run('git', 'switch', '--quiet', '-');
 It stops at the first command that fails, which the step then reports, and may leave you
 on the new branch. The guard workflow OpenIntend installs is for GitHub Actions only.
 
+## Line endings
+
+An approval is a hash of file content, byte for byte. If git rewrites line endings on
+checkout (`core.autocrlf` on Windows), every approval reads `stale` there. Keep the
+project's files the same on every platform with a line in `.gitattributes`:
+`openintend/** text eol=lf`.
+
 ## `change.yaml`
 
 `change.yaml` is written by `openintend new` and by the CLI after that:

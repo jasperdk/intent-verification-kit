@@ -153,6 +153,13 @@ every file of the project, so other work merged between the acceptance and the a
 shows as changed too; the files are named so that you can tell the change's own files
 from other work. A count above zero is not a mark against whoever accepted.
 
+## An interrupted archive
+
+Archive is not safe against interruption or concurrent use. If it is killed part-way,
+check by hand that the canonical intent and spec are the new ones, that the change folder
+is under `changes/archive/`, and that the ledger has one line for the change. Do not run
+two archives in one project at once.
+
 ## Taking back an archive: `--undo`
 
 `openintend archive <change> --undo` takes back an archive that is not on the
