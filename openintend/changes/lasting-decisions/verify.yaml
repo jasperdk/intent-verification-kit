@@ -4164,3 +4164,968 @@ runs:
         exit_code: 0
         duration_ms: 633
         tests: 1
+  - n: 6
+    kind: replay
+    at: 2026-12-10T19:06:06.726Z
+    by: verify
+    intent: 082f1c6968995664d93c2cf4f25dae42b2e97127a19a586db0392902bbc3593c
+    spec: d941e7e6aa7e24d4c2085dea225cac983499263c482962d213ccd33e9de891a7
+    test_side: 720786edb99bfaf166d363306567f1d2792d10e5d661bbce3d179b113354f239
+    checks: 63
+    passed: 5
+    failed: 58
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "an archive
+          that closes the gate of another change passes|an edit of a canonical
+          file outside the archive"
+        status: failed
+        exit_code: 1
+        duration_ms: 2252
+        tests: 2
+      - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "a changed file
+          of the other change makes|canonical text the archive did not write|the
+          label does not turn an edited change"
+        status: failed
+        exit_code: 1
+        duration_ms: 1592
+        tests: 3
+      - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "a gate that is
+          open, or closed for another reason|change.yaml stays protected|an
+          agent cannot open the door"
+        status: failed
+        exit_code: 1
+        duration_ms: 845
+        tests: 3
+      - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an
+          unrelated archive leaves the acceptance current and the checks must
+          pass again"
+        status: failed
+        exit_code: 1
+        duration_ms: 733
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an
+          unrelated archive of another capability the change touches"
+        status: failed
+        exit_code: 1
+        duration_ms: 685
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a row
+          that is no longer unchecked ends no acceptance"
+        status: failed
+        exit_code: 1
+        duration_ms: 689
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "the five
+          acceptances of docs-split"
+        status: failed
+        exit_code: 1
+        duration_ms: 752
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an edit
+          of the change's own files ends the acceptance"
+        status: failed
+        exit_code: 1
+        duration_ms: 676
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an edit
+          of the intent ends the acceptance"
+        status: failed
+        exit_code: 1
+        duration_ms: 688
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a
+          criterion the change names, altered, removed or added"
+        status: failed
+        exit_code: 1
+        duration_ms: 675
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an
+          outcome the change names that moved ends the acceptance"
+        status: failed
+        exit_code: 1
+        duration_ms: 676
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a
+          constraint and the constraint check of the same name are told apart"
+        status: failed
+        exit_code: 1
+        duration_ms: 670
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a row
+          that became unchecked, or is unchecked in other words"
+        status: failed
+        exit_code: 1
+        duration_ms: 687
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a change
+          with complete files is bound to the whole canonical files"
+        status: failed
+        exit_code: 1
+        duration_ms: 685
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "several
+          reasons are all named"
+        status: failed
+        exit_code: 1
+        duration_ms: 700
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "canonical
+          text that moved since the prompt was shown is another prompt"
+        status: failed
+        exit_code: 1
+        duration_ms: 656
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "a record
+          of what an acceptance was made on that cannot be read"
+        status: failed
+        exit_code: 1
+        duration_ms: 676
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "an archive
+          that closes the gate of another change passes"
+        status: failed
+        exit_code: 1
+        duration_ms: 989
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "the notice is
+          printed with the label too"
+        status: failed
+        exit_code: 1
+        duration_ms: 971
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "in GitHub
+          Actions the notice is an annotation"
+        status: failed
+        exit_code: 1
+        duration_ms: 997
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "a changed file
+          of the other change makes|differs only in bytes that are not text|the
+          label does not turn an edited change"
+        status: failed
+        exit_code: 1
+        duration_ms: 1617
+        tests: 3
+      - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "canonical text
+          the archive did not write|an intent that was altered before it was
+          archived"
+        status: failed
+        exit_code: 1
+        duration_ms: 1275
+        tests: 2
+      - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "two archives
+          in one pull request"
+        status: failed
+        exit_code: 1
+        duration_ms: 986
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/guard.test.ts -t "a change bound
+          to a whole canonical intent is reported"
+        status: failed
+        exit_code: 1
+        duration_ms: 926
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "once a moved
+          item closed the gate the agent may correct the intents"
+        status: failed
+        exit_code: 1
+        duration_ms: 695
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "change.yaml
+          stays protected, the gate stays closed"
+        status: failed
+        exit_code: 1
+        duration_ms: 699
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "an agent cannot
+          open the door with an edit"
+        status: failed
+        exit_code: 1
+        duration_ms: 717
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "a gate that is
+          open, or closed for another reason"
+        status: failed
+        exit_code: 1
+        duration_ms: 737
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "an older
+          approval opens the door only when the history"
+        status: failed
+        exit_code: 1
+        duration_ms: 711
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "a change with a
+          complete intent may be corrected"
+        status: failed
+        exit_code: 1
+        duration_ms: 704
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/hook.test.ts -t "a change whose
+          files cannot be read keeps its intents protected"
+        status: failed
+        exit_code: 1
+        duration_ms: 642
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "a first
+          approval shows nothing about an earlier one"
+        status: failed
+        exit_code: 1
+        duration_ms: 694
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "when a moved
+          item is all that changed"
+        status: failed
+        exit_code: 1
+        duration_ms: 817
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "a corrected
+          delta shows the old and the new text"
+        status: failed
+        exit_code: 1
+        duration_ms: 880
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "an edited
+          section, a setting and a capability"
+        status: failed
+        exit_code: 1
+        duration_ms: 695
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "an edit that
+          changes no item"
+        status: failed
+        exit_code: 1
+        duration_ms: 708
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "an intent
+          sent back and unchanged says that nothing differs"
+        status: failed
+        exit_code: 1
+        duration_ms: 723
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "when the
+          earlier text cannot be found"
+        status: failed
+        exit_code: 1
+        duration_ms: 648
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "approve --all
+          shows the same block"
+        status: failed
+        exit_code: 1
+        duration_ms: 762
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "text that
+          moves again after the prompt was shown"
+        status: failed
+        exit_code: 1
+        duration_ms: 703
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "an acceptance
+          asked again ends with the names of what changed"
+        status: failed
+        exit_code: 1
+        duration_ms: 670
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/prompt.test.ts -t "an acceptance
+          asked after a fix, and one whose text was not recorded"
+        status: failed
+        exit_code: 1
+        duration_ms: 682
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "during the
+          merge the ledger line follows the default branch"
+        status: failed
+        exit_code: 1
+        duration_ms: 1288
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "after the
+          merge is committed with both lines kept"
+        status: failed
+        exit_code: 1
+        duration_ms: 1299
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "a conflict
+          git shows with the text both sides started from"
+        status: failed
+        exit_code: 1
+        duration_ms: 1115
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "it follows as
+          often as the default branch moves"
+        status: failed
+        exit_code: 1
+        duration_ms: 1017
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "a verdict on
+          the default branch publishes nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 1343
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "with --json
+          it says that the line was moved"
+        status: failed
+        exit_code: 1
+        duration_ms: 1278
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "an archive
+          whose ledger is in order is left alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 1268
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "when both
+          published one capability it refuses during the merge"
+        status: failed
+        exit_code: 1
+        duration_ms: 1231
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "when both
+          published one capability it refuses after a merge"
+        status: failed
+        exit_code: 1
+        duration_ms: 1319
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "when both
+          published one capability it refuses with both lines kept"
+        status: failed
+        exit_code: 1
+        duration_ms: 1320
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "a line of the
+          default branch that is missing or altered"
+        status: failed
+        exit_code: 1
+        duration_ms: 1255
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "a merge of an
+          older default branch is refused"
+        status: failed
+        exit_code: 1
+        duration_ms: 1516
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "what cannot
+          be told apart is refused|a line of the default branch without content
+          is refused"
+        status: failed
+        exit_code: 1
+        duration_ms: 1778
+        tests: 2
+      - command: npx vitest run tests/lasting-decisions/docs.test.ts -t
+          "docs/workflow.md says what ends a decision"
+        status: failed
+        exit_code: 1
+        duration_ms: 629
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/docs.test.ts -t "the pages of
+          approve and accept"
+        status: failed
+        exit_code: 1
+        duration_ms: 591
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/docs.test.ts -t "the pages of
+          archive and guard"
+        status: failed
+        exit_code: 1
+        duration_ms: 583
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/docs.test.ts -t "CLAUDE.md says
+          what an agent does"
+        status: failed
+        exit_code: 1
+        duration_ms: 591
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/acceptance.test.ts -t "an
+          acceptance recorded without what it was made on|a fix answer still
+          closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 720
+        tests: 2
+      - command: npx vitest run tests/close-in-one-pr/self.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 671
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/docs.test.ts -t "nothing new is
+          asked of a person|no label is named that was not there"
+        status: passed
+        exit_code: 0
+        duration_ms: 574
+        tests: 2
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 626
+        tests: 1
+    items:
+      - capability: close-in-one-pr
+        kind: scenario
+        criterion: A moved named item closes the gate and is named
+        name: The guard reports it
+        class: new
+        hash: c35547285167afeaee6977a85e876aad561194373fa6929a3b78f0ef684d6ab2
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: guard-hardening
+        kind: scenario
+        criterion: An archive and a moved item are the only exceptions
+        name: Every other closed gate is a finding
+        class: new
+        hash: 9f40fe25d602c8445adef0dd9f94f1a90e8590158bcc8a9b9e45928d77972ce0
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: guard-hardening
+        kind: scenario
+        criterion: An archive and a moved item are the only exceptions
+        name: Every other approved file is protected
+        class: new
+        hash: 61deaec8f575f55d3a729c5ff5e7fd43ce7b8335ab6d58d55ca9c786e4f7766b
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An acceptance is bound to what it was made on
+        name: Another change adds an unrelated item
+        class: new
+        hash: 5fdc4cbcf28a6d29ff2801c7a75990ec20c51cd0198c6a5ca6ca9ee9dc4eb88f
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An acceptance is bound to what it was made on
+        name: A capability the change only touches
+        class: new
+        hash: 632bdd9ad6d6d43c8c2c050890c5d424c459baf389d216a50d192e1b5c880e19
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An acceptance is bound to what it was made on
+        name: A row that got a check
+        class: new
+        hash: 7944d22670123134ea28289d6decfca1e295ec37156b5885b678cbaf995fe4ec
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An acceptance is bound to what it was made on
+        name: The five acceptances of docs-split
+        class: new
+        hash: 4f2c14ab7d0a0a92cda191e6a9070edc6fd4a7d532cb2292a2d825c9a80b92e1
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An acceptance ends when what it was made on changed
+        name: The change's own spec is edited
+        class: new
+        hash: 6e9caa488f313dc0bd12395f137d1a39254413f6f452731b59cf7e521f9abbdf
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An acceptance ends when what it was made on changed
+        name: The change's own intent is edited and approved again
+        class: new
+        hash: cbaa73c5ecebdd4e0f2f6769e09235824f273989332256f3053937d92f62eb81
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An acceptance ends when what it was made on changed
+        name: A named criterion moved
+        class: new
+        hash: dc66894cada7e66b65b67f693c89eb4c8f179b558085211d1fd7f8e38d4919b0
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An acceptance ends when what it was made on changed
+        name: A named outcome moved
+        class: new
+        hash: 2eb80879cb32e88328ecbae75d5d7c41128b2574ed320382be8d132daa8332c4
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An acceptance ends when what it was made on changed
+        name: A constraint and its check have one name
+        class: new
+        hash: e08fc223c2fd89bdf001abcc939ffdeae006b76efe770e57cd839d684810ce6b
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An acceptance ends when what it was made on changed
+        name: An unchecked row the person was not shown
+        class: new
+        hash: b7e096ca8ac28e79b50db5a76bcf780681803c0659893ff52cb180ba462531ac
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An acceptance ends when what it was made on changed
+        name: A change with complete files
+        class: new
+        hash: d4e17426011e718cf98169bbab1c9586a4a4ad257f516d6755f94f6ace3bdd61
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An acceptance ends when what it was made on changed
+        name: Several things changed
+        class: new
+        hash: 4ee11070f076e32d510696cea7b6d7a3b132c6be52373f0a1e6390b6212a554e
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An acceptance ends when what it was made on changed
+        name: Text that moves while the person is asked
+        class: new
+        hash: 26298bc7ba3d4b4022a1d8d828d2d77839bdfba96677d7c816b17e14af018d88
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: An acceptance ends when what it was made on changed
+        name: A record that cannot be read
+        class: new
+        hash: 97a85482a660101de8ef52f47660d63938685e7016f3813528fe356f733db0fa
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The guard lets an archive close the gate of another change
+        name: An archive closes a gate
+        class: new
+        hash: 0569916ed46f9530d1686d7937daaa49e370a55fc9ddc10a80ff2df583890783
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The guard lets an archive close the gate of another change
+        name: With the owner's label
+        class: new
+        hash: aaefef18fa4fea2880cb5cb781132678770a03c421207d0da3bc48c96a022a8f
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The guard lets an archive close the gate of another change
+        name: In GitHub Actions
+        class: new
+        hash: e5b2afee57cff9be7971acda71c33f7062574a2ba09b82949c458d9efd79ee56
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The guard lets an archive close the gate of another change
+        name: A file of the other change differs
+        class: new
+        hash: 7e5e819da48ed1144dc5687cbee3481296d043d2f5c3e3ef1e37ff71cb1fdbd3
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The guard lets an archive close the gate of another change
+        name: Canonical text the archive did not write
+        class: new
+        hash: 219188339f7a6afa54b72416d7c6e600658af6ff490cfadad364803e24aab904
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The guard lets an archive close the gate of another change
+        name: Two archives in one pull request
+        class: new
+        hash: d18906d06c442229c6cb0cdb1927de7c7ae1f3b02f7d8d2f4f0d9429f41a8272
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The guard lets an archive close the gate of another change
+        name: A change bound to a whole intent
+        class: new
+        hash: 3e4fd784074b3c9d190829823c72370cda92c58e850ceaa48f2b36394c5b19fe
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The agent may correct a moved intent
+        name: A moved item
+        class: new
+        hash: 1336d28aee3eb5ac06299df2f5c5a0987a9b996ac8cda9c42fe49ab530318b3d
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The agent may correct a moved intent
+        name: The decision is still a person's
+        class: new
+        hash: 3065abfd13a92f9f51ed204bcfa51a765ea92c94f170d2a89412349605f0b9cd
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The agent may correct a moved intent
+        name: An edit made to open the door
+        class: new
+        hash: 965921b6ee6100f5bc050c56e157d315e98ec9113b1a0ac5743061b3f219424b
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The agent may correct a moved intent
+        name: A gate that is open or closed for another reason
+        class: new
+        hash: 59f47bd1ae4d0af1accebedd44173c8047a160ff475ef2b0b7d1290108a6ad6e
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The agent may correct a moved intent
+        name: An older approval
+        class: new
+        hash: fb39b42cfed81556b605611ff9aafc940a2ef121eed586655cba3e2eaf787555
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The agent may correct a moved intent
+        name: A complete intent
+        class: new
+        hash: 528039b4ce3e22ba56685aac78d69bd7c11ccb5152223b6a963b8bc5a1456810
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The agent may correct a moved intent
+        name: Files that cannot be read
+        class: new
+        hash: 3a3415f57bfe8a0bb9e5c9452e20c339e46db1425167c1c41ff944ef9f15275f
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A repeated question ends with what moved
+        name: The first approval
+        class: new
+        hash: 1e0b5e8ad3388a321610e4b07453f2f6b169605bebc67e42d5b93058c448de8c
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A repeated question ends with what moved
+        name: Only the replaced text moved
+        class: new
+        hash: a1a44a2f18ed3a98b790031bd35cb33139e9de314ddb54a5ec5f482f6316c683
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A repeated question ends with what moved
+        name: The intent was corrected
+        class: new
+        hash: 3c64ece633bf93d97ba50996ef9f5db0b68e77a2f5ee9838bf5b553c375278bf
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A repeated question ends with what moved
+        name: A section, the risk or a capability changed
+        class: new
+        hash: 962d1b65d3ef54f280f5843bdd6c2dba27c6e0a034d808535b42fa0fa70a037a
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A repeated question ends with what moved
+        name: An edit that changes no item
+        class: new
+        hash: 4120ee99272c2488d8efc27e9563912507616f5d43445dca8f10abb32fa31b65
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A repeated question ends with what moved
+        name: Nothing differs
+        class: new
+        hash: 5c5bd9b9abf657829f09d93eb14faa1a1e99e53e4fcd6fa6b55eb130328d2566
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A repeated question ends with what moved
+        name: The earlier text is gone
+        class: new
+        hash: 325672ecebdca3d4378a3f98ebcb1d1a799774cac4a4e779a25fc98919d6b702
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A repeated question ends with what moved
+        name: Every waiting approval in one sitting
+        class: new
+        hash: 83814bc6a94d098eefef0f8c4bede7c98901ee7afaffc56b2e91691b321d3ddd
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A repeated question ends with what moved
+        name: Text that moves again while the person is asked
+        class: new
+        hash: 1f0c053fc96d92436546078a967be6cef913f6e0ac451e03fd5e39fd03ef0c4b
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A repeated question ends with what moved
+        name: An acceptance asked again
+        class: new
+        hash: dd66f2df823792bebeabf9bc3fb35e72879a6e44e24a599f1ef00111611477ef
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A repeated question ends with what moved
+        name: An acceptance after a fix, or one that recorded less
+        class: new
+        hash: 0e35ec03ae18a207c2b0fe20ffa8a86e1efe9bf314292cc4c2a3799a21cba62a
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A branch that archived follows the default branch
+        name: During the merge
+        class: new
+        hash: 23d78bd1e7d70986bdf618c160403fee40dbaf44415e75afefe193d64e54f42f
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A branch that archived follows the default branch
+        name: After the merge is committed
+        class: new
+        hash: d01bae5b639593010d4b0f111580cd1ae8c65de9dc33b6cb07321b8adb6b51ec
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A branch that archived follows the default branch
+        name: Another conflict style
+        class: new
+        hash: af4661ef03fc1547314825d6bfd7011effd782fd3ae9ca4460fa11863210ef4e
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A branch that archived follows the default branch
+        name: Several archives and several merges
+        class: new
+        hash: 564b4539982d2f8eb75f55404b9ca070c43d380f0256f15b0a5a275e7e84f57e
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A branch that archived follows the default branch
+        name: A verdict on the default branch
+        class: new
+        hash: 4888ad4d3fc8e77c29a9e6c661682044140f0512b355f290f30b177b6bef4052
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A branch that archived follows the default branch
+        name: For a program
+        class: new
+        hash: e72a3adf1e4ef49a86949d001ea0482a868d852df80e75eaaa991c2f65ac2cd2
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A branch that archived follows the default branch
+        name: Nothing to put in order
+        class: baseline
+        hash: a1dd102ad32aaced6eda424ef47af8d3a75f81e26c2ceea56928fefcb03c9505
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A branch that cannot follow is told how to start over
+        name: One capability on both sides, during the merge
+        class: new
+        hash: 8b1dab4d0162e00d7a4f3341c1802934c94037cfaf14b9766f2576fa5be5eb04
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A branch that cannot follow is told how to start over
+        name: One capability on both sides, after a merge that kept the branch's files
+        class: new
+        hash: 8a3b1ee96abf772f8752fb17d4921944ef53bc2a34cfa9a2b9c858eac7e52317
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A branch that cannot follow is told how to start over
+        name: One capability on both sides, with both lines kept
+        class: new
+        hash: 5d9976dc76c1a8716c94798932a2ea2acb02ae729f189a296094ef9d7814b4b4
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A branch that cannot follow is told how to start over
+        name: A line of the default branch is gone or altered
+        class: new
+        hash: 3b129aa0a993fe7552fb66e758cbbbc16af3a06beb6d24962ef30c69b53669a2
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A branch that cannot follow is told how to start over
+        name: The default branch moved again
+        class: new
+        hash: c9e7f6bcebdfa44a3dbd91b5d66399cc6bc69a5d3178906bfb42dd5f2e0e3598
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: A branch that cannot follow is told how to start over
+        name: What cannot be told apart
+        class: new
+        hash: 95e3f5aa4187a0673956a54025f7e9d2767d82e367d1fc42730d8d639a3c6383
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The documentation says how long a decision lasts
+        name: The workflow page
+        class: new
+        hash: a4c02a9a252290eea2f8147bd570ab4055e47b4a6deb385f4a18693ac10b8062
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The documentation says how long a decision lasts
+        name: The pages of the decisions
+        class: new
+        hash: a79cfbf2785c1115b1534ef5e384420f36184350777fe24e22d1e5eecec21566
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The documentation says how long a decision lasts
+        name: The pages of archive and guard
+        class: new
+        hash: 12bab29166331e3def9b52a1fd82e8dda8594eb7cb18d24f4ee10e0ebe5642c3
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: scenario
+        criterion: The documentation says how long a decision lasts
+        name: The agent's instructions
+        class: new
+        hash: 1cc75daf2fc1cdfcc03adf52eec10e9603d4a4450cba244d5de0b7999b02bb02
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: constraint
+        criterion: null
+        name: Recorded decisions keep their state
+        class: baseline
+        hash: 8e2ec17a84391c38f9ac9c961ef07913a885c7dc56bcbc906c676c927a77fa81
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: constraint
+        criterion: null
+        name: Nothing new for a person to do
+        class: baseline
+        hash: 5e632a066ab1ad758baeac4566a0b9a62a1dc7d9788b86a85bb3b512e697d3dc
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: lasting-decisions
+        kind: constraint
+        criterion: null
+        name: No new runtime dependency
+        class: baseline
+        hash: 8c1cfa2826b1941b81ab02177ba34d3fe7367d2b7982b4a3ce4f48ab9a3035cc
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
+      - capability: ledger-binding
+        kind: scenario
+        criterion: Archive and verdict decide as before
+        name: A branch's own line is moved
+        class: new
+        hash: 09466b541105b4e6b64007940f286c93754a3280ca96ec0c782250859d279a81
+        red_run: 1
+        commit: 49a4f1dc5ca70eb8d2438a7ea2764cc4ba9dfbb2
+        replay: passed
