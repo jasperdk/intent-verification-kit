@@ -85,6 +85,16 @@ tasks:
 Rules for people and agents working on OpenIntend itself are in
 [CLAUDE.md](../CLAUDE.md).
 
+## The landing page
+
+The page at intentverification.dev is in `site/`, as static files that are no part of the
+npm package. It shows commands, the output of the
+[handover example](../examples/handover/README.md) and claims that this documentation
+backs, and `tests/site/` compares each with the tool and the documentation as they are.
+When one of those tests fails after a change to the tool or a page under `docs/`, the
+landing page says something that is no longer so: [site/README.md](../site/README.md)
+says how to record the outputs again and generate the page.
+
 ## Evals
 
 `evals/` holds an experiment that asks whether an agent does better work with

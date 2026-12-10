@@ -16,7 +16,7 @@ workflow in brief, the commands and the limits. These pages hold the detail.
 | [ci.md](ci.md) | What CI runs, the time it saved, the guard workflow and the `owner-step` label |
 | [earlier-workflow.md](earlier-workflow.md) | Changes opened before the intent-driven workflow, with `fidelity` |
 | [not-built-yet.md](not-built-yet.md) | What is designed but not in the CLI |
-| [development.md](development.md) | Building and testing OpenIntend, the invariant tests, this repository's hook setup, task issues and the evals |
+| [development.md](development.md) | Building and testing OpenIntend, the invariant tests, this repository's hook setup, task issues, the landing page and the evals |
 
 [superpowers/](superpowers/) is history, not current documentation: dated design specs
 and implementation plans, kept as they were written.
