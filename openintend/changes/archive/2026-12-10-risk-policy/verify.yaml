@@ -1090,3 +1090,186 @@ runs:
         exit_code: 0
         duration_ms: 2738
         tests: 1
+  - n: 7
+    at: 2026-12-10T07:46:57.685Z
+    by: verify
+    intent: 32dfe4620295e520e19b83d70fcf02312247774ca3eeeba39a9905d168bd073a
+    spec: 03d227da02050da6660c314c2737ac517b9b9400fc204129e35c50e94d7da316
+    state: 43852eb36de222e6afb0f84ab1bdcd2c6ba4a941b3579f0b6ece9cd16c4a1ffb
+    checks: 29
+    passed: 29
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/risk-policy.test.ts -t "no risk map gives today's
+          rules"
+        status: passed
+        exit_code: 0
+        duration_ms: 746
+        tests: 1
+      - command: npx vitest run tests/risk-policy.test.ts -t "a class or a field left
+          out keeps today's rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 748
+        tests: 1
+      - command: npx vitest run tests/risk-policy.test.ts -t "the project file"
+        status: passed
+        exit_code: 0
+        duration_ms: 796
+        tests: 1
+      - command: npx vitest run tests/risk-policy.test.ts -t "names match
+          case-insensitively"
+        status: passed
+        exit_code: 0
+        duration_ms: 834
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "without
+          a risk map the issues are today's"
+        status: passed
+        exit_code: 0
+        duration_ms: 900
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "a listed
+          section is required at its class"
+        status: passed
+        exit_code: 0
+        duration_ms: 1529
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "the
+          outcome rule holds"
+        status: passed
+        exit_code: 0
+        duration_ms: 1083
+        tests: 1
+      - command: 'npx vitest run tests/commands/validate-risk-policy.test.ts -t "project
+          section: read like a built-in section"'
+        status: passed
+        exit_code: 0
+        duration_ms: 892
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "a delta
+          replaces it"
+        status: passed
+        exit_code: 0
+        duration_ms: 953
+        tests: 1
+      - command: 'npx vitest run tests/project-sections.test.ts -t "new: the intent
+          includes"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1119
+        tests: 1
+      - command: npx vitest run tests/project-sections.test.ts -t "new, guided"
+        status: passed
+        exit_code: 0
+        duration_ms: 1460
+        tests: 1
+      - command: 'npx vitest run tests/project-sections.test.ts -t "show: a project
+          section"'
+        status: passed
+        exit_code: 0
+        duration_ms: 981
+        tests: 1
+      - command: npx vitest run tests/project-sections.test.ts -t "approve summary"
+        status: passed
+        exit_code: 0
+        duration_ms: 931
+        tests: 1
+      - command: npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance
+          always"
+        status: passed
+        exit_code: 0
+        duration_ms: 852
+        tests: 1
+      - command: npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance
+          never"
+        status: passed
+        exit_code: 0
+        duration_ms: 805
+        tests: 1
+      - command: npx vitest run tests/change/acceptance-rule.test.ts -t "acceptance
+          when-unchecked at standard"
+        status: passed
+        exit_code: 0
+        duration_ms: 875
+        tests: 1
+      - command: npx vitest run tests/change/acceptance-rule.test.ts -t "without a risk
+          map the rule is today's"
+        status: passed
+        exit_code: 0
+        duration_ms: 985
+        tests: 1
+      - command: npx vitest run tests/change/acceptance-rule.test.ts -t "approve says
+          what else"
+        status: passed
+        exit_code: 0
+        duration_ms: 921
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy.test.ts -t "policy issues: each
+          value"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2352
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy.test.ts -t "policy issues: a risk
+          value that is not a map"'
+        status: passed
+        exit_code: 0
+        duration_ms: 752
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "policy
+          check"
+        status: passed
+        exit_code: 0
+        duration_ms: 812
+        tests: 1
+      - command: npx vitest run tests/guard/policy-findings.test.ts -t "a dropped
+          section and a lower acceptance rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 823
+        tests: 1
+      - command: npx vitest run tests/guard/policy-findings.test.ts -t "removing the
+          risk map"
+        status: passed
+        exit_code: 0
+        duration_ms: 682
+        tests: 1
+      - command: npx vitest run tests/guard/policy-findings.test.ts -t "a value the head
+          cannot use"
+        status: passed
+        exit_code: 0
+        duration_ms: 677
+        tests: 1
+      - command: npx vitest run tests/guard/policy-findings.test.ts -t "a stronger
+          policy, or a rewrite"
+        status: passed
+        exit_code: 0
+        duration_ms: 689
+        tests: 1
+      - command: npx vitest run tests/guard/policy-findings.test.ts -t "only the owner
+          label"
+        status: passed
+        exit_code: 0
+        duration_ms: 711
+        tests: 1
+      - command: npx vitest run tests/commands/validate-risk-policy.test.ts -t "settled
+          intents"
+        status: passed
+        exit_code: 0
+        duration_ms: 820
+        tests: 1
+      - command: 'npx vitest run tests/risk-policy.test.ts -t "docs: the risk policy is
+          documented"'
+        status: passed
+        exit_code: 0
+        duration_ms: 637
+        tests: 1
+      - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+        status: passed
+        exit_code: 0
+        duration_ms: 684
+        tests: 1
+published: 7
