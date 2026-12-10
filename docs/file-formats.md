@@ -150,16 +150,16 @@ as one line of JSON on stdin:
 
 An event command informs; it never changes the step. A command that exits other than
 `0`, cannot be started or runs out of time is a warning on stderr,
-`event <event>: "<command>" exited <code>` (or `timed out after <n>s`, or
-`could not start`), followed by the last 20 lines of its output; the next command still
+`event <event>: "<command>" exited <code>` (or `timed out after <n>s`,
+`was ended by <signal>` or `could not start`), followed by the last 20 lines of its output; the next command still
 runs, and the step's own output and exit code stand. A command that exits `0` prints
 nothing. A command has the time limit of a check, `verify.timeout_seconds`: past it, the
 command and every process it started are stopped. An `on:` map a step cannot use (a
 value that is not a command) runs nothing and is one warning; `validate` reports it as
 an error with its line. `verify <change> --json` and `archive --json` list the commands
 that ran under `events`, each `{ "event", "command", "exitCode", "timedOut" }`
-(`exitCode` is `null` for a command stopped or never started); the key is there only
-when `config.yaml` has an `on:` map. `approve`, `accept` and `block` have no `--json`.
+(`exitCode` is `null` for a command stopped, ended by a signal or never started); the
+key is there only when `config.yaml` has an `on:` map. `approve`, `accept` and `block` have no `--json`.
 
 **Permissions.** An event command runs as whoever ran the step, with that person's or
 agent's environment and permissions, as a check does. Commands under `approved` and
@@ -220,7 +220,7 @@ version of a file: records are numbered as your checkout holds them, so publish 
 before you run the next from an up-to-date checkout.
 
 **The report.** The step prints `Published by "<command>" (exit 0).`, or `Not published:
-"<command>" exited <code>` (or `timed out after <n>s`, or `could not start`), each
+"<command>" exited <code>` (or `timed out after <n>s`, `was ended by <signal>` or `could not start`), each
 followed by the last 20 lines of the command's output. The command has the time limit of
 a check, `verify.timeout_seconds`. Whatever it does, the decision stays recorded in the
 written files and the step's exit code is the decision's. A failed command is not run
@@ -416,7 +416,7 @@ None.
   them, or says `none`. A removed item is shown only: it is not `unchecked`, refuses
   nothing and asks nobody for an acceptance.
 - `## Checks` has one row per distinct check of the run: its status, exit code (`-`
-  when it was stopped or never started), duration and the number of tests it ran,
+  when it was stopped, ended by a signal or never started), duration and the number of tests it ran,
   `-` when that is not known (every check that is not a test selection). When a check
   ran fewer tests than in the run before, the earlier number follows:
   `2 (5 in run 1)`. A test count says that tests ran, not how good they are.
@@ -445,7 +445,7 @@ runs:
     results:                  # one entry per distinct check, in the order they ran
       - command: npx vitest run tests/handover.test.ts -t "open tasks"
         status: passed        # passed, failed, timed out or no tests
-        exit_code: 0          # null when the command was stopped or never started
+        exit_code: 0          # null when the command was stopped, ended by a signal or never started
         duration_ms: 1840
         tests: 3              # tests a test selection ran; null when not known
 published: 1                  # written by archive: the run the change was published on

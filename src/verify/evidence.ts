@@ -19,7 +19,7 @@ import { placeWith, type ReportFormat, type TestRunner, VITEST } from './selecti
 export interface CheckRecord {
   command: string;
   status: CheckStatus;
-  /** `null` when the command was stopped or never started. */
+  /** `null` when the command was stopped, ended by a signal or never started. */
   exit_code: number | null;
   duration_ms: number;
   /** Tests a test selection ran; `null` when not known, and for every other check. */
