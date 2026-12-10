@@ -12,5 +12,8 @@ test('runtime dependencies are commander and yaml, and nothing else', () => {
 });
 
 test('the generated tests added one development dependency, fast-check', () => {
-  expect(Object.keys(pkg.devDependencies).sort()).toEqual(['@types/node', 'fast-check', 'typescript', 'vitest']);
+  // The list is exact, so one more dependency fails here. `ajv` is not the generated
+  // tests': the library-and-schemas intent allows a JSON Schema validator for its test.
+  const others = ['@types/node', 'ajv', 'typescript', 'vitest'];
+  expect(Object.keys(pkg.devDependencies).sort()).toEqual([...others, 'fast-check'].sort());
 });
