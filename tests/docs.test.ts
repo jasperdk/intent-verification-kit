@@ -198,6 +198,12 @@ describe('history is unchanged', () => {
     }
     expect(now).toEqual(HISTORY);
   });
+
+  // Through the binary, as CI runs it: the chain is whole and no canonical file was edited by hand.
+  test("this repository's ledger and canonical files pass ledger --check", () => {
+    const r = cli(REPO, ['ledger', '--check']);
+    expect(r.exitCode, r.stdout + r.stderr).toBe(0);
+  });
 });
 
 describe('checks follow the text', () => {

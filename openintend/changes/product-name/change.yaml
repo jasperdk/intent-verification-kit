@@ -5,4 +5,54 @@ loop:
   max_rounds: 20
 implementer: "agent:claude"
 created: "2026-12-08"
-approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-09T11:17:15.284Z, digest: c270b73ca6be0cd0143da2faa03bea0cbe9064af7d27df56db16528babe48af4, base: 67e47f8bd735727d862e6d9825ef5202950c20094c2cdf6d647c7c3b3e991df2 } ]
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-09T11:17:15.284Z
+    digest: c270b73ca6be0cd0143da2faa03bea0cbe9064af7d27df56db16528babe48af4
+    base: 67e47f8bd735727d862e6d9825ef5202950c20094c2cdf6d647c7c3b3e991df2
+  - seq: 2
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-10T07:09:27.506Z
+    digest: accfbe5115f83a154baad8468d85f226b83ad423a31ef5bf39bf3e41fe85d71e
+    base: 31d06b3693b9df30c22f5e35010bb3e742721805f55076e5e236b7a43acaeb59
+    bound:
+      'check-reuse: Outcome "Archive reuses a passing run of the same checked state"': 1a3cc768d16045b5e167fc2366c3fa8cc7ddcbca313a3f9c2302f5578b3ba4f2
+      'ci: Outcome "CI still fails when a canonical check would fail"': 58987c9a08005b8b088532ab637282d7269fdeb3c6fa9270e7660032e7b0ab00
+      'ci: Constraint "The CLI behaves as before for its users"': c577a357910476788f3f3d41311e5b0369f2b1417dd858cfead41e8167744084
+      'decision-prompts: Outcome "The record still reads in words"': 4e80b08061deb0d56612ef2ccbfb290f7f65940e1522417cc26c248179c7629a
+      'decision-prompts: Outcome "A plain accept asks for nothing more"': 24201e18ff95e7591e29090f86dd5ca4bff6c26ff901fb96e06174c568c9e815
+      'decision-prompts: Outcome "Every pending approval in one sitting"': 230814c9b91eb30609ea767611b8111cbd5475b50bb22a90582fe3deb3997ab5
+      'decision-prompts: Outcome "An earlier-workflow change closes with one owner command"': efc3ace9a7f2770173fa1345949dfe07df4a373ddbe9d04153425e026c543ea9
+      'decision-words: Outcome "Each decision has one word"': a6e3b557a95b9b8f8bb3aa0183507ca96d8e434eff99d5aa18125f43cf6ab8ec
+      'decision-words: Outcome "The old word leads to the new one"': 0057dfb526ab7eefb3cee71e43e37a3e69ba81d41c88d77d8fe58e61bf50fc06
+      'decision-words: Constraint "The guards know the new word"': 643e7ecef468056df258965e434c4590b7b1cb78d568b38eb49c3b5003c6d0a5
+      'guided-intent: Outcome "A person at a terminal is asked"': d0518eaebeff74f56e6e17f5182e0ea091b1813ed5ad77475dc1368e214007e2
+      'guided-intent: Outcome "An empty answer leaves the element to fill"': d3b7d52520230ec2addad35eaf5babc2e1dc37002d6efbe650a6c898d0ccdbdc
+      'guided-intent: Outcome "Without a terminal nothing changes"': 6d9c2757604bc099a1e048d50c4b5552b1f72b21d8c8f3d63803a5f154cc6e2b
+      'guided-intent: Outcome "The dialogue can be skipped"': bd6dd66f0479ffa168aaf758f8dce742c33628db9c94e653008d0b3e120b567a
+      'guided-intent: Outcome "An agent runs the same dialogue"': cdd9869ab5e62766f551ca51e9d2889dcfa19a5e5a9c951c882012547108b3b7
+      'guided-intent: Outcome "The README says how"': 1be30b85aafcf8e73af242ab04caa3899755921b90cd47e69a8f8eb7b4477dbf
+      'guided-intent: Constraint "No model and no new dependency"': fa78dcde1f428c0293f7e6d7b7c9fe07515a09e76883ffeac614de4742f46c72
+      'invariant-tests: Outcome "The rules are written down as rules"': 91af69688febc0636746bd39922e18358de4d4fe491a4a71703b6d1c52e2fc24
+      'loops: Outcome "One command says whether the agent may stop"': c72350351e0794ab087cbefae7f7a3fb5ae425e67510633cefeba1cc7bb011a2
+      'loops: Outcome "status and loop agree"': b1a88cfe6ba037ea2567a50e453bb5cb399b85f505d1edd1f6d4c7d43b4be868
+      'loops: Outcome "The agent is told the contract"': 0b9ecd486ffba5b188929921f68ee198107ed21130f40344da62fa98f3a39932
+      'loops: Constraint "Blocks and budgets are not gates"': e23c69cad26cd73d793e89ab5ff6f0df1483d6fb9651831b1db43d44a251532e
+      'process-hooks: Outcome "The package checks the process itself"': c9224dcfb84256dd38b4c41e2f5781bf1964dcc3e4760e8cf135dece41ff0017
+      'process-hooks: Outcome "One command installs the hooks"': 418090900102c3c8482f08c76c1071c94082a19949a67bdbcb6d7de18f6779c8
+      'process-hooks: Outcome "Missing or stale hooks are reported"': cbab61e6109eda5590ddddda9d8117b54d3d139e78074adb1baecd43d62f23bb
+      'process-hooks: Outcome "An agent cannot weaken the hooks unnoticed"': eccccc4d14861d4185eecac2bde57f68fd2ef13281d788e1790a99559a02158c
+      'process-hooks: Outcome "The owner has a way through"': 3fdba32c01a4d515b358b58ecd57b164c60a042dad9c36048dbc28fd1d172111
+      'process-hooks: Constraint "Existing settings are kept"': 39fd8dfae712a23ff5d1d7cf6e09b653a272206bdf8aa2a1e4a9045af0dcd825
+      product-name: null
+      'project-init: Outcome "One command creates a project"': 8c6c6d008a4c41f10efc6341c3d893c7f4a01e410b9ea6a82ce79ff9d8f18e23
+      'project-init: Outcome "Agents are told the rules"': c6fa8d302904d30216b7f58846053dd4fe3b1e0366c04c22d488f38941dc583c
+      'project-init: Outcome "It names the next steps"': 1fb13cb3270fa74cf71752349e9d54b61755e10becfeb1ed0b3c756aa400fd47
+      'project-init: Constraint "The block and the tool agree"': b1100119ea4422bb3751056ff58fdf5f1f7a848a320ab14ca204b6234b0e0c33
+      'scenario-classes: Outcome "Every item of a change has a class"': 53691f6e3b2c8a7575335da64fe3468f84ba656179ee0cc864ce5819eff5cc06
+      'scenario-classes: Outcome "A baseline is declared in the spec with a reason"': 51b261ba4479acff6367f75990fbea881d20f240ba4a7566609b7169f9467d34
+      'scenario-classes: Outcome "The owner sees the class where they read the result"': 1c4d4059fba18fdfc3efb58a6b2de1cac9b7a290c38b5351a1899c8c2b5dffde
+      'scenario-classes: Outcome "The ledger counts the baselines of a change"': bedc7d9e336a7781158d8b9b255209932577d1b957a9645e93b5e03a072bbc00

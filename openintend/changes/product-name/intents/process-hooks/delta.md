@@ -92,7 +92,7 @@ covers and does not outlast the edit it was given for. Letting an edit through d
 not approve it: an edited approved file still closes the gates it closes today, and
 the guard still reports it unless the pull request carries the owner's `owner-step`
 label. *My call:* the owner applying the edit in their own shell, outside the
-harness, stays a valid way through, and the README says so.
+harness, stays a valid way through, and the documentation says so.
 
 ## MODIFIED Constraints
 

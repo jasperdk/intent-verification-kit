@@ -17,14 +17,11 @@ This repository uses OpenIntend for its own development. The approach comes from
 
 ## Documentation
 
-- [The workflow](docs/workflow.md): who writes which files, risk classes, zones, and
-  the gates of a change.
-- [Intents and specs](docs/intents-and-specs.md): intent files, specs, scenario
-  classes, change coverage and deltas.
-- [File formats](docs/file-formats.md): the project layout, `config.yaml`,
-  `change.yaml`, the fidelity report, `verify.yaml`, `loop.yaml` and the ledger.
-- [Commands](docs/commands.md): exit codes, what every command shares, and
-  [one page per command](#commands).
+- [The workflow](docs/workflow.md): who writes which files, risk classes, zones and gates.
+- [Intents and specs](docs/intents-and-specs.md): intent files, specs, scenarios and deltas.
+- [File formats](docs/file-formats.md): the project layout, every file under `openintend/` and the ledger.
+- [Commands](docs/commands.md): exit codes, what commands share, and [one page per command](#commands).
+- [Library](docs/library.md): what is public, the functions and the JSON Schemas.
 - [Running a change as a loop](docs/loops.md): connect an agent, and the limits of the loop.
 - [Hooks](docs/hooks.md): keep an agent to the process, and the limits of the hooks.
 - [CI](docs/ci.md): what CI runs and the guard workflow.
@@ -32,10 +29,8 @@ This repository uses OpenIntend for its own development. The approach comes from
 - [Not built yet](docs/not-built-yet.md) for planned features.
 - [Development](docs/development.md) for tests, task issues and the evals.
 
-The [ten-minute handover walkthrough](examples/handover/README.md) shows a change from
-start to verdict; [evals/README.md](evals/README.md) holds the adoption evals and
-[CLAUDE.md](CLAUDE.md) the rules for working on OpenIntend. [docs/README.md](docs/README.md)
-indexes the pages; `docs/superpowers/` holds dated design history.
+[docs/README.md](docs/README.md) lists every page. See also the
+[handover walkthrough](examples/handover/README.md) and the [evals](evals/README.md).
 
 ## Install
 
@@ -241,9 +236,8 @@ file that imports nothing else from it.
 
 ## Contributing
 
-Building and testing OpenIntend, the invariant tests, task issues and the evals are in
-[docs/development.md](docs/development.md); what CI runs is in [docs/ci.md](docs/ci.md).
-Rules for people and agents working on OpenIntend itself are in [CLAUDE.md](CLAUDE.md).
+See [docs/development.md](docs/development.md), and [CLAUDE.md](CLAUDE.md) for the rules
+for people and agents working on OpenIntend itself.
 
 ## License
 

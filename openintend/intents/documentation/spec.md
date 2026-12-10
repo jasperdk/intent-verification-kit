@@ -149,7 +149,7 @@ documentation meets.
 
 ### Constraint: History is unchanged
 - CHECK: `npx vitest run tests/docs.test.ts -t "docs/superpowers/ keeps every dated file"`
-- CHECK: `node bin/openintend.js ledger --check`
+- CHECK: `npx vitest run tests/docs.test.ts -t "ledger and canonical files pass ledger --check"`
 
 ### Constraint: Documentation only
 - CHECK: `npx vitest run tests/walkthrough.test.ts`
