@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers static assets: the files in `public/` are served as they are.
+  "name": "intentverification",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page"
+  }
+}
