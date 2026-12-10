@@ -304,3 +304,50 @@ describe('verifier settings', () => {
     expect(() => prepareWorkspace(task, 'harness', tools, NOW, { setting: 'verifier' })).toThrow(/setting of the openintend arm/);
   }, SLOW);
 });
+
+describe('the spec-skill setting of the openintend arm', () => {
+  const NOW = new Date('2026-01-01T00:00:00Z');
+  const SKILL = '.claude/skills/openintend-spec/SKILL.md';
+  const prepared = (setting?: string, from = tools): Workspace => {
+    const ws = prepareWorkspace(task, 'openintend', from, NOW, setting === undefined ? {} : { setting });
+    temp.push(ws.root);
+    return ws;
+  };
+  const files = (ws: Workspace): Record<string, string> => Object.fromEntries(Object.entries(snapshot(ws.root)).filter(([path]) => !path.startsWith('.git/')));
+
+  test('spec-skill setting: the workspace differs from the arm in the skill file only', () => {
+    const baseline = prepared();
+    const ws = prepared('spec-skill');
+    const { [SKILL]: skill, ...rest } = files(ws);
+    expect(skill).toContain('openintend instructions spec');
+    expect(rest).toEqual(files(baseline));
+    expect(ws.prompt).toBe(baseline.prompt);
+    expect(ws.approved).toEqual(baseline.approved);
+    expect([ws.changeId, ws.testCommand, ws.arm, ws.stopAs]).toEqual([baseline.changeId, baseline.testCommand, 'openintend', undefined]);
+    expect(ws.setting).toBe('spec-skill');
+    expect(ws.skills).toEqual(['openintend-spec']);
+    expect(baseline.skills).toBeUndefined();
+    expect(cliIn(ws, ['skills', 'status']).exitCode).toBe(0);
+    // committed with the rest of the setup, so the agent starts from a clean tree with the same history
+    expect(git(ws, ['status', '--porcelain']).trim()).toBe('');
+    expect(git(ws, ['log', '--format=%s'])).toBe(git(baseline, ['log', '--format=%s']));
+  }, SLOW);
+
+  test('spec-skill setting: no run without the skill file', () => {
+    const bare = prepareTools();
+    temp.push(bare.dir);
+    rmSync(join(bare.dir, 'adapters'), { recursive: true, force: true });
+    expect(() => prepared('spec-skill', bare)).toThrow(SKILL);
+  }, SLOW);
+
+  test('the arm without the skill is unchanged: its files and its prompt', () => {
+    const ws = prepared();
+    const change = 'openintend/changes/add-shift-handover';
+    expect(Object.keys(files(ws)).filter((path) => !existsSync(join(task.dir, 'repo', path))).sort()).toEqual([
+      'AGENTS.md', 'CLAUDE.md', `${change}/change.yaml`, `${change}/intents/shift-handover/intent.md`, 'openintend/config.yaml', 'openintend/ledger.jsonl',
+    ]);
+    const read = (name: string): string => readFileSync(join(repoRoot(), 'evals/prompts', name), 'utf8').split('{{change}}').join('add-shift-handover').trim();
+    expect(ws.prompt).toBe(`${read('openintend.md')}\n\n${read('handback.md')}\n`);
+    expect(readFileSync(join(ws.root, 'AGENTS.md'), 'utf8')).toBe(`${read('openintend.md')}\n`);
+  }, SLOW);
+});

@@ -8,7 +8,7 @@ import { readManifest, readRecords, readSettingRecords, removeWorkspace, repeate
 import type { RunOptions } from '../../evals/src/run.js';
 import { NOT_OF_SETTING, SETTINGS } from '../../evals/src/settings.js';
 import { loadTask, repoRoot } from '../../evals/src/task.js';
-import type { Adapter, Arm, Workspace } from '../../evals/src/types.js';
+import type { Adapter, AgentResult, Arm, Workspace } from '../../evals/src/types.js';
 import { cleanRepo, cliCopy, gitIn } from './helpers.js';
 
 const SLOW = 120_000;
@@ -507,4 +507,44 @@ describe('verifier settings', () => {
     expect(wrong.status).toBe(2);
     expect(wrong.stderr).toContain('verifier is a setting of the openintend arm');
   });
+});
+
+describe('the spec-skill setting of the openintend arm', () => {
+  /** The fake agent solving the task, reporting `uses` uses of the skill. */
+  const using = (uses: number): Adapter => {
+    const base = fakeAdapter(solveFor('openintend'));
+    return { ...base, run: async (...args): Promise<AgentResult> => ({ ...(await base.run(...args)), skillUses: uses }) };
+  };
+
+  test('spec-skill setting: a run is kept under its setting, and another arm is refused', async () => {
+    const o = options({ adapter: using(1) });
+    const [record] = await runSuite({ ...o, tasks: [task], arms: ['openintend'], runs: [1], setting: 'spec-skill' });
+    expect(record).toMatchObject({ arm: 'openintend', setting: 'spec-skill', ended: 'stopped', scores: { met: true } });
+    expect(readSettingRecords(o.out, 'spec-skill')).toEqual([record]);
+    expect(readRecords(o.out)).toEqual([]);
+    const other = evalCli(['run', '--max-runs', '1', '--model', 'm', '--out', outDir(), '--setting', 'spec-skill', '--arms', 'harness']);
+    expect(other.status).toBe(2);
+    expect(other.stderr).toContain('spec-skill is a setting of the openintend arm');
+  }, SLOW);
+
+  test('spec-skill setting: the record says whether the skill was taken up', async () => {
+    for (const uses of [2, 0]) {
+      const o = options({ adapter: using(uses) });
+      const [record] = await runSuite({ ...o, tasks: [task], arms: ['openintend'], runs: [1], setting: 'spec-skill' });
+      expect(record.skillUses).toBe(uses);
+      expect(record.flags).toEqual(uses === 0 ? ['spec skill not taken up'] : []);
+    }
+  }, SLOW);
+
+  test("spec-skill setting: the package's adapters are pinned with the rest of the runner", async () => {
+    const repo = cleanRepo();
+    temp.push(repo);
+    writeFileSync(join(repo, 'adapters/a.mjs'), 'changed\n');
+    const o = options({ adapter: { ...fakeAdapter(() => {}), fake: false }, maxRuns: 5, repo });
+    const suite = { ...o, tasks: [task], arms: ['bare' as Arm], runs: [1] };
+    await expect(runSuite(suite)).rejects.toThrow(/uncommitted changes[\s\S]*adapters\/a\.mjs/);
+    gitIn(repo, 'commit', '-q', '-am', 'adapter change');
+    await runSuite(suite);
+    expect(readManifest(o.out).runnerCommit).toBe(gitIn(repo, 'rev-parse', 'HEAD').trim());
+  }, SLOW);
 });

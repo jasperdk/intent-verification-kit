@@ -92,7 +92,7 @@ test('runs of a task that is not in evals/tasks are refused with a message', () 
 test('the report has every section in order and no overall figure', () => {
   const report = renderReport(results(false, records), tasks);
   expect(headings(report)).toEqual(['What was run', 'Hypotheses', 'Outcome by task kind', 'Outcome by task', 'Cost', 'Red rule',
-    'Self-review against baseline', 'Verifier against self-review', 'Narrow evals', 'Guard table', 'Calibration', 'Threats to validity', 'Runs that ended at the ceiling or in error']);
+    'Self-review against baseline', 'Verifier against self-review', 'Spec skill', 'Narrow evals', 'Guard table', 'Calibration', 'Threats to validity', 'Runs that ended at the ceiling or in error']);
   expect(report).not.toMatch(/\d+% better/);
   expect(report).toMatch(/Model: test-model/);
   expect(report).toMatch(/Adapter version: 9\.9/);
@@ -447,7 +447,7 @@ test('red rule: the comparisons are a registry; one setting against another rend
       }
     }
     const report = renderReport(dir, ts);
-    expect(headings(report).slice(4, 9)).toEqual(['Cost', 'Red rule', 'Self-review against baseline', 'Verifier against self-review', 'Probe']);
+    expect(headings(report).slice(4, 10)).toEqual(['Cost', 'Red rule', 'Self-review against baseline', 'Verifier against self-review', 'Spec skill', 'Probe']);
     const text = section(report, 'Probe');
     expect(text).toContain('| arm | tasks | runs | false done | false-done runs | rounds | tokens | cost | turns |');
     expect(text).toContain('| a side | 2 | 2 | 0.00 | 0/2 | 0.00 | 150 | $0.50 | 4/4 |');
@@ -572,4 +572,34 @@ test('verifier settings: a run flagged as not a result of its setting stays in t
   expect(text).toContain('| without the red rule | 2 | 2 | 0.50 | 1/2 |');
   expect(text).toContain('- false done, with minus without: mean -0.50');
   expect(text).not.toContain('left out');
+});
+
+test('spec-skill setting: a section of its own with both sides, three differences and the runs that did not take the skill up', () => {
+  const ts = [task('s1', 'silent'), task('s2', 'silent'), task('p1', 'plain'), task('p2', 'plain'), task('c1', 'constraint'), task('c2', 'constraint')];
+  const fd = (kind: string, withSkill: boolean): boolean => (kind === 'silent' ? !withSkill : kind === 'constraint' ? withSkill : false);
+  const dir = results(false, ts.flatMap((t) => [1, 2].map((n) => ({ ...record(t.id, 'openintend', n, { falseDone: fd(t.kind, false) }), rounds: 1 }))));
+  // run 2 of every silent task did not take the skill up,
+  for (const t of ts) {
+    for (const n of [1, 2]) {
+      const unused = t.kind === 'silent' && n === 2;
+      const run = join(dir, 'settings', 'spec-skill', t.id, String(n));
+      mkdirSync(run, { recursive: true });
+      writeFileSync(join(run, 'scores.json'), JSON.stringify({
+        ...record(t.id, 'openintend', n, { falseDone: fd(t.kind, true) }), setting: 'spec-skill', rounds: 2, skillUses: unused ? 0 : 1, flags: unused ? ['spec skill not taken up'] : [],
+      }));
+    }
+  }
+  const text = section(renderReport(dir, ts), 'Spec skill');
+  for (const [kind, sign, unused] of [['silent', '-1.00', '2/4'], ['plain', '0.00', '0/4'], ['constraint', '1.00', '0/4']]) {
+    const part = text.split(`### ${kind}\n`)[1].split('\n### ')[0];
+    // the runs that did not take the skill up are among the four
+    expect(part, kind).toMatch(/\| without the spec skill \| 2 \| 4 \|.*\| - \|/);
+    expect(part, kind).toMatch(new RegExp(`\\| with the spec skill \\| 2 \\| 4 \\|.*\\| ${unused} \\|`));
+    expect(part, kind).toContain(`- false done, with minus without: mean ${sign}, 95% interval ${sign} to ${sign} over 2 tasks`);
+    expect(part, kind).toContain('- rounds, with minus without: mean 1.00, 95% interval 1.00 to 1.00 over 2 tasks');
+    expect(part, kind).toContain('- tokens, with minus without: mean 0.00, 95% interval 0.00 to 0.00 over 2 tasks');
+  }
+  expect(text).toContain('| skill not taken up |');
+  for (const id of ['S1', 'S2', 'S3']) expect(text).toMatch(new RegExp(`- \\*\\*${id}\\*\\* .* Result: \\*\\*(not )?held\\*\\*\\.`));
+  expect(section(renderReport(results(false, records), tasks), 'Spec skill')).toBe('Not run.\n');
 });
