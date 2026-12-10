@@ -164,6 +164,8 @@ export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
     const before = step.watch([base]);
     const record = recordDecision(current, { by, decision, reason }, opts.now ?? new Date(), shown);
     const published = step.finish({
+      step: 'accept',
+      changes: [change.id],
       before,
       madeOn: [`${base}/intents`, `${base}/specs`, `${base}/fidelity.md`, `${base}/verify.yaml`, `${base}/change.yaml`, ...canonicalFolders(current)],
       branch: `${change.id}-accept`,

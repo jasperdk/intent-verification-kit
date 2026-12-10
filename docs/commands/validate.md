@@ -78,6 +78,9 @@ gives the fix of each code.
 | `baseline-repeated` | error | A second `BASELINE:` line in one item (`flow: 2` changes only; in a `delta.md` the line is the delta's) | keep one `BASELINE:` line in the item |
 | `baseline-misplaced` | error | A `BASELINE:` line outside a scenario and a constraint check entry | move the `BASELINE:` line into a scenario or a constraint check entry, or remove it |
 | `baseline-on-regression` | error | A `BASELINE:` line on an item that is otherwise the same as in the canonical spec, and not the canonical item's own line | remove the `BASELINE:` line: the item is as in the canonical spec, so it counts as a regression |
+| `replay-malformed` | error | A `REPLAY:` line that is not `none (<reason>)` | write the line as `REPLAY: none (<reason>)`, or remove it |
+| `replay-repeated` | error | A scenario or constraint check entry has more than one `REPLAY:` line | keep one `REPLAY:` line in the item |
+| `replay-misplaced` | error | A `REPLAY:` line outside a scenario and a constraint check entry | move the `REPLAY:` line into a scenario or a constraint check entry, or remove it |
 | `criterion-not-normative` | warning | A criterion says neither `SHALL` nor `MUST` | say SHALL or MUST in the criterion |
 | `then-names-code` | warning | A scenario's `THEN` line names a source file or a code-shaped call instead of what can be observed | say in the `THEN` line what a person or another system can observe, without a file name or code |
 | `spec-without-intent` | error | A spec, or a capability under `capabilities:`, with no intent in the change or under `openintend/intents`; a capability with no file in the change is reported against `change.yaml` | remove the spec; if the capability belongs to the change, stop and say so: its intent is added and approved by the owner |

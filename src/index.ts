@@ -14,7 +14,7 @@ export type { AcceptanceRule, ClassPolicy, RiskPolicy } from './risk-policy.js';
 
 // Specs: parse and validate against their intent.
 export { parseSpec, validateSpec } from './intent/spec-file.js';
-export type { Baseline, Check, ConstraintCheck, SpecCriterion, SpecFile, SpecScenario } from './intent/spec-file.js';
+export type { Baseline, Check, ConstraintCheck, ReplayMark, SpecCriterion, SpecFile, SpecScenario } from './intent/spec-file.js';
 
 // Deltas of the earlier workflow: parse and check against the canonical intent they
 // change. A flow 2 delta is read by `intent/section-delta.ts`, which is not exported.

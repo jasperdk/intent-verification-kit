@@ -47,3 +47,26 @@ jobs:
         run: node bin/openintend.js verify --results "$OPENINTEND_TEST_RESULTS"
         env:
           OPENINTEND_TEST_RESULTS: ${{ runner.temp }}/test-results
+
+  # The red runs a pull request adds, replayed: the present checks run on the code at the
+  # commit each red run names, so the answer does not come from the session that did the
+  # work. A job of its own: it runs tests again, on other code than the job above does. It
+  # runs the pull request's code, so it is never part of the guard workflow.
+  replay:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # The whole history: a red commit is somewhere on the branch.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node bin/openintend.js verify --replay --since "origin/$BASE_REF"
+        env:
+          BASE_REF: ${{ github.base_ref }}

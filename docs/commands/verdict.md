@@ -42,7 +42,8 @@ number of the list is asked again, and after three nothing is recorded.
 
 It appends one `v` 3 verdict line to `openintend/ledger.jsonl` and records no
 name, and [opens a pull request](../commands.md#an-owner-step-opens-its-own-pull-request) with that
-line (`--no-pr` prints the commands instead). If the change's ledger entry or its archived intent changes while you are being
+line (`--no-pr` prints the commands instead, and a project can set another route: see
+[Publishing owner steps](../file-formats.md#publishing-owner-steps)). If the change's ledger entry or its archived intent changes while you are being
 asked, such as another verdict on it, nothing is recorded. Nothing waits for a verdict and it changes nothing
 else. A later verdict on the same change is appended too; `ledger` uses the latest.
 

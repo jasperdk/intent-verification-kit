@@ -161,8 +161,8 @@ the exit code is the answer. Every option is on its command's page; what they sh
 | [`fidelity`](docs/earlier-workflow.md) | Prepare and review the fidelity report; belongs to the earlier workflow | anyone; `--review` a person |
 
 The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --review`, commit what they recorded and
-open a pull request for it: see [An owner step opens its own pull
-request](docs/commands.md#an-owner-step-opens-its-own-pull-request). A project can replace the templates, in
+open a pull request for it: see [An owner step opens its own pull request](docs/commands.md#an-owner-step-opens-its-own-pull-request). `publish:` in `config.yaml` sets another route than `github`: `none`, or a `command` of your own,
+run with your permissions and reported by the guard when changed ([details and a GitLab recipe](docs/file-formats.md#publishing-owner-steps)). A project can replace the templates, in
 `openintend/templates/`, and add rules, in `openintend/instructions/`: see [Project guidance](docs/commands/instructions.md#project-guidance).
 
 **Use from code.** The public interface is the CLI (commands, options, exit codes, `--json` output), the library and
@@ -195,8 +195,8 @@ file that imports nothing else from it.
   `verify` cannot show that the intent was met. A command that matches no test, such as a mistyped test name, can
   still exit `0` and pass; for a change with `red: required` such a check passes in the red run too, so it is never
   seen red and the change does not verify. The verdict is the measurement.
-- **A red run is a record, not proof of order.** One written by hand is not detected, nor is a test file weakened after
-  its red run with the command unchanged: see [red before green](docs/intents-and-specs.md#red-before-green).
+- **A red run is a record, not proof of order.** One written by hand, or a test file weakened after it, shows only where
+  CI [replays](docs/commands/verify.md#replay-a-red-run---replay) it, and a replay does not show that a test is good.
 - **What counts as red.** A test selection is red only when its report lists a failed test; when a test file did not
   load, its report could not be read, or no test failed, that is an error, not red. Any other command is judged by
   its exit code alone, where `126` and `127` (not found or not executable) are errors. A red check is no proof that it

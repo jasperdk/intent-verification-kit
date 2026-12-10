@@ -129,6 +129,21 @@ for (const name of ['stdout', 'stderr'] as const) {
 child.on('error', (error) => report('not started', null, error.message));
 child.on('close', (code) => report('exited', code));
 
+// The process that asked for the command may be ended without a word (SIGTERM, SIGKILL)
+// while it waits here. Then nobody reads the report: end the command too.
+const parent = process.ppid;
+setInterval(() => {
+  let alive = process.ppid === parent;
+  try {
+    process.kill(parent, 0);
+  } catch (cause) {
+    if ((cause as NodeJS.ErrnoException).code === 'ESRCH') alive = false;
+  }
+  if (alive) return;
+  killTree();
+  process.exit(1);
+}, 250).unref();
+
 // A detached group does not get the terminal's Ctrl-C; pass the ending on.
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
   process.on(signal, () => {

@@ -33,7 +33,14 @@ folder that is not a project exits `2`. The findings:
   added, changed or removed (see [Event commands](../file-formats.md#event-commands));
   a changed `config.yaml` whose `on:` map cannot be read is reported too. Removing or
   reordering commands passes. The guard does not follow what a named file imports or
-  calls.
+  calls;
+- **J.** `publish.via` or `publish.command` in `config.yaml`, the route owner steps
+  publish by, was added, changed or removed, or a file the command of the base or the
+  head names was added, changed or removed (see
+  [Publishing owner steps](../file-formats.md#publishing-owner-steps)). The finding
+  names each setting with both values
+  (`openintend/config.yaml: how owner steps are published changed: publish.via "command" -> "none". …`);
+  a changed `config.yaml` that cannot be read is reported when the base sets a route.
 
 Exit `0` with `Workflow guard: ok`, `1` with one `error:` line per finding, `2` when the
 base cannot be checked out. In GitHub Actions the lines are `::error::` annotations.
@@ -48,8 +55,8 @@ With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
   review (`fidelity.md`, files added under `reviews/`, and a `change.yaml` whose
   approvals and reviews only grew), or one approved file with approvals and reviews
   unchanged, as `openintend override` writes it;
-- the zone findings **F** and **G**, the policy finding **H** and the owner-event
-  finding **I**, which only the owner's label waives.
+- the zone findings **F** and **G**, the policy finding **H**, the owner-event finding
+  **I** and the publish finding **J**, which only the owner's label waives.
 
 Every other finding stays an `error:` and the guard exits `1`. The output ends with a
 line saying how many findings the label covered; without the label, each finding it
