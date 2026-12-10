@@ -425,7 +425,7 @@ Serves: A change can name what it corrects
 - BASELINE: the commands have worked this way since `intent-first`
 
 ### Criterion: New changes are intent-driven and earlier ones unaffected
-Serves: New changes are intent-first, Changes of the earlier workflow are unaffected, The earlier workflow stays until it is removed
+Serves: New changes are intent-driven, Changes of the earlier workflow are unaffected, The earlier workflow stays until it is removed
 `new` SHALL write `flow: 2` and intent-driven templates, `instructions` and `status` SHALL speak of them, and a change without `flow: 2` SHALL keep its digests, gates, commands, report and `v` 2 line.
 
 #### Scenario: A new change

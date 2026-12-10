@@ -6,4 +6,14 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-10"
-approvals: []
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-10T14:50:15.792Z
+    digest: c20c0e4cd1d568c73e801f3b4449625ffe6f9ffa49fd84c28454d1bc4d7eef8b
+    base: 0c0528141284c1b8a1c05a7e24ad8aa87c84a1dbc89b3ab0be19f3304ca5a687
+    bound:
+      'guard-hardening: Constraint "No finding is lost"': 5917bd63c30790b1834eca40e815f4bce998bcdf6dcde8c92afa0490f8a20dc2
+      lasting-decisions: null
+      'ledger-binding: Constraint "Only the CLI writes the ledger"': e3deae062d01e939188fe71616dcfdd25d27045916d5e4c4fe889a3d7ba23a39

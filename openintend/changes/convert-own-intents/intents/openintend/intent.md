@@ -10,12 +10,12 @@ what must be true once the work is done, and the limits it must respect.
 
 This tool follows intent-driven development inside a repository: a small CLI plus a
 folder of Markdown and YAML. A person approves an intent; the agent derives a spec
-whose checks the tool runs; the tool archives only work whose checks pass, and asks a
-person to accept the result only when there is something left to judge; a ledger
-records what was decided and, from a person's later verdict, how often the work met
-the intent. It succeeds when a team can run a change from intent to archive with
-every human decision recorded and every result checked, and when this repository's
-own development is run that way.
+whose checks the tool runs; the tool archives only work whose checks pass, and by
+default asks a person to accept the result only when there is something left to judge;
+a ledger records what was decided and, from a person's later verdict, how often the
+work met the intent. It succeeds when a team can run a change from intent to archive
+with every human decision recorded and every result checked, and when this
+repository's own development is run that way.
 
 ## Domain Context
 
@@ -36,8 +36,8 @@ own development is run that way.
 - **Implementer:** whoever builds the change, recorded as `human` or `agent:<name>`.
 - **Approval:** the owner's recorded decision that an intent is right, bound to the
   version approved.
-- **Acceptance:** the owner's recorded decision on a verified high-risk result, asked
-  only when something is left for a person to judge.
+- **Acceptance:** the owner's recorded decision on a verified result, by default asked
+  only at `high` risk and only when something is left for a person to judge.
 - **Verdict:** the owner's later judgement of an archived result in use: `met`,
   `partly` or `missed`.
 - **Ledger:** the append-only record of archived changes and verdicts.
@@ -49,9 +49,10 @@ own development is run that way.
 ### Outcome: Intent lives in the repository
 Each capability's intent is a Markdown file under `openintend/intents/`, with its spec
 beside it, in a format people and agents can both read.
-*My call:* the old criterion required "IDD's six elements". The intent-first format
-keeps four of them and replaces Success Criteria and Validation with Outcomes, Out of
-Scope and the spec; this outcome no longer claims IDD's set.
+*My call:* the old criterion required the six elements of the published framework. The
+intent-driven format keeps four of them and replaces Success Criteria and Validation
+with Outcomes, Out of Scope and the spec; this outcome no longer claims the
+framework's set.
 
 ### Outcome: Every change follows one workflow
 Every new change goes from intent through approval, spec and build, verify and, where
@@ -61,9 +62,10 @@ into the canonical ones.
 tasks, fidelity, archive). Those changes still close as `governed-workflow` says.
 
 ### Outcome: A person's decisions are enforced by gates
-No change is built on or archived without the owner's current approval of its intent,
-and a high-risk change with something no check shows is not archived without the
-owner's acceptance. Editing what was approved makes the approval stale.
+No change is built on or archived without the owner's current approval of its intent.
+By default, a high-risk change with something no check shows is not archived without
+the owner's acceptance; `risk-policy` lets a project ask for an acceptance more or less
+often. Editing what was approved makes the approval stale.
 *My call:* replaces "Red gates are enforced". Dials are not built, so the gates are
 described by what they require, not by a colour.
 
@@ -72,12 +74,13 @@ A change is archived only when its checks pass, and the ledger gets one line per
 archived change with what the agent did and, later, the owner's verdict. The same
 rules apply to human and agent implementers.
 *My call:* replaces "Every archived change is measured", which recorded four fidelity
-scores. Intent-first changes are measured by their checks and the owner's verdict; the
+scores. Intent-driven changes are measured by their checks and the owner's verdict; the
 scores survive only on lines of the earlier workflow.
 
 ### Outcome: What is asked scales with risk
 The risk class decides what an intent must contain and whether a person accepts the
-result, so that a `low` change needs only Intent and one outcome or constraint.
+result, so that by default a `low` change needs only Intent and one outcome or
+constraint.
 
 ### Outcome: The tool is built with itself
 Every capability after the seed is delivered as a change in this repository, using
@@ -108,11 +111,14 @@ branch and opens a pull request, which "no network calls" did not foresee; the
 sentence says how the two fit rather than leaving them in conflict.
 
 ### Constraint: Agent-drivable
-Every read command has deterministic output and a `--json` form.
+Every read command has deterministic output, and every one except `guard` and
+`skills status` has a `--json` form.
 
 ### Constraint: Failures are clear and leave nothing half-written
-A command run outside a project, or on a missing item, prints one clear line and
-exits with a usage error. A failed archive writes nothing.
+A command run outside a project, or on a missing item, prints one clear line saying
+what is wrong and one saying what to do next, and exits with a usage error. An archive
+that is refused publishes nothing: when it ran the checks it records that run in the
+change's `verify.yaml` and `fidelity.md`, and otherwise it writes nothing.
 *My call:* this was a line of the old Validation element; it states behaviour, so it
 becomes a constraint.
 
@@ -121,16 +127,17 @@ becomes a constraint.
 Dials (Red, Amber, Green) and earned autonomy: no step's control level moves on the
 record of past changes. Reporting the verdict rate is `verdict-evidence`'s business
 and changes no gate. Intent hierarchy, inheritance and promotion: not built before
-duplication shows a need. Fidelity as a percentage for intent-first changes. A second
+duplication shows a need. Fidelity as a percentage for intent-driven changes. A second
 agent that verifies the work inside the product. Deployment and anything after
-archive. Claiming to be the reference implementation of Intent-Driven Development: the
-tool follows it and says where it differs. The product's name and spelling, which
-`product-name` decides.
+archive. Claiming to be the reference implementation of
+[Intent-Driven Development](https://intentdrivendevelopment.org): the tool follows it
+and says where it differs. The product's name and spelling, which `product-name`
+decides.
 *My call:* the old constraint "Spelling" ("The name is `OpenIntend` / `openintend`
 everywhere") is retired, because the owner has renamed the product and
 `product-name` owns the name. The old criterion "Autonomy expands only on evidence"
 is retired, because dials and earned autonomy have been a non-goal since the
-intent-first design of 2026-11-23.
+workflow's design of 2026-11-23.
 
 ## Ethical Considerations
 
