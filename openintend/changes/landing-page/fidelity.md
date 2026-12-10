@@ -1,6 +1,6 @@
 # Fidelity: landing-page
 
-Verified: run 3 at 2026-12-10T21:16:27.953Z, 24 of 24 checks passed
+Verified: run 4 at 2026-12-10T21:21:58.326Z, 24 of 24 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -68,30 +68,30 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/site/page.test.ts -t "the first screen says what it is and links to the install steps and the repository"` | passed | 0 | 780 ms | 1 |
+| `npx vitest run tests/site/page.test.ts -t "the first screen says what it is and links to the install steps and the repository"` | passed | 0 | 796 ms | 1 |
 | `npx vitest run tests/site/page.test.ts -t "the steps run from the approval to the verdict, each with who takes it"` | passed | 0 | 589 ms | 1 |
-| `npx vitest run tests/site/page.test.ts -t "the install steps are the README's, with the page's names and no comments"` | passed | 0 | 596 ms | 1 |
-| `npx vitest run tests/site/page.test.ts -t "every command and option on the page is in the CLI's help"` | passed | 0 | 3033 ms | 1 |
-| `npx vitest run tests/site/excerpts.test.ts -t "every recorded output is what the tool prints for the handover example"` | passed | 0 | 3497 ms | 1 |
-| `npx vitest run tests/site/excerpts.test.ts -t "a changed word, exit code or line is reported, a new date or hash is not"` | passed | 0 | 596 ms | 1 |
-| `npx vitest run tests/site/page.test.ts -t "the served page is the one its source and the recorded output give"` | passed | 0 | 593 ms | 1 |
-| `npx vitest run tests/site/page.test.ts -t "the limits section states the four limits and the verdict"` | passed | 0 | 588 ms | 1 |
-| `npx vitest run tests/site/page.test.ts -t "the page has a structure a screen reader and a keyboard can follow"` | passed | 0 | 590 ms | 1 |
-| `npx vitest run tests/site/style.test.ts -t "every text colour has enough contrast in light and in dark"` | passed | 0 | 565 ms | 1 |
-| `npx vitest run tests/site/style.test.ts -t "a contrast of 4.5 to 1 is enough, and just under it is not"` | passed | 0 | 563 ms | 1 |
-| `npx vitest run tests/site/page.test.ts -t "without JavaScript the content is there and no dead control shows"` | passed | 0 | 591 ms | 1 |
-| `npx vitest run tests/site/style.test.ts -t "the layout follows the width of the screen, and long commands wrap"` | passed | 0 | 559 ms | 1 |
-| `npx vitest run tests/site/search.test.ts -t "before it is announced the page says noindex and crawlers may read it"` | passed | 0 | 570 ms | 1 |
-| `npx vitest run tests/site/search.test.ts -t "once it is announced only the noindex line is gone"` | passed | 0 | 564 ms | 1 |
-| `npx vitest run tests/site/search.test.ts -t "the notes say how to preview, regenerate, deploy, redirect www and announce"` | passed | 0 | 560 ms | 1 |
-| `npx vitest run tests/site/claims.test.ts -t "every listed claim is on the page and its source still says it"` | passed | 0 | 586 ms | 1 |
-| `npx vitest run tests/site/claims.test.ts -t "a paragraph without a source is reported, and the page has none"` | passed | 0 | 565 ms | 1 |
-| `npx vitest run tests/site/claims.test.ts -t "the page uses words of proof only to deny them, and names nothing unbuilt"` | passed | 0 | 567 ms | 1 |
-| `npx vitest run tests/site/claims.test.ts -t "the method is written one way and the framework is linked"` | passed | 0 | 559 ms | 1 |
-| `npx vitest run tests/site/page.test.ts -t "the command name and the address come from the settings alone"` | passed | 0 | 603 ms | 1 |
-| `npx vitest run tests/site/static.test.ts -t "the page loads only its own files, sets no cookie and sends no request"` | passed | 0 | 584 ms | 1 |
-| `npx vitest run tests/site/static.test.ts -t "an unknown address gets a page that links home"` | passed | 0 | 570 ms | 1 |
-| `npx vitest run tests/site/static.test.ts -t "the npm package holds nothing from the site and no new dependency"` | passed | 0 | 853 ms | 1 |
+| `npx vitest run tests/site/page.test.ts -t "the install steps are the README's, with the page's names and no comments"` | passed | 0 | 636 ms | 1 |
+| `npx vitest run tests/site/page.test.ts -t "every command and option on the page is in the CLI's help"` | passed | 0 | 3182 ms | 1 |
+| `npx vitest run tests/site/excerpts.test.ts -t "every recorded output is what the tool prints for the handover example"` | passed | 0 | 3684 ms | 1 |
+| `npx vitest run tests/site/excerpts.test.ts -t "a changed word, exit code or line is reported, a new date or hash is not"` | passed | 0 | 601 ms | 1 |
+| `npx vitest run tests/site/page.test.ts -t "the served page is the one its source and the recorded output give"` | passed | 0 | 591 ms | 1 |
+| `npx vitest run tests/site/page.test.ts -t "the limits section states the four limits and the verdict"` | passed | 0 | 609 ms | 1 |
+| `npx vitest run tests/site/page.test.ts -t "the page has a structure a screen reader and a keyboard can follow"` | passed | 0 | 589 ms | 1 |
+| `npx vitest run tests/site/style.test.ts -t "every text colour has enough contrast in light and in dark"` | passed | 0 | 562 ms | 1 |
+| `npx vitest run tests/site/style.test.ts -t "a contrast of 4.5 to 1 is enough, and just under it is not"` | passed | 0 | 553 ms | 1 |
+| `npx vitest run tests/site/page.test.ts -t "without JavaScript the content is there and no dead control shows"` | passed | 0 | 611 ms | 1 |
+| `npx vitest run tests/site/style.test.ts -t "the layout follows the width of the screen, and long commands wrap"` | passed | 0 | 558 ms | 1 |
+| `npx vitest run tests/site/search.test.ts -t "before it is announced the page says noindex and crawlers may read it"` | passed | 0 | 562 ms | 1 |
+| `npx vitest run tests/site/search.test.ts -t "once it is announced only the noindex line is gone"` | passed | 0 | 557 ms | 1 |
+| `npx vitest run tests/site/search.test.ts -t "the notes say how to preview, regenerate, deploy, redirect www and announce"` | passed | 0 | 569 ms | 1 |
+| `npx vitest run tests/site/claims.test.ts -t "every listed claim is on the page and its source still says it"` | passed | 0 | 589 ms | 1 |
+| `npx vitest run tests/site/claims.test.ts -t "a paragraph without a source is reported, and the page has none"` | passed | 0 | 571 ms | 1 |
+| `npx vitest run tests/site/claims.test.ts -t "the page uses words of proof only to deny them, and names nothing unbuilt"` | passed | 0 | 564 ms | 1 |
+| `npx vitest run tests/site/claims.test.ts -t "the method is written one way and the framework is linked"` | passed | 0 | 579 ms | 1 |
+| `npx vitest run tests/site/page.test.ts -t "the command name and the address come from the settings alone"` | passed | 0 | 715 ms | 1 |
+| `npx vitest run tests/site/static.test.ts -t "the page loads only its own files, sets no cookie and sends no request"` | passed | 0 | 596 ms | 1 |
+| `npx vitest run tests/site/static.test.ts -t "an unknown address gets a page that links home"` | passed | 0 | 566 ms | 1 |
+| `npx vitest run tests/site/static.test.ts -t "the npm package holds nothing from the site and no new dependency"` | passed | 0 | 863 ms | 1 |
 
 ## Dropped checks
 
