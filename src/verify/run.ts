@@ -12,8 +12,10 @@ export type CheckStatus = 'passed' | 'failed' | 'timed out' | 'no tests';
 export interface CheckResult {
   command: string;
   status: CheckStatus;
-  /** `null` when the command was stopped or never started. */
+  /** `null` when the command was stopped, ended by a signal or never started. */
   exitCode: number | null;
+  /** The signal that ended the command, when one did (a crash, for example). Never recorded, nor in `--json`. */
+  signal?: string;
   durationMs: number;
   /** The last lines of what it printed: stdout, then stderr. Never recorded. */
   tail: string;
@@ -53,6 +55,7 @@ export function tailOf(stdout: string, stderr: string): string {
 /** How a command that did not exit `0` ended, for a message; `timeoutMs` is the limit it ran under. */
 export function howEnded(result: CheckResult, timeoutMs: number): string {
   if (result.status === 'timed out') return `timed out after ${timeoutMs / 1000}s`;
+  if (result.signal !== undefined) return `was ended by ${result.signal}`;
   return result.exitCode === null ? 'could not start' : `exited ${result.exitCode}`;
 }
 
@@ -112,7 +115,14 @@ export const shellRunner = (
   if (report.outcome === 'not started') {
     return { command, status: 'failed', exitCode: null, durationMs, tail: tailOf(tail, report.message ?? '') };
   }
-  return { command, status: report.exitCode === 0 ? 'passed' : 'failed', exitCode: report.exitCode, durationMs, tail };
+  return {
+    command,
+    status: report.exitCode === 0 ? 'passed' : 'failed',
+    exitCode: report.exitCode,
+    ...(report.signal === undefined ? {} : { signal: report.signal }),
+    durationMs,
+    tail,
+  };
 };
 
 /** Run each distinct command once, in first-seen order, one at a time. */

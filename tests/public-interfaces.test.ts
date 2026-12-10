@@ -11,7 +11,9 @@ import { appendLine, type VerdictEvent } from '../src/ledger.js';
 import { CONFIG_KEYS } from '../src/project.js';
 import { REPO } from './helpers/build.js';
 import { approveIntentAs, cli } from './helpers/cli.js';
+import { git } from './close-in-one-pr/fixture.js';
 import { changeFiles, flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED } from './helpers/project.js';
+import { writeReport } from './helpers/reports.js';
 import { decideAs, makeReady, passingRunner } from './helpers/workflow.js';
 
 // Most tests here start the built binary, some of them twenty times over.
@@ -571,6 +573,81 @@ describe('--json output', () => {
     expect(reasons).toContain('not_red: passed');
     const counts = checkProject(root);
     expect(counts.verify).toBe(2);
+  });
+
+  test('--json output of undo, acceptance, reports, a stalled loop and a broken config matches its schema', () => {
+    // An archive not on the default branch is taken back; a second undo has nothing to take back.
+    const undone = project(flow2Files('back', { spec: SPEC_TRUE }));
+    approveIntentAs(undone, 'back');
+    git(undone, 'init', '-q', '-b', 'main');
+    git(undone, 'add', '-A');
+    git(undone, 'commit', '-q', '-m', 'approved');
+    git(undone, 'update-ref', 'refs/remotes/origin/main', 'main');
+    git(undone, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
+    git(undone, 'checkout', '-q', '-b', 'work');
+    step(undone, ['archive', 'back'], [0]);
+
+    // A high-risk change with an unchecked row, accepted.
+    const accepted = project(
+      flow2Files('gaps', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED.replace('check-s', 'true') }),
+    );
+    approveIntentAs(accepted, 'gaps');
+    step(accepted, ['verify', 'gaps'], [0]);
+    decideAs(accepted, 'gaps', 'accept-with-gaps', 'by hand');
+    const archived = cli(accepted, ['archive', 'gaps', '--json']);
+    expect(archived.exitCode, archived.stdout + archived.stderr).toBe(0);
+    expect(JSON.parse(archived.stdout)).toHaveProperty('acceptance');
+    expect(validator('json/archive')(JSON.parse(archived.stdout))).toBeNull();
+
+    // A canonical check answered from a test report.
+    const selection = 'npx vitest run tests/a.test.ts -t "one"';
+    const reported = project({
+      'openintend/intents/cap/intent.md': INTENT_OK,
+      'openintend/intents/cap/spec.md': SPEC_TRUE.replace('`true`', `\`${selection}\``),
+      'openintend/intents/cap/capability.yaml': 'risk: standard\n',
+    });
+    writeReport(reported, 'out/a.json', { 'tests/a.test.ts': [['one', 'passed']] });
+
+    // Rounds that fail the same checks, until the loop stops for no progress.
+    const stalled = project(flow2Files('stall', { spec: SPEC_FALSE, extra: 'loop:\n  max_rounds: 20\n' }));
+    approveIntentAs(stalled, 'stall');
+    step(stalled, ['verify', 'stall'], [1]);
+    for (let round = 1; round <= 3; round++) step(stalled, ['loop', 'stall'], [1]);
+
+    const broken = project(flow2Files('x', { spec: SPEC_TRUE }), 'version: 1\ndefault_risk: hgh\n');
+
+    checkJson([
+      { command: 'archive', args: ['archive', 'back', '--undo'], root: undone, exit: [0] },
+      { command: 'archive', args: ['archive', 'back', '--undo'], root: undone, exit: [1] },
+      { command: 'verify', args: ['verify', '--results', 'out'], root: reported, exit: [0] },
+      { command: 'loop', args: ['loop', 'stall'], root: stalled, exit: [0] },
+      { command: 'validate', args: ['validate'], root: broken, exit: [1] },
+    ]);
+    // What was checked is what this test is about.
+    expect(JSON.parse(cli(reported, ['verify', '--results', 'out', '--json']).stdout).results).toMatchObject({ reports: 1, answered: 1 });
+    expect(cli(broken, ['validate', '--json']).stdout).toContain('"skipped": "default_risk"');
+    expect(filesNamed(join(stalled, 'openintend', 'changes', 'stall'), 'loop.yaml').map((f) => readFileSync(f, 'utf8')).join('')).toContain('reason: no-progress');
+  });
+
+  test.skipIf(process.platform === 'win32')('--json output of a check ended by a signal matches its schema', () => {
+    const spec = SPEC_TRUE.replace('`true`', () => '`kill -TERM $$`');
+    const root = project({
+      ...flow2Files('open', { spec }),
+      'openintend/intents/kept/intent.md': INTENT_OK,
+      'openintend/intents/kept/spec.md': spec,
+      'openintend/intents/kept/capability.yaml': 'risk: standard\n',
+    });
+    approveIntentAs(root, 'open');
+    checkJson([
+      { command: 'verify', args: ['verify'], root, exit: [1] },
+      { command: 'verify', args: ['verify', 'open', '--red'], root, exit: [1] },
+      { command: 'verify', args: ['verify', 'open'], root, exit: [1] },
+      { command: 'archive', args: ['archive', 'open'], root, exit: [1] },
+    ]);
+    for (const args of [['verify'], ['verify', 'open']]) {
+      const { failures } = JSON.parse(cli(root, [...args, '--json']).stdout);
+      expect(failures, args.join(' ')).toMatchObject([{ command: 'kill -TERM $$', status: 'failed', exitCode: null }]);
+    }
   });
 
   test('an extra or a missing key fails', () => {

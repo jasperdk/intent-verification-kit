@@ -238,9 +238,10 @@ session for an issue.
 - Names of criteria, scenarios and constraints match case-insensitively.
 - TypeScript is strict ESM (`NodeNext`): relative imports end in `.js`.
 - Runtime dependencies are `commander` and `yaml`. Do not add another.
-- Tests use temporary projects from `tests/helpers/project.ts`. Approvals and reviews
-  in tests go through `approveAs`, `reviewAs` and `makeReady`, as a labelled test
-  reviewer. Tests never touch this repository's own `openintend/ledger.jsonl`.
+- Tests use temporary projects from `tests/helpers/project.ts`. Approvals,
+  acceptances and reviews in tests go through `approveIntentAs`, `decideAs` and
+  `makeVerified` for a change with `flow: 2`, and `approveAs`, `reviewAs` and
+  `makeReady` for one without, as a labelled test reviewer. Tests never touch this repository's own `openintend/ledger.jsonl`.
 - `dist/` is build output and is not committed.
 - People are never named in the ledger or in `performers`: use `human` or
   `agent:<name>`.

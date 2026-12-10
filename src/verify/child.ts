@@ -17,6 +17,8 @@ export interface ChildReport {
   /** `stopped`: ended here, at the time limit or past the output limit. */
   outcome: 'exited' | 'stopped' | 'not started';
   exitCode: number | null;
+  /** The signal that ended a command that `exited` without an exit code. */
+  signal?: string;
   stdout: string;
   stderr: string;
   /** Why the command could not be started. */
@@ -100,11 +102,11 @@ function lastLines(parts: Buffer[]): string {
   return text.split('\n').slice(-KEEP_LINES).join('\n');
 }
 
-function report(outcome: ChildReport['outcome'], exitCode: number | null, message?: string): void {
+function report(outcome: ChildReport['outcome'], exitCode: number | null, message?: string, signal?: string): void {
   if (reported) return;
   reported = true;
   clearTimeout(timer);
-  const body: ChildReport = { outcome, exitCode, stdout: lastLines(chunks.stdout), stderr: lastLines(chunks.stderr), message };
+  const body: ChildReport = { outcome, exitCode, stdout: lastLines(chunks.stdout), stderr: lastLines(chunks.stderr), message, signal };
   // Exit once the report is written; do not wait for a pipe some other process may hold open.
   process.stdout.write(`${JSON.stringify(body)}\n`, () => process.exit(0));
 }
@@ -127,7 +129,7 @@ for (const name of ['stdout', 'stderr'] as const) {
 }
 
 child.on('error', (error) => report('not started', null, error.message));
-child.on('close', (code) => report('exited', code));
+child.on('close', (code, signal) => report('exited', code, undefined, signal ?? undefined));
 
 // The process that asked for the command may be ended without a word (SIGTERM, SIGKILL)
 // while it waits here. Then nobody reads the report: end the command too.

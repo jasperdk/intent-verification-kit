@@ -1,6 +1,6 @@
 import { tmpdir } from 'node:os';
 import { expect, test } from 'vitest';
-import { type CheckResult, runChecks, type Runner, shellRunner, tailOf } from '../../src/verify/run.js';
+import { type CheckResult, howEnded, runChecks, type Runner, shellRunner, tailOf } from '../../src/verify/run.js';
 
 // The only test that runs real commands (Review Focus 1).
 test('shellRunner: pass, fail, timeout and large output', () => {
@@ -75,6 +75,13 @@ test('shellRunner: a check stopped for printing too much leaves no process runni
   } finally {
     if (isRunning(pid)) process.kill(pid, 'SIGKILL');
   }
+}, 30_000);
+
+test.skipIf(process.platform === 'win32')('shellRunner names the signal that ended a command, and gives no exit code', () => {
+  const ended = shellRunner('kill -TERM $$', tmpdir(), 10_000);
+  expect(ended).toMatchObject({ status: 'failed', exitCode: null, signal: 'SIGTERM' });
+  expect(howEnded(ended, 10_000)).toBe('was ended by SIGTERM');
+  expect(shellRunner('exit 3', tmpdir(), 10_000)).not.toHaveProperty('signal');
 }, 30_000);
 
 test('tailOf keeps the last 20 lines of stdout then stderr', () => {
