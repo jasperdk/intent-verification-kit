@@ -18,9 +18,10 @@ folder that is not a project exits `2`. The findings:
   removed, changed or turned off, including a change of only its command prefix (a
   hook whose command became `true hook claude-code pre-tool-use` checks nothing).
   Adding them, or updating an out-of-date one to what `install` writes with the same
-  prefix, passes. A deliberate change of prefix with `hooks install --command` is
-  reported too, and fails with or without the label `owner-step`: the owner merges
-  that pull request past the check;
+  prefix, passes. So does the guard workflow with the same prefix in the exact wording it
+  gets when the product is renamed (the change `product-name`). A deliberate change of
+  prefix with `hooks install --command` is reported too, and fails with or without the
+  label `owner-step`: the owner merges that pull request past the check;
 - **F.** a file in a [zone](../workflow.md#zones-the-autonomy-boundary) was added, changed or
   removed without a covering change at `high` risk;
 - **G.** a zone under `force_high` was removed or narrowed;
