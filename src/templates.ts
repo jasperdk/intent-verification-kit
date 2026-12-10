@@ -1,4 +1,5 @@
 import { elicitSteps } from './guide.js';
+import { INTENT_WORD_LIMIT } from './intent/intent-file.js';
 import type { Risk } from './intent/types.js';
 import { renderFidelity } from './verify/report.js';
 
@@ -8,6 +9,14 @@ import { renderFidelity } from './verify/report.js';
  * Example headings inside a comment are fenced: the parsers skip fenced lines but not
  * comments, and an unfenced example would count as a real heading.
  */
+
+/** The rule on an intent's length, the same for an intent and a delta. */
+const LENGTH_RULE =
+  `Keep what the owner has to read to ${INTENT_WORD_LIMIT} words for the whole change: what it adds or alters in ` +
+  'the purpose, the outcomes, the constraints and any section the project requires, names included. ' +
+  '"openintend validate" warns above that (intent-too-long): act on the warning before the owner is asked to ' +
+  'approve. Say each thing once, move how the change is built to design.md, or split the change. Never move a ' +
+  'decision the owner is making out of those parts, and never cut the words of a person without asking.';
 
 /** A YAML double-quoted scalar: JSON strings are valid YAML, so no value can add a key. */
 const quote = (value: string) => JSON.stringify(value);
@@ -292,6 +301,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'Approving the intent covers change.yaml and everything under the change\'s intents/: any edit ' +
         'afterwards closes the intent gate.',
       'Run "openintend validate" until it reports no errors.',
+      LENGTH_RULE,
       'An outcome must be checkable in the closing pull request, the one that completes the build: a ' +
         'check or a person can see it hold before the merge. What only shows once the work is merged or in ' +
         'use, such as adoption or fewer incidents, belongs to the verdict or to a later change.',
@@ -329,6 +339,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'holds a complete file or delta.md, never both (intent-and-delta).',
       'Run "openintend validate": it checks the delta and the merged file at the higher of the ' +
         "change's risk and the capability's stored risk.",
+      LENGTH_RULE,
     ],
   },
   spec: {

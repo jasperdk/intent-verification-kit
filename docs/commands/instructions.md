@@ -32,7 +32,8 @@ The `spec` rules explain `Serves:`, `CHECK:` lines, `CHECK: none (<reason>)` und
 Constraint Checks (a scenario may not use `none`) and Assumptions, and say not to
 remove or weaken a check to get a pass. The `delta` rules
 name every operation, for intent and spec deltas, and every `delta-*` issue code
-`validate` reports. An unknown artefact, or running outside a project, exits `2`.
+`validate` reports. The `intent` and `delta` rules state
+[how long an intent may be](../intents-and-specs.md#the-length-of-an-intent). An unknown artefact, or running outside a project, exits `2`.
 
 `loop` is not a file: `openintend instructions loop` prints the contract for an agent
 that works on a change in a loop, the same text for every harness. It has no

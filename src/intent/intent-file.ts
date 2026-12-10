@@ -16,6 +16,12 @@ export const INTENT_SCHEMA: Schema = {
 };
 
 /**
+ * The most words a draft should ask the owner to read in `approve` (intent-budget): the
+ * one number `validate` and `instructions` share.
+ */
+export const INTENT_WORD_LIMIT = 800;
+
+/**
  * The intent schema under a risk policy: the six built-in sections, then each project
  * section the policy names, as a section with no items.
  */

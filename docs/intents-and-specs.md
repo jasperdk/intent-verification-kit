@@ -43,6 +43,25 @@ Who is affected, what harm could arise, whether this should exist.
 
 Which elements a file needs depends on its risk; see [Risk classes](workflow.md#risk-classes).
 
+### The length of an intent
+
+The owner reads an intent before approving it, so `validate` warns with
+`intent-too-long` when a draft asks for more than 800 words of reading. It is a warning
+to the agent that writes the intent: it changes no exit code and no gate, and `approve`
+and `status` do not show it.
+
+- **What counts:** the words the change itself adds or alters among those `approve`
+  prints in full: the first paragraph of Intent, each outcome and constraint with its
+  name, and the sections the project's [risk policy](workflow.md#the-risk-policy) adds.
+  An altered item counts whole. Text a delta leaves as it was does not count.
+- **Per change:** the words of all its capabilities are added up, and the warning names
+  each capability's share.
+- **Until the first approval:** an approved change and a canonical intent get no warning.
+
+To shorten a draft, say each thing once, move how the change is built to `design.md`, or
+split the change. Do not move a decision the owner is making to a part `approve` does
+not show: a draft may stay over the limit. The limit is fixed; there is no setting.
+
 ## Specs
 
 The agent writes the spec after the intent is approved
