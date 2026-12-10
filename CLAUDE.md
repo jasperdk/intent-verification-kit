@@ -148,6 +148,10 @@ the guard (see Commands).
   keeps both sides' lines without a conflict; check that no line is doubled.
 - The pull request description lists anything done differently from the task or the
   design. Those lines go into the change's fidelity report.
+- In this repository every `CHECK:` of a spec, also in an open change, is a test
+  selection (`npx vitest run tests/<file>.test.ts -t "<test title>"`), never a plain
+  command such as `node bin/openintend.js validate`: put what it checks in a test.
+  `tests/ci.test.ts` fails otherwise, before the owner is asked to accept.
 - Issue comments titled "Implementation notes for this task" carry decisions the
   design leaves open. Follow them; lines marked *My call* are the planner's choices
   and count as deviations to list.
