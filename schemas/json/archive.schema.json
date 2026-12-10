@@ -7,7 +7,7 @@
     {
       "type": "object",
       "additionalProperties": false,
-      "description": "Already in the ledger; nothing written.",
+      "description": "Already in the ledger. followed: the line was put after the default branch's; without it nothing was written.",
       "required": [
         "change",
         "archived",
@@ -22,6 +22,41 @@
         },
         "alreadyArchived": {
           "const": true
+        },
+        "followed": {
+          "const": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Already in the ledger of a branch that merged the default branch, and its line cannot follow; nothing written.",
+      "required": [
+        "change",
+        "archived",
+        "alreadyArchived",
+        "refusals",
+        "hint"
+      ],
+      "properties": {
+        "change": {
+          "type": "string"
+        },
+        "archived": {
+          "const": true
+        },
+        "alreadyArchived": {
+          "const": true
+        },
+        "refusals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hint": {
+          "type": "string"
         }
       }
     },

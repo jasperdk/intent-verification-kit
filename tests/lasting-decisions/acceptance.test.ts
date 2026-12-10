@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { shownNow, stillShown } from '../../src/change/gates.js';
 import { loadChange, saveChange } from '../../src/change/load.js';
 import { runArchive } from '../../src/commands/archive.js';
@@ -27,6 +27,9 @@ import {
   U,
   verify,
 } from './setup.js';
+
+// Each test makes projects, some with git and a remote.
+vi.setConfig({ testTimeout: 60_000 });
 
 const loadLine = (root: string) => JSON.parse(read(root, 'openintend/ledger.jsonl').trim().split('\n').at(-1)!) as Record<string, unknown>;
 const accept = (root: string, id = 'h') => gatesOf(root, id).accept;

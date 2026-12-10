@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { loadChange, saveChange } from '../../src/change/load.js';
 import { runValidate } from '../../src/commands/validate.js';
 import { checkWrite } from '../../src/hooks/rules.js';
@@ -7,6 +7,9 @@ import { approveIntentAs } from '../helpers/cli.js';
 import { project, write } from '../helpers/project.js';
 import { decideAs } from '../helpers/workflow.js';
 import { archived, canonicalOf, commitAll, deltaChange, gatesOf, H, INTENT, INTENT_FILE, M, projectWith, read, ready, SPEC, U } from './setup.js';
+
+// Each test makes projects, some with git and a remote.
+vi.setConfig({ testTimeout: 60_000 });
 
 const DELTA = 'openintend/changes/h/intents/cap/delta.md';
 const refusal = (root: string, path = DELTA) => checkWrite(root, join(root, path), 'x');

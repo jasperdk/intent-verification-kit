@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { loadChange, saveChange } from '../../src/change/load.js';
 import { acceptPrompt } from '../../src/commands/accept.js';
 import { briefPrompt, intentPrompt } from '../../src/commands/approve.js';
@@ -6,6 +6,9 @@ import { approveIntentAs, words } from '../helpers/cli.js';
 import { write } from '../helpers/project.js';
 import { decideAs } from '../helpers/workflow.js';
 import { archived, canonicalOf, commitAll, deltaChange, H, INTENT, INTENT_FILE, M, projectWith, read, ready, SPEC, SPEC_FILE, U, verify } from './setup.js';
+
+// Each test makes projects, some with git and a remote.
+vi.setConfig({ testTimeout: 60_000 });
 
 const DELTA = 'openintend/changes/h/intents/cap/delta.md';
 const at = (root: string) => loadChange(root, 'h').approvals.at(-1)!.at.slice(0, 10);

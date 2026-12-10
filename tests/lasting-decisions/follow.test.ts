@@ -1,13 +1,16 @@
 import { createHash } from 'node:crypto';
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { runArchive } from '../../src/commands/archive.js';
 import { runGuard } from '../../src/commands/guard.js';
 import { runLedger } from '../../src/commands/ledger.js';
 import { project, snapshot, write } from '../helpers/project.js';
 import { passingRunner } from '../helpers/workflow.js';
 import { archive, archived, canonicalOf, commitAll, deltaChange, git, H, INTENT_FILE, LEDGER, NOW, onMain, read, ready, SPEC_FILE, U, verify, withOrigin } from './setup.js';
+
+// Each test makes projects, some with git and a remote.
+vi.setConfig({ testTimeout: 60_000 });
 
 const adds = (id: string, capability: string) =>
   deltaChange(id, {

@@ -1,11 +1,14 @@
 import { symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { runGate } from '../../src/commands/gate.js';
 import { runGuard } from '../../src/commands/guard.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { project, write } from '../helpers/project.js';
 import { archived, canonicalOf, commitAll, criterion, deltaChange, H, INTENT, INTENT_FILE, M, projectWith, read, ready, SPEC, SPEC_FILE, withOrigin } from './setup.js';
+
+// Each test makes projects, some with git and a remote.
+vi.setConfig({ testTimeout: 60_000 });
 
 const guard = (root: string, env: NodeJS.ProcessEnv = {}) => runGuard({ cwd: root, base: 'origin/main', env });
 const NOTICE = 'notice: h: archiving m in this pull request closed its "intent" gate (canonical changed: cap: Outcome "O" altered by another archive)';
