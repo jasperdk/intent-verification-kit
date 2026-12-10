@@ -6,4 +6,14 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-10"
-approvals: []
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-10T23:48:51.519Z
+    digest: 392e86190a901d337e39e6afcc9dcf4e911d8198835a0e3748867e9abfaf0544
+    base: cd4e372380420d8909088ad04de7bb08adf5506910a73502ec724ea10dda89a9
+    bound:
+      'guard-hardening: Outcome "An approval is compared when its change is archived"': null
+      'guard-hardening: Outcome "A linked change folder hides nothing"': null
+      'guard-hardening: Constraint "Archiving approved work needs no label"': null
