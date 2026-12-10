@@ -215,7 +215,11 @@ run. The rule binds at every risk, and adds no step for a person. A change witho
 `red: required` (every change opened before the rule existed, and every change without
 `flow: 2`) verifies, gates and archives as before; `verify --red` may be run on it and
 is recorded and shown, but nothing requires it. A red run is a record the agent writes,
-not proof that it came before the code: see [Limits](../README.md#limits).
+not proof that it came before the code: `verify.yaml` is a file an agent can write, like
+every other record here. Red is bound to the spec's text and commands, not to the files a
+command runs, so `verify` alone sees neither a red run written by hand nor a test file
+weakened after its red run with the command unchanged. A
+[replay](commands/verify.md#replay-a-red-run---replay) shows both, where somebody or CI runs it.
 
 ### Change coverage
 
