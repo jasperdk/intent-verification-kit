@@ -165,7 +165,7 @@ The handover walkthrough SHALL be replayed by a test from `new` to `ledger` in i
 ## Constraint Checks
 
 ### Constraint: Plain files and existing dependencies
-- CHECK: none (the runtime dependencies are checked under the root capability's Minimal dependencies)
+- CHECK: `npx vitest run tests/invariants/dependencies.test.ts tests/own-intents.test.ts -t "runtime dependencies are commander and yaml|plain files: no source opens"`
 
 ### Constraint: Not safe against interruption or concurrent use
 - CHECK: `npx vitest run tests/docs.test.ts -t "the documentation says what to check after an interrupted archive"`
