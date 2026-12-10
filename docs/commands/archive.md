@@ -26,7 +26,9 @@ anything, it collects every reason it cannot go ahead:
   nothing, stands at the archive folder for today;
 - the `intent` gate is open, and so is the `accept` gate at `high` effective risk
   (`intent: <reason>`, `accept: <reason>`, as `gate` reports them); the `accept` gate
-  is open without an acceptance when none is asked. When a
+  is open without an acceptance when none is asked. That is the default: under the
+  [risk policy](../workflow.md#the-risk-policy) the `accept` gate counts wherever the
+  effective risk's acceptance rule may ask for one. When a
   capability's `capability.yaml` cannot be read, it is not read: the effective risk
   is the higher of the change's risk and every stored risk that can be read. If that
   is `high`, the acceptance is checked; otherwise it is reported as
@@ -74,8 +76,8 @@ nothing. Otherwise it:
    never refused and never asks for an acceptance), and `red` and `red_to_baseline`
    (see [the ledger](../file-formats.md#the-ledger)). Archive never publishes on a red run.
 
-For a change published with an acceptance (at `high` effective risk, the acceptance
-that opened the `accept` gate) it compares, before writing anything, the files now
+For a change published with an acceptance (the acceptance that opened the `accept`
+gate, at an effective risk whose acceptance rule is not `never`; by default `high`) it compares, before writing anything, the files now
 (the published state) with the acceptance's accepted state. It adds a second line to
 its output, a section to `fidelity.md` and two keys to the ledger line, and archives
 the change whatever they say (see
@@ -111,6 +113,12 @@ acceptance, is `{ "n", "state", "changed", "files" }` as described in
 [Files changed after an acceptance](#files-changed-after-an-acceptance); or on a refusal
 `{ "change", "archived": false, "refusals", "run" }`, where `run` is the run archive
 recorded or `null`.
+With an `on:` map in `config.yaml`, both shapes hold `"events"`: the
+[event commands](../file-formats.md#event-commands) that ran, each `{ "event",
+"command", "exitCode", "timedOut" }`, `[]` when none ran; without one the key is
+absent. An archive that publishes fires `archived` after the ledger line, the canonical
+files and the archived folder are written; `--undo` and an archive of an archived change
+fire nothing.
 
 ## Files changed after an acceptance
 

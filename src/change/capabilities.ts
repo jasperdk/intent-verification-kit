@@ -1,12 +1,13 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { capabilityFileIssues } from '../intent/delta.js';
-import { INTENT_SCHEMA, isOldFormat } from '../intent/intent-file.js';
+import { INTENT_SCHEMA, intentSchema, isOldFormat } from '../intent/intent-file.js';
 import { applySectionDelta, checkSectionDelta, parseSectionDelta } from '../intent/section-delta.js';
 import type { Schema } from '../intent/sections.js';
 import { SPEC_SCHEMA } from '../intent/spec-file.js';
 import type { Issue, Risk } from '../intent/types.js';
 import { higherRisk, UsageError } from '../project.js';
+import { riskPolicy } from '../risk-policy.js';
 import { canonicalDir, capabilitiesUnder, type Change, readIfExists } from './load.js';
 import { storedRisk } from './merged.js';
 import { fileHint } from '../hints.js';
@@ -141,13 +142,15 @@ function mergeFile(change: Change, capability: string, kind: Kind, oldFormat: bo
         ],
       };
     }
-    const parsed = parseSectionDelta(delta, kind.schema);
+    // An intent delta may replace a project section the risk policy names.
+    const schema = kind === INTENT ? intentSchema(riskPolicy(root)) : kind.schema;
+    const parsed = parseSectionDelta(delta, schema);
     return {
       source: 'delta',
       file,
-      text: base === null ? null : applySectionDelta(base, parsed, kind.schema),
+      text: base === null ? null : applySectionDelta(base, parsed, schema),
       canonical,
-      issues: checkSectionDelta(parsed, base, kind.schema),
+      issues: checkSectionDelta(parsed, base, schema),
     };
   }
 

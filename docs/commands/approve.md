@@ -56,10 +56,16 @@ After the summary it lists what the approval covers, `change.yaml` (ID, risk, th
 effective risk when a touched capability is stored higher, `corrects` and
 `capabilities`) and each file under `intents/`, then says what you will be asked next:
 
-- at `low` and `standard` effective risk: *You will not be asked again: the change is
-  archived when its checks pass.*
-- at `high`: *You will be asked once more only if the agent leaves something
-  unchecked; otherwise the change is archived when its checks pass.*
+- where the effective risk's acceptance rule in the [risk policy](../workflow.md#the-risk-policy) is `never` (by default
+  `low` and `standard`): *You will not be asked again: the change is archived when its
+  checks pass.*
+- at `when-unchecked` (by default `high`): *You will be asked once more only if the
+  agent leaves something unchecked; otherwise the change is archived when its checks
+  pass.*
+- at `always`: *You will be asked once more, to accept the result after its checks pass.*
+
+The summary shows each project section the risk policy names, with its text, after the
+constraints.
 
 It offers your git user name (Enter accepts it, or type another) and two numbered
 choices. You answer with a number. Nothing is preselected: an empty answer or anything
@@ -163,3 +169,5 @@ It does not ask about, and lists as skipped with why:
 Every approval of the run is published in one pull request, on the branch
 `owner-step/approve-all` with the subject `change: approve <n> intents`; a run that
 records nothing publishes nothing.
+
+Each change an approval is recorded for fires the event `approved` once, after the approval is recorded and its pull request opened (`approve --all` too). A failing event command is a warning; it never changes the step. See [Event commands](../file-formats.md#event-commands).

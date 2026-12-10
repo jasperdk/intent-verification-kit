@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { preflight } from '../archive/preflight.js';
 import { archiveVerified } from '../archive/verified.js';
 import { ledgerFile, publish } from '../archive/publish.js';
@@ -13,6 +14,7 @@ import { findEntry, readLedgerFile } from '../ledger.js';
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
 import { undoArchive } from '../archive/undo.js';
 import { type Runner, shellRunner } from '../verify/run.js';
+import { eventsKey, type Fired, fireEvent, withWarnings } from '../events.js';
 
 export interface ArchiveOptions {
   cwd: string;
@@ -57,12 +59,29 @@ function archiveHint(change: Change): string {
 export function runArchive(opts: ArchiveOptions): CommandResult {
   return usageGuard(() => {
     const root = requireProjectRoot(opts.cwd);
-    const out = (exitCode: 0 | 1, data: Record<string, unknown>, text: string, hint?: string): CommandResult =>
-      opts.json
-        ? { exitCode, stdout: JSON.stringify(hint === undefined ? data : { ...data, hint }, null, 2), stderr: '' }
-        : exitCode === 0
-          ? { exitCode, stdout: text, stderr: '' }
-          : { exitCode, stdout: '', stderr: hint === undefined ? text : `${text}\n${hint}` };
+    const out = (exitCode: 0 | 1, data: Record<string, unknown>, text: string, hint?: string, fired: Fired | null = null): CommandResult => {
+      const warnings = withWarnings('', fired ?? []);
+      if (opts.json) {
+        const body = { ...data, ...(opts.undo || data.alreadyArchived ? {} : eventsKey(fired, root)), ...(hint === undefined ? {} : { hint }) };
+        return { exitCode, stdout: JSON.stringify(body, null, 2), stderr: warnings };
+      }
+      return exitCode === 0
+        ? { exitCode, stdout: text, stderr: warnings }
+        : { exitCode, stdout: '', stderr: hint === undefined ? text : `${text}\n${hint}` };
+    };
+    const now = opts.now ?? new Date();
+    /** `archived` fires after the ledger line, the canonical files and the archived folder are written. */
+    const fireArchived = (change: Change, written: unknown): Fired => {
+      // The line as written, with the `prev` the ledger added; the event itself if it cannot be read back.
+      let ledger = written;
+      try {
+        const last = readFileSync(ledgerFile(root), 'utf8').trimEnd().split('\n').at(-1);
+        if (last !== undefined) ledger = JSON.parse(last) as unknown;
+      } catch {
+        // keep the event
+      }
+      return fireEvent(root, 'archived', { change: change.id, risk: change.risk, at: now.toISOString() }, { ledger });
+    };
 
     if (opts.undo) {
       if (opts.fresh) throw new UsageError('--undo and --fresh cannot be used together', agentNext(`run openintend archive ${opts.change} --undo alone`));
@@ -96,7 +115,7 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
 
     const change = loadChange(root, opts.change);
     if (change.flow === 2) {
-      const result = archiveVerified(change, opts.now ?? new Date(), opts.runner ?? shellRunner, opts.fresh === true);
+      const result = archiveVerified(change, now, opts.runner ?? shellRunner, opts.fresh === true);
       const { capabilities, event, run } = result;
       const reused = result.reused === true;
       if (!event) {
@@ -111,6 +130,7 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
         );
       }
       const { acceptance } = result;
+      const fired = fireArchived(change, event);
       return out(
         0,
         { change: change.id, archived: true, capabilities, event, run: run?.n ?? null, reused, ...(acceptance ? { acceptance } : {}) },
@@ -123,10 +143,12 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
           (acceptance
             ? `\n${afterAcceptanceLine(acceptance)}${acceptance.state === 'changed' && acceptance.files !== null ? ': see fidelity.md' : ''}`
             : ''),
+        undefined,
+        fired,
       );
     }
 
-    const result = preflight(change, opts.now ?? new Date());
+    const result = preflight(change, now);
     if (!result.plan) {
       return out(
         1,
@@ -138,10 +160,13 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
 
     publish(change, result.plan);
     const capabilities = result.plan.capabilities.map((c) => c.capability);
+    const fired = fireArchived(change, result.plan.event);
     return out(
       0,
       { change: change.id, archived: true, capabilities, event: result.plan.event },
       `${change.id}: archived ${capabilities.length} capability(ies) (${capabilities.join(', ')}); one ledger event written`,
+      undefined,
+      fired,
     );
   });
 }

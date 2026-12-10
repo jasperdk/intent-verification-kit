@@ -56,6 +56,16 @@ export interface VerifyRun {
   items?: RedItem[];
 }
 
+/**
+ * Why a check of a new item is not red in a red run. `passed`, `timed out` and `no tests`
+ * did not fail; `no failed test`, `not runnable`, `load failure` and `no report` failed
+ * for a reason that shows the check did not reach the behaviour: errors.
+ */
+export const RED_REASONS = ['passed', 'timed out', 'no tests', 'no failed test', 'not runnable', 'load failure', 'no report'] as const;
+export type RedReason = (typeof RED_REASONS)[number];
+/** The reasons that are errors: the check failed, but not for a reason that could be the missing behaviour. */
+export const ERROR_REASONS: readonly RedReason[] = ['no failed test', 'not runnable', 'load failure', 'no report'];
+
 const FILE = 'verify.yaml';
 const labelOf = (changeDir: string) => `openintend/changes/${basename(changeDir)}/${FILE}`;
 
@@ -79,7 +89,7 @@ function itemFault(value: unknown): string | null {
 }
 
 /** What is wrong with one entry under `results:`, or null. */
-function resultFault(value: unknown): string | null {
+function resultFault(value: unknown, red: boolean): string | null {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return 'must be a map';
   const r = value as Record<string, unknown>;
   if (!isText(r.command)) return 'needs command, the check that ran';
@@ -89,6 +99,10 @@ function resultFault(value: unknown): string | null {
   }
   if (!(typeof r.duration_ms === 'number' && r.duration_ms >= 0)) return 'needs duration_ms, a number of zero or more';
   if (!(r.tests === null || isTally(r.tests))) return 'needs tests, a whole number or null';
+  if (r.not_red !== undefined) {
+    if (!red) return 'not_red: only a red run says why a check is not red';
+    if (!(RED_REASONS as readonly unknown[]).includes(r.not_red)) return `not_red must be one of: ${RED_REASONS.join(', ')}`;
+  }
   return null;
 }
 
@@ -138,7 +152,7 @@ function runFault(value: unknown): string | null {
   if (run.results === undefined) return null;
   if (!Array.isArray(run.results)) return `${name}: results must be a list`;
   for (const [i, result] of run.results.entries()) {
-    const why = resultFault(result);
+    const why = resultFault(result, run.kind === 'red');
     if (why !== null) return `${name}: result ${i + 1} ${why}`;
   }
   if (run.results.length !== checks) return `${name}: results holds ${run.results.length} checks but checks is ${checks}`;

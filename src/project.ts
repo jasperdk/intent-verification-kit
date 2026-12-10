@@ -229,6 +229,49 @@ export function loopNoProgressRounds(root: string): number {
   return loopNoProgressRoundsOf(readConfig(root));
 }
 
+/** The events a project can name commands for, under `on:` in config.yaml. */
+export const EVENTS = ['approved', 'verified', 'blocked', 'accepted', 'archived'] as const;
+export type EventName = (typeof EVENTS)[number];
+
+/** The `on:` map of a parsed config, or null when it has none; throws when `on:` is not a map. */
+export function eventMapOf(config: Record<string, unknown>): Record<string, unknown> | null {
+  const on = config.on;
+  if (on === undefined || on === null) return null;
+  if (typeof on !== 'object' || Array.isArray(on)) {
+    throw new UsageError(
+      'on: in openintend/config.yaml must be a map of events (approved, verified, blocked, accepted, archived) to commands',
+      agentNext('write on: in openintend/config.yaml as a map from an event to a command or a list of commands'),
+    );
+  }
+  return on as Record<string, unknown>;
+}
+
+/**
+ * The commands of one event under `on:` of a parsed config, in the order listed: one
+ * command or a list of non-empty commands; none when the event is not named. A value
+ * that is not a command throws the UsageError a step reports. An `on:` that is not a
+ * map is refused by the check of `on.approved` only, so `validate` reports it once.
+ */
+export function eventCommandsOf(config: Record<string, unknown>, event: EventName): string[] {
+  let on: Record<string, unknown> | null;
+  try {
+    on = eventMapOf(config);
+  } catch (cause) {
+    if (event === EVENTS[0]) throw cause;
+    return [];
+  }
+  const value = on?.[event];
+  if (value === undefined || value === null) return [];
+  const list: unknown[] = Array.isArray(value) ? value : [value];
+  if (!list.every((command) => typeof command === 'string' && command.trim() !== '')) {
+    throw new UsageError(
+      `Invalid on.${event} "${asText(value)}" in openintend/config.yaml: use a command or a list of commands`,
+      agentNext(`set on.${event} in openintend/config.yaml to a command or a list of non-empty commands`),
+    );
+  }
+  return list as string[];
+}
+
 /** The result of a caught UsageError: exit 2, the reason and the hint. */
 export function usageFailure(cause: UsageError): CommandResult {
   return usage(cause.reason, cause.hint);
@@ -260,7 +303,18 @@ export const CONFIG_KEYS: readonly ConfigKey[] = [
   { path: 'loop.no_progress_rounds', kind: 'read', default: '3', check: loopNoProgressRoundsOf },
   // Checked by the zone checks of `validate` (force-high-invalid, force-high-no-match).
   { path: 'force_high', kind: 'read', default: 'no zones' },
+  // Checked by `policyIssues` in `validate` (risk-policy-invalid), with the line of each value.
+  { path: 'risk', kind: 'read', default: "today's rules" },
+  ...EVENTS.map((event): ConfigKey => ({
+    path: `on.${event}`,
+    kind: 'read',
+    default: 'none',
+    check: (config) => eventCommandsOf(config, event),
+  })),
 ];
+
+/** Maps of config.yaml whose keys are all known: an unknown key under one is an error, not a warning. */
+export const CLOSED_MAPS: readonly string[] = ['on'];
 
 /** Run a command body, turning a UsageError into exit code 2. */
 export function usageGuard(body: () => CommandResult): CommandResult {
