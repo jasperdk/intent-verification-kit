@@ -106,7 +106,7 @@ minutes to `npm test`.
 - The earlier workflow (changes without `flow: 2`), which is due to be removed.
 - Interruption during archive and concurrent use, which the product documents as not
   handled.
-- Converting this repository's canonical intents to the intent-driven format.
+- Converting this repository's canonical intents to the intent-first format.
 
 ## Ethical Considerations
 
