@@ -9,7 +9,7 @@
     "id": { "description": "The change's ID; the same as its folder.", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
     "name": { "description": "The change's ID, as the first changes wrote it.", "type": "string" },
     "risk": { "description": "The change's risk; the project's default_risk when absent.", "enum": ["low", "standard", "high"] },
-    "flow": { "description": "2 for an intent-first change; absent or 1 for the earlier flow.", "enum": [1, 2] },
+    "flow": { "description": "2 for an intent-driven change; absent or 1 for the earlier flow.", "enum": [1, 2] },
     "red": { "description": "required binds a flow 2 change to red before green.", "type": ["string", "null"] },
     "loop": {
       "description": "Flow 2: the round budget of the change's loop.",

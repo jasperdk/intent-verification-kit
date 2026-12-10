@@ -7,7 +7,7 @@ Serves: The practice has one name, written one way
 Current text SHALL call the practice "intent-driven development" (capitalised only at the start of a sentence or a heading), SHALL write the framework's name "Intent-Driven Development" only on a line that links it to intentdrivendevelopment.org, and SHALL write no other spelling, except the one quoted "Intent Driven Development" of ArcBlock/idd.
 
 #### Scenario: Every spelling in current text
-- GIVEN the README, the pages under `docs/` outside `docs/superpowers/`, `CLAUDE.md`, `AGENTS.md`, `package.json`, `src/`, `tests/`, `examples/`, `adapters/`, `scripts/` and the evals' documentation, prompts and tasks
+- GIVEN the README, the pages under `docs/` outside `docs/superpowers/`, `CLAUDE.md`, `AGENTS.md`, `package.json`, `src/`, `tests/`, `examples/`, `adapters/`, `scripts/`, `schemas/` and the evals' documentation, prompts and tasks
 - WHEN every spelling of the practice's name is read
 - THEN each one is "intent-driven development", "Intent-driven development", or "Intent-Driven Development" on a line with a link to intentdrivendevelopment.org, and the README names the practice in lowercase
 - CHECK: `npx vitest run tests/naming.test.ts -t "the practice is written one way"`
@@ -58,6 +58,13 @@ A check SHALL fail, naming the file and the line, when "intent-first" in any cap
 - THEN it finds nothing
 - CHECK: `npx vitest run tests/naming.test.ts -t "current text uses neither the old workflow name nor IDD"`
 
+#### Scenario: The shipped schemas use the new name
+- GIVEN the JSON Schemas the package ships
+- WHEN the check reads them with the rest of current text
+- THEN their descriptions say "intent-driven" where they said "intent-first", and the check finds nothing
+- CHECK: `npx vitest run tests/naming.test.ts -t "current text uses neither the old workflow name nor IDD|naming check: canonical text and history are not read"`
+- CHECK: `npx vitest run tests/public-interfaces.test.ts`
+
 #### Scenario: Any capitalisation outside the README fails
 - GIVEN "Intent-first" in a comment, "INTENT-FIRST" on a page under `docs/`, and `isIntentFirst` in a test
 - WHEN the check reads them
@@ -79,7 +86,7 @@ A check SHALL fail, naming the file and the line, when "intent-first" in any cap
 #### Scenario: History and canonical text are outside it
 - GIVEN the files the check reads
 - WHEN they are listed
-- THEN none is under `openintend/`, `docs/superpowers/`, `research_notes/`, `reports/` or `evals/results/`, so archiving another change with the old name cannot make it fail, and the README, `CLAUDE.md`, `AGENTS.md`, `package.json`, `src/`, `docs/` and the evals' README are among them
+- THEN none is under `openintend/`, `docs/superpowers/`, `research_notes/`, `reports/` or `evals/results/`, so archiving another change with the old name cannot make it fail, and the README, `CLAUDE.md`, `AGENTS.md`, `package.json`, `src/`, `docs/`, the JSON Schemas in `schemas/` and the evals' README are among them
 - CHECK: `npx vitest run tests/naming.test.ts -t "naming check: canonical text and history are not read"`
 
 ### Criterion: The README gives the earlier name once
@@ -162,3 +169,6 @@ The docs split moved the README's detail into `docs/`, and the owner widened "th
 
 ### Assumption: Intent Shaping has no row
 "Intent Shaping" is in the framework's glossary but not in the intent's list for the table, so it has no row; `new`'s guided dialogue is not presented as it.
+
+### Assumption: The shipped schemas are current text
+The intent's list of current text does not name `schemas/`, which came to the default branch while this change was built. The package ships the schemas and `docs/library.md` describes them, so people and agents read their descriptions today, and the check reads them too.
