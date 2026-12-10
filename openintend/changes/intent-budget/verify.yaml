@@ -216,3 +216,167 @@ runs:
         exit_code: 0
         duration_ms: 882
         tests: 1
+  - n: 3
+    kind: replay
+    at: 2026-12-10T23:51:51.534Z
+    by: verify
+    intent: 1dff0996b21d1c8a4b8eafce2def8b2ae4a732643a4a6a3057c0a641d60bed1d
+    spec: 88e8b013aab309e23defa84833be6cdbbd7e5a071e186f63851d1e4557409197
+    test_side: eca3814d53c183af3274290890a7aa9854d73d81e952921f1f65ec8bc2f633da
+    checks: 10
+    passed: 0
+    failed: 10
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/intent-budget.test.ts -t "800 words is within the
+          limit, 801 is over it"
+        status: failed
+        exit_code: 1
+        duration_ms: 2378
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "the words of all
+          capabilities of a change are added up"
+        status: failed
+        exit_code: 1
+        duration_ms: 771
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "a delta counts only the
+          text it adds or alters"
+        status: failed
+        exit_code: 1
+        duration_ms: 1009
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "only words approve
+          prints are counted"
+        status: failed
+        exit_code: 1
+        duration_ms: 930
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "validating one intent
+          file reports the whole change"
+        status: failed
+        exit_code: 1
+        duration_ms: 727
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "the hint names three
+          ways to shorten and what must stay"
+        status: failed
+        exit_code: 1
+        duration_ms: 749
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "instructions for intent
+          and delta state the limit"
+        status: failed
+        exit_code: 1
+        duration_ms: 691
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "a draft over the limit
+          is approved like any other"
+        status: failed
+        exit_code: 1
+        duration_ms: 780
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "an approved change gets
+          no warning, nor when its gate closes"
+        status: failed
+        exit_code: 1
+        duration_ms: 717
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "a canonical intent gets
+          no warning"
+        status: failed
+        exit_code: 1
+        duration_ms: 718
+        tests: 1
+    items:
+      - capability: intent-budget
+        kind: scenario
+        criterion: A draft over 800 words gets one warning
+        name: Exactly at the limit
+        class: new
+        hash: 6be289014f9049b9aebc1885ce94a92504fe97d6c7b9ccbfdb7639dd0c92e97f
+        red_run: 1
+        commit: 688f07d61550599e3e8fc73141a88ace1365ecc9
+        replay: passed
+      - capability: intent-budget
+        kind: scenario
+        criterion: A draft over 800 words gets one warning
+        name: Two capabilities add up
+        class: new
+        hash: bf9511935f0fa57d81d6a7ff40b04b7e7ecca99801ba8cba1861c9116a37a433
+        red_run: 1
+        commit: 688f07d61550599e3e8fc73141a88ace1365ecc9
+        replay: passed
+      - capability: intent-budget
+        kind: scenario
+        criterion: A draft over 800 words gets one warning
+        name: A delta counts only what it changes
+        class: new
+        hash: 70205f7e048d1003987ecfceae212bbd8345f31deb944dff8697135ff70c47b0
+        red_run: 1
+        commit: 688f07d61550599e3e8fc73141a88ace1365ecc9
+        replay: passed
+      - capability: intent-budget
+        kind: scenario
+        criterion: A draft over 800 words gets one warning
+        name: Text approve does not print in full is not counted
+        class: new
+        hash: 8f06afe929a8f5345b0ef2e43bad35cbaa814c8c4249c9aba6c2c03d6d6a9c51
+        red_run: 1
+        commit: 688f07d61550599e3e8fc73141a88ace1365ecc9
+        replay: passed
+      - capability: intent-budget
+        kind: scenario
+        criterion: A draft over 800 words gets one warning
+        name: One file of the draft is validated
+        class: new
+        hash: 67fee8f14b5a3ed5a1e750546f15024662e3dbc94cd96d0a37f6d72fdd540033
+        red_run: 1
+        commit: 688f07d61550599e3e8fc73141a88ace1365ecc9
+        replay: passed
+      - capability: intent-budget
+        kind: scenario
+        criterion: The warning names the ways to shorten
+        name: The hint
+        class: new
+        hash: e075e865a1e2e519e62d6521d0ba984aef2e6bb62525cdba0ac2a9a55e649377
+        red_run: 1
+        commit: 688f07d61550599e3e8fc73141a88ace1365ecc9
+        replay: passed
+      - capability: intent-budget
+        kind: scenario
+        criterion: The instructions state the limit
+        name: Both instructions
+        class: new
+        hash: 0a6707d88cefe2643be8567f577c9ac34cd8bef3cf5bc084893ea8382edb2b4f
+        red_run: 1
+        commit: 688f07d61550599e3e8fc73141a88ace1365ecc9
+        replay: passed
+      - capability: intent-budget
+        kind: scenario
+        criterion: The warning changes no decision
+        name: Over the limit and approved
+        class: new
+        hash: 6351898554daef774b2f3230aae19edbdf2a4c320b7b974b46f64795946a6513
+        red_run: 1
+        commit: 688f07d61550599e3e8fc73141a88ace1365ecc9
+        replay: passed
+      - capability: intent-budget
+        kind: scenario
+        criterion: Settled text gets no warning
+        name: Once approved, also when the gate has closed again
+        class: new
+        hash: 6df65f6c82b71011b7d121c2626c0bd95ec16245ee4f334b9ae4803f3b744186
+        red_run: 1
+        commit: 688f07d61550599e3e8fc73141a88ace1365ecc9
+        replay: passed
+      - capability: intent-budget
+        kind: scenario
+        criterion: Settled text gets no warning
+        name: A canonical intent
+        class: new
+        hash: 083144b6c19b52643456161efea0fd9dd67dce2ffd522e983a7e224790070fbf
+        red_run: 1
+        commit: 688f07d61550599e3e8fc73141a88ace1365ecc9
+        replay: passed
