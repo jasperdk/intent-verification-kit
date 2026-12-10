@@ -65,7 +65,7 @@ comma that the line names. An intent with a comma name SHALL get no new issue.
 - CHECK: `npx vitest run tests/intent/spec-file.test.ts -t "serves a comma constraint"`
 
 #### Scenario: A comma name in the intent itself
-- GIVEN an intent-first intent at each risk class with an outcome and a constraint whose names have commas
+- GIVEN an intent in the intent-driven format at each risk class with an outcome and a constraint whose names have commas
 - WHEN the intent is validated
 - THEN it reports no issue it would not report for the same names without commas
 - CHECK: `npx vitest run tests/intent/intent-file.test.ts -t "comma in a name"`

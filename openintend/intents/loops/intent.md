@@ -111,7 +111,7 @@ refuse it as wrong usage.
 ### Constraint: A passing loop asks the owner nothing new
 A change whose latest verify run passed on the files as they are goes on to the review
 or the archive whatever the round count. A loop that goes well asks the owner for
-nothing the intent-first workflow does not already ask.
+nothing the intent-driven workflow does not already ask.
 
 ### Constraint: An agent cannot give itself rounds
 The budget is covered by the approval: changing it closes the `intent` gate, and only

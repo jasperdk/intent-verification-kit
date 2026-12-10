@@ -772,3 +772,19 @@ None.
 ## Failures
 
 None.
+
+## Changed after acceptance
+
+Acceptance 2: 11 file(s) changed after it (3 added, 8 changed, 0 removed)
+
+- changed: docs/not-built-yet.md
+- changed: openintend/changes/convert-own-intents/design.md
+- added: openintend/changes/convert-own-intents/fidelity.md
+- changed: openintend/changes/convert-own-intents/specs/change-authoring/spec.md
+- changed: openintend/changes/convert-own-intents/specs/governed-workflow/spec.md
+- changed: openintend/changes/convert-own-intents/specs/intent-first-workflow/spec.md
+- changed: openintend/changes/convert-own-intents/specs/intent-format/spec.md
+- changed: openintend/changes/convert-own-intents/specs/openintend/spec.md
+- added: openintend/changes/convert-own-intents/verify.yaml
+- changed: tests/intent/delta-apply.test.ts
+- added: tests/own-intents.test.ts
