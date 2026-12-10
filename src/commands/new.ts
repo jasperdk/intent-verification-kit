@@ -63,7 +63,7 @@ function usedBy(root: string, ledger: LedgerEntry[], id: string): string | null 
 }
 
 /**
- * The template for a capability: a delta against a canonical intent in the intent-first
+ * The template for a capability: a delta against a canonical intent in the intent-driven
  * format; a complete intent for a new capability or one whose canonical intent is in
  * the old format, which a delta cannot apply to. The project's own template for that
  * artefact, when it has one, with `<capability>` filled in.

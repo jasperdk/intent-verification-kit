@@ -40,7 +40,7 @@ Type declarations ship with it (`dist/index.d.ts`).
 
 | Function | What it does |
 |---|---|
-| `parseIntentFile(markdown: string, policy?: RiskPolicy): IntentFile` | Parse an intent file (`intent.md` of the intent-first format). Never throws: what it cannot place is kept for the validation. |
+| `parseIntentFile(markdown: string, policy?: RiskPolicy): IntentFile` | Parse an intent file (`intent.md` of the intent-driven format). Never throws: what it cannot place is kept for the validation. |
 | `validateIntentFile(file: IntentFile, risk: Risk, check?: IntentCheck): Issue[]` | The issues `openintend validate` reports for that intent at that risk. |
 | `parseSpec(markdown: string): SpecFile` | Parse a spec (`spec.md`). Never throws. |
 | `validateSpec(spec: SpecFile, intent: IntentFile, risk: Risk): Issue[]` | The issues of a spec against its intent. |

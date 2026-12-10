@@ -373,7 +373,7 @@ test.each(['intent.md', 'delta.md', 'spec.md', 'capability.yaml'])(
   },
 );
 
-// --- flow 2: intent-first intents and specs ---------------------------------
+// --- flow 2: intents in the intent-driven format and specs ---------------------------------
 
 const F2 = 'openintend/changes/f';
 const OLD_CANONICAL = STANDARD_OK;
@@ -561,7 +561,7 @@ test('flow 2: validating a change folder includes its change.yaml', () => {
   }
 });
 
-test('a canonical intent with a spec beside it is checked by the intent-first rules', () => {
+test('a canonical intent with a spec beside it is checked by the intent-driven rules', () => {
   const intent = '# T\n## Intent\nwhy\n- GIVEN a\n## Constraints\n### Constraint: A\nx\n';
   const spec = '# Spec: cap\n## Constraint Checks\n### Constraint: A\n- CHECK: `check-a`\n';
   const root = helperProject({

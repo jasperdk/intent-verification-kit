@@ -13,7 +13,7 @@ const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Cons
 
 const LINE = '"openintend review" is now "openintend accept": run "openintend accept c1"';
 
-test('the old word on an intent-first change: one line naming accept, exit 2, nothing recorded', () => {
+test('the old word on an intent-driven change: one line naming accept, exit 2, nothing recorded', () => {
   const root = project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
   makeVerified(root, 'c1');
   const before = snapshot(root);
@@ -37,7 +37,7 @@ test('the old word on an earlier-workflow change still points at fidelity --revi
   const root = project(changeFiles('c1', { risk: 'high' }));
   const r = runReview({ cwd: root, change: 'c1' });
   expect(r.exitCode).toBe(1);
-  expect(withoutHint(r.stderr)).toBe('"c1" is not an intent-first change: use "openintend fidelity c1 --review"');
+  expect(withoutHint(r.stderr)).toBe('"c1" is not an intent-driven change: use "openintend fidelity c1 --review"');
 });
 
 test('the old word is not in the list of commands', () => {

@@ -4,7 +4,7 @@ import { splitServes } from '../../src/intent/serves.js';
 import { commands, parseSpec, SPEC_SCHEMA, validateSpec } from '../../src/intent/spec-file.js';
 import type { Issue, Risk } from '../../src/intent/types.js';
 
-/** The example intent in the design of the change intent-first. */
+/** The example intent in the design of the change `intent-first`. */
 const INTENT = parseIntentFile(`# Shift handover
 
 ## Intent
@@ -24,7 +24,7 @@ Someone coming on shift can see what still has to be done without asking anyone.
 The handover never changes the task list.
 `);
 
-/** The example spec in the design of the change intent-first. */
+/** The example spec in the design of the change `intent-first`. */
 const EXAMPLE = `# Spec: shift-handover
 
 ## Criteria

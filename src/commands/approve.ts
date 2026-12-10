@@ -34,7 +34,7 @@ export interface ApproveOptions {
   publish?: PublishOptions;
 }
 
-/** `approve --all`: every intent-first change whose intent waits for approval, one after the other. */
+/** `approve --all`: every intent-driven change whose intent waits for approval, one after the other. */
 export interface ApproveAllOptions {
   cwd: string;
   terminal: Terminal;
@@ -258,7 +258,7 @@ function skipReason(root: string, id: string, step: OwnerStep): string | null | 
   }
   if (change.flow !== 2) {
     const targets = approvalTargets(change, changeDigests(change));
-    return targets.length === 0 ? undefined : `not an intent-first change: ${describe(targets)} is approved with "${command}"`;
+    return targets.length === 0 ? undefined : `not an intent-driven change: ${describe(targets)} is approved with "${command}"`;
   }
   if (flowGates(change, changeHashes(change), []).intent.open) {
     return loopStopped(change) ? `its loop stopped: "${command}" asks about it` : undefined;
@@ -274,7 +274,7 @@ function skipReason(root: string, id: string, step: OwnerStep): string | null | 
 }
 
 /**
- * `approve --all`: asks about every open intent-first change whose intent waits for
+ * `approve --all`: asks about every open intent-driven change whose intent waits for
  * approval, each on its own, with the name asked once. Approvals are recorded together
  * at the end, for the changes answered "approve", and published in one pull request.
  */

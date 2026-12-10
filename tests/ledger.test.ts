@@ -69,7 +69,7 @@ test('a malformed line is reported with its line number', () => {
   expect(() => readLedger(`${LEGACY}\n[1]\n`)).toThrow(/line 2/);
 });
 
-// The two example lines of the intent-first design, byte for byte.
+// The two example lines of the design of the change `intent-first`, byte for byte.
 const ARCHIVE3 =
   '{"v":3,"type":"archive","id":"shift-handover","date":"2026-12-01","risk":"standard","implementer":"agent:claude","performers":{"intent":"human","spec":"agent:claude","implement":"agent:claude"},"outcomes":1,"criteria":1,"checks":2,"unchecked":0,"assumptions":1,"verify_runs":3,"failed_runs":2,"review":null,"corrects":[]}';
 const VERDICT =

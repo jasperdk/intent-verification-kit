@@ -1,0 +1,1674 @@
+# What "openintend archive" replaced, for "openintend archive <change> --undo". Written by the CLI.
+capabilities:
+  - capability: process-hooks
+    files:
+      intent.md: >
+        # Process hooks
+
+
+        ## Intent
+
+
+        OpenIntend's process holds only where something checks it. Approvals,
+        acceptances,
+
+        verdicts and fidelity reviews are the owner's; approved files, the
+        ledger, canonical
+
+        intents, the archive and a change's `loop.yaml` are not edited by hand;
+        an agent
+
+        looping on a change stops only when `openintend loop` says so. In this
+        repository
+
+        those rules are checked by a Claude Code hook
+        (`scripts/claude-hook.mjs`), a CI guard
+
+        (`scripts/ci-guard.mjs` with `.github/workflows/guard.yml`) and a Stop
+        hook recipe in
+
+        the README. None of that ships in the package, so a project that adopts
+        OpenIntend
+
+        gets the rules as text and nothing that keeps an agent to them.
+
+
+        Success is that a project that installs OpenIntend can, with one
+        command, put the
+
+        same checks in place that this repository has, see at any time whether
+        they are
+
+        still in place and current, and trust that an agent cannot quietly
+        remove or weaken
+
+        them. The owner keeps a way through for an edit they have decided on
+        themselves, and
+
+        that way is never one an agent can take.
+
+
+        ## Domain Context
+
+
+        - **Process rules:** the rules an agent never breaks, as CLAUDE.md
+        states them today:
+          no approval, acceptance, review or verdict recorded by an agent; no edit to an
+          approved file of an open change; no hand edit to the ledger, canonical intents and
+          specs, the archive or a change's `loop.yaml`.
+        - **Hook:** a command a harness or git runs before or after an agent's
+        action and
+          whose exit code can stop it.
+        - **Harness:** the program that runs an agent and its tool calls, such
+        as Claude
+          Code.
+        - **Tool-call hook:** the hook a harness runs before each shell command
+        or file edit
+          of an agent (Claude Code: `PreToolUse`). It refuses a call that breaks a process
+          rule.
+        - **Stop hook:** the hook a harness runs when an agent tries to end its
+        session
+          (Claude Code: `Stop`). It answers with `openintend loop` for the change being
+          worked on.
+        - **Guard:** the check that compares a branch with its base and reports
+        every way the
+          branch breaks a process rule; today `scripts/ci-guard.mjs`.
+        - **Pre-push hook:** a git hook in the local clone that runs the guard
+        before a push.
+
+        - **CI guard workflow:** the CI configuration file that runs the guard
+        on every pull
+          request.
+        - **Hook configuration:** every file that wires a hook: the harness's
+        project
+          settings (for Claude Code, `.claude/settings.json` and `.claude/settings.local.json`),
+          the pre-push hook and the CI guard workflow.
+        - **Installed hooks:** the entries OpenIntend writes into the hook
+        configuration.
+
+        - **Owner override:** the owner's own decision to let one edit through
+        that a hook
+          would refuse.
+
+        ## Outcomes
+
+
+        ### Outcome: The package checks the process itself
+
+        The published package contains the guard and the tool-call and Stop hook
+        logic, run
+
+        through the CLI (for example `openintend guard <base>` and
+
+        `openintend hook claude-code <event>`), and they refuse and allow
+        exactly what
+
+        `scripts/claude-hook.mjs` and `scripts/ci-guard.mjs` refuse and allow
+        today, with the
+
+        same messages and exit codes. This repository keeps working: `scripts/`
+        holds thin
+
+        wrappers over the CLI, or the repository's settings and workflow call
+        the CLI
+
+        directly.
+
+
+        ### Outcome: One command installs the hooks
+
+        One command (for example `openintend hooks install`) writes the
+        installed hooks into a
+
+        project: the tool-call hook and the Stop hook into the Claude Code
+        project settings,
+
+        and the CI guard workflow; the pre-push hook when asked for it. It
+        merges into
+
+        settings that already exist and keeps every entry it did not write. Run
+        again, it
+
+        changes nothing. Before or as it writes, it shows each file it writes
+        and what it adds
+
+        there. *My call:* the pre-push hook is opt-in, because it lives in
+        `.git/` and is not
+
+        shared through the repository.
+
+
+        ### Outcome: Missing or stale hooks are reported
+
+        A command (for example `openintend hooks status`) lists each installed
+        hook as
+
+        present, missing, or out of date with this version of OpenIntend, and
+        exits non-zero
+
+        when any is missing or out of date. `openintend validate` reports the
+        same as
+
+        warnings. *My call:* in `validate` they are warnings that leave its exit
+        code as it
+
+        is, so a project that has not installed hooks still validates; `hooks
+        status` is the
+
+        check that fails.
+
+
+        ### Outcome: An agent cannot weaken the hooks unnoticed
+
+        The tool-call hook refuses an agent's edit or write to the hook
+        configuration whose
+
+        result would remove or alter an installed hook or turn hooks off, and
+        refuses a shell
+
+        command that removes the hook configuration or rewrites it outside
+
+        `openintend hooks install`. The guard reports a branch that removes or
+        alters an
+
+        installed hook, or the CI guard workflow, as a finding, as it does for a
+        closed gate.
+
+        Adding the installed hooks where they were missing is not a finding. *My
+        call:* other
+
+        edits to the same settings files, such as an agent's permissions, still
+        pass.
+
+
+        ### Outcome: The owner has a way through
+
+        When the owner has decided that an edit a hook refuses should be made
+        (such as a
+
+        correction to an approved intent file), they can let it through from an
+        interactive
+
+        terminal, in the same way as `openintend approve`: an agent cannot run
+        that step, no
+
+        flag, environment variable or file an agent can set has the same effect,
+        and the hook
+
+        refuses an agent that tries it. The permission names the change and the
+        file it
+
+        covers and does not outlast the edit it was given for. Letting an edit
+        through does
+
+        not approve it: an edited approved file still closes the gates it closes
+        today, and
+
+        the guard still reports it unless the pull request carries the owner's
+        `owner-step`
+
+        label. *My call:* the owner applying the edit in their own shell,
+        outside the
+
+        harness, stays a valid way through, and the documentation says so.
+
+
+        ### Outcome: Harnesses are named honestly
+
+        The documentation says which harnesses are covered: Claude Code now,
+        through its
+
+        project settings, and every harness through the pre-push hook and the CI
+        guard. The
+
+        rule logic does not depend on Claude Code: it takes a shell command or a
+        file path and
+
+        answers allow or refuse with a reason, and a harness is added by
+        translating its hook
+
+        input and output to that, without touching the rules.
+
+
+        ### Outcome: The README documents it
+
+        The documentation page on hooks and the pages of the commands it names,
+        all linked
+
+        from the README, describe the commands added, what each installs and
+        where, how to
+
+        check that the hooks are current, what the hooks refuse, the owner
+        override, the
+
+        harnesses covered and the limits below. The Stop hook recipe becomes the
+        installed
+
+        Stop hook.
+
+
+        ## Constraints
+
+
+        ### Constraint: No new runtime dependency
+
+        Runtime dependencies stay `commander` and `yaml`. Hooks use Node's own
+        modules and
+
+        the CLI.
+
+
+        ### Constraint: Same rules, one source
+
+        The hooks and the guard in the package and in this repository run the
+        same code. A
+
+        rule is defined once, and this repository's own enforcement does not
+        weaken in the
+
+        move.
+
+
+        ### Constraint: Never an agent-settable bypass
+
+        No option, environment variable, file or label that an agent can set
+        turns a hook off
+
+        or lets a refused call through. The `owner-step` label stays the CI's
+        way to report
+
+        findings as notices, and only the owner adds it.
+
+
+        ### Constraint: Existing settings are kept
+
+        Installing never removes or rewrites a setting OpenIntend did not write,
+        and a
+
+        settings file it cannot parse is reported and left unchanged.
+
+
+        ### Constraint: The CLI behaves as before
+
+        Existing commands keep their options, output and exit codes, apart from
+        the warnings
+
+        `validate` adds.
+
+
+        ## Out of Scope
+
+
+        - Hooks for harnesses other than Claude Code (Codex, Cursor and others).
+        The rule
+          logic is ready for them; each is its own later change.
+        - CI systems other than GitHub Actions for the installed workflow file.
+        The guard
+          command itself runs anywhere.
+        - User-level and managed settings of a harness, outside the project,
+        which can also
+          turn hooks off. The README names this as a limit.
+        - Making it impossible for an agent with shell access to break a rule. A
+        hook sees an
+          agent's tool calls, not every file a program it starts writes; the pre-push hook and
+          CI catch those afterwards.
+        - Branch protection and required checks on the hosting service; the
+        README says to
+          require the guard check.
+        - An `init` command that sets up a whole project.
+
+
+        ## Ethical Considerations
+
+
+        The people affected are the owner, who relies on the process to know
+        that what they
+
+        approved is what gets built, and the agents' users, who read a green run
+        as evidence
+
+        that the rules held. The harm to avoid is false assurance: hooks that
+        look installed
+
+        but are stale, a guard that passes because an agent edited its
+        configuration, or an
+
+        override that an agent can trigger. That is why the status is checked,
+        why weakening
+
+        a hook is itself refused and reported, and why the override is a
+        person's act at a
+
+        terminal.
+
+
+        The opposite harm is real too. A hook that refuses what the owner has
+        decided makes
+
+        the owner work around their own tool, as happened when an approved
+        intent file needed
+
+        a correction and the only route was a patch applied by hand. Each
+        refusal is a cost to
+
+        the person the process serves, so the override must be quick, and the
+        hooks refuse
+
+        only what the process rules forbid.
+
+
+        The hooks bound an agent that cooperates with its harness. They are not
+        a security
+
+        boundary, and the README must not describe them as one.
+      spec.md: >
+        # Spec: process-hooks
+
+
+        ## Criteria
+
+
+        ### Criterion: The tool-call hook refuses what the script refused
+
+        Serves: The package checks the process itself, Same rules, one source
+
+        `openintend hook claude-code pre-tool-use` SHALL refuse with exit `2`
+        and the same
+
+        message every shell command and file edit `scripts/claude-hook.mjs`
+        refused before
+
+        this change, and let through every call it let through.
+
+
+        #### Scenario: Owner commands and protected files
+
+        - GIVEN shell commands that run `approve`, `accept`, `verdict` or
+        `fidelity --review` by any route, and edits to the ledger, a canonical
+        intent, the archive, a `loop.yaml` and an approved file
+
+        - WHEN the hook is asked about each
+
+        - THEN each is refused naming its rule, and `verify`, `loop`, `block`,
+        `new` and `archive` pass
+
+        - CHECK: `npx vitest run tests/claude-hook.test.ts`
+
+
+        #### Scenario: Through the built binary
+
+        - GIVEN the built CLI and a hook input on stdin
+
+        - WHEN `openintend hook claude-code pre-tool-use` runs on a refused and
+        an allowed call
+
+        - THEN it exits `2` with the rule on stderr, and `0`
+
+        - CHECK: `npx vitest run tests/commands/hook.test.ts -t "pre-tool-use"`
+
+
+        ### Criterion: The guard reports what the script reported
+
+        Serves: The package checks the process itself, Same rules, one source
+
+        `openintend guard <base>` SHALL report the findings
+        `scripts/ci-guard.mjs` reported
+
+        (A to D), as errors with exit `1`, or as notices with exit `0` when
+
+        `GUARD_ALLOW_OWNER_STEP=1`.
+
+
+        #### Scenario: Findings A to D
+
+        - GIVEN a base and a head project for each kind of finding and for
+        ordinary work
+
+        - WHEN the guard compares them
+
+        - THEN each finding is reported and ordinary work, a real archive and
+        appended loop events pass
+
+        - CHECK: `npx vitest run tests/ci-guard.test.ts`
+
+
+        #### Scenario: Through the built binary in a git repository
+
+        - GIVEN a git repository whose branch records an approval
+
+        - WHEN `openintend guard main` runs, then with
+        `GUARD_ALLOW_OWNER_STEP=1`
+
+        - THEN it exits `1` naming the finding, then `0` with it as a notice,
+        and leaves no worktree behind
+
+        - CHECK: `npx vitest run tests/commands/guard.test.ts`
+
+
+        ### Criterion: The scripts are thin wrappers
+
+        Serves: The package checks the process itself
+
+        `scripts/claude-hook.mjs` and `scripts/ci-guard.mjs` SHALL run the CLI's
+        code, and
+
+        the hook script SHALL refuse the calls it would check when the CLI is
+        not built.
+
+
+        #### Scenario: The wrappers run the CLI
+
+        - GIVEN the built CLI
+
+        - WHEN the hook script and the guard script run
+
+        - THEN they answer as `openintend hook claude-code pre-tool-use` and
+        `openintend guard` do
+
+        - CHECK: `npx vitest run tests/scripts.test.ts -t "wrapper"`
+
+
+        #### Scenario: Not built yet
+
+        - GIVEN a copy of the hook script with no `dist/` beside it
+
+        - WHEN it is asked about an approval and an edit under `openintend/`,
+        and about `npm run build`
+
+        - THEN the first two are refused with exit `2` naming the build, and the
+        last passes
+
+        - CHECK: `npx vitest run tests/scripts.test.ts -t "not built"`
+
+
+        ### Criterion: The Stop hook answers with the loop
+
+        Serves: The package checks the process itself
+
+        `openintend hook claude-code stop` SHALL exit `0` without
+        `OPENINTEND_CHANGE`, and
+
+        otherwise exit `2` with the loop's line on stderr when `openintend loop`
+        says continue,
+
+        and `0` when it says stop.
+
+
+        #### Scenario: Continue and stop
+
+        - GIVEN a change whose intent is approved and not verified, and one
+        awaiting approval
+
+        - WHEN the Stop hook runs with `OPENINTEND_CHANGE` set to each, and
+        without it
+
+        - THEN it exits `2` with "continue" on stderr, `0`, and `0`
+
+        - CHECK: `npx vitest run tests/commands/hook.test.ts -t "stop"`
+
+
+        ### Criterion: Install writes the hooks and keeps what was there
+
+        Serves: One command installs the hooks, Existing settings are kept
+
+        `openintend hooks install` SHALL write the Claude Code `PreToolUse` and
+        `Stop` entries
+
+        into `.claude/settings.json` and the CI guard workflow, merged into
+        existing settings
+
+        without removing or reordering what it did not write, SHALL print each
+        file and what
+
+        it added, and SHALL change nothing on a second run.
+
+
+        #### Scenario: Into existing settings
+
+        - GIVEN a `.claude/settings.json` with permissions and another
+        `PreToolUse` hook
+
+        - WHEN `hooks install` runs
+
+        - THEN both are still there, OpenIntend's two entries are added, and the
+        output names the file and the entries
+
+        - CHECK: `npx vitest run tests/commands/hooks.test.ts -t "install"`
+
+
+        #### Scenario: Run twice
+
+        - GIVEN a project where `hooks install` has run
+
+        - WHEN it runs again
+
+        - THEN no file changes and every line says `unchanged`
+
+        - CHECK: `npx vitest run tests/commands/hooks.test.ts -t "twice"`
+
+
+        #### Scenario: Settings that do not parse
+
+        - GIVEN a `.claude/settings.json` that is not JSON
+
+        - WHEN `hooks install` runs
+
+        - THEN it exits `2`, names the file, and the file is unchanged
+
+        - CHECK: `npx vitest run tests/commands/hooks.test.ts -t "parse"`
+
+
+        #### Scenario: Dry run
+
+        - GIVEN a project with no hooks
+
+        - WHEN `hooks install --dry-run` runs
+
+        - THEN it prints what it would write and writes nothing
+
+        - CHECK: `npx vitest run tests/commands/hooks.test.ts -t "dry run"`
+
+
+        ### Criterion: The pre-push hook is opt-in
+
+        Serves: One command installs the hooks, Existing settings are kept
+
+        `hooks install` SHALL write a git pre-push hook running the guard only
+        with
+
+        `--pre-push`, and SHALL leave a pre-push hook it did not write
+        unchanged.
+
+
+        #### Scenario: Asked for and not
+
+        - GIVEN a git repository
+
+        - WHEN `hooks install` runs without and then with `--pre-push`
+
+        - THEN the pre-push hook exists only after the second, is executable and
+        runs `guard`
+
+        - CHECK: `npx vitest run tests/commands/hooks.test.ts -t "pre-push"`
+
+
+        ### Criterion: Status names each hook's state
+
+        Serves: Missing or stale hooks are reported
+
+        `openintend hooks status` SHALL list each hook as current, out of date,
+        missing or
+
+        disabled, and SHALL exit `1` when a required hook is not current.
+
+
+        #### Scenario: All current
+
+        - GIVEN a project after `hooks install`
+
+        - WHEN `hooks status` runs
+
+        - THEN every hook is current and it exits `0`
+
+        - CHECK: `npx vitest run tests/commands/hooks.test.ts -t "status"`
+
+
+        #### Scenario: Missing, stale and disabled
+
+        - GIVEN projects with no hooks, with an entry whose matcher was
+        narrowed, and with `disableAllHooks: true` in
+        `.claude/settings.local.json`
+
+        - WHEN `hooks status` runs
+
+        - THEN it reports missing, out of date and disabled, and exits `1`
+
+        - CHECK: `npx vitest run tests/hooks/installed.test.ts -t "state"`
+
+
+        ### Criterion: Validate warns about hooks once they are installed
+
+        Serves: Missing or stale hooks are reported, The CLI behaves as before
+
+        `openintend validate` SHALL, in a project with at least one installed
+        hook, add a
+
+        warning for each hook that is missing, out of date or disabled, and
+        SHALL leave its
+
+        exit code and its output for a project without hooks as before.
+
+
+        #### Scenario: A stale entry
+
+        - GIVEN a project after `hooks install` whose `PreToolUse` matcher was
+        narrowed
+
+        - WHEN `validate` runs
+
+        - THEN it reports a `hook-out-of-date` warning on
+        `.claude/settings.json` and exits `0`
+
+        - CHECK: `npx vitest run tests/commands/validate.test.ts -t "hook"`
+
+
+        ### Criterion: Weakening a hook is refused by the hook
+
+        Serves: An agent cannot weaken the hooks unnoticed
+
+        The tool-call hook SHALL refuse an edit or write whose result removes or
+        alters an
+
+        installed hook or turns hooks off, SHALL refuse a shell command that
+        removes or
+
+        rewrites the hook configuration, skips the pre-push hook or moves the
+        hooks folder,
+
+        and SHALL let other edits of the same files through.
+
+
+        #### Scenario: Edits of the settings
+
+        - GIVEN a project after `hooks install`
+
+        - WHEN an agent's edit removes the `PreToolUse` entry, narrows its
+        matcher, sets `disableAllHooks`, or adds a permission
+
+        - THEN the first three are refused and the last passes
+
+        - CHECK: `npx vitest run tests/hooks/claude-code.test.ts -t "settings"`
+
+
+        #### Scenario: Shell commands
+
+        - GIVEN the same project
+
+        - WHEN an agent runs `rm .claude/settings.json`, `echo {} >
+        .claude/settings.json`, `sed -i` on the workflow, `git push
+        --no-verify`, `git config core.hooksPath x`, and `openintend hooks
+        install`
+
+        - THEN all but the last are refused
+
+        - CHECK: `npx vitest run tests/hooks/claude-code.test.ts -t "shell"`
+
+
+        ### Criterion: Weakening a hook is a guard finding
+
+        Serves: An agent cannot weaken the hooks unnoticed
+
+        The guard SHALL report a branch that removes or alters an installed hook
+        or the CI
+
+        guard workflow, or turns hooks off, and SHALL not report one that adds
+        the hooks or
+
+        updates them to current.
+
+
+        #### Scenario: Removed, altered and added
+
+        - GIVEN a base with the hooks installed, and one without
+
+        - WHEN the head removes the Stop entry, edits the workflow, or (from the
+        bare base) installs the hooks
+
+        - THEN the first two are findings and the third is not
+
+        - CHECK: `npx vitest run tests/ci-guard.test.ts -t "hook"`
+
+
+        ### Criterion: The owner applies an edit at a terminal
+
+        Serves: The owner has a way through, Never an agent-settable bypass
+
+        `openintend override <change> <file> --from <path>` SHALL require an
+        interactive
+
+        terminal, SHALL show the diff and ask before writing, SHALL write only
+        an approved
+
+        file of the named open change, SHALL refuse a `change.yaml` whose
+        approvals or reviews
+
+        would change, SHALL store no permission, and SHALL leave the gates the
+        edit closes
+
+        closed.
+
+
+        #### Scenario: No terminal
+
+        - GIVEN an approved change and a proposed intent file
+
+        - WHEN `override` runs without a terminal
+
+        - THEN it exits `2` and the intent file is unchanged
+
+        - CHECK: `npx vitest run tests/commands/override.test.ts -t "terminal"`
+
+
+        #### Scenario: Confirmed and declined
+
+        - GIVEN the same at a terminal
+
+        - WHEN the owner declines, then confirms
+
+        - THEN the file is unchanged, then equals the proposal, the diff was
+        shown, and the intent gate is closed
+
+        - CHECK: `npx vitest run tests/commands/override.test.ts -t "confirm"`
+
+
+        #### Scenario: Not an approved file, or an approval smuggled in
+
+        - GIVEN a `loop.yaml` path, a path outside the change, and a
+        `change.yaml` proposal with an added approval
+
+        - WHEN `override` runs at a terminal
+
+        - THEN each is refused and nothing is written
+
+        - CHECK: `npx vitest run tests/commands/override.test.ts -t "refuse"`
+
+
+        #### Scenario: An agent cannot run it
+
+        - GIVEN the tool-call hook
+
+        - WHEN an agent runs `openintend override demo intents/cap/intent.md
+        --from x`
+
+        - THEN it is refused as an owner step
+
+        - CHECK: `npx vitest run tests/hooks/claude-code.test.ts -t "override"`
+
+
+        ### Criterion: The rules are harness-neutral
+
+        Serves: Harnesses are named honestly
+
+        The rules SHALL take a shell command, or a path with the file it would
+        leave, and
+
+        answer allow or a refusal, with no Claude Code input format in them.
+
+
+        #### Scenario: Called without a harness
+
+        - GIVEN `checkCommand` and `checkWrite`
+
+        - WHEN they are called with plain values
+
+        - THEN they refuse an approval and an edit of the ledger, and allow
+        `openintend verify`
+
+        - CHECK: `npx vitest run tests/hooks/rules.test.ts`
+
+
+        #### Scenario: No harness code under src/
+
+        - GIVEN every file under `src/`
+
+        - WHEN each is searched for a harness's name or environment
+
+        - THEN none names one: the Claude Code adapter lives in
+        `adapters/claude-code/`
+
+        - CHECK: `npx vitest run tests/loop/no-harness.test.ts`
+
+
+        ### Criterion: The Claude Code adapter ships outside src/
+
+        Serves: The package checks the process itself, Harnesses are named
+        honestly
+
+        The package SHALL ship the Claude Code adapter in
+        `adapters/claude-code/`, outside
+
+        `src/`, holding everything that names Claude Code: the translation of
+        its PreToolUse
+
+        and Stop input and exit codes, and the merge and reading of
+        `.claude/settings.json`.
+
+        The CLI SHALL find it by name for `openintend hook claude-code <event>`
+        and
+
+        `openintend hooks install` and `status`, and its settings files SHALL be
+        among the
+
+        files the hooks protect.
+
+
+        #### Scenario: Packed and found
+
+        - GIVEN the package as `npm pack` would publish it
+
+        - WHEN its files and the CLI's adapters are listed
+
+        - THEN `adapters/claude-code/index.mjs` is in it, the CLI finds
+        `claude-code` with the events `pre-tool-use` and `stop`, and
+        `.claude/settings.json` and `.claude/settings.local.json` are protected
+
+        - CHECK: `npx vitest run tests/hooks/harness.test.ts`
+
+
+        ### Criterion: The README documents the hooks
+
+        Serves: The README documents it, Harnesses are named honestly
+
+        The documentation page on hooks (`docs/hooks.md`) and the pages of the
+        commands, all
+
+        linked from `README.md`, SHALL describe `guard`, `hook`, `hooks
+        install`, `hooks status` and
+
+        `override`, what is installed where, the harnesses covered, and the
+        limits.
+
+
+        #### Scenario: The sections exist
+
+        - GIVEN `docs/hooks.md` and the pages of `hooks`, `hook`, `guard` and
+        `override`
+
+        - WHEN they are read
+
+        - THEN they name each command and `docs/hooks.md` has a "Limits of the
+        hooks" section
+
+        - CHECK: `npx vitest run tests/readme.test.ts -t "hooks"`
+
+
+        ## Constraint Checks
+
+
+        ### Constraint: No new runtime dependency
+
+        - CHECK: `npx vitest run tests/scripts.test.ts -t "dependencies"`
+
+
+        ## Assumptions
+
+
+        ### Assumption: Deviation: the Claude Code hook logic is not under src/
+
+        The outcome "The package checks the process itself" says the package
+        contains the
+
+        tool-call and Stop hook logic, run through the CLI. The canonical
+        `loops` constraint
+
+        "No harness code in the product" says nothing under `src/` is specific
+        to a harness,
+
+        and the owner decided to keep it unchanged. So the harness-neutral
+        rules, the guard
+
+        and the generic hook files are under `src/`, and everything that names
+        Claude Code is
+
+        in `adapters/claude-code/index.mjs`, shipped in the package and loaded
+        by the CLI by
+
+        name. `openintend hook claude-code <event>` still runs through the CLI;
+        what differs
+
+        from the outcome's wording is that this part of the logic is not in
+        `src/` and is plain
+
+        JavaScript, not compiled TypeScript. This is a deviation for the
+        fidelity report.
+
+
+        ### Assumption: validate warns only once hooks are installed
+
+        The intent says `validate` reports missing or stale hooks as warnings,
+        and its
+
+        constraint says the CLI otherwise behaves as before. Warning in every
+        project that
+
+        never installed hooks would change the output of `validate` for every
+        existing
+
+        project. So a project with no installed hook gets no hook warning;
+        `hooks status`
+
+        reports it.
+
+
+        ### Assumption: The override performs the edit
+
+        "No file an agent can set has the same effect" rules out a stored
+        permission the hook
+
+        would read. The override command therefore writes the one file itself
+        and keeps
+
+        nothing, so the permission cannot outlast the edit.
+
+
+        ### Assumption: The guard's owner-step switch stays an environment
+        variable
+
+        `GUARD_ALLOW_OWNER_STEP=1` is how the CI workflow passes the
+        `owner-step` label to the
+
+        guard today. An agent setting it locally only changes its own local
+        output; in CI only
+
+        the workflow sets it, and the workflow is itself protected.
+      capability.yaml: |
+        risk: high
+verify.yaml: >
+  runs:
+    - n: 1
+      at: 2026-12-09T14:07:38.430Z
+      by: verify
+      intent: aeb54798b89eed69d54b996a4e9d011b72880cb6bfff5a4154c436332da427ff
+      spec: 576a7a6732ebeef75e3700a78e1ae51e853f79c24b47be08090a8773bed0bacb
+      state: 5acd090280f1ff3d12cb1f0f14e4cec44b5fdcd0a61ca326f2bf291cca5a27e2
+      checks: 32
+      passed: 32
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/claude-hook.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 4354
+          tests: 142
+        - command: npx vitest run tests/commands/hook.test.ts -t "pre-tool-use"
+          status: passed
+          exit_code: 0
+          duration_ms: 1338
+          tests: 2
+        - command: npx vitest run tests/ci-guard.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 3027
+          tests: 30
+        - command: npx vitest run tests/commands/guard.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 2286
+          tests: 5
+        - command: npx vitest run tests/scripts.test.ts -t "wrapper"
+          status: passed
+          exit_code: 0
+          duration_ms: 1314
+          tests: 2
+        - command: npx vitest run tests/scripts.test.ts -t "not built"
+          status: passed
+          exit_code: 0
+          duration_ms: 1142
+          tests: 1
+        - command: npx vitest run tests/commands/hook.test.ts -t "stop"
+          status: passed
+          exit_code: 0
+          duration_ms: 1322
+          tests: 3
+        - command: npx vitest run tests/commands/hooks.test.ts -t "install"
+          status: passed
+          exit_code: 0
+          duration_ms: 2356
+          tests: 9
+        - command: npx vitest run tests/commands/hooks.test.ts -t "twice"
+          status: passed
+          exit_code: 0
+          duration_ms: 878
+          tests: 1
+        - command: npx vitest run tests/commands/hooks.test.ts -t "parse"
+          status: passed
+          exit_code: 0
+          duration_ms: 872
+          tests: 1
+        - command: npx vitest run tests/commands/hooks.test.ts -t "dry run"
+          status: passed
+          exit_code: 0
+          duration_ms: 891
+          tests: 1
+        - command: npx vitest run tests/commands/hooks.test.ts -t "pre-push"
+          status: passed
+          exit_code: 0
+          duration_ms: 1213
+          tests: 2
+        - command: npx vitest run tests/commands/hooks.test.ts -t "status"
+          status: passed
+          exit_code: 0
+          duration_ms: 1712
+          tests: 3
+        - command: npx vitest run tests/hooks/installed.test.ts -t "state"
+          status: passed
+          exit_code: 0
+          duration_ms: 1080
+          tests: 5
+        - command: npx vitest run tests/commands/validate.test.ts -t "hook"
+          status: passed
+          exit_code: 0
+          duration_ms: 929
+          tests: 3
+        - command: npx vitest run tests/hooks/claude-code.test.ts -t "settings"
+          status: passed
+          exit_code: 0
+          duration_ms: 1098
+          tests: 19
+        - command: npx vitest run tests/hooks/claude-code.test.ts -t "shell"
+          status: passed
+          exit_code: 0
+          duration_ms: 908
+          tests: 23
+        - command: npx vitest run tests/ci-guard.test.ts -t "hook"
+          status: passed
+          exit_code: 0
+          duration_ms: 772
+          tests: 3
+        - command: npx vitest run tests/commands/override.test.ts -t "terminal"
+          status: passed
+          exit_code: 0
+          duration_ms: 845
+          tests: 2
+        - command: npx vitest run tests/commands/override.test.ts -t "confirm"
+          status: passed
+          exit_code: 0
+          duration_ms: 746
+          tests: 2
+        - command: npx vitest run tests/commands/override.test.ts -t "refuse"
+          status: passed
+          exit_code: 0
+          duration_ms: 890
+          tests: 3
+        - command: npx vitest run tests/hooks/claude-code.test.ts -t "override"
+          status: passed
+          exit_code: 0
+          duration_ms: 702
+          tests: 1
+        - command: npx vitest run tests/hooks/rules.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 768
+          tests: 3
+        - command: npx vitest run tests/loop/no-harness.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 708
+          tests: 2
+        - command: npx vitest run tests/hooks/harness.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 942
+          tests: 2
+        - command: npx vitest run tests/readme.test.ts -t "hooks"
+          status: passed
+          exit_code: 0
+          duration_ms: 706
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a
+            change.yaml edit is published"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1291
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a
+            change.yaml edit of no fact is published"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1335
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "override: an intent
+            edit is published"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1378
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a file
+            changed on the default branch"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1316
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: a commit
+            with no changes opens no pull request"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1269
+          tests: 1
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 712
+          tests: 1
+    - n: 2
+      at: 2026-12-09T14:25:03.995Z
+      by: archive
+      intent: aeb54798b89eed69d54b996a4e9d011b72880cb6bfff5a4154c436332da427ff
+      spec: 576a7a6732ebeef75e3700a78e1ae51e853f79c24b47be08090a8773bed0bacb
+      checks: 32
+      passed: 32
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/claude-hook.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 4816
+          tests: 142
+        - command: npx vitest run tests/commands/hook.test.ts -t "pre-tool-use"
+          status: passed
+          exit_code: 0
+          duration_ms: 1244
+          tests: 2
+        - command: npx vitest run tests/ci-guard.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 2430
+          tests: 30
+        - command: npx vitest run tests/commands/guard.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 2336
+          tests: 5
+        - command: npx vitest run tests/scripts.test.ts -t "wrapper"
+          status: passed
+          exit_code: 0
+          duration_ms: 1371
+          tests: 2
+        - command: npx vitest run tests/scripts.test.ts -t "not built"
+          status: passed
+          exit_code: 0
+          duration_ms: 1185
+          tests: 1
+        - command: npx vitest run tests/commands/hook.test.ts -t "stop"
+          status: passed
+          exit_code: 0
+          duration_ms: 1197
+          tests: 3
+        - command: npx vitest run tests/commands/hooks.test.ts -t "install"
+          status: passed
+          exit_code: 0
+          duration_ms: 2486
+          tests: 9
+        - command: npx vitest run tests/commands/hooks.test.ts -t "twice"
+          status: passed
+          exit_code: 0
+          duration_ms: 1059
+          tests: 1
+        - command: npx vitest run tests/commands/hooks.test.ts -t "parse"
+          status: passed
+          exit_code: 0
+          duration_ms: 1102
+          tests: 1
+        - command: npx vitest run tests/commands/hooks.test.ts -t "dry run"
+          status: passed
+          exit_code: 0
+          duration_ms: 1223
+          tests: 1
+        - command: npx vitest run tests/commands/hooks.test.ts -t "pre-push"
+          status: passed
+          exit_code: 0
+          duration_ms: 1144
+          tests: 2
+        - command: npx vitest run tests/commands/hooks.test.ts -t "status"
+          status: passed
+          exit_code: 0
+          duration_ms: 1582
+          tests: 3
+        - command: npx vitest run tests/hooks/installed.test.ts -t "state"
+          status: passed
+          exit_code: 0
+          duration_ms: 968
+          tests: 5
+        - command: npx vitest run tests/commands/validate.test.ts -t "hook"
+          status: passed
+          exit_code: 0
+          duration_ms: 1017
+          tests: 3
+        - command: npx vitest run tests/hooks/claude-code.test.ts -t "settings"
+          status: passed
+          exit_code: 0
+          duration_ms: 1469
+          tests: 19
+        - command: npx vitest run tests/hooks/claude-code.test.ts -t "shell"
+          status: passed
+          exit_code: 0
+          duration_ms: 1450
+          tests: 23
+        - command: npx vitest run tests/ci-guard.test.ts -t "hook"
+          status: passed
+          exit_code: 0
+          duration_ms: 1066
+          tests: 3
+        - command: npx vitest run tests/commands/override.test.ts -t "terminal"
+          status: passed
+          exit_code: 0
+          duration_ms: 1507
+          tests: 2
+        - command: npx vitest run tests/commands/override.test.ts -t "confirm"
+          status: passed
+          exit_code: 0
+          duration_ms: 1240
+          tests: 2
+        - command: npx vitest run tests/commands/override.test.ts -t "refuse"
+          status: passed
+          exit_code: 0
+          duration_ms: 1350
+          tests: 3
+        - command: npx vitest run tests/hooks/claude-code.test.ts -t "override"
+          status: passed
+          exit_code: 0
+          duration_ms: 910
+          tests: 1
+        - command: npx vitest run tests/hooks/rules.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 886
+          tests: 3
+        - command: npx vitest run tests/loop/no-harness.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 759
+          tests: 2
+        - command: npx vitest run tests/hooks/harness.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 1077
+          tests: 2
+        - command: npx vitest run tests/readme.test.ts -t "hooks"
+          status: passed
+          exit_code: 0
+          duration_ms: 699
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a
+            change.yaml edit is published"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1549
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a
+            change.yaml edit of no fact is published"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1427
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "override: an intent
+            edit is published"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1680
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a file
+            changed on the default branch"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1856
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: a commit
+            with no changes opens no pull request"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1967
+          tests: 1
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 730
+          tests: 1
+    - n: 3
+      at: 2026-12-09T14:26:00.671Z
+      by: verify
+      intent: aeb54798b89eed69d54b996a4e9d011b72880cb6bfff5a4154c436332da427ff
+      spec: 576a7a6732ebeef75e3700a78e1ae51e853f79c24b47be08090a8773bed0bacb
+      state: 5f586c0e37026054f536a102562398c5d7414682e2748b578a8c7e109155e5d4
+      checks: 32
+      passed: 32
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/claude-hook.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 6759
+          tests: 142
+        - command: npx vitest run tests/commands/hook.test.ts -t "pre-tool-use"
+          status: passed
+          exit_code: 0
+          duration_ms: 2241
+          tests: 2
+        - command: npx vitest run tests/ci-guard.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 4965
+          tests: 30
+        - command: npx vitest run tests/commands/guard.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 3409
+          tests: 5
+        - command: npx vitest run tests/scripts.test.ts -t "wrapper"
+          status: passed
+          exit_code: 0
+          duration_ms: 1665
+          tests: 2
+        - command: npx vitest run tests/scripts.test.ts -t "not built"
+          status: passed
+          exit_code: 0
+          duration_ms: 1369
+          tests: 1
+        - command: npx vitest run tests/commands/hook.test.ts -t "stop"
+          status: passed
+          exit_code: 0
+          duration_ms: 1395
+          tests: 3
+        - command: npx vitest run tests/commands/hooks.test.ts -t "install"
+          status: passed
+          exit_code: 0
+          duration_ms: 2059
+          tests: 9
+        - command: npx vitest run tests/commands/hooks.test.ts -t "twice"
+          status: passed
+          exit_code: 0
+          duration_ms: 881
+          tests: 1
+        - command: npx vitest run tests/commands/hooks.test.ts -t "parse"
+          status: passed
+          exit_code: 0
+          duration_ms: 831
+          tests: 1
+        - command: npx vitest run tests/commands/hooks.test.ts -t "dry run"
+          status: passed
+          exit_code: 0
+          duration_ms: 880
+          tests: 1
+        - command: npx vitest run tests/commands/hooks.test.ts -t "pre-push"
+          status: passed
+          exit_code: 0
+          duration_ms: 918
+          tests: 2
+        - command: npx vitest run tests/commands/hooks.test.ts -t "status"
+          status: passed
+          exit_code: 0
+          duration_ms: 1576
+          tests: 3
+        - command: npx vitest run tests/hooks/installed.test.ts -t "state"
+          status: passed
+          exit_code: 0
+          duration_ms: 1040
+          tests: 5
+        - command: npx vitest run tests/commands/validate.test.ts -t "hook"
+          status: passed
+          exit_code: 0
+          duration_ms: 1352
+          tests: 3
+        - command: npx vitest run tests/hooks/claude-code.test.ts -t "settings"
+          status: passed
+          exit_code: 0
+          duration_ms: 1229
+          tests: 19
+        - command: npx vitest run tests/hooks/claude-code.test.ts -t "shell"
+          status: passed
+          exit_code: 0
+          duration_ms: 1122
+          tests: 23
+        - command: npx vitest run tests/ci-guard.test.ts -t "hook"
+          status: passed
+          exit_code: 0
+          duration_ms: 996
+          tests: 3
+        - command: npx vitest run tests/commands/override.test.ts -t "terminal"
+          status: passed
+          exit_code: 0
+          duration_ms: 1166
+          tests: 2
+        - command: npx vitest run tests/commands/override.test.ts -t "confirm"
+          status: passed
+          exit_code: 0
+          duration_ms: 944
+          tests: 2
+        - command: npx vitest run tests/commands/override.test.ts -t "refuse"
+          status: passed
+          exit_code: 0
+          duration_ms: 1222
+          tests: 3
+        - command: npx vitest run tests/hooks/claude-code.test.ts -t "override"
+          status: passed
+          exit_code: 0
+          duration_ms: 840
+          tests: 1
+        - command: npx vitest run tests/hooks/rules.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 867
+          tests: 3
+        - command: npx vitest run tests/loop/no-harness.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 881
+          tests: 2
+        - command: npx vitest run tests/hooks/harness.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 1115
+          tests: 2
+        - command: npx vitest run tests/readme.test.ts -t "hooks"
+          status: passed
+          exit_code: 0
+          duration_ms: 793
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a
+            change.yaml edit is published"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1621
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a
+            change.yaml edit of no fact is published"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1594
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "override: an intent
+            edit is published"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1591
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a file
+            changed on the default branch"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1583
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: a commit
+            with no changes opens no pull request"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1479
+          tests: 1
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 883
+          tests: 1
+    - n: 4
+      at: 2026-12-10T07:50:52.105Z
+      by: verify
+      intent: 0ce5ebf5596d1043966a117dbba996e2d4160600aa87e7d8891760946f7e196d
+      spec: 8fbd1b8a1f0333045a52eddc2ed0f6ac5b8afacf2f3bf1601c1727abc7a74f13
+      state: b2a5bc654b99b503c243d2b48d47e8e378ff6690c212ff5782ffc1e060e7973d
+      checks: 32
+      passed: 32
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/claude-hook.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 4022
+          tests: 142
+        - command: npx vitest run tests/commands/hook.test.ts -t "pre-tool-use"
+          status: passed
+          exit_code: 0
+          duration_ms: 1413
+          tests: 2
+        - command: npx vitest run tests/ci-guard.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 2672
+          tests: 30
+        - command: npx vitest run tests/commands/guard.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 2520
+          tests: 5
+        - command: npx vitest run tests/scripts.test.ts -t "wrapper"
+          status: passed
+          exit_code: 0
+          duration_ms: 1539
+          tests: 2
+        - command: npx vitest run tests/scripts.test.ts -t "not built"
+          status: passed
+          exit_code: 0
+          duration_ms: 1224
+          tests: 1
+        - command: npx vitest run tests/commands/hook.test.ts -t "stop"
+          status: passed
+          exit_code: 0
+          duration_ms: 1241
+          tests: 3
+        - command: npx vitest run tests/commands/hooks.test.ts -t "install"
+          status: passed
+          exit_code: 0
+          duration_ms: 1669
+          tests: 9
+        - command: npx vitest run tests/commands/hooks.test.ts -t "twice"
+          status: passed
+          exit_code: 0
+          duration_ms: 823
+          tests: 1
+        - command: npx vitest run tests/commands/hooks.test.ts -t "parse"
+          status: passed
+          exit_code: 0
+          duration_ms: 781
+          tests: 1
+        - command: npx vitest run tests/commands/hooks.test.ts -t "dry run"
+          status: passed
+          exit_code: 0
+          duration_ms: 812
+          tests: 1
+        - command: npx vitest run tests/commands/hooks.test.ts -t "pre-push"
+          status: passed
+          exit_code: 0
+          duration_ms: 982
+          tests: 2
+        - command: npx vitest run tests/commands/hooks.test.ts -t "status"
+          status: passed
+          exit_code: 0
+          duration_ms: 1565
+          tests: 3
+        - command: npx vitest run tests/hooks/installed.test.ts -t "state"
+          status: passed
+          exit_code: 0
+          duration_ms: 1042
+          tests: 5
+        - command: npx vitest run tests/commands/validate.test.ts -t "hook"
+          status: passed
+          exit_code: 0
+          duration_ms: 1007
+          tests: 3
+        - command: npx vitest run tests/hooks/claude-code.test.ts -t "settings"
+          status: passed
+          exit_code: 0
+          duration_ms: 1284
+          tests: 19
+        - command: npx vitest run tests/hooks/claude-code.test.ts -t "shell"
+          status: passed
+          exit_code: 0
+          duration_ms: 1210
+          tests: 23
+        - command: npx vitest run tests/ci-guard.test.ts -t "hook"
+          status: passed
+          exit_code: 0
+          duration_ms: 920
+          tests: 3
+        - command: npx vitest run tests/commands/override.test.ts -t "terminal"
+          status: passed
+          exit_code: 0
+          duration_ms: 1068
+          tests: 2
+        - command: npx vitest run tests/commands/override.test.ts -t "confirm"
+          status: passed
+          exit_code: 0
+          duration_ms: 851
+          tests: 2
+        - command: npx vitest run tests/commands/override.test.ts -t "refuse"
+          status: passed
+          exit_code: 0
+          duration_ms: 940
+          tests: 3
+        - command: npx vitest run tests/hooks/claude-code.test.ts -t "override"
+          status: passed
+          exit_code: 0
+          duration_ms: 786
+          tests: 1
+        - command: npx vitest run tests/hooks/rules.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 868
+          tests: 3
+        - command: npx vitest run tests/loop/no-harness.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 767
+          tests: 2
+        - command: npx vitest run tests/hooks/harness.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 1085
+          tests: 2
+        - command: npx vitest run tests/readme.test.ts -t "hooks"
+          status: passed
+          exit_code: 0
+          duration_ms: 739
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a
+            change.yaml edit is published"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1337
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a
+            change.yaml edit of no fact is published"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1511
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "override: an intent
+            edit is published"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1572
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "override: a file
+            changed on the default branch"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1411
+          tests: 1
+        - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: a commit
+            with no changes opens no pull request"'
+          status: passed
+          exit_code: 0
+          duration_ms: 1375
+          tests: 1
+        - command: npx vitest run tests/scripts.test.ts -t "dependencies"
+          status: passed
+          exit_code: 0
+          duration_ms: 715
+          tests: 1

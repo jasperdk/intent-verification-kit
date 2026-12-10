@@ -108,7 +108,7 @@ export function changeOutline(canonical: IntentDoc | null, merged: IntentDoc): O
   return [...criteria, ...constraints];
 }
 
-/** An item of an intent-first capability: from its intent, or a criterion of its spec. */
+/** An item of an intent-driven capability: from its intent, or a criterion of its spec. */
 export interface IntentOutlineItem {
   marker: Marker;
   kind: 'outcome' | 'constraint' | 'criterion';
@@ -119,7 +119,7 @@ export interface IntentOutlineItem {
   scenarios: Array<{ marker: Marker; name: string }>;
 }
 
-/** An intent-first capability's intent and spec, either of which may be missing. */
+/** An intent-driven capability's intent and spec, either of which may be missing. */
 export interface IntentAndSpec {
   intent: IntentFile | null;
   spec: SpecFile | null;

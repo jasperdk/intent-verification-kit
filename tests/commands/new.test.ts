@@ -28,7 +28,7 @@ const changePath = (root: string, id: string, rel = '') =>
   join(root, 'openintend', 'changes', id, rel);
 
 describe('A change can be started with one command', () => {
-  test('a new capability gets an intent-first intent template with the six element headings', () => {
+  test('a new capability gets an intent template in the intent-driven format with the six element headings', () => {
     const root = project();
     const r = runNew({ cwd: root, id: 'monthly-report', capabilities: ['reports'], now: NOW });
     expect(r.exitCode).toBe(0);
@@ -60,7 +60,7 @@ describe('A change can be started with one command', () => {
     expect(yaml.split('\n').slice(0, 3)).toEqual(['id: "x"', 'risk: "low"', 'flow: 2']);
   });
 
-  test('a new-format capability gets a delta template naming the intent-first operations', () => {
+  test('a new-format capability gets a delta template naming the intent-driven operations', () => {
     const root = project(CANONICAL);
     const r = runNew({ cwd: root, id: 'fix-totals', capabilities: ['reports'], now: NOW });
     expect(r.exitCode).toBe(0);
@@ -81,7 +81,7 @@ describe('A change can be started with one command', () => {
     expect(existsSync(changePath(root, 'fix-totals', 'intents/reports/intent.md'))).toBe(false);
   });
 
-  test('an old-format capability gets a complete intent-first intent, not a delta', () => {
+  test('an old-format capability gets a complete intent in the intent-driven format, not a delta', () => {
     const root = project(OLD_CANONICAL);
     const r = runNew({ cwd: root, id: 'x', capabilities: ['reports'], now: NOW });
     expect(r.exitCode).toBe(0);

@@ -110,7 +110,7 @@ export interface FinishInput {
   /** Archived changes whose archive line must be on the default branch's ledger (`verdict`). */
   ledgerEntries?: string[];
   /**
-   * Folders of intent-first changes whose intent the step approved (publish-new-change).
+   * Folders of intent-driven changes whose intent the step approved (publish-new-change).
    * A folder of which no file is on the default branch is published with the approval:
    * its `change.yaml` and the intent files the approval hashes, as they were shown.
    */

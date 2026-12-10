@@ -7,8 +7,8 @@ import { repoRoot } from './paths.js';
 const COMPILED = ['evals', '.build', 'evals', 'src'];
 
 /**
- * A temporary folder holding a copy of OpenIntend (the built tool and its two
- * dependencies), the compiled stop hook, and `binDir` with an `openintend` shim for
+ * A temporary folder holding a copy of OpenIntend (the built tool, its adapters
+ * and its two dependencies), the compiled stop hook, and `binDir` with an `openintend` shim for
  * POSIX shells and one for `cmd`. Workspaces reach OpenIntend only through the shim,
  * so nothing in them leads to the repository.
  */
@@ -22,6 +22,8 @@ export function prepareTools(): { dir: string; binDir: string; stopHook: string 
   };
   copy(['bin'], ['bin']);
   copy(['dist'], ['dist']);
+  // For every arm, so the settings of an arm see the same tool: the skill's place and format come from here.
+  copy(['adapters'], ['adapters']);
   copy(['package.json'], ['package.json']);
   copy(['node_modules', 'commander'], ['node_modules', 'commander']);
   copy(['node_modules', 'yaml'], ['node_modules', 'yaml']);

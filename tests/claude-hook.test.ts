@@ -202,7 +202,7 @@ test('.claude/settings.json runs the hook before shell commands and file edits',
   for (const tool of ['Bash', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit']) expect(matched).toContain(tool);
 });
 
-// Owner-only commands of the intent-first workflow: `accept` (old name `review`) and `verdict`.
+// Owner-only commands of the intent-driven workflow: `accept` (old name `review`) and `verdict`.
 
 /** Every route the hook covers, for one OpenIntend call. */
 const routes = (call: string) => [

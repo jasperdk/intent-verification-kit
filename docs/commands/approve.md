@@ -122,7 +122,7 @@ again.
 
 ## `openintend approve --all [--no-pr]`
 
-Goes through every open intent-first change whose `intent` gate is closed, one after
+Goes through every open intent-driven change whose `intent` gate is closed, one after
 the other, so that the approvals waiting for you are given in one sitting. Needs an
 interactive terminal: without one it exits `2` and writes nothing. It asks your name
 once, then for each change shows its ID, its risk, and per capability the purpose
@@ -132,7 +132,7 @@ and the path to the full text, wrapped as in `approve`, with two numbered choice
 ```
 2 intent(s) wait for your approval. Each is asked about on its own.
 Not asked about:
-  old-change: skipped, not an intent-first change: the archive step is approved
+  old-change: skipped, not an intent-driven change: the archive step is approved
   with "openintend approve old-change"
 Your name [A. Reviewer]:
 

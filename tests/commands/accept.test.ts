@@ -1,4 +1,4 @@
-// Tests of `openintend accept`, the second decision of an intent-first change. Its
+// Tests of `openintend accept`, the second decision of an intent-driven change. Its
 // answers are accept, accept-with-gaps, fix and revise-intent. The old name `review`,
 // which only points here, is tested in review.test.ts.
 import { existsSync, readFileSync } from 'node:fs';
@@ -85,7 +85,7 @@ test('an old-flow change: refused, pointing at fidelity --review', async () => {
   const root = project(changeFiles('c1', { risk: 'high' }));
   const r = await ask(root, ACCEPT_WITH_GAPS);
   expect(r.exitCode).toBe(1);
-  expect(withoutHint(r.stderr)).toBe('"c1" is not an intent-first change: use "openintend fidelity c1 --review"');
+  expect(withoutHint(r.stderr)).toBe('"c1" is not an intent-driven change: use "openintend fidelity c1 --review"');
 });
 
 test('below high effective risk no acceptance is asked', async () => {

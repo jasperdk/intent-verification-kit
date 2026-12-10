@@ -3,7 +3,7 @@ import { isEmptyBody, parseSections, section, type Schema, type SectionDoc, type
 import type { Issue, Risk } from './types.js';
 import { DEFAULT_POLICY, projectSections, type RiskPolicy, sectionKey } from '../risk-policy.js';
 
-/** The intent-first intent file: what a person asked for. */
+/** The intent file of the intent-driven format: what a person asked for. */
 export const INTENT_SCHEMA: Schema = {
   sections: [
     { name: 'Intent' },
@@ -109,7 +109,7 @@ export interface IntentCheck {
   settled?: boolean;
 }
 
-/** Report what is missing or malformed in an intent-first intent file for a risk class. */
+/** Report what is missing or malformed in an intent file of the intent-driven format for a risk class. */
 export function validateIntentFile(file: IntentFile, risk: Risk, check: IntentCheck = {}): Issue[] {
   const { policy = DEFAULT_POLICY, settled = false } = check;
   const { doc } = file;
