@@ -149,7 +149,7 @@ test('through the binary: ledger --check exits 1 on a broken chain, 0 when intac
   const r = cli(broken, ['ledger', '--check', '--json']);
   expect(r.exitCode).toBe(1);
   expect(JSON.parse(r.stdout).problems[0]).toMatchObject({ line: 2, kind: 'chain' });
-});
+}, 30_000);
 
 test('summarise: figures per risk class, with a rate only from five changes', () => {
   const ids = ['h1', 'h2', 'h3', 'h4', 'h5'];

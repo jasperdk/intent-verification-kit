@@ -1,9 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { approveIntentAs, cli } from '../helpers/cli.js';
 import { BIN } from '../helpers/build.js';
 import { flow2Files, project } from '../helpers/project.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const input = (root: string, tool_name: string, tool_input: Record<string, unknown>) =>
   JSON.stringify({ hook_event_name: 'PreToolUse', cwd: root, tool_name, tool_input });

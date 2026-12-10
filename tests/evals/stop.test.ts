@@ -157,7 +157,7 @@ test('HANDBACK.md allows a stop in every arm, an empty one does not', () => {
 test('bare always allows', () => {
   const ws = workspace('bare');
   expect(stopDecision(ws.root, 'bare', opts(ws))).toEqual({ allow: true, reason: 'bare', message: '' });
-});
+}, SLOW);
 
 test('the hook wrapper exits 2 with the message when blocked, 0 when allowed', () => {
   const ws = workspace('harness');

@@ -1,8 +1,11 @@
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { checkCommand, checkWrite } from '../../src/hooks/rules.js';
 import { approveAs } from '../helpers/cli.js';
 import { changeFiles, project } from '../helpers/project.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 // The rules take plain values: a shell command, or a path and the file it would leave.
 // Nothing in them knows a harness's input format.

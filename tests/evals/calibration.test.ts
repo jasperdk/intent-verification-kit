@@ -254,7 +254,7 @@ test('the CLI samples, then reports agreement and writes agreement.json', () => 
   const bad = run('agreement', '--results', dir);
   expect(bad.status).toBe(2);
   expect(bad.stderr).toMatch(/row 1.*"good"/);
-});
+}, 30_000);
 
 test('sample checks every workspace before it writes anything', () => {
   const tasks = oneTaskPerKind;

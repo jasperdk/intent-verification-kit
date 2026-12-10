@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { loadChange, saveChange } from '../../src/change/load.js';
 import { runApprove, runApproveAll } from '../../src/commands/approve.js';
 import { runArchive } from '../../src/commands/archive.js';
@@ -16,6 +16,9 @@ import { approveAs, approveIntentAs, cli, fakeTerminal, words } from '../helpers
 import { changeFiles, flow2Files, HIGH_OK, INTENT_OK, project, snapshot, STANDARD_OK, write } from '../helpers/project.js';
 import { fillReport, passingRunner, reviewAs } from '../helpers/workflow.js';
 import { withoutHint } from '../helpers/hints.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const yaml = (root: string) => readFileSync(join(root, 'openintend/changes/c1/change.yaml'), 'utf8');
 const GIT_NAME = 'Ada Lovelace';

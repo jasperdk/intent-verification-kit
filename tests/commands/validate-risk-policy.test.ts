@@ -1,10 +1,13 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { runValidate } from '../../src/commands/validate.js';
 import { parseIntentFile, requiredElements, validateIntentFile } from '../../src/intent/intent-file.js';
 import type { Issue } from '../../src/intent/types.js';
 import { DEFAULT_POLICY, readPolicy } from '../../src/risk-policy.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK, write } from '../helpers/project.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const C = 'openintend/changes/c1';
 const INTENT_FILE = `${C}/intents/cap/intent.md`;

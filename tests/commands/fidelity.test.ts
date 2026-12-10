@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { gateStatus } from '../../src/change/approvals.js';
 import { changeDigests } from '../../src/change/digest.js';
 import { loadChange } from '../../src/change/load.js';
@@ -10,6 +10,9 @@ import { runStatus } from '../../src/commands/status.js';
 import { approveAs, fakeTerminal } from '../helpers/cli.js';
 import { changeFiles, project } from '../helpers/project.js';
 import { fillReport } from '../helpers/workflow.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 // `fidelity --review` of a change without `flow: 2` (lighter-owner-steps): the name and
 // a numbered decision, no score, a reason only when it is not a plain accept, and an

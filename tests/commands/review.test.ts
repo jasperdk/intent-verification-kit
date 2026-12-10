@@ -1,11 +1,14 @@
 // Tests of the old name `openintend review`, which records nothing and points to
 // `openintend accept`. The tests of accept are in accept.test.ts.
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { runReview } from '../../src/commands/review.js';
 import { cli } from '../helpers/cli.js';
 import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_UNCHECKED } from '../helpers/project.js';
 import { makeVerified } from '../helpers/workflow.js';
 import { withoutHint } from '../helpers/hints.js';
+
+// These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 

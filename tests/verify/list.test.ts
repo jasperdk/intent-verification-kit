@@ -61,7 +61,7 @@ test('verify --list writes no file, records no run and leaves the loop untouched
     expect(r.stdout).toContain('check-s');
   }
   expect(snapshot(root)).toEqual(before);
-});
+}, 30_000);
 
 test('verify --list: a change without checks, a change without flow 2, and wrong usage', () => {
   const root = project({

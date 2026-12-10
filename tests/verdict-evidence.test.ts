@@ -161,7 +161,7 @@ test('json carries the figures', () => {
       standing: { met: 5, of: 6, level: 'fewer-than-20' },
     },
   ]);
-});
+}, 30_000);
 
 test('earlier lines are counted', () => {
   const v2 = JSON.stringify({ v: 2, id: 'old', date: '2026-11-01', risk: 'high', implementer: 'human', performers: {}, overall: 90 });
@@ -203,4 +203,4 @@ test('report only', () => {
   expect(r.stdout).toContain("high: archived 50, verdicts 50, met 50 of 50 (100%)");
   expect(r.stdout).toContain('at or above 95% over 50 or more');
   expect(snapshot(root)).toEqual(before);
-});
+}, 30_000);

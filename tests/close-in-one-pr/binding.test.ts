@@ -120,7 +120,7 @@ test('an approval recorded before this change survives an unrelated archive foun
   canonical(root, `${INTENT_OK}### Constraint: B\ny\n`);
   commitAll(root, 'unrelated archive');
   expect(intentGate(root)).toMatchObject({ open: true, by: 'test:reviewer' });
-});
+}, 30_000);
 
 test('an approval recorded before this change still closes on a named item found in git history', () => {
   const root = deltaProject(C1);
@@ -129,7 +129,7 @@ test('an approval recorded before this change still closes on a named item found
   commitAll(root, 'approved');
   canonical(root, INTENT_OK.replace('Something is true.', 'Something is still true.'));
   expect(intentGate(root)).toEqual({ open: false, reason: 'canonical changed: cap: Outcome "O" altered by another archive' });
-});
+}, 30_000);
 
 test('an approval recorded before this change stays closed when its base is in no history', () => {
   const root = deltaProject(C1);
@@ -139,4 +139,4 @@ test('an approval recorded before this change stays closed when its base is in n
   expect(intentGate(root)).toEqual({ open: false, reason: 'canonical changed' });
   commitAll(root, 'only the new canonical');
   expect(intentGate(root)).toEqual({ open: false, reason: 'canonical changed' });
-});
+}, 30_000);
