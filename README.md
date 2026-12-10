@@ -196,9 +196,8 @@ file that imports nothing else from it.
 
 ## Limits
 
-- **A spec is a script.** `verify` and `archive` run commands taken from files in the
-  repository, with the permissions of whoever runs them. Read a spec before you run
-  it, as you would a script.
+- **A spec is a script.** `verify` and `archive` run commands taken from files in the repository, with the permissions
+  of whoever runs them. Read a spec before you run it, as you would a script.
 - **A change after an acceptance is recorded and shown, not refused.** It does not close the `accept` gate or ask
   anyone again: code changed after an acceptance is archived when its checks pass. A line that says nothing changed
   says only that the person saw the files that were published, not that the result is right; one that says files
@@ -227,17 +226,15 @@ file that imports nothing else from it.
   files tamper-proof.
 - **A loop has limits of its own.** The round count is a record, the agent writes the checks it loops against, and a
   block can be lifted by the agent: see [Limits of the loop](docs/loops.md#limits-of-the-loop).
-- **Which failures the layers catch.** The CLI, the Claude Code hook and the CI guard
-  each catch some failures and miss others; [`evals/GUARDS.md`](evals/GUARDS.md) is the
-  table, generated from scenarios that `npm test` runs, misses included.
-- **Line endings count.** An approval is a hash of file content, byte for byte. If git
-  rewrites line endings on checkout (`core.autocrlf` on Windows), every approval reads
-  `stale` there. Keep the project's files the same on every platform with a line in
-  `.gitattributes`: `openintend/** text eol=lf`.
-- **Archive is not safe against interruption or concurrent use.** If it is killed
-  part-way, check by hand that the canonical intent and spec are the new ones, that
-  the change folder is under `changes/archive/`, and that the ledger has one line for
-  the change. Do not run two archives in one project at once.
+- **Which failures the layers catch.** The CLI, the Claude Code hook and the CI guard each catch some failures and
+  miss others; [`evals/GUARDS.md`](evals/GUARDS.md) is the table, generated from scenarios that `npm test` runs,
+  misses included.
+- **Line endings count.** An approval is a hash of file content, byte for byte. If git rewrites line endings on
+  checkout (`core.autocrlf` on Windows), every approval reads `stale` there. Keep the project's files the same on
+  every platform with a line in `.gitattributes`: `openintend/** text eol=lf`.
+- **Archive is not safe against interruption or concurrent use.** If it is killed part-way, check by hand that the
+  canonical intent and spec are the new ones, that the change folder is under `changes/archive/`, and that the ledger
+  has one line for the change. Do not run two archives in one project at once.
 - **The hooks have limits of their own.** They bound an agent that cooperates with its harness and are not a
   security boundary: see [Limits of the hooks](docs/hooks.md#limits-of-the-hooks).
 
