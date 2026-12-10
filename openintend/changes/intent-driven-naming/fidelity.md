@@ -1,6 +1,6 @@
 # Fidelity: intent-driven-naming
 
-Verified: run 5 at 2026-12-10T14:51:21.397Z, 229 of 229 checks passed
+Verified: run 6 at 2026-12-10T15:08:04.609Z, 228 of 228 checks passed
 Removed: 1 item(s), in the rows marked removed
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -431,8 +431,8 @@ Removed: 1 item(s), in the rows marked removed
 | naming | criterion | Terms for what is not built stay in the table | Current text outside the table | passed | yes |  |  |
 | naming | scenario | Current text outside the table | `npx vitest run tests/naming.test.ts -t "framework terms for what OpenIntend does not build appear only in the terminology section"` | passed | yes | new | - |
 | naming | criterion | Canonical text is reworded through deltas | The merged specs are valid and their selections match | passed | yes |  |  |
-| naming | scenario | The merged specs are valid and their selections match | `node bin/openintend.js validate`, `npx vitest run tests/decision-words-specs.test.ts` | passed | yes | new | - |
-| naming | constraint | History stays as it was written | `node bin/openintend.js ledger --check`, `npx vitest run tests/docs.test.ts -t "history is unchanged"` | passed | yes | new | - |
+| naming | scenario | The merged specs are valid and their selections match | `npx vitest run tests/self.test.ts -t "own repository validates"`, `npx vitest run tests/decision-words-specs.test.ts` | passed | yes | new | - |
+| naming | constraint | History stays as it was written | `npx vitest run tests/docs.test.ts -t "ledger and canonical files pass ledger --check"`, `npx vitest run tests/docs.test.ts -t "history is unchanged"` | passed | yes | new | - |
 | naming | constraint | Identifiers keep their exact text | `npx vitest run tests/naming.test.ts -t "the identifiers keep their exact text"` | passed | yes | new | - |
 | naming | constraint | Every approval still holds | `npx vitest run tests/change/hashes.test.ts tests/change/gates.test.ts tests/change/approvals.test.ts` | passed | yes | new | - |
 | naming | constraint | Every renamed check still selects a test | Canonical text is reworded through deltas | passed | yes |  |  |
@@ -535,467 +535,240 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/commands/approve.test.ts -t "the summary is in the prompt: purpose, outcomes and constraints in full\|a change to a canonical intent marks what is new and changed and names what is removed\|a delta is summarised as the intent it results in\|approve lists change.yaml and the intent files"` | passed | 0 | 919 ms | 4 |
-| `npx vitest run tests/commands/accept.test.ts -t "the summary is in the prompt: the run, what no check shows and why, the assumptions, and the path to every row"` | passed | 0 | 760 ms | 1 |
-| `npx vitest run tests/commands/verdict.test.ts -t "the summary is in the prompt: the ledger facts, the outcomes of the archived change\|an archived change whose folder holds a delta\|a v 2 archived change can be given a verdict"` | passed | 0 | 726 ms | 3 |
-| `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "edited during confirmation is not approved\|raised during confirmation is not approved\|while the person was asked: refused"` | passed | 0 | 806 ms | 8 |
-| `npx vitest run tests/commands/approve.test.ts -t "approve lists change.yaml and the intent files\|flow 2: choice 2 records nothing\|flow 2: nothing is preselected\|flow 2: an invalid choice is explained and asked again"` | passed | 0 | 800 ms | 7 |
-| `npx vitest run tests/commands/accept.test.ts -t "the decision is three numbered choices, each saying what it leads to; no word is typed\|a decision typed as a word, an empty answer or a number outside the list records nothing\|an invalid choice is asked again and explained"` | passed | 0 | 867 ms | 3 |
-| `npx vitest run tests/commands/verdict.test.ts -t "the verdict is picked from three numbered choices\|no choice, a word, or a number outside the list: nothing is written\|a verdict named on the command line is confirmed with a numbered choice"` | passed | 0 | 789 ms | 3 |
-| `npx vitest run tests/prompt.test.ts -t "askChoice lists each choice with what it leads to and takes only a number of the list\|askReasons takes nothing by default"` | passed | 0 | 666 ms | 2 |
-| `npx vitest run tests/commands/accept.test.ts -t "accept-with-gaps opens the accept gate, keeps a snapshot and records the decision and the picked reason in words\|reasons are offered from the spec and picked by number; several are joined\|writing a reason stays possible, alone or with picked ones\|revise-intent offers the outcomes and constraints of the intent as reasons\|no reason picked: nothing is recorded"` | passed | 0 | 998 ms | 5 |
-| `npx vitest run tests/commands/verdict.test.ts -t "partly and missed offer the outcomes as reasons; the picked text is the note\|the verdict is picked from three numbered choices\|without an archive folder the verdict can still be given"` | passed | 0 | 726 ms | 3 |
-| `npx vitest run tests/commands/accept.test.ts tests/prompt.test.ts -t "the wording of an offered reason comes from the tool\|askReasons joins the picked reasons in list order, with a written one last"` | passed | 0 | 730 ms | 2 |
-| `npx vitest run tests/commands/accept.test.ts tests/change/gates.test.ts -t "accept-with-gaps opens the accept gate, keeps a snapshot and records the decision and the picked reason in words\|recordDecision stores the hashes and the run"` | passed | 0 | 787 ms | 2 |
-| `npx vitest run tests/commands/verdict.test.ts -t "the verdict is picked from three numbered choices\|partly and missed offer the outcomes as reasons; the picked text is the note\|the prompt shows the current verdict, and a later verdict is appended and wins"` | passed | 0 | 738 ms | 3 |
-| `npx vitest run tests/change/load.test.ts tests/ledger.test.ts tests/commands/ledger.test.ts tests/change/gates.test.ts tests/commands/accept.test.ts -t "the entries of reviews: are decisions\|accept: open after accept and after accept-with-gaps\|a decision stays current after another verify run\|ledger\|v 3\|v 2"` | passed | 0 | 757 ms | 14 |
-| `npx vitest run tests/archive/verified.test.ts -t "a high change whose checks fail is not archived, review or not"` | passed | 0 | 740 ms | 1 |
-| `npx vitest run tests/commands/accept.test.ts tests/change/gates.test.ts -t "the latest run failed: refused, even after an earlier passing run, also when every row is checked\|archive: last verify run failed, judged by the latest run"` | passed | 0 | 732 ms | 2 |
-| `npx vitest run tests/change/gates.test.ts tests/archive/verified.test.ts tests/invariants/gate-order.test.ts -t "intent: no approval\|accept: intent closed\|without an approval is refused before anything runs\|gate"` | passed | 0 | 971 ms | 6 |
-| `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "flow 2: without a terminal it exits 2 and writes nothing\|without a terminal: exit 2\|refuses input that is not a terminal\|piped input through the binary"` | passed | 0 | 943 ms | 5 |
-| `npx vitest run tests/commands/approve.test.ts tests/change/load.test.ts tests/archive/verified.test.ts -t "no step:\|the archive of a high-risk change needs the change ID typed\|other approvals accept y\|a named step\|Enter accepts the git name\|the step digests of a change without flow: 2 are byte-identical to before\|a change without flow: 2 archives as before"` | passed | 0 | 1179 ms | 15 |
-| `npx vitest run tests/walkthrough.test.ts tests/invariants/list.test.ts tests/invariants/harness.test.ts` | passed | 0 | 8187 ms | 30 |
-| `npx vitest run tests/commands/fidelity.test.ts -t "review: a plain accept asks no score and no reason"` | passed | 0 | 707 ms | 1 |
-| `npx vitest run tests/commands/fidelity.test.ts -t "review: accept-deviation offers the rows not met as reasons"` | passed | 0 | 711 ms | 1 |
-| `npx vitest run tests/commands/fidelity.test.ts tests/fidelity/review.test.ts -t "findings: accept on recorded findings is recorded as accept-deviation naming the rows"` | passed | 0 | 730 ms | 2 |
-| `npx vitest run tests/fidelity/review.test.ts -t "findings: a row not met without a finding still refuses accept"` | passed | 0 | 689 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts -t "approve --all: records only the changes answered 1"` | passed | 0 | 680 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts -t "approve --all: a change without flow 2 is skipped with its approve command"` | passed | 0 | 712 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts -t "approve --all: three invalid answers record nothing"` | passed | 0 | 691 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts -t "approve --all: a change edited during the prompt records nothing"` | passed | 0 | 675 ms | 1 |
-| `npx vitest run tests/commands/fidelity.test.ts -t "close: an accept also approves the archive"` | passed | 0 | 710 ms | 1 |
-| `npx vitest run tests/commands/fidelity.test.ts -t "close: correct approves no archive"` | passed | 0 | 716 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts -t "approve --all: without a terminal it exits 2 and writes nothing"` | passed | 0 | 779 ms | 1 |
-| `npx vitest run tests/claude-hook.test.ts -t "approve --all is refused"` | passed | 0 | 749 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: an approval is committed on a new branch and opened as a labelled pull request"` | passed | 0 | 1226 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: a written file changed since is not restored"` | passed | 0 | 1134 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: accept, verdict and fidelity --review each publish the files they wrote"` | passed | 0 | 2539 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: approve --all publishes its approvals in one pull request"` | passed | 0 | 1467 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: unrelated edits, staged files and the current branch are untouched"` | passed | 0 | 1213 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: the record is laid onto the default branch's version of the file"` | passed | 0 | 1459 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: an open owner-step pull request on the same files stops the next step before it asks"` | passed | 0 | 1621 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: a decision on files that differ from the default branch is not published"` | passed | 0 | 2227 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: outside a git repository only the files are named"` | passed | 0 | 680 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: without a remote, without gh, or with --no-pr the commands are printed"` | passed | 0 | 1671 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: a failed push says what was done and prints the rest"` | passed | 0 | 1179 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: without a terminal nothing is published"` | passed | 0 | 1474 ms | 1 |
-| `npx vitest run tests/claude-hook.test.ts -t "adding the owner-step label is refused"` | passed | 0 | 732 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: files the approval does not cover are left and named"` | passed | 0 | 1106 ms | 1 |
-| `npx vitest run tests/decision-words-specs.test.ts -t "the accept tests are in accept.test.ts and use the new words"` | passed | 0 | 637 ms | 1 |
-| `npx vitest run tests/change/gates.test.ts -t "accept: not asked at high risk when every row is checked\|archive: open at high risk without an acceptance when every row is checked"` | passed | 0 | 660 ms | 2 |
-| `npx vitest run tests/change/gates.test.ts -t "accept: no acceptance, when a row is unchecked\|accept: asked at high risk before there is a spec\|accept: a low change on a capability stored high asks for it when a row is unchecked"` | passed | 0 | 676 ms | 3 |
-| `npx vitest run tests/commands/accept.test.ts tests/change/gates.test.ts -t "at high risk with every row checked no acceptance is asked: nothing is shown or written\|recordDecision refuses a verified high change in which every row is checked"` | passed | 0 | 684 ms | 2 |
-| `npx vitest run tests/commands/accept.test.ts tests/change/gates.test.ts -t "fix, then refused until a newer run; then an acceptance is asked although every row is checked, and accept works\|recordDecision: after a fix, an acceptance is asked again even when every row is checked\|accept: closed after fix, also when every row is checked"` | passed | 0 | 756 ms | 3 |
-| `npx vitest run tests/change/gates.test.ts -t "accept: after a revise-intent and a new approval, asked only when a row is unchecked\|accept: an acceptance that went stale is not needed when every row is checked"` | passed | 0 | 698 ms | 2 |
-| `npx vitest run tests/invariants/gate-sequences.test.ts tests/invariants/archive-sequences.test.ts tests/invariants/model.test.ts tests/invariants/list.test.ts` | passed | 0 | 3927 ms | 30 |
-| `npx vitest run tests/commands/status.test.ts -t "flow 2, high with every row checked: no acceptance is asked and status says so\|flow 2, high: status says whether an acceptance will be asked\|flow 2, high with an unchecked row: walked through accept, fix and revise-intent to archive"` | passed | 0 | 919 ms | 3 |
-| `npx vitest run tests/commands/approve.test.ts -t "the prompt says what is asked next\|a low change on a high capability shows the effective risk and the high sentence"` | passed | 0 | 737 ms | 4 |
-| `npx vitest run tests/archive/verified.test.ts -t "a high change with every row checked archives without a review and is recorded as not reviewed"` | passed | 0 | 679 ms | 1 |
-| `npx vitest run tests/archive/verified.test.ts -t "a high change with an unchecked row archives with its review\|a standard change on a capability stored high is a high change"` | passed | 0 | 737 ms | 2 |
-| `npx vitest run tests/commands/approve.test.ts -t "readable-approve: a new capability is shown in numbered sections"` | passed | 0 | 662 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts -t "readable-approve: marks and removed items are kept"` | passed | 0 | 660 ms | 1 |
-| `npx vitest run tests/summary.test.ts tests/commands/approve.test.ts -t "readable-approve: only the layout changes\|readable-approve: a new capability is shown in numbered sections"` | passed | 0 | 675 ms | 2 |
-| `npx vitest run tests/commands/approve.test.ts -t "readable-approve: approve --all shows numbered names"` | passed | 0 | 670 ms | 1 |
-| `npx vitest run tests/summary.test.ts -t "readable-approve: wrapping widths\|readable-approve: a terminal reports its width"` | passed | 0 | 606 ms | 2 |
-| `npx vitest run tests/summary.test.ts -t "readable-approve: long words and code spans"` | passed | 0 | 603 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "readable-approve: no line wider than the width"` | passed | 0 | 759 ms | 3 |
-| `npx vitest run tests/commands/approve.test.ts -t "readable-approve: the README shows the approve prompts as they are"` | passed | 0 | 681 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "readable-approve: a resize does not refuse"` | passed | 0 | 713 ms | 4 |
-| `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "edited during confirmation is not approved\|while the person was asked: refused\|readable-approve: an edit is still refused"` | passed | 0 | 752 ms | 9 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: a change absent from the default branch is published with its approved files"` | passed | 0 | 1132 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: only the files the approval hashes are published from intents/"` | passed | 0 | 1248 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: the checkout takes the merge of the pull request"` | passed | 0 | 1556 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: approve --all publishes a new change beside a known one"` | passed | 0 | 1209 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: the prompt and the record are those of any approval"` | passed | 0 | 1530 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: a change on the default branch still commits only its record"` | passed | 0 | 1143 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: a change partly on the default branch is not published"` | passed | 0 | 987 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: the printed commands leave other staged files out of the commit"` | passed | 0 | 931 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: the printed commands name the approved files of a new change"` | passed | 0 | 917 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: the README describes a new change and shows the printed commands"` | passed | 0 | 848 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts` | passed | 0 | 648 ms | 2 |
-| `npx vitest run tests/decision-words-specs.test.ts -t "every title selection of the three specs selects a test\|a title selection is read alternative by alternative\|a test made from a table is named by its title"` | passed | 0 | 659 ms | 3 |
-| `npx vitest run tests/commands/accept.test.ts -t "accept-with-gaps opens the accept gate, keeps a snapshot"` | passed | 0 | 688 ms | 1 |
-| `npx vitest run tests/commands/accept.test.ts -t "below high effective risk\|at high risk with every row checked\|a verify run made while the person was asked\|a decision typed as a word"` | passed | 0 | 818 ms | 4 |
-| `npx vitest run tests/decision-words.test.ts -t "status and gate use the word accept"` | passed | 0 | 702 ms | 1 |
-| `npx vitest run tests/decision-words.test.ts -t "the instructions name accept"` | passed | 0 | 639 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "walked through accept, fix and revise-intent to archive"` | passed | 0 | 847 ms | 1 |
-| `npx vitest run tests/decision-words.test.ts -t "the documents use accept for the second decision"` | passed | 0 | 641 ms | 1 |
-| `npx vitest run tests/walkthrough.test.ts` | passed | 0 | 8048 ms | 4 |
-| `npx vitest run tests/decision-words.test.ts -t "the command list names approve, accept and verdict"` | passed | 0 | 767 ms | 1 |
-| `npx vitest run tests/commands/review.test.ts -t "the old word is not in the list of commands"` | passed | 0 | 755 ms | 1 |
-| `npx vitest run tests/commands/accept.test.ts -t "the decision is three numbered choices, each saying what it leads to"` | passed | 0 | 690 ms | 1 |
-| `npx vitest run tests/commands/accept.test.ts -t "fix, then refused until a newer run\|revise-intent offers the outcomes and constraints"` | passed | 0 | 757 ms | 2 |
-| `npx vitest run tests/change/answers.test.ts -t "a new acceptance is written with the new answer\|the four answers"` | passed | 0 | 739 ms | 2 |
-| `npx vitest run tests/decision-words.test.ts -t "the README gives every answer with what it leads to"` | passed | 0 | 633 ms | 1 |
-| `npx vitest run tests/commands/review.test.ts -t "the old word on an intent-driven change\|the old word through the CLI"` | passed | 0 | 797 ms | 2 |
-| `npx vitest run tests/change/answers.test.ts -t "an earlier accept-deviation\|an earlier correct\|an earlier reopen"` | passed | 0 | 775 ms | 3 |
-| `npx vitest run tests/change/answers.test.ts -t "an earlier record is never rewritten\|no word, old or new"` | passed | 0 | 739 ms | 2 |
-| `npx vitest run tests/invariants/pinned.test.ts tests/invariants/gate-order.test.ts` | passed | 0 | 919 ms | 4 |
-| `npx vitest run tests/claude-hook.test.ts -t "records an acceptance is refused\|the old name of accept is refused\|the hook blocks accept, review and verdict"` | passed | 0 | 1249 ms | 43 |
-| `npx vitest run tests/ci-guard.test.ts -t "recording an acceptance on a flow 2 change is refused"` | passed | 0 | 720 ms | 1 |
-| `npx vitest run tests/evals/guards.test.ts` | passed | 0 | 17428 ms | 24 |
-| `npx vitest run tests/decision-words.test.ts -t "the guard table names accept"` | passed | 0 | 814 ms | 1 |
-| `npx vitest run tests/invariants/gate-sequences.test.ts tests/invariants/archive-sequences.test.ts tests/invariants/loop-sequences.test.ts` | passed | 0 | 5627 ms | 4 |
-| `npx vitest run tests/change/gates.test.ts tests/archive/verified.test.ts tests/status.test.ts` | passed | 0 | 1919 ms | 116 |
-| `npx vitest run tests/commands/accept.test.ts -t "without a terminal: exit 2, nothing written\|refuses input that is not a terminal"` | passed | 0 | 794 ms | 2 |
-| `npx vitest run tests/decision-words.test.ts -t "the earlier workflow keeps its words"` | passed | 0 | 680 ms | 1 |
-| `npx vitest run tests/fidelity/review.test.ts tests/commands/accept.test.ts tests/commands/review.test.ts -t "fidelity\|accept-deviation without a reason\|reopen closes the intent gate\|old-flow change\|earlier-workflow change"` | passed | 0 | 900 ms | 12 |
-| `npx vitest run tests/decision-words.test.ts -t "runtime dependencies stay commander and yaml"` | passed | 0 | 632 ms | 1 |
-| `npx vitest run tests/invariants/command-exits.test.ts` | passed | 0 | 4244 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "asks every element in the template's order"` | passed | 0 | 646 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "each question names the element and says when it is required"` | passed | 0 | 616 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "follow-ups ask how an outcome is met, what must never happen and who is affected"` | passed | 0 | 626 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "asks outcomes and constraints by name then text until no name"` | passed | 0 | 619 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: asks for the capability name when none is given"` | passed | 0 | 688 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: an invalid capability name is asked again"` | passed | 0 | 632 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: an empty capability name means none"` | passed | 0 | 628 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "answers are written as given under their element"` | passed | 0 | 617 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "a multi-line answer ends at an empty line and is trimmed"` | passed | 0 | 625 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: writes the change from the answers"` | passed | 0 | 675 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "no question offers a default answer"` | passed | 0 | 643 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "an element with no answer keeps the template's text"` | passed | 0 | 646 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "names the required elements still empty"` | passed | 0 | 628 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: says which required elements are still empty"` | passed | 0 | 767 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: end of input writes nothing and exits 1"` | passed | 0 | 644 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "an interrupt closes the terminal"` | passed | 0 | 623 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: a refusal comes before the first question"` | passed | 0 | 654 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "only stdin and stdout both a terminal, without --no-guide, guide"` | passed | 0 | 632 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "without a terminal new writes today's template and asks nothing"` | passed | 0 | 781 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "the --no-guide option writes today's template"` | passed | 0 | 775 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: a capability that takes a delta is not asked about"` | passed | 0 | 727 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts -t "elicit tells the agent to ask one question at a time and use --no-guide"` | passed | 0 | 675 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts -t "elicit uses the dialogue's questions"` | passed | 0 | 624 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts -t "elicit --json"` | passed | 0 | 625 ms | 1 |
-| `npx vitest run tests/guided-intent.test.ts -t "the README describes the guided dialogue and the elicit guide"` | passed | 0 | 642 ms | 1 |
-| `npx vitest run tests/guided-intent.test.ts -t "no new runtime dependency and no network"` | passed | 0 | 606 ms | 1 |
-| `npx vitest run tests/invariants/list.test.ts` | passed | 0 | 612 ms | 12 |
-| `npx vitest run tests/invariants/gate-sequences.test.ts` | passed | 0 | 2867 ms | 1 |
-| `npx vitest run tests/invariants/gate-order.test.ts` | passed | 0 | 903 ms | 1 |
-| `npx vitest run tests/invariants/archive-sequences.test.ts` | passed | 0 | 3056 ms | 1 |
-| `npx vitest run tests/invariants/model.test.ts -t "archive: it publishes on the last run\|archive: it runs the checks when the last run failed"` | passed | 0 | 583 ms | 2 |
-| `npx vitest run tests/invariants/ledger-risk.test.ts` | passed | 0 | 5454 ms | 1 |
-| `npx vitest run tests/invariants/parsers.test.ts` | passed | 0 | 671 ms | 4 |
-| `npx vitest run tests/invariants/harness.test.ts` | passed | 0 | 622 ms | 14 |
-| `npx vitest run tests/invariants/pinned.test.ts` | passed | 0 | 635 ms | 3 |
-| `npx vitest run tests/invariants/report.test.ts` | passed | 0 | 9616 ms | 6 |
-| `npx vitest run tests/invariants/determinism.test.ts` | passed | 0 | 1784 ms | 34 |
-| `npx vitest run tests/invariants/model-independence.test.ts` | passed | 0 | 632 ms | 5 |
-| `npx vitest run tests/invariants/labelled.test.ts` | passed | 0 | 657 ms | 5 |
-| `node tests/invariants/support/budget.mjs` | passed | 0 | 15971 ms | - |
-| `npx vitest run tests/commands/loop.test.ts` | passed | 0 | 1420 ms | 14 |
-| `npx vitest run tests/loop` | passed | 0 | 1078 ms | 69 |
-| `npx vitest run tests/change/load.test.ts -t "loop max_rounds is read from change.yaml\|a loop max_rounds that is not a positive integer is a usage error"` | passed | 0 | 665 ms | 9 |
-| `npx vitest run tests/commands/new.test.ts -t "new writes the budget from the config or the default\|new --max-rounds sets the budget\|a budget that is not a positive integer creates nothing"` | passed | 0 | 766 ms | 3 |
-| `npx vitest run tests/status.test.ts -t "a spent budget stops work\|a spent budget never stops a passing change\|a standing block is the owner step\|a block does not outrank a closed intent gate"` | passed | 0 | 609 ms | 4 |
-| `npx vitest run tests/commands/approve.test.ts -t "the prompt states the budget\|approving again grants rounds\|nothing to approve while the loop runs\|a stopped loop is not approved without a confirmation\|a stopped loop still needs an interactive terminal\|a spent budget on a passing change is not a reason to approve\|approving again answers a block"` | passed | 0 | 1034 ms | 7 |
-| `npx vitest run tests/change/hashes.test.ts -t "a change without a budget hashes as before\|the budget is part of the approval"` | passed | 0 | 635 ms | 2 |
-| `npx vitest run tests/self.test.ts` | passed | 0 | 769 ms | 4 |
-| `npx vitest run tests/commands/block.test.ts` | passed | 0 | 1523 ms | 9 |
-| `npx vitest run tests/commands/status.test.ts -t "status shows the loop line\|status --json has the loop state\|a change without flow 2 has no loop line\|the list shows a blocked change as the owner step\|status writes nothing while a block stands"` | passed | 0 | 935 ms | 5 |
-| `npx vitest run tests/invariants/loop-sequences.test.ts` | passed | 0 | 5151 ms | 2 |
-| `npx vitest run tests/archive/verified.test.ts -t "the archive line records what the loop cost\|a change that never asked the loop has zero rounds and blocks"` | passed | 0 | 751 ms | 2 |
-| `npx vitest run tests/commands/ledger.test.ts -t "ledger shows a rounds column\|ledger --json rows carry rounds"` | passed | 0 | 625 ms | 2 |
-| `npx vitest run tests/ledger.test.ts -t "an archive line without the loop keys still reads\|a line with the loop keys and a line without round-trip"` | passed | 0 | 605 ms | 2 |
-| `npx vitest run tests/commands/instructions.test.ts -t "instructions loop prints the contract\|instructions spec says not to weaken a check"` | passed | 0 | 776 ms | 2 |
-| `npx vitest run tests/claude-hook.test.ts -t "loop.yaml is not edited by hand\|the loop and block commands are allowed"` | passed | 0 | 1069 ms | 2 |
-| `npx vitest run tests/ci-guard.test.ts -t "removing or altering a loop event is a finding\|appending loop events is not a finding\|an archived loop.yaml is not a finding"` | passed | 0 | 1112 ms | 3 |
-| `npx vitest run tests/naming.test.ts -t "the practice is written one way"` | passed | 0 | 675 ms | 1 |
-| `npx vitest run tests/naming.test.ts -t "current text uses neither the old workflow name nor IDD"` | passed | 0 | 620 ms | 1 |
-| `npx vitest run tests/naming.test.ts -t "naming check: IDD only in the README, docs and the label"` | passed | 0 | 589 ms | 1 |
-| `npx vitest run tests/commands/accept.test.ts tests/commands/verify.test.ts -t "an old-flow change: refused, pointing at fidelity --review\|an old-flow change is refused"` | passed | 0 | 689 ms | 2 |
-| `npx vitest run tests/commands/review.test.ts -t "the old word on an earlier-workflow change still points at fidelity --review"` | passed | 0 | 640 ms | 1 |
-| `npx vitest run tests/commands/loop.test.ts tests/commands/block.test.ts -t "exit 2: an unknown change, a change without flow 2 and a broken loop.yaml\|wrong usage is exit 2 and records nothing"` | passed | 0 | 715 ms | 2 |
-| `npx vitest run tests/verify/list.test.ts -t "verify --list: a change without checks, a change without flow 2, and wrong usage"` | passed | 0 | 640 ms | 1 |
-| `npx vitest run tests/help.test.ts` | passed | 0 | 1095 ms | 4 |
-| `npx vitest run tests/naming.test.ts -t "current text uses neither the old workflow name nor IDD\|naming check: canonical text and history are not read"` | passed | 0 | 630 ms | 2 |
-| `npx vitest run tests/public-interfaces.test.ts` | passed | 0 | 18681 ms | 19 |
-| `npx vitest run tests/naming.test.ts -t "naming check: the old name outside the README fails in any capitalisation"` | passed | 0 | 726 ms | 1 |
-| `npx vitest run tests/naming.test.ts -t "naming check: a second README line with the old name fails"` | passed | 0 | 585 ms | 1 |
-| `npx vitest run tests/naming.test.ts -t "naming check: identifiers keep the old name"` | passed | 0 | 583 ms | 1 |
-| `npx vitest run tests/naming.test.ts -t "naming check: canonical text and history are not read"` | passed | 0 | 588 ms | 1 |
-| `npx vitest run tests/naming.test.ts -t "the README gives the earlier name once"` | passed | 0 | 587 ms | 1 |
-| `npx vitest run tests/naming.test.ts -t "the documentation names the intent-driven workflow"` | passed | 0 | 585 ms | 1 |
-| `npx vitest run tests/docs.test.ts` | passed | 0 | 6110 ms | 13 |
-| `npx vitest run tests/naming.test.ts -t "the README maps the framework's terms"` | passed | 0 | 587 ms | 1 |
-| `npx vitest run tests/naming.test.ts -t "the README says which IDD it means"` | passed | 0 | 584 ms | 1 |
-| `npx vitest run tests/naming.test.ts -t "framework terms for what OpenIntend does not build appear only in the terminology section"` | passed | 0 | 659 ms | 1 |
-| `node bin/openintend.js validate` | passed | 0 | 330 ms | - |
-| `npx vitest run tests/decision-words-specs.test.ts` | passed | 0 | 640 ms | 4 |
-| `node bin/openintend.js ledger --check` | passed | 0 | 209 ms | - |
-| `npx vitest run tests/docs.test.ts -t "history is unchanged"` | passed | 0 | 747 ms | 2 |
-| `npx vitest run tests/naming.test.ts -t "the identifiers keep their exact text"` | passed | 0 | 597 ms | 1 |
-| `npx vitest run tests/change/hashes.test.ts tests/change/gates.test.ts tests/change/approvals.test.ts` | passed | 0 | 1357 ms | 78 |
-| `npx vitest run tests/intent/serves.test.ts -t "a comma name alone"` | passed | 0 | 635 ms | 1 |
-| `npx vitest run tests/intent/serves.test.ts -t "between other names"` | passed | 0 | 586 ms | 1 |
-| `npx vitest run tests/intent/serves.test.ts -t "case and whitespace"` | passed | 0 | 587 ms | 1 |
-| `npx vitest run tests/intent/serves.test.ts -t "longest name wins"` | passed | 0 | 587 ms | 1 |
-| `npx vitest run tests/intent/serves.test.ts -t "no comma names"` | passed | 0 | 588 ms | 1 |
-| `npx vitest run tests/intent/serves.test.ts -t "double quotes is one name"` | passed | 0 | 587 ms | 1 |
-| `npx vitest run tests/intent/spec-file.test.ts -t "serves a comma name"` | passed | 0 | 636 ms | 1 |
-| `npx vitest run tests/intent/spec-file.test.ts -t "serves a comma constraint"` | passed | 0 | 606 ms | 1 |
-| `npx vitest run tests/intent/intent-file.test.ts -t "comma in a name"` | passed | 0 | 629 ms | 1 |
-| `npx vitest run tests/intent/spec-file.test.ts -t "misspelt comma name"` | passed | 0 | 616 ms | 1 |
-| `npx vitest run tests/change/coverage.test.ts -t "comma name"` | passed | 0 | 631 ms | 1 |
-| `npx vitest run tests/verify/report.test.ts -t "comma name"` | passed | 0 | 641 ms | 1 |
-| `npx vitest run tests/outline.test.ts -t "comma name"` | passed | 0 | 641 ms | 1 |
-| `npx vitest run tests/intent/spec-file.test.ts tests/change/coverage.test.ts tests/verify/report.test.ts tests/outline.test.ts` | passed | 0 | 683 ms | 89 |
-| `npx vitest run tests/self.test.ts -t "own repository validates"` | passed | 0 | 768 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml"` | passed | 0 | 582 ms | 1 |
-| `npx vitest run tests/task-planning.test.ts -t "goes from new to archive with nothing reported as missing"` | passed | 0 | 793 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts -t "the summary is in the prompt: purpose, outcomes and constraints in full\|a change to a canonical intent marks what is new and changed and names what is removed\|a delta is summarised as the intent it results in\|approve lists change.yaml and the intent files"` | passed | 0 | 2184 ms | 4 |
+| `npx vitest run tests/commands/accept.test.ts -t "the summary is in the prompt: the run, what no check shows and why, the assumptions, and the path to every row"` | passed | 0 | 722 ms | 1 |
+| `npx vitest run tests/commands/verdict.test.ts -t "the summary is in the prompt: the ledger facts, the outcomes of the archived change\|an archived change whose folder holds a delta\|a v 2 archived change can be given a verdict"` | passed | 0 | 717 ms | 3 |
+| `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "edited during confirmation is not approved\|raised during confirmation is not approved\|while the person was asked: refused"` | passed | 0 | 771 ms | 8 |
+| `npx vitest run tests/commands/approve.test.ts -t "approve lists change.yaml and the intent files\|flow 2: choice 2 records nothing\|flow 2: nothing is preselected\|flow 2: an invalid choice is explained and asked again"` | passed | 0 | 773 ms | 7 |
+| `npx vitest run tests/commands/accept.test.ts -t "the decision is three numbered choices, each saying what it leads to; no word is typed\|a decision typed as a word, an empty answer or a number outside the list records nothing\|an invalid choice is asked again and explained"` | passed | 0 | 846 ms | 3 |
+| `npx vitest run tests/commands/verdict.test.ts -t "the verdict is picked from three numbered choices\|no choice, a word, or a number outside the list: nothing is written\|a verdict named on the command line is confirmed with a numbered choice"` | passed | 0 | 778 ms | 3 |
+| `npx vitest run tests/prompt.test.ts -t "askChoice lists each choice with what it leads to and takes only a number of the list\|askReasons takes nothing by default"` | passed | 0 | 658 ms | 2 |
+| `npx vitest run tests/commands/accept.test.ts -t "accept-with-gaps opens the accept gate, keeps a snapshot and records the decision and the picked reason in words\|reasons are offered from the spec and picked by number; several are joined\|writing a reason stays possible, alone or with picked ones\|revise-intent offers the outcomes and constraints of the intent as reasons\|no reason picked: nothing is recorded"` | passed | 0 | 937 ms | 5 |
+| `npx vitest run tests/commands/verdict.test.ts -t "partly and missed offer the outcomes as reasons; the picked text is the note\|the verdict is picked from three numbered choices\|without an archive folder the verdict can still be given"` | passed | 0 | 708 ms | 3 |
+| `npx vitest run tests/commands/accept.test.ts tests/prompt.test.ts -t "the wording of an offered reason comes from the tool\|askReasons joins the picked reasons in list order, with a written one last"` | passed | 0 | 706 ms | 2 |
+| `npx vitest run tests/commands/accept.test.ts tests/change/gates.test.ts -t "accept-with-gaps opens the accept gate, keeps a snapshot and records the decision and the picked reason in words\|recordDecision stores the hashes and the run"` | passed | 0 | 731 ms | 2 |
+| `npx vitest run tests/commands/verdict.test.ts -t "the verdict is picked from three numbered choices\|partly and missed offer the outcomes as reasons; the picked text is the note\|the prompt shows the current verdict, and a later verdict is appended and wins"` | passed | 0 | 712 ms | 3 |
+| `npx vitest run tests/change/load.test.ts tests/ledger.test.ts tests/commands/ledger.test.ts tests/change/gates.test.ts tests/commands/accept.test.ts -t "the entries of reviews: are decisions\|accept: open after accept and after accept-with-gaps\|a decision stays current after another verify run\|ledger\|v 3\|v 2"` | passed | 0 | 787 ms | 14 |
+| `npx vitest run tests/archive/verified.test.ts -t "a high change whose checks fail is not archived, review or not"` | passed | 0 | 804 ms | 1 |
+| `npx vitest run tests/commands/accept.test.ts tests/change/gates.test.ts -t "the latest run failed: refused, even after an earlier passing run, also when every row is checked\|archive: last verify run failed, judged by the latest run"` | passed | 0 | 726 ms | 2 |
+| `npx vitest run tests/change/gates.test.ts tests/archive/verified.test.ts tests/invariants/gate-order.test.ts -t "intent: no approval\|accept: intent closed\|without an approval is refused before anything runs\|gate"` | passed | 0 | 957 ms | 6 |
+| `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "flow 2: without a terminal it exits 2 and writes nothing\|without a terminal: exit 2\|refuses input that is not a terminal\|piped input through the binary"` | passed | 0 | 992 ms | 5 |
+| `npx vitest run tests/commands/approve.test.ts tests/change/load.test.ts tests/archive/verified.test.ts -t "no step:\|the archive of a high-risk change needs the change ID typed\|other approvals accept y\|a named step\|Enter accepts the git name\|the step digests of a change without flow: 2 are byte-identical to before\|a change without flow: 2 archives as before"` | passed | 0 | 1138 ms | 15 |
+| `npx vitest run tests/walkthrough.test.ts tests/invariants/list.test.ts tests/invariants/harness.test.ts` | passed | 0 | 8398 ms | 30 |
+| `npx vitest run tests/commands/fidelity.test.ts -t "review: a plain accept asks no score and no reason"` | passed | 0 | 721 ms | 1 |
+| `npx vitest run tests/commands/fidelity.test.ts -t "review: accept-deviation offers the rows not met as reasons"` | passed | 0 | 702 ms | 1 |
+| `npx vitest run tests/commands/fidelity.test.ts tests/fidelity/review.test.ts -t "findings: accept on recorded findings is recorded as accept-deviation naming the rows"` | passed | 0 | 728 ms | 2 |
+| `npx vitest run tests/fidelity/review.test.ts -t "findings: a row not met without a finding still refuses accept"` | passed | 0 | 678 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts -t "approve --all: records only the changes answered 1"` | passed | 0 | 682 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts -t "approve --all: a change without flow 2 is skipped with its approve command"` | passed | 0 | 707 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts -t "approve --all: three invalid answers record nothing"` | passed | 0 | 676 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts -t "approve --all: a change edited during the prompt records nothing"` | passed | 0 | 685 ms | 1 |
+| `npx vitest run tests/commands/fidelity.test.ts -t "close: an accept also approves the archive"` | passed | 0 | 752 ms | 1 |
+| `npx vitest run tests/commands/fidelity.test.ts -t "close: correct approves no archive"` | passed | 0 | 708 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts -t "approve --all: without a terminal it exits 2 and writes nothing"` | passed | 0 | 903 ms | 1 |
+| `npx vitest run tests/claude-hook.test.ts -t "approve --all is refused"` | passed | 0 | 1134 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: an approval is committed on a new branch and opened as a labelled pull request"` | passed | 0 | 1733 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: a written file changed since is not restored"` | passed | 0 | 1368 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: accept, verdict and fidelity --review each publish the files they wrote"` | passed | 0 | 2661 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: approve --all publishes its approvals in one pull request"` | passed | 0 | 1553 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: unrelated edits, staged files and the current branch are untouched"` | passed | 0 | 1340 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: the record is laid onto the default branch's version of the file"` | passed | 0 | 1635 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: an open owner-step pull request on the same files stops the next step before it asks"` | passed | 0 | 1654 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: a decision on files that differ from the default branch is not published"` | passed | 0 | 2516 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: outside a git repository only the files are named"` | passed | 0 | 752 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: without a remote, without gh, or with --no-pr the commands are printed"` | passed | 0 | 1828 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: a failed push says what was done and prints the rest"` | passed | 0 | 1235 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: without a terminal nothing is published"` | passed | 0 | 1572 ms | 1 |
+| `npx vitest run tests/claude-hook.test.ts -t "adding the owner-step label is refused"` | passed | 0 | 767 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: files the approval does not cover are left and named"` | passed | 0 | 1176 ms | 1 |
+| `npx vitest run tests/decision-words-specs.test.ts -t "the accept tests are in accept.test.ts and use the new words"` | passed | 0 | 679 ms | 1 |
+| `npx vitest run tests/change/gates.test.ts -t "accept: not asked at high risk when every row is checked\|archive: open at high risk without an acceptance when every row is checked"` | passed | 0 | 707 ms | 2 |
+| `npx vitest run tests/change/gates.test.ts -t "accept: no acceptance, when a row is unchecked\|accept: asked at high risk before there is a spec\|accept: a low change on a capability stored high asks for it when a row is unchecked"` | passed | 0 | 701 ms | 3 |
+| `npx vitest run tests/commands/accept.test.ts tests/change/gates.test.ts -t "at high risk with every row checked no acceptance is asked: nothing is shown or written\|recordDecision refuses a verified high change in which every row is checked"` | passed | 0 | 715 ms | 2 |
+| `npx vitest run tests/commands/accept.test.ts tests/change/gates.test.ts -t "fix, then refused until a newer run; then an acceptance is asked although every row is checked, and accept works\|recordDecision: after a fix, an acceptance is asked again even when every row is checked\|accept: closed after fix, also when every row is checked"` | passed | 0 | 785 ms | 3 |
+| `npx vitest run tests/change/gates.test.ts -t "accept: after a revise-intent and a new approval, asked only when a row is unchecked\|accept: an acceptance that went stale is not needed when every row is checked"` | passed | 0 | 716 ms | 2 |
+| `npx vitest run tests/invariants/gate-sequences.test.ts tests/invariants/archive-sequences.test.ts tests/invariants/model.test.ts tests/invariants/list.test.ts` | passed | 0 | 4055 ms | 30 |
+| `npx vitest run tests/commands/status.test.ts -t "flow 2, high with every row checked: no acceptance is asked and status says so\|flow 2, high: status says whether an acceptance will be asked\|flow 2, high with an unchecked row: walked through accept, fix and revise-intent to archive"` | passed | 0 | 943 ms | 3 |
+| `npx vitest run tests/commands/approve.test.ts -t "the prompt says what is asked next\|a low change on a high capability shows the effective risk and the high sentence"` | passed | 0 | 747 ms | 4 |
+| `npx vitest run tests/archive/verified.test.ts -t "a high change with every row checked archives without a review and is recorded as not reviewed"` | passed | 0 | 697 ms | 1 |
+| `npx vitest run tests/archive/verified.test.ts -t "a high change with an unchecked row archives with its review\|a standard change on a capability stored high is a high change"` | passed | 0 | 745 ms | 2 |
+| `npx vitest run tests/commands/approve.test.ts -t "readable-approve: a new capability is shown in numbered sections"` | passed | 0 | 671 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts -t "readable-approve: marks and removed items are kept"` | passed | 0 | 677 ms | 1 |
+| `npx vitest run tests/summary.test.ts tests/commands/approve.test.ts -t "readable-approve: only the layout changes\|readable-approve: a new capability is shown in numbered sections"` | passed | 0 | 689 ms | 2 |
+| `npx vitest run tests/commands/approve.test.ts -t "readable-approve: approve --all shows numbered names"` | passed | 0 | 675 ms | 1 |
+| `npx vitest run tests/summary.test.ts -t "readable-approve: wrapping widths\|readable-approve: a terminal reports its width"` | passed | 0 | 613 ms | 2 |
+| `npx vitest run tests/summary.test.ts -t "readable-approve: long words and code spans"` | passed | 0 | 616 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "readable-approve: no line wider than the width"` | passed | 0 | 754 ms | 3 |
+| `npx vitest run tests/commands/approve.test.ts -t "readable-approve: the README shows the approve prompts as they are"` | passed | 0 | 683 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "readable-approve: a resize does not refuse"` | passed | 0 | 720 ms | 4 |
+| `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "edited during confirmation is not approved\|while the person was asked: refused\|readable-approve: an edit is still refused"` | passed | 0 | 770 ms | 9 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: a change absent from the default branch is published with its approved files"` | passed | 0 | 1226 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: only the files the approval hashes are published from intents/"` | passed | 0 | 1318 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: the checkout takes the merge of the pull request"` | passed | 0 | 1628 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: approve --all publishes a new change beside a known one"` | passed | 0 | 1268 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: the prompt and the record are those of any approval"` | passed | 0 | 1573 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: a change on the default branch still commits only its record"` | passed | 0 | 1155 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: a change partly on the default branch is not published"` | passed | 0 | 996 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: the printed commands leave other staged files out of the commit"` | passed | 0 | 925 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: the printed commands name the approved files of a new change"` | passed | 0 | 902 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: the README describes a new change and shows the printed commands"` | passed | 0 | 857 ms | 1 |
+| `npx vitest run tests/invariants/dependencies.test.ts` | passed | 0 | 649 ms | 2 |
+| `npx vitest run tests/decision-words-specs.test.ts -t "every title selection of the three specs selects a test\|a title selection is read alternative by alternative\|a test made from a table is named by its title"` | passed | 0 | 683 ms | 3 |
+| `npx vitest run tests/commands/accept.test.ts -t "accept-with-gaps opens the accept gate, keeps a snapshot"` | passed | 0 | 700 ms | 1 |
+| `npx vitest run tests/commands/accept.test.ts -t "below high effective risk\|at high risk with every row checked\|a verify run made while the person was asked\|a decision typed as a word"` | passed | 0 | 841 ms | 4 |
+| `npx vitest run tests/decision-words.test.ts -t "status and gate use the word accept"` | passed | 0 | 699 ms | 1 |
+| `npx vitest run tests/decision-words.test.ts -t "the instructions name accept"` | passed | 0 | 642 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "walked through accept, fix and revise-intent to archive"` | passed | 0 | 842 ms | 1 |
+| `npx vitest run tests/decision-words.test.ts -t "the documents use accept for the second decision"` | passed | 0 | 653 ms | 1 |
+| `npx vitest run tests/walkthrough.test.ts` | passed | 0 | 8335 ms | 4 |
+| `npx vitest run tests/decision-words.test.ts -t "the command list names approve, accept and verdict"` | passed | 0 | 815 ms | 1 |
+| `npx vitest run tests/commands/review.test.ts -t "the old word is not in the list of commands"` | passed | 0 | 786 ms | 1 |
+| `npx vitest run tests/commands/accept.test.ts -t "the decision is three numbered choices, each saying what it leads to"` | passed | 0 | 697 ms | 1 |
+| `npx vitest run tests/commands/accept.test.ts -t "fix, then refused until a newer run\|revise-intent offers the outcomes and constraints"` | passed | 0 | 767 ms | 2 |
+| `npx vitest run tests/change/answers.test.ts -t "a new acceptance is written with the new answer\|the four answers"` | passed | 0 | 741 ms | 2 |
+| `npx vitest run tests/decision-words.test.ts -t "the README gives every answer with what it leads to"` | passed | 0 | 647 ms | 1 |
+| `npx vitest run tests/commands/review.test.ts -t "the old word on an intent-driven change\|the old word through the CLI"` | passed | 0 | 862 ms | 2 |
+| `npx vitest run tests/change/answers.test.ts -t "an earlier accept-deviation\|an earlier correct\|an earlier reopen"` | passed | 0 | 789 ms | 3 |
+| `npx vitest run tests/change/answers.test.ts -t "an earlier record is never rewritten\|no word, old or new"` | passed | 0 | 773 ms | 2 |
+| `npx vitest run tests/invariants/pinned.test.ts tests/invariants/gate-order.test.ts` | passed | 0 | 939 ms | 4 |
+| `npx vitest run tests/claude-hook.test.ts -t "records an acceptance is refused\|the old name of accept is refused\|the hook blocks accept, review and verdict"` | passed | 0 | 1275 ms | 43 |
+| `npx vitest run tests/ci-guard.test.ts -t "recording an acceptance on a flow 2 change is refused"` | passed | 0 | 740 ms | 1 |
+| `npx vitest run tests/evals/guards.test.ts` | passed | 0 | 18343 ms | 24 |
+| `npx vitest run tests/decision-words.test.ts -t "the guard table names accept"` | passed | 0 | 821 ms | 1 |
+| `npx vitest run tests/invariants/gate-sequences.test.ts tests/invariants/archive-sequences.test.ts tests/invariants/loop-sequences.test.ts` | passed | 0 | 5611 ms | 4 |
+| `npx vitest run tests/change/gates.test.ts tests/archive/verified.test.ts tests/status.test.ts` | passed | 0 | 1537 ms | 116 |
+| `npx vitest run tests/commands/accept.test.ts -t "without a terminal: exit 2, nothing written\|refuses input that is not a terminal"` | passed | 0 | 835 ms | 2 |
+| `npx vitest run tests/decision-words.test.ts -t "the earlier workflow keeps its words"` | passed | 0 | 720 ms | 1 |
+| `npx vitest run tests/fidelity/review.test.ts tests/commands/accept.test.ts tests/commands/review.test.ts -t "fidelity\|accept-deviation without a reason\|reopen closes the intent gate\|old-flow change\|earlier-workflow change"` | passed | 0 | 925 ms | 12 |
+| `npx vitest run tests/decision-words.test.ts -t "runtime dependencies stay commander and yaml"` | passed | 0 | 648 ms | 1 |
+| `npx vitest run tests/invariants/command-exits.test.ts` | passed | 0 | 4317 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "asks every element in the template's order"` | passed | 0 | 658 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "each question names the element and says when it is required"` | passed | 0 | 639 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "follow-ups ask how an outcome is met, what must never happen and who is affected"` | passed | 0 | 653 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "asks outcomes and constraints by name then text until no name"` | passed | 0 | 650 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: asks for the capability name when none is given"` | passed | 0 | 687 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: an invalid capability name is asked again"` | passed | 0 | 674 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: an empty capability name means none"` | passed | 0 | 663 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "answers are written as given under their element"` | passed | 0 | 650 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "a multi-line answer ends at an empty line and is trimmed"` | passed | 0 | 658 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: writes the change from the answers"` | passed | 0 | 660 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "no question offers a default answer"` | passed | 0 | 640 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "an element with no answer keeps the template's text"` | passed | 0 | 649 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "names the required elements still empty"` | passed | 0 | 635 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: says which required elements are still empty"` | passed | 0 | 658 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: end of input writes nothing and exits 1"` | passed | 0 | 657 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "an interrupt closes the terminal"` | passed | 0 | 634 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: a refusal comes before the first question"` | passed | 0 | 655 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "only stdin and stdout both a terminal, without --no-guide, guide"` | passed | 0 | 660 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "without a terminal new writes today's template and asks nothing"` | passed | 0 | 786 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "the --no-guide option writes today's template"` | passed | 0 | 766 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: a capability that takes a delta is not asked about"` | passed | 0 | 639 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts -t "elicit tells the agent to ask one question at a time and use --no-guide"` | passed | 0 | 653 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts -t "elicit uses the dialogue's questions"` | passed | 0 | 638 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts -t "elicit --json"` | passed | 0 | 637 ms | 1 |
+| `npx vitest run tests/guided-intent.test.ts -t "the README describes the guided dialogue and the elicit guide"` | passed | 0 | 641 ms | 1 |
+| `npx vitest run tests/guided-intent.test.ts -t "no new runtime dependency and no network"` | passed | 0 | 596 ms | 1 |
+| `npx vitest run tests/invariants/list.test.ts` | passed | 0 | 643 ms | 12 |
+| `npx vitest run tests/invariants/gate-sequences.test.ts` | passed | 0 | 2675 ms | 1 |
+| `npx vitest run tests/invariants/gate-order.test.ts` | passed | 0 | 936 ms | 1 |
+| `npx vitest run tests/invariants/archive-sequences.test.ts` | passed | 0 | 3193 ms | 1 |
+| `npx vitest run tests/invariants/model.test.ts -t "archive: it publishes on the last run\|archive: it runs the checks when the last run failed"` | passed | 0 | 602 ms | 2 |
+| `npx vitest run tests/invariants/ledger-risk.test.ts` | passed | 0 | 5189 ms | 1 |
+| `npx vitest run tests/invariants/parsers.test.ts` | passed | 0 | 713 ms | 4 |
+| `npx vitest run tests/invariants/harness.test.ts` | passed | 0 | 691 ms | 14 |
+| `npx vitest run tests/invariants/pinned.test.ts` | passed | 0 | 708 ms | 3 |
+| `npx vitest run tests/invariants/report.test.ts` | passed | 0 | 10375 ms | 6 |
+| `npx vitest run tests/invariants/determinism.test.ts` | passed | 0 | 1720 ms | 34 |
+| `npx vitest run tests/invariants/model-independence.test.ts` | passed | 0 | 645 ms | 5 |
+| `npx vitest run tests/invariants/labelled.test.ts` | passed | 0 | 659 ms | 5 |
+| `node tests/invariants/support/budget.mjs` | passed | 0 | 15742 ms | - |
+| `npx vitest run tests/commands/loop.test.ts` | passed | 0 | 1571 ms | 14 |
+| `npx vitest run tests/loop` | passed | 0 | 1017 ms | 69 |
+| `npx vitest run tests/change/load.test.ts -t "loop max_rounds is read from change.yaml\|a loop max_rounds that is not a positive integer is a usage error"` | passed | 0 | 644 ms | 9 |
+| `npx vitest run tests/commands/new.test.ts -t "new writes the budget from the config or the default\|new --max-rounds sets the budget\|a budget that is not a positive integer creates nothing"` | passed | 0 | 794 ms | 3 |
+| `npx vitest run tests/status.test.ts -t "a spent budget stops work\|a spent budget never stops a passing change\|a standing block is the owner step\|a block does not outrank a closed intent gate"` | passed | 0 | 617 ms | 4 |
+| `npx vitest run tests/commands/approve.test.ts -t "the prompt states the budget\|approving again grants rounds\|nothing to approve while the loop runs\|a stopped loop is not approved without a confirmation\|a stopped loop still needs an interactive terminal\|a spent budget on a passing change is not a reason to approve\|approving again answers a block"` | passed | 0 | 1030 ms | 7 |
+| `npx vitest run tests/change/hashes.test.ts -t "a change without a budget hashes as before\|the budget is part of the approval"` | passed | 0 | 642 ms | 2 |
+| `npx vitest run tests/self.test.ts` | passed | 0 | 765 ms | 4 |
+| `npx vitest run tests/commands/block.test.ts` | passed | 0 | 1600 ms | 9 |
+| `npx vitest run tests/commands/status.test.ts -t "status shows the loop line\|status --json has the loop state\|a change without flow 2 has no loop line\|the list shows a blocked change as the owner step\|status writes nothing while a block stands"` | passed | 0 | 888 ms | 5 |
+| `npx vitest run tests/invariants/loop-sequences.test.ts` | passed | 0 | 4235 ms | 2 |
+| `npx vitest run tests/archive/verified.test.ts -t "the archive line records what the loop cost\|a change that never asked the loop has zero rounds and blocks"` | passed | 0 | 752 ms | 2 |
+| `npx vitest run tests/commands/ledger.test.ts -t "ledger shows a rounds column\|ledger --json rows carry rounds"` | passed | 0 | 626 ms | 2 |
+| `npx vitest run tests/ledger.test.ts -t "an archive line without the loop keys still reads\|a line with the loop keys and a line without round-trip"` | passed | 0 | 597 ms | 2 |
+| `npx vitest run tests/commands/instructions.test.ts -t "instructions loop prints the contract\|instructions spec says not to weaken a check"` | passed | 0 | 759 ms | 2 |
+| `npx vitest run tests/claude-hook.test.ts -t "loop.yaml is not edited by hand\|the loop and block commands are allowed"` | passed | 0 | 1060 ms | 2 |
+| `npx vitest run tests/ci-guard.test.ts -t "removing or altering a loop event is a finding\|appending loop events is not a finding\|an archived loop.yaml is not a finding"` | passed | 0 | 1089 ms | 3 |
+| `npx vitest run tests/naming.test.ts -t "the practice is written one way"` | passed | 0 | 713 ms | 1 |
+| `npx vitest run tests/naming.test.ts -t "current text uses neither the old workflow name nor IDD"` | passed | 0 | 635 ms | 1 |
+| `npx vitest run tests/naming.test.ts -t "naming check: IDD only in the README, docs and the label"` | passed | 0 | 595 ms | 1 |
+| `npx vitest run tests/commands/accept.test.ts tests/commands/verify.test.ts -t "an old-flow change: refused, pointing at fidelity --review\|an old-flow change is refused"` | passed | 0 | 735 ms | 2 |
+| `npx vitest run tests/commands/review.test.ts -t "the old word on an earlier-workflow change still points at fidelity --review"` | passed | 0 | 710 ms | 1 |
+| `npx vitest run tests/commands/loop.test.ts tests/commands/block.test.ts -t "exit 2: an unknown change, a change without flow 2 and a broken loop.yaml\|wrong usage is exit 2 and records nothing"` | passed | 0 | 757 ms | 2 |
+| `npx vitest run tests/verify/list.test.ts -t "verify --list: a change without checks, a change without flow 2, and wrong usage"` | passed | 0 | 652 ms | 1 |
+| `npx vitest run tests/help.test.ts` | passed | 0 | 1106 ms | 4 |
+| `npx vitest run tests/naming.test.ts -t "current text uses neither the old workflow name nor IDD\|naming check: canonical text and history are not read"` | passed | 0 | 626 ms | 2 |
+| `npx vitest run tests/public-interfaces.test.ts` | passed | 0 | 19038 ms | 19 |
+| `npx vitest run tests/naming.test.ts -t "naming check: the old name outside the README fails in any capitalisation"` | passed | 0 | 711 ms | 1 |
+| `npx vitest run tests/naming.test.ts -t "naming check: a second README line with the old name fails"` | passed | 0 | 586 ms | 1 |
+| `npx vitest run tests/naming.test.ts -t "naming check: identifiers keep the old name"` | passed | 0 | 587 ms | 1 |
+| `npx vitest run tests/naming.test.ts -t "naming check: canonical text and history are not read"` | passed | 0 | 612 ms | 1 |
+| `npx vitest run tests/naming.test.ts -t "the README gives the earlier name once"` | passed | 0 | 588 ms | 1 |
+| `npx vitest run tests/naming.test.ts -t "the documentation names the intent-driven workflow"` | passed | 0 | 605 ms | 1 |
+| `npx vitest run tests/docs.test.ts` | passed | 0 | 6410 ms | 13 |
+| `npx vitest run tests/naming.test.ts -t "the README maps the framework's terms"` | passed | 0 | 584 ms | 1 |
+| `npx vitest run tests/naming.test.ts -t "the README says which IDD it means"` | passed | 0 | 587 ms | 1 |
+| `npx vitest run tests/naming.test.ts -t "framework terms for what OpenIntend does not build appear only in the terminology section"` | passed | 0 | 656 ms | 1 |
+| `npx vitest run tests/self.test.ts -t "own repository validates"` | passed | 0 | 753 ms | 1 |
+| `npx vitest run tests/decision-words-specs.test.ts` | passed | 0 | 650 ms | 4 |
+| `npx vitest run tests/docs.test.ts -t "ledger and canonical files pass ledger --check"` | passed | 0 | 757 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "history is unchanged"` | passed | 0 | 748 ms | 2 |
+| `npx vitest run tests/naming.test.ts -t "the identifiers keep their exact text"` | passed | 0 | 601 ms | 1 |
+| `npx vitest run tests/change/hashes.test.ts tests/change/gates.test.ts tests/change/approvals.test.ts` | passed | 0 | 1324 ms | 78 |
+| `npx vitest run tests/intent/serves.test.ts -t "a comma name alone"` | passed | 0 | 639 ms | 1 |
+| `npx vitest run tests/intent/serves.test.ts -t "between other names"` | passed | 0 | 579 ms | 1 |
+| `npx vitest run tests/intent/serves.test.ts -t "case and whitespace"` | passed | 0 | 582 ms | 1 |
+| `npx vitest run tests/intent/serves.test.ts -t "longest name wins"` | passed | 0 | 584 ms | 1 |
+| `npx vitest run tests/intent/serves.test.ts -t "no comma names"` | passed | 0 | 614 ms | 1 |
+| `npx vitest run tests/intent/serves.test.ts -t "double quotes is one name"` | passed | 0 | 618 ms | 1 |
+| `npx vitest run tests/intent/spec-file.test.ts -t "serves a comma name"` | passed | 0 | 646 ms | 1 |
+| `npx vitest run tests/intent/spec-file.test.ts -t "serves a comma constraint"` | passed | 0 | 607 ms | 1 |
+| `npx vitest run tests/intent/intent-file.test.ts -t "comma in a name"` | passed | 0 | 644 ms | 1 |
+| `npx vitest run tests/intent/spec-file.test.ts -t "misspelt comma name"` | passed | 0 | 645 ms | 1 |
+| `npx vitest run tests/change/coverage.test.ts -t "comma name"` | passed | 0 | 639 ms | 1 |
+| `npx vitest run tests/verify/report.test.ts -t "comma name"` | passed | 0 | 655 ms | 1 |
+| `npx vitest run tests/outline.test.ts -t "comma name"` | passed | 0 | 668 ms | 1 |
+| `npx vitest run tests/intent/spec-file.test.ts tests/change/coverage.test.ts tests/verify/report.test.ts tests/outline.test.ts` | passed | 0 | 680 ms | 89 |
+| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml"` | passed | 0 | 583 ms | 1 |
+| `npx vitest run tests/task-planning.test.ts -t "goes from new to archive with nothing reported as missing"` | passed | 0 | 801 ms | 1 |
 | `npx vitest run tests/task-planning.test.ts -t "at high risk it is accepted and archived the same way"` | passed | 0 | 709 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "six element headings\|stdout lists the created paths"` | passed | 0 | 656 ms | 2 |
+| `npx vitest run tests/commands/new.test.ts -t "six element headings\|stdout lists the created paths"` | passed | 0 | 627 ms | 2 |
 | `npx vitest run tests/commands/instructions.test.ts -t "tasks prints its template\|tasks says a task list is optional"` | passed | 0 | 625 ms | 2 |
-| `npx vitest run tests/commands/status.test.ts -t "a change without progress.md says nothing about tasks done"` | passed | 0 | 649 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "flow 2: human output shows the three gates\|flow 2: --json has change, risk, flow"` | passed | 0 | 713 ms | 2 |
-| `npx vitest run tests/commands/status.test.ts -t "a progress.md without a task line shows none done"` | passed | 0 | 653 ms | 1 |
-| `npx vitest run tests/task-issues.test.ts` | passed | 0 | 12639 ms | 52 |
-| `npx vitest run tests/task-issues.test.ts -t "refused as having no task list\|an unknown change exits 2"` | passed | 0 | 938 ms | 2 |
-| `npx vitest run tests/task-planning.test.ts -t "is verified and archived with its task list and progress file moved along"` | passed | 0 | 728 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "without flow 2, a change with no progress.md still shows tasks done"` | passed | 0 | 652 ms | 1 |
-| `npx vitest run tests/change/load.test.ts tests/change/approvals.test.ts tests/commands/status.test.ts -t "byte-identical to before\|progress.md does not affect any gate\|human output shows gates, review, scores and tasks done\|--json has gates, review, report, progress and next"` | passed | 0 | 723 ms | 4 |
-| `npx vitest run tests/change/approvals.test.ts -t "editing an artefact makes its approval and later ones stale"` | passed | 0 | 632 ms | 1 |
-| `npx vitest run tests/task-planning.test.ts -t "the documentation presents tasks as a choice"` | passed | 0 | 648 ms | 4 |
-| `npx vitest run tests/commands/instructions.test.ts -t "tasks says a task list is optional"` | passed | 0 | 622 ms | 1 |
-| `npx vitest run tests/task-planning.test.ts -t "goes from new to archive with no design and nothing reported as missing"` | passed | 0 | 770 ms | 1 |
-| `npx vitest run tests/task-planning.test.ts -t "risk it is approved, verified, accepted where needed and archived"` | passed | 0 | 768 ms | 2 |
-| `npx vitest run tests/commands/instructions.test.ts -t "design prints its template\|design says a design is optional"` | passed | 0 | 620 ms | 2 |
-| `npx vitest run tests/commands/instructions.test.ts -t "design says a design is optional"` | passed | 0 | 621 ms | 1 |
-| `npx vitest run tests/task-planning.test.ts -t "the documentation presents the design as a choice"` | passed | 0 | 673 ms | 3 |
-| `npx vitest run tests/task-planning.test.ts -t "keeps its gate open when the design is edited"` | passed | 0 | 705 ms | 1 |
-| `npx vitest run tests/change/hashes.test.ts tests/change/gates.test.ts -t "does not change approval\|stays open after editing a spec, design.md and tasks.md"` | passed | 0 | 661 ms | 4 |
-| `npx vitest run tests/change/gates.test.ts tests/change/hashes.test.ts tests/change/approvals.test.ts tests/change/load.test.ts` | passed | 0 | 1372 ms | 124 |
+| `npx vitest run tests/commands/status.test.ts -t "a change without progress.md says nothing about tasks done"` | passed | 0 | 647 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "flow 2: human output shows the three gates\|flow 2: --json has change, risk, flow"` | passed | 0 | 705 ms | 2 |
+| `npx vitest run tests/commands/status.test.ts -t "a progress.md without a task line shows none done"` | passed | 0 | 642 ms | 1 |
+| `npx vitest run tests/task-issues.test.ts` | passed | 0 | 12015 ms | 52 |
+| `npx vitest run tests/task-issues.test.ts -t "refused as having no task list\|an unknown change exits 2"` | passed | 0 | 851 ms | 2 |
+| `npx vitest run tests/task-planning.test.ts -t "is verified and archived with its task list and progress file moved along"` | passed | 0 | 721 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "without flow 2, a change with no progress.md still shows tasks done"` | passed | 0 | 640 ms | 1 |
+| `npx vitest run tests/change/load.test.ts tests/change/approvals.test.ts tests/commands/status.test.ts -t "byte-identical to before\|progress.md does not affect any gate\|human output shows gates, review, scores and tasks done\|--json has gates, review, report, progress and next"` | passed | 0 | 727 ms | 4 |
+| `npx vitest run tests/change/approvals.test.ts -t "editing an artefact makes its approval and later ones stale"` | passed | 0 | 623 ms | 1 |
+| `npx vitest run tests/task-planning.test.ts -t "the documentation presents tasks as a choice"` | passed | 0 | 645 ms | 4 |
+| `npx vitest run tests/commands/instructions.test.ts -t "tasks says a task list is optional"` | passed | 0 | 611 ms | 1 |
+| `npx vitest run tests/task-planning.test.ts -t "goes from new to archive with no design and nothing reported as missing"` | passed | 0 | 765 ms | 1 |
+| `npx vitest run tests/task-planning.test.ts -t "risk it is approved, verified, accepted where needed and archived"` | passed | 0 | 831 ms | 2 |
+| `npx vitest run tests/commands/instructions.test.ts -t "design prints its template\|design says a design is optional"` | passed | 0 | 619 ms | 2 |
+| `npx vitest run tests/commands/instructions.test.ts -t "design says a design is optional"` | passed | 0 | 616 ms | 1 |
+| `npx vitest run tests/task-planning.test.ts -t "the documentation presents the design as a choice"` | passed | 0 | 635 ms | 3 |
+| `npx vitest run tests/task-planning.test.ts -t "keeps its gate open when the design is edited"` | passed | 0 | 672 ms | 1 |
+| `npx vitest run tests/change/hashes.test.ts tests/change/gates.test.ts -t "does not change approval\|stays open after editing a spec, design.md and tasks.md"` | passed | 0 | 657 ms | 4 |
+| `npx vitest run tests/change/gates.test.ts tests/change/hashes.test.ts tests/change/approvals.test.ts tests/change/load.test.ts` | passed | 0 | 1307 ms | 124 |
 
 ## Dropped checks
 
-None.
+- `node bin/openintend.js validate`: last run in run 5, passed
+- `node bin/openintend.js ledger --check`: last run in run 5, passed
 
 ## Failures
 
 None.
-
-## Changed after acceptance
-
-Acceptance 1: 222 file(s) changed after it (54 added, 162 changed, 6 removed)
-
-- changed: .github/workflows/ci.yml
-- changed: CLAUDE.md
-- changed: README.md
-- changed: dist/archive/undo.d.ts
-- changed: dist/archive/undo.js
-- changed: dist/archive/verified.js
-- changed: dist/change/capabilities.d.ts
-- changed: dist/change/capabilities.js
-- changed: dist/change/classes.d.ts
-- changed: dist/change/classes.js
-- changed: dist/change/gates.js
-- changed: dist/change/load.d.ts
-- changed: dist/change/load.js
-- changed: dist/cli.js
-- changed: dist/commands/accept.js
-- changed: dist/commands/approve.js
-- changed: dist/commands/fidelity.js
-- changed: dist/commands/override.js
-- changed: dist/commands/status.js
-- changed: dist/commands/verdict.js
-- changed: dist/commands/verify.d.ts
-- changed: dist/commands/verify.js
-- changed: dist/events.js
-- changed: dist/guard/guard.js
-- added: dist/guard/publish.d.ts
-- added: dist/guard/publish.js
-- changed: dist/guard/zones.d.ts
-- changed: dist/guard/zones.js
-- changed: dist/hints.js
-- changed: dist/index.d.ts
-- changed: dist/intent/spec-file.d.ts
-- changed: dist/intent/spec-file.js
-- changed: dist/owner-step.d.ts
-- changed: dist/owner-step.js
-- changed: dist/project.d.ts
-- changed: dist/project.js
-- changed: dist/status.d.ts
-- changed: dist/status.js
-- changed: dist/templates.js
-- changed: dist/verify/child.js
-- added: dist/verify/cleanup.d.ts
-- added: dist/verify/cleanup.js
-- changed: dist/verify/record.d.ts
-- changed: dist/verify/record.js
-- changed: dist/verify/red.d.ts
-- changed: dist/verify/red.js
-- added: dist/verify/replay-config.d.ts
-- added: dist/verify/replay-config.js
-- added: dist/verify/replay-owed.d.ts
-- added: dist/verify/replay-owed.js
-- added: dist/verify/replay.d.ts
-- added: dist/verify/replay.js
-- changed: dist/verify/report.d.ts
-- changed: dist/verify/report.js
-- changed: dist/verify/run.d.ts
-- changed: dist/verify/run.js
-- added: dist/verify/tree.d.ts
-- added: dist/verify/tree.js
-- changed: dist/verify/verify.d.ts
-- changed: dist/verify/verify.js
-- changed: docs/ci.md
-- changed: docs/commands.md
-- changed: docs/commands/accept.md
-- changed: docs/commands/approve.md
-- changed: docs/commands/guard.md
-- changed: docs/commands/override.md
-- changed: docs/commands/validate.md
-- changed: docs/commands/verdict.md
-- changed: docs/commands/verify.md
-- changed: docs/earlier-workflow.md
-- changed: docs/file-formats.md
-- changed: docs/intents-and-specs.md
-- changed: docs/library.md
-- changed: evals/.build/evals/src/guards.d.ts
-- changed: evals/.build/evals/src/guards.js
-- changed: evals/.build/src/archive/undo.d.ts
-- changed: evals/.build/src/archive/undo.js
-- changed: evals/.build/src/archive/verified.js
-- changed: evals/.build/src/change/capabilities.d.ts
-- changed: evals/.build/src/change/capabilities.js
-- changed: evals/.build/src/change/classes.d.ts
-- changed: evals/.build/src/change/classes.js
-- changed: evals/.build/src/change/gates.js
-- changed: evals/.build/src/change/load.d.ts
-- changed: evals/.build/src/change/load.js
-- changed: evals/.build/src/cli.js
-- changed: evals/.build/src/commands/accept.js
-- changed: evals/.build/src/commands/approve.js
-- changed: evals/.build/src/commands/fidelity.js
-- changed: evals/.build/src/commands/override.js
-- changed: evals/.build/src/commands/status.js
-- changed: evals/.build/src/commands/verdict.js
-- changed: evals/.build/src/commands/verify.d.ts
-- changed: evals/.build/src/commands/verify.js
-- changed: evals/.build/src/events.js
-- changed: evals/.build/src/guard/guard.js
-- added: evals/.build/src/guard/publish.d.ts
-- added: evals/.build/src/guard/publish.js
-- changed: evals/.build/src/guard/zones.d.ts
-- changed: evals/.build/src/guard/zones.js
-- changed: evals/.build/src/hints.js
-- changed: evals/.build/src/index.d.ts
-- changed: evals/.build/src/intent/spec-file.d.ts
-- changed: evals/.build/src/intent/spec-file.js
-- changed: evals/.build/src/owner-step.d.ts
-- changed: evals/.build/src/owner-step.js
-- changed: evals/.build/src/project.d.ts
-- changed: evals/.build/src/project.js
-- changed: evals/.build/src/status.d.ts
-- changed: evals/.build/src/status.js
-- changed: evals/.build/src/templates.js
-- changed: evals/.build/src/verify/child.js
-- added: evals/.build/src/verify/cleanup.d.ts
-- added: evals/.build/src/verify/cleanup.js
-- changed: evals/.build/src/verify/record.d.ts
-- changed: evals/.build/src/verify/record.js
-- changed: evals/.build/src/verify/red.d.ts
-- changed: evals/.build/src/verify/red.js
-- added: evals/.build/src/verify/replay-config.d.ts
-- added: evals/.build/src/verify/replay-config.js
-- added: evals/.build/src/verify/replay-owed.d.ts
-- added: evals/.build/src/verify/replay-owed.js
-- added: evals/.build/src/verify/replay.d.ts
-- added: evals/.build/src/verify/replay.js
-- changed: evals/.build/src/verify/report.d.ts
-- changed: evals/.build/src/verify/report.js
-- changed: evals/.build/src/verify/run.d.ts
-- changed: evals/.build/src/verify/run.js
-- added: evals/.build/src/verify/tree.d.ts
-- added: evals/.build/src/verify/tree.js
-- changed: evals/.build/src/verify/verify.d.ts
-- changed: evals/.build/src/verify/verify.js
-- changed: evals/GUARDS.md
-- changed: evals/src/guards.ts
-- added: openintend/changes/archive/2026-12-10-publish-providers/before.yaml
-- added: openintend/changes/archive/2026-12-10-publish-providers/change.yaml
-- added: openintend/changes/archive/2026-12-10-publish-providers/design.md
-- added: openintend/changes/archive/2026-12-10-publish-providers/fidelity.md
-- added: openintend/changes/archive/2026-12-10-publish-providers/intents/owner-step-publishing/intent.md
-- added: openintend/changes/archive/2026-12-10-publish-providers/specs/owner-step-publishing/spec.md
-- added: openintend/changes/archive/2026-12-10-publish-providers/verify.yaml
-- added: openintend/changes/archive/2026-12-10-replay-red/before.yaml
-- added: openintend/changes/archive/2026-12-10-replay-red/change.yaml
-- added: openintend/changes/archive/2026-12-10-replay-red/design.md
-- added: openintend/changes/archive/2026-12-10-replay-red/fidelity.md
-- added: openintend/changes/archive/2026-12-10-replay-red/intents/replay/intent.md
-- added: openintend/changes/archive/2026-12-10-replay-red/specs/replay/spec.md
-- added: openintend/changes/archive/2026-12-10-replay-red/verify.yaml
-- changed: openintend/changes/convert-own-intents/change.yaml
-- changed: openintend/changes/convert-own-intents/intents/change-authoring/intent.md
-- changed: openintend/changes/convert-own-intents/intents/governed-workflow/intent.md
-- changed: openintend/changes/convert-own-intents/intents/intent-first-workflow/intent.md
-- changed: openintend/changes/convert-own-intents/intents/intent-format/intent.md
-- changed: openintend/changes/convert-own-intents/intents/openintend/intent.md
-- changed: openintend/changes/convert-own-intents/specs/intent-first-workflow/spec.md
-- changed: openintend/changes/lasting-decisions/change.yaml
-- changed: openintend/changes/product-name/change.yaml
-- changed: openintend/changes/product-name/intents/decision-prompts/delta.md
-- changed: openintend/changes/product-name/intents/decision-words/delta.md
-- changed: openintend/changes/product-name/intents/spec-serves/delta.md
-- removed: openintend/changes/publish-providers/change.yaml
-- removed: openintend/changes/publish-providers/design.md
-- removed: openintend/changes/publish-providers/intents/owner-step-publishing/intent.md
-- changed: openintend/changes/remove-earlier-workflow/change.yaml
-- removed: openintend/changes/replay-red/change.yaml
-- removed: openintend/changes/replay-red/design.md
-- removed: openintend/changes/replay-red/intents/replay/intent.md
-- changed: openintend/changes/reproduce-first/change.yaml
-- changed: openintend/config.yaml
-- added: openintend/intents/owner-step-publishing/capability.yaml
-- added: openintend/intents/owner-step-publishing/intent.md
-- added: openintend/intents/owner-step-publishing/spec.md
-- added: openintend/intents/replay/capability.yaml
-- added: openintend/intents/replay/intent.md
-- added: openintend/intents/replay/spec.md
-- changed: openintend/ledger.jsonl
-- changed: schemas/config.schema.json
-- changed: schemas/json/verify.schema.json
-- changed: schemas/verify.schema.json
-- changed: src/archive/undo.ts
-- changed: src/archive/verified.ts
-- changed: src/change/capabilities.ts
-- changed: src/change/classes.ts
-- changed: src/change/gates.ts
-- changed: src/change/load.ts
-- changed: src/cli.ts
-- changed: src/commands/accept.ts
-- changed: src/commands/approve.ts
-- changed: src/commands/fidelity.ts
-- changed: src/commands/override.ts
-- changed: src/commands/status.ts
-- changed: src/commands/verdict.ts
-- changed: src/commands/verify.ts
-- changed: src/events.ts
-- changed: src/guard/guard.ts
-- added: src/guard/publish.ts
-- changed: src/guard/zones.ts
-- changed: src/hints.ts
-- changed: src/index.ts
-- changed: src/intent/spec-file.ts
-- changed: src/owner-step.ts
-- changed: src/project.ts
-- changed: src/status.ts
-- changed: src/templates.ts
-- changed: src/verify/child.ts
-- added: src/verify/cleanup.ts
-- changed: src/verify/record.ts
-- changed: src/verify/red.ts
-- added: src/verify/replay-config.ts
-- added: src/verify/replay-owed.ts
-- added: src/verify/replay.ts
-- changed: src/verify/report.ts
-- changed: src/verify/run.ts
-- added: src/verify/tree.ts
-- changed: src/verify/verify.ts
-- changed: tests/commands/init.test.ts
-- changed: tests/commands/publish.test.ts
-- changed: tests/evals/guards.test.ts
-- added: tests/helpers/remote.ts
-- added: tests/publish-providers.test.ts
-- added: tests/verify/replay-repository.test.ts
-- added: tests/verify/replay.test.ts
