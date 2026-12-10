@@ -87,7 +87,14 @@
         "spec": { "description": "The merged spec hash of that run.", "type": "string" },
         "run": { "$ref": "#/$defs/count" },
         "state": { "$ref": "#/$defs/text" },
-        "files": { "enum": ["verified", "changed", "unknown"] }
+        "files": { "enum": ["verified", "changed", "unknown"] },
+        "bound": {
+          "description": "What the answer was given on: own, a hash of the change's own files; the named canonical items and their hashes; and the unchecked rows. Absent on answers recorded before it was kept.",
+          "type": "object",
+          "required": ["own"],
+          "properties": { "own": { "type": "string" } },
+          "additionalProperties": { "type": ["string", "null"] }
+        }
       }
     },
     "review": {

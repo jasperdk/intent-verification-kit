@@ -10,7 +10,7 @@ import { buildRows, type VRow } from '../verify/report.js';
 import type { CheckResult } from '../verify/run.js';
 import { acceptedStateNow, runFiles, writeAcceptedFiles } from './accepted.js';
 import { Refusal } from './approvals.js';
-import { bindingOf, currentReader, hasDelta, movedSinceApproval } from './binding.js';
+import { acceptanceBinding, type Binding, bindingOf, changedSinceAcceptance, hasDelta, movedSinceApproval } from './binding.js';
 import { effectiveRisk, mergedCapabilities } from './capabilities.js';
 import { changeHashes, type Hashes } from './hashes.js';
 import {
@@ -100,11 +100,26 @@ export function reviewNeeded(change: Change, risk: Risk = effectiveRisk(change))
   return reviewRows(change).some((row) => row.status === 'unchecked');
 }
 
-/** The latest acceptance when it accepts and is bound to the current files: the one that opens the gate. */
+/**
+ * What a decision was made on that changed since, one line each, or `[]`; `null` when it
+ * was recorded without what it was made on.
+ */
+export function changedSinceDecision(change: Change, decision: Decision2): string[] | null {
+  if (decision.bound === undefined) return null;
+  return changedSinceAcceptance(decision.bound, acceptanceBinding(change, reviewRows(change)));
+}
+
+/**
+ * The latest acceptance when it accepts and is current: the one that opens the gate. It
+ * is current while what it was made on stands. One recorded without that is bound to the
+ * whole merged intent and spec, as it was before acceptances recorded it.
+ */
 export function acceptingDecision(change: Change, hashes: Hashes): Decision2 | undefined {
   const decision = latest(change.decisions);
   if (!decision || !accepts(decision)) return undefined;
-  return decision.intent === hashes.intent && decision.spec === hashes.spec ? decision : undefined;
+  const changed = changedSinceDecision(change, decision);
+  const current = changed === null ? decision.intent === hashes.intent && decision.spec === hashes.spec : changed.length === 0;
+  return current ? decision : undefined;
 }
 
 function reviewGate(change: Change, hashes: Hashes, intent: Gate2, risk: Risk): Gate2 {
@@ -119,7 +134,8 @@ function reviewGate(change: Change, hashes: Hashes, intent: Gate2, risk: Risk): 
   const decision = latest(change.decisions);
   if (!decision) return { open: false, reason: 'no acceptance' };
   if (!accepts(decision)) return { open: false, reason: `answered ${answerOf(decision.decision)}` };
-  return { open: false, reason: 'stale' };
+  const changed = changedSinceDecision(change, decision);
+  return { open: false, reason: changed === null ? 'stale' : `stale: ${changed.join('; ')}` };
 }
 
 function archiveGate(change: Change, hashes: Hashes, runs: VerifyRun[], before: Gate2[]): Gate2 {
@@ -186,7 +202,7 @@ export function recordIntentApproval(
     at: now.toISOString(),
     digest: hashes.approval,
     base: hashes.base,
-    ...(hasDelta(change) ? { bound: bindingOf(change, currentReader(change)) } : {}),
+    ...(hasDelta(change) ? { bound: bindingOf(change) } : {}),
   };
   change.approvals.push(approval);
   saveChange(change);
@@ -255,6 +271,32 @@ export interface ReviewShown {
   run: number;
   /** The text of `fidelity.md` as shown; omit to not compare it. */
   fidelity?: string | null;
+  /** What the acceptance is made on, as shown; omit to not compare it. */
+  bound?: Binding;
+}
+
+/** What a person is shown when asked to accept now. `run` is 0 without a verify run. */
+export function shownNow(change: Change): Required<ReviewShown> {
+  const { intent, spec } = changeHashes(change);
+  return {
+    intent,
+    spec,
+    run: latestRun(change.flow === 2 ? readRuns(change.dir) : [])?.n ?? 0,
+    fidelity: readIfExists(join(change.dir, 'fidelity.md')),
+    bound: acceptanceBinding(change, reviewRows(change)),
+  };
+}
+
+/** Whether what a person was shown is still what is there. */
+export function stillShown(change: Change, shown: ReviewShown): boolean {
+  const now = shownNow(change);
+  return (
+    shown.intent === now.intent &&
+    shown.spec === now.spec &&
+    shown.run === now.run &&
+    (shown.fidelity === undefined || shown.fidelity === now.fidelity) &&
+    (shown.bound === undefined || JSON.stringify(shown.bound) === JSON.stringify(now.bound))
+  );
 }
 
 /** Why an acceptance is refused when what was shown changed before it was recorded. */
@@ -296,13 +338,7 @@ export function recordDecision(
   const hashes = changeHashes(change);
   const runs = change.flow === 2 ? readRuns(change.dir) : [];
   // What was shown is compared first: a change since then is reported as such.
-  if (
-    shown &&
-    (shown.intent !== hashes.intent ||
-      shown.spec !== hashes.spec ||
-      shown.run !== latestRun(runs)?.n ||
-      (shown.fidelity !== undefined && shown.fidelity !== readIfExists(join(change.dir, 'fidelity.md'))))
-  ) {
+  if (shown && !stillShown(change, shown)) {
     throw new Refusal(changedWhileReviewed(change.id), ownerNext(`openintend accept ${change.id}`));
   }
   const blocker = reviewBlocker(change, hashes, runs);
@@ -329,6 +365,8 @@ export function recordDecision(
     // The accepted state: what the files are as the acceptance is recorded.
     ...(accepted === null ? {} : { state: accepted.state }),
     files: runFiles(accepted?.state ?? null, run),
+    // What was read, so that only a change to it asks the person again.
+    bound: shownNow(change).bound,
   };
   change.decisions.push(decision);
   saveChange(change);

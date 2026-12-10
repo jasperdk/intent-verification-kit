@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { type MergedFile, mergedCapabilities } from './capabilities.js';
-import { readDigestContent } from './digest.js';
+import { type DigestContent, readDigestContent } from './digest.js';
 import { canonicalDir, capabilitiesUnder, type Change } from './load.js';
 
 /**
@@ -38,19 +38,29 @@ function mergedContent(root: string, merged: MergedFile) {
   return readDigestContent(join(root, merged.file));
 }
 
-export function changeHashes(change: Change): Hashes {
-  const capabilities = capabilitiesUnder(join(change.dir, 'intents'));
-  // Files hash as `digest.ts` reads them: valid UTF-8 as text, anything else as bytes.
-  const intents = capabilities.flatMap((capability) => {
+/** The intent files of one capability in a change, as a digest reads them; `null` for one that is not there. */
+export interface IntentFiles {
+  capability: string;
+  intent: DigestContent | null;
+  delta: DigestContent | null;
+}
+
+/** The intent files under a change's `intents/` as they are on disk, sorted by capability. */
+export function intentFiles(change: Pick<Change, 'dir'>): IntentFiles[] {
+  return capabilitiesUnder(join(change.dir, 'intents')).map((capability) => {
     const folder = join(change.dir, 'intents', ...capability.split('/'));
-    const intent = readDigestContent(join(folder, 'intent.md'));
-    const delta = readDigestContent(join(folder, 'delta.md'));
-    return [
-      ...(intent === null ? [] : [{ key: capability, entry: [capability, intent] }]),
-      ...(delta === null ? [] : [{ key: `${capability}/delta.md\u0000delta`, entry: [`${capability}/delta.md`, delta, 'delta'] }]),
-    ];
+    // Files hash as `digest.ts` reads them: valid UTF-8 as text, anything else as bytes.
+    return { capability, intent: readDigestContent(join(folder, 'intent.md')), delta: readDigestContent(join(folder, 'delta.md')) };
   });
-  const approval = sha([
+}
+
+/** What a person approves, as one hash: the facts of `change.yaml` and the intent files. */
+export function approvalHash(change: Change, files: IntentFiles[]): string {
+  const intents = files.flatMap(({ capability, intent, delta }) => [
+    ...(intent === null ? [] : [{ key: capability, entry: [capability, intent] }]),
+    ...(delta === null ? [] : [{ key: `${capability}/delta.md\u0000delta`, entry: [`${capability}/delta.md`, delta, 'delta'] }]),
+  ]);
+  return sha([
     'intent-first',
     change.id,
     change.risk,
@@ -62,11 +72,19 @@ export function changeHashes(change: Change): Hashes {
     // The same for the red mark: an unbound change hashes as before; removing the mark closes the gate.
     ...(change.red === null ? [] : [['red', change.red]]),
   ]);
-  const base = sha(
-    capabilities.map((capability) => [
-      capability,
-      readDigestContent(join(canonicalDir(change.root, capability), 'intent.md')),
-    ]),
+}
+
+/** The hash of the canonical intents of some capabilities, as `read` gives them: the `base` of an approval. */
+export function baseHash(capabilities: string[], read: (capability: string) => DigestContent | null): string {
+  return sha(capabilities.map((capability) => [capability, read(capability)]));
+}
+
+export function changeHashes(change: Change): Hashes {
+  const files = intentFiles(change);
+  const approval = approvalHash(change, files);
+  const base = baseHash(
+    files.map((f) => f.capability),
+    (capability) => readDigestContent(join(canonicalDir(change.root, capability), 'intent.md')),
   );
   const merged = mergedCapabilities(change);
   return {

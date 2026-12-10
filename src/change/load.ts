@@ -87,6 +87,12 @@ export interface Decision2 {
   state?: string;
   /** Whether the accepted files are those `run` was made on: `verified`, `changed` or `unknown`. */
   files?: 'verified' | 'changed' | 'unknown';
+  /**
+   * What the acceptance was made on (`src/change/binding.ts`): `own`, a hash of the
+   * change's own files, the canonical text of each item they name, and each unchecked
+   * row. Absent on acceptances recorded before it was kept.
+   */
+  bound?: Record<string, string | null>;
 }
 
 export interface Change {
@@ -161,7 +167,15 @@ function loadFrom(root: string, id: string, folder: string): Change {
     );
   }
 
-  const doc = parseDocument(readFileSync(file, 'utf8'));
+  return changeFrom(root, id, dir, label, readFileSync(file, 'utf8'));
+}
+
+/**
+ * A change from the text of its `change.yaml`, whose folder is `dir`. `loadChange` reads
+ * the text from that folder; `history.ts` reads an earlier one from git.
+ */
+export function changeFrom(root: string, id: string, dir: string, label: string, text: string): Change {
+  const doc = parseDocument(text);
   if (doc.errors.length > 0) {
     throw new UsageError(`Cannot read ${label}: ${doc.errors[0].message.split('\n')[0]}`, fileHint(label, 'make it valid YAML'));
   }
@@ -253,6 +267,13 @@ function readMaxRounds(value: unknown, label: string): number | null {
 const isText = (value: unknown) => typeof value === 'string';
 const isCount = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value > 0;
 
+/** What an acceptance recorded as its `bound`: hashes by name, `own` always among them. */
+function isBoundTo(value: unknown): boolean {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
+  const bound = value as Record<string, unknown>;
+  return isText(bound.own) && Object.values(bound).every((hash) => hash === null || isText(hash));
+}
+
 function isDecision2(entry: unknown): entry is Decision2 {
   if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return false;
   const d = entry as Record<string, unknown>;
@@ -267,7 +288,8 @@ function isDecision2(entry: unknown): entry is Decision2 {
     isText(d.spec) &&
     (d.run === undefined || isCount(d.run)) &&
     (d.state === undefined || (isText(d.state) && d.state !== '')) &&
-    (d.files === undefined || d.files === 'verified' || d.files === 'changed' || d.files === 'unknown')
+    (d.files === undefined || d.files === 'verified' || d.files === 'changed' || d.files === 'unknown') &&
+    (d.bound === undefined || isBoundTo(d.bound))
   );
 }
 

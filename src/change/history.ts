@@ -1,0 +1,92 @@
+import { execFileSync } from 'node:child_process';
+import { isUtf8 } from 'node:buffer';
+import type { DigestContent } from './digest.js';
+import { approvalHash, baseHash, changeHashes, intentFiles, type IntentFiles } from './hashes.js';
+import { type Approval, capabilitiesUnder, type Change, changeFrom } from './load.js';
+import { join } from 'node:path';
+
+/**
+ * Earlier texts, looked up in the git history of HEAD by the hashes a decision recorded.
+ * Everything here only reads, and answers `null` when git, the history or a matching
+ * commit is missing: the caller then says so, or decides as if nothing were known.
+ */
+
+export function gitBytes(root: string, args: string[]): Buffer | null {
+  try {
+    return execFileSync('git', args, { cwd: root, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+  } catch {
+    return null;
+  }
+}
+
+export const git = (root: string, args: string[]): string | null => gitBytes(root, args)?.toString('utf8') ?? null;
+
+/** A file at a commit as a digest reads it, by its project-relative path; `null` when it is not there. */
+function contentAt(root: string, commit: string, path: string): DigestContent | null {
+  const bytes = gitBytes(root, ['show', `${commit}:./${path}`]);
+  return bytes === null ? null : isUtf8(bytes) ? bytes.toString('utf8') : ['bytes', bytes.toString('base64')];
+}
+
+/** The commits of HEAD that touched some project-relative paths, newest first. */
+const commitsOf = (root: string, paths: string[]): string[] =>
+  (git(root, ['log', '--format=%H', 'HEAD', '--', ...paths]) ?? '').split('\n').filter(Boolean);
+
+const canonicalPath = (capability: string) => `openintend/intents/${capability}/intent.md`;
+const foundCanonical = new Map<string, Map<string, DigestContent | null> | null>();
+
+/**
+ * The canonical intents of `capabilities` whose base hash (as `changeHashes` computes
+ * `base`) is `base`, looked up in the git history of HEAD: the text the owner read when
+ * they approved.
+ */
+export function canonicalInHistory(root: string, base: string, capabilities: string[]): Map<string, DigestContent | null> | null {
+  const key = JSON.stringify([root, base, capabilities]);
+  const known = foundCanonical.get(key);
+  if (known !== undefined) return known;
+  let result: Map<string, DigestContent | null> | null = null;
+  for (const commit of capabilities.length === 0 ? [] : commitsOf(root, capabilities.map(canonicalPath))) {
+    const contents = new Map(capabilities.map((capability) => [capability, contentAt(root, commit, canonicalPath(capability))]));
+    if (baseHash(capabilities, (capability) => contents.get(capability) ?? null) === base) {
+      result = contents;
+      break;
+    }
+  }
+  foundCanonical.set(key, result);
+  return result;
+}
+
+/** A change as it was approved: the facts of its `change.yaml` and its intent files. */
+export interface ApprovedChange {
+  change: Change;
+  files: IntentFiles[];
+}
+
+/**
+ * The change as the person read it when they gave `approval`: the files on disk when
+ * they still hash to its digest, else those of the newest commit that do.
+ */
+export function approvedChange(change: Change, approval: Approval): ApprovedChange | null {
+  if (changeHashes(change).approval === approval.digest) return { change, files: intentFiles(change) };
+  const { root, id } = change;
+  const dir = `openintend/changes/${id}`;
+  for (const commit of commitsOf(root, [dir])) {
+    const yaml = git(root, ['show', `${commit}:./${dir}/change.yaml`]);
+    const listed = git(root, ['ls-tree', '-r', '-z', '--name-only', commit, '--', `./${dir}/intents/`]);
+    if (yaml === null || listed === null) continue;
+    let then: Change;
+    try {
+      then = changeFrom(root, id, change.dir, `${dir}/change.yaml`, yaml);
+    } catch {
+      continue;
+    }
+    const paths = listed.split('\0').filter((path) => /\/(intent|delta)\.md$/.test(path));
+    const capabilities = [...new Set(paths.map((path) => path.slice(dir.length + '/intents/'.length, path.lastIndexOf('/'))))].sort();
+    const at = (capability: string, name: string) => contentAt(root, commit, `${dir}/intents/${capability}/${name}`);
+    const files = capabilities.map((capability) => ({ capability, intent: at(capability, 'intent.md'), delta: at(capability, 'delta.md') }));
+    if (approvalHash(then, files) === approval.digest) return { change: then, files };
+  }
+  return null;
+}
+
+/** The capabilities under a change's `intents/` now. */
+export const intentCapabilities = (change: Change): string[] => capabilitiesUnder(join(change.dir, 'intents'));
