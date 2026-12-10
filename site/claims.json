@@ -1,0 +1,426 @@
+{
+  "claims": [
+    {
+      "page": "You say in a short file what must be true. Your coding agent writes the checks and does the work. The ivk command runs the checks and tells the agent whether it may stop. Then you judge the result in use.",
+      "source": "README.md",
+      "says": "You describe the outcome in a short Markdown file, called an intent, and approve it. The agent turns that intent into examples and runnable checks. The CLI runs the checks and keeps the results in your repository."
+    },
+    {
+      "page": "tells the agent whether it may stop",
+      "source": "README.md",
+      "says": "May the agent stop? Exit 0 stop, 1 continue"
+    },
+    {
+      "page": "MIT licence. Needs Node.js 26 or later. Runs in your own repository.",
+      "source": "README.md",
+      "says": "You need Node.js 26 or later."
+    },
+    {
+      "page": "MIT licence",
+      "source": "LICENSE",
+      "says": "MIT License"
+    },
+    {
+      "page": "Approve what must be true",
+      "source": "examples/handover/README.md",
+      "says": "It says why the note exists and what must be true for the people it serves"
+    },
+    {
+      "page": "Someone coming on shift sees what still has to be done without asking anyone.",
+      "source": "examples/handover/README.md",
+      "says": "Someone coming on shift sees what still has to be done without asking anyone."
+    },
+    {
+      "page": "Builds the note",
+      "source": "examples/handover/README.md",
+      "says": "it prints a handover note from tasks.json for the next shift"
+    },
+    {
+      "page": "Runs the checks",
+      "source": "examples/handover/README.md",
+      "says": "shift-handover: run 3, 2 of 2 checks passed"
+    },
+    {
+      "page": "Judge it in use",
+      "source": "examples/handover/README.md",
+      "says": "afterwards to say whether the result met it"
+    },
+    {
+      "page": "partly",
+      "source": "examples/handover/README.md",
+      "says": "shift-handover: verdict partly recorded"
+    },
+    {
+      "page": "Cancelled tasks should have been listed.",
+      "source": "examples/handover/README.md",
+      "says": "Cancelled tasks should have been listed."
+    },
+    {
+      "page": "The next shift needs to know what is left to do. The agent checks that an open task is on the note, that a finished one is not, and that the task list itself is left alone. Every check passes.",
+      "source": "examples/handover/README.md",
+      "says": "The handover note SHALL list the title of every open task, one per line, and SHALL NOT list a task that is done."
+    },
+    {
+      "page": "the task list itself is left alone",
+      "source": "examples/handover/README.md",
+      "says": "The handover never changes the task list."
+    },
+    {
+      "page": "But “Order masks” was cancelled, and the note says nothing about it. Someone orders the masks anyway.",
+      "source": "examples/handover/README.md",
+      "says": "\"Order masks\" was cancelled, and nothing tells the next shift so: someone orders the masks anyway."
+    },
+    {
+      "page": "An agent’s checks cover what the agent thought of. So the two questions are kept apart: the checks say whether the work does what they test, and you say whether it met the intent.",
+      "source": "README.md",
+      "says": "The agent writes both the scenario and the check, so verify cannot show that the intent was met."
+    },
+    {
+      "page": "Try the example yourself in ten minutes",
+      "source": "examples/handover/README.md",
+      "says": "It takes about ten minutes"
+    },
+    {
+      "page": "The shift’s tasks and the note the agent built",
+      "source": "examples/handover/README.md",
+      "says": "A task has a title and a status: open, done or cancelled."
+    },
+    {
+      "page": "You decide at the ends. The agent works in between.",
+      "source": "examples/handover/README.md",
+      "says": "You are asked for two things: to approve an intent before anything is built, and afterwards to say whether the result met it. In between the agent works in a loop"
+    },
+    {
+      "page": "Writes the spec, its checks and the code",
+      "source": "README.md",
+      "says": "Agent->>Agent: Write or revise the spec, tests and code"
+    },
+    {
+      "page": "Verifies, and goes again until the checks pass",
+      "source": "README.md",
+      "says": "loop While work is needed"
+    },
+    {
+      "page": "Accept the result, only at high risk and only if something is unchecked",
+      "source": "README.md",
+      "says": "accept the verified result, before it is archived (only at high risk, and only when a check leaves something to judge)"
+    },
+    {
+      "page": "Archives the change",
+      "source": "README.md",
+      "says": "After checks pass and any required acceptance is recorded, the agent archives the change."
+    },
+    {
+      "page": "Give a verdict once it is in use",
+      "source": "README.md",
+      "says": "give a verdict on the archived result once it is in use"
+    },
+    {
+      "page": "Approve the intent",
+      "source": "README.md",
+      "says": "approve the intent, before any work is built"
+    },
+    {
+      "page": "The intent says why the change exists and what must be true for the people it serves, not how to build it.",
+      "source": "examples/handover/README.md",
+      "says": "It says why the note exists and what must be true for the people it serves, not how to build it"
+    },
+    {
+      "page": "Your approval records a hash of the file. Change a word and the gate closes until you approve again. The command needs an interactive terminal.",
+      "source": "README.md",
+      "says": "An approval is a hash of the file's bytes"
+    },
+    {
+      "page": "Change a word and the gate closes until you approve again.",
+      "source": "docs/workflow.md",
+      "says": "An edit to either closes the intent gate (stale)"
+    },
+    {
+      "page": "The command needs an interactive terminal.",
+      "source": "docs/commands/approve.md",
+      "says": "Needs an interactive terminal"
+    },
+    {
+      "page": "Turn it into checks, and see them fail",
+      "source": "README.md",
+      "says": "the checks of each new scenario must be seen failing"
+    },
+    {
+      "page": "The agent turns each outcome into criteria, scenarios and commands that check them. Nobody has to approve this file.",
+      "source": "README.md",
+      "says": "the agent derives the spec from it, and nobody approves the spec"
+    },
+    {
+      "page": "Before it writes the code, the agent records a red run: each new check has to be seen failing. One that passes already is a finding.",
+      "source": "README.md",
+      "says": "the agent first runs openintend verify <change> --red, before writing product code: the checks of each new scenario must be seen failing"
+    },
+    {
+      "page": "One that passes already is a finding.",
+      "source": "docs/intents-and-specs.md",
+      "says": "passes in a red run is a finding: the behaviour exists already"
+    },
+    {
+      "page": "Work until the answer is stop",
+      "source": "docs/commands/loop.md",
+      "says": "the answer is the exit code"
+    },
+    {
+      "page": "The agent does not decide that it is finished. It asks, and the exit code answers: 1 means keep working, 0 means it may stop.",
+      "source": "examples/handover/README.md",
+      "says": "An agent that works on its own needs to know when it is done. It does not decide that itself; it asks"
+    },
+    {
+      "page": "Rounds have a budget. When the intent leaves a question too important to guess, the agent runs ivk block and hands it back to you.",
+      "source": "README.md",
+      "says": "If the intent leaves a question too important to guess, the agent records it with openintend block and hands it back to you."
+    },
+    {
+      "page": "Rounds have a budget.",
+      "source": "docs/commands/loop.md",
+      "says": "the round budget is spent and there is work left"
+    },
+    {
+      "page": "Say how well it met the intent",
+      "source": "README.md",
+      "says": "Once people use the note, you can record that it partly met the intent"
+    },
+    {
+      "page": "The change is archived. Once people use the result, you record met, partly or missed.",
+      "source": "README.md",
+      "says": "After people use the change, you can record a verdict of met, partly or missed."
+    },
+    {
+      "page": "The verdict blocks nothing. It is the measurement, and a correction can link back to it.",
+      "source": "examples/handover/README.md",
+      "says": "It blocks nothing; it is the measurement."
+    },
+    {
+      "page": "a correction can link back to it",
+      "source": "README.md",
+      "says": "link a correction to the original change"
+    },
+    {
+      "page": "One command line tool, and a folder of Markdown and YAML in your repository.",
+      "source": "CLAUDE.md",
+      "says": "A small CLI plus a folder of Markdown and YAML"
+    },
+    {
+      "page": "Intents",
+      "source": "README.md",
+      "says": "file, called an intent"
+    },
+    {
+      "page": "A short Markdown file with outcomes and constraints, approved by a person before any work is built.",
+      "source": "README.md",
+      "says": "approve the intent, before any work is built"
+    },
+    {
+      "page": "A step is open or closed, and the exit code says which. Scripts, agents and CI can all ask.",
+      "source": "docs/commands/gate.md",
+      "says": "Exit 0 when open, 1 when closed."
+    },
+    {
+      "page": "A check in a spec is a command, not prose. Verify runs them all and writes a report with a row for each outcome and constraint.",
+      "source": "examples/handover/README.md",
+      "says": "Every CHECK: command runs once from the project root. verify writes openintend/changes/shift-handover/fidelity.md, a row for the outcome, the criterion, its scenario and the constraint"
+    },
+    {
+      "page": "A stop condition for an agent that works on its own, with a round budget and a way to hand a question back.",
+      "source": "docs/commands/loop.md",
+      "says": "It is made for a harness that keeps an agent working until a condition holds"
+    },
+    {
+      "page": "A Claude Code hook refuses an agent that tries to approve or to edit an approved file. A guard in CI checks every pull request, whichever agent wrote it.",
+      "source": "docs/hooks.md",
+      "says": "Before each shell command (Bash, PowerShell) and file edit of a Claude Code agent: refuses one that breaks a rule, and tells the agent why"
+    },
+    {
+      "page": "A guard in CI checks every pull request, whichever agent wrote it.",
+      "source": "docs/hooks.md",
+      "says": "Every harness is covered through the pre-push hook and the CI guard, which see the files an agent wrote, however it wrote them."
+    },
+    {
+      "page": "One line for each archived change, with the rounds it took and how much went unchecked, and one for each verdict.",
+      "source": "docs/commands/ledger.md",
+      "says": "A v 3 row shows its checks, unchecked items, assumptions"
+    },
+    {
+      "page": "and one for each verdict",
+      "source": "docs/commands/verdict.md",
+      "says": "It appends one v 3 verdict line to openintend/ledger.jsonl"
+    },
+    {
+      "page": "Asked only when there is something to decide",
+      "source": "docs/workflow.md",
+      "says": "An acceptance is asked only when there is something for a person to decide"
+    },
+    {
+      "page": "You set a risk class for each change. It decides how much the intent must contain and when a person is asked.",
+      "source": "docs/workflow.md",
+      "says": "Risk decides how much the intent must contain, and whether a person accepts the result before it is archived"
+    },
+    {
+      "page": "What a person is asked, by default",
+      "source": "docs/workflow.md",
+      "says": "approve the intent; accept the verified result only when a row is unchecked"
+    },
+    {
+      "page": "A passing check proves only what it tests",
+      "source": "README.md",
+      "says": "A passing check proves only what the command tests."
+    },
+    {
+      "page": "The agent writes both the scenario and the check, so passing checks cannot show that the intent was met. That is what your verdict is for.",
+      "source": "README.md",
+      "says": "The agent writes both the scenario and the check, so verify cannot show that the intent was met."
+    },
+    {
+      "page": "That is what your verdict is for.",
+      "source": "README.md",
+      "says": "The verdict is the measurement."
+    },
+    {
+      "page": "Approvals are records, not proof",
+      "source": "README.md",
+      "says": "An approval, an acceptance and a verdict are records, not proof."
+    },
+    {
+      "page": "Anyone who can write to the repository can edit the files. The gates govern what the tool does. They do not make the files tamper-proof.",
+      "source": "README.md",
+      "says": "The gates govern what the CLI will do; they do not make the files tamper-proof."
+    },
+    {
+      "page": "Hooks are not a security boundary",
+      "source": "docs/hooks.md",
+      "says": "The hooks bound an agent that cooperates with its harness. They are not a security boundary"
+    },
+    {
+      "page": "They bound an agent that cooperates with its harness. Only Claude Code has a tool-call hook today. Other agents rely on the pre-push hook and the CI guard.",
+      "source": "docs/hooks.md",
+      "says": "Only Claude Code has a tool-call hook today. Other harnesses rely on the pre-push hook and CI"
+    },
+    {
+      "page": "A spec is a script",
+      "source": "README.md",
+      "says": "A spec is a script."
+    },
+    {
+      "page": "Verifying runs commands from files in the repository with your permissions. Read a spec before you run it.",
+      "source": "README.md",
+      "says": "run commands taken from files in the repository, with the permissions of whoever runs them. Read a spec before you run it"
+    },
+    {
+      "page": "See which failures each layer catches, and which it misses",
+      "source": "evals/GUARDS.md",
+      "says": "Which layer catches which failure."
+    },
+    {
+      "page": "Install from source",
+      "source": "README.md",
+      "says": "Install the CLI from source."
+    },
+    {
+      "page": "Start a change in your repository",
+      "source": "README.md",
+      "says": "Start your first change."
+    },
+    {
+      "page": "Run these at its root. new asks for the intent one question at a time, and status says what is next and whose step it is.",
+      "source": "README.md",
+      "says": "In a terminal, new asks for the intent one question at a time."
+    },
+    {
+      "page": "status says what is next and whose step it is",
+      "source": "README.md",
+      "says": "says at any point what is next and whose step it is"
+    },
+    {
+      "page": "init creates the openintend/ folder and writes your agent’s instructions in AGENTS.md. Read the documentation",
+      "source": "README.md",
+      "says": "init creates the openintend/ folder and writes the agent's instructions in AGENTS.md."
+    },
+    {
+      "page": "Built with itself",
+      "source": "CLAUDE.md",
+      "says": "OpenIntend is built with itself"
+    },
+    {
+      "page": "Intent Verification Kit is a tool for intent-driven development, and its own repository uses it. Its ledger and every archived change are there to read.",
+      "source": "README.md",
+      "says": "OpenIntend is a tool for intent-driven development, and this repository uses it for its own development."
+    },
+    {
+      "page": "The approach comes from Intent-Driven Development. Two things differ: the person’s intent and the agent’s spec are separate files, and the result is judged with a word from a person, not a percentage.",
+      "source": "README.md",
+      "says": "Split in two: the person writes and approves the intent"
+    },
+    {
+      "page": "the result is judged with a word from a person, not a percentage",
+      "source": "README.md",
+      "says": "Not a percentage here: the verdict is a word."
+    }
+  ],
+  "plain": [
+    {
+      "page": "Approve the intent. Let the checks do the arguing.",
+      "why": "The headline. The sentence under it says what it means, and has its sources."
+    },
+    {
+      "page": "Get started View on GitHub",
+      "why": "Two links."
+    },
+    {
+      "page": "Every check passed. Was it what you wanted?",
+      "why": "A question; the example under it has its sources."
+    },
+    {
+      "page": "What you get",
+      "why": "A heading."
+    },
+    {
+      "page": "What it does not do",
+      "why": "A heading."
+    },
+    {
+      "page": "Get started",
+      "why": "A heading."
+    },
+    {
+      "page": "You need Node.js 26 or later.",
+      "why": "Said and sourced in the first section."
+    },
+    {
+      "page": "You",
+      "why": "Says whose step it is; the steps themselves have their sources."
+    },
+    {
+      "page": "Agent",
+      "why": "Says whose step it is; the steps themselves have their sources."
+    },
+    {
+      "page": "ivk approve",
+      "why": "A command name, looked up in the tool's help by its own test."
+    },
+    {
+      "page": "ivk gate",
+      "why": "A command name, looked up in the tool's help by its own test."
+    },
+    {
+      "page": "ivk verify",
+      "why": "A command name, looked up in the tool's help by its own test."
+    },
+    {
+      "page": "ivk loop",
+      "why": "A command name, looked up in the tool's help by its own test."
+    },
+    {
+      "page": "ivk hooks install",
+      "why": "A command name, looked up in the tool's help by its own test."
+    },
+    {
+      "page": "ivk ledger",
+      "why": "A command name, looked up in the tool's help by its own test."
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "red": {
+    "command": "ivk verify shift-handover --red",
+    "output": "shift-handover: run 1 is a red run; 2 of 2 items did what their class says",
+    "exit": 0
+  },
+  "fail": {
+    "command": "ivk verify shift-handover",
+    "output": "shift-handover: run 2, 1 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md\n`node --test --test-name-pattern=\"open tasks\" handover.test.js`: failed (exit 1)",
+    "exit": 1,
+    "cut": true
+  },
+  "continue": {
+    "command": "ivk loop shift-handover",
+    "output": "shift-handover: continue (round 1 of 20). Next (implementer): ivk verify shift-handover",
+    "exit": 1
+  },
+  "note": {
+    "command": "node handover.js",
+    "output": "- Restock gloves",
+    "exit": 0
+  },
+  "pass": {
+    "command": "ivk verify shift-handover",
+    "output": "shift-handover: run 3, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md",
+    "exit": 0
+  },
+  "archive": {
+    "command": "ivk archive shift-handover",
+    "output": "shift-handover: archived 1 capability(ies) (shift-handover); verify run 3 passed earlier and no file has changed since, so no check was run again; one ledger line written",
+    "exit": 0
+  },
+  "stop": {
+    "command": "ivk loop shift-handover",
+    "output": "shift-handover: stop (archived)",
+    "exit": 0
+  },
+  "verdict": {
+    "command": "ivk verdict shift-handover partly",
+    "output": "shift-handover: verdict partly recorded\nWritten: openintend/ledger.jsonl",
+    "exit": 0
+  },
+  "ledger": {
+    "command": "",
+    "output": "{\"v\":3,\"type\":\"verdict\",\"id\":\"shift-handover\",\"date\":\"2026-12-10\",\"verdict\":\"partly\",\"note\":\"Cancelled tasks should have been listed.\",\"prev\":\"1cb8d2125194f694efd6148a2334944b1e60bd442eca7f593587a6bbc5264fa0\"}",
+    "exit": 0
+  }
+}

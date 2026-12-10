@@ -1,0 +1,229 @@
+<!doctype html>
+<!-- Written by site/generate.mjs from site/page.html. Edit that file, not this one. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intent Verification Kit: intents you approve, checks that run</title>
+<meta name="description" content="Approve a short intent. Your coding agent writes the checks and does the work, the ivk command runs the checks, and a ledger keeps your verdict.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://intentverification.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Intent Verification Kit">
+<meta property="og:title" content="Intent Verification Kit: intents you approve, checks that run">
+<meta property="og:description" content="You say what must be true. Your coding agent does the work and the checks run. Then you judge the result in use.">
+<meta property="og:url" content="https://intentverification.dev/">
+<meta property="og:image" content="https://intentverification.dev/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="One change: you approve the intent, the agent runs the checks and 2 of 2 pass, and your verdict is partly.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#eaf1e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1a15" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script src="/theme-init.js"></script>
+<link rel="stylesheet" href="/styles.css">
+<script src="/main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top wrap">
+  <a class="brand" href="#main">
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path class="m-you" d="M3 12.5 8.5 18"/><path class="m-agent" d="M8.5 18 21 5.5"/><path class="m-line" d="M3 22h18"/></svg>
+    Intent Verification Kit
+  </a>
+  <nav aria-label="Page">
+    <a href="#how">How it works</a>
+    <a href="#parts">What you get</a>
+    <a href="#limits">Limits</a>
+    <a href="https://github.com/jasperdk/intent-verification-kit">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-pressed="false" hidden>Dark</button>
+</header>
+
+<main id="main" tabindex="-1">
+<section class="hero wrap">
+  <div class="lead">
+    <h1>Approve the intent. Let the checks do the arguing.</h1>
+    <p class="sub">You say in a short file what must be true. Your coding agent writes the checks and does the work. The <code>ivk</code> command runs the checks and tells the agent whether it may stop. Then you judge the result in use.</p>
+    <p class="cta"><a class="btn" href="#start">Get started</a> <a class="btn quiet" href="https://github.com/jasperdk/intent-verification-kit">View on GitHub</a></p>
+    <p class="fine">MIT licence. Needs Node.js 26 or later. Runs in your own repository.</p>
+  </div>
+  <figure class="sheet">
+    <figcaption>One change, from the <a href="https://github.com/jasperdk/intent-verification-kit/blob/main/examples/handover/README.md">handover example</a></figcaption>
+    <ol>
+      <li class="you"><b>You</b><div><p>Approve what must be true</p><q>Someone coming on shift sees what still has to be done without asking anyone.</q></div></li>
+      <li class="agent"><b>Agent</b><div><p>Builds the note</p><pre>- Restock gloves</pre></div></li>
+      <li class="agent"><b>Agent</b><div><p>Runs the checks</p><pre>2 of 2 checks passed</pre></div></li>
+      <li class="you"><b>You</b><div><p>Judge it in use</p><span class="stamp">partly</span><q>Cancelled tasks should have been listed.</q></div></li>
+    </ol>
+  </figure>
+</section>
+
+<section class="wrap problem" aria-labelledby="problem-h">
+  <div>
+    <h2 id="problem-h">Every check passed. Was it what you wanted?</h2>
+    <p>The next shift needs to know what is left to do. The agent checks that an open task is on the note, that a finished one is not, and that the task list itself is left alone. Every check passes.</p>
+    <p>But “Order masks” was cancelled, and the note says nothing about it. Someone orders the masks anyway.</p>
+    <p>An agent’s checks cover what the agent thought of. So the two questions are kept apart: the checks say whether the work does what they test, and you say whether it met the intent.</p>
+    <p><a href="https://github.com/jasperdk/intent-verification-kit/blob/main/examples/handover/README.md">Try the example yourself in ten minutes</a></p>
+  </div>
+  <table>
+    <caption>The shift’s tasks and the note the agent built</caption>
+    <thead><tr><th scope="col">Task</th><th scope="col">Status</th><th scope="col">On the note?</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Restock gloves</th><td>open</td><td>Yes, checked</td></tr>
+      <tr><th scope="row">Count stock</th><td>done</td><td>No, checked</td></tr>
+      <tr class="gap"><th scope="row">Order masks</th><td>cancelled</td><td>No, and no check asked</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="how" class="wrap" aria-labelledby="how-h">
+  <h2 id="how-h">You decide at the ends. The agent works in between.</h2>
+  <ol class="lanes">
+    <li class="you"><b>You</b><span>Approve the intent</span></li>
+    <li class="agent"><b>Agent</b><span>Writes the spec, its checks and the code</span></li>
+    <li class="agent"><b>Agent</b><span>Verifies, and goes again until the checks pass</span></li>
+    <li class="you maybe"><b>You</b><span>Accept the result, only at high risk and only if something is unchecked</span></li>
+    <li class="agent"><b>Agent</b><span>Archives the change</span></li>
+    <li class="you"><b>You</b><span>Give a verdict once it is in use</span></li>
+  </ol>
+
+  <ol class="steps">
+    <li class="you">
+      <div><p class="who">You</p><h3>Approve the intent</h3>
+      <p>The intent says why the change exists and what must be true for the people it serves, not how to build it.</p>
+      <p>Your approval records a hash of the file. Change a word and the gate closes until you approve again. The command needs an interactive terminal.</p></div>
+      <div class="ex"><pre class="file" role="group" aria-label="Part of an intent file">## Outcomes
+
+### Outcome: The next shift knows what is left
+Someone coming on shift sees what still has to be done without asking anyone.
+
+## Constraints
+
+### Constraint: Read only
+The handover never changes the task list.</pre>
+      <pre class="term" role="group" aria-label="Terminal"><i>$</i> ivk approve shift-handover</pre></div>
+    </li>
+    <li class="agent">
+      <div><p class="who">Agent</p><h3>Turn it into checks, and see them fail</h3>
+      <p>The agent turns each outcome into criteria, scenarios and commands that check them. Nobody has to approve this file.</p>
+      <p>Before it writes the code, the agent records a red run: each new check has to be seen failing. One that passes already is a finding.</p></div>
+      <div class="ex"><pre class="file" role="group" aria-label="Part of a spec file">#### Scenario: One task open, one done
+- GIVEN the tasks "Restock gloves" (open) and "Count stock" (done)
+- WHEN the handover note is printed
+- THEN it lists "Restock gloves" and not "Count stock"
+- CHECK: `node --test --test-name-pattern="open tasks" handover.test.js`</pre>
+      <pre class="term" role="group" aria-label="Terminal"><i>$</i> ivk verify shift-handover --red
+shift-handover: run 1 is a red run; 2 of 2 items did what their class says</pre></div>
+    </li>
+    <li class="agent">
+      <div><p class="who">Agent</p><h3>Work until the answer is stop</h3>
+      <p>The agent does not decide that it is finished. It asks, and the exit code answers: <code>1</code> means keep working, <code>0</code> means it may stop.</p>
+      <p>Rounds have a budget. When the intent leaves a question too important to guess, the agent runs <code>ivk block</code> and hands it back to you.</p></div>
+      <div class="ex"><pre class="term" role="group" aria-label="Terminal"><i>$</i> ivk verify shift-handover
+shift-handover: run 2, 1 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
+`node --test --test-name-pattern="open tasks" handover.test.js`: failed (exit 1)
+<em>…</em>
+
+<i>$</i> ivk loop shift-handover
+shift-handover: continue (round 1 of 20). Next (implementer): ivk verify shift-handover
+<em>exit code 1</em></pre>
+      <pre class="term" role="group" aria-label="Terminal, after the code is corrected"><i>$</i> ivk verify shift-handover
+shift-handover: run 3, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
+
+<i>$</i> ivk archive shift-handover
+shift-handover: archived 1 capability(ies) (shift-handover); verify run 3 passed earlier and no file has changed since, so no check was run again; one ledger line written
+
+<i>$</i> ivk loop shift-handover
+shift-handover: stop (archived)
+<em>exit code 0</em></pre></div>
+    </li>
+    <li class="you">
+      <div><p class="who">You</p><h3>Say how well it met the intent</h3>
+      <p>The change is archived. Once people use the result, you record <code>met</code>, <code>partly</code> or <code>missed</code>.</p>
+      <p>The verdict blocks nothing. It is the measurement, and a correction can link back to it.</p></div>
+      <div class="ex"><pre class="term" role="group" aria-label="Terminal"><i>$</i> ivk verdict shift-handover partly
+shift-handover: verdict partly recorded
+Written: openintend/ledger.jsonl</pre>
+      <pre class="file" role="group" aria-label="The line added to the ledger">{"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-10","verdict":"partly","note":"Cancelled tasks should have been listed.","prev":"1cb8d2125194f694efd6148a2334944b1e60bd442eca7f593587a6bbc5264fa0"}</pre></div>
+    </li>
+  </ol>
+</section>
+
+<section id="parts" class="wrap" aria-labelledby="parts-h">
+  <h2 id="parts-h">What you get</h2>
+  <p class="intro">One command line tool, and a folder of Markdown and YAML in your repository.</p>
+  <dl class="parts">
+    <div><dt>Intents</dt><dd>A short Markdown file with outcomes and constraints, approved by a person before any work is built.</dd><dd class="c"><code>ivk approve</code></dd></div>
+    <div><dt>Gates</dt><dd>A step is open or closed, and the exit code says which. Scripts, agents and CI can all ask.</dd><dd class="c"><code>ivk gate</code></dd></div>
+    <div><dt>Checks that run</dt><dd>A check in a spec is a command, not prose. Verify runs them all and writes a report with a row for each outcome and constraint.</dd><dd class="c"><code>ivk verify</code></dd></div>
+    <div><dt>Loops</dt><dd>A stop condition for an agent that works on its own, with a round budget and a way to hand a question back.</dd><dd class="c"><code>ivk loop</code></dd></div>
+    <div><dt>Hooks and a guard</dt><dd>A Claude Code hook refuses an agent that tries to approve or to edit an approved file. A guard in CI checks every pull request, whichever agent wrote it.</dd><dd class="c"><code>ivk hooks install</code></dd></div>
+    <div><dt>A ledger</dt><dd>One line for each archived change, with the rounds it took and how much went unchecked, and one for each verdict.</dd><dd class="c"><code>ivk ledger</code></dd></div>
+  </dl>
+
+  <div class="risk">
+    <div><h3>Asked only when there is something to decide</h3>
+    <p>You set a risk class for each change. It decides how much the intent must contain and when a person is asked.</p></div>
+    <table>
+      <caption>What a person is asked, by default</caption>
+      <thead><tr><th scope="col">Risk</th><th scope="col">Before the work</th><th scope="col">Before the archive</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">low</th><td>Approve the intent</td><td>Nothing</td></tr>
+        <tr><th scope="row">standard</th><td>Approve the intent</td><td>Nothing</td></tr>
+        <tr><th scope="row">high</th><td>Approve the intent</td><td>Accept the result, if something is unchecked</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="limits" class="limits" aria-labelledby="limits-h">
+  <div class="wrap">
+    <h2 id="limits-h">What it does not do</h2>
+    <ul>
+      <li><h3>A passing check proves only what it tests</h3><p>The agent writes both the scenario and the check, so passing checks cannot show that the intent was met. That is what your verdict is for.</p></li>
+      <li><h3>Approvals are records, not proof</h3><p>Anyone who can write to the repository can edit the files. The gates govern what the tool does. They do not make the files tamper-proof.</p></li>
+      <li><h3>Hooks are not a security boundary</h3><p>They bound an agent that cooperates with its harness. Only Claude Code has a tool-call hook today. Other agents rely on the pre-push hook and the CI guard.</p></li>
+      <li><h3>A spec is a script</h3><p>Verifying runs commands from files in the repository with your permissions. Read a spec before you run it.</p></li>
+    </ul>
+    <p><a href="https://github.com/jasperdk/intent-verification-kit/blob/main/evals/GUARDS.md">See which failures each layer catches, and which it misses</a></p>
+  </div>
+</section>
+
+<section id="start" class="wrap start" aria-labelledby="start-h">
+  <h2 id="start-h">Get started</h2>
+  <div class="cols">
+    <div><h3>Install from source</h3><p>You need Node.js 26 or later.</p>
+      <pre class="term copy" role="group" aria-label="Install commands">git clone https://github.com/jasperdk/intent-verification-kit.git
+cd intent-verification-kit
+npm ci
+npm run build
+npm link</pre></div>
+    <div><h3>Start a change in your repository</h3><p>Run these at its root. <code>new</code> asks for the intent one question at a time, and <code>status</code> says what is next and whose step it is.</p>
+      <pre class="term copy" role="group" aria-label="First commands">ivk init --dry-run
+ivk init
+ivk new shift-handover --capability shift-handover
+ivk status shift-handover</pre></div>
+  </div>
+  <p class="after"><code>init</code> creates the <code>openintend/</code> folder and writes your agent’s instructions in <code>AGENTS.md</code>. <a href="https://github.com/jasperdk/intent-verification-kit/blob/main/docs/README.md">Read the documentation</a></p>
+</section>
+
+<section class="wrap origin" aria-labelledby="origin-h">
+  <h2 id="origin-h">Built with itself</h2>
+  <div><p>Intent Verification Kit is a tool for intent-driven development, and its own repository uses it. Its <a href="https://github.com/jasperdk/intent-verification-kit/blob/main/openintend/ledger.jsonl">ledger</a> and every <a href="https://github.com/jasperdk/intent-verification-kit/tree/main/openintend/changes/archive">archived change</a> are there to read.</p>
+  <p>The approach comes from <a href="https://intentdrivendevelopment.org">Intent-Driven Development</a>. Two things differ: the person’s intent and the agent’s spec are separate files, and the result is judged with a word from a person, not a percentage.</p></div>
+</section>
+</main>
+
+<footer class="wrap">
+  <p><strong>Intent Verification Kit</strong></p>
+  <p><a href="https://github.com/jasperdk/intent-verification-kit">GitHub</a> <a href="https://github.com/jasperdk/intent-verification-kit/blob/main/docs/README.md">Documentation</a> <a href="https://github.com/jasperdk/intent-verification-kit/blob/main/LICENSE">MIT licence</a></p>
+  <p>This page sets no cookies and loads nothing from other sites.</p>
+</footer>
+<p id="said" class="vh" aria-live="polite"></p>
+</body>
+</html>
