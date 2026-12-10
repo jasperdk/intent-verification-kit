@@ -39,7 +39,7 @@ own" last, as `review` does. *My call:* the scores it used to ask are recorded a
 asked, never as a number.
 
 ### Outcome: Every pending approval in one sitting
-`ivk approve --all` goes through every open intent-first change whose intent
+`ivk approve --all` goes through every open intent-driven change whose intent
 is waiting for approval, one after the other. For each it shows the change, its risk, the
 purpose and the names of its outcomes and constraints, and the path to the full
 text, and offers two numbered choices: approve or skip. The name is asked once.
