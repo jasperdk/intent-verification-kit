@@ -839,3 +839,214 @@ runs:
         exit_code: 0
         duration_ms: 694
         tests: 1
+  - n: 5
+    at: 2026-12-10T07:47:34.884Z
+    by: verify
+    intent: 819aa5d901155b938c934c96fb049e583aed8c542c1ddc7eac2d9817516d4805
+    spec: 7def8fce095ed33bdd68eb0239a98730561c836d0df95092574f12a762d9f65a
+    state: 23b587995bb77b60d59109b42128eb78cf4b4ce2c789260d895ed7332bcf5850
+    checks: 33
+    passed: 33
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/event-commands.test.ts -t "verified runs each
+          command in order from the project root"
+        status: passed
+        exit_code: 0
+        duration_ms: 1023
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a single command
+          written as text runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 806
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a failing run, a red
+          run and a project-wide verify fire nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 724
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "block fires blocked and
+          a lift or a refused block fires nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 982
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "archive fires archived
+          and undo or a second archive fires nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1219
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "approve fires approved
+          once"
+        status: passed
+        exit_code: 0
+        duration_ms: 833
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "approve --all fires
+          approved once per approved change"
+        status: passed
+        exit_code: 0
+        duration_ms: 987
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "accept fires accepted
+          once"
+        status: passed
+        exit_code: 0
+        duration_ms: 852
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the verified payload
+          carries the run's counts"
+        status: passed
+        exit_code: 0
+        duration_ms: 859
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the blocked payload
+          carries the reason"
+        status: passed
+        exit_code: 0
+        duration_ms: 827
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the archived payload
+          carries the ledger line"
+        status: passed
+        exit_code: 0
+        duration_ms: 851
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a failing command is a
+          warning and the next still runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 941
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a missing program is a
+          warning"
+        status: passed
+        exit_code: 0
+        duration_ms: 937
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a succeeding command
+          prints nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 964
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the warning keeps the
+          last 20 lines of output"
+        status: passed
+        exit_code: 0
+        duration_ms: 1062
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "an on map the step
+          cannot read is one warning"
+        status: passed
+        exit_code: 0
+        duration_ms: 796
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a command past the time
+          limit is stopped with what it started"
+        status: passed
+        exit_code: 0
+        duration_ms: 5870
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a command within the
+          time limit passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1336
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "verify --json lists the
+          event commands that ran"
+        status: passed
+        exit_code: 0
+        duration_ms: 986
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "archive --json lists
+          the event commands that ran"
+        status: passed
+        exit_code: 0
+        duration_ms: 849
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "validate reports an
+          unknown event as an error with its line"
+        status: passed
+        exit_code: 0
+        duration_ms: 713
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "validate reports a
+          value that is not a command"
+        status: passed
+        exit_code: 0
+        duration_ms: 760
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "validate accepts
+          commands and lists"
+        status: passed
+        exit_code: 0
+        duration_ms: 734
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "guard reports an added
+          or changed owner-event command"
+        status: passed
+        exit_code: 0
+        duration_ms: 694
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "guard passes removed
+          and reordered commands and agent events"
+        status: passed
+        exit_code: 0
+        duration_ms: 703
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "guard reports a changed
+          file an owner-event command names"
+        status: passed
+        exit_code: 0
+        duration_ms: 698
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "guard names
+          package.json for an npm script"
+        status: passed
+        exit_code: 0
+        duration_ms: 679
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "only the owner-step
+          label waives an owner-event finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 701
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "without an on map
+          nothing changes"
+        status: passed
+        exit_code: 0
+        duration_ms: 740
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "an event command runs
+          in the step's environment"
+        status: passed
+        exit_code: 0
+        duration_ms: 817
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "an event command sees
+          the step's records"
+        status: passed
+        exit_code: 0
+        duration_ms: 1176
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the documentation
+          describes event commands"
+        status: passed
+        exit_code: 0
+        duration_ms: 713
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 721
+        tests: 1
+published: 5
