@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/hooks-status.schema.json",
+  "title": "openintend hooks status --json",
+  "description": "Each installed hook and its state. Exit 1 when a hook the project needs is not current.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hooks"
+      ],
+      "properties": {
+        "hooks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "file",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "state": {
+                "enum": [
+                  "current",
+                  "out of date",
+                  "missing",
+                  "disabled"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$ref": "#/$defs/error"
+    }
+  ],
+  "$defs": {
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A refusal or a usage error that prints nothing else on stdout (src/cli.ts).",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "exitCode",
+            "message",
+            "hint"
+          ],
+          "properties": {
+            "exitCode": {
+              "enum": [
+                1,
+                2
+              ]
+            },
+            "message": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}
