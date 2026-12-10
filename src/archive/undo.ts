@@ -11,7 +11,7 @@ import { ledgerFile } from './publish.js';
  * back, moves the folder back to an open change and removes the ledger line.
  */
 
-const BEFORE = 'before.yaml';
+export const BEFORE = 'before.yaml';
 const FILES = ['intent.md', 'spec.md', 'capability.yaml'] as const;
 
 /** A file as `before.yaml` keeps it: its text, `{ base64 }` when it is not valid UTF-8, or null when absent. */
@@ -57,7 +57,8 @@ export function writeBefore(archiveFolder: string, before: Before): void {
   );
 }
 
-function readBeforeFile(file: string): Before | null {
+/** The record `archive` left at `file`, or null when there is none that can be read. */
+export function readBeforeFile(file: string): Before | null {
   try {
     const data = parse(readFileSync(file, 'utf8')) as { capabilities?: unknown; 'verify.yaml'?: unknown };
     if (!Array.isArray(data?.capabilities)) return null;

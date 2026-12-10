@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { sameText } from '../fidelity/report.js';
-import { BASELINE, type Baseline, type Check, parseSpec, SPEC_SCHEMA, type SpecFile } from '../intent/spec-file.js';
+import { BASELINE, type Baseline, type Check, parseSpec, REPLAY, type ReplayMark, SPEC_SCHEMA, type SpecFile } from '../intent/spec-file.js';
 import { fenceTracker } from '../intent/fence.js';
 import { parseSectionDelta } from '../intent/section-delta.js';
 import type { Issue } from '../intent/types.js';
@@ -32,6 +32,8 @@ export interface ClassedItem extends ItemRef {
   line: number;
   /** `itemHash` of the item: what a red is recorded against. */
   hash: string;
+  /** The reason of its `REPLAY: none (<reason>)` line: a replay cannot judge it; `null` without one. */
+  unreplayable: string | null;
 }
 
 /** A spec item as the classes read it. */
@@ -39,6 +41,7 @@ interface Item extends ItemRef {
   body: string;
   checks: Check[];
   baselines: Baseline[];
+  replays?: ReplayMark[];
   line: number;
 }
 
@@ -50,29 +53,29 @@ function itemsOf(spec: SpecFile): Item[] {
   return [
     ...spec.criteria.flatMap((criterion) =>
       criterion.scenarios.map(
-        (s): Item => ({ kind: 'scenario', criterion: criterion.name, name: s.name, body: s.body, checks: s.checks, baselines: s.baselines, line: s.line }),
+        (s): Item => ({ kind: 'scenario', criterion: criterion.name, name: s.name, body: s.body, checks: s.checks, baselines: s.baselines, replays: s.replays, line: s.line }),
       ),
     ),
     ...spec.constraintChecks.map(
-      (c): Item => ({ kind: 'constraint', criterion: null, name: c.name, body: c.body, checks: c.checks, baselines: c.baselines, line: c.line }),
+      (c): Item => ({ kind: 'constraint', criterion: null, name: c.name, body: c.body, checks: c.checks, baselines: c.baselines, replays: c.replays, line: c.line }),
     ),
   ];
 }
 
-/** The text without its `BASELINE` lines. */
-const withoutBaselines = (body: string) =>
+/** The text without its `BASELINE` and `REPLAY` lines: what they say is about the evidence, not the behaviour. */
+const withoutMarks = (body: string) =>
   body
     .split(/\r?\n/)
-    .filter((line) => !BASELINE.test(line))
+    .filter((line) => !BASELINE.test(line) && !REPLAY.test(line))
     .join('\n');
 
 /**
  * The hash a red is recorded against: the item's text and `CHECK` lines, its `BASELINE`
- * lines left out, with line ends and trailing spaces evened out. A `BASELINE` line
+ * and `REPLAY` lines left out, with line ends and trailing spaces evened out. Such a line
  * added or removed leaves it the same; any other edit changes it.
  */
 export function itemHash(body: string): string {
-  const text = withoutBaselines(body)
+  const text = withoutMarks(body)
     .split(/\r?\n/)
     .map((line) => line.trimEnd())
     .join('\n')
@@ -88,7 +91,7 @@ const index = (spec: SpecFile | null) => new Map((spec === null ? [] : itemsOf(s
 
 const isRegression = (item: Item, canonical: Map<string, Item>) => {
   const before = canonical.get(itemKey(item));
-  return before !== undefined && sameText(withoutBaselines(before.body), withoutBaselines(item.body));
+  return before !== undefined && sameText(withoutMarks(before.body), withoutMarks(item.body));
 };
 
 /** The canonical spec a capability's items are compared with; none for an old-format capability. */
@@ -112,6 +115,7 @@ export function classifyCapability(m: MergedCapability): ClassedItem[] {
       commands: item.checks.flatMap((c) => ('command' in c ? [c.command] : [])),
       line: item.line,
       hash: itemHash(item.body),
+      unreplayable: item.replays?.find((mark) => mark.reason !== null)?.reason ?? null,
     };
   });
 }

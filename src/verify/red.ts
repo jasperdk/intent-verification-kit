@@ -6,7 +6,7 @@
 import { type ClassedItem, classifyItems, itemKey } from '../change/classes.js';
 import { type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
 import { type Change, isBound } from '../change/load.js';
-import { ERROR_REASONS, readRedRuns, type RedItem, type RedReason, type VerifyRun } from './record.js';
+import { ERROR_REASONS, readRedRuns, readReplays, type RedItem, type RedReason, type RedRun, type ReplayItem, type ReplayResult, type ReplayRun } from './record.js';
 import type { CheckResult } from './run.js';
 
 /**
@@ -47,6 +47,14 @@ export type RedState =
 export interface ItemRed {
   item: ClassedItem;
   red: RedState;
+  /**
+   * The red run whose commit a replay of the item uses: for an item seen red, that run;
+   * for a baseline, the latest red run that held it with its present hash. Absent when
+   * there is none: the item has no red to replay.
+   */
+  at?: RedRun;
+  /** What the latest replay of that red found for the item's present text; absent when it was never replayed. */
+  replay?: ReplayResult;
 }
 
 export interface RedStatus {
@@ -62,8 +70,6 @@ export interface RedStatus {
   /** Baselines that a red run held as new: items turned baseline after a red run. */
   turnedBaseline: number;
 }
-
-type RedRun = VerifyRun & { items: RedItem[] };
 
 const refOf = (capability: string, item: { kind: string; criterion: string | null; name: string }) =>
   `${capability}\u0000${itemKey({ kind: item.kind as 'scenario' | 'constraint', criterion: item.criterion, name: item.name })}`;
@@ -84,13 +90,13 @@ function erroredIn(item: ClassedItem, entries: Array<{ run: number; entry: RedIt
 }
 
 /** The rule, over the classed items and the red runs. Pure. */
-export function redStatusOf(items: ClassedItem[], redRuns: RedRun[], bound: boolean): RedStatus {
+export function redStatusOf(items: ClassedItem[], redRuns: RedRun[], bound: boolean, replays: ReplayRun[] = []): RedStatus {
   // Latest run first: an item seen red in several runs is shown with the latest.
   const runs = [...redRuns].sort((a, b) => b.n - a.n);
   const entries = (item: ClassedItem) =>
     runs.flatMap((run) => run.items.filter((e) => refOf(e.capability, e) === refOf(item.capability, item)).map((entry) => ({ run: run.n, entry })));
 
-  const out: ItemRed[] = items.map((item): ItemRed => {
+  const stateOf = (item: ClassedItem): Pick<ItemRed, 'item' | 'red'> => {
     if (item.class === 'regression') return { item, red: { state: 'regression' } };
     if (item.class === 'baseline') return { item, red: { state: 'baseline' } };
     if (item.commands.length === 0) return { item, red: { state: 'nothing' } };
@@ -101,6 +107,22 @@ export function redStatusOf(items: ClassedItem[], redRuns: RedRun[], bound: bool
     if (error !== undefined) return { item, red: { state: 'error', run: error } };
     if (held.length > 0) return { item, red: { state: 'stale', run: held[0].run } };
     return { item, red: { state: 'none' } };
+  };
+  const replayed = [...replays].sort((a, b) => b.n - a.n).flatMap((run) => run.items);
+  const replayOf = (item: ClassedItem, at: RedRun): ReplayItem | undefined =>
+    replayed.find((e) => refOf(e.capability, e) === refOf(item.capability, item) && e.hash === item.hash && e.red_run === at.n);
+  const out: ItemRed[] = items.map((classed): ItemRed => {
+    const { item, red } = stateOf(classed);
+    const n =
+      red.state === 'red'
+        ? red.run
+        : red.state === 'baseline' && item.commands.length > 0
+          ? entries(item).find(({ entry }) => entry.hash === item.hash)?.run
+          : undefined;
+    const at = runs.find((run) => run.n === n);
+    if (at === undefined) return { item, red };
+    const replay = replayOf(item, at)?.replay;
+    return { item, red, at, ...(replay === undefined ? {} : { replay }) };
   });
   const turnedBaseline = items.filter((item) => item.class === 'baseline' && entries(item).some(({ entry }) => entry.class === 'new')).length;
   return {
@@ -115,7 +137,7 @@ export function redStatusOf(items: ClassedItem[], redRuns: RedRun[], bound: bool
 
 /** The red status of a change as its files and `verify.yaml` are now. */
 export function redStatus(change: Change, merged: MergedCapability[] = mergedCapabilities(change)): RedStatus {
-  return redStatusOf(classifyItems(merged), readRedRuns(change.dir), isBound(change));
+  return redStatusOf(classifyItems(merged), readRedRuns(change.dir), isBound(change), readReplays(change.dir));
 }
 
 /**
@@ -139,6 +161,20 @@ export function redLabel(red: RedState, status: Pick<RedStatus, 'bound' | 'recor
     default:
       return red.state;
   }
+}
+
+/**
+ * The red of an item as the fidelity report says it: `redLabel` and, for an item seen
+ * red, what is known of its replay. `run <n>` alone: never replayed.
+ */
+export function redWithReplay({ item, red, replay }: ItemRed, status: Pick<RedStatus, 'bound' | 'recorded'>): string {
+  const label = redLabel(red, status);
+  if (red.state !== 'red') return label;
+  // The mark is in the spec, so its reason is shown whether or not anybody ran a replay.
+  if (item.unreplayable !== null) return `${label}, not replayed: ${item.unreplayable}`;
+  if (replay === 'passed') return `${label}, replayed`;
+  if (replay === 'failed') return `${label}, replay failed`;
+  return replay === 'cannot replay' ? `${label}, cannot replay` : label;
 }
 
 export const itemName = (item: { capability: string; name: string }) => `${item.capability} > ${item.name}`;

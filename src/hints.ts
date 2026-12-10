@@ -100,6 +100,9 @@ export const ISSUE_FIXES: Record<string, string> = {
   'baseline-repeated': 'keep one `BASELINE:` line in the item',
   'baseline-misplaced': 'move the `BASELINE:` line into a scenario or a constraint check entry, or remove it',
   'baseline-on-regression': 'remove the `BASELINE:` line: the item is as in the canonical spec, so it counts as a regression',
+  'replay-malformed': 'write the line as `REPLAY: none (<reason>)`, or remove it',
+  'replay-repeated': 'keep one `REPLAY:` line in the item',
+  'replay-misplaced': 'move the `REPLAY:` line into a scenario or a constraint check entry, or remove it',
   'criterion-not-normative': 'say SHALL or MUST in the criterion',
   'then-names-code': 'say in the `THEN` line what a person or another system can observe, without a file name or code',
   'spec-without-intent':

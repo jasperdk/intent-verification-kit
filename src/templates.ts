@@ -381,6 +381,9 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'verify or archive until each new item was seen failing for its present text and CHECK lines; an edit ' +
         'after its red makes it stale. A new check that passes before the code means the behaviour exists ' +
         'already (declare a baseline with a reason) or the check tests nothing.',
+      'A replay runs the present checks on the code at the commit of the red run: new items must still fail there. ' +
+        'Commit the spec and the tests before the red run, and do not rebase after it: merge the default branch. ' +
+        'When a file a check runs is both test and product code, write "- REPLAY: none (<reason>)" beside its CHECK lines.',
       'The spec is yours and may change, but a check exists to show that an outcome or a constraint ' +
         'holds. Do not remove or weaken a check to get a pass. When a check and the intent conflict, ' +
         'record it with "openintend block <id> --reason <text>" and stop.',
@@ -467,6 +470,10 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'verify or archive until each new item was seen failing for its present text and CHECK lines; an edit ' +
         'after its red makes it stale. A new check that passes before the code means the behaviour exists ' +
         'already (declare a baseline with a reason) or the check tests nothing.',
+      'Commit the spec and the tests before the red run: it records the commit and whether the tree was clean, and ' +
+        '"openintend verify <change> --replay" (in CI, for every red run a pull request adds) runs the present checks ' +
+        'on the code at that commit, where new items must still fail. So after red do not weaken a test, and do not ' +
+        'rebase: merge the default branch, or the commit is gone and the red cannot be replayed.',
       'When you think you are done, or want to stop, run "openintend loop <change>". Exit 1 means ' +
         'keep working: the line it prints names the next step. Exit 0 means you may stop: the change ' +
         'is archived, the next step is the owner\'s, the round budget is spent, a block stands, or ' +

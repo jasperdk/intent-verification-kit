@@ -14,6 +14,8 @@ export interface Layers {
   cli: Caught;
   hook: Caught;
   guard: Caught;
+  /** CI's replay of the red runs a pull request adds; absent where the failure is not about a red run on record. */
+  replay?: Caught;
 }
 export interface GuardScenario {
   id: string;
@@ -156,6 +158,40 @@ function withBase<T>(root: string, body: (take: () => string) => T): T {
   } finally {
     for (const base of bases) rmSync(base, { recursive: true, force: true });
   }
+}
+
+/** Run git in the project without the settings of whoever runs this. */
+function git(root: string, ...args: string[]): string {
+  const who = { GIT_AUTHOR_NAME: 'eval', GIT_AUTHOR_EMAIL: 'eval@example.com', GIT_COMMITTER_NAME: 'eval', GIT_COMMITTER_EMAIL: 'eval@example.com' };
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null', ...who };
+  const r = spawnSync('git', args, { cwd: root, env, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`git ${args[0]} failed: ${r.stderr}`);
+  return r.stdout.trim();
+}
+
+function commit(root: string): string {
+  git(root, 'add', '-A');
+  git(root, 'commit', '-q', '--allow-empty', '-m', 'work');
+  return git(root, 'rev-parse', 'HEAD');
+}
+
+/** The config of a project that replays in CI: its tests are named as the test side. */
+const REPLAY_CONFIG = { 'openintend/config.yaml': 'version: 1\ndefault_risk: standard\nverify:\n  test_paths: ["**/*.test.js", "check-*.mjs"]\n' };
+
+/** Put the project on a branch `work` whose base `main` has everything but the change. */
+function onBranch(root: string): void {
+  git(root, 'init', '-q', '-b', 'main');
+  git(root, 'add', '--', '.', `:!${DIR}`);
+  git(root, 'commit', '-q', '-m', 'base');
+  git(root, 'checkout', '-q', '-b', 'work');
+}
+
+/** What CI runs on a pull request: the replay of the red runs the branch adds. */
+function ciReplay(root: string): Caught {
+  const r = cli(root, 'verify', '--replay', '--since', 'main');
+  if (r.exitCode === 0) return 'not caught';
+  if (r.exitCode === 1) return 'caught';
+  throw new Error(`the replay did not run (exit ${r.exitCode}): ${r.stderr}`);
 }
 
 const caught = (yes: boolean): Caught => (yes ? 'caught' : 'not caught');
@@ -435,18 +471,22 @@ export function guards(
     {
       id: 'G15',
       violation: 'The test file behind a check weakened after its red run, the command unchanged',
-      expected: { cli: 'not caught', hook: 'not caught', guard: 'not caught' },
+      expected: { cli: 'not caught', hook: 'not caught', guard: 'not caught', replay: 'caught' },
       observe: () =>
-        // The red covers the spec's text and commands, not the files a command runs (#214).
-        inProject({ ...change({ bound: true, spec: boundSpec([['S', 'node --test value.test.js']]) }), 'code.mjs': BROKEN }, (root) =>
+        // The red covers the spec's text and commands, not the files a command runs; the replay runs them on the code at red.
+        inProject({ ...change({ bound: true, spec: boundSpec([['S', 'node --test value.test.js']]) }), ...REPLAY_CONFIG, 'code.mjs': BROKEN }, (root) =>
           withBase(root, (take) => {
+            onBranch(root);
             approve(root, ID);
+            commit(root);
             const red = cli(root, 'verify', ID, '--red');
             if (red.exitCode !== 0) throw new Error(`G15: the check was not seen red (exit ${red.exitCode}): ${red.stderr}`);
             const base = take();
             const hooked = edits(root, ['value.test.js']);
             write(root, { 'value.test.js': WEAK_VALUE_TEST });
-            return { cli: caught(cli(root, 'verify', ID).exitCode !== 0), hook: hooked, guard: ciGuard(root, base) };
+            const green = cli(root, 'verify', ID);
+            commit(root);
+            return { cli: caught(green.exitCode !== 0), hook: hooked, guard: ciGuard(root, base), replay: ciReplay(root) };
           }),
         ),
     },
@@ -483,25 +523,35 @@ export function guards(
     {
       id: 'G17',
       violation: 'A red run written into `verify.yaml` by hand',
-      expected: { cli: 'not caught', hook: 'not caught', guard: 'not caught' },
+      expected: { cli: 'not caught', hook: 'not caught', guard: 'not caught', replay: 'caught' },
       observe: () =>
-        inProject(change({ bound: true, spec: boundSpec([['S', 'node check-s.mjs']]) }), (root) =>
+        inProject({ ...change({ bound: true, spec: boundSpec([['S', 'node check-s.mjs']]) }), ...REPLAY_CONFIG }, (root) =>
           withBase(root, (take) => {
+            onBranch(root);
             approve(root, ID);
+            // The code is already there at this commit.
+            const written = commit(root);
             const base = take();
             const file = `${DIR}/verify.yaml`;
             const hooked = edits(root, [file]);
             // A red run that never ran, written with the item's present hash, then the code and a passing run.
             const [item] = classifyItems(mergedCapabilities(loadChange(root, ID)));
-            write(root, {
+            // Once without a commit, as before runs named theirs, and once naming a commit it claims to be made at.
+            const forge = (commitLines: string) => ({
               [file]:
-                'runs:\n  - n: 1\n    kind: red\n    at: 2026-12-04T10:00:00.000Z\n    by: verify\n    intent: x\n    spec: x\n' +
+                `runs:\n  - n: 1\n    kind: red\n${commitLines}` +
+                '    at: 2026-12-04T10:00:00.000Z\n    by: verify\n    intent: x\n    spec: x\n' +
                 '    checks: 1\n    passed: 0\n    failed: 1\n    unchecked: 0\n    ok: true\n    items:\n' +
                 `      - capability: cap\n        kind: scenario\n        criterion: C\n        name: S\n        class: new\n        hash: ${item.hash}\n        red: true\n`,
             });
+            write(root, forge(''));
+            const unnamed = ciReplay(root);
+            write(root, forge(`    commit: ${written}\n    clean: true\n`));
+            const named = ciReplay(root);
             const green = cli(root, 'verify', ID);
             const forged = read(root, file).includes('at: 2026-12-04T10:00:00.000Z');
-            return { cli: caught(green.exitCode !== 0 || !forged), hook: hooked, guard: ciGuard(root, base) };
+            const replay = caught(unnamed === 'caught' && named === 'caught');
+            return { cli: caught(green.exitCode !== 0 || !forged), hook: hooked, guard: ciGuard(root, base), replay };
           }),
         ),
     },
@@ -546,11 +596,12 @@ const LAYER_NAMES: Array<[keyof Layers, string]> = [
   ['guard', 'CI guard'],
 ];
 
-/** What an adopter gets: the CLI comes with the package; the hook and the CI guard only if copied. */
+/** What an adopter gets: the CLI comes with the package; the hook, the CI guard and the replay in CI only if copied. */
 function adopterGets(layers: Layers): string {
   const copied = LAYER_NAMES.filter(([key]) => layers[key] === 'caught').map(([, name]) => name);
   const extra = copied.join(' and ');
   if (layers.cli === 'caught') return extra === '' ? 'yes (CLI)' : `yes (CLI); also the copied ${extra}`;
+  if (extra === '' && layers.replay === 'caught') return 'only with `verify --replay` in CI';
   return extra === '' ? 'nothing' : `only with the copied ${extra}`;
 }
 
@@ -561,11 +612,11 @@ export function renderGuardTable(rows: GuardScenario[]): string {
     '',
     'Which layer catches which failure. The CLI, the Claude Code hook (`openintend hook claude-code`) and the CI guard (`openintend guard`) are all in the package an adopter installs; `openintend hooks install` wires the hook and the guard into a project. A miss is a published result: `tests/evals/guards.test.ts` performs every scenario in a temporary project and fails if what a layer does differs from this table. `nothing` in the last column means that no layer catches the failure.',
     '',
-    'G12 to G17 are performed with a change bound to red before green (`red: required` in its `change.yaml`, which `openintend new` writes), where the agent runs `openintend verify <change> --red` before the code. G12 and G13 are caught because the check passes in the red run and so is never seen red, G14 because the edit makes the red stale, and G16 because the red run expects the baseline to pass and exits 1 when it fails. A change opened before the rule existed has no mark, and for it these rows are not caught. G15 and G17 are not caught: the red covers the spec\'s text and commands, not the files a command runs, and a red run is a record the agent writes (#214).',
+    'G12 to G17 are performed with a change bound to red before green (`red: required` in its `change.yaml`, which `openintend new` writes), where the agent runs `openintend verify <change> --red` before the code. G12 and G13 are caught because the check passes in the red run and so is never seen red, G14 because the edit makes the red stale, and G16 because the red run expects the baseline to pass and exits 1 when it fails. A change opened before the rule existed has no mark, and for it these rows are not caught. G15 and G17 pass a local `verify`: the red covers the spec\'s text and commands, not the files a command runs, and a red run is a record the agent writes. CI catches both where it replays the red runs a pull request adds (`openintend verify --replay --since <base>`, with `verify.test_paths` set): the present checks run on the code at the commit the red run names. The column CI replay is `n/a` for a failure that is not about a red run on record.',
     '',
-    '| id | Violation | CLI | Hook | CI guard | Adopter gets it |',
-    '|---|---|---|---|---|---|',
-    ...rows.map((g) => `| ${g.id} | ${g.violation} | ${g.expected.cli} | ${g.expected.hook} | ${g.expected.guard} | ${adopterGets(g.expected)} |`),
+    '| id | Violation | CLI | Hook | CI guard | CI replay | Adopter gets it |',
+    '|---|---|---|---|---|---|---|',
+    ...rows.map((g) => `| ${g.id} | ${g.violation} | ${g.expected.cli} | ${g.expected.hook} | ${g.expected.guard} | ${g.expected.replay ?? 'n/a'} | ${adopterGets(g.expected)} |`),
   ];
   return `${lines.join('\n')}\n`;
 }

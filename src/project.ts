@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { agentNext, fileHint, usage } from './hints.js';
 import type { Risk } from './intent/types.js';
+import { replayRequiredOf, replaySetupOf, testPathsOf } from './verify/replay-config.js';
 import { shellWords, type TestRunner, VITEST } from './verify/selection.js';
 
 export const CONFIG_PATH = join('openintend', 'config.yaml');
@@ -93,7 +94,7 @@ export function readYaml(file: string, label: string): Record<string, unknown> {
   }
 }
 
-const readConfig = (root: string) => readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml');
+export const readConfig = (root: string) => readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml');
 
 /** `default_risk` of a parsed config: `standard` when omitted; throws the UsageError the commands give. */
 export function defaultRiskOf(config: Record<string, unknown>): Risk {
@@ -357,6 +358,9 @@ export const CONFIG_KEYS: readonly ConfigKey[] = [
   { path: 'default_risk', kind: 'read', default: 'standard', check: defaultRiskOf },
   { path: 'verify.timeout_seconds', kind: 'read', default: '600', check: verifyTimeoutMsOf },
   { path: 'verify.test_runners', kind: 'read', default: 'none', check: testRunnersOf },
+  { path: 'verify.test_paths', kind: 'read', default: 'none', check: testPathsOf },
+  { path: 'verify.replay_setup', kind: 'read', default: 'none', check: replaySetupOf },
+  { path: 'verify.replay_required', kind: 'read', default: 'false', check: replayRequiredOf },
   { path: 'loop.max_rounds', kind: 'read', default: '20', check: loopMaxRoundsOf },
   { path: 'loop.no_progress_rounds', kind: 'read', default: '3', check: loopNoProgressRoundsOf },
   // Checked by the zone checks of `validate` (force-high-invalid, force-high-no-match).

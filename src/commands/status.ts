@@ -38,6 +38,7 @@ import { noProgress, roundsText } from '../loop/progress.js';
 import { loopState } from '../loop/state.js';
 import { droppedChecks, fewerTests, removedItems } from '../verify/evidence.js';
 import { readRuns } from '../verify/record.js';
+import { replayOwed } from '../verify/replay-owed.js';
 import { itemName, redLabel, redStatus, type RedStatus } from '../verify/red.js';
 import { changeFiles } from '../verify/verify.js';
 import { validateFiles } from './validate.js';
@@ -158,6 +159,7 @@ export function verifiedInputOf(change: Change): VerifiedInput {
     loop: loopState(change, events),
     noProgress: noProgress(change, events, lastRun, loopNoProgressRounds(change.root)),
     missingRed: red.bound ? red.missing : [],
+    replayOwed: replayOwed(change, hashes),
   };
 }
 

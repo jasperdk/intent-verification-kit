@@ -1,4 +1,4 @@
-# `openintend verify [change] [--json] [--results <path>]`, `openintend verify <change> --list [--json]`, `openintend verify <change> --red [--json]`
+# `openintend verify [change] [--json] [--results <path>]`, `openintend verify <change> --list [--json]`, `openintend verify <change> --red [--json]`, `openintend verify <change> --replay [--json]`, `openintend verify --replay --since <ref> [--json]`
 
 | What do you want to check? | Command | Where to read the result |
 |---|---|---|
@@ -7,6 +7,8 @@
 | The published specs using existing CI reports | `openintend verify --results ./test-results` | The same summary, including how many checks the reports answered |
 | Which checks a change would run, without running them | `openintend verify shift-handover --list` | The terminal; nothing is written |
 | That the new checks fail before the code exists | `openintend verify shift-handover --red` | The terminal and `verify.yaml`; no `fidelity.md` |
+| That the finished checks still fail on the code as it was at red | `openintend verify shift-handover --replay` | The terminal and `verify.yaml`; the next `fidelity.md` |
+| The same in CI, for every red run a pull request adds | `openintend verify --replay --since origin/main` | The terminal; nothing is written |
 
 ## Verify an open change
 
@@ -88,7 +90,11 @@ does, then runs each distinct command of the change's `new` and `baseline` items
 regressions and items whose only check is `none` are not run. Each check of a new item
 is expected to end `failed`; each check of a baseline to end `passed`. It appends the
 run to `verify.yaml` with `kind: red` and one entry per item, and writes no
-`fidelity.md`.
+`fidelity.md`. In a git repository the run also names the commit checked out when it
+started (`commit`) and whether nothing in the repository was changed or untracked then
+(`clean`; the change's own `verify.yaml`, when it is the one changed file, does not
+count). Commit the spec and the tests before the red run: a red run on a tree that is not clean
+[cannot be replayed](#replay-a-red-run---replay).
 
 ```
 $ openintend verify shift-handover --red
@@ -137,6 +143,100 @@ or baseline item that has a check is refused (exit `1`) and nothing is recorded.
 `--red` with `--list`, with `--results`, or without a change exits `2`. `--json` prints
 `{ "change", "ok", "run", "red": { "run", "items" }, "findings", "issues" }`. It works
 the same way on a change without `red: required`; nothing there requires it.
+
+## Replay a red run: `--replay`
+
+A red run is a record the agent writes, bound to the spec's text and commands and not to
+the files a command runs. `openintend verify <change> --replay` does not trust it: it
+runs the checks as they are **now** against the code as it was **then**. For each item
+with a red it
+
+1. makes a temporary checkout of the commit the item's red run names, outside the
+   repository;
+2. puts the present **test side** in it: every file `verify.test_paths` matches, tracked
+   or not but not ignored, in place of the ones the commit has. Every other file is
+   product code and stays as the commit has it;
+3. runs `verify.replay_setup` there, when the project sets it;
+4. runs the item's present checks there. Every check of a new item has to be red, by the
+   [rule a red run uses](#record-a-red-run---red), and every check of a baseline has to pass.
+
+```
+$ openintend verify shift-handover --replay
+shift-handover: run 3 is a replay; 2 of 2 items did on the code at red what their class says
+```
+
+It exits `0` when every item replayed did, and `1` otherwise, naming each item and check:
+
+```
+shift-handover > One task open, one done: new, but `<command>` passed on the code at red (1d959eb): it no longer tests the change
+shift-handover > Read only: baseline, but `<command>` failed on the code at red (1d959eb): it is not a baseline
+shift-handover > Two open: cannot replay: red run 1 was made on a tree that was not clean
+```
+
+- **Which items.** A new item is replayed at the commit of the red run that saw it red, the
+  latest when there are several; a baseline at the latest red run that held it with its
+  present text. An item never seen red is not replayed: it already fails `verify` on a
+  change with `red: required`. A change with nothing to replay is refused (exit `1`).
+- **`cannot replay`** fails the replay. The reason is a red run made on a tree that was
+  not clean, one that names no commit (recorded before red runs did), a commit the
+  repository does not have, or a temporary checkout or setup command that failed.
+- **`not replayed`** does not fail it. When a file a check runs is both test and product
+  code (a doctest, a test beside its module), no replay can judge the item: write
+  `- REPLAY: none (<reason>)` beside its `CHECK` lines. The reason is in `fidelity.md`,
+  for the owner to read. Adding the line does not make the red stale.
+
+The replay is appended to `verify.yaml` with `kind: replay`, and the `Red` column of the
+next `fidelity.md` says what it found; see
+[the file format](../file-formats.md#the-fidelity-report-and-verifyyaml). It is never the passing run
+`accept`, `gate` or `archive` look for. `archive` asks for a replay only when the project
+sets `verify.replay_required: true`. Then the `archive` gate stays closed until the last
+replay passed on the present intent, spec, test side and replay settings, and covered
+the latest red of every item but those marked `REPLAY: none`. Product code may change
+after it: a replay takes that from the red commit.
+
+**Setting it up.** In `openintend/config.yaml`:
+
+```yaml
+verify:
+  test_paths: ["tests/**"]
+  replay_setup: 'ln -s "$OPENINTEND_CHECKOUT/node_modules" node_modules'
+```
+
+`test_paths` is required: without it, or outside a git repository, `--replay` exits `2`.
+The [patterns](../workflow.md#zones-the-autonomy-boundary) are those of `force_high`, relative to the project root.
+Name everything the tests read that is not product code: fixtures and helpers too. The
+temporary checkout holds no ignored file, so link installed dependencies or build there
+with `replay_setup`; `OPENINTEND_CHECKOUT` is the path of the checkout the replay was
+started in, and the command has the time limit of a check.
+
+**Keeping a red replayable.** The red commit has to stay in the history: after a red run,
+merge the default branch, do not rebase. A test file has to load on the code at red: a
+static import of a module the change adds makes every test of the file an error there,
+not red, as it would in the red run. Put such tests in a file of their own.
+
+**In CI.** `openintend verify --replay --since <ref>` replays every change, open or
+archived, whose `verify.yaml` has a red run that the last commit shared with `<ref>` does not have
+with every field the same. It records nothing, exits `1` when the replay of any change
+fails, and `0` otherwise, also when there is nothing to replay. A new red run that names
+no commit fails, so a red run written by hand cannot leave the commit out; one already on `<ref>`
+is let through. A change bound to red that the branch archived has to have its red on
+record. A ref that cannot be read is exit `2`. [CI](../ci.md#replay-in-your-own-ci) has a job to copy.
+
+**What a replay leaves behind.** Nothing in the checkout it is started in but the run in
+`verify.yaml`: no file, index, branch, stash or worktree changes. The temporary checkout
+is removed when it ends, also when a check fails or times out, or the replay is
+interrupted or killed.
+
+**What it does not show.** A replay runs the repository's commands with your permissions,
+as `verify` does. It shows that today's tests fail on the code at red, not that they test the
+intent well, nor who ran the red run. A dependency that changed since red is
+replayed with the present dependencies. The temporary checkout is not a git
+repository and holds no submodules: a check that needs either has to be marked.
+
+`--replay` with `--red`, `--list` or `--results`, with neither a change nor `--since`, or
+with both, exits `2`. `--json` prints `{ "change", "ok", "run", "replay": { "run",
+"items" }, "findings", "issues" }`, and with `--since` `{ "since", "ok", "changes": [{
+"change", "ok", "items", "findings" }] }`.
 
 ## List a change's checks
 

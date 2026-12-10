@@ -48,3 +48,14 @@ test('the table is rendered from the expected values alone: nothing is performed
   };
   expect(renderGuardTable(guards(never, never))).toBe(renderGuardTable(rows));
 });
+
+test('replay: G15 and G17 are caught in CI', () => {
+  const table = renderGuardTable(rows).split('\n');
+  const columns = table.find((l) => l.startsWith('| id |'))!.split(' | ');
+  for (const id of ['G15', 'G17']) {
+    const row = rows.find((g) => g.id === id)!;
+    expect(row.observe(), id).toMatchObject({ replay: 'caught' });
+    const cells = table.find((l) => l.startsWith(`| ${id} |`))!.split(' | ');
+    expect(cells[columns.indexOf('CI replay')], id).toBe('caught');
+  }
+}, 120_000);

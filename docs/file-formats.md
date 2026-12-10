@@ -56,6 +56,10 @@ default_risk: standard    # low, standard or high; standard when omitted
 verify:
   timeout_seconds: 600    # time limit per check command for verify and archive; 600 when omitted
   test_runners: []        # test runners besides Vitest whose checks are test selections; none when omitted
+  test_paths:             # the test side of a replay: globs of the files that are tests; none when omitted
+    - "tests/**"
+  replay_setup: 'ln -s "$OPENINTEND_CHECKOUT/node_modules" node_modules'   # run in each temporary checkout of a replay first
+  replay_required: false  # true: archive asks for a passing replay; false when omitted
 loop:
   max_rounds: 20          # the round budget `new` gives a change; 20 when omitted
   no_progress_rounds: 3   # rounds with the same failing checks before the loop stops; 3 when omitted
@@ -90,6 +94,9 @@ dotted path.
 | `default_risk` | The risk of a change or canonical capability that declares none | `standard` | `low`, `standard`, `high` | `new`, `validate`, `status`, `verify`, `archive` and every command that loads a change |
 | `verify.timeout_seconds` | The time limit per check command; `verify: <seconds>` is a short form | `600` | a number above zero | `verify`, `archive` |
 | `verify.test_runners` | [Test runners](commands/verify.md#other-test-runners) besides Vitest whose checks are test selections | none | a list of runner settings | `verify`, `archive` |
+| `verify.test_paths` | The test side of a [replay](commands/verify.md#replay-a-red-run---replay): every other file comes from the red commit | none | a list of path patterns | `verify --replay`, `gate`, `status`, `archive` |
+| `verify.replay_setup` | The command a replay runs in each temporary checkout before its checks, with the path of the starting checkout in `OPENINTEND_CHECKOUT` | none | a command | `verify --replay` |
+| `verify.replay_required` | Whether `archive` asks for a [passing replay](commands/verify.md#replay-a-red-run---replay) of every red and of the test files, intent and spec as they are; asks nothing without `verify.test_paths`, outside a git repository, or of a change with no red to replay | `false` | `true`, `false` | `gate`, `status`, `loop`, `archive` |
 | `loop.max_rounds` | The round budget `new` gives a change | `20` | a whole number above zero | `new` |
 | `loop.no_progress_rounds` | Rounds in a row with the same failing checks before the loop stops | `3` | a whole number above zero | `loop`, `status` |
 | `force_high` | The [zones](workflow.md#zones-the-autonomy-boundary): paths only a change at high risk may touch | no zones | a list of path patterns | `guard`, `validate` |
@@ -350,7 +357,7 @@ Removed: none
 | shift-handover | constraint | Read only | `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js` | passed | yes | baseline | baseline |
 | shift-handover | assumption | Cancelled tasks are left off |  |  | yes |  |  |
 
-A red run is a record the agent writes, not proof that it came before the code. Red: the red run in which a new item was seen failing; stale: its text or a CHECK line changed since; error: its checks failed only for a reason that is not red (not found or not executable, a test file did not load, tests ran but none failed, the test report could not be read); no red: never seen failing.
+A red run is a record the agent writes, not proof that it came before the code. Red: the red run in which a new item was seen failing; stale: its text or a CHECK line changed since; error: its checks failed only for a reason that is not red (not found or not executable, a test file did not load, tests ran but none failed, the test report could not be read); no red: never seen failing. Replayed: the present checks, run on the code at the commit of that run, did there what the class of the item says; a red run alone was never replayed.
 
 ## Baselines
 
@@ -393,7 +400,10 @@ None.
   a new item with nothing to run (`CHECK: none`), and on every row of a change without
   `red: required` that has no red run. For a bound change, or one with a red run, a line
   under the table says that a red run is a record the agent writes, not proof that it
-  came before the code.
+  came before the code. After `run <n>` comes what is known of its
+  [replay](commands/verify.md#replay-a-red-run---replay): `run <n>, replayed`, `run <n>, replay failed`,
+  `run <n>, cannot replay`, or `run <n>, not replayed: <reason>` for an item with a
+  `REPLAY: none` line; `run <n>` alone was never replayed.
 - `## Baselines` lists each baseline as `<capability> / <kind> / <item>: <reason>`, or
   `None.`
 - **Removed items.** Every criterion, scenario and constraint check that a canonical
@@ -451,7 +461,9 @@ and `items`, one entry per new and baseline item it ran:
 
 ```yaml
   - n: 1
-    kind: red                 # absent on every other run
+    kind: red                 # absent on a passing or failing run; replay on a replay
+    commit: 1d959eb0…         # in a git repository: the commit checked out when it started
+    clean: true               # and whether nothing was changed or untracked then
     at: 2026-12-04T09:41:12.004Z
     by: verify
     intent: f504ee0e…
@@ -474,7 +486,7 @@ and `items`, one entry per new and baseline item it ran:
         criterion: The note lists open tasks   # null for a constraint
         name: One task open, one done
         class: new            # new or baseline
-        hash: 3e1f9a…         # the item's text and CHECK lines, BASELINE lines left out
+        hash: 3e1f9a…         # the item's text and CHECK lines, BASELINE and REPLAY lines left out
         red: true             # new: every check failed; baseline: every check passed
 ```
 
@@ -483,6 +495,30 @@ A red run is never the latest run, a passing run or a run to compare with: `gate
 fewer-test comparisons read only the other runs, and `verify_runs`, `failed_runs` and
 `spec_versions` in the ledger count only those. A run without `kind` is not a red run,
 so every `verify.yaml` written before red runs existed reads as before.
+
+A **replay** (`verify <change> --replay`) is recorded in the same list with `kind:
+replay` and one entry per item with a red. It is left out wherever a red run is.
+
+```yaml
+  - n: 3
+    kind: replay
+    # at, by, intent, spec, the counts and results as on any run
+    test_side: 77b0c1…        # hash of the test files and replay settings it ran; left out when they changed meanwhile
+    ok: true                  # no item failed and none could not be replayed
+    items:
+      - capability: shift-handover
+        kind: scenario
+        criterion: The note lists open tasks
+        name: One task open, one done
+        class: new
+        hash: 3e1f9a…
+        red_run: 1            # the red run whose commit it was replayed at
+        commit: 1d959eb0…     # null when that run names none
+        replay: passed        # passed, failed, not replayed or cannot replay
+        reason: …             # for every result but passed; holds no output of a check
+```
+
+A command that ran at two red commits has two entries in `results`.
 
 On a red run, each entry of `results` that belongs to a new item and is not red has
 `not_red`, one of `passed`, `timed out`, `no tests`, `no failed test`, `not runnable`,
@@ -493,12 +529,15 @@ recorded.
 `verify.yaml` is read strictly. Every field of every run must be there with its type:
 `n` a whole number above zero; `at`, `intent` and `spec` text; `by` `verify` or
 `archive`; `checks`, `passed`, `failed` and `unchecked` whole numbers of zero or more;
-`ok` true or false; `state`, when present, text; `kind`, when present, `red`. A run must agree with itself:
+`ok` true or false; `state`, when present, text; `kind`, when present, `red` or
+`replay`; `commit`, a full commit id, and `clean`, true or false, only on a red run and only together; `test_side`, when present, text, only on a replay. A run must agree with itself:
 `passed` and `failed` add up to `checks`, and `ok` is true exactly when at least one
 check ran and none failed. On a red run `ok` is true exactly when every entry of
 `items` has `red: true`, and `items` is a non-empty list whose entries each have
-`capability`, `kind`, `criterion`, `name`, `class`, `hash` and `red`; only a red run has
-`items`. `results`, when present, holds one whole entry per check
+`capability`, `kind`, `criterion`, `name`, `class`, `hash` and `red`. On a replay the
+entries have `red_run`, `commit` and `replay` instead of `red`, and a `reason` unless
+`replay` is `passed`; `ok` is true exactly when each is `passed` or `not replayed`. Only
+a red run and a replay have `items`. `results`, when present, holds one whole entry per check
 (`command`, `status`, `exit_code`, `duration_ms`, `tests`), and as many of them did not
 pass as `failed` says. `not_red`, when present, is on a red run and is one of the
 reasons above. `published`, when present, names a recorded run. Keys it does
