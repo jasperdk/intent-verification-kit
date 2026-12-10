@@ -47,9 +47,10 @@ The page can be read and used on a phone and on a desktop, in light and in dark,
 keyboard, with a screen reader, and with JavaScript turned off.
 
 ### Outcome: It stays out of search until it is announced
-Until the owner says the page is announced, the page and its `robots.txt` ask search
-engines not to index it. `site/README.md` says what to change then, and how the owner
-previews and deploys the page.
+Until the owner says the page is announced, the page itself tells search engines not to
+index it (`noindex`), and `robots.txt` does not block them from reading the page, since a
+crawler that cannot read it never sees that. `site/README.md` says what to change then,
+and how the owner previews and deploys the page.
 
 ## Constraints
 
