@@ -37,7 +37,12 @@ The order is then: the archive merges; the agent opens a pull request with the c
 2. Otherwise the branch must contain the default branch's tip (in `HEAD`, or in `MERGE_HEAD` during a merge). If not: refuse, merge first.
 3. Read the working file, skipping git's conflict markers. Its lines must be the default branch's lines plus the branch's own. Anything else: refuse.
 4. Find the lines the default branch added since the archive was made: every default-branch line after the one whose hash is the `prev` of the branch's first own line (all of them when that `prev` is `null`). Refuse when no such line exists. The merge base is not used: once the merge is committed it is the default branch's tip, and nothing would count as added.
-5. Refuse when an added archive line names in its `content` a capability an own line published, or has no `content` to tell by, or when a canonical file differs from the `content` hash on the own line. The hash comparison alone is not enough: it passes when the conflict was resolved to the branch's own version, and the default branch's published text is then gone without `ledger --check` or the guard seeing it. The hint is to take the merge back first (`git merge --abort`, or return to the commit before it), then `--undo`, merge, verify, archive. `--undo` after the merge would put back the canonical text from before the archive, without what the default branch published.
+5. Refuse when an added archive line names in its `content` a capability an own line published, or has no `content` to tell by, or when a canonical file differs from the `content` hash on the own line. The hash comparison alone is not enough: it passes when the conflict was resolved to the branch's own version, and the default branch's published text is then gone without `ledger --check` or the guard seeing it. The refusal prints this order:
+   1. leave the merge: `git merge --abort`, or when it is committed, go back to the commit before it (on a new branch from that commit when the merge was pushed, so no history is rewritten);
+   2. `openintend archive <change> --undo`, and commit;
+   3. merge the default branch, then `verify` and `archive`.
+
+   `--undo` cannot come first. During a conflicted merge it refuses, because the own line is not the last one. After a committed merge it runs and puts back the canonical text from before the archive, without what the default branch published, and merging again changes nothing.
 6. Write the default branch's ledger followed by `rechain(base, own lines)` (`src/ledger.ts`, used by owner steps already), atomically.
 
 Output: `<change>: already archived; its ledger line now follows the default branch's`. Conflicts in other files are the agent's to resolve, as in any merge. New module `src/archive/follow.ts`; the git helpers move out of `undo.ts`.
@@ -63,7 +68,7 @@ It is part of the prompt text, so the check that nothing changed while the perso
 
 ## Tests
 
-`tests/lasting-decisions/`: a replay of docs-split's acceptances 1 to 5 on a small project; the guard on an archive that closes a gate, and on the same pull request with one edited file in the other change; the hook on both sides of the door; two branches that archive different capabilities, and the same one, each during the merge and after it is committed, the latter with the conflict resolved to the branch's own files (refused, nothing written); an own line whose `prev` is no line of the default branch (refused). The invariant model in `tests/invariants/` learns the acceptance rule. `close-in-one-pr`'s scenario "The guard reports it" changes from a finding to a notice in this change's spec delta.
+`tests/lasting-decisions/`: a replay of docs-split's acceptances 1 to 5 on a small project; the guard on an archive that closes a gate, and on the same pull request with one edited file in the other change; the hook on both sides of the door; two branches that archive different capabilities, and the same one, each during the merge and after it is committed, the latter with the conflict resolved to the branch's own files (refused, nothing written), and from both states the printed order followed to its end, after which the canonical files hold what both changes published; an own line whose `prev` is no line of the default branch (refused). The invariant model in `tests/invariants/` learns the acceptance rule. `close-in-one-pr`'s scenario "The guard reports it" changes from a finding to a notice in this change's spec delta.
 
 ## Order with other changes
 

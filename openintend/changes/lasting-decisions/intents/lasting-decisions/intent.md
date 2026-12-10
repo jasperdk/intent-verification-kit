@@ -35,10 +35,10 @@ When a moved item has closed a change's intent gate, the agent may edit that cha
 When a person is asked to approve or accept again, the prompt ends, directly above the question, with what differs from what they decided on before: for an approval the old and the new text of each item that moved or was edited, for an acceptance the names of what changed. The whole summary stays above it. When the earlier text cannot be found, the prompt says so and names the moved items.
 
 ### Outcome: A branch that archived follows main without starting over
-After a merge of the default branch into a branch with an unmerged archive, `openintend archive <change>` puts the branch's ledger line after the default branch's lines, with the right chain, and the archive stands: nothing is taken back, verified or accepted again. When the default branch published a capability that this archive published too, it refuses, writes nothing and says to take the archive back.
+After a merge of the default branch into a branch with an unmerged archive, `openintend archive <change>` puts the branch's ledger line after the default branch's lines, with the right chain, and the archive stands: nothing is taken back, verified or accepted again. When the default branch published a capability that this archive published too, it refuses, writes nothing and says how to start over: leave the merge first, and only then take the archive back.
 
 ### Outcome: The documentation says how long a decision lasts
-The pages for `approve`, `accept`, `archive` and `guard`, `docs/workflow.md` and `CLAUDE.md` say what ends a decision and what does not, and what to do on a branch that archived when the default branch moved.
+The pages for `approve`, `accept`, `archive` and `guard`, `docs/workflow.md` and `CLAUDE.md` say what ends a decision and what does not, and what to do on a branch that archived when the default branch moved. For the case that is refused they give the order: leave the merge, take the archive back and commit, then merge, verify and archive.
 
 ## Constraints
 
