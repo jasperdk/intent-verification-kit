@@ -198,10 +198,10 @@ file that imports nothing else from it.
 - **A spec is a script.** `verify` and `archive` run commands taken from files in the
   repository, with the permissions of whoever runs them. Read a spec before you run
   it, as you would a script.
-- **A change after an acceptance is recorded and shown, not refused.** It closes no gate and asks nobody again: the
-  change is archived when its checks pass. A line that says nothing changed says only that the person saw the files
-  that were published, not that the result is right; one that says files changed does not say it is wrong, and counts
-  other merged work too: see [its page](docs/commands/archive.md#files-changed-after-an-acceptance).
+- **A change after an acceptance is recorded and shown, not refused.** It does not close the `accept` gate or ask
+  anyone again: code changed after an acceptance is archived when its checks pass. A line that says nothing changed
+  says only that the person saw the files that were published, not that the result is right; one that says files
+  changed (other merged work counts too) does not say it is wrong: see [its page](docs/commands/archive.md#files-changed-after-an-acceptance).
 - **A `high` change whose checks all pass is archived with nobody looking.** The agent
   that did the work also wrote the checks, and a person is asked only about what the
   spec declares unchecked. Work that is wrong in a way its own checks do not see goes
