@@ -65,10 +65,9 @@ issues of a change without one is refused with a message that says the change ha
 task list, not that the change does not exist.
 
 ### Outcome: The documentation presents tasks as a choice
-The documentation (`README.md` and the pages under `docs/`), the tool's own
-explanations and this repository's agent instructions say that a task list is optional
-for an intent-first change, when one is worth writing, and that tasks are not a step
-of the workflow.
+The README, the tool's own explanations and this repository's agent instructions say
+that a task list is optional for an intent-first change, when one is worth writing,
+and that tasks are not a step of the workflow.
 
 ### Outcome: A change needs no design
 An intent-first change that has no design can be validated, approved, verified,
@@ -81,12 +80,11 @@ writes it itself, and the tool still gives the template and the explanation of t
 design when asked.
 
 ### Outcome: The guidance says when a design is worth writing
-The tool's explanation of the design, the documentation (`README.md` and the pages
-under `docs/`) and this repository's agent instructions say that a design is optional
-for an intent-first change and name what decides it: the size of the change and its
-risk. They say that where a change has a design and a task description differs from
-it, the design wins, and that a change without a design is built from its intent and
-spec.
+The tool's explanation of the design, the README and this repository's agent
+instructions say that a design is optional for an intent-first change and name what
+decides it: the size of the change and its risk. They say that where a change has a
+design and a task description differs from it, the design wins, and that a change
+without a design is built from its intent and spec.
 
 ## Constraints
 

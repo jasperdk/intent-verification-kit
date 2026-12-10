@@ -413,18 +413,17 @@ the file into the archive through `archive`.
 
 ### Criterion: The README holds recipes that were run and the limits
 Serves: Recipes that were run
-The documentation SHALL have a page "Running a change as a loop" (`docs/loops.md`),
-linked from the README, in which every recipe
+The README SHALL have a section "Running a change as a loop" in which every recipe
 names the harness version it was run on, and SHALL state the four limits: the round
 count is a record, the agent writes the checks it loops against, wiring that lets a
 judge read what the agent shows is weaker than a hook or an outer loop, and a block can
-be lifted by the agent; the README's limits SHALL link to them. The handover walkthrough SHALL include a loop with a block and
+be lifted by the agent. The handover walkthrough SHALL include a loop with a block and
 the owner's answer.
 
 #### Scenario: The section and its limits
-- GIVEN `docs/loops.md` and the README
-- WHEN the page is read
-- THEN it exists and the README links it, holds at least the shell recipe, every recipe names a version it was run on, and the four limits are stated
+- GIVEN the README
+- WHEN the section is read
+- THEN it exists, holds at least the shell recipe, every recipe names a version it was run on, and the four limits are stated
 - CHECK: `npx vitest run tests/loop`
 
 #### Scenario: The walkthrough loops
@@ -470,8 +469,8 @@ The outcome asks that every printed recipe was run with the version it names. No
 command can show that a harness was run on a machine, and CI has no agent harness. The
 check is that every recipe states its version and that the shell recipe, which needs no
 harness, is there; that each was really run is stated in the pull request of that task
-and is the reviewer's to accept. A recipe that was not run is left out, so the page
-(`docs/loops.md`) may hold fewer than five.
+and is the reviewer's to accept. A recipe that was not run is left out, so the section
+may hold fewer than five.
 
 ### Assumption: What counts as harness code
 "Nothing under `src/` is specific to a harness" is checked as: no file under `src/`
