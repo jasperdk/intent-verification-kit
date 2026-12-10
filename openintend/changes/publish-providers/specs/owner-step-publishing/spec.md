@@ -33,7 +33,7 @@ the record. With `publish.via: github`, or without the key, it SHALL publish as 
 - GIVEN a project with `publish.via: command`
 - WHEN the owner approves with `--no-pr`, and another such project is approved without it
 - THEN the first prints the commands with the reason `--no-pr was given` and the command did not run; in the second it ran
-- CHECK: `npx vitest run tests/publish-providers.test.ts -t "--no-pr prints the commands whatever the route is"`
+- CHECK: `npx vitest run tests/publish-providers.test.ts -t "the no-pr option prints the commands whatever the route is"`
 
 #### Scenario: A project outside git
 - GIVEN a project that is not in a git repository with `publish.via: command`

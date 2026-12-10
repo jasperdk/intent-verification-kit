@@ -396,3 +396,399 @@ runs:
         class: baseline
         hash: fe5270a3bf6de0eb1f173462c4a2f39e61b3c545e13ac7406ccbf9c3d890aa93
         red: true
+  - n: 2
+    kind: red
+    at: 2026-12-10T07:47:37.041Z
+    by: verify
+    intent: bbbb4da489f65e5c5963f7b95fc8fb2cefc6b9428e876aa310238fe98093315f
+    spec: 118ee3b01025b5e34c288b29b048ac72f1648ff3e146b6314c771c00dffba489
+    checks: 30
+    passed: 5
+    failed: 25
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via none
+          records and prints the commands"
+        status: failed
+        exit_code: 1
+        duration_ms: 1450
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via command
+          runs the publish command and nothing else publishes"
+        status: failed
+        exit_code: 1
+        duration_ms: 1387
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via github
+          opens the labelled pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 1205
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the no-pr option
+          prints the commands whatever the route is"
+        status: failed
+        exit_code: 1
+        duration_ms: 1400
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the command route
+          works outside a git repository"
+        status: failed
+        exit_code: 1
+        duration_ms: 762
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "an unusable publish
+          setting stops the step before it asks"
+        status: failed
+        exit_code: 1
+        duration_ms: 720
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the payload of an
+          approval matches the github route"
+        status: failed
+        exit_code: 1
+        duration_ms: 1690
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the payload of a
+          change new to the default branch names its approved files"
+        status: failed
+        exit_code: 1
+        duration_ms: 1641
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "each owner step
+          names itself and its changes in the payload"
+        status: failed
+        exit_code: 1
+        duration_ms: 1734
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the branch name in
+          the payload is one not taken"
+        status: failed
+        exit_code: 1
+        duration_ms: 1521
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a failing publish
+          command is reported and the decision stands"
+        status: failed
+        exit_code: 1
+        duration_ms: 1234
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a missing publish
+          program is reported"
+        status: failed
+        exit_code: 1
+        duration_ms: 1316
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a publish command
+          past the time limit is stopped and reported"
+        status: failed
+        exit_code: 1
+        duration_ms: 1146
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the report shows the
+          last 20 lines of output"
+        status: failed
+        exit_code: 1
+        duration_ms: 1228
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "validate reports an
+          unusable publish setting with its line"
+        status: failed
+        exit_code: 1
+        duration_ms: 730
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "validate accepts the
+          three routes and warns about an unknown key"
+        status: failed
+        exit_code: 1
+        duration_ms: 710
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the config schema
+          agrees with validate about publish"
+        status: failed
+        exit_code: 1
+        duration_ms: 748
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard reports a
+          changed publish route or command"
+        status: failed
+        exit_code: 1
+        duration_ms: 726
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard reports a
+          changed file the publish command names"
+        status: failed
+        exit_code: 1
+        duration_ms: 733
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard names
+          package.json when the publish command is an npm script"
+        status: failed
+        exit_code: 1
+        duration_ms: 723
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "only the owner-step
+          label waives a changed publish route"
+        status: failed
+        exit_code: 1
+        duration_ms: 800
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard reports a head
+          whose publish route cannot be read"
+        status: failed
+        exit_code: 1
+        duration_ms: 760
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the documentation
+          describes the publish routes"
+        status: failed
+        exit_code: 1
+        duration_ms: 753
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the GitLab recipe
+          publishes an approval"
+        status: failed
+        exit_code: 1
+        duration_ms: 709
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the publish command
+          runs only after a person answered"
+        status: failed
+        exit_code: 1
+        duration_ms: 1295
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a publish command
+          sees the records already written"
+        status: failed
+        exit_code: 1
+        duration_ms: 1565
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: an approval
+          is committed on a new branch and opened as a labelled pull request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1349
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: without a
+          remote, without gh, or with --no-pr the commands are printed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1914
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "without a publish
+          key validate and guard say nothing about publishing"
+        status: passed
+        exit_code: 0
+        duration_ms: 715
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 666
+        tests: 1
+    items:
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: publish.via chooses the route of an owner step
+        name: none prints the commands
+        class: new
+        hash: 40d70d159f737a9a1715b481a8ef3bde7f84e672e2eda563fde2b20ce8095685
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: publish.via chooses the route of an owner step
+        name: command runs the publish command
+        class: new
+        hash: 534d34889dd491016dafe4ae5260004700d8caed2904b4849507f0c90862f4ab
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: publish.via chooses the route of an owner step
+        name: github is what a project without the setting gets
+        class: baseline
+        hash: 67b908457d5db7e128fa87042e34e7be00b974723034bfe5d8c90f181f1f78b2
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: publish.via chooses the route of an owner step
+        name: --no-pr wins over every setting
+        class: new
+        hash: 76ed7e8ab5196d819b548dbe5ce56b39703d35e094c51a1ab969ce5ac18cbfc6
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: publish.via chooses the route of an owner step
+        name: A project outside git
+        class: new
+        hash: be667741f9d3268d4ef73774570740ae4f3c312e81598ac2c5d2db038c8fc756
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: publish.via chooses the route of an owner step
+        name: A setting that cannot be used
+        class: new
+        hash: 561c913790a69365a808b3db509f08f2dc35fcedcf944494abd15f4c5d712bf0
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: The publish command reads the step as JSON
+        name: The payload of an approval
+        class: new
+        hash: ae004977ff791aed7d7c80073b893f60b1e6ceac8ab7eaba2a547ca205d507f7
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: The publish command reads the step as JSON
+        name: A change new to the default branch
+        class: new
+        hash: 591a687e1e0d62b1d61d5ece7786fa5c2778e81732fa3369f0b1190555ae97c9
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: The publish command reads the step as JSON
+        name: Every owner step
+        class: new
+        hash: e70181ac1c6b23f4fa50bfb9bc58d9c4cbe7d4f9e717bdde73ff49ac901024ee
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: The publish command reads the step as JSON
+        name: A branch name already taken
+        class: new
+        hash: 7b3409875886640d0074985201717975c64bdb0aa932fb1f67394640b98c8b93
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: The step reports how the publish command ended
+        name: The command fails
+        class: new
+        hash: f7f9361a805d70c3e4d7504b35d7ccfaa8baa3fdba3faee7d9a1257a0aaf7fe7
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: The step reports how the publish command ended
+        name: The program is not there
+        class: new
+        hash: e20518e1e8238a462447490407087a8faf41a29a8445deb1b215120130715ec3
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: The step reports how the publish command ended
+        name: The command runs out of time
+        class: new
+        hash: 7f1c10774bea1c0e01cbedd047913a17364d9b3fe70802fde7a7e6a4f966e5a8
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: The step reports how the publish command ended
+        name: Long output
+        class: new
+        hash: 4770b3220bfce0c2981cf3f2c815088a90a8b068a1e1082dc2e1a97f0e73f9e4
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: validate checks the publish map
+        name: Values that are refused
+        class: new
+        hash: 8cae0a844ada42c6c4622a10c98bd95dfe0fff3151c428e1a5744dd4c08099af
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: validate checks the publish map
+        name: Values that pass
+        class: new
+        hash: be04637770764b10326e2117efe42da0fd106a025b7e82dabcd349247ee018bb
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: validate checks the publish map
+        name: The published schema agrees
+        class: new
+        hash: 2a8411d9820d3966c9dc330139d8d34eab567e953a556ea57c3209ee72a79326
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: The guard reports a changed route
+        name: The setting changes
+        class: new
+        hash: d960c3cb6617a85df86608c9a01b1601fdaca2f60a470b7211c2eaa1e46fc4c6
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: The guard reports a changed route
+        name: A file the command names
+        class: new
+        hash: fb2be753f3ac3d1b509e310e499fcc87d58eb2f6a73a1a980dff0f5bd21e82da
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: The guard reports a changed route
+        name: An npm script
+        class: new
+        hash: ee850aec8c9f6bb82899794c3b51958e65b953b28df3b48eaba824297764a02c
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: The guard reports a changed route
+        name: Only the owner's label waives it
+        class: new
+        hash: 4c71543b4b93ebaecad9ed80bcb784a4fd17e943c80f5f6912785cb375ab5590
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: The guard reports a changed route
+        name: A config that cannot be read
+        class: new
+        hash: 1e31a5e562c095b0f18aa1283c5b4d744f54a9d32171baa15b52c3d88a41e08e
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: The documentation describes the routes
+        name: README and the pages
+        class: new
+        hash: 76d608678f5d15efa5d9eb551c441982921a987405a941e09547d5c49ecdd88b
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: The documentation describes the routes
+        name: The recipe works
+        class: new
+        hash: 21ebe35a89b8754f07e6ece268d2cde8f128e82f5ac6405a481d57536b8a8bf0
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: Nothing is published before a person answered
+        name: No terminal, no answer, then an answer
+        class: new
+        hash: 5943e52c542b44bd75fee0726853165583dec1e4658695f9b1623b914f5292f3
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: The record is written before the publish command runs
+        name: The command reads the records
+        class: new
+        hash: 569ae28a885d7ab163697ea0e75a4f2f2f86d4f55bdf13a76727a164e6b508a6
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: A project without the setting is unchanged
+        name: The github route and its fallbacks
+        class: baseline
+        hash: e6a67d1096f8cfb2daacd94d704548a3c8c582ec8ed6b9628c38bb44e3acf4c3
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: A project without the setting is unchanged
+        name: validate and the guard
+        class: baseline
+        hash: 206537f6525ec160486d483380a5ccad2b6f9b9d7b358b7b30e0726a2a3078ec
+        red: true
+      - capability: owner-step-publishing
+        kind: constraint
+        criterion: null
+        name: No new runtime dependency
+        class: baseline
+        hash: fe5270a3bf6de0eb1f173462c4a2f39e61b3c545e13ac7406ccbf9c3d890aa93
+        red: true

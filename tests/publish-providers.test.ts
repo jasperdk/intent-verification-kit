@@ -112,7 +112,7 @@ test('publish.via github opens the labelled pull request', async () => {
   expect(existsSync(join(r.root, 'ran.txt'))).toBe(false);
 });
 
-test('--no-pr prints the commands whatever the route is', async () => {
+test('the no-pr option prints the commands whatever the route is', async () => {
   const flagged = cloneWith(commandConfig(RECORD));
   const a = await approve(flagged, { noPr: true });
   expect(a.exitCode).toBe(0);
