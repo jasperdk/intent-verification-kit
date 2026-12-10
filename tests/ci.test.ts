@@ -44,7 +44,7 @@ function canonicalChecks(): string[] {
 
 /**
  * The checks of every open change that CI would reject in a canonical spec, read from
- * each spec as `archive` would publish it. One line per check, with what to write instead.
+ * each spec as `archive` would publish it. One line per distinct command, with what to write instead.
  */
 function openChangeProblems(root: string): string[] {
   return readdirSync(changesDir(root))
