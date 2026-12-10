@@ -178,6 +178,10 @@ test('built with itself: every canonical capability was published by an archived
 
 const flat = (text: string): string => text.replace(/\s+/g, ' ');
 
+test('built with itself: the instructions ask for a list of what was done differently', () => {
+  expect(flat(repoFile('CLAUDE.md'))).toContain('The pull request description lists anything done differently from the task or the design.');
+});
+
 test('documentation: an archive is not safe against interruption or concurrent use, and what to check by hand', () => {
   expect(flat(section(repoFile('README.md'), '## Limits'))).toContain('Archive is not safe against interruption or concurrent use');
   const page = flat(section(repoFile('docs/commands/archive.md'), '## An interrupted archive'));
