@@ -653,3 +653,159 @@ runs:
         class: baseline
         hash: a5d62d83b88c2474750abd2310d02adbfdba95ff76b98af0778672105500de5d
         red: true
+  - n: 3
+    at: 2026-12-10T21:16:27.953Z
+    by: verify
+    intent: c0d4453ba66451770f3fb4220b2555530431eb18f03a0d257241e5b85d8edcba
+    spec: e7121a2108cd5d78dc6e681bc0325a14a72be00799f8998493efe31193b3b754
+    state: 1de6665fc5ab27dbe7326020937ff53d82a521c9daa67e6479e418506d35d568
+    checks: 24
+    passed: 24
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/site/page.test.ts -t "the first screen says what
+          it is and links to the install steps and the repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 780
+        tests: 1
+      - command: npx vitest run tests/site/page.test.ts -t "the steps run from the
+          approval to the verdict, each with who takes it"
+        status: passed
+        exit_code: 0
+        duration_ms: 589
+        tests: 1
+      - command: npx vitest run tests/site/page.test.ts -t "the install steps are the
+          README's, with the page's names and no comments"
+        status: passed
+        exit_code: 0
+        duration_ms: 596
+        tests: 1
+      - command: npx vitest run tests/site/page.test.ts -t "every command and option on
+          the page is in the CLI's help"
+        status: passed
+        exit_code: 0
+        duration_ms: 3033
+        tests: 1
+      - command: npx vitest run tests/site/excerpts.test.ts -t "every recorded output is
+          what the tool prints for the handover example"
+        status: passed
+        exit_code: 0
+        duration_ms: 3497
+        tests: 1
+      - command: npx vitest run tests/site/excerpts.test.ts -t "a changed word, exit
+          code or line is reported, a new date or hash is not"
+        status: passed
+        exit_code: 0
+        duration_ms: 596
+        tests: 1
+      - command: npx vitest run tests/site/page.test.ts -t "the served page is the one
+          its source and the recorded output give"
+        status: passed
+        exit_code: 0
+        duration_ms: 593
+        tests: 1
+      - command: npx vitest run tests/site/page.test.ts -t "the limits section states
+          the four limits and the verdict"
+        status: passed
+        exit_code: 0
+        duration_ms: 588
+        tests: 1
+      - command: npx vitest run tests/site/page.test.ts -t "the page has a structure a
+          screen reader and a keyboard can follow"
+        status: passed
+        exit_code: 0
+        duration_ms: 590
+        tests: 1
+      - command: npx vitest run tests/site/style.test.ts -t "every text colour has
+          enough contrast in light and in dark"
+        status: passed
+        exit_code: 0
+        duration_ms: 565
+        tests: 1
+      - command: npx vitest run tests/site/style.test.ts -t "a contrast of 4.5 to 1 is
+          enough, and just under it is not"
+        status: passed
+        exit_code: 0
+        duration_ms: 563
+        tests: 1
+      - command: npx vitest run tests/site/page.test.ts -t "without JavaScript the
+          content is there and no dead control shows"
+        status: passed
+        exit_code: 0
+        duration_ms: 591
+        tests: 1
+      - command: npx vitest run tests/site/style.test.ts -t "the layout follows the
+          width of the screen, and long commands wrap"
+        status: passed
+        exit_code: 0
+        duration_ms: 559
+        tests: 1
+      - command: npx vitest run tests/site/search.test.ts -t "before it is announced the
+          page says noindex and crawlers may read it"
+        status: passed
+        exit_code: 0
+        duration_ms: 570
+        tests: 1
+      - command: npx vitest run tests/site/search.test.ts -t "once it is announced only
+          the noindex line is gone"
+        status: passed
+        exit_code: 0
+        duration_ms: 564
+        tests: 1
+      - command: npx vitest run tests/site/search.test.ts -t "the notes say how to
+          preview, regenerate, deploy, redirect www and announce"
+        status: passed
+        exit_code: 0
+        duration_ms: 560
+        tests: 1
+      - command: npx vitest run tests/site/claims.test.ts -t "every listed claim is on
+          the page and its source still says it"
+        status: passed
+        exit_code: 0
+        duration_ms: 586
+        tests: 1
+      - command: npx vitest run tests/site/claims.test.ts -t "a paragraph without a
+          source is reported, and the page has none"
+        status: passed
+        exit_code: 0
+        duration_ms: 565
+        tests: 1
+      - command: npx vitest run tests/site/claims.test.ts -t "the page uses words of
+          proof only to deny them, and names nothing unbuilt"
+        status: passed
+        exit_code: 0
+        duration_ms: 567
+        tests: 1
+      - command: npx vitest run tests/site/claims.test.ts -t "the method is written one
+          way and the framework is linked"
+        status: passed
+        exit_code: 0
+        duration_ms: 559
+        tests: 1
+      - command: npx vitest run tests/site/page.test.ts -t "the command name and the
+          address come from the settings alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 603
+        tests: 1
+      - command: npx vitest run tests/site/static.test.ts -t "the page loads only its
+          own files, sets no cookie and sends no request"
+        status: passed
+        exit_code: 0
+        duration_ms: 584
+        tests: 1
+      - command: npx vitest run tests/site/static.test.ts -t "an unknown address gets a
+          page that links home"
+        status: passed
+        exit_code: 0
+        duration_ms: 570
+        tests: 1
+      - command: npx vitest run tests/site/static.test.ts -t "the npm package holds
+          nothing from the site and no new dependency"
+        status: passed
+        exit_code: 0
+        duration_ms: 853
+        tests: 1
