@@ -43,7 +43,7 @@ In this repository the check runs in CI on every pull request and on `main`, and
 Lines written before this change are read as before. They are reported as not chained and without content hashes, never as failures, and the chain starts at the first line that carries one.
 
 ### Constraint: Only the CLI writes the ledger
-The ledger is still written only by `archive` and `verdict`, and the check only reads. No command rewrites or repairs a line.
+The ledger is still written only by `archive` and `verdict`, and the check only reads. No command rewrites or repairs a line that is on the default branch. `archive` may move a branch's own lines, which are not there yet, behind the default branch's lines, and then changes only the hash each holds of the line before it.
 
 ### Constraint: Nobody is named
 The new fields hold hashes and counts. No person is named in the ledger, and the correction figures are per risk class, never per implementer or per person.
