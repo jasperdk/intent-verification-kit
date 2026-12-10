@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/verify.schema.json",
   "title": "openintend verify [change] --json",
-  "description": "The checks of every canonical spec; a change's check list (--list); a change's verify run; or its red run (--red).",
+  "description": "The checks of every canonical spec; a change's check list (--list); a change's verify run; its red run (--red); its replay (--replay); or the replays of what a branch adds (--replay --since).",
   "oneOf": [
     {
       "type": "object",
@@ -472,6 +472,131 @@
       }
     },
     {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "--replay: the replay of a change.",
+      "required": [
+        "change",
+        "ok",
+        "run",
+        "replay",
+        "findings",
+        "issues"
+      ],
+      "properties": {
+        "change": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "run": {
+          "$ref": "#/$defs/run"
+        },
+        "replay": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "run",
+            "items"
+          ],
+          "properties": {
+            "run": {
+              "type": "integer"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/replayItem"
+              }
+            }
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "file",
+              "issue"
+            ],
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "issue": {
+                "$ref": "#/$defs/issue"
+              }
+            }
+          }
+        },
+        "hint": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "--replay --since: the replay of every change whose red runs the ref does not have.",
+      "required": [
+        "since",
+        "ok",
+        "changes"
+      ],
+      "properties": {
+        "since": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "change",
+              "ok",
+              "items",
+              "findings"
+            ],
+            "properties": {
+              "change": {
+                "type": "string"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/replayItem"
+                }
+              },
+              "findings": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "hint": {
+          "type": "string"
+        }
+      }
+    },
+    {
       "$ref": "#/$defs/error"
     }
   ],
@@ -784,7 +909,16 @@
           "type": "integer"
         },
         "kind": {
-          "const": "red"
+          "enum": [
+            "red",
+            "replay"
+          ]
+        },
+        "commit": {
+          "type": "string"
+        },
+        "clean": {
+          "type": "boolean"
         },
         "at": {
           "type": "string"
@@ -802,6 +936,9 @@
           "type": "string"
         },
         "state": {
+          "type": "string"
+        },
+        "test_side": {
           "type": "string"
         },
         "checks": {
@@ -828,7 +965,14 @@
         "items": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/redItem"
+            "anyOf": [
+              {
+                "$ref": "#/$defs/redItem"
+              },
+              {
+                "$ref": "#/$defs/replayItem"
+              }
+            ]
           }
         }
       }
@@ -867,6 +1011,71 @@
           "timedOut": {
             "type": "boolean"
           }
+        }
+      }
+    },
+    "replayItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capability",
+        "kind",
+        "criterion",
+        "name",
+        "class",
+        "hash",
+        "red_run",
+        "commit",
+        "replay"
+      ],
+      "properties": {
+        "capability": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "scenario",
+            "constraint"
+          ]
+        },
+        "criterion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "class": {
+          "enum": [
+            "new",
+            "baseline"
+          ]
+        },
+        "hash": {
+          "type": "string"
+        },
+        "red_run": {
+          "type": "integer"
+        },
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "replay": {
+          "enum": [
+            "passed",
+            "failed",
+            "not replayed",
+            "cannot replay"
+          ]
+        },
+        "reason": {
+          "description": "Why, for every result but passed.",
+          "type": "string"
         }
       }
     }

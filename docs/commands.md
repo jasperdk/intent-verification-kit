@@ -65,7 +65,9 @@ commit what they recorded and open a pull request for it: see
 
 After `approve` (with `--all` too), `accept`, `verdict` or `fidelity --review` has
 recorded your decision, it publishes it, so that you no longer create a branch,
-commit, push, open a pull request or add a label by hand:
+commit, push, open a pull request or add a label by hand. This is the route `github`,
+the default; `publish.via` in `config.yaml` can name another, for a project on another
+host: see [Publishing owner steps](file-formats.md#publishing-owner-steps).
 
 1. It fetches `origin` and cuts the branch `owner-step/<change>-<step>` from the tip
    of the default branch that `origin/HEAD` names, never from your current branch.
@@ -149,7 +151,8 @@ It publishes nothing, leaves the written files as written, says why and prints t
 `git switch`, `git add`, `git commit`, `git push` and `gh pr create … --label
 owner-step` commands with the branch, files, subject and label filled in, when:
 
-- `--no-pr` is given, for a project that does not want pull requests;
+- `--no-pr` is given, or `publish.via` in `config.yaml` is `none`, for a project that
+  does not want pull requests;
 - git has no remote `origin`, `gh` is not installed or not logged in, or `origin/HEAD`
   names no default branch (`git remote set-head origin --auto` sets it);
 - a file the decision was made on is not the same on the default branch (the intent,

@@ -19,6 +19,7 @@ import { answerSelection, duplicateTests, failedTests, readReports } from './res
 import { type CheckResult, type Runner, runChecks } from './run.js';
 import { placeWith, type TestRunner } from './selection.js';
 import { checkedState } from './state.js';
+import { headOf } from './tree.js';
 import { agentNext } from '../hints.js';
 
 export interface Verification {
@@ -75,10 +76,10 @@ const refused = (refusal: string, hint: string): Verification => ({ ok: false, i
 
 /** Why a change cannot be verified before anything is read for validation: not `flow: 2`, a missing spec, an uncovered change. */
 /** What to do after a refusal for a missing or uncovering spec. */
-const specsHint = (id: string) =>
+export const specsHint = (id: string) =>
   agentNext(`write what is named above under openintend/changes/${id}/specs/, then run openintend verify ${id} again`);
 
-function refusalOf(change: Change, merged: ReturnType<typeof mergedCapabilities>): string | undefined {
+export function refusalOf(change: Change, merged: ReturnType<typeof mergedCapabilities>): string | undefined {
   if (change.flow !== 2) return `"${change.id}" is not an intent-driven change: use "openintend fidelity ${change.id}"`;
   const missing = merged
     .filter((m) => m.intent.source !== 'none' && m.spec.source === 'none')
@@ -145,6 +146,8 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
       hint: agentNext('give each new item a check that runs (a command in backticks), then run the red run again'),
     };
   }
+  // Before any check runs: the commit and the tree the red is recorded against.
+  const head = headOf(change.root, `openintend/changes/${change.id}/verify.yaml`);
   const results = runChangeChecks(
     [...new Set(items.flatMap((item) => item.commands))],
     change.root,
@@ -176,6 +179,7 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
   const failed = [...results.values()].filter((r) => r.status !== 'passed').length;
   const run = appendRun(change.dir, {
     kind: 'red',
+    ...(head ?? {}),
     at: now.toISOString(),
     by: 'verify',
     intent: hashes.intent,

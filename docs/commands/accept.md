@@ -126,5 +126,6 @@ latest run was made on. Whether that run passed, its number and its time are rea
 A recorded acceptance is [published in a pull request](../commands.md#an-owner-step-opens-its-own-pull-request)
 labelled `owner-step`, holding `change.yaml` and `reviews/<nn>/`; with `--no-pr` the
 commands that publish it are printed instead.
+A project can set another route: see [Publishing owner steps](../file-formats.md#publishing-owner-steps).
 
 A recorded acceptance fires the event `accepted`, after it is recorded and its pull request opened. A failing event command is a warning; it never changes the step. See [Event commands](../file-formats.md#event-commands).

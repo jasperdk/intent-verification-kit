@@ -13,7 +13,8 @@ openintend override shift-handover intents/handover/intent.md --from proposed-in
 It needs an interactive terminal (exit `2` without one) and the tool-call hook refuses
 it to an agent. It shows the diff and the gates the edit will close, asks `Write it` or
 `Do not write`, writes the one file, and opens a pull request labelled `owner-step`
-for it as the other owner steps do (`--no-pr` prints the commands instead). The pull
+for it as the other owner steps do (`--no-pr` prints the commands instead, and a project can set another
+route: see [Publishing owner steps](../file-formats.md#publishing-owner-steps)). The pull
 request holds the file exactly as written, `change.yaml` as much as an intent file;
 when the default branch's file is no longer the one the diff was shown against,
 nothing is committed or pushed, the file stays written in your checkout, and the

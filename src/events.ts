@@ -9,7 +9,7 @@ import {
   verifyTimeoutMsOf,
 } from './project.js';
 import type { Risk } from './intent/types.js';
-import { type CheckResult, shellRunner } from './verify/run.js';
+import { type CheckResult, howEnded, indentTail, shellRunner } from './verify/run.js';
 
 /**
  * Event commands: the shell commands a project names per event under `on:` in
@@ -47,8 +47,6 @@ export interface EventBase {
   risk: Risk;
   at: string;
 }
-
-const indent = (text: string) => text.split('\n').map((line) => `    ${line}`).join('\n');
 
 /** Whether `config.yaml` at `root` has an `on:` key, usable or not; false when the config cannot be read. */
 export function hasEventMap(root: string): boolean {
@@ -93,13 +91,8 @@ export function fireEvent(
     const timedOut = result.status === 'timed out';
     runs.push({ event, command, exitCode: result.exitCode, timedOut });
     if (result.exitCode === 0 && !timedOut) continue;
-    const how = timedOut
-      ? `timed out after ${timeoutMs / 1000}s`
-      : result.exitCode === null
-        ? 'could not start'
-        : `exited ${result.exitCode}`;
-    const head = `event ${event}: "${command}" ${how}`;
-    warnings.push(result.tail === '' ? head : `${head}\n${indent(result.tail)}`);
+    const head = `event ${event}: "${command}" ${howEnded(result, timeoutMs)}`;
+    warnings.push(result.tail === '' ? head : `${head}\n${indentTail(result.tail)}`);
   }
   return { runs, warnings, configured };
 }

@@ -22,7 +22,10 @@
               "description": "Test runners besides the built-in Vitest whose selections verify --results answers from reports.",
               "type": ["array", "null"],
               "items": { "$ref": "#/$defs/testRunner" }
-            }
+            },
+            "test_paths": { "description": "The test side of a replay: globs of the files that are tests, relative to the project root.", "type": ["array", "null"], "items": { "type": "string", "minLength": 1 } },
+            "replay_setup": { "description": "A command run in each temporary checkout of a replay before its checks.", "oneOf": [{ "$ref": "#/$defs/command" }, { "type": "null" }] },
+            "replay_required": { "description": "Whether archive asks for a passing replay. Default false.", "type": ["boolean", "null"] }
           }
         },
         { "type": "null" }
@@ -60,6 +63,26 @@
             "accepted": { "$ref": "#/$defs/eventCommands" },
             "archived": { "$ref": "#/$defs/eventCommands" }
           }
+        },
+        { "type": "null" }
+      ]
+    },
+    "publish": {
+      "description": "How an owner step publishes what it recorded.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "via": { "description": "The route. Default github.", "enum": ["github", "none"] },
+            "command": { "description": "The command of the command route; it reads the step as JSON on stdin.", "$ref": "#/$defs/command" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["via", "command"],
+          "properties": { "via": { "const": "command" }, "command": { "$ref": "#/$defs/command" } }
         },
         { "type": "null" }
       ]

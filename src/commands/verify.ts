@@ -5,6 +5,8 @@ import { checkList, renderCheckList } from '../verify/list.js';
 import { failureLine } from '../verify/report.js';
 import { type CheckResult, type Runner, shellRunner } from '../verify/run.js';
 import { missingAdvice, missingLine } from '../verify/red.js';
+import type { ReplayItem } from '../verify/record.js';
+import { replayChange, replaySince } from '../verify/replay.js';
 import { verifyChange, verifyProject, verifyRed } from '../verify/verify.js';
 import { agentNext, refused } from '../hints.js';
 import { eventsKey, type Fired, fireEvent, withWarnings } from '../events.js';
@@ -19,6 +21,10 @@ export interface VerifyOptions {
   list?: boolean;
   /** With a change: record a red run, expecting each new item's checks to fail and each baseline's to pass. */
   red?: boolean;
+  /** Replay the items seen red on the code at their red commit: those of a change, or with `since` those a branch adds. */
+  replay?: boolean;
+  /** With `replay` and no change: the ref of the base branch. */
+  since?: string;
   now?: Date;
   runner?: Runner;
 }
@@ -108,6 +114,65 @@ function redResult(change: Change, opts: VerifyOptions): CommandResult {
   return { exitCode, stdout, stderr: [...v.findings, ...(exitCode === 0 ? [] : [hint])].join('\n') };
 }
 
+const REPLAYED = (items: ReplayItem[]) =>
+  `${items.filter((item) => item.replay === 'passed').length} of ${items.length} items did on the code at red what their class says`;
+const notReplayed = (items: ReplayItem[]) =>
+  items.filter((item) => item.replay === 'not replayed').map((item) => `${item.capability} > ${item.name}: not replayed: ${item.reason}`);
+
+/** Replay one open change and record it. Exit 0 when every item replayed did at red what its class says. */
+function replayResult(change: Change, opts: VerifyOptions): CommandResult {
+  const v = replayChange(change, opts.now ?? new Date(), opts.runner ?? shellRunner);
+  if (v.refusal !== undefined) return refused(v.refusal, v.hint ?? agentNext(`run openintend status ${change.id}`));
+  if (v.run === null) {
+    return refused(
+      [...problemLines(v.issues, true), `${change.id}: validation failed; no check was run`].join('\n'),
+      agentNext(`resolve each error above (openintend validate prints the fix of each), then run openintend verify ${change.id} --replay again`),
+    );
+  }
+  const { run } = v;
+  const exitCode = run.ok ? 0 : 1;
+  const hint = agentNext(
+    `make each check named above test what it tested when it was seen red, or mark the item "- REPLAY: none (<reason>)" when no replay can judge it, then run openintend verify ${change.id} --replay again`,
+  );
+  if (opts.json) {
+    const body = { change: change.id, ok: run.ok, run, replay: { run: run.n, items: run.items }, findings: v.findings, issues: v.issues, ...(run.ok ? {} : { hint }) };
+    return { exitCode, stdout: JSON.stringify(body, null, 2), stderr: '' };
+  }
+  const stdout = [
+    `${change.id}: run ${run.n} is a replay; ${REPLAYED(run.items)}`,
+    ...notReplayed(run.items),
+    ...v.unseen.map((name) => `${name}: not seen red, so there is nothing to replay`),
+  ].join('\n');
+  return { exitCode, stdout, stderr: [...v.findings, ...(exitCode === 0 ? [] : [hint])].join('\n') };
+}
+
+/** Replay what a branch adds to `since`. Exit 1 when the replay of any change fails; records nothing. */
+function sinceResult(root: string, since: string, opts: VerifyOptions): CommandResult {
+  const changes = replaySince(root, since, opts.runner ?? shellRunner);
+  const ok = changes.every((change) => change.ok);
+  const exitCode = ok ? 0 : 1;
+  const hint = agentNext('for each change named above, make its checks test what they tested when they were seen red, then run openintend verify <change> --replay');
+  if (opts.json) return { exitCode, stdout: JSON.stringify({ since, ok, changes, ...(ok ? {} : { hint }) }, null, 2), stderr: '' };
+  if (changes.length === 0) return { exitCode, stdout: `Nothing to replay: no red run that ${since} does not have.`, stderr: '' };
+  const of = (change: string, lines: string[]) => lines.map((line) => `${change}: ${line}`);
+  const stdout = changes.flatMap(({ change, items }) => of(change, [REPLAYED(items), ...notReplayed(items)])).join('\n');
+  const stderr = [...changes.flatMap(({ change, findings }) => of(change, findings)), ...(ok ? [] : [hint])].join('\n');
+  return { exitCode, stdout, stderr };
+}
+
+/** The options `--replay` and `--since` cannot be given with; throws the usage error. */
+function checkReplayUsage(opts: VerifyOptions): void {
+  if (!opts.replay) {
+    if (opts.since !== undefined) throw new UsageError('--since works only with --replay', agentNext(`run openintend verify --replay --since ${opts.since}`));
+    return;
+  }
+  const use = agentNext('run openintend verify <change> --replay, or openintend verify --replay --since <ref>');
+  const other = opts.red ? '--red' : opts.list ? '--list' : opts.results !== undefined ? '--results' : undefined;
+  if (other !== undefined) throw new UsageError(`--replay and ${other} cannot be given together`, use);
+  if (opts.change === undefined && opts.since === undefined) throw new UsageError('--replay needs a change, or --since <ref>', use);
+  if (opts.change !== undefined && opts.since !== undefined) throw new UsageError('--replay takes a change or --since, not both', use);
+}
+
 /**
  * Run a change's checks. Exit 0 only when validation is clean, a check ran, every check
  * passed and, for a change bound to red before green, every new item was seen red.
@@ -115,6 +180,8 @@ function redResult(change: Change, opts: VerifyOptions): CommandResult {
 export function runVerify(opts: VerifyOptions): CommandResult {
   return usageGuard(() => {
     const root = requireProjectRoot(opts.cwd);
+    checkReplayUsage(opts);
+    if (opts.since !== undefined) return sinceResult(root, opts.since, opts);
     if (opts.list && opts.change === undefined) throw new UsageError('--list works only with a change', agentNext('run openintend verify <change> --list'));
     if (opts.red && opts.change === undefined) throw new UsageError('--red works only with a change', agentNext('run openintend verify <change> --red'));
     if (opts.change === undefined) return projectResult(root, opts);
@@ -127,6 +194,7 @@ export function runVerify(opts: VerifyOptions): CommandResult {
     const change = loadChange(root, opts.change);
     if (opts.list) return listResult(change, opts.json);
     if (opts.red) return redResult(change, opts);
+    if (opts.replay) return replayResult(change, opts);
     const v = verifyChange(change, 'verify', opts.now ?? new Date(), opts.runner ?? shellRunner);
     if (v.refusal !== undefined) return refused(v.refusal, v.hint ?? agentNext(`run openintend status ${change.id}`));
     const hint = v.run === null

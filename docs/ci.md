@@ -20,6 +20,38 @@ What this saved, measured on GitHub's runners (the whole `verify` job):
 - Before: 11 min 30 s (`npm test` 7 min 43 s, `verify` 3 min 40 s) ([run 47805192197](https://github.com/Simplicitdk/OpenIntend/actions/runs/47805192197))
 - After: 4 min 16 s (`npm test` without the invariant tests 3 min 51 s, `verify --results` 17 s) ([run 47814675559](https://github.com/Simplicitdk/OpenIntend/actions/runs/47814675559))
 
+On pull requests the job `replay` of the same workflow runs
+`node bin/openintend.js verify --replay --since "origin/$BASE_REF"`
+([replay](commands/verify.md#replay-a-red-run---replay)): the present checks of every change
+with a red run the pull request adds, run on the code at the commit that red run names.
+It fetches the whole history, because the red commits are on the branch. It runs tests a
+second time, on other code than the first job does. It is in this workflow and not in the guard's because it runs the
+pull request's code. This repository's test side is `tests/**`, and its setup command
+links the installed packages one by one, so that the build stamps its tests keep in
+`node_modules/.cache` stay those of the checkout.
+
+## Replay in your own CI
+
+Set `verify.test_paths` (and `verify.replay_setup`, when the checks need installed packages or a
+build), then add a job like this one to a workflow that runs on `pull_request`, never on
+`pull_request_target`:
+
+```yaml
+replay:
+  if: github.event_name == 'pull_request'
+  runs-on: ubuntu-latest
+  steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0          # the red commits are in the history
+    - run: npm ci               # whatever your checks need
+    - run: npx openintend verify --replay --since "origin/$BASE_REF"
+      env:
+        BASE_REF: ${{ github.base_ref }}
+```
+
+## The guard workflow
+
 On pull requests a second workflow, `.github/workflows/openintend-guard.yml` (written
 by `openintend hooks install`), builds the base branch and runs its `node
 bin/openintend.js guard "origin/$BASE_REF" --head .openintend-pr` (see

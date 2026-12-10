@@ -26,6 +26,15 @@ export interface Baseline {
   reason: string;
 }
 
+/** One `REPLAY:` line: `none (<reason>)`, the item cannot be judged on the code at red, and why. */
+export interface ReplayMark {
+  line: number;
+  /** The text after `REPLAY:`, trimmed. */
+  text: string;
+  /** The reason; `null` when the line is not `none (<reason>)`. */
+  reason: string | null;
+}
+
 export interface SpecScenario extends Range {
   name: string;
   body: string;
@@ -33,6 +42,8 @@ export interface SpecScenario extends Range {
   /** Its `THEN` lines outside a fence, with their line numbers. Absent in a file built without `parseSpec`. */
   thens?: Array<{ text: string; line: number }>;
   baselines: Baseline[];
+  /** Absent in a file built without `parseSpec`. */
+  replays?: ReplayMark[];
 }
 
 export interface SpecCriterion extends Range {
@@ -52,6 +63,8 @@ export interface ConstraintCheck extends Range {
   body: string;
   checks: Check[];
   baselines: Baseline[];
+  /** Absent in a file built without `parseSpec`. */
+  replays?: ReplayMark[];
 }
 
 export interface SpecFile {
@@ -61,6 +74,8 @@ export interface SpecFile {
   assumptions: SItem[];
   /** `BASELINE:` lines outside every scenario and constraint check entry. */
   strayBaselines: Baseline[];
+  /** `REPLAY:` lines outside every scenario and constraint check entry. Absent in a file built without `parseSpec`. */
+  strayReplays?: ReplayMark[];
   /**
    * Line of the `#` title outside a fence. Set by `parseSpec`; a file built without
    * it reports a wrong title without a line.
@@ -71,6 +86,7 @@ export interface SpecFile {
 const SERVES = /^serves:\s*(.*)$/i;
 const CHECK = /^\s*[-*]\s*check:\s*(.*)$/i;
 export const BASELINE = /^\s*[-*]\s*baseline:(.*)$/i;
+export const REPLAY = /^\s*[-*]\s*replay:(.*)$/i;
 const COMMAND = /^`([^`]+)`$/;
 const NONE = /^none\s*\((.+)\)$/i;
 const THEN = /^\s*[-*]\s*then\b(.*)$/i;
@@ -139,6 +155,14 @@ export function parseSpec(markdown: string): SpecFile {
       return m ? [{ line, reason: m[1].trim() }] : [];
     });
 
+  const replaysOf = (from: number, to: number): ReplayMark[] =>
+    linesOf(from, to).flatMap(({ text, line }) => {
+      const m = REPLAY.exec(text);
+      if (!m) return [];
+      const rest = m[1].trim();
+      return [{ line, text: rest, reason: NONE.exec(rest)?.[1].trim() || null }];
+    });
+
   const criteria = (section(doc, 'Criteria')?.items ?? []).map((item): SpecCriterion => {
     const ownEnd = item.children.length > 0 ? item.children[0].line - 1 : item.endLine;
     let servesText = '';
@@ -167,6 +191,7 @@ export function parseSpec(markdown: string): SpecFile {
           THEN.test(text) ? [{ text, line }] : [],
         ),
         baselines: baselinesOf(child.line, child.endLine),
+        replays: replaysOf(child.line, child.endLine),
       })),
     };
   });
@@ -179,12 +204,13 @@ export function parseSpec(markdown: string): SpecFile {
       endLine: item.endLine,
       checks: checksOf(item.line, item.endLine),
       baselines: baselinesOf(item.line, item.endLine),
+      replays: replaysOf(item.line, item.endLine),
     }),
   );
-  const placed = new Set(
-    [...criteria.flatMap((c) => c.scenarios), ...constraintChecks].flatMap((item) => item.baselines.map((b) => b.line)),
-  );
+  const items = [...criteria.flatMap((c) => c.scenarios), ...constraintChecks];
+  const placed = new Set(items.flatMap((item) => [...item.baselines, ...item.replays!].map((mark) => mark.line)));
   const strayBaselines = baselinesOf(0, open.length - 1).filter((b) => !placed.has(b.line));
+  const strayReplays = replaysOf(0, open.length - 1).filter((r) => !placed.has(r.line));
 
   const titleAt = doc.title === null ? -1 : open.findIndex((l) => l !== null && TITLE.test(l));
   return {
@@ -194,6 +220,7 @@ export function parseSpec(markdown: string): SpecFile {
     constraintChecks,
     assumptions: section(doc, 'Assumptions')?.items ?? [],
     strayBaselines,
+    strayReplays,
   };
 }
 
@@ -368,6 +395,19 @@ export function validateSpec(spec: SpecFile, intent: IntentFile, risk: Risk): Is
         check.line,
       );
     }
+  }
+
+  for (const { line } of spec.strayReplays ?? []) {
+    error('replay-misplaced', 'A "REPLAY:" line belongs in a scenario or a constraint check entry, beside its CHECK lines.', line);
+  }
+  for (const item of [...spec.criteria.flatMap((c) => c.scenarios), ...spec.constraintChecks]) {
+    (item.replays ?? []).forEach((mark, i) => {
+      if (mark.reason === null) {
+        error('replay-malformed', `"REPLAY: ${mark.text}" is not "none (<reason>)": say why "${item.name}" cannot be judged on the code at red.`, mark.line);
+      } else if (i > 0) {
+        error('replay-repeated', `"${item.name}" has more than one "REPLAY:" line.`, mark.line);
+      }
+    });
   }
 
   for (const item of duplicates(spec.criteria)) {
