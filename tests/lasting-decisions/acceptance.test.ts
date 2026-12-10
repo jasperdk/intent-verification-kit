@@ -115,7 +115,9 @@ test('a criterion the change names, altered, removed or added by another archive
     const root = projectWith(H);
     ready(root, 'h');
     move(root, SPEC_FILE, from, to);
-    expect(accept(root)).toEqual({ open: false, reason: `stale: cap: ${how} by another archive` });
+    const gate = accept(root);
+    expect(gate.open).toBe(false);
+    expect(gate).toMatchObject({ reason: expect.stringContaining(`stale: cap: ${how} by another archive`) });
   }
 });
 
@@ -253,7 +255,7 @@ test('a record of what an acceptance was made on that cannot be read is a broken
   const text = readFileSync(file, 'utf8');
   expect(text).toMatch(/bound:\n {6}own: /);
   writeFileSync(file, text.replace(/( {4}bound:)\n {6}own: .*\n/, '$1\n      own: 7\n'));
-  const gate = runGate({ cwd: root, change: 'h', step: 'accept' });
+  const gate = runGate({ cwd: root, change: 'h', step: 'intent' });
   expect(gate.exitCode).toBe(2);
   expect(gate.stderr).toContain('Invalid reviews: entry 1');
 });

@@ -201,7 +201,7 @@ test('accept-with-gaps opens the accept gate, keeps a snapshot and records the d
   );
   const hashes = changeHashes(loadChange(root, 'c1'));
   expect(decisions(root)).toEqual([
-    { seq: 2, n: 1, by: 'Ada', at: expect.any(String), decision: 'accept-with-gaps', reason: BY_HAND, intent: hashes.intent, spec: hashes.spec, run: 1, state: expect.any(String), files: 'verified' },
+    { seq: 2, n: 1, by: 'Ada', at: expect.any(String), decision: 'accept-with-gaps', reason: BY_HAND, intent: hashes.intent, spec: hashes.spec, run: 1, state: expect.any(String), files: 'verified', bound: expect.objectContaining({ own: expect.any(String) }) },
   ]);
   expect(readFileSync(join(root, C, 'change.yaml'), 'utf8')).toContain('decision: accept-with-gaps');
   expect(gates(root).accept).toMatchObject({ open: true, by: 'Ada' });
@@ -317,7 +317,7 @@ test('a decision goes stale after an edit to the spec', () => {
   const root = verified();
   decideAs(root, 'c1', 'accept-with-gaps');
   write(root, { [`${C}/specs/cap/spec.md`]: UNCHECKED_SPEC.replace('It SHALL work.', 'It SHALL work well.') });
-  expect(gates(root).accept).toEqual({ open: false, reason: 'stale' });
+  expect(gates(root).accept).toEqual({ open: false, reason: "stale: the change's own files changed" });
 });
 
 test('a decision goes stale after an edit to the intent', () => {
@@ -326,7 +326,7 @@ test('a decision goes stale after an edit to the intent', () => {
   write(root, { [`${C}/intents/cap/intent.md`]: HIGH_INTENT.replace('Something is true.', 'Something else is true.') });
   expect(gates(root).accept).toEqual({ open: false, reason: 'intent closed' });
   approveIntentAs(root, 'c1');
-  expect(gates(root).accept).toEqual({ open: false, reason: 'stale' });
+  expect(gates(root).accept).toEqual({ open: false, reason: "stale: the change's own files changed" });
 });
 
 // Bound to what was shown

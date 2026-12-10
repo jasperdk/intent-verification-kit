@@ -209,7 +209,7 @@ test('accept: stale after editing the spec, when a row is unchecked', () => {
   approveIntentAs(root, 'c1');
   decide(root, 'accept-with-gaps');
   write(root, { [`${C}/specs/cap/spec.md`]: `${SPEC_UNCHECKED}more\n` });
-  expect(gates(root).accept).toEqual({ open: false, reason: 'stale' });
+  expect(gates(root).accept).toEqual({ open: false, reason: "stale: the change's own files changed" });
 });
 
 test('accept: a revise-intent closes the intent, so the accept gate answers intent closed', () => {
@@ -349,6 +349,7 @@ test('recordDecision stores the hashes and the run, and snapshots fidelity.md an
     run: 1,
     state: checkedState(root, 'c1'),
     files: 'verified',
+    bound: expect.objectContaining({ own: expect.any(String) }),
   });
   expect(loadChange(root, 'c1').decisions).toEqual([decision]);
   for (const name of ['fidelity.md', 'verify.yaml']) {
