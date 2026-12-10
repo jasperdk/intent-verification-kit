@@ -276,3 +276,107 @@ runs:
         exit_code: 0
         duration_ms: 1266
         tests: 3
+  - n: 3
+    kind: replay
+    at: 2026-12-10T23:53:38.744Z
+    by: verify
+    intent: d5aaba9a769fc8d7c641fb7a073aaf102b542a5bf40a60a83781248d369f28fb
+    spec: feeaf1ed77c393e7f313ef85a6d9939deeb56b480db0205ed06b4321459300de
+    test_side: 39e0c265d3bafcf6170849f493150ee9f96d1c564221c236f7a72f8deae668c8
+    checks: 6
+    passed: 2
+    failed: 4
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/archived-approvals.test.ts -t "added and
+          archived"
+        status: failed
+        exit_code: 1
+        duration_ms: 2123
+        tests: 3
+      - command: npx vitest run tests/guard/archived-approvals.test.ts -t "altered or
+          removed"
+        status: failed
+        exit_code: 1
+        duration_ms: 1028
+        tests: 6
+      - command: npx vitest run tests/guard/archived-approvals.test.ts -t "approval
+          after an undo"
+        status: failed
+        exit_code: 1
+        duration_ms: 1218
+        tests: 1
+      - command: npx vitest run tests/guard/archived-approvals.test.ts -t "not on the
+          base"
+        status: passed
+        exit_code: 0
+        duration_ms: 776
+        tests: 2
+      - command: npx vitest run tests/guard/archived-approvals.test.ts -t "behind a
+          link"
+        status: failed
+        exit_code: 1
+        duration_ms: 745
+        tests: 1
+      - command: npx vitest run tests/guard/archived-approvals.test.ts -t "needs no
+          label"
+        status: passed
+        exit_code: 0
+        duration_ms: 1307
+        tests: 3
+    items:
+      - capability: guard-hardening
+        kind: scenario
+        criterion: The records of an archived change are compared with the base
+        name: An approval, an acceptance or a review added on the way
+        class: new
+        hash: 6e040648fa16ae767a6a52a3f56a873c3b75ed6b472468e20be47e13e9683714
+        red_run: 1
+        commit: cce929ed5a08b0e3c2b0dba72b3231fb5d9d6164
+        replay: passed
+      - capability: guard-hardening
+        kind: scenario
+        criterion: The records of an archived change are compared with the base
+        name: A record altered or removed on the way
+        class: new
+        hash: e956b6a6bd904fe5b886e071c139cca0ca1fdce221cfa760498d485910e4541f
+        red_run: 1
+        commit: cce929ed5a08b0e3c2b0dba72b3231fb5d9d6164
+        replay: passed
+      - capability: guard-hardening
+        kind: scenario
+        criterion: The records of an archived change are compared with the base
+        name: An approval added after an undone archive
+        class: new
+        hash: 33adb40d4aa0cd5427e2892fa32d7bbbb4a7a594714db81c5bea376c560c6dae
+        red_run: 1
+        commit: cce929ed5a08b0e3c2b0dba72b3231fb5d9d6164
+        replay: passed
+      - capability: guard-hardening
+        kind: scenario
+        criterion: The records of an archived change are compared with the base
+        name: A change the base does not have
+        class: baseline
+        hash: 6c051eb61aa743dd15271ccd46cad76edee2f2989e1478f3ff6d96de7bf4113f
+        red_run: 1
+        commit: cce929ed5a08b0e3c2b0dba72b3231fb5d9d6164
+        replay: passed
+      - capability: guard-hardening
+        kind: scenario
+        criterion: A linked change folder is judged
+        name: An approval behind a link
+        class: new
+        hash: 59f2771bed7dae3b571cdfc761dc7ad4ccf40250e7b93067b51c2ae219a444bf
+        red_run: 1
+        commit: cce929ed5a08b0e3c2b0dba72b3231fb5d9d6164
+        replay: passed
+      - capability: guard-hardening
+        kind: constraint
+        criterion: null
+        name: Archiving approved work needs no label
+        class: baseline
+        hash: 8084b2b6ead0f39f667569ddb4b7a87a2e300d0337ed50bd6a992340c47d833a
+        red_run: 1
+        commit: cce929ed5a08b0e3c2b0dba72b3231fb5d9d6164
+        replay: passed
