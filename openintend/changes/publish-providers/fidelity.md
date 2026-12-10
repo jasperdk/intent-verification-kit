@@ -1,6 +1,6 @@
 # Fidelity: publish-providers
 
-Verified: run 5 at 2026-12-10T12:39:13.471Z, 30 of 30 checks passed
+Verified: run 6 at 2026-12-10T13:58:47.165Z, 30 of 30 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -74,36 +74,36 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/publish-providers.test.ts -t "publish.via none records and prints the commands"` | passed | 0 | 1221 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "publish.via command runs the publish command and nothing else publishes"` | passed | 0 | 1174 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "publish.via github opens the labelled pull request"` | passed | 0 | 1332 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the no-pr option prints the commands whatever the route is"` | passed | 0 | 1329 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the command route works outside a git repository"` | passed | 0 | 935 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "an unusable publish setting stops the step before it asks"` | passed | 0 | 1431 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the payload of an approval matches the github route"` | passed | 0 | 1664 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the payload of a change new to the default branch names its approved files"` | passed | 0 | 1067 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "each owner step names itself and its changes in the payload"` | passed | 0 | 2786 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the branch name in the payload is one not taken"` | passed | 0 | 1144 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "a failing publish command is reported and the decision stands"` | passed | 0 | 1100 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "a missing publish program is reported"` | passed | 0 | 1106 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "a publish command past the time limit is stopped and reported"` | passed | 0 | 3037 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the report shows the last 20 lines of output"` | passed | 0 | 1716 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "validate reports an unusable publish setting with its line"` | passed | 0 | 1114 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "validate accepts the three routes and warns about an unknown key"` | passed | 0 | 951 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the config schema agrees with validate about publish"` | passed | 0 | 768 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "guard reports a changed publish route or command"` | passed | 0 | 769 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "guard reports a changed file the publish command names"` | passed | 0 | 795 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "guard names package.json when the publish command is an npm script"` | passed | 0 | 799 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "only the owner-step label waives a changed publish route"` | passed | 0 | 825 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "guard reports a head whose publish route cannot be read"` | passed | 0 | 814 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the documentation describes the publish routes"` | passed | 0 | 738 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the GitLab recipe publishes an approval"` | passed | 0 | 1497 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the publish command runs only after a person answered"` | passed | 0 | 1144 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "a publish command sees the records already written"` | passed | 0 | 1867 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: an approval is committed on a new branch and opened as a labelled pull request"` | passed | 0 | 1325 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: without a remote, without gh, or with --no-pr the commands are printed"` | passed | 0 | 1753 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "without a publish key validate and guard say nothing about publishing"` | passed | 0 | 718 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "the runtime dependencies are commander and yaml"` | passed | 0 | 714 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "publish.via none records and prints the commands"` | passed | 0 | 2539 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "publish.via command runs the publish command and nothing else publishes"` | passed | 0 | 1127 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "publish.via github opens the labelled pull request"` | passed | 0 | 1313 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the no-pr option prints the commands whatever the route is"` | passed | 0 | 1183 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the command route works outside a git repository"` | passed | 0 | 828 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "an unusable publish setting stops the step before it asks"` | passed | 0 | 1227 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the payload of an approval matches the github route"` | passed | 0 | 1480 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the payload of a change new to the default branch names its approved files"` | passed | 0 | 1161 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "each owner step names itself and its changes in the payload"` | passed | 0 | 3567 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the branch name in the payload is one not taken"` | passed | 0 | 2500 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "a failing publish command is reported and the decision stands"` | passed | 0 | 2430 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "a missing publish program is reported"` | passed | 0 | 1996 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "a publish command past the time limit is stopped and reported"` | passed | 0 | 3842 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the report shows the last 20 lines of output"` | passed | 0 | 2245 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "validate reports an unusable publish setting with its line"` | passed | 0 | 1252 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "validate accepts the three routes and warns about an unknown key"` | passed | 0 | 1225 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the config schema agrees with validate about publish"` | passed | 0 | 1059 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "guard reports a changed publish route or command"` | passed | 0 | 986 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "guard reports a changed file the publish command names"` | passed | 0 | 1080 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "guard names package.json when the publish command is an npm script"` | passed | 0 | 1000 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "only the owner-step label waives a changed publish route"` | passed | 0 | 1039 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "guard reports a head whose publish route cannot be read"` | passed | 0 | 1007 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the documentation describes the publish routes"` | passed | 0 | 1094 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the GitLab recipe publishes an approval"` | passed | 0 | 2158 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the publish command runs only after a person answered"` | passed | 0 | 1597 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "a publish command sees the records already written"` | passed | 0 | 2538 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: an approval is committed on a new branch and opened as a labelled pull request"` | passed | 0 | 1637 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: without a remote, without gh, or with --no-pr the commands are printed"` | passed | 0 | 2173 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "without a publish key validate and guard say nothing about publishing"` | passed | 0 | 854 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "the runtime dependencies are commander and yaml"` | passed | 0 | 824 ms | 1 |
 
 ## Dropped checks
 
