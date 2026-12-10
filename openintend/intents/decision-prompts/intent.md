@@ -28,11 +28,11 @@ and every recorded decision is one a person made.
 ## Domain Context
 
 - **Decision prompt:** what `approve`, `accept` or `verdict` prints and asks in the
-  terminal before it records a person's decision on an intent-first change.
+  terminal before it records a person's decision on an intent-driven change.
 - **Acceptance:** the decision on a verified result before it is archived, recorded
   with `openintend accept`. Its answers are `accept`, `accept-with-gaps`, `fix` and
   `revise-intent`.
-- **Intent-first change:** a change with `flow: 2` in `change.yaml`.
+- **Intent-driven change:** a change with `flow: 2` in `change.yaml`.
 - **Real choice:** a point where the files do not settle what should happen and a
   person's answer changes it. Approving an intent is one. Giving a verdict is one.
   After the checks have run, a row left `unchecked` (a constraint declared
@@ -54,7 +54,7 @@ and every recorded decision is one a person made.
 ## Outcomes
 
 ### Outcome: A person is asked only when there is a real choice
-After a passing verify run with nothing to decide, an intent-first change is archived
+After a passing verify run with nothing to decide, an intent-driven change is archived
 without an acceptance at every risk, high included. An acceptance is asked only at
 high risk when a row is unchecked. `status` and the approval prompt say which it
 will be.
@@ -105,7 +105,7 @@ says "see Findings" or "see finding <label>", case-insensitively. A row not met 
 no finding covers still needs `accept-deviation` and a reason, as now.
 
 ### Outcome: Every pending approval in one sitting
-`openintend approve --all` goes through every open intent-first change whose intent
+`openintend approve --all` goes through every open intent-driven change whose intent
 is waiting for approval, one after the other. For each it shows the change, its risk, the
 purpose and the names of its outcomes and constraints, and the path to the full
 text, and offers two numbered choices: approve or skip. The name is asked once.
@@ -197,7 +197,7 @@ A change whose checks do not all pass is not archived, whatever a person answers
 Asking less does not mean accepting more.
 
 ### Constraint: The intent is always approved by a person
-Every intent-first change still needs a person's approval of its intent before any
+Every intent-driven change still needs a person's approval of its intent before any
 work, at every risk. This capability removes no question from before the work.
 
 ### Constraint: A person's act still needs a terminal
@@ -371,7 +371,7 @@ question, option or confirmation is added for the new case.
   capability only adds the label to the pull request an owner step opens.
 - Merging that pull request, and `archive`, which is the agent's step and is
   published by the agent's own pull request.
-- Findings for intent-first changes. Their `fidelity.md` is written by `verify` and
+- Findings for intent-driven changes. Their `fidelity.md` is written by `verify` and
   has no findings section; an unchecked row there still needs `accept-with-gaps`.
 - The names of the commands and answers, which the capability `decision-words` sets.
 - Removing the earlier workflow altogether. Retiring `fidelity --review` and closing

@@ -100,7 +100,7 @@ Archive SHALL append a `v` 3 archive line with the counts the intent lists, `ver
 - BASELINE: corrections have been checked since intent-first
 
 ### Criterion: New changes are intent-first and old ones unaffected
-Serves: New changes are intent-first, Changes of the earlier workflow are unaffected, The earlier workflow stays until it is removed
+Serves: New changes are intent-driven, Changes of the earlier workflow are unaffected, The earlier workflow stays until it is removed
 `new` SHALL write `flow: 2` and intent-first templates, and a change without `flow: 2` SHALL keep its digests, gates and ledger line.
 
 #### Scenario: An approval recorded before this capability

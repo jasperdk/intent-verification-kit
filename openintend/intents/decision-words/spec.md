@@ -4,7 +4,7 @@
 
 ### Criterion: The second decision is recorded with accept
 Serves: Each decision has one word
-For an intent-first change the second decision SHALL be recorded with
+For an intent-driven change the second decision SHALL be recorded with
 `openintend accept <change>`. Its prompt, its refusals and the line it prints after
 recording SHALL say accept or acceptance, never review.
 
@@ -48,7 +48,7 @@ acceptance` or `answered <answer>`, its line `Accept:` and the owner's step
 ### Criterion: The documents use the three words
 Serves: Each decision has one word
 `README.md`, the pages under `docs/`, `CLAUDE.md` and the walkthrough SHALL use approve,
-accept and verdict for an intent-first change; `openintend review` SHALL appear only
+accept and verdict for an intent-driven change; `openintend review` SHALL appear only
 where the old name of `accept` is explained, and the documentation SHALL describe
 `openintend accept <change>` on its own page.
 
@@ -101,15 +101,15 @@ SHALL be recorded with the new answer.
 
 ### Criterion: The old command names the new one
 Serves: The old word leads to the new one
-`openintend review <change>` on an intent-first change SHALL print one line naming
+`openintend review <change>` on an intent-driven change SHALL print one line naming
 `openintend accept <change>`, ask nothing, record nothing and exit `2`.
 `gate <change> review` SHALL exit `2` naming `accept`.
 
-#### Scenario: review on an intent-first change
+#### Scenario: review on an intent-driven change
 - GIVEN a verified high change waiting for an acceptance
 - WHEN `openintend review c1` is run, with or without input
 - THEN it prints one line naming `openintend accept c1`, writes nothing and exits 2
-- CHECK: `npx vitest run tests/commands/review.test.ts -t "the old word on an intent-first change|the old word through the CLI"`
+- CHECK: `npx vitest run tests/commands/review.test.ts -t "the old word on an intent-driven change|the old word through the CLI"`
 
 ### Criterion: Earlier acceptances are read as before
 Serves: Decisions already recorded still count
@@ -188,7 +188,7 @@ the answer it means (`correct` as `fix`), so a reader sees one set of words; the
 keeps the word it was written with.
 
 ### Assumption: The old gate step and command exit 2
-`gate <change> review` and `openintend review <change>` on an intent-first change are
+`gate <change> review` and `openintend review <change>` on an intent-driven change are
 wrong usage now, so they exit `2` with a line naming accept, rather than answering for
 accept: a script that still says review learns the new word instead of passing
 silently.

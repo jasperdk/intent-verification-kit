@@ -19,7 +19,7 @@ change to find out how.
 - **Next step:** the single action that moves a change forward, and whether it belongs
   to the owner or to whoever is doing the work.
 - **Outline:** the items of an intent by name only: outcomes and constraints, with
-  the criteria and scenarios of the spec, for an intent-first capability; criteria with
+  the criteria and scenarios of the spec, for an intent-driven capability; criteria with
   their scenarios, then constraints, for an old-format one.
 
 ## Outcomes
@@ -27,7 +27,7 @@ change to find out how.
 ### Outcome: A change can be started with one command
 `new <id>` creates an open change: `change.yaml` with `flow: 2` and, for each
 `--capability`, a delta template when the capability has a canonical intent in the
-intent-first format, and a complete intent template otherwise.
+intent-driven format, and a complete intent template otherwise.
 *My call:* the old criterion also had `new` write `design.md`, `tasks.md` and
 `progress.md`; `task-planning` removed that, so this outcome says what `new` does now
 and leaves the absence of those files to `task-planning`.
@@ -37,8 +37,9 @@ and leaves the absence of those files to `task-planning`.
 valid ID, and writes nothing when it refuses.
 
 ### Outcome: A fresh change is not yet valid
-The templates `new` writes fail `validate` until they are filled in, so that an
-unfilled template cannot be approved by accident.
+The tool's own templates, as `new` writes them, fail `validate` until they are filled
+in, so that an unfilled one cannot be approved by accident. A project's own template
+(`project-guidance`) is validated as any other text.
 
 ### Outcome: Status says where a change stands and what is next
 `status <change>` shows each gate of the change with its state, the owner's latest
@@ -73,8 +74,9 @@ folder that did not exist. None of them records an approval, an acceptance, a re
 a verdict or a ledger line.
 
 ### Constraint: Guidance lives in the code
-Templates and instructions are part of the CLI, not copies in each repository, so
-they change with the version of the tool.
+The tool's own templates and instructions are part of the CLI, not copies in each
+repository, so they change with the version of the tool. A project can replace a
+template and add instructions of its own (`project-guidance`).
 
 ### Constraint: Plain files and existing dependencies
 No new runtime dependency.
