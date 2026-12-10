@@ -221,6 +221,39 @@ command runs, so `verify` alone sees neither a red run written by hand nor a tes
 weakened after its red run with the command unchanged. A
 [replay](commands/verify.md#replay-a-red-run---replay) shows both, where somebody or CI runs it.
 
+#### A correction reproduces the fault first
+
+A change that names an archived change in `corrects` (`openintend new <id> --corrects
+<archived-change>`) starts with the scenario that reproduces the fault. When the change
+is bound (`red: required`), at least one new item has to be seen red: a check that failed
+before the correction. Without it the fault can come back unnoticed. One reproduction is
+enough for a change that corrects several. A baseline, a regression and an item whose
+only check is `CHECK: none (<reason>)` are no reproduction.
+
+Without a reproduction, each of these says that the change corrects `<id>` but has no
+check that failed before the correction:
+
+- `verify <change>` runs every check and records the run, but exits `1`;
+- `gate <change> archive` is closed (`no reproduction: …`);
+- `archive <change>` refuses before any check runs;
+- `status` and `loop` name the scenario that reproduces the fault as the next thing to
+  write, before the code. Once it is written, the red run is the next step, as for any
+  other new item.
+
+A correction that **only removes**, such as one that takes out an over-reach, has nothing
+to show red. It needs no reproduction when its spec removes at least one scenario or
+constraint check, every one that is left is as in the canonical spec, and its intent adds
+or modifies no outcome and no constraint. A complete `intent.md` counts as modifying
+everything in it, so write such a correction as a `delta.md`. `verify` then says
+`the correction only removes: no reproduction was asked`.
+
+A reproduction that passes on the present code is wrong, or the behaviour was never
+broken. Do not declare it a baseline to get past the rule. When no command can show the
+fault, record it with [`openintend block`](commands/block.md) and hand the change back to
+the owner. The rule sees that a check failed, not that it shows the fault the archived
+change had: that is for a reader to judge. It holds for a correction of the spec alone
+too, and never for a change without `corrects` or without `red: required`.
+
 ### Change coverage
 
 A change that alters what a capability must do has to bring the spec for it. `verify`

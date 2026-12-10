@@ -104,10 +104,11 @@ sequenceDiagram
   reuse a passing run if the checked files still match. Otherwise it runs the checks again.
 - **Closing a change.** The closing pull request ends with `openintend archive <change>`, so one merge finishes the
   change, unless an acceptance is asked or the intent gate is closed. `openintend archive <change> --undo` comes before a
-  later fix. An outcome must be checkable in that pull request: see [Closing a change](docs/workflow.md#closing-a-change).
+  later fix; after a merge of the default branch, run `archive` again. An outcome must be checkable in that pull request: see [Closing a change](docs/workflow.md#closing-a-change).
 - **After people use the change**, you can record a verdict of `met`, `partly` or `missed`. The ledger keeps that
   judgment alongside the history of the work. For example, start a correction with
   `openintend new handover-fix --capability shift-handover --corrects shift-handover`.
+  A correction [shows the fault first](docs/intents-and-specs.md#a-correction-reproduces-the-fault-first).
 
 Who writes which files, when a design or a task list is worth writing, the risk classes, zones and the gates are in
 [docs/workflow.md](docs/workflow.md).

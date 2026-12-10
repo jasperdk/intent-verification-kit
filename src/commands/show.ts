@@ -20,7 +20,8 @@ import {
 } from '../outline.js';
 import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
 import { type RiskPolicy, riskPolicy } from '../risk-policy.js';
-import { agentNext, hintIssue } from '../hints.js';
+import { agentNext } from '../hints.js';
+import { hintIssue } from '../issue-hints.js';
 
 export interface ShowOptions {
   cwd: string;

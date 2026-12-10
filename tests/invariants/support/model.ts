@@ -20,10 +20,16 @@ const ORDER: Record<Risk, number> = { low: 0, standard: 1, high: 2 };
 
 export const higher = (a: Risk, b: Risk): Risk => (ORDER[a] >= ORDER[b] ? a : b);
 
-/** What was seen of the change's files: one counter per edit of the intent and of the spec. */
+/**
+ * What was seen of the merged intent and spec: one counter per edit of the change's own
+ * intent and spec, and two for a capability the change only touches, which the archives of
+ * other changes edit: its other text, and the words of its unchecked row (0: a check shows it).
+ */
 interface Seen {
   intent: number;
   spec: number;
+  elsewhere: number;
+  elsewhereRow: number;
 }
 
 export interface Model {
@@ -61,7 +67,7 @@ export function start(risk: Risk, stored: Risk | null = null, ledgerLines = 0, u
     tick: 0,
     approval: null,
     reopenAt: null,
-    files: { intent: 0, spec: specContent(0, unchecked) },
+    files: { intent: 0, spec: specContent(0, unchecked), elsewhere: 0, elsewhereRow: 0 },
     other: 0,
     run: null,
     decision: null,
@@ -71,7 +77,10 @@ export function start(risk: Risk, stored: Risk | null = null, ledgerLines = 0, u
 }
 
 const next = (m: Model): Model => ({ ...m, tick: m.tick + 1 });
-const sameFiles = (a: Seen, b: Seen) => a.intent === b.intent && a.spec === b.spec;
+const sameOwn = (a: Seen, b: Seen) => a.intent === b.intent && a.spec === b.spec;
+const sameFiles = (a: Seen, b: Seen) => sameOwn(a, b) && a.elsewhere === b.elsewhere && a.elsewhereRow === b.elsewhereRow;
+/** A row of the merged intent and spec is unchecked: the change's own, or one where it only touches. */
+export const anyUnchecked = (m: Model): boolean => m.unchecked || m.files.elsewhereRow !== 0;
 
 /**
  * "A change's effective risk is the higher of its own risk and the stored risk of
@@ -99,13 +108,14 @@ const runCurrent = (m: Model) => m.run !== null && m.run.passed && sameFiles(m.r
  * effective risk, when a row is `unchecked` or the latest acceptance answered `fix`."
  */
 export function reviewNeeded(m: Model): boolean {
-  return effectiveRisk(m) === 'high' && (m.unchecked || m.decision?.kind === 'fix');
+  return effectiveRisk(m) === 'high' && (anyUnchecked(m) || m.decision?.kind === 'fix');
 }
 
 /**
  * The review gate is open when nobody is asked. When a review is asked, it takes an
- * open intent gate and a decision that accepts; a review is "tied to the intent and
- * the spec": it stands for the files it saw.
+ * open intent gate and a decision that accepts and is "tied to what it was made on": the
+ * change's own files, and each unchecked row in the words it had. "A row that got a check
+ * ends nothing", and neither does anything else another archive changed.
  */
 export function reviewOpen(m: Model): boolean {
   if (effectiveRisk(m) !== 'high') return true;
@@ -113,7 +123,8 @@ export function reviewOpen(m: Model): boolean {
   if (!reviewNeeded(m)) return true;
   if (m.decision === null) return false;
   const accepted = m.decision.kind === 'accept' || m.decision.kind === 'accept-with-gaps';
-  return accepted && sameFiles(m.decision, m.files);
+  const shown = m.files.elsewhereRow === 0 || m.files.elsewhereRow === m.decision.elsewhereRow;
+  return accepted && sameOwn(m.decision, m.files) && shown;
 }
 
 /** What `gate <change> archive` reports: both earlier gates, and the last run passed on these files. */
@@ -150,6 +161,16 @@ export function setChecked(m: Model, checked: boolean): Model {
   const n = next(m);
   const text = Math.floor(n.files.spec / 2);
   return { ...n, unchecked: !checked, files: { ...n.files, spec: specContent(text, !checked) } };
+}
+
+/** Another archive changes text of a capability the change only touches, or words its unchecked row anew, or gives it a check. */
+export function elsewhere(m: Model, what: 'text' | 'unchecked' | 'checked'): Model {
+  const n = next(m);
+  const files =
+    what === 'text'
+      ? { ...n.files, elsewhere: n.tick }
+      : { ...n.files, elsewhereRow: what === 'unchecked' ? n.tick : 0 };
+  return { ...n, files };
 }
 
 /** An edit to the implementer or a performer in `change.yaml`: covered by nothing, and no check reads it as a file of its own. */
@@ -198,7 +219,7 @@ export function canDecide(m: Model): boolean {
 
 /** `accept` is "refused while any row is `unchecked`": that takes `accept-with-gaps`. */
 export function decide(m: Model, kind: Decision): { model: Model; refused: boolean } {
-  if (!canDecide(m) || (kind === 'accept' && m.unchecked)) return { model: next(m), refused: true };
+  if (!canDecide(m) || (kind === 'accept' && anyUnchecked(m))) return { model: next(m), refused: true };
   const n = next(m);
   return {
     refused: false,

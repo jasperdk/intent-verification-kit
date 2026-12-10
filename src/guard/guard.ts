@@ -7,6 +7,7 @@ import { riskPolicy, weakerPolicy } from '../risk-policy.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
 import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
+import { closedByArchive } from './moved.js';
 import { changedSettings, publishSettings } from './publish.js';
 
 /**
@@ -15,7 +16,9 @@ import { changedSettings, publishSettings } from './publish.js';
  * branched from (base) and reports when the pull request
  *   A. closes a gate that was open (an approved file of an open change was edited).
  *      For a change with `flow: 2` only the `intent` gate counts: its spec, design
- *      and tasks are the agent's to edit, and later gates move with verify runs;
+ *      and tasks are the agent's to edit, and later gates move with verify runs. An
+ *      intent gate the pull request's own archive closed in another change is no finding
+ *      but a notice (`closedGates`, see `moved.ts`), with or without the label;
  *   B. changes the approvals or reviews (for `flow: 2`, acceptances) of an
  *      open change, or
  *   C. changes the ledger, a canonical intent or spec, or the archive other than by
@@ -241,8 +244,11 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
   notices: string[];
   /** The findings an owner step causes by design: what the label `owner-step` covers. */
   ownerStep: string[];
+  /** Intent gates the pull request's own archive closed in other changes: no findings, with or without the label. */
+  closedGates: string[];
 } {
   const found: string[] = [];
+  const closedGates: string[] = [];
   /** Findings an owner step causes by design: an added approval, acceptance or review, a verdict line. */
   const owner = new Set<string>();
   const byOwner = (finding: string) => {
@@ -252,12 +258,69 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
   const baseOpen = openChanges(base);
   const headOpen = openChanges(head);
 
-  // A. A gate that was open stays open.
+  const archiveDirs = (root: string) =>
+    existsSync(join(root, ARCHIVE))
+      ? readdirSync(join(root, ARCHIVE), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
+      : [];
+  const baseArchive = archiveDirs(base);
+  /** Changes this pull request archived: change ID -> its new archive folder. */
+  const archived = new Map<string, string>();
+  for (const id of baseOpen.filter((c) => !headOpen.includes(c))) {
+    const folder = archiveDirs(head).find(
+      (name) => !baseArchive.includes(name) && /^\d{4}-\d{2}-\d{2}-/.test(name) && name.slice(11) === id,
+    );
+    if (folder) archived.set(id, `${ARCHIVE}/${folder}`);
+  }
+
+  const newFolders = [...archived.values()];
+  /** Canonical files that changed and that no archive of this pull request writes. */
+  const foreign = changed(files(base, INTENTS), files(head, INTENTS)).filter((path) => {
+    // `archive` writes <capability>/intent.md and <capability>/capability.yaml, and for
+    // a `flow: 2` change <capability>/spec.md, from the change's intents/ and specs/.
+    const name = path.slice(path.lastIndexOf('/') + 1);
+    const capability = ['intent.md', 'spec.md', 'capability.yaml'].includes(name)
+      ? path.slice(INTENTS.length + 1, -(name.length + 1))
+      : null;
+    const sources = ({ 'intent.md': ['intents'], 'spec.md': ['specs'], 'capability.yaml': ['intents', 'specs'] } as Record<string, string[]>)[name] ?? [];
+    return !(
+      capability !== null &&
+      newFolders.some((folder) =>
+        sources.some((dir) =>
+          [dir === 'specs' ? 'spec.md' : 'intent.md', 'delta.md'].some((file) =>
+            existsSync(join(head, folder, dir, capability, file)),
+          ),
+        ),
+      )
+    );
+  });
+  const before = read(base, LEDGER);
+  const after = read(head, LEDGER);
+  /** What this pull request archived, in the order of the ledger lines it added. */
+  const inOrder = (after.startsWith(before) ? after.slice(before.length) : '')
+    .split('\n')
+    .filter((l) => l.trim())
+    .flatMap((line) => {
+      const { id, verdict } = ledgerLine(line);
+      const folder = verdict ? undefined : archived.get(id);
+      return folder === undefined ? [] : [{ id, folder: folder.slice(ARCHIVE.length + 1) }];
+    });
+
+  // A. A gate that was open stays open, or the pull request's own archive closed it.
   for (const id of baseOpen.filter((c) => headOpen.includes(c))) {
     for (const step of isFlow2(base, id) ? FLOW2_STEPS : STEPS) {
       if (!gate(base, id, step).open) continue;
       const now = gate(head, id, step);
       if (!now.open) {
+        const closed = step === 'intent' && isFlow2(base, id) ? closedByArchive({ base, head, id, reason: now.reason, archived: inOrder, foreign }) : null;
+        if (closed) {
+          closedGates.push(
+            `${id}: archiving ${closed.by.join(', ')} in this pull request closed its "intent" gate (${closed.moved}). ` +
+              `No file of "${id}" was changed. It stays closed until its intent fits the new text and a person approves it again. ` +
+              `${agentNext(`once this is merged, correct the files under ${CHANGES}/${id}/intents/ where they no longer fit`)} ` +
+              ownerNext(`openintend approve ${id}`),
+          );
+          continue;
+        }
         (ownerStepEdit(base, head, id) ? byOwner : (f: string) => found.push(f))(
           `${id}: the "${step}" gate was open and is now closed (${now.reason}). ` +
             'Approved files of an open change are never edited; say what looks wrong instead. ' +
@@ -306,22 +369,6 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
   }
 
   // C. The ledger, canonical intents and the archive change only through `openintend archive`.
-  const archiveDirs = (root: string) =>
-    existsSync(join(root, ARCHIVE))
-      ? readdirSync(join(root, ARCHIVE), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
-      : [];
-  const baseArchive = archiveDirs(base);
-  /** Changes this pull request archived: change ID -> its new archive folder. */
-  const archived = new Map<string, string>();
-  for (const id of baseOpen.filter((c) => !headOpen.includes(c))) {
-    const folder = archiveDirs(head).find(
-      (name) => !baseArchive.includes(name) && /^\d{4}-\d{2}-\d{2}-/.test(name) && name.slice(11) === id,
-    );
-    if (folder) archived.set(id, `${ARCHIVE}/${folder}`);
-  }
-
-  const before = read(base, LEDGER);
-  const after = read(head, LEDGER);
   const added: string[] = [];
   if (after !== before) {
     if (!after.startsWith(before)) {
@@ -358,7 +405,6 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
     }
   }
 
-  const newFolders = [...archived.values()];
   for (const path of changed(files(base, ARCHIVE), files(head, ARCHIVE))) {
     if (!newFolders.some((folder) => path.startsWith(`${folder}/`))) {
       found.push(
@@ -368,29 +414,11 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
     }
   }
 
-  for (const path of changed(files(base, INTENTS), files(head, INTENTS))) {
-    // `archive` writes <capability>/intent.md and <capability>/capability.yaml, and for
-    // a `flow: 2` change <capability>/spec.md, from the change's intents/ and specs/.
-    const name = path.slice(path.lastIndexOf('/') + 1);
-    const capability = ['intent.md', 'spec.md', 'capability.yaml'].includes(name)
-      ? path.slice(INTENTS.length + 1, -(name.length + 1))
-      : null;
-    const sources = ({ 'intent.md': ['intents'], 'spec.md': ['specs'], 'capability.yaml': ['intents', 'specs'] } as Record<string, string[]>)[name] ?? [];
-    const published =
-      capability !== null &&
-      newFolders.some((folder) =>
-        sources.some((dir) =>
-          [dir === 'specs' ? 'spec.md' : 'intent.md', 'delta.md'].some((file) =>
-            existsSync(join(head, folder, dir, capability, file)),
-          ),
-        ),
-      );
-    if (!published) {
-      found.push(
-        `${path}: changed outside an archive. Canonical intents and specs are written only by "openintend archive". ` +
-          putBack(path, 'a canonical file changes through a change and its archive'),
-      );
-    }
+  for (const path of foreign) {
+    found.push(
+      `${path}: changed outside an archive. Canonical intents and specs are written only by "openintend archive". ` +
+        putBack(path, 'a canonical file changes through a change and its archive'),
+    );
   }
 
   // E. OpenIntend's installed hooks are not removed, changed or turned off.
@@ -522,7 +550,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
 
   const ownerStep = found.filter((f) => owner.has(f));
   return allowOwnerStep
-    ? { violations: found.filter((f) => !owner.has(f)), notices: ownerStep, ownerStep }
-    : { violations: found, notices: [], ownerStep };
+    ? { violations: found.filter((f) => !owner.has(f)), notices: ownerStep, ownerStep, closedGates }
+    : { violations: found, notices: [], ownerStep, closedGates };
 }
 

@@ -349,6 +349,7 @@ test('recordDecision stores the hashes and the run, and snapshots fidelity.md an
     run: 1,
     state: checkedState(root, 'c1'),
     files: 'verified',
+    bound: expect.objectContaining({ own: expect.any(String) }),
   });
   expect(loadChange(root, 'c1').decisions).toEqual([decision]);
   for (const name of ['fidelity.md', 'verify.yaml']) {

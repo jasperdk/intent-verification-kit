@@ -56,7 +56,7 @@ test('each line counts the steps that ran, per kind of step, and none is zero', 
   const read = lines();
   expect(read).toHaveLength(SEQUENCE_TESTS.length);
   for (const line of read) {
-    const kinds = line.id === 'gate-sequences' ? KINDS : [...KINDS, 'archive'].sort();
+    const kinds = line.id === 'gate-sequences' ? [...KINDS, 'other archive'].sort() : [...KINDS, 'archive'].sort();
     expect(Object.keys(line.steps), line.id).toEqual(kinds);
     for (const kind of kinds) expect(line.steps[kind], `${line.id}: ${kind}`).toBeGreaterThan(0);
   }

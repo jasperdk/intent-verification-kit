@@ -7,7 +7,8 @@ import {
   type Done,
   gateSteps,
   gatesOf,
-  newProject,
+  newProjectWithOther,
+  otherArchiveSteps,
   sameGates,
   type Project,
   showSteps,
@@ -16,6 +17,7 @@ import {
   startSteps,
   type StepKind,
   walkEveryKind,
+  walkOtherArchives,
   type World,
 } from './support/steps.js';
 
@@ -26,7 +28,7 @@ const NOT_COVERED: StepKind[] = ['edit spec', 'edit design', 'edit tasks', 'edit
 //   the last approval covered and that approval is later than every reopen.
 // review-gate-follows: at high risk the review gate is open exactly when the intent gate is
 //   open and either nobody needs to be asked (no row is unchecked and the last decision is not
-//   a correct) or the last decision accepted the intent and spec as they are; below high it is open.
+//   a correct) or the last decision accepts and what it was made on stands; below high it is open.
 // archive-gate-follows: the archive gate is open exactly when both earlier gates are open
 //   and the last verify run passed on the intent and spec as they are.
 // gate-order: no gate is open after a closed one, after every step.
@@ -37,6 +39,7 @@ test('the gates are open or closed as the rules say after every step of a genera
     'edit design': 0,
     'edit tasks': 0,
     'set check': 0,
+    'other archive': 0,
     'edit progress': 0,
     'set risk': 0,
     'set implementer': 0,
@@ -58,10 +61,14 @@ test('the gates are open or closed as the rules say after every step of a genera
     'review gate open at high risk': 0,
     'review gate open at high risk with nobody asked': 0,
     'archive gate open': 0,
+    'acceptance current after another archive': 0,
+    'acceptance ended by another archive': 0,
   };
 
   /** Whether the intent gate was open before the step that just ran. */
   let wasOpen = false;
+  /** Whether the review gate was open by an acceptance before the step that just ran. */
+  let wasAccepted = false;
 
   const observe = (done: Done, world: World, p: Project) => {
     sameGates(done, world, p);
@@ -88,6 +95,10 @@ test('the gates are open or closed as the rules say after every step of a genera
       reach['review gate open at high risk with nobody asked'] += 1;
     }
     if (actual.archive) reach['archive gate open'] += 1;
+    if (done.kind === 'other archive' && wasAccepted) {
+      reach[actual.review ? 'acceptance current after another archive' : 'acceptance ended by another archive'] += 1;
+    }
+    wasAccepted = actual.review && model.reviewNeeded(m);
     wasOpen = actual.intent;
   };
 
@@ -96,9 +107,10 @@ test('the gates are open or closed as the rules say after every step of a genera
   // a restored risk, a reopen and an open archive gate would otherwise depend on the
   // seed. These steps are compared with the model like the generated ones.
   for (const from of STARTS) {
-    const p = newProject('high');
+    const p = newProjectWithOther('high');
     const world: World = { model: model.start('high') };
     wasOpen = false;
+    wasAccepted = false;
     try {
       for (const step of startSteps('high', from, observe)) step.run(world, p);
     } finally {
@@ -106,11 +118,12 @@ test('the gates are open or closed as the rules say after every step of a genera
     }
   }
 
-  const commands = fc.commands(gateSteps(observe), { maxCommands: 25 });
+  const commands = fc.commands([...gateSteps(observe), ...otherArchiveSteps(observe)], { maxCommands: 25 });
   const property = fc.property(starts(), commands, ([startRisk, from], commands) => {
-    const p = newProject(startRisk);
+    const p = newProjectWithOther(startRisk);
     const world: World = { model: model.start(startRisk) };
     wasOpen = false;
+    wasAccepted = false;
     try {
       for (const step of startSteps(startRisk, from, observe)) step.run(world, p);
       fc.modelRun(() => ({ model: world, real: p }), commands);
@@ -120,6 +133,9 @@ test('the gates are open or closed as the rules say after every step of a genera
   });
 
   walkEveryKind(observe, { archive: false });
+  wasOpen = false;
+  wasAccepted = false;
+  walkOtherArchives(observe);
   wasOpen = false;
   checkInvariant('gate-sequences', property, {
     runs: 60,

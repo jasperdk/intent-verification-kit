@@ -24,7 +24,9 @@ line. Every change it creates has `flow: 2`.
   (`openintend instructions spec`).
 - `--corrects <change>` (repeatable) names an archived change this one corrects. Each
   must have an archive line in the ledger; otherwise `new` exits `1` with
-  `"<change>" is not an archived change` and writes nothing.
+  `"<change>" is not an archived change` and writes nothing. Such a change has to show
+  the fault before it is corrected: see
+  [A correction reproduces the fault first](../intents-and-specs.md#a-correction-reproduces-the-fault-first).
 
 ## Project templates
 

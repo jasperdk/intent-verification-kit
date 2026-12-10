@@ -32,7 +32,8 @@ export const PROCESS_RULES: readonly string[] = [
   '**Never edit the approved files of an open change.** In `openintend/changes/<id>/` these are ' +
     '`change.yaml` and everything under `intents/` (for a change without `flow: 2`, also `design.md` ' +
     'and `tasks.md`). They are approved by hash: an edit closes the gates. If one looks wrong, stop and ' +
-    'say so instead of fixing it.',
+    'say so instead of fixing it. One exception: when another archive moved an item the change names and ' +
+    'so closed its `intent` gate (`canonical changed`), correct its `intents/` to fit; a person approves again.',
   '**Check the gate before implementing.** `openintend gate <change> intent` must exit 0 (`tasks` in ' +
     'place of `intent` for a change without `flow: 2`). If it does not, stop.',
   '**Never edit by hand** `openintend/ledger.jsonl`, `openintend/intents/**`, ' +

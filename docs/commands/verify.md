@@ -65,7 +65,15 @@ For a change with `red: required` it also exits `1` while a new item is not
 [seen red](../intents-and-specs.md#red-before-green), after recording the run and writing `fidelity.md`: stderr
 names each such item (`<capability> > <item>: new, no red on record`, or `…: new, its
 red is stale: …`) and `openintend verify <change> --red`. The run itself is recorded as
-what its checks did. Otherwise it exits `1` and prints each failed command with the end of its output
+what its checks did.
+
+A change with `red: required` that names an archived change in `corrects` also needs
+[a reproduction](../intents-and-specs.md#a-correction-reproduces-the-fault-first): without one it exits
+`1`, after recording the run, with `<id>: corrects <ids> but has no check that failed before the
+correction: …` on stderr. When the correction only removes, stdout says `<id>: the correction only
+removes: no reproduction was asked`.
+
+Otherwise it exits `1` and prints each failed command with the end of its output
 (``` `<command>`: no tests ``` for a selection that ran no test, followed by `ran no
 test: the selection exited 0 without running one`), or `no check ran`. `--json` prints
 `{ "change", "ok", "run", "rows", "failures", "issues", "removed", "dropped",
@@ -75,7 +83,9 @@ of `{ "capability", "kind", "item", "checks", "scenarios"? }`, `dropped` of `{
 "after" }`, as in [the fidelity report](../file-formats.md#the-fidelity-report-and-verifyyaml).
 `missing_red` lists the new items not seen red of a bound change, each `{ "capability",
 "kind", "criterion", "name", "red" }` with `red` `no red`, `error` or `stale`; it is empty
-otherwise.
+otherwise. `reproduction` is `not asked` (the change corrects nothing or is not bound), `seen`
+(a new item is seen red), `pending` (a new item waits for its red), `only removes` or
+`missing`; it is absent when no check was run.
 With an `on:` map in `config.yaml`, `"events"` lists the
 [event commands](../file-formats.md#event-commands) that ran, each `{ "event", "command",
 "exitCode", "timedOut" }` (`[]` when none ran); without one the key is absent. A run

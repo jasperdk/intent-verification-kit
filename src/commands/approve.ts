@@ -8,6 +8,7 @@ import { changeDigests } from '../change/digest.js';
 import { capabilitiesUnder, capabilityFilesIn, type Change, loadChange, type Step } from '../change/load.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, askName, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
+import { sinceApproval } from '../since.js';
 import { intentBrief, intentSummary } from '../summary.js';
 import { wrapLines } from '../wrap.js';
 import { acceptanceRule, riskPolicy } from '../risk-policy.js';
@@ -160,8 +161,9 @@ function loopStopped(change: Change): boolean {
  * summary of every intent the change holds, then the files the approval covers,
  * wrapped to `width`. The width is read once, when the prompt is shown, and the same
  * width is used when the prompt is compared before recording, so a resize is not an edit.
+ * A person who is asked again reads last what differs from what they approved before.
  */
-function intentPrompt(change: Change, regrant: boolean, width: number): string {
+export function intentPrompt(change: Change, regrant: boolean, width: number): string {
   const effective = effectiveRisk(change);
   const risk = effective === change.risk ? `risk ${change.risk}` : `risk ${change.risk}, effective ${effective}`;
   const lines = [
@@ -172,8 +174,22 @@ function intentPrompt(change: Change, regrant: boolean, width: number): string {
     ...coveredIntent(change).map((item) => `  - ${item}`),
     ...loopLines(change, regrant),
     askedNext(change),
+    ...(regrant ? [] : sinceApproval(change)),
   ];
   return wrapLines(lines, width).map((line) => `${line}\n`).join('');
+}
+
+/** What `approve --all` shows about the change at place `n` of `total` before its choice. */
+export function briefPrompt(change: Change, n: number, total: number, width: number): string {
+  const effective = effectiveRisk(change);
+  const risk = effective === change.risk ? `risk ${change.risk}` : `risk ${change.risk}, effective ${effective}`;
+  return [
+    '',
+    ...wrapLines([`[${n}/${total}] "${change.id}" (${risk})`], width),
+    ...intentBrief(change, width),
+    ...wrapLines(sinceApproval(change), width),
+    '',
+  ].join('\n');
 }
 
 /** `approve` for a `flow: 2` change: its one approval, of the intent. */
@@ -304,11 +320,9 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
     return refuse('No approval recorded for any change: the reviewer name is empty', ownerNext('openintend approve --all, giving a name'));
   }
 
-  const shown: Array<{ change: Change; hashes: ReturnType<typeof changeHashes>; prompt: string; approve: boolean }> = [];
+  const shown: Array<{ change: Change; n: number; hashes: ReturnType<typeof changeHashes>; prompt: string; approve: boolean }> = [];
   for (const [i, change] of asked.entries()) {
-    const effective = effectiveRisk(change);
-    const risk = effective === change.risk ? `risk ${change.risk}` : `risk ${change.risk}, effective ${effective}`;
-    const prompt = ['', ...wrapLines([`[${i + 1}/${asked.length}] "${change.id}" (${risk})`], width), ...intentBrief(change, width), ''].join('\n');
+    const prompt = briefPrompt(change, i + 1, asked.length, width);
     const hashes = changeHashes(change);
     terminal.write(prompt);
     const choice = await askChoice(terminal, [
@@ -321,7 +335,7 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
         ownerNext('openintend approve --all, answering for each change'),
       );
     }
-    shown.push({ change, hashes, prompt, approve: choice === 'approve' });
+    shown.push({ change, n: i + 1, hashes, prompt, approve: choice === 'approve' });
   }
 
   // Every change answered "approve" must be as it was shown, or nothing is recorded.
@@ -333,7 +347,7 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
       c.flow === 2 &&
       !flowGates(c, changeHashes(c), []).intent.open &&
       JSON.stringify(changeHashes(c)) === JSON.stringify(s.hashes) &&
-      s.prompt.endsWith(['', ...intentBrief(c, width), ''].join('\n'));
+      briefPrompt(c, s.n, asked.length, width) === s.prompt;
     if (!same) {
       return refuse(
         `No approval recorded for any change: "${c.id}" was edited while you were asked; run "openintend approve --all" again`,

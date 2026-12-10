@@ -77,6 +77,28 @@ A recorded approval is
 `owner-step`; with `--no-pr` the commands that publish it are printed instead. A project
 can set another route: see [Publishing owner steps](../file-formats.md#publishing-owner-steps).
 
+**When you are asked again**, the prompt ends, directly above the question, with what differs
+from what was approved before, under the whole summary:
+
+```text
+What differs since the approval of 2026-12-01:
+  handover: Outcome "The next shift knows what is left"
+    It was: Someone coming on shift sees what still has to be done.
+    It is now: Someone coming on shift sees what still has to be done without asking
+    anyone.
+  handover: Constraint "Read only": this change still replaces it with the same text, but
+  the text it replaces moved
+    It was: Nobody edits the note.
+    It is now: Nobody edits the note after the shift ended.
+```
+
+Each outcome, constraint or section the change names is there when its resulting text is
+another one, or when another archive moved the text it replaces, and so is a setting of
+`change.yaml` the approval covers. The earlier text is looked up in the git history by the
+hash the approval recorded. When it cannot be found, the prompt says so and names what it can:
+`The text you approved on <date> cannot be found; moved: <items>`. What ends an approval is in
+[How long a decision lasts](../workflow.md#how-long-a-decision-lasts).
+
 For a change with a round budget the prompt also says
 *The agent may loop for up to 20 rounds.*: the budget is part of what you approve.
 
@@ -127,7 +149,8 @@ the other, so that the approvals waiting for you are given in one sitting. Needs
 interactive terminal: without one it exits `2` and writes nothing. It asks your name
 once, then for each change shows its ID, its risk, and per capability the purpose
 under its heading, the names of its outcomes and constraints numbered under theirs,
-and the path to the full text, wrapped as in `approve`, with two numbered choices:
+and the path to the full text, wrapped as in `approve`, then, for a change approved before,
+what differs since, with two numbered choices:
 
 ```
 2 intent(s) wait for your approval. Each is asked about on its own.
