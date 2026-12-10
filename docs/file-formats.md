@@ -167,6 +167,13 @@ so a command there gives it nothing it could not run itself. The guard does not 
 what a named file imports or calls: a command under an owner event should be a program
 outside the repository or a self-contained file that imports nothing else from it.
 
+## Line endings
+
+An approval is a hash of file content, byte for byte. If git rewrites line endings on
+checkout (`core.autocrlf` on Windows), every approval reads `stale` there. Keep the
+project's files the same on every platform with a line in `.gitattributes`:
+`openintend/** text eol=lf`.
+
 ## `change.yaml`
 
 `change.yaml` is written by `openintend new` and by the CLI after that:

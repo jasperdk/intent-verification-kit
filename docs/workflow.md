@@ -217,3 +217,25 @@ A change has three gates:
   closes on any change, as before.
 - Edits to the spec, `design.md` or `tasks.md` close nothing.
 - There is no separate approval of the archive at any risk.
+
+## Closing a change
+
+The closing pull request (the one that completes the build; for a change with a
+`tasks.md`, that of the last task) ends with `openintend archive <change>`, so merging one
+pull request finishes the change: the code, the spec, the verify run and the archive land
+together. There are two exceptions, and an implementer who leaves the archive out says in
+the pull request which applies:
+
+- **an acceptance is asked** (by default `high` risk with an unchecked row, or the last
+  acceptance answered `fix`; the [risk policy](#the-risk-policy) can change when). `accept`
+  works on files on the default branch, so the change is merged, accepted, and archived in
+  a second pull request;
+- **the intent gate is closed.**
+
+A review fix or a merge of the default branch after the archive starts with
+[`openintend archive <change> --undo`](commands/archive.md#taking-back-an-archive---undo),
+then verify and archive again.
+
+**Outcomes are checkable before the merge.** An outcome must be checkable in the closing
+pull request. What only shows once the work is merged or in use belongs to the verdict or
+to a later change.
