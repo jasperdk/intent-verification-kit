@@ -913,3 +913,133 @@ runs:
         exit_code: 0
         duration_ms: 8258
         tests: 5
+  - n: 7
+    at: 2026-12-10T06:43:07.587Z
+    by: verify
+    intent: d26d89fc23e2cf59ebc63d1708796938dcca35f4df1dac3df32ebb03c0672780
+    spec: 178a69c965df1ad70177758f354f215516e853e98f43a4d84994d59b6f7c0c76
+    state: 58042c19f9d00a71a98ac173362606f15d00dcc7e83d62ec470f7b5fb4ea25b7
+    checks: 20
+    passed: 20
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/public-interfaces.test.ts -t "exports exactly the
+          public functions"
+        status: passed
+        exit_code: 0
+        duration_ms: 3016
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "declares the public
+          types"
+        status: passed
+        exit_code: 0
+        duration_ms: 3594
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "library validates as
+          validate does"
+        status: passed
+        exit_code: 0
+        duration_ms: 3559
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "reads a change
+          through the library"
+        status: passed
+        exit_code: 0
+        duration_ms: 3092
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "refuses a deep
+          import"
+        status: passed
+        exit_code: 0
+        duration_ms: 3229
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "file format schemas
+          are shipped"
+        status: passed
+        exit_code: 0
+        duration_ms: 3457
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "the packed package
+          holds the schemas and types"
+        status: passed
+        exit_code: 0
+        duration_ms: 3214
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "every --json command
+          has a schema"
+        status: passed
+        exit_code: 0
+        duration_ms: 3987
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "repository files
+          match their schemas"
+        status: passed
+        exit_code: 0
+        duration_ms: 3113
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "workflow files match
+          their schemas"
+        status: passed
+        exit_code: 0
+        duration_ms: 3137
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "a broken file fails
+          its schema"
+        status: passed
+        exit_code: 0
+        duration_ms: 3002
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "config schema allows
+          exactly the known keys"
+        status: passed
+        exit_code: 0
+        duration_ms: 2981
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "passing --json
+          output matches its schema"
+        status: passed
+        exit_code: 0
+        duration_ms: 9702
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "refusing --json
+          output matches its schema"
+        status: passed
+        exit_code: 0
+        duration_ms: 6433
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "an extra or a
+          missing key fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 3207
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "documentation names
+          the public interface"
+        status: passed
+        exit_code: 0
+        duration_ms: 2948
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "no recording
+          function is exported or reachable"
+        status: passed
+        exit_code: 0
+        duration_ms: 3016
+        tests: 1
+      - command: npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies
+          stay commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 687
+        tests: 1
+      - command: npx vitest run tests/public-interfaces.test.ts -t "the bin entry stays"
+        status: passed
+        exit_code: 0
+        duration_ms: 2881
+        tests: 1
+      - command: npx vitest run tests/walkthrough.test.ts tests/cli.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 8363
+        tests: 5
