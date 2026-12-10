@@ -304,3 +304,9 @@ test('spec and loop instructions name the red run', () => {
     expect(text).toContain('before writing product code');
   }
 });
+
+test('spec instructions start a correction with the reproduction', () => {
+  const text = runInstructions({ cwd: project(), artefact: 'spec' }).stdout.replace(/\s+/g, ' ');
+  expect(text).toContain('write the scenario that reproduces the fault first, before the code');
+  expect(text).toContain('do not declare it a baseline to get past the rule');
+});
