@@ -63,10 +63,11 @@ openintend status shift-handover
 
 Every change `openintend new` starts (`flow: 2`) follows the intent-driven workflow. The workflow was called "intent-first" before; the archive, the ledger and dated documents still use that name.
 
-A person makes three decisions on a change, in this order: **approve** the intent, before any work is built;
-**accept** the verified result, before it is archived (only at `high` risk, and only when a check leaves something to
-judge); and give a **verdict** on the archived result once it is in use. `openintend status <change>` says at any
-point what is next and whose step it is.
+A person makes three decisions on a change, in this order: **approve** the intent,
+before any work is built; **accept** the verified result, before it is archived (only
+at `high` risk, and only when a check leaves something to judge); and give a
+**verdict** on the archived result once it is in use.
+`openintend status <change>` says at any point what is next and whose step it is.
 
 ```mermaid
 sequenceDiagram

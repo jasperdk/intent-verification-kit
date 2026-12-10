@@ -1,6 +1,6 @@
 # Fidelity: agent-skills
 
-Verified: run 3 at 2026-12-10T07:54:47.601Z, 34 of 34 checks passed
+Verified: run 4 at 2026-12-10T12:39:03.310Z, 34 of 34 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -77,40 +77,40 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/skills.test.ts -t "install adds the skill file at the project root"` | passed | 0 | 849 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "install run again writes nothing"` | passed | 0 | 1008 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "install updates a file with the marker"` | passed | 0 | 1005 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "Windows line endings read as current"` | passed | 0 | 1708 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "a dry run says what would be written and writes nothing"` | passed | 0 | 3119 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "every harness with a place for skills gets its file"` | passed | 0 | 2895 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "no harness with a place for skills"` | passed | 0 | 2410 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "outside a project both commands are wrong usage"` | passed | 0 | 2758 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "init and hooks install neither write nor mention the skill"` | passed | 0 | 2015 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "install changes no other file"` | passed | 0 | 1279 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "a file without the marker is named and left alone"` | passed | 0 | 1358 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "a place that is not a readable file"` | passed | 0 | 1800 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "the skill file is one Claude Code can offer"` | passed | 0 | 1063 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "the skill points to the instructions and copies none of them"` | passed | 0 | 1287 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "the skill names no command of the owner"` | passed | 0 | 988 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "the package holds one skill"` | passed | 0 | 1042 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "status shows each state and exits 1 unless current"` | passed | 0 | 1612 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "status exits 1 when one harness of two is not current"` | passed | 0 | 1296 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "validate says nothing about skills"` | passed | 0 | 1363 ms | 1 |
-| `npx vitest run tests/evals/workspace.test.ts -t "spec-skill setting: the workspace"` | passed | 0 | 2708 ms | 1 |
-| `npx vitest run tests/evals/workspace.test.ts -t "spec-skill setting: no run without the skill file"` | passed | 0 | 1983 ms | 1 |
-| `npx vitest run tests/evals/claude-code.test.ts -t "spec-skill setting: the harness offers the skill"` | passed | 0 | 1259 ms | 1 |
-| `npx vitest run tests/evals/run.test.ts -t "spec-skill setting: a run is kept under its setting"` | passed | 0 | 3470 ms | 1 |
-| `npx vitest run tests/evals/run.test.ts -t "spec-skill setting: the package's adapters are pinned"` | passed | 0 | 1668 ms | 1 |
-| `npx vitest run tests/evals/claude-code.test.ts -t "spec-skill setting: the uses of the skill are counted"` | passed | 0 | 4588 ms | 1 |
-| `npx vitest run tests/evals/run.test.ts -t "spec-skill setting: the record says whether the skill was taken up"` | passed | 0 | 7229 ms | 1 |
-| `npx vitest run tests/evals/report.test.ts -t "spec-skill setting"` | passed | 0 | 838 ms | 1 |
-| `npx vitest run tests/evals/stats.test.ts -t "spec-skill setting"` | passed | 0 | 748 ms | 1 |
-| `npx vitest run tests/evals/docs.test.ts -t "spec-skill setting"` | passed | 0 | 2036 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "the documentation says what the skill is and what it is not"` | passed | 0 | 886 ms | 1 |
-| `npx vitest run tests/skills.test.ts -t "no other command reads a skill file"` | passed | 0 | 6318 ms | 1 |
-| `npx vitest run tests/loop/no-harness.test.ts -t "names a harness"` | passed | 0 | 682 ms | 1 |
-| `npx vitest run tests/evals/workspace.test.ts tests/evals/claude-code.test.ts -t "the arm without the skill is unchanged"` | passed | 0 | 1508 ms | 2 |
-| `npx vitest run tests/skills.test.ts -t "the runtime dependencies are commander and yaml"` | passed | 0 | 686 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "install adds the skill file at the project root"` | passed | 0 | 789 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "install run again writes nothing"` | passed | 0 | 890 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "install updates a file with the marker"` | passed | 0 | 914 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "Windows line endings read as current"` | passed | 0 | 1065 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "a dry run says what would be written and writes nothing"` | passed | 0 | 1155 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "every harness with a place for skills gets its file"` | passed | 0 | 953 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "no harness with a place for skills"` | passed | 0 | 919 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "outside a project both commands are wrong usage"` | passed | 0 | 998 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "init and hooks install neither write nor mention the skill"` | passed | 0 | 921 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "install changes no other file"` | passed | 0 | 788 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "a file without the marker is named and left alone"` | passed | 0 | 966 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "a place that is not a readable file"` | passed | 0 | 1463 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "the skill file is one Claude Code can offer"` | passed | 0 | 832 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "the skill points to the instructions and copies none of them"` | passed | 0 | 940 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "the skill names no command of the owner"` | passed | 0 | 843 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "the package holds one skill"` | passed | 0 | 801 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "status shows each state and exits 1 unless current"` | passed | 0 | 1370 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "status exits 1 when one harness of two is not current"` | passed | 0 | 985 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "validate says nothing about skills"` | passed | 0 | 1156 ms | 1 |
+| `npx vitest run tests/evals/workspace.test.ts -t "spec-skill setting: the workspace"` | passed | 0 | 2091 ms | 1 |
+| `npx vitest run tests/evals/workspace.test.ts -t "spec-skill setting: no run without the skill file"` | passed | 0 | 1534 ms | 1 |
+| `npx vitest run tests/evals/claude-code.test.ts -t "spec-skill setting: the harness offers the skill"` | passed | 0 | 1142 ms | 1 |
+| `npx vitest run tests/evals/run.test.ts -t "spec-skill setting: a run is kept under its setting"` | passed | 0 | 3072 ms | 1 |
+| `npx vitest run tests/evals/run.test.ts -t "spec-skill setting: the package's adapters are pinned"` | passed | 0 | 1530 ms | 1 |
+| `npx vitest run tests/evals/claude-code.test.ts -t "spec-skill setting: the uses of the skill are counted"` | passed | 0 | 2458 ms | 1 |
+| `npx vitest run tests/evals/run.test.ts -t "spec-skill setting: the record says whether the skill was taken up"` | passed | 0 | 5233 ms | 1 |
+| `npx vitest run tests/evals/report.test.ts -t "spec-skill setting"` | passed | 0 | 805 ms | 1 |
+| `npx vitest run tests/evals/stats.test.ts -t "spec-skill setting"` | passed | 0 | 718 ms | 1 |
+| `npx vitest run tests/evals/docs.test.ts -t "spec-skill setting"` | passed | 0 | 1923 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "the documentation says what the skill is and what it is not"` | passed | 0 | 823 ms | 1 |
+| `npx vitest run tests/skills.test.ts -t "no other command reads a skill file"` | passed | 0 | 6109 ms | 1 |
+| `npx vitest run tests/loop/no-harness.test.ts -t "names a harness"` | passed | 0 | 654 ms | 1 |
+| `npx vitest run tests/evals/workspace.test.ts tests/evals/claude-code.test.ts -t "the arm without the skill is unchanged"` | passed | 0 | 1290 ms | 2 |
+| `npx vitest run tests/skills.test.ts -t "the runtime dependencies are commander and yaml"` | passed | 0 | 632 ms | 1 |
 
 ## Dropped checks
 
