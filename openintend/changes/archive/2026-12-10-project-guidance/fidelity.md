@@ -1,6 +1,6 @@
 # Fidelity: project-guidance
 
-Verified: run 5 at 2026-12-09T15:18:36.131Z, 20 of 20 checks passed
+Verified: run 6 at 2026-12-10T07:46:31.457Z, 20 of 20 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -48,26 +48,26 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/project-guidance.test.ts -t "new writes the project intent template"` | passed | 0 | 3158 ms | 2 |
-| `npx vitest run tests/project-guidance.test.ts -t "new writes the project delta template"` | passed | 0 | 2599 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "the guided dialogue asks only the template's elements"` | passed | 0 | 3055 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "instructions shows the project template"` | passed | 0 | 4052 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "fidelity cannot be replaced"` | passed | 0 | 3299 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "project instructions follow the built-in rules"` | passed | 0 | 3231 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "project instructions for loop"` | passed | 0 | 3066 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "json without project files"` | passed | 0 | 2907 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "json with project files"` | passed | 0 | 3028 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "the built-in templates as project templates are valid"` | passed | 0 | 2405 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "unknown files in the folders are errors"` | passed | 0 | 2165 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "unreadable templates are errors"` | passed | 0 | 2316 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "validate of a path does not check the folders"` | passed | 0 | 2452 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "the documentation describes the two folders"` | passed | 0 | 2050 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "without the folders"` | passed | 0 | 2129 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts tests/commands/new.test.ts tests/guide.test.ts` | passed | 0 | 7923 ms | 108 |
-| `npx vitest run tests/project-guidance.test.ts -t "new and init write nothing into the folders"` | passed | 0 | 1981 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "a change from a template without a required section is refused"` | passed | 0 | 1801 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "instructions writes nothing"` | passed | 0 | 1502 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "no new runtime dependency"` | passed | 0 | 1376 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "new writes the project intent template"` | passed | 0 | 1122 ms | 2 |
+| `npx vitest run tests/project-guidance.test.ts -t "new writes the project delta template"` | passed | 0 | 901 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "the guided dialogue asks only the template's elements"` | passed | 0 | 823 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "instructions shows the project template"` | passed | 0 | 769 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "fidelity cannot be replaced"` | passed | 0 | 716 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "project instructions follow the built-in rules"` | passed | 0 | 743 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "project instructions for loop"` | passed | 0 | 747 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "json without project files"` | passed | 0 | 829 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "json with project files"` | passed | 0 | 898 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "the built-in templates as project templates are valid"` | passed | 0 | 815 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "unknown files in the folders are errors"` | passed | 0 | 746 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "unreadable templates are errors"` | passed | 0 | 782 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "validate of a path does not check the folders"` | passed | 0 | 740 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "the documentation describes the two folders"` | passed | 0 | 721 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "without the folders"` | passed | 0 | 775 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts tests/commands/new.test.ts tests/guide.test.ts` | passed | 0 | 2961 ms | 108 |
+| `npx vitest run tests/project-guidance.test.ts -t "new and init write nothing into the folders"` | passed | 0 | 831 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "a change from a template without a required section is refused"` | passed | 0 | 834 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "instructions writes nothing"` | passed | 0 | 727 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "no new runtime dependency"` | passed | 0 | 728 ms | 1 |
 
 ## Dropped checks
 
