@@ -15,7 +15,8 @@ Issue #370 holds the evidence. Three independent parts and one addition to the p
 
 - Named items come from the intent delta (as today) and, new, the spec delta: `bindingOf` takes the schema as a parameter. A complete `intent.md` or `spec.md` binds that canonical file whole.
 - An unchecked row's hash covers the item's merged text and its spec check entry, so the reason counts.
-- `acceptingDecision`: equal `intent` and `spec` hashes mean current, as now. Otherwise, with `bound`, the acceptance is current when `own` and every named item are equal and every row unchecked **now** is in `bound` with the same hash. A row that is no longer unchecked ends nothing. Without `bound` it is stale, as now.
+- `acceptingDecision`: with `bound`, the acceptance is current when `own` and every named item are equal and every row unchecked **now** is in `bound` with the same hash. A row that is no longer unchecked ends nothing. Without `bound` it is current when the `intent` and `spec` hashes are equal and stale otherwise, as now. *Changed while building:* the draft kept an acceptance with `bound` too when those two hashes are equal. A change that replaces an item hides from them that another archive altered it, and the intent ends an acceptance when a named item changed.
+- The kinds of the spec's items are told apart from the intent's: an intent constraint is `Constraint "A"`, its entry in the spec `Constraint check "A"`.
 - The gate's reason becomes `stale: <what changed>`.
 - The archive gate is not touched: it still wants a run that passed on the current merged hashes.
 
