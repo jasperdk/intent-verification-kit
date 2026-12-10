@@ -104,7 +104,7 @@ template that `new` writes, and the elicit guide uses the dialogue's own questio
 
 ## Out of Scope
 
-- Asking about a delta. A capability with a canonical intent in the intent-driven
+- Asking about a delta. A capability with a canonical intent in the intent-first
   format gets the delta template, as today.
 - Guiding the spec, the design or the task list.
 - Keeping the answers of an interrupted dialogue, or resuming it.
