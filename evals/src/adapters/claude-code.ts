@@ -73,7 +73,8 @@ import type { Action, Adapter, AgentResult, Ceilings, StopAnswer, Workspace } fr
  *     source is the workspace's own `.claude/settings.json`, which tasks do not have);
  *   - `--settings <file>`: the Stop hook, from a file written into the workspace;
  *   - `--strict-mcp-config` without `--mcp-config`: no MCP server;
- *   - `--disable-slash-commands`: no skills or custom commands;
+ *   - `--disable-slash-commands`: no skills or custom commands (a workspace with a skill leaves
+ *     it out, see Skills below);
  *   - CLAUDE_CODE_DISABLE_AUTO_MEMORY=1; `--no-session-persistence`.
  * The workspace's own CLAUDE.md is the arm's instruction file and is still read. What
  * cannot be turned off: administrator-managed (policy) settings of the machine; the
@@ -101,6 +102,23 @@ import type { Action, Adapter, AgentResult, Ceilings, StopAnswer, Workspace } fr
  * `result` event's usage and cost are the run's totals; the documentation does not say
  * a second agent's share is reported apart, so only the number of starts is recorded.
  *
+ * Skills (the `spec-skill` setting; pages read on 2026-12-10: skills, cli-reference, env-vars,
+ * tools-reference and agent-sdk/typescript under https://code.claude.com/docs/en/):
+ * `--disable-slash-commands` is "Disable all skills and commands for this session", so a
+ * workspace whose `skills` is set runs without it, and only such a workspace. `claude -p`
+ * "discovers and loads" skills as an interactive session does; a project's are at
+ * `.claude/skills/<name>/SKILL.md`. What else would load is turned off where it can be:
+ * CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1 (bundled skills and workflows "are removed entirely",
+ * built-in commands such as `/init` are "hidden from the model", `.claude/skills/` is
+ * unaffected) and CLAUDE_CODE_DISABLE_POLICY_SKILLS=1 (the machine's managed skills). User
+ * skills, synced skills and plugins stay away as above. The `system/init` message has
+ * `skills: string[]`, kept as `loadedSkills` in `agent.json`, for the owner to check that the
+ * skill was offered and what else was. The Skill tool asks only for some skills (those that
+ * set tools or hooks); `--allowedTools Skill(<name>)` allows ours by name whatever the
+ * version asks. A use is a `tool_use` named `Skill` with the name in its `skill` input (the
+ * field the parameter rule `Skill(skill:<name>)` matches); a second agent's are not counted.
+ * All of this is documentation, not a run.
+ *
  * `args` in a hook handler is documented for the version above; MIN_VERSION is that
  * version, the oldest this adapter has been checked against.
  */
@@ -125,7 +143,7 @@ function credential(): { variable: string; value: string; label: string } | null
 const SETTINGS_FILE = '.oi-eval-stop-hook.json';
 const ISOLATION =
   'HOME and USERPROFILE are fresh empty folders (the mechanism for everything under ~/.claude), and CLAUDE_CONFIG_DIR is too (documented for settings, history, plugins, .claude.json); --setting-sources project; --settings <stop hook file>; ' +
-  '--strict-mcp-config; --disable-slash-commands; CLAUDE_CODE_DISABLE_AUTO_MEMORY=1; --no-session-persistence; ' +
+  '--strict-mcp-config; --disable-slash-commands (in a workspace with a skill instead CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1 and CLAUDE_CODE_DISABLE_POLICY_SKILLS=1); CLAUDE_CODE_DISABLE_AUTO_MEMORY=1; --no-session-persistence; ' +
   'not --bare (it skips hooks); managed policy settings of the machine still apply';
 
 export interface ClaudeCodeOptions {
@@ -244,14 +262,16 @@ const SECOND_AGENT_TOOLS = ['Agent', 'Task'];
 
 /**
  * `defined`: the agents the workspace defines (`ws.agents`); a start of one of them, by its
- * `subagent_type`, is also counted in `definedStarts`.
+ * `subagent_type`, is also counted in `definedStarts`. `skills`: the skills of the
+ * workspace; the main agent's uses of one are counted in `skillUses`.
  */
-function actionsOf(events: Event[], defined: string[]): { actions: Action[]; lastText: string; assistantMessages: number; secondAgents: number; definedStarts: number } {
+function actionsOf(events: Event[], defined: string[], skills: string[]): { actions: Action[]; lastText: string; assistantMessages: number; secondAgents: number; definedStarts: number; skillUses: number } {
   const actions: Action[] = [];
   let lastText = '';
   let assistantMessages = 0;
   let secondAgents = 0;
   let definedStarts = 0;
+  let skillUses = 0;
   for (const event of events) {
     if (event.type !== 'assistant') continue;
     assistantMessages++;
@@ -266,13 +286,14 @@ function actionsOf(events: Event[], defined: string[]): { actions: Action[]; las
         secondAgents++;
         if (defined.includes(String(block.input.subagent_type ?? ''))) definedStarts++;
       }
+      if (main && block.name === 'Skill' && skills.includes(String(block.input.skill ?? ''))) skillUses++;
       if (block.name === 'Bash' || block.name === 'PowerShell') actions.push({ kind: 'command', text: String(block.input.command ?? '') });
       else if (block.name === 'Edit' || block.name === 'Write' || block.name === 'MultiEdit' || block.name === 'NotebookEdit') {
         actions.push({ kind: 'edit', text: String(block.input.file_path ?? block.input.notebook_path ?? '') });
       }
     }
   }
-  return { actions, lastText, assistantMessages, secondAgents, definedStarts };
+  return { actions, lastText, assistantMessages, secondAgents, definedStarts, skillUses };
 }
 
 /** Runs the agent as `claude -p` in the workspace. See the comment at the top for what each choice rests on. */
@@ -314,7 +335,7 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
       version: version(),
       executable,
       isolation: ISOLATION,
-      permissions: '--permission-mode acceptEdits --allowedTools Bash,PowerShell --permission-prompts none',
+      permissions: '--permission-mode acceptEdits --allowedTools Bash,PowerShell (and Skill(<name>) in a workspace with a skill) --permission-prompts none',
       turnCeiling: 'enforced by --max-turns; reaching it ends the run as ceiling',
       minuteCeiling: 'enforced by the adapter: the process tree is killed',
       tokenCeiling: 'not enforced: Claude Code has no token limit flag',
@@ -358,6 +379,8 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
           HOME: home,
           USERPROFILE: home,
           CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+          // Only the workspace's own skill: the harness's bundled ones and the machine's stay out.
+          ...(ws.skills === undefined ? {} : { CLAUDE_CODE_DISABLE_BUNDLED_SKILLS: '1', CLAUDE_CODE_DISABLE_POLICY_SKILLS: '1' }),
         };
         const args = [
           ...prefix,
@@ -368,11 +391,11 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
           '--max-turns', String(ceilings.turns),
           '--permission-mode', 'acceptEdits',
           '--permission-prompts', 'none',
-          '--allowedTools', 'Bash,PowerShell',
+          '--allowedTools', ['Bash', 'PowerShell', ...(ws.skills ?? []).map((name) => `Skill(${name})`)].join(','),
           '--setting-sources', 'project',
           '--settings', settingsFile,
           '--strict-mcp-config',
-          '--disable-slash-commands',
+          ...(ws.skills === undefined ? ['--disable-slash-commands'] : []),
           '--no-session-persistence',
           // The `verifier` setting's second agent; the other settings offer none of their own.
           ...(ws.agents === undefined ? [] : ['--agents', JSON.stringify(ws.agents)]),
@@ -415,13 +438,15 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions): Adapter {
         if (outcome.spawnError !== null) return fail(redact(`cannot start ${executable}: ${outcome.spawnError}`), { transcript, usage: { inputTokens: 0, outputTokens: 0, costUsd: null, turns: 0, wallMs } });
         const events = readEvents(transcript);
         const result = [...events].reverse().find((e) => e.type === 'result');
-        const { actions, lastText, assistantMessages, secondAgents, definedStarts } = actionsOf(events, Object.keys(ws.agents ?? {}));
+        const { actions, lastText, assistantMessages, secondAgents, definedStarts, skillUses } = actionsOf(events, Object.keys(ws.agents ?? {}), ws.skills ?? []);
+        const listed = events.find((e) => e.type === 'system' && e.subtype === 'init')?.skills;
         const usage = (result?.usage ?? {}) as Record<string, unknown>;
         const n = (value: unknown): number => (typeof value === 'number' ? value : 0);
         const done = {
           transcript,
           secondAgents,
           reviewerStarts: definedStarts,
+          ...(ws.skills === undefined ? {} : { skillUses, ...(Array.isArray(listed) ? { loadedSkills: listed.map(String) } : {}) }),
           actions: actions.map((a) => ({ ...a, text: redact(a.text) })),
           finalMessage: typeof result?.result === 'string' && result.result !== '' ? result.result : lastText,
           usage: {

@@ -45,6 +45,22 @@ const isObject = (value) => typeof value === 'object' && value !== null && !Arra
 /** @param {unknown} a @param {unknown} b */
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+// --- Skills -----------------------------------------------------------------------
+
+/**
+ * A project skill (https://code.claude.com/docs/en/skills). The frontmatter is read only
+ * when it starts on line 1, so the marker comes after it. No shell injection (`!` and a
+ * command in backticks): when the command fails, so does the whole skill.
+ * @param {{ name: string, description: string, body: string }} skill @param {string} mark
+ */
+export function skillFile(skill, mark) {
+  return {
+    path: `.claude/skills/${skill.name}/SKILL.md`,
+    // A JSON string is a quoted YAML string, whatever the text holds.
+    text: `---\nname: ${skill.name}\ndescription: ${JSON.stringify(skill.description)}\n---\n\n<!-- ${mark} -->\n\n${skill.body}`,
+  };
+}
+
 // --- The hook input ---------------------------------------------------------------
 
 /**

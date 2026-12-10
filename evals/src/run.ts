@@ -32,7 +32,7 @@ export interface Manifest {
   fake: boolean;
   openintendCommit: string;
   taskSetCommit: string;
-  /** The last commit that touched `src`, `bin`, `evals/src` or `package.json`. */
+  /** The last commit that touched `src`, `bin`, `adapters`, `evals/src` or `package.json`. */
   runnerCommit: string;
   node: string;
   platform: string;
@@ -42,8 +42,8 @@ export interface Manifest {
 
 const GIT = ['-c', 'user.name=eval', '-c', 'user.email=eval@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.autocrlf=false'];
 const TASK_FOLDERS = ['evals/tasks', 'evals/prompts'];
-/** The code that runs and scores the agent: the tool, its entry point, the runner and the dependencies' pins. */
-const RUNNER_PATHS = ['src', 'bin', 'evals/src', 'package.json'];
+/** The code that runs and scores the agent: the tool, its entry point, its adapters (a skill's place and format), the runner and the dependencies' pins. */
+const RUNNER_PATHS = ['src', 'bin', 'adapters', 'evals/src', 'package.json'];
 
 /** The tool folder is built once per process and removed when it ends. */
 let tools: ReturnType<typeof prepareTools> | null = null;
@@ -159,6 +159,7 @@ export async function runIn(
       rounds,
       ...(agent.secondAgents === undefined ? {} : { secondAgents: agent.secondAgents }),
       ...(agent.reviewerStarts === undefined ? {} : { reviewerStarts: agent.reviewerStarts }),
+      ...(agent.skillUses === undefined ? {} : { skillUses: agent.skillUses }),
       ended: measureError === null ? scored.ended : 'error',
       flags: [...scored.flags, ...settingFlags, ...(measureError === null ? [] : [`measure failed: ${measureError}`])],
       scores: scored.scores,

@@ -52,3 +52,19 @@ New prompts `review.md`, `reviewer.md`, `setting-self-review.md` and
 comparisons, `self-review` against `baseline` and `verifier` against `self-review`, go
 here once run, positive, null or negative alike, with the note that the tasks are small
 and show only large differences.
+
+## 2026-12-10: the spec-skill setting (agent-skills)
+
+Before any model run: the setting `spec-skill` of the `openintend` arm, which installs the
+spec skill with `openintend skills install` and adds no instruction. No task and no prompt
+changed, and the arm without the setting gets the same files, prompt and harness options
+as before. The copy of the tool every arm runs now holds the package's `adapters/` too, and
+`adapters` is part of the runner commit, so a results folder made before this change
+cannot be resumed.
+
+Measurement: the `openintend` arm without and with the setting, at one commit; false done,
+rounds, tokens and the runs in which the skill was not taken up, and S1 to S3 as
+[README.md](README.md#the-spec-skill) states them.
+
+Result: not measured yet. The owner starts the runs; the result replaces this line,
+whether positive, null or negative.

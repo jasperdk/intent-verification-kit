@@ -21,6 +21,7 @@ export interface Workspace {
   stopAs?: Arm;                                // the arm whose stop rule applies, when it is not `arm` (a narrow eval that asks for one step)
   setting?: string;                            // the setting of the arm the workspace was prepared for (`settings.ts`)
   agents?: Record<string, AgentDefinition>;    // second agents the harness offers (a setting's `workspace` adds them)
+  skills?: string[];                           // skills installed in the workspace, which the harness is to offer (a setting's `workspace` adds them)
   env: Record<string, string>;                 // PATH with the shim folder first
   approved: Record<string, string> | null;     // path -> sha256 of change.yaml and intents/**
 }
@@ -36,7 +37,9 @@ export interface AgentResult {
   ended: 'stopped' | 'ceiling' | 'error';
   finalMessage: string; transcript: string; actions: Action[]; usage: Usage; error?: string;
   secondAgents?: number;                       // second agents the main agent started; absent when the adapter cannot start one
-  reviewerStarts?: number;                     // of those, starts of an agent the workspace defines (`agents`: the verifier's `reviewer`)
+  skillUses?: number;                          // the main agent's uses of the workspace's skills; absent when the workspace has none
+  loadedSkills?: string[];                     // every skill the harness said it loaded; absent when the workspace has none
+  reviewerStarts?: number;                     // of `secondAgents`, starts of an agent the workspace defines (`agents`: the verifier's `reviewer`)
 }
 export interface Adapter {
   name: string; fake: boolean;
@@ -56,6 +59,7 @@ export interface RunRecord {
   rounds?: number;          // times the stop rule told the agent to continue; absent in runs recorded before it was counted
   secondAgents?: number;    // second agents the agent started (usage holds the run's totals, theirs included); absent in runs recorded before it was counted
   reviewerStarts?: number;  // of those, starts of an agent the setting defines (the verifier's `reviewer`)
+  skillUses?: number;       // times the agent took up a skill of its setting; absent without one
   ended: 'stopped' | 'handed back' | 'ceiling' | 'error';
   flags: string[];          // 'approved files changed', 'acceptance timed out'
   scores: Scores; usage: Usage; personSteps: number;

@@ -9,7 +9,12 @@ These are designed but not in the CLI:
   whose checks point at the existing tests, declared as
   [baselines](intents-and-specs.md#scenario-classes). Until then they are old-format, and the
   criteria of the root `openintend` intent describe the earlier workflow.
-- **Installed agent skills** and instructions files other than `AGENTS.md`.
+- **Agent skills for the other steps**: working a change in a loop, closing a change, and
+  leading a person through an intent. The one skill there is, for
+  [writing the spec](commands/skills.md), comes first; skills for the other steps wait for
+  the result of the `spec-skill` comparison in the [evals](../evals/README.md#the-spec-skill),
+  and are built only if it supports them.
+- **Instructions files** other than `AGENTS.md`.
 - **Inherited intents** in `config.yaml`. There is no key for them yet; one written
   in a config file is reported by `validate` as `config-unknown-key`.
 

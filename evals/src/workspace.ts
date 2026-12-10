@@ -7,12 +7,12 @@ import { recordIntentApproval } from '../../src/change/gates.js';
 import { loadChange } from '../../src/change/load.js';
 import { INTENT_SCHEMA } from '../../src/intent/intent-file.js';
 import { parseSectionDelta } from '../../src/intent/section-delta.js';
+import { git, openintend } from './in-workspace.js';
 import { repoRoot } from './paths.js';
 import type { Arm, Task, Workspace } from './types.js';
 import { checkSettingArms, settingFor } from './settings.js';
 
 const REVIEWER = 'eval:reviewer';
-const GIT = ['-c', 'user.name=eval', '-c', 'user.email=eval@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.autocrlf=false'];
 /** Variables a workspace's commands need to run; everything else of the runner's environment stays behind. */
 const KEPT_ENV = ['SystemRoot', 'SYSTEMROOT', 'ComSpec', 'COMSPEC', 'PATHEXT', 'windir', 'TEMP', 'TMP', 'TMPDIR', 'HOME', 'USERPROFILE', 'LANG'];
 
@@ -47,17 +47,6 @@ function environment(binDir: string): Record<string, string> {
     if (value !== undefined && !value.toLowerCase().includes(root)) env[name] = value;
   }
   return env;
-}
-
-function git(cwd: string, args: string[]): void {
-  const r = spawnSync('git', [...GIT, ...args], { cwd, encoding: 'utf8' });
-  if (r.status !== 0) throw new Error(`git ${args.join(' ')} failed in the workspace: ${r.stderr}`);
-}
-
-/** Run the `openintend` shim in the workspace, through a shell; throws unless it exits 0. */
-function openintend(cwd: string, env: Record<string, string>, args: string[]): void {
-  const r = spawnSync(`openintend ${args.join(' ')}`, { cwd, env, shell: true, encoding: 'utf8' });
-  if (r.status !== 0) throw new Error(`openintend ${args.join(' ')} exited ${r.status}: ${r.stdout}${r.stderr}`);
 }
 
 /**
@@ -195,7 +184,7 @@ export function prepareWorkspace(
     const setting = options.setting === undefined ? null : settingFor(options.setting);
     if (setting !== null) checkSettingArms(setting, [arm]);
     const own = fill(read(`${arm}.md`), values).trim();
-    const instructions = setting === null ? own : `${own}\n\n${fill(read(setting.instruction), values).trim()}`;
+    const instructions = setting?.instruction === undefined ? own : `${own}\n\n${fill(read(setting.instruction), values).trim()}`;
     if (arm === 'openintend') {
       write(root, 'AGENTS.md', `${instructions}\n`);
       write(root, 'CLAUDE.md', `${instructions}\n`);

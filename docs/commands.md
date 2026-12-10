@@ -50,6 +50,7 @@ package: see [library.md](library.md#--json-output).
 | [`verdict`](commands/verdict.md) | Judge an archived result in use | a person |
 | [`ledger`](commands/ledger.md) | List archived changes, verdicts and corrections per risk class; `--check` the chain and the canonical files | anyone |
 | [`hooks install`](commands/hooks.md#openintend-hooks-install), [`hooks status`](commands/hooks.md#openintend-hooks-status---json) | Install the hooks that keep agents to the process, or show their state | anyone |
+| [`skills install`](commands/skills.md#openintend-skills-install---dry-run), [`skills status`](commands/skills.md#openintend-skills-status) | Install the skill that leads an agent to the spec instructions (its effect is not measured yet), or show its state | anyone |
 | [`hook`](commands/hook.md) | Answer a harness's hook (run by the harness) | a harness |
 | [`guard`](commands/guard.md) | Report every way a branch breaks a process rule | anyone, CI |
 | [`override`](commands/override.md) | Write the owner's own edit of an approved file a hook refuses | a person |
