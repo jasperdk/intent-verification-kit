@@ -90,7 +90,7 @@ test('an edit that changes no item says that the files were edited', () => {
   approveIntentAs(root, 'h');
   commitAll(root, 'approved');
   move(root, DELTA, '# Delta: cap\n', '# Delta: cap\n\n');
-  expect(last(approve(root), 'since the approval')).toContain('The files were edited since the approval');
+  expect(last(approve(root), 'The files were')).toContain('The files were edited since the approval');
   // A comment in an item is no difference in what it says, and is still named.
   const two = projectWith(H);
   approveIntentAs(two, 'h');
