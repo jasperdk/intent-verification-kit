@@ -58,7 +58,7 @@ test('the built binary reports a closed gate', () => {
   expect(r.stdout.trim()).toBe('c1 intent: closed (no approval)\nNext (owner): openintend approve c1. An agent stops here and says so.');
 });
 
-// Intent-first changes (`flow: 2`)
+// Intent-driven changes (`flow: 2`)
 
 const gate2 = (root: string, step: string, json = false) => runGate({ cwd: root, change: 'c1', step, json });
 

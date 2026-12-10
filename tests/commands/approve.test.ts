@@ -274,7 +274,7 @@ test('a nested capability named delta.md is listed by its intent.md', async () =
   expect(r.shown).not.toContain('openintend/changes/c1/intents/cap/delta.md\n');
 });
 
-// Intent-first changes (`flow: 2`)
+// Intent-driven changes (`flow: 2`)
 
 const CHOICES =
   '  1. Approve: the agent may derive the spec and build it\n  2. Do not approve: nothing is recorded\nChoice (1-2): ';
@@ -678,7 +678,7 @@ test('a block lifted while the owner is asked is not approved', async () => {
   expect(approvals(root)).toHaveLength(1);
 });
 
-// approve --all (lighter-owner-steps): every intent-first change whose intent waits,
+// approve --all (lighter-owner-steps): every intent-driven change whose intent waits,
 // one after the other, the name asked once, and approvals recorded together at the end.
 
 const approvalsOf = (root: string, id: string) => loadChange(root, id).approvals;
@@ -740,7 +740,7 @@ test('approve --all: a change without flow 2 is skipped with its approve command
   expect(r.exitCode).toBe(0);
   expect(r.shown).toContain('[1/1] "a"');
   expect(r.shown).not.toContain('"old" (risk');
-  expect(words(r.shown)).toContain('old: skipped, not an intent-first change: the archive step is approved with "openintend approve old"');
+  expect(words(r.shown)).toContain('old: skipped, not an intent-driven change: the archive step is approved with "openintend approve old"');
   expect(approvalsOf(root, 'old')).toEqual(before);
   expect(approvalsOf(root, 'old').some((a) => a.step === 'archive')).toBe(false);
   expect(approvalsOf(root, 'a')).toHaveLength(1);

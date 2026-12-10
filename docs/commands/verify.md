@@ -14,7 +14,7 @@
 
 The CLI checks the files before it runs any commands.
 
-1. A change without `flow: 2` is refused (`"<id>" is not an intent-first change: use
+1. A change without `flow: 2` is refused (`"<id>" is not an intent-driven change: use
    "openintend fidelity <id>"`), exit `1`.
 2. A capability with an intent but no spec is refused (`<capability> has an intent but
    no spec: write openintend/changes/<id>/specs/<capability>/spec.md`), exit `1`.

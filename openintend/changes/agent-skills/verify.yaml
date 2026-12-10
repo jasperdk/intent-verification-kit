@@ -1,0 +1,873 @@
+runs:
+  - n: 1
+    kind: red
+    at: 2026-12-10T07:45:47.172Z
+    by: verify
+    intent: 458fcac4da170f0bb42761f26eb114d8a841b788bf9b0896454e1e9f7fbc0838
+    spec: 591b65b97275c52a1b8ed4d3be0edbb095f4ce7fa92bc3abe4173a2ea0a4344e
+    checks: 34
+    passed: 6
+    failed: 28
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/skills.test.ts -t "install adds the skill file at
+          the project root"
+        status: failed
+        exit_code: 1
+        duration_ms: 1005
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "install run again writes
+          nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 999
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "install updates a file with the
+          marker"
+        status: failed
+        exit_code: 1
+        duration_ms: 946
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "Windows line endings read as
+          current"
+        status: failed
+        exit_code: 1
+        duration_ms: 990
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "a dry run says what would be
+          written and writes nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 880
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "every harness with a place for
+          skills gets its file"
+        status: failed
+        exit_code: 1
+        duration_ms: 1161
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "no harness with a place for
+          skills"
+        status: failed
+        exit_code: 1
+        duration_ms: 1010
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "outside a project both commands
+          are wrong usage"
+        status: failed
+        exit_code: 1
+        duration_ms: 1262
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "init and hooks install neither
+          write nor mention the skill"
+        status: passed
+        exit_code: 0
+        duration_ms: 1171
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "install changes no other file"
+        status: failed
+        exit_code: 1
+        duration_ms: 996
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "a file without the marker is
+          named and left alone"
+        status: failed
+        exit_code: 1
+        duration_ms: 876
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "a place that is not a readable
+          file"
+        status: failed
+        exit_code: 1
+        duration_ms: 1173
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "the skill file is one Claude
+          Code can offer"
+        status: failed
+        exit_code: 1
+        duration_ms: 887
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "the skill points to the
+          instructions and copies none of them"
+        status: failed
+        exit_code: 1
+        duration_ms: 900
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "the skill names no command of
+          the owner"
+        status: failed
+        exit_code: 1
+        duration_ms: 876
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "the package holds one skill"
+        status: failed
+        exit_code: 1
+        duration_ms: 908
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "status shows each state and
+          exits 1 unless current"
+        status: failed
+        exit_code: 1
+        duration_ms: 914
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "status exits 1 when one harness
+          of two is not current"
+        status: failed
+        exit_code: 1
+        duration_ms: 876
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "validate says nothing about
+          skills"
+        status: passed
+        exit_code: 0
+        duration_ms: 1115
+        tests: 1
+      - command: 'npx vitest run tests/evals/workspace.test.ts -t "spec-skill setting:
+          the workspace"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1712
+        tests: 1
+      - command: 'npx vitest run tests/evals/workspace.test.ts -t "spec-skill setting:
+          no run without the skill file"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1379
+        tests: 1
+      - command: 'npx vitest run tests/evals/claude-code.test.ts -t "spec-skill setting:
+          the harness offers the skill"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1035
+        tests: 1
+      - command: 'npx vitest run tests/evals/run.test.ts -t "spec-skill setting: a run
+          is kept under its setting"'
+        status: failed
+        exit_code: 1
+        duration_ms: 725
+        tests: 1
+      - command: "npx vitest run tests/evals/run.test.ts -t \"spec-skill setting: the
+          package's adapters are pinned\""
+        status: failed
+        exit_code: 1
+        duration_ms: 1548
+        tests: 1
+      - command: 'npx vitest run tests/evals/claude-code.test.ts -t "spec-skill setting:
+          the uses of the skill are counted"'
+        status: failed
+        exit_code: 1
+        duration_ms: 1111
+        tests: 1
+      - command: 'npx vitest run tests/evals/run.test.ts -t "spec-skill setting: the
+          record says whether the skill was taken up"'
+        status: failed
+        exit_code: 1
+        duration_ms: 761
+        tests: 1
+      - command: npx vitest run tests/evals/report.test.ts -t "spec-skill setting"
+        status: failed
+        exit_code: 1
+        duration_ms: 730
+        tests: 1
+      - command: npx vitest run tests/evals/stats.test.ts -t "spec-skill setting"
+        status: failed
+        exit_code: 1
+        duration_ms: 665
+        tests: 1
+      - command: npx vitest run tests/evals/docs.test.ts -t "spec-skill setting"
+        status: failed
+        exit_code: 1
+        duration_ms: 1899
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "the documentation says what the
+          skill is and what it is not"
+        status: failed
+        exit_code: 1
+        duration_ms: 670
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "no other command reads a skill
+          file"
+        status: passed
+        exit_code: 0
+        duration_ms: 7112
+        tests: 1
+      - command: npx vitest run tests/loop/no-harness.test.ts -t "names a harness"
+        status: passed
+        exit_code: 0
+        duration_ms: 900
+        tests: 1
+      - command: npx vitest run tests/evals/workspace.test.ts
+          tests/evals/claude-code.test.ts -t "the arm without the skill is
+          unchanged"
+        status: passed
+        exit_code: 0
+        duration_ms: 1776
+        tests: 2
+      - command: npx vitest run tests/skills.test.ts -t "the runtime dependencies are
+          commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 949
+        tests: 1
+    items:
+      - capability: agent-skills
+        kind: scenario
+        criterion: One command writes the skill file
+        name: A project without the skill
+        class: new
+        hash: 0a361d4d28604ce837f8554a4ee6aaabce08c450fa583f5921baa98ee34cae5d
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: One command writes the skill file
+        name: Installed again
+        class: new
+        hash: 1fe275f2ccb298eef483574e3d324df33e59a9ef1b70c3f91fdfb30d92156e23
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: One command writes the skill file
+        name: A file from another version
+        class: new
+        hash: a607ccc3152025a643db72410bb89a1c38d83257e0feebe67ae8d85a6c7a30eb
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: One command writes the skill file
+        name: Line endings rewritten by a checkout
+        class: new
+        hash: 92e649414933e7cf3573a5ee8388d87eea235623c50889539d6b52248eabbadc
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: One command writes the skill file
+        name: A dry run
+        class: new
+        hash: 6f8f2efc1f3e85f07cb4f8f8e8ba98017937624c6c3ddb477a91a8d21cfc8bc4
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: One command writes the skill file
+        name: Several harnesses
+        class: new
+        hash: fd7b5910cffaffc83e51ddc37b6ab5713297a6812f30813987174b0cd908cba2
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: One command writes the skill file
+        name: No harness has a place for skills
+        class: new
+        hash: b4193f28a364005f3dceb7058ea07572d2f1fe7ffec34683d7a4bd63f28390a6
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: One command writes the skill file
+        name: Outside a project
+        class: new
+        hash: fdf9bf69128e0b27450703e76827e261df7169bc2a130de79935fcadd8156fd9
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: One command writes the skill file
+        name: init and hooks install leave the skill alone
+        class: baseline
+        hash: a34b538237f06c0db3c07a0e88da87743ea9075694a41fb427345b6ef5c407cc
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: Only OpenIntend's own file is written
+        name: Nothing else changes
+        class: new
+        hash: 818f018d15142b8f2906e40b60d6d5fb32bb97b35350e7bf72d50e8384334c37
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: Only OpenIntend's own file is written
+        name: A file someone else wrote
+        class: new
+        hash: ce4e9ced90221234ae26ec790970f649e0761306c339166b93c4e56bd3e1ff75
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: Only OpenIntend's own file is written
+        name: Something that cannot be read
+        class: new
+        hash: 6bb943004f30af842edf5eca946afaa3c50b593dfa6bfc294f9221699f8bd695
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: The skill sends the agent to the tool's own instructions
+        name: A harness can offer the skill
+        class: new
+        hash: 66e62289a1950460ecd130c39ae7e5aefa65f3db6967ae696bc81499a87bbcff
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: The skill sends the agent to the tool's own instructions
+        name: The instructions come from the project's tool
+        class: new
+        hash: eb3c02e3ae0130712d13e9f1674ed4014ad57d894258b26cf533deced62fa71c
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: The skill sends the agent to the tool's own instructions
+        name: No owner's command
+        class: new
+        hash: a9855583eb7506e56aed86766f1518bda680e8452524ca82f55f9c95a1b8a959
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: The skill sends the agent to the tool's own instructions
+        name: One skill
+        class: new
+        hash: 7a11b9dd4cf9caa91d76b6165d7358837d0ac2323bc3cb2fa12a3a1958fb321c
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: The state of each skill file is listed
+        name: The four states
+        class: new
+        hash: 06e6d723c6c7f942661671600c23e4962c437b617fa5a674bbc30305af42769c
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: The state of each skill file is listed
+        name: One harness of two is not current
+        class: new
+        hash: 273648e65c764d0d7e9d060defe4f05280466c061abc08101bd17a6452477264
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: The state of each skill file is listed
+        name: validate says nothing
+        class: baseline
+        hash: b4ba0e5b67b52a3732238e63e5b0dc1101139cdd8d39521a0e421e32919391a6
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: The evals run the arm with the skill
+        name: The prepared workspace
+        class: new
+        hash: 79ba80ee9d0f43e35239d472b4a5b7a8a8a04a4af76b37911d936f3e3474fbfa
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: The evals run the arm with the skill
+        name: The skill did not arrive
+        class: new
+        hash: d7a38951615fc9a5128a2553fa4d7999675dc84d083a8199f0d7a8eda592ed91
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: The evals run the arm with the skill
+        name: The harness offers the skill
+        class: new
+        hash: 91a4cf8a327c7358f0471f6b9456ad861c10b0431f5cb70b50c8b2f275dea452
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: The evals run the arm with the skill
+        name: The setting runs from the command line
+        class: new
+        hash: 9c76de9d4ee469fcfc10ae7b8bd2b2355b18990d095dfbd76b53f5e148c54df0
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: The evals run the arm with the skill
+        name: The adapter's code is part of what ran
+        class: new
+        hash: 8891422474f52f1c414a014698cfa3b09db16b6d694a20ce3d62ce74844cc9cc
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: Whether the skill was taken up is recorded and counted
+        name: Uses in a transcript
+        class: new
+        hash: 8a37966e0d1ad41f5adbc3e61a3296d668071aa8d14db8b45c54bb6b1569cd2f
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: Whether the skill was taken up is recorded and counted
+        name: The run's record
+        class: new
+        hash: 7b8ee4ccd9bbe2538d582a05211ef283683e0c64b7739f1ebb84c94f2ceaf7ae
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: Whether the skill was taken up is recorded and counted
+        name: The comparison
+        class: new
+        hash: b35b55c8e0ec093c06b4ca69740c93df0e82d52cb599c4a49d07f39723b2af85
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: What counts as the skill helping is written first
+        name: Helping, not helping and costing more
+        class: new
+        hash: 14c607220ed9458cd61af5d56c87a8a4608fc23bcfd4dfb3fa2e6e41ec75329b
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: What counts as the skill helping is written first
+        name: Written down
+        class: new
+        hash: 1e88a577db8c88e1cd2e13a8b9a982f08c5dd29cc2be5060e6826a5a7c896021
+        red: true
+      - capability: agent-skills
+        kind: scenario
+        criterion: The documentation describes the skill and its limits
+        name: The page and the list
+        class: new
+        hash: e46810cbabb4aa3b04b19edca89dfba5d4beaed7d7f082da0a1357b0f525c85e
+        red: true
+      - capability: agent-skills
+        kind: constraint
+        criterion: null
+        name: A project without the skill loses nothing
+        class: baseline
+        hash: 128d58811bbc2fd08b64fb781757b12748cf7e21509f118b7941158ed5785408
+        red: true
+      - capability: agent-skills
+        kind: constraint
+        criterion: null
+        name: Harness parts stay in the adapter
+        class: baseline
+        hash: 38e30753e47e8ed696fad3859108bb5fdc5a0aa8d71a8e71537332d84e623199
+        red: true
+      - capability: agent-skills
+        kind: constraint
+        criterion: null
+        name: The arm without the skill is unchanged
+        class: baseline
+        hash: 5eb7c0cc50191e806c7113448901a92b2f36405c9ef112dcb1e3c0b346e3599e
+        red: true
+      - capability: agent-skills
+        kind: constraint
+        criterion: null
+        name: No new runtime dependency
+        class: baseline
+        hash: 43aba7656a9888127c2eec4094b84ed014fd174aec3c5a75594691c0d3defac1
+        red: true
+  - n: 2
+    at: 2026-12-10T07:50:56.686Z
+    by: verify
+    intent: 458fcac4da170f0bb42761f26eb114d8a841b788bf9b0896454e1e9f7fbc0838
+    spec: 591b65b97275c52a1b8ed4d3be0edbb095f4ce7fa92bc3abe4173a2ea0a4344e
+    state: 61364e5e915c930e74f98d4eb0b74abfb7ed2babd34169f6b4301c22280cae36
+    checks: 34
+    passed: 34
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/skills.test.ts -t "install adds the skill file at
+          the project root"
+        status: passed
+        exit_code: 0
+        duration_ms: 930
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "install run again writes
+          nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1093
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "install updates a file with the
+          marker"
+        status: passed
+        exit_code: 0
+        duration_ms: 1167
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "Windows line endings read as
+          current"
+        status: passed
+        exit_code: 0
+        duration_ms: 1232
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "a dry run says what would be
+          written and writes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1393
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "every harness with a place for
+          skills gets its file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1215
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "no harness with a place for
+          skills"
+        status: passed
+        exit_code: 0
+        duration_ms: 1113
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "outside a project both commands
+          are wrong usage"
+        status: passed
+        exit_code: 0
+        duration_ms: 1199
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "init and hooks install neither
+          write nor mention the skill"
+        status: passed
+        exit_code: 0
+        duration_ms: 1070
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "install changes no other file"
+        status: passed
+        exit_code: 0
+        duration_ms: 978
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "a file without the marker is
+          named and left alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 1095
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "a place that is not a readable
+          file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1652
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "the skill file is one Claude
+          Code can offer"
+        status: passed
+        exit_code: 0
+        duration_ms: 937
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "the skill points to the
+          instructions and copies none of them"
+        status: passed
+        exit_code: 0
+        duration_ms: 1070
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "the skill names no command of
+          the owner"
+        status: passed
+        exit_code: 0
+        duration_ms: 957
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "the package holds one skill"
+        status: passed
+        exit_code: 0
+        duration_ms: 954
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "status shows each state and
+          exits 1 unless current"
+        status: passed
+        exit_code: 0
+        duration_ms: 1636
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "status exits 1 when one harness
+          of two is not current"
+        status: passed
+        exit_code: 0
+        duration_ms: 1311
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "validate says nothing about
+          skills"
+        status: passed
+        exit_code: 0
+        duration_ms: 1341
+        tests: 1
+      - command: 'npx vitest run tests/evals/workspace.test.ts -t "spec-skill setting:
+          the workspace"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2524
+        tests: 1
+      - command: 'npx vitest run tests/evals/workspace.test.ts -t "spec-skill setting:
+          no run without the skill file"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1826
+        tests: 1
+      - command: 'npx vitest run tests/evals/claude-code.test.ts -t "spec-skill setting:
+          the harness offers the skill"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1237
+        tests: 1
+      - command: 'npx vitest run tests/evals/run.test.ts -t "spec-skill setting: a run
+          is kept under its setting"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3341
+        tests: 1
+      - command: "npx vitest run tests/evals/run.test.ts -t \"spec-skill setting: the
+          package's adapters are pinned\""
+        status: passed
+        exit_code: 0
+        duration_ms: 1683
+        tests: 1
+      - command: 'npx vitest run tests/evals/claude-code.test.ts -t "spec-skill setting:
+          the uses of the skill are counted"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2498
+        tests: 1
+      - command: 'npx vitest run tests/evals/run.test.ts -t "spec-skill setting: the
+          record says whether the skill was taken up"'
+        status: passed
+        exit_code: 0
+        duration_ms: 5529
+        tests: 1
+      - command: npx vitest run tests/evals/report.test.ts -t "spec-skill setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 1487
+        tests: 1
+      - command: npx vitest run tests/evals/stats.test.ts -t "spec-skill setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 1307
+        tests: 1
+      - command: npx vitest run tests/evals/docs.test.ts -t "spec-skill setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 4646
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "the documentation says what the
+          skill is and what it is not"
+        status: passed
+        exit_code: 0
+        duration_ms: 2008
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "no other command reads a skill
+          file"
+        status: passed
+        exit_code: 0
+        duration_ms: 14551
+        tests: 1
+      - command: npx vitest run tests/loop/no-harness.test.ts -t "names a harness"
+        status: passed
+        exit_code: 0
+        duration_ms: 1307
+        tests: 1
+      - command: npx vitest run tests/evals/workspace.test.ts
+          tests/evals/claude-code.test.ts -t "the arm without the skill is
+          unchanged"
+        status: passed
+        exit_code: 0
+        duration_ms: 2670
+        tests: 2
+      - command: npx vitest run tests/skills.test.ts -t "the runtime dependencies are
+          commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 972
+        tests: 1
+  - n: 3
+    at: 2026-12-10T07:54:47.601Z
+    by: verify
+    intent: 458fcac4da170f0bb42761f26eb114d8a841b788bf9b0896454e1e9f7fbc0838
+    spec: 591b65b97275c52a1b8ed4d3be0edbb095f4ce7fa92bc3abe4173a2ea0a4344e
+    state: 49152c411005d02bee75610fb6cdd4ae4d262ed2ca025e7af0cfc597a87812a9
+    checks: 34
+    passed: 34
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/skills.test.ts -t "install adds the skill file at
+          the project root"
+        status: passed
+        exit_code: 0
+        duration_ms: 849
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "install run again writes
+          nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1008
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "install updates a file with the
+          marker"
+        status: passed
+        exit_code: 0
+        duration_ms: 1005
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "Windows line endings read as
+          current"
+        status: passed
+        exit_code: 0
+        duration_ms: 1708
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "a dry run says what would be
+          written and writes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 3119
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "every harness with a place for
+          skills gets its file"
+        status: passed
+        exit_code: 0
+        duration_ms: 2895
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "no harness with a place for
+          skills"
+        status: passed
+        exit_code: 0
+        duration_ms: 2410
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "outside a project both commands
+          are wrong usage"
+        status: passed
+        exit_code: 0
+        duration_ms: 2758
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "init and hooks install neither
+          write nor mention the skill"
+        status: passed
+        exit_code: 0
+        duration_ms: 2015
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "install changes no other file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1279
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "a file without the marker is
+          named and left alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 1358
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "a place that is not a readable
+          file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1800
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "the skill file is one Claude
+          Code can offer"
+        status: passed
+        exit_code: 0
+        duration_ms: 1063
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "the skill points to the
+          instructions and copies none of them"
+        status: passed
+        exit_code: 0
+        duration_ms: 1287
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "the skill names no command of
+          the owner"
+        status: passed
+        exit_code: 0
+        duration_ms: 988
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "the package holds one skill"
+        status: passed
+        exit_code: 0
+        duration_ms: 1042
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "status shows each state and
+          exits 1 unless current"
+        status: passed
+        exit_code: 0
+        duration_ms: 1612
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "status exits 1 when one harness
+          of two is not current"
+        status: passed
+        exit_code: 0
+        duration_ms: 1296
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "validate says nothing about
+          skills"
+        status: passed
+        exit_code: 0
+        duration_ms: 1363
+        tests: 1
+      - command: 'npx vitest run tests/evals/workspace.test.ts -t "spec-skill setting:
+          the workspace"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2708
+        tests: 1
+      - command: 'npx vitest run tests/evals/workspace.test.ts -t "spec-skill setting:
+          no run without the skill file"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1983
+        tests: 1
+      - command: 'npx vitest run tests/evals/claude-code.test.ts -t "spec-skill setting:
+          the harness offers the skill"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1259
+        tests: 1
+      - command: 'npx vitest run tests/evals/run.test.ts -t "spec-skill setting: a run
+          is kept under its setting"'
+        status: passed
+        exit_code: 0
+        duration_ms: 3470
+        tests: 1
+      - command: "npx vitest run tests/evals/run.test.ts -t \"spec-skill setting: the
+          package's adapters are pinned\""
+        status: passed
+        exit_code: 0
+        duration_ms: 1668
+        tests: 1
+      - command: 'npx vitest run tests/evals/claude-code.test.ts -t "spec-skill setting:
+          the uses of the skill are counted"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4588
+        tests: 1
+      - command: 'npx vitest run tests/evals/run.test.ts -t "spec-skill setting: the
+          record says whether the skill was taken up"'
+        status: passed
+        exit_code: 0
+        duration_ms: 7229
+        tests: 1
+      - command: npx vitest run tests/evals/report.test.ts -t "spec-skill setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 838
+        tests: 1
+      - command: npx vitest run tests/evals/stats.test.ts -t "spec-skill setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 748
+        tests: 1
+      - command: npx vitest run tests/evals/docs.test.ts -t "spec-skill setting"
+        status: passed
+        exit_code: 0
+        duration_ms: 2036
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "the documentation says what the
+          skill is and what it is not"
+        status: passed
+        exit_code: 0
+        duration_ms: 886
+        tests: 1
+      - command: npx vitest run tests/skills.test.ts -t "no other command reads a skill
+          file"
+        status: passed
+        exit_code: 0
+        duration_ms: 6318
+        tests: 1
+      - command: npx vitest run tests/loop/no-harness.test.ts -t "names a harness"
+        status: passed
+        exit_code: 0
+        duration_ms: 682
+        tests: 1
+      - command: npx vitest run tests/evals/workspace.test.ts
+          tests/evals/claude-code.test.ts -t "the arm without the skill is
+          unchanged"
+        status: passed
+        exit_code: 0
+        duration_ms: 1508
+        tests: 2
+      - command: npx vitest run tests/skills.test.ts -t "the runtime dependencies are
+          commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 686
+        tests: 1

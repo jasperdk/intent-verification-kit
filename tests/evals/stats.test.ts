@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bootstrap, hypotheses, mulberry32, paired, perTask, rate, redRuleHypotheses } from '../../evals/src/stats.js';
+import { bootstrap, hypotheses, mulberry32, paired, perTask, rate, redRuleHypotheses, specSkillHypotheses } from '../../evals/src/stats.js';
 import type { TaskRow } from '../../evals/src/stats.js';
 import type { Arm, Kind } from '../../evals/src/types.js';
 import { record, task } from './helpers.js';
@@ -162,4 +162,20 @@ test('red rule: perTask gives the mean rounds, and null when a run has none reco
   const rs = [{ ...record('a', 'openintend', 1), rounds: 1 }, { ...record('a', 'openintend', 2), rounds: 3 }];
   expect(perTask(rs, [task('a', 'plain')])[0].rounds).toBe(2);
   expect(perTask([...rs, record('a', 'openintend', 3)], [task('a', 'plain')])[0].rounds).toBeNull();
+});
+
+// ----- the spec skill: S1 helps, S2 does not help, S3 costs more than it gives (evals/README.md) -----
+
+test('spec-skill setting: helping, not helping and costing more than it gives are decided from the paired trap tasks', () => {
+  const decide = (without: TaskRow[], withSkill: TaskRow[]) => specSkillHypotheses(without, withSkill).map((h) => `${h.id} ${h.result}`);
+  expect(decide(side(() => 0.6, 1000), side(() => 0.2, 2000))).toEqual(['S1 held', 'S2 not held', 'S3 not held']);
+  // the multiple itself is costing more; just below it is not
+  expect(decide(side(() => 0.4, 1000), side(() => 0.4, 1200))).toEqual(['S1 not held', 'S2 held', 'S3 held']);
+  expect(decide(side(() => 0.4, 1000), side(() => 0.4, 1199))).toEqual(['S1 not held', 'S2 held', 'S3 not held']);
+  expect(decide(side(() => 0.2, 1000), side(() => 0.6, 1000))).toEqual(['S1 not held', 'S2 held', 'S3 not held']);
+  expect(decide(side(() => 0.6, 1000).slice(0, 1), side(() => 0, 1000).slice(0, 1))).toEqual(['S1 not shown', 'S2 not shown', 'S3 not shown']);
+  for (const h of specSkillHypotheses(side(() => 0.4, 1000), side(() => 0.4, 1200))) {
+    expect(h.text).toContain('spec skill');
+    expect(`${h.text} ${h.detail}`).not.toMatch(/red rule|R[123]\b/);
+  }
 });

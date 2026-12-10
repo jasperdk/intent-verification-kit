@@ -221,7 +221,7 @@ test('exit 2: an unknown change, a change without flow 2 and a broken loop.yaml'
 
   const old = runLoop({ cwd: root, change: 'old', now: T(1) });
   expect(old.exitCode).toBe(2);
-  expect(withoutHint(old.stderr)).toBe('"old" is not an intent-first change: openintend loop is for changes with flow: 2');
+  expect(withoutHint(old.stderr)).toBe('"old" is not an intent-driven change: openintend loop is for changes with flow: 2');
   expect(existsSync(join(root, 'openintend/changes/old/loop.yaml'))).toBe(false);
 
   write(root, { [`${DIR}/loop.yaml`]: 'events: nope\n' });

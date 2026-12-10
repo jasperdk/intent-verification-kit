@@ -770,7 +770,7 @@ test('a change without flow 2 is unaffected', () => {
   expect(existsSync(join(root, 'openintend/changes/old/verify.yaml'))).toBe(false);
   expect(runValidate({ cwd: root }).exitCode).toBe(0);
   expect(runGate({ cwd: root, change: 'old', step: 'tasks' }).exitCode).toBe(1);
-  expect(runVerify({ cwd: root, change: 'old' }).stderr).toContain('is not an intent-first change');
+  expect(runVerify({ cwd: root, change: 'old' }).stderr).toMatch(/is not an intent-(first|driven) change/);
 });
 
 test('records without a commit are read as before', () => {

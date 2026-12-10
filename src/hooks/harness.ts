@@ -44,6 +44,13 @@ export interface HarnessInstall {
   refused: string[];
 }
 
+/** A text a harness offers its agent by name and description; the agent reads the body when it takes the skill up. */
+export interface Skill {
+  name: string;
+  description: string;
+  body: string;
+}
+
 export type HookHandler = (input: string, env: NodeJS.ProcessEnv, cwd: string) => CommandResult;
 
 export interface HarnessAdapter {
@@ -58,6 +65,12 @@ export interface HarnessAdapter {
   seen(files: Record<string, string | null>): SeenHook[];
   /** Its hooks merged into these files: what to write. `command` is the prefix asked for, if any. */
   install(files: Record<string, string | null>, opts: { command?: string; defaultCommand: string }): HarnessInstall;
+  /**
+   * Where this harness reads a skill (project-relative), and the skill in its format.
+   * `mark` is in the text: it says who wrote the file. Absent when the harness has no
+   * place for skills.
+   */
+  skillFile?(skill: Skill, mark: string): { path: string; text: string };
 }
 
 /** The package's `adapters/` folder, beside `src/` and `dist/`. */

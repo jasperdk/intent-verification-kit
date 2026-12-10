@@ -1,11 +1,13 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { UsageError } from '../../src/project.js';
+import { SPEC_SKILL } from '../../src/skills.js';
+import { git, openintend } from './in-workspace.js';
 import { repoRoot } from './paths.js';
 import type { AgentDefinition, AgentResult, Arm, Workspace } from './types.js';
 
 /**
- * A setting of an arm: the arm run with one thing changed: an instruction added after
+ * A setting of an arm: the arm run with one thing changed: an instruction, if it has one, added after
  * the arm's own (in its prompt and in the `AGENTS.md` and `CLAUDE.md` it writes; without
  * a setting both are byte for byte the arm's), and what `workspace` adds for the adapter.
  * Another change registers its settings in `SETTINGS` and its comparisons in
@@ -17,8 +19,8 @@ import type { AgentDefinition, AgentResult, Arm, Workspace } from './types.js';
 export interface Setting {
   name: string;
   arm: Arm;
-  /** The file under `evals/prompts` whose text is added to the arm's instructions; `{{change}}` is filled in. */
-  instruction: string;
+  /** The file under `evals/prompts` whose text is added to the arm's instructions; `{{change}}` is filled in. Absent when the setting adds no instruction. */
+  instruction?: string;
   description: string;
   /** Adds what the setting needs to the prepared workspace, for the adapter to read (the instruction is already in). */
   workspace?: (ws: Workspace) => Workspace;
@@ -59,6 +61,29 @@ export function verifierAgents(): Record<string, AgentDefinition> {
   };
 }
 
+/** Where the spec skill must be before a run of `spec-skill` starts: what Claude Code, the one harness the evals run, reads. */
+export const SKILL_FILE = `.claude/skills/${SPEC_SKILL.name}/SKILL.md`;
+
+/**
+ * The flag of a `spec-skill` run in which the agent never took the skill up. Such a run
+ * stays in the comparison: a skill that is not taken up is part of how well it works.
+ */
+export const SKILL_NOT_USED = 'spec skill not taken up';
+
+/**
+ * The spec skill in the prepared workspace, as a project gets it, and in the commit that
+ * holds the rest of the setup. The file is looked for, because the command exits `0`
+ * when the tool has no adapter to install for, and a run without it would read as one
+ * that did not take the skill up.
+ */
+function withSpecSkill(ws: Workspace): Workspace {
+  openintend(ws.root, ws.env, ['skills', 'install']);
+  if (!existsSync(join(ws.root, SKILL_FILE))) throw new Error(`openintend skills install left no ${SKILL_FILE} in the workspace; the run would be one without the skill`);
+  git(ws.root, ['add', '-A']);
+  git(ws.root, ['commit', '-q', '--amend', '--no-edit']);
+  return { ...ws, skills: [SPEC_SKILL.name] };
+}
+
 export const SETTINGS: Setting[] = [
   {
     name: 'red-rule',
@@ -82,6 +107,13 @@ export const SETTINGS: Setting[] = [
     workspace: (ws: Workspace): Workspace => ({ ...ws, agents: verifierAgents() }),
     // Only a start of `reviewer` is the review; a built-in agent (Explore, general-purpose) is not.
     flags: (agent: AgentResult): string[] => ((agent.reviewerStarts ?? 0) === 0 ? [NOT_OF_SETTING] : []),
+  },
+  {
+    name: 'spec-skill',
+    arm: 'openintend',
+    description: 'the openintend arm with the spec skill installed by `openintend skills install`, and no other difference',
+    workspace: withSpecSkill,
+    flags: (agent: AgentResult): string[] => ((agent.skillUses ?? 0) === 0 ? [SKILL_NOT_USED] : []),
   },
 ];
 

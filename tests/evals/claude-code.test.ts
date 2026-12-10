@@ -41,6 +41,8 @@ afterEach(() => {
 type Mode = 'ok' | 'sleep' | 'fail' | 'maxturns' | 'edit' | 'nocost';
 /** What the stop hook does when the stand-in runs the generated hook command: none = the harness never runs it. */
 type HookMode = 'allow' | 'block' | 'throw' | 'none';
+/** Skills the stand-in says it loaded, and the Skill tool uses of the main agent and of a second agent, in order. */
+interface SkillCalls { listed?: string[]; main?: string[]; nested?: string[] }
 interface Standin { script: string; record: string; hook: string; hookRecord: string }
 
 /** A Node script that stands in for `claude`: records what it was given, then behaves as `mode` says. */
@@ -52,7 +54,7 @@ interface Standin { script: string; record: string; hook: string; hookRecord: st
  * `agentCalls`: second agents the main agent starts (Agent tool uses) with `subagent_type` `agentType`, each with
  * one nested `reviewer` call of its own that is not the main agent's.
  */
-function standin(mode: Mode, version = MIN_VERSION, hookMode: HookMode = 'allow', fromSubfolder = false, agentCalls = 0, agentType = 'reviewer'): Standin {
+function standin(mode: Mode, version = MIN_VERSION, hookMode: HookMode = 'allow', fromSubfolder = false, agentCalls = 0, agentType = 'reviewer', skills: SkillCalls = {}): Standin {
   const dir = tempDir();
   const record = join(dir, 'record.json');
   const hookRecord = join(dir, 'hook.json');
@@ -90,7 +92,7 @@ process.stdin.on('end', () => {
   }));
   const mode = ${JSON.stringify(mode)};
   const line = (o) => console.log(JSON.stringify(o));
-  line({ type: 'system', subtype: 'init', model: 'm', apiKeySource: 'ANTHROPIC_API_KEY' });
+  line({ type: 'system', subtype: 'init', model: 'm', apiKeySource: 'ANTHROPIC_API_KEY', ...${JSON.stringify(skills.listed === undefined ? {} : { skills: skills.listed })} });
   if (mode === 'sleep') { setInterval(() => {}, 1000); return; }
   if (mode === 'fail') { console.error('boom: ' + process.env.ANTHROPIC_API_KEY); process.exit(3); }
   if (mode === 'edit') fs.writeFileSync('made.txt', 'x');
@@ -105,6 +107,9 @@ process.stdin.on('end', () => {
     line({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'a' + i, name: i % 2 === 0 ? 'Agent' : 'Task', input: { subagent_type: ${JSON.stringify(agentType)}, prompt: 'review' } }] } });
     line({ type: 'assistant', parent_tool_use_id: 'a' + i, message: { content: [{ type: 'tool_use', id: 'n' + i, name: 'Agent', input: { subagent_type: 'reviewer', prompt: 'nested' } }] } });
   }
+  const useSkill = (skill, extra) => line({ type: 'assistant', ...extra, message: { content: [{ type: 'tool_use', id: 's', name: 'Skill', input: { skill } }] } });
+  for (const skill of ${JSON.stringify(skills.main ?? [])}) useSkill(skill, {});
+  for (const skill of ${JSON.stringify(skills.nested ?? [])}) useSkill(skill, { parent_tool_use_id: 'a0' });
   const max = mode === 'maxturns';
   line({
     type: 'result', subtype: max ? 'error_max_turns' : 'success', is_error: false, num_turns: max ? 3 : 2,
@@ -606,3 +611,53 @@ describe('verifier settings', () => {
   });
 });
 
+describe('the spec-skill setting of the openintend arm', () => {
+  const SPEC = 'openintend-spec';
+  const withSkill = (): Workspace => ({ ...workspace(), setting: 'spec-skill', skills: [SPEC] });
+  /** The arguments as they were before any workspace had skills, the two paths and the version of the run left to the caller. */
+  const ARGS = (settingsFile: string): string[] => [
+    '-p', '--output-format', 'stream-json', '--verbose', '--model', 'm', '--max-turns', '7', '--permission-mode', 'acceptEdits', '--permission-prompts', 'none',
+    '--allowedTools', 'Bash,PowerShell', '--setting-sources', 'project', '--settings', settingsFile, '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence',
+  ];
+  const ADDED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_DISABLE_AUTO_MEMORY', 'CLAUDE_CONFIG_DIR', 'HOME', 'USERPROFILE'];
+  /** What the adapter added to the workspace's environment (macOS adds a variable of its own to every process). */
+  const addedEnv = (r: { env: Record<string, string> }, ws: Workspace): string[] =>
+    Object.keys(r.env).filter((name) => r.env[name] !== ws.env[name] && name !== '__CF_USER_TEXT_ENCODING').sort();
+
+  test('spec-skill setting: the harness offers the skill and is otherwise started as without it', async () => {
+    const s = standin('ok', MIN_VERSION, 'allow', false, 0, 'reviewer', { listed: [SPEC, 'other'], main: [SPEC] });
+    const ws = withSkill();
+    const result = await adapterFor(s).run(ws, stop, CEILINGS, 'm');
+    const r = recorded(s);
+    const expected = ARGS(r.settingsFile).filter((arg) => arg !== '--disable-slash-commands');
+    expected[expected.indexOf('Bash,PowerShell')] = `Bash,PowerShell,Skill(${SPEC})`;
+    expect(r.args).toEqual(expected);
+    expect(addedEnv(r, ws)).toEqual([...ADDED_ENV, 'CLAUDE_CODE_DISABLE_BUNDLED_SKILLS', 'CLAUDE_CODE_DISABLE_POLICY_SKILLS'].sort());
+    expect([r.env.CLAUDE_CODE_DISABLE_BUNDLED_SKILLS, r.env.CLAUDE_CODE_DISABLE_POLICY_SKILLS]).toEqual(['1', '1']);
+    expect(result.loadedSkills).toEqual([SPEC, 'other']);
+    // the manifest is shared by the arm and its settings, so it says what holds for both
+    const d = adapterFor(s).describe();
+    expect(`${d.isolation} ${d.permissions}`).toMatch(/with a skill/);
+  });
+
+  test('spec-skill setting: the uses of the skill are counted, the main agent\'s only', async () => {
+    const cases: [SkillCalls, number][] = [
+      [{}, 0], [{ main: [SPEC] }, 1], [{ main: [SPEC, 'other', SPEC] }, 2], [{ main: ['other'] }, 0], [{ nested: [SPEC] }, 0],
+    ];
+    for (const [calls, uses] of cases) {
+      const result = await adapterFor(standin('ok', MIN_VERSION, 'allow', false, 0, 'reviewer', calls)).run(withSkill(), stop, CEILINGS, 'm');
+      expect(result.skillUses, JSON.stringify(calls)).toBe(uses);
+      expect(settingFor('spec-skill').flags!(result), JSON.stringify(calls)).toEqual(uses === 0 ? ['spec skill not taken up'] : []);
+    }
+  }, 60_000);
+
+  test('the arm without the skill is unchanged: its harness options and environment', async () => {
+    const s = standin('ok');
+    const ws = workspace();
+    const result = await adapterFor(s).run(ws, stop, CEILINGS, 'm');
+    const r = recorded(s);
+    expect(r.args).toEqual(ARGS(r.settingsFile));
+    expect(addedEnv(r, ws)).toEqual(ADDED_ENV);
+    expect(Object.keys(result)).not.toEqual(expect.arrayContaining(['skillUses']));
+  });
+});

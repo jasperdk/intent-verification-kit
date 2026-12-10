@@ -172,7 +172,7 @@ export function recordIntentApproval(
     throw new Refusal('No approval recorded: the reviewer name is empty', ownerNext(`openintend approve ${change.id}, giving a name`));
   }
   if (change.flow !== 2) {
-    throw new Refusal(`"${change.id}" is not an intent-first change`, ownerNext(`openintend approve ${change.id}, which approves the steps of the earlier workflow`));
+    throw new Refusal(`"${change.id}" is not an intent-driven change`, ownerNext(`openintend approve ${change.id}, which approves the steps of the earlier workflow`));
   }
 
   const hashes = changeHashes(change);
@@ -223,7 +223,7 @@ export function reviewBlocker(change: Change, hashes: Hashes, runs: VerifyRun[])
   const verify = agentNext(`run openintend verify ${id} until it passes; the acceptance is asked after that`);
   const archive = agentNext(`nothing to accept: once openintend verify ${id} passes, run openintend archive ${id}`);
   if (change.flow !== 2) {
-    return { reason: `"${id}" is not an intent-first change: use "openintend fidelity ${id} --review"`, hint: ownerNext(`openintend fidelity ${id} --review`) };
+    return { reason: `"${id}" is not an intent-driven change: use "openintend fidelity ${id} --review"`, hint: ownerNext(`openintend fidelity ${id} --review`) };
   }
   const risk = effectiveRisk(change);
   if (!acceptanceAsked(change, risk)) return { reason: `${id}: no acceptance is asked at risk "${risk}"`, hint: archive };

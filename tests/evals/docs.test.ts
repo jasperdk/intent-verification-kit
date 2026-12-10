@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { repoRoot } from '../../evals/src/paths.js';
 import { settingFor } from '../../evals/src/settings.js';
 import { TOKEN_MULTIPLE, verifierHypotheses } from '../../evals/src/verifier.js';
-import { RED_RULE_TOKEN_MULTIPLE, redRuleHypotheses } from '../../evals/src/stats.js';
+import { RED_RULE_TOKEN_MULTIPLE, redRuleHypotheses, SPEC_SKILL_TOKEN_MULTIPLE, specSkillHypotheses } from '../../evals/src/stats.js';
 import { documentation } from '../helpers/docs.js';
 
 const root = repoRoot();
@@ -207,7 +207,7 @@ describe('the red rule in evals/README.md', () => {
   test('red rule: the setting, its results folder and rounds are documented', () => {
     expect(evalsReadme).toContain('<out>/settings/<setting>/<task>/<n>/');
     expect(flat).toMatch(/[Rr]ounds are the times the stop rule told the agent to continue/);
-    expect(evalsReadme.replace(/\s+/g, ' ')).toMatch(/Cost, Red rule, Self-review against baseline, Verifier against self-review, Narrow evals/);
+    expect(evalsReadme.replace(/\s+/g, ' ')).toMatch(/Cost, Red rule, Self-review against baseline, Verifier against self-review, Spec skill, Narrow evals/);
   });
 });
 
@@ -257,4 +257,25 @@ describe('the verifier settings', () => {
     expect(docs).not.toMatch(/^#+ .*verifier/im);
     expect(section.replace(/\s+/g, ' ')).toMatch(/`README\.md` prints no verifier recipe/);
   });
+});
+
+test('spec-skill setting: the hypotheses, the limits and the log are written before any run', () => {
+  const part = /^## The spec skill\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(evalsReadme)?.[1] ?? '';
+  const flat = part.replace(/\s+/g, ' ');
+  const written = flat.indexOf('Written before any model run with the spec skill');
+  expect(written).toBeGreaterThanOrEqual(0);
+  const command = flat.indexOf('npm run eval -- run --setting spec-skill');
+  expect(command).toBeGreaterThan(written);
+  for (const h of specSkillHypotheses([], [])) {
+    const at = flat.indexOf(`**${h.id}** ${h.text}`);
+    expect(at, h.id).toBeGreaterThan(written);
+    expect(at, h.id).toBeLessThan(command);
+  }
+  for (const words of ['helping', 'not helping', 'costing more than it gives', 'null or negative', `${SPEC_SKILL_TOKEN_MULTIPLE} times`, 'spec skill not taken up', 'skillUses']) {
+    expect(flat, words).toContain(words);
+  }
+  expect(flat).toMatch(/already names `openintend instructions spec`.*understate/);
+  const log = /^## .*\(agent-skills\)\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(read('evals/CHANGES.md'))?.[1] ?? '';
+  expect(log).toContain('spec-skill');
+  expect(log).toMatch(/not measured yet/);
 });

@@ -60,7 +60,7 @@ const high = () => project(flow2Files('c1', { risk: 'high' }));
 const highUnchecked = () => project(flow2Files('c1', { risk: 'high', spec: SPEC_UNCHECKED }));
 const NOT_ASKED = { open: true, note: 'not asked: every row is checked' };
 
-test('the steps of an intent-first change', () => {
+test('the steps of an intent-driven change', () => {
   expect(FLOW2_STEPS).toEqual(['intent', 'accept', 'archive']);
 });
 

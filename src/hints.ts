@@ -121,7 +121,7 @@ export const ISSUE_FIXES: Record<string, string> = {
   'delta-against-old-format': 'write a complete `intent.md` and `spec.md` instead of a delta: the canonical intent is old-format',
   'old-format-needs-complete-files': 'supply a complete `intent.md` and `spec.md` for the capability',
   'wrong-format-for-flow':
-    "write the file in the format of the change's flow: intent-first, with a spec, for `flow: 2`; the earlier format otherwise",
+    "write the file in the format of the change's flow: intent-driven, with a spec, for `flow: 2`; the earlier format otherwise",
   'force-high-invalid': 'write `force_high` as a list of path patterns relative to the project, each without a leading `/`, a backslash, an empty segment or a `.` or `..` segment',
   'force-high-no-match': 'correct the pattern so that it matches a file of the project, or take it out of `force_high`',
   'risk-policy-invalid': 'give the `risk:` value the message names one the risk policy allows: a class low, standard or high, with `sections` a list of names and `acceptance` never, when-unchecked or always',

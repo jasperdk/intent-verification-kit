@@ -19,7 +19,7 @@ export function gitIn(cwd: string, ...args: string[]): string {
  */
 export function cleanRepo(): string {
   const dir = mkdtempSync(join(tmpdir(), 'oi-eval-repo-'));
-  for (const file of ['evals/tasks/t.txt', 'evals/prompts/p.txt', 'src/s.ts', 'bin/b.js', 'evals/src/e.ts', 'package.json']) {
+  for (const file of ['evals/tasks/t.txt', 'evals/prompts/p.txt', 'src/s.ts', 'bin/b.js', 'adapters/a.mjs', 'evals/src/e.ts', 'package.json']) {
     mkdirSync(dirname(join(dir, file)), { recursive: true });
     writeFileSync(join(dir, file), 'x\n');
   }
@@ -37,7 +37,7 @@ export function cleanRepo(): string {
 export function cliCopy(): string {
   const dir = mkdtempSync(join(tmpdir(), 'oi-eval-cli-'));
   const root = repoRoot();
-  for (const path of ['package.json', 'bin', 'dist', 'evals/.build', 'evals/tasks', 'evals/prompts', 'node_modules/commander', 'node_modules/yaml']) {
+  for (const path of ['package.json', 'bin', 'dist', 'adapters', 'evals/.build', 'evals/tasks', 'evals/prompts', 'node_modules/commander', 'node_modules/yaml']) {
     cpSync(join(root, path), join(dir, path), { recursive: true });
   }
   gitIn(dir, 'init', '-q', '-b', 'main');

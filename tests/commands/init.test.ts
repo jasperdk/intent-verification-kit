@@ -364,11 +364,11 @@ test('existing commands are unchanged', () => {
     ];
   }
   // The commands process-hooks adds are pinned on their own, so the rest stays exactly as it was.
-  const { init, guard, hook, hooks, override, archive, ...others } = registered;
+  const { init, guard, hook, hooks, override, archive, skills, ...others } = registered;
   // record-hardening adds verify's --list, last; pinned on its own as well.
-  // red-before-green adds verify's --red, after --list.
-  expect(others.verify[1]).toMatch(/ \| --list \| --red$/);
-  others.verify = [others.verify[0], others.verify[1].replace(/ \| --list \| --red$/, '')];
+  // red-before-green adds verify's --red, after --list, and replay-red --replay and --since after that.
+  expect(others.verify[1]).toMatch(/ \| --list \| --red \| --replay \| --since <ref>$/);
+  others.verify = [others.verify[0], others.verify[1].replace(/ \| --list \| --red \| --replay \| --since <ref>$/, '')];
   const { archive: archiveBefore, ...before } = BEFORE_INIT;
   expect(others).toEqual(before);
   // close-in-one-pr adds --undo to archive; its other options stay as they were.
@@ -380,6 +380,8 @@ test('existing commands are unchanged', () => {
     hooks: ['', ''],
     override: ['<change> <file>', '--from <path> | --no-pr'],
   });
+  // agent-skills adds skills, whose options are its subcommands'.
+  expect(skills).toEqual(['', '']);
 });
 
 test('readme documents init', () => {

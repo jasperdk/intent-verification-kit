@@ -75,7 +75,7 @@ test('verify --list: a change without checks, a change without flow 2, and wrong
   });
   const old = runVerify({ cwd: root, change: 'old', list: true, runner: never });
   expect(old.exitCode).toBe(1);
-  expect(old.stderr).toContain('is not an intent-first change');
+  expect(old.stderr).toContain('is not an intent-driven change');
   expect(runVerify({ cwd: root, list: true, runner: never })).toMatchObject({ exitCode: 2, stderr: expect.stringContaining('--list works only with a change') });
   const both = runVerify({ cwd: root, change: 'c1', list: true, results: 'x', runner: never });
   expect(both.exitCode).toBe(2);

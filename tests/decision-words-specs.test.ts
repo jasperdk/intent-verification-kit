@@ -1,5 +1,5 @@
 // The change decision-words-specs renames the test titles of the second decision of an
-// intent-first change, and the checks that name them. vitest exits 0 when a `-t`
+// intent-driven change, and the checks that name them. vitest exits 0 when a `-t`
 // pattern matches no test, so every alternative of every title selection of the three
 // specs must still match the title of a test in a file the check runs.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -10,14 +10,16 @@ import { loadChange } from '../src/change/load.js';
 import { placeCheck } from '../src/verify/selection.js';
 import { REPO } from './helpers/build.js';
 
-const CHANGE = 'decision-words-specs';
+// This change, and intent-driven-naming, which renames a title one of these specs selects.
+const CHANGES = ['decision-words-specs', 'intent-driven-naming'];
 const CAPABILITIES = ['decision-prompts', 'decision-words', 'task-planning'];
 
-/** The spec of each capability: merged with this change while it is open, canonical once it is archived. */
+/** The spec of each capability: merged with an open change that alters it, canonical once it is archived. */
 function specs(): Map<string, string> {
   const found = new Map<string, string>();
-  if (existsSync(join(REPO, 'openintend/changes', CHANGE))) {
-    for (const merged of mergedCapabilities(loadChange(REPO, CHANGE))) {
+  for (const change of CHANGES) {
+    if (!existsSync(join(REPO, 'openintend/changes', change))) continue;
+    for (const merged of mergedCapabilities(loadChange(REPO, change))) {
       if (CAPABILITIES.includes(merged.capability) && merged.spec.text !== null) found.set(merged.capability, merged.spec.text);
     }
   }
@@ -185,7 +187,7 @@ test('the accept tests are in accept.test.ts and use the new words', () => {
   expect(readFileSync(join(REPO, review), 'utf8')).not.toContain('runAccept');
   expect(titlesOf(review).filter((title) => !title.startsWith('the old word'))).toEqual([]);
 
-  // The titles of the second decision of an intent-first change use the new words.
+  // The titles of the second decision of an intent-driven change use the new words.
   const flow2 = [
     ...acceptTitles,
     ...titlesOf('tests/change/gates.test.ts'),

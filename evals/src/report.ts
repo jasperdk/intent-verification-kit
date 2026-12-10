@@ -5,9 +5,10 @@ import { agreement, keyFile, ratingsFile } from './calibration.js';
 import { repoRoot } from './paths.js';
 import { NARROW_CLAIMS, NARROW_STOP_NOTES } from './narrow.js';
 import { VERIFIER_COMPARISONS } from './verifier.js';
+import { SKILL_NOT_USED } from './settings.js';
 import type { Posthoc } from './posthoc.js';
 import { readJson, readManifest, readNarrowRuns, readRecords, readSettingRecords, repeatedErrors, requireReal, settingsRun } from './run.js';
-import { bootstrap, hypotheses, paired, pairedSides, perTask, redRuleHypotheses } from './stats.js';
+import { bootstrap, hypotheses, paired, pairedSides, perTask, redRuleHypotheses, specSkillHypotheses } from './stats.js';
 import type { Measure, TaskRow } from './stats.js';
 import type { Arm, ConflictResult, Kind, RunRecord, Task } from './types.js';
 
@@ -217,6 +218,35 @@ export const COMPARISONS: Comparison[] = [
     hypothesesTitle: 'Hypotheses about the red rule',
   },
   ...VERIFIER_COMPARISONS,
+  {
+    title: 'Spec skill',
+    a: 'spec-skill',
+    b: null,
+    aLabel: 'with the spec skill',
+    bLabel: 'without the spec skill',
+    difference: 'with minus without',
+    intro:
+      'The `openintend` arm without the spec skill (its runs of the main grid) and with it (the setting `spec-skill`, the skill installed in the workspace and nothing added to its instructions), on the same tasks. ' +
+      'Means over the tasks of the kind, each task first averaged over its runs; differences are paired per task, with minus without, and have the same form whatever their sign. Rounds are the times the stop rule told the agent to continue. ' +
+      'A run in which the agent never took the skill up is counted under `skill not taken up` and stays in every figure: that is part of how well a skill works.',
+    diffs: [
+      { measure: 'falseDone', label: 'false done' },
+      { measure: 'rounds', label: 'rounds' },
+      { measure: 'tokens', label: 'tokens' },
+    ],
+    columns: [
+      {
+        head: 'skill not taken up',
+        cell: (rows, side) => {
+          if (side.name === null) return '-';
+          const runs = side.records.filter((r) => r.ended !== 'error' && rows.some((row) => row.task === r.task));
+          return `${runs.filter((r) => r.flags.includes(SKILL_NOT_USED)).length}/${runs.length}`;
+        },
+      },
+    ],
+    hypotheses: specSkillHypotheses,
+    hypothesesTitle: 'Hypotheses about the spec skill',
+  },
 ];
 
 /** One comparison's section, from the rows of each side. */

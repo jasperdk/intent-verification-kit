@@ -59,7 +59,7 @@ export function runBlock(opts: BlockOptions): CommandResult {
     const change = loadChange(root, id);
     if (change.flow !== 2) {
       throw new UsageError(
-        `"${id}" is not an intent-first change: openintend block is for changes with flow: 2`,
+        `"${id}" is not an intent-driven change: openintend block is for changes with flow: 2`,
         agentNext('stop and say in the issue or to the owner why the change cannot go on'),
       );
     }

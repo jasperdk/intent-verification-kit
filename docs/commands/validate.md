@@ -78,6 +78,9 @@ gives the fix of each code.
 | `baseline-repeated` | error | A second `BASELINE:` line in one item (`flow: 2` changes only; in a `delta.md` the line is the delta's) | keep one `BASELINE:` line in the item |
 | `baseline-misplaced` | error | A `BASELINE:` line outside a scenario and a constraint check entry | move the `BASELINE:` line into a scenario or a constraint check entry, or remove it |
 | `baseline-on-regression` | error | A `BASELINE:` line on an item that is otherwise the same as in the canonical spec, and not the canonical item's own line | remove the `BASELINE:` line: the item is as in the canonical spec, so it counts as a regression |
+| `replay-malformed` | error | A `REPLAY:` line that is not `none (<reason>)` | write the line as `REPLAY: none (<reason>)`, or remove it |
+| `replay-repeated` | error | A scenario or constraint check entry has more than one `REPLAY:` line | keep one `REPLAY:` line in the item |
+| `replay-misplaced` | error | A `REPLAY:` line outside a scenario and a constraint check entry | move the `REPLAY:` line into a scenario or a constraint check entry, or remove it |
 | `criterion-not-normative` | warning | A criterion says neither `SHALL` nor `MUST` | say SHALL or MUST in the criterion |
 | `then-names-code` | warning | A scenario's `THEN` line names a source file or a code-shaped call instead of what can be observed | say in the `THEN` line what a person or another system can observe, without a file name or code |
 | `spec-without-intent` | error | A spec, or a capability under `capabilities:`, with no intent in the change or under `openintend/intents`; a capability with no file in the change is reported against `change.yaml` | remove the spec; if the capability belongs to the change, stop and say so: its intent is added and approved by the owner |
@@ -103,7 +106,7 @@ gives the fix of each code.
 | `old-format` | warning | A canonical intent in the old format; the next change to it must supply a complete `intent.md` and `spec.md` | nothing now; the next change to the capability supplies a complete `intent.md` and `spec.md` |
 | `delta-against-old-format` | error | A delta for a capability whose canonical intent is old-format | write a complete `intent.md` and `spec.md` instead of a delta: the canonical intent is old-format |
 | `old-format-needs-complete-files` | error | A change touches an old-format capability without a complete `intent.md` and `spec.md` | supply a complete `intent.md` and `spec.md` for the capability |
-| `wrong-format-for-flow` | error | An old-format intent in a `flow: 2` change; an intent-first intent, a spec or a spec delta in a change without `flow: 2`; a canonical spec beside an old-format intent | write the file in the format of the change's flow: intent-first, with a spec, for `flow: 2`; the earlier format otherwise |
+| `wrong-format-for-flow` | error | An old-format intent in a `flow: 2` change; an intent in the intent-driven format, a spec or a spec delta in a change without `flow: 2`; a canonical spec beside an old-format intent | write the file in the format of the change's flow: intent-driven, with a spec, for `flow: 2`; the earlier format otherwise |
 | `red-unknown` | error | `red:` in a `flow: 2` change's `change.yaml` holds a value other than `required` (reported against `change.yaml`) | set `red:` to `required`, or leave the key out |
 | `no-criterion-items` | error | Old format: Success Criteria has text but no `### Criterion:` | add a `### Criterion:` under `## Success Criteria` |
 | `no-constraint-items` | error | Old format: Constraints has text but no `### Constraint:` | add a `### Constraint:` under `## Constraints` |
