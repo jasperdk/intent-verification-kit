@@ -1,0 +1,328 @@
+runs:
+  - n: 1
+    kind: red
+    commit: be1e6cc27aee76c12ea0001b50f2130f2eaccc77
+    clean: true
+    at: 2026-12-10T21:12:51.037Z
+    by: verify
+    intent: c0d4453ba66451770f3fb4220b2555530431eb18f03a0d257241e5b85d8edcba
+    spec: 2d94dc9fe3e6cfcc390eb92a3151ca0fb1287ccff52ab5c25b584ac3795b1ca7
+    checks: 24
+    passed: 1
+    failed: 23
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/site/page.test.ts -t "the first screen says what
+          it is and links to the install steps and the repository"
+        status: failed
+        exit_code: 1
+        duration_ms: 615
+        tests: 1
+      - command: npx vitest run tests/site/page.test.ts -t "the steps run from the
+          approval to the verdict, each with who takes it"
+        status: failed
+        exit_code: 1
+        duration_ms: 583
+        tests: 1
+      - command: npx vitest run tests/site/page.test.ts -t "the install steps are the
+          README's, with the page's names and no comments"
+        status: failed
+        exit_code: 1
+        duration_ms: 608
+        tests: 1
+      - command: npx vitest run tests/site/page.test.ts -t "every command and option on
+          the page is in the CLI's help"
+        status: failed
+        exit_code: 1
+        duration_ms: 587
+        tests: 1
+      - command: npx vitest run tests/site/excerpts.test.ts -t "every recorded output is
+          what the tool prints for the handover example"
+        status: failed
+        exit_code: 1
+        duration_ms: 665
+        tests: 1
+      - command: npx vitest run tests/site/excerpts.test.ts -t "a changed word, exit
+          code or line is reported, a new date or hash is not"
+        status: failed
+        exit_code: 1
+        duration_ms: 588
+        tests: 1
+      - command: npx vitest run tests/site/page.test.ts -t "the served page is the one
+          its source and the recorded output give"
+        status: failed
+        exit_code: 1
+        duration_ms: 715
+        tests: 1
+      - command: npx vitest run tests/site/page.test.ts -t "the limits section states
+          the four limits and the verdict"
+        status: failed
+        exit_code: 1
+        duration_ms: 638
+        tests: 1
+      - command: npx vitest run tests/site/page.test.ts -t "the page has a structure a
+          screen reader and a keyboard can follow"
+        status: failed
+        exit_code: 1
+        duration_ms: 717
+        tests: 1
+      - command: npx vitest run tests/site/style.test.ts -t "every text colour has
+          enough contrast in light and in dark"
+        status: failed
+        exit_code: 1
+        duration_ms: 612
+        tests: 1
+      - command: npx vitest run tests/site/style.test.ts -t "a contrast of 4.5 to 1 is
+          enough, and just under it is not"
+        status: failed
+        exit_code: 1
+        duration_ms: 560
+        tests: 1
+      - command: npx vitest run tests/site/page.test.ts -t "without JavaScript the
+          content is there and no dead control shows"
+        status: failed
+        exit_code: 1
+        duration_ms: 583
+        tests: 1
+      - command: npx vitest run tests/site/style.test.ts -t "the layout follows the
+          width of the screen, and long commands wrap"
+        status: failed
+        exit_code: 1
+        duration_ms: 549
+        tests: 1
+      - command: npx vitest run tests/site/search.test.ts -t "before it is announced the
+          page says noindex and crawlers may read it"
+        status: failed
+        exit_code: 1
+        duration_ms: 555
+        tests: 1
+      - command: npx vitest run tests/site/search.test.ts -t "once it is announced only
+          the noindex line is gone"
+        status: failed
+        exit_code: 1
+        duration_ms: 601
+        tests: 1
+      - command: npx vitest run tests/site/search.test.ts -t "the notes say how to
+          preview, regenerate, deploy, redirect www and announce"
+        status: failed
+        exit_code: 1
+        duration_ms: 556
+        tests: 1
+      - command: npx vitest run tests/site/claims.test.ts -t "every listed claim is on
+          the page and its source still says it"
+        status: failed
+        exit_code: 1
+        duration_ms: 670
+        tests: 1
+      - command: npx vitest run tests/site/claims.test.ts -t "a paragraph without a
+          source is reported, and the page has none"
+        status: failed
+        exit_code: 1
+        duration_ms: 562
+        tests: 1
+      - command: npx vitest run tests/site/claims.test.ts -t "the page uses words of
+          proof only to deny them, and names nothing unbuilt"
+        status: failed
+        exit_code: 1
+        duration_ms: 568
+        tests: 1
+      - command: npx vitest run tests/site/claims.test.ts -t "the method is written one
+          way and the framework is linked"
+        status: failed
+        exit_code: 1
+        duration_ms: 559
+        tests: 1
+      - command: npx vitest run tests/site/page.test.ts -t "the command name and the
+          address come from the settings alone"
+        status: failed
+        exit_code: 1
+        duration_ms: 630
+        tests: 1
+      - command: npx vitest run tests/site/static.test.ts -t "the page loads only its
+          own files, sets no cookie and sends no request"
+        status: failed
+        exit_code: 1
+        duration_ms: 579
+        tests: 1
+      - command: npx vitest run tests/site/static.test.ts -t "an unknown address gets a
+          page that links home"
+        status: failed
+        exit_code: 1
+        duration_ms: 558
+        tests: 1
+      - command: npx vitest run tests/site/static.test.ts -t "the npm package holds
+          nothing from the site and no new dependency"
+        status: passed
+        exit_code: 0
+        duration_ms: 848
+        tests: 1
+    items:
+      - capability: landing-page
+        kind: scenario
+        criterion: The first screen says what it is and where to start
+        name: The opening of the page
+        class: new
+        hash: 28e8a7ba79dc7ef8542030e94851fc27712a44bd9f42d0e53082d1baefafb133
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: The page tells who does what, from approval to verdict
+        name: The steps in order
+        class: new
+        hash: 9cbdc0d38762e4d8a0959b555273b5abc088387b6a3652d0224fb026b6c46a09
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: The install steps are the documented ones
+        name: The page and the README
+        class: new
+        hash: 27d8335d2e96374277249a676ee1f83962176ee2e9030f10b8260727901214c8
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: Every command exists
+        name: The commands on the page
+        class: new
+        hash: 4527726e4e82cca6b7ce5718be7d681be74e76d12098be2bcfb7217a0412a359
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: Every output is what the tool prints
+        name: The handover example is run again
+        class: new
+        hash: f415a75eef21ea4c0ef989cdeaa013a07f4b7011d6edf463110299ef04c6f380
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: Every output is what the tool prints
+        name: The tool has changed and the page has not
+        class: new
+        hash: f884f2a471ae46d08cc06ef2ed871dbb16929c061556866724968689b3cd7807
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: Every output is what the tool prints
+        name: The page is made from what was recorded
+        class: new
+        hash: 4851a468f2661d6480ee53fa9cf8f4690a515fd0284aca8320d731a261fa3881
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: The limits are stated
+        name: The section on limits
+        class: new
+        hash: 932d36f62d9d28c72d84a3624b3d46e96c3f2131d899adc55a9e1dff2fab5ff0
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: A screen reader and a keyboard find their way
+        name: The structure of the page
+        class: new
+        hash: ef843ff2de96befba727e3d0ce2c7850d2970962f403f8f1abcf5f54d8202565
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: Text is legible in light and in dark
+        name: The colours of both themes
+        class: new
+        hash: 655b3267cc754e31fc58f84c04f424360e909f4ebc7b67cea3d922b2305f8f60
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: Text is legible in light and in dark
+        name: At the limit and just under it
+        class: new
+        hash: bff0ac2b967ebd3aa1e11eeb1b103d69c8c3e1cab5ec9466cd59d990f1b81896
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: It fits a phone and needs no JavaScript
+        name: JavaScript turned off
+        class: new
+        hash: 086895447c5b66c32b5c73063d872b2be249bc38717210b4a6321d36dcf7d729
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: It fits a phone and needs no JavaScript
+        name: A narrow screen
+        class: new
+        hash: c068e00fbc75783ebc2229c22bb029681ca657f50399a0940b54d55cc6a26f76
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: The page is not indexed before it is announced
+        name: Before the announcement
+        class: new
+        hash: 1d97029df6837fad654679edc3e007728638ffb2782a9c35f28e4bfe1208b253
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: The page is not indexed before it is announced
+        name: After the announcement
+        class: new
+        hash: 8d4e634f548c33b5e51e5498e371ab0d1b7e0c3ccde34039af09756f89e0775b
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: The owner is told how to run the page
+        name: The notes
+        class: new
+        hash: 07d2d31a6103bdeb69aedfa8fd0a7d06edca194d6c5d6f6af45f6e56db84b7ce
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: Every claim has a source
+        name: The sources still say it
+        class: new
+        hash: a935a0a800c114c876b33de284968565a96047c49d0d41fb77632f1d83febc51
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: Every claim has a source
+        name: A claim that is not listed
+        class: new
+        hash: 0fa7a01051249a64427c9e672c51d848c28e8d2c934d3004f3226c5ddf6a107a
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: The page promises nothing the tool does not do
+        name: Words that promise too much
+        class: new
+        hash: 0ff0f9eb82afa6a39d02b16a526e09df6749a7448dccdfcf75a9e2049bdb5bcf
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: The method has its one name
+        name: Every spelling on the page
+        class: new
+        hash: 03bb8cac01876b3b7561f2ab6932d0bfa2779020c08c110a4826328039151cdc
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: One place for each name
+        name: Another name and address
+        class: new
+        hash: f95c1567984c1a0df2c3de1358f418c93ea2a808938423e10be45b804af8229a
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: Nothing comes from another host
+        name: What the page loads
+        class: new
+        hash: b6d38c960327431de2460eb1c55973f77762fd681e9617886cf6052223cea2b9
+        red: true
+      - capability: landing-page
+        kind: scenario
+        criterion: Nothing comes from another host
+        name: An address that does not exist
+        class: new
+        hash: 7132f587ee4aa0d13345d08613c79eb1543d8d00d43d297422f1a272c2e0d733
+        red: true
+      - capability: landing-page
+        kind: constraint
+        criterion: null
+        name: The package does not change
+        class: baseline
+        hash: a5d62d83b88c2474750abd2310d02adbfdba95ff76b98af0778672105500de5d
+        red: true
