@@ -317,8 +317,9 @@ test('CRLF canonical with an LF delta keeps CRLF throughout', () => {
 });
 
 test("the repository's governed-workflow intent with a one-criterion delta validates", () => {
+  // As archived: the canonical text is no longer in the old format.
   const canonical = readFileSync(
-    new URL('../../openintend/intents/governed-workflow/intent.md', import.meta.url),
+    new URL('../../openintend/changes/archive/2026-12-07-deltas-and-authoring/intents/governed-workflow/intent.md', import.meta.url),
     'utf8',
   );
   const result = apply(
