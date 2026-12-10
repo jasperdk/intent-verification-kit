@@ -101,7 +101,7 @@ Opened the pull request https://github.com/acme/app/pull/42 (label owner-step). 
 Your checkout is as it was before the step: the record arrives with the merge of the pull request.
 ```
 
-**A change that is new to the default branch.** When no file of an intent-first
+**A change that is new to the default branch.** When no file of an intent-driven
 change's folder is on the default branch yet, `approve` (with `--all` too) publishes
 the change together with your approval, so a drafted change no longer needs a pull
 request of its own before it can be approved. The commit adds the change's

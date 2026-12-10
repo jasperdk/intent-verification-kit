@@ -302,7 +302,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
   delta: {
     purpose:
       'A delta names only what a change alters in a capability whose canonical intent is in the ' +
-      'intent-first format. It lives at openintend/changes/<id>/intents/<capability>/delta.md, ' +
+      'intent-driven format. It lives at openintend/changes/<id>/intents/<capability>/delta.md, ' +
       'instead of an intent.md, and is applied to the canonical intent when the change is archived. ' +
       'A spec delta works the same way at openintend/changes/<id>/specs/<capability>/delta.md.',
     contains: [

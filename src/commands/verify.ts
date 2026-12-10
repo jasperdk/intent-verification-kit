@@ -60,7 +60,7 @@ function projectResult(root: string, opts: VerifyOptions): CommandResult {
 function listResult(change: Change, json: boolean | undefined): CommandResult {
   if (change.flow !== 2) {
     return refused(
-      `"${change.id}" is not an intent-first change: use "openintend fidelity ${change.id}"`,
+      `"${change.id}" is not an intent-driven change: use "openintend fidelity ${change.id}"`,
       agentNext(`list the rows with openintend fidelity ${change.id}`),
     );
   }

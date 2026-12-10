@@ -60,7 +60,7 @@ An open change wins over a capability of the same name; the first line then says
 `"<name>" is both a change and a capability; showing the change.` A name that is
 neither, or running outside a project, exits `2`.
 
-A [project section](../workflow.md#the-risk-policy) of an intent-first intent is shown
+A [project section](../workflow.md#the-risk-policy) of an intent in the intent-driven format is shown
 after the items as `  Section: <name>: <first paragraph>`, and in `--json` as
 `"sections": [{ "name", "text" }]` on its capability; without project sections the key
 is absent.

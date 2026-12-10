@@ -1,6 +1,8 @@
 # `openintend ledger [--check] [--json]`
 
-Prints one row per archived change, in ledger order, then the totals:
+Prints one row per archived change, in ledger order, then the totals, and the verdicts
+per risk class against the thresholds of
+[Intent-Driven Development](https://intentdrivendevelopment.org) (IDD):
 
 ```text
 streamlined-approval  2026-11-21  high  agent:claude  overall 98  rounds -  -
@@ -102,7 +104,7 @@ How each share is counted:
   nearest whole percent.
 
 Each line then says where the class stands against IDD's thresholds: the rates that
-Intent-Driven Development (https://intentdrivendevelopment.org, Risk Dials) asks for
+[Intent-Driven Development](https://intentdrivendevelopment.org) asks for
 before an agent gets less review, 85% of 20 or more implementations before
 spot-checks and 95% of 50 or more before monitoring only. The standing is one of
 `fewer than 20 verdicts`, `below 85%`, `at or above 85% over 20 or more` or
@@ -113,7 +115,7 @@ and the rate is taken over every verdict of the class, never a recent window, be
 IDD's wording is that fidelity "stays" above a threshold.
 
 The thresholds are IDD's, and IDD publishes them without data. OpenIntend does not adopt
-them, has no thresholds of its own and no Risk Dials: it only shows where its own
+them, has no thresholds of its own and lowers no review by them: it only shows where its own
 record stands against them. The figures decide nothing. `ledger` writes nothing,
 exits `0` whatever they are, and no gate, prompt or risk class depends on them; a
 change to the risk policy is a change of its own, decided by the owner. A small

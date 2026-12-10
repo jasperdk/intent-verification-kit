@@ -102,7 +102,7 @@ export function buildProgram(): Command {
 
   program
     .command('new')
-    .description('Start an intent-first change: change.yaml and intent or delta templates; at a terminal, asks the intent one question at a time')
+    .description('Start an intent-driven change: change.yaml and intent or delta templates; at a terminal, asks the intent one question at a time')
     .argument('<id>', 'the change ID')
     .option('--risk <class>', 'low, standard or high; defaults to the project default')
     .option('--implementer <who>', '"human" or "agent:<name>"', 'human')
@@ -152,7 +152,7 @@ export function buildProgram(): Command {
     .command('gate')
     .description('Say whether a step of a change is open: exit 0 open, 1 closed')
     .argument('<change>', 'the change ID')
-    .argument('<step>', `for an intent-first change: ${either(FLOW2_STEPS)}; for a change of the earlier workflow: ${either(STEPS)}`)
+    .argument('<step>', `for an intent-driven change: ${either(FLOW2_STEPS)}; for a change of the earlier workflow: ${either(STEPS)}`)
     .option('--json', 'print the result as JSON')
     .action((change: string, step: string, options: { json?: boolean }) => {
       finish(runGate({ cwd: process.cwd(), change, step, json: options.json }));
@@ -191,8 +191,8 @@ export function buildProgram(): Command {
       "Approve a change's intent, before any work is built; a change of the earlier workflow approves its next steps instead (interactive terminal only); opens a pull request labelled owner-step",
     )
     .argument('[change]', 'the change ID; leave it out with --all')
-    .argument('[step]', `approve one step only; for an intent-first change: intent; for a change of the earlier workflow: ${either(STEPS)}`)
-    .option('--all', 'go through every intent-first change whose intent waits for approval, one after the other')
+    .argument('[step]', `approve one step only; for an intent-driven change: intent; for a change of the earlier workflow: ${either(STEPS)}`)
+    .option('--all', 'go through every intent-driven change whose intent waits for approval, one after the other')
     .option('--no-pr', 'record the approval and print the commands that publish it, instead of opening a pull request')
     .action(async (change: string | undefined, step: string | undefined, options: { all?: boolean; pr: boolean }) => {
       const cwd = process.cwd();
@@ -303,7 +303,7 @@ export function buildProgram(): Command {
   program
     .command('archive')
     .description(
-      `Publish a change: an intent-first change once its checks pass and, where "openintend ${FLOW2_STEPS[1]}" is asked, the owner accepted it; a change of the earlier workflow once its archive step is approved. Writes the canonical intents and specs, the archived change and one ledger event`,
+      `Publish a change: an intent-driven change once its checks pass and, where "openintend ${FLOW2_STEPS[1]}" is asked, the owner accepted it; a change of the earlier workflow once its archive step is approved. Writes the canonical intents and specs, the archived change and one ledger event`,
     )
     .argument('<change>', 'the change ID')
     .option('--json', 'print the result as JSON')

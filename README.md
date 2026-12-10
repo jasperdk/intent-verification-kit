@@ -12,8 +12,8 @@ information the agent left out. Once people use the note, you can record that it
 **partly** met the intent and link a correction to the original change.
 [Try the ten-minute handover walkthrough](examples/handover/README.md).
 
-This repository uses OpenIntend for its own development. The approach comes from
-[Intent-Driven Development](https://intentdrivendevelopment.org).
+OpenIntend is a tool for intent-driven development, and this repository uses it for its
+own development. The approach comes from [Intent-Driven Development](https://intentdrivendevelopment.org) (IDD).
 
 ## Documentation
 
@@ -67,6 +67,8 @@ openintend status shift-handover
 ```
 
 ## The workflow in brief
+
+Every change `openintend new` starts (`flow: 2`) follows the intent-driven workflow. The workflow was called "intent-first" before; the archive, the ledger and dated documents still use that name.
 
 A person makes three decisions on a change, in this order: **approve** the intent,
 before any work is built; **accept** the verified result, before it is archived (only
@@ -125,13 +127,29 @@ sequenceDiagram
 Who writes which files, when a design or a task list is worth writing, the risk
 classes, zones and the gates are in [docs/workflow.md](docs/workflow.md).
 
+## Terminology
+
+| Framework term | In OpenIntend | Note |
+|---|---|---|
+| Intent Specification | An intent file (`intent.md`) and a spec (`spec.md`) | Split in two: the person writes and approves the intent; the agent derives the spec from it, and nobody approves the spec. |
+| Intent, Domain Context, Constraints, Ethical Considerations; Out of Scope (OpenIntend's own) | The same headings in `intent.md` | Used as the framework uses them; Out of Scope is not an element of the framework. |
+| Success Criteria, Validation | The intent's Outcomes; the spec's criteria, scenarios and `CHECK:` lines | The headings Success Criteria and Validation are used only by the old format of the earlier workflow. |
+| Human Gate | A gate, asked with `openintend gate <change> <step>` | A step stays closed until a person's recorded decision opens it. |
+| Autonomy Boundary | The owner-only steps `approve`, `accept`, `verdict` and `fidelity --review`, and the zones of `force_high` | See [Zones: the Autonomy Boundary](docs/workflow.md#zones-the-autonomy-boundary). |
+| Risk Dial; Red, Amber and Green | Not built | A Risk Dial is not a risk class: `low`, `standard` and `high` decide what an intent must hold and whether an acceptance can be asked, and do not move with the verdicts. Red, Amber and Green are not built. |
+| Intent Fidelity | The fidelity report (`fidelity.md`) and the owner's verdict (`met`, `partly`, `missed`) | Not a percentage here: the verdict is a word. The overall score of an earlier-workflow fidelity report is computed from the report's rows, not measured in use. |
+| Intent Hierarchy, Intent Promotion, Maturity Model, Human Layer and AI Layer | Not built | OpenIntend has none of these. |
+
+"IDD" and "intent-driven development" also name unrelated things: intent-driven.dev; intent-driven-development.com and
+its `intent-cli`; the CircleCI article on intent-driven development; the Medium article "5 IDD architect decisions";
+and [ArcBlock/idd](https://github.com/ArcBlock/idd), a Claude Code plugin that writes "Intent Driven Development".
+OpenIntend follows only [intentdrivendevelopment.org](https://intentdrivendevelopment.org) and takes no terms from the others.
+
 ## Commands
 
-Every command exits `0` on success, `1` when the workflow refuses or a check fails, and `2` for wrong usage, a
-broken project file, or when no project is found. For [`loop`](docs/commands/loop.md) the exit code is the
-answer: `0` stop, `1` continue. A project file that is there but cannot be read, such as a canonical `intent.md`
-without read permission, is a broken project file: the command prints one line, `Cannot read <path>: <reason>`,
-and writes nothing.
+Every command exits `0` on success, `1` when the workflow refuses or a check fails, and
+`2` for wrong usage or a project file it cannot use; for [`loop`](docs/commands/loop.md)
+the exit code is the answer. Every option is on its command's page; what they share is in [docs/commands.md](docs/commands.md).
 
 | Command | What it does | Who |
 |---|---|---|
@@ -157,13 +175,10 @@ and writes nothing.
 | [`override`](docs/commands/override.md) | Write the owner's own edit of an approved file a hook refuses | a person |
 | [`fidelity`](docs/earlier-workflow.md) | Prepare and review the fidelity report; belongs to the earlier workflow | anyone; `--review` a person |
 
-The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --review`, commit what they recorded
-and open a pull request for it: see [An owner step opens its own pull
-request](docs/commands.md#an-owner-step-opens-its-own-pull-request). A project can replace the templates `new`
-writes and `instructions` shows, in `openintend/templates/`, and add its own rules to the instructions, in
-`openintend/instructions/`; `instructions` marks the project's text by its path and `validate` checks both
-folders: see [Project guidance](docs/commands/instructions.md#project-guidance). Every option of every command
-is on its page; [docs/commands.md](docs/commands.md) has what all commands share.
+The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --review`, commit what they recorded and
+open a pull request for it: see [An owner step opens its own pull
+request](docs/commands.md#an-owner-step-opens-its-own-pull-request). A project can replace the templates, in
+`openintend/templates/`, and add rules, in `openintend/instructions/`: see [Project guidance](docs/commands/instructions.md#project-guidance).
 
 **Use from code.** The public interface is the CLI (commands, options, exit codes, `--json` output), the library and
 the JSON Schemas in `schemas/` of every file format and `--json` output.
@@ -184,42 +199,34 @@ file that imports nothing else from it.
 - **A spec is a script.** `verify` and `archive` run commands taken from files in the
   repository, with the permissions of whoever runs them. Read a spec before you run
   it, as you would a script.
-- **A change after an acceptance is recorded and shown, not refused.** An acceptance
-  records the state of the files it was made on, and `status`, `archive`, the fidelity
-  report and the ledger say whether files changed after it and name them where they
-  can. It does not close the `accept` gate or ask anyone again: code changed after an
-  acceptance is archived when its checks pass. The state covers every file of the
-  project, so other merged work counts as changed too. A line that says nothing changed
-  says only that the person saw the files that were published, not that the result is
-  right; one that says files changed does not say it is wrong.
+- **A change after an acceptance is recorded and shown, not refused.** It does not close the `accept` gate or ask
+  anyone again: code changed after an acceptance is archived when its checks pass. A line that says nothing changed
+  says only that the person saw the files that were published, not that the result is right; one that says files
+  changed (other merged work counts too) does not say it is wrong: see [its page](docs/commands/archive.md#files-changed-after-an-acceptance).
 - **A `high` change whose checks all pass is archived with nobody looking.** The agent
   that did the work also wrote the checks, and a person is asked only about what the
   spec declares unchecked. Work that is wrong in a way its own checks do not see goes
   through; the verdict is where that is found out. A ledger line with `"review":null`
   at `high` says nobody was asked to accept the result.
-- **A passing check proves only what the command tests.** The agent writes both the
-  scenario and the check, so `verify` cannot show that the intent was met. A command
-  that matches no test, such as a mistyped test name, can still exit `0` and pass; for
-  a change with `red: required` such a check passes in the red run too, so it is never
+- **A passing check proves only what the command tests.** The agent writes both the scenario and the check, so
+  `verify` cannot show that the intent was met. A command that matches no test, such as a mistyped test name, can
+  still exit `0` and pass; for a change with `red: required` such a check passes in the red run too, so it is never
   seen red and the change does not verify. The verdict is the measurement.
 - **A red run is a record, not proof of order.** `verify.yaml` is a file an agent can
   write, like every other record here, and a red run written by hand is not detected.
   Red is bound to the spec's text and commands, not to the files a command runs: a test
   file weakened after its red run, with the command unchanged, is not seen.
-- **What counts as red.** A test selection is red only when its report lists a failed
-  test; when a test file did not load, its report could not be read, or no test failed,
-  that is an error, not red. Any other command is judged by its exit code alone: `126`
-  and `127` (not found or not executable) are errors, any other non-zero exit is
-  red. A red check is still only a failed test, not proof that it tests the missing
-  behaviour: see [the red run](docs/commands/verify.md#record-a-red-run---red).
+- **What counts as red.** A test selection is red only when its report lists a failed test; when a test file did not
+  load, its report could not be read, or no test failed, that is an error, not red. Any other command is judged by
+  its exit code alone, where `126` and `127` (not found or not executable) are errors. A red check is no proof that it
+  tests the missing behaviour: see [the red run](docs/commands/verify.md#record-a-red-run---red).
 - **An approval, an acceptance and a verdict are records, not proof.** The commands that
   record them refuse to run without an interactive terminal, but anyone who can write
   to the repository, including an agent with shell access, can edit `change.yaml` or
   the ledger directly. The gates govern what the CLI will do; they do not make the
   files tamper-proof.
-- **A loop has limits of its own.** The round count is a record, the agent writes the
-  checks it loops against, and a block can be lifted by the agent:
-  see [Limits of the loop](docs/loops.md#limits-of-the-loop).
+- **A loop has limits of its own.** The round count is a record, the agent writes the checks it loops against, and a
+  block can be lifted by the agent: see [Limits of the loop](docs/loops.md#limits-of-the-loop).
 - **Which failures the layers catch.** The CLI, the Claude Code hook and the CI guard
   each catch some failures and miss others; [`evals/GUARDS.md`](evals/GUARDS.md) is the
   table, generated from scenarios that `npm test` runs, misses included.
@@ -231,9 +238,8 @@ file that imports nothing else from it.
   part-way, check by hand that the canonical intent and spec are the new ones, that
   the change folder is under `changes/archive/`, and that the ledger has one line for
   the change. Do not run two archives in one project at once.
-- **The hooks have limits of their own.** They bound an agent that cooperates with its
-  harness and are not a security boundary: see
-  [Limits of the hooks](docs/hooks.md#limits-of-the-hooks).
+- **The hooks have limits of their own.** They bound an agent that cooperates with its harness and are not a
+  security boundary: see [Limits of the hooks](docs/hooks.md#limits-of-the-hooks).
 
 ## Contributing
 

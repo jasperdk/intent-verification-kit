@@ -4,7 +4,7 @@ import { isEmptyBody, parseSections, section, type Schema } from './sections.js'
 import type { Heading, Issue } from './types.js';
 
 /**
- * Deltas for sectioned files (the intent-first intent and spec): `src/intent/delta.ts`
+ * Deltas for sectioned files (the intent and spec of the intent-driven format): `src/intent/delta.ts`
  * with its two hard-coded targets taken from a schema. Sections with `item` take
  * ADDED, MODIFIED and REMOVED; sections without take REPLACED.
  */

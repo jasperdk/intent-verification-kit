@@ -22,7 +22,7 @@ export interface ClassPolicy {
 
 export type RiskPolicy = Record<Risk, ClassPolicy>;
 
-/** The six sections of an intent-first intent. */
+/** The six sections of an intent in the intent-driven format. */
 export const BUILT_IN_SECTIONS = [
   'Intent',
   'Domain Context',

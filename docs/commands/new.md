@@ -15,7 +15,7 @@ line. Every change it creates has `flow: 2`.
   The agent writes a design when the change calls for one, and creates the task list
   and the progress file when it splits the work.
 - For each `--capability`: `intents/<capability>/delta.md` when the capability has a
-  canonical intent in the intent-first format, otherwise a complete
+  canonical intent in the intent-driven format, otherwise a complete
   `intents/<capability>/intent.md`: for a new capability, and for one whose canonical
   intent is in the old format (`Success Criteria`), which a delta cannot apply to. A
   capability path may be nested (`billing/invoices`); repeating one creates it once. No

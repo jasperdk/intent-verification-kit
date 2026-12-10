@@ -49,7 +49,7 @@ export function runLoop(opts: LoopOptions): CommandResult {
     const change = loadChange(root, id);
     if (change.flow !== 2) {
       throw new UsageError(
-        `"${id}" is not an intent-first change: openintend loop is for changes with flow: 2`,
+        `"${id}" is not an intent-driven change: openintend loop is for changes with flow: 2`,
         agentNext(`run openintend status ${id}: it names the next step of a change of the earlier workflow`),
       );
     }

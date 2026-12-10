@@ -79,7 +79,7 @@ const specsHint = (id: string) =>
   agentNext(`write what is named above under openintend/changes/${id}/specs/, then run openintend verify ${id} again`);
 
 function refusalOf(change: Change, merged: ReturnType<typeof mergedCapabilities>): string | undefined {
-  if (change.flow !== 2) return `"${change.id}" is not an intent-first change: use "openintend fidelity ${change.id}"`;
+  if (change.flow !== 2) return `"${change.id}" is not an intent-driven change: use "openintend fidelity ${change.id}"`;
   const missing = merged
     .filter((m) => m.intent.source !== 'none' && m.spec.source === 'none')
     .map((m) => `${m.capability} has an intent but no spec: write openintend/changes/${change.id}/specs/${m.capability}/spec.md`);
@@ -202,7 +202,7 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
 export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date, runner: Runner): Verification {
   if (change.flow !== 2) {
     return refused(
-      `"${change.id}" is not an intent-first change: use "openintend fidelity ${change.id}"`,
+      `"${change.id}" is not an intent-driven change: use "openintend fidelity ${change.id}"`,
       agentNext(`prepare the fidelity report with openintend fidelity ${change.id}`),
     );
   }
