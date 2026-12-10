@@ -61,7 +61,8 @@ applies:
 | The latest acceptance answered `revise-intent` and the `intent` gate is closed | `revise the intent`, then `openintend approve <id>`; the note is the acceptance's reason | implementer, then owner |
 | The `intent` gate is closed | `openintend approve <id>` | owner |
 | A block is recorded and not ended | `read the block, then openintend approve <id> or openintend block <id> --lift`; the note is the block's reason | owner |
-| A capability with an intent has no spec, or the change's own spec does not cover an outcome or constraint the change adds or modifies | `write the spec for what the change alters, then openintend verify <id>`; the note lists the uncovered items as `<capability>: <kind> "<name>"` | implementer |
+| A capability with an intent has no spec, or the change's own spec does not cover an outcome or constraint the change adds or modifies | `write the spec for what the change alters, then openintend verify <id>`; the note lists the uncovered items as `<capability>: <kind> "<name>"`; when the change owes a reproduction it starts with that scenario | implementer |
+| The change has `red: required` and corrects an archived one, has no new item with a command to run and does not only remove | `write the scenario that reproduces the fault in the spec, then openintend verify <id> --red`; the note starts `before writing product code` ([why](../intents-and-specs.md#a-correction-reproduces-the-fault-first)) | implementer |
 | The latest acceptance answered `fix` and no verify run is newer | `fix the implementation, then openintend verify <id>`; the note is the acceptance's reason | implementer |
 | The change has `red: required` and a new item is not seen red (no red, an error, or a stale one) | `openintend verify <id> --red`; the note starts `before writing product code` and names the items | implementer |
 | No verify run, or the last one failed or was made against other files | `openintend verify <id>` | implementer |
@@ -94,7 +95,7 @@ that is not open but is in the ledger prints `<id>: archived on <date>` and exit
 An unknown change exits `2`.
 
 `--json` prints `{ "change", "risk", "flow", "gates", "run", "removed", "dropped",
-"fewer_tests", "decision", "accepted_files", "loop", "classes", "red", "progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
+"fewer_tests", "decision", "accepted_files", "loop", "classes", "red", "reproduction", "progress", "next" }`: `gates` is `{ "intent", "accept", "archive" }`, each
 `{ "open": true, "by"?, "at"?, "note"? }` or `{ "open": false, "reason" }`; `run` is
 the last verify run as recorded in `verify.yaml` plus `"current"`, or `null`, with
 `results` `null` for a run recorded before check results existed; `removed`,
@@ -114,6 +115,8 @@ progress, otherwise `null`;
 `null` for a constraint check entry and `reason` `null` except for a baseline, and
 `red` as the fidelity report's `Red` column says it;
 `red` is `{ "bound", "seen", "missing", "red_to_baseline" }`;
+`reproduction` is where a correcting change stands with its reproduction, as in
+[`verify --json`](verify.md);
 `progress` is the list of tasks done, or `null` when the change has no `progress.md`;
 `next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked`,
 `budget` or `no-progress` when one of the loop rules made the step the owner's.

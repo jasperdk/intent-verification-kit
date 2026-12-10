@@ -108,6 +108,7 @@ sequenceDiagram
 - **After people use the change**, you can record a verdict of `met`, `partly` or `missed`. The ledger keeps that
   judgment alongside the history of the work. For example, start a correction with
   `openintend new handover-fix --capability shift-handover --corrects shift-handover`.
+  A correction [shows the fault first](docs/intents-and-specs.md#a-correction-reproduces-the-fault-first).
 
 Who writes which files, when a design or a task list is worth writing, the risk classes, zones and the gates are in
 [docs/workflow.md](docs/workflow.md).
