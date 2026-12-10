@@ -168,6 +168,28 @@ same output. A word longer than the width is not broken. *My call:* a terminal
 narrower than 40 columns is wrapped at 40, and a code span in backticks is not split
 across lines when it fits on one. `README.md` shows the prompts as they now look.
 
+### Outcome: Approving a change that is new to the default branch publishes it
+When the folder of an intent-first change is not on the default branch at all,
+`approve` (with `--all` too) publishes the change together with its approval: the
+pull request it opens holds `change.yaml` with the approval and every file under the
+change's `intents/`, as they were shown. The owner no longer has to get a draft onto
+the default branch in one pull request and approve it in a second, or run git by
+hand. The pull request says that it opens the change as well as approving it.
+*My call:* only the files the approval covers are published; any other file in the
+change's folder stays in the checkout and is named in the output. *My call:* the
+branch, the commit subject and the label are those of any other approval.
+
+### Outcome: Printed commands commit only the files they name
+Whenever an owner step prints the commands instead of publishing, running them as
+printed gives a commit that holds the named files and nothing else, whatever else is
+staged in the checkout. For a change that is new to the default branch the commands
+name its approved files as well as the approval, so that the pull request they open
+is the one the step would have opened itself.
+
+### Outcome: The README describes the new case
+`README.md` says what `approve` publishes for a change that is new to the default
+branch, and shows the printed commands as they now read.
+
 ## Constraints
 
 ### Constraint: Failed checks are never a person's choice
@@ -224,7 +246,8 @@ person's decision; no command or option commits, pushes or opens a pull request 
 its own, so an agent cannot use the tool to publish anything.
 
 ### Constraint: Only what the step wrote is committed
-The commit holds only what the step recorded, and nothing else. It is made without
+The commit holds only what the step recorded and, for a change that is not yet on
+the default branch, the files the approval covers; nothing else. It is made without
 touching the owner's current branch, index or other files: unrelated changes, staged
 or not, stay where they are and are never committed, stashed or reset. The commit is
 built on the default branch's tip, fetched first, never on the owner's current
@@ -240,12 +263,16 @@ nothing: it names that pull request, says to merge it first and run the step aga
 and exits `1`. `approve --all` lists such a change as skipped with that reason.
 Otherwise two pull requests would give their entries the same number, and an
 approval and a `reopen` sharing one would leave the approval in force. The
-files the decision was made on are different: when one of them is not the same on
-the tip as it was shown, or a file the step creates already exists there, nothing is
-committed or pushed. The step names the file and prints the commands instead,
-because an approval of text that is not on the default branch would not be current
+files the decision was made on are different: when one of them is on the tip and is
+not the same there as it was shown, when only some of them are on the tip, or when a
+file the step creates already exists there, nothing is committed or pushed. The
+step names the file and prints the commands instead, because an approval of text that is not on the default branch would not be current
 there. For `approve --all` that holds for the whole run: one pull request with every
-approval, or none.
+approval, or none. One case is published all the same: an intent-first change
+whose folder is not on the tip at all. Its approved files, `change.yaml` and
+everything under `intents/`, are committed as they were shown, together with the
+approval, because the default branch then holds no other text for the approval to
+disagree with.
 
 ### Constraint: The checkout is left as it was once the pull request is open
 Once the pull request is open, the files the step wrote in the owner's checkout are
@@ -276,7 +303,8 @@ rewritten.
 The label tells the CI guard that a pull request carries the owner's own decision.
 Added by the tool it means that and a little more: it is added only in the run in
 which the owner answered at a terminal, from the owner's own `gh` login, and only to
-a pull request holding nothing but the files that answer wrote. It proves no more
+a pull request holding nothing but the files that answer wrote and, for a change
+new to the default branch, the files that answer approved. It proves no more
 than before that a person acted, since anyone with the owner's login can add it.
 *My call:* the Claude Code hook refuses a shell command that adds the label
 `owner-step`, so an agent cannot add it by hand either.
@@ -317,6 +345,15 @@ requires; the layout does not weaken that check. A summary changed by an edit to
 shown file is still refused. The width the prompt was wrapped to is not part of what
 the check compares, so a terminal resized while the person answers does not by
 itself make the tool refuse.
+
+### Constraint: A change that is on the default branch is published as before
+When the change's folder is on the default branch, in whole or in part, every owner
+step publishes, refuses and prints what it does today. Only a change whose folder is
+absent there is treated differently.
+
+### Constraint: Nothing new is asked
+The prompt, its choices, what is recorded and the exit codes are unchanged. No
+question, option or confirmation is added for the new case.
 
 ## Out of Scope
 
@@ -387,7 +424,12 @@ Publishing by itself acts outward in the owner's name: it pushes a branch and op
 pull request from the owner's login, and the owner's name in the record becomes
 visible to whoever can read the repository, as it would once the owner pushed it by
 hand. So it publishes only the files the owner's own answer wrote, never merges, and
-can be turned off with `--no-pr`. The `owner-step` label it adds keeps its meaning
+can be turned off with `--no-pr`. For a change that is new to the default branch it
+also publishes the files the owner approved, which an agent may have drafted. They
+then appear under the owner's login, so the prompt has to show the owner that text
+before asking, as it does, and the pull request has to say that it opens the change
+as well as approving it. The approval covers those files by hash, so what is
+published is what was approved and nothing else from the change's folder. The `owner-step` label it adds keeps its meaning
 because it is added only in a run where the owner answered at a terminal.
 
 The people affected are the owner, whose name is kept with each decision, and anyone
