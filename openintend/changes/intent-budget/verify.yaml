@@ -144,3 +144,75 @@ runs:
         class: new
         hash: 083144b6c19b52643456161efea0fd9dd67dce2ffd522e983a7e224790070fbf
         red: true
+  - n: 2
+    at: 2026-12-10T23:51:38.337Z
+    by: verify
+    intent: 1dff0996b21d1c8a4b8eafce2def8b2ae4a732643a4a6a3057c0a641d60bed1d
+    spec: 88e8b013aab309e23defa84833be6cdbbd7e5a071e186f63851d1e4557409197
+    state: 06674e02b27a1d82c6233feceae4ce0b95c8495ac7f066942d40f4f856233e9f
+    checks: 10
+    passed: 10
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/intent-budget.test.ts -t "800 words is within the
+          limit, 801 is over it"
+        status: passed
+        exit_code: 0
+        duration_ms: 750
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "the words of all
+          capabilities of a change are added up"
+        status: passed
+        exit_code: 0
+        duration_ms: 770
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "a delta counts only the
+          text it adds or alters"
+        status: passed
+        exit_code: 0
+        duration_ms: 1406
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "only words approve
+          prints are counted"
+        status: passed
+        exit_code: 0
+        duration_ms: 1414
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "validating one intent
+          file reports the whole change"
+        status: passed
+        exit_code: 0
+        duration_ms: 1398
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "the hint names three
+          ways to shorten and what must stay"
+        status: passed
+        exit_code: 0
+        duration_ms: 1805
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "instructions for intent
+          and delta state the limit"
+        status: passed
+        exit_code: 0
+        duration_ms: 1083
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "a draft over the limit
+          is approved like any other"
+        status: passed
+        exit_code: 0
+        duration_ms: 951
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "an approved change gets
+          no warning, nor when its gate closes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1315
+        tests: 1
+      - command: npx vitest run tests/intent-budget.test.ts -t "a canonical intent gets
+          no warning"
+        status: passed
+        exit_code: 0
+        duration_ms: 882
+        tests: 1
