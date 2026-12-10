@@ -1,6 +1,6 @@
 # Fidelity: library-and-schemas
 
-Verified: run 7 at 2026-12-10T06:43:07.587Z, 20 of 20 checks passed
+Verified: run 8 at 2026-12-10T07:48:40.602Z, 20 of 20 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -52,26 +52,26 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/public-interfaces.test.ts -t "exports exactly the public functions"` | passed | 0 | 3016 ms | 1 |
-| `npx vitest run tests/public-interfaces.test.ts -t "declares the public types"` | passed | 0 | 3594 ms | 1 |
-| `npx vitest run tests/public-interfaces.test.ts -t "library validates as validate does"` | passed | 0 | 3559 ms | 1 |
-| `npx vitest run tests/public-interfaces.test.ts -t "reads a change through the library"` | passed | 0 | 3092 ms | 1 |
-| `npx vitest run tests/public-interfaces.test.ts -t "refuses a deep import"` | passed | 0 | 3229 ms | 1 |
-| `npx vitest run tests/public-interfaces.test.ts -t "file format schemas are shipped"` | passed | 0 | 3457 ms | 1 |
-| `npx vitest run tests/public-interfaces.test.ts -t "the packed package holds the schemas and types"` | passed | 0 | 3214 ms | 1 |
-| `npx vitest run tests/public-interfaces.test.ts -t "every --json command has a schema"` | passed | 0 | 3987 ms | 1 |
-| `npx vitest run tests/public-interfaces.test.ts -t "repository files match their schemas"` | passed | 0 | 3113 ms | 1 |
-| `npx vitest run tests/public-interfaces.test.ts -t "workflow files match their schemas"` | passed | 0 | 3137 ms | 1 |
-| `npx vitest run tests/public-interfaces.test.ts -t "a broken file fails its schema"` | passed | 0 | 3002 ms | 1 |
-| `npx vitest run tests/public-interfaces.test.ts -t "config schema allows exactly the known keys"` | passed | 0 | 2981 ms | 1 |
-| `npx vitest run tests/public-interfaces.test.ts -t "passing --json output matches its schema"` | passed | 0 | 9702 ms | 1 |
-| `npx vitest run tests/public-interfaces.test.ts -t "refusing --json output matches its schema"` | passed | 0 | 6433 ms | 1 |
-| `npx vitest run tests/public-interfaces.test.ts -t "an extra or a missing key fails"` | passed | 0 | 3207 ms | 1 |
-| `npx vitest run tests/public-interfaces.test.ts -t "documentation names the public interface"` | passed | 0 | 2948 ms | 1 |
-| `npx vitest run tests/public-interfaces.test.ts -t "no recording function is exported or reachable"` | passed | 0 | 3016 ms | 1 |
-| `npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies stay commander and yaml"` | passed | 0 | 687 ms | 1 |
-| `npx vitest run tests/public-interfaces.test.ts -t "the bin entry stays"` | passed | 0 | 2881 ms | 1 |
-| `npx vitest run tests/walkthrough.test.ts tests/cli.test.ts` | passed | 0 | 8363 ms | 5 |
+| `npx vitest run tests/public-interfaces.test.ts -t "exports exactly the public functions"` | passed | 0 | 3614 ms | 1 |
+| `npx vitest run tests/public-interfaces.test.ts -t "declares the public types"` | passed | 0 | 3716 ms | 1 |
+| `npx vitest run tests/public-interfaces.test.ts -t "library validates as validate does"` | passed | 0 | 3821 ms | 1 |
+| `npx vitest run tests/public-interfaces.test.ts -t "reads a change through the library"` | passed | 0 | 4053 ms | 1 |
+| `npx vitest run tests/public-interfaces.test.ts -t "refuses a deep import"` | passed | 0 | 3781 ms | 1 |
+| `npx vitest run tests/public-interfaces.test.ts -t "file format schemas are shipped"` | passed | 0 | 3646 ms | 1 |
+| `npx vitest run tests/public-interfaces.test.ts -t "the packed package holds the schemas and types"` | passed | 0 | 3216 ms | 1 |
+| `npx vitest run tests/public-interfaces.test.ts -t "every --json command has a schema"` | passed | 0 | 4098 ms | 1 |
+| `npx vitest run tests/public-interfaces.test.ts -t "repository files match their schemas"` | passed | 0 | 3420 ms | 1 |
+| `npx vitest run tests/public-interfaces.test.ts -t "workflow files match their schemas"` | passed | 0 | 3486 ms | 1 |
+| `npx vitest run tests/public-interfaces.test.ts -t "a broken file fails its schema"` | passed | 0 | 4766 ms | 1 |
+| `npx vitest run tests/public-interfaces.test.ts -t "config schema allows exactly the known keys"` | passed | 0 | 3587 ms | 1 |
+| `npx vitest run tests/public-interfaces.test.ts -t "passing --json output matches its schema"` | passed | 0 | 11344 ms | 1 |
+| `npx vitest run tests/public-interfaces.test.ts -t "refusing --json output matches its schema"` | passed | 0 | 6743 ms | 1 |
+| `npx vitest run tests/public-interfaces.test.ts -t "an extra or a missing key fails"` | passed | 0 | 3235 ms | 1 |
+| `npx vitest run tests/public-interfaces.test.ts -t "documentation names the public interface"` | passed | 0 | 2797 ms | 1 |
+| `npx vitest run tests/public-interfaces.test.ts -t "no recording function is exported or reachable"` | passed | 0 | 2976 ms | 1 |
+| `npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies stay commander and yaml"` | passed | 0 | 669 ms | 1 |
+| `npx vitest run tests/public-interfaces.test.ts -t "the bin entry stays"` | passed | 0 | 2800 ms | 1 |
+| `npx vitest run tests/walkthrough.test.ts tests/cli.test.ts` | passed | 0 | 8298 ms | 5 |
 
 ## Dropped checks
 
