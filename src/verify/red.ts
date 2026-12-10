@@ -5,7 +5,9 @@
  */
 import { type ClassedItem, classifyItems, itemKey } from '../change/classes.js';
 import { type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
+import { changedItems } from '../change/coverage.js';
 import { type Change, isBound } from '../change/load.js';
+import { removedItems } from './evidence.js';
 import { ERROR_REASONS, readRedRuns, readReplays, type RedItem, type RedReason, type RedRun, type ReplayItem, type ReplayResult, type ReplayRun } from './record.js';
 import type { CheckResult } from './run.js';
 
@@ -57,6 +59,15 @@ export interface ItemRed {
   replay?: ReplayResult;
 }
 
+/**
+ * Where a bound change that corrects an archived one stands with its reproduction, the
+ * new item that shows the fault. `not asked`: the change corrects nothing or is not
+ * bound; `seen`: a new item is seen red; `pending`: a new item waits for its red;
+ * `only removes`: the correction only takes something out, so nothing can be shown;
+ * `missing`: nothing in the change failed, or can fail, before the correction.
+ */
+export type Reproduction = 'not asked' | 'seen' | 'pending' | 'only removes' | 'missing';
+
 export interface RedStatus {
   /** The change says `red: required`: every new item must be seen red. */
   bound: boolean;
@@ -69,6 +80,7 @@ export interface RedStatus {
   seen: number;
   /** Baselines that a red run held as new: items turned baseline after a red run. */
   turnedBaseline: number;
+  reproduction: Reproduction;
 }
 
 const refOf = (capability: string, item: { kind: string; criterion: string | null; name: string }) =>
@@ -89,8 +101,22 @@ function erroredIn(item: ClassedItem, entries: Array<{ run: number; entry: RedIt
   return failing.length > 0 && errors ? latest.run : undefined;
 }
 
+/** What `redStatusOf` needs to know of a change's correction. */
+export interface Correction {
+  /** The change names an archived change in `corrects`. */
+  corrects: boolean;
+  /** Its spec removes an item and its intent adds or modifies no outcome and no constraint. */
+  takesOut: boolean;
+}
+
 /** The rule, over the classed items and the red runs. Pure. */
-export function redStatusOf(items: ClassedItem[], redRuns: RedRun[], bound: boolean, replays: ReplayRun[] = []): RedStatus {
+export function redStatusOf(
+  items: ClassedItem[],
+  redRuns: RedRun[],
+  bound: boolean,
+  replays: ReplayRun[] = [],
+  correction: Correction = { corrects: false, takesOut: false },
+): RedStatus {
   // Latest run first: an item seen red in several runs is shown with the latest.
   const runs = [...redRuns].sort((a, b) => b.n - a.n);
   const entries = (item: ClassedItem) =>
@@ -125,19 +151,33 @@ export function redStatusOf(items: ClassedItem[], redRuns: RedRun[], bound: bool
     return { item, red, at, ...(replay === undefined ? {} : { replay }) };
   });
   const turnedBaseline = items.filter((item) => item.class === 'baseline' && entries(item).some(({ entry }) => entry.class === 'new')).length;
-  return {
-    bound,
-    recorded: redRuns.length > 0,
-    items: out,
-    missing: out.filter(({ red }) => red.state === 'none' || red.state === 'stale' || red.state === 'error'),
-    seen: out.filter(({ red }) => red.state === 'red').length,
-    turnedBaseline,
-  };
+  const missing = out.filter(({ red }) => red.state === 'none' || red.state === 'stale' || red.state === 'error');
+  const seen = out.filter(({ red }) => red.state === 'red').length;
+  const reproduction = ((): Reproduction => {
+    if (!bound || !correction.corrects) return 'not asked';
+    if (seen > 0) return 'seen';
+    if (missing.length > 0) return 'pending';
+    return correction.takesOut && items.every((item) => item.class === 'regression') ? 'only removes' : 'missing';
+  })();
+  return { bound, recorded: redRuns.length > 0, items: out, missing, seen, turnedBaseline, reproduction };
+}
+
+/** Whether a change's spec removes a scenario or constraint check while its intent adds and modifies nothing. */
+function takesOut(change: Change, merged: MergedCapability[]): boolean {
+  const removes = removedItems(merged).some((item) => item.kind !== 'criterion');
+  return removes && merged.every((m) => {
+    const { outcomes, constraints } = changedItems(change.root, m);
+    return outcomes.length === 0 && constraints.length === 0;
+  });
 }
 
 /** The red status of a change as its files and `verify.yaml` are now. */
 export function redStatus(change: Change, merged: MergedCapability[] = mergedCapabilities(change)): RedStatus {
-  return redStatusOf(classifyItems(merged), readRedRuns(change.dir), isBound(change), readReplays(change.dir));
+  const corrects = change.corrects.length > 0;
+  return redStatusOf(classifyItems(merged), readRedRuns(change.dir), isBound(change), readReplays(change.dir), {
+    corrects,
+    takesOut: corrects && takesOut(change, merged),
+  });
 }
 
 /**
@@ -197,6 +237,19 @@ export function missingAdvice(id: string): string {
     'revert the edit that made a red stale, or declare the item a baseline with a reason'
   );
 }
+
+/** Why a correcting change without a reproduction is refused, as `verify`, `gate` and `archive` say it. */
+export function noReproduction(corrects: string[]): string {
+  return `corrects ${corrects.join(', ')} but has no check that failed before the correction`;
+}
+
+/** What does not count as the reproduction, and what does; follows `noReproduction`. */
+export const REPRODUCTION_ADVICE =
+  'a baseline, a regression or an item with no command to run is no reproduction; ' +
+  'write a scenario that shows the fault and see it fail on the code from before the correction';
+
+/** The step that writes the reproduction, as `status` and `loop` name it. */
+export const REPRODUCE = 'write the scenario that reproduces the fault in the spec';
 
 /** The note of the red step in `status` and `loop`. */
 export function redStepNote(missing: ItemRed[]): string {
