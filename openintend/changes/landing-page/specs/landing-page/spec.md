@@ -121,8 +121,8 @@ Serves: It stays out of search until it is announced
 Until the owner has said that the page is announced, the page SHALL carry `noindex`, and the crawler rules SHALL NOT stop a crawler from reading the page.
 
 #### Scenario: Before the announcement
-- GIVEN the page and the crawler rules as they are served now
-- WHEN a search engine reads them
+- GIVEN the one setting that says the page is announced, not switched on
+- WHEN a search engine reads the page and the crawler rules
 - THEN it may fetch the page, and the page tells it not to index it
 - CHECK: `npx vitest run tests/site/search.test.ts -t "before it is announced the page says noindex and crawlers may read it"`
 

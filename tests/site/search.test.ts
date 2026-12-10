@@ -4,9 +4,12 @@ import { generator, page, settings, site } from '../helpers/site.js';
 
 const NOINDEX = '<meta name="robots" content="noindex">\n';
 
-test('before it is announced the page says noindex and crawlers may read it', () => {
-  expect(settings().announced).toBe(false);
-  expect(page().slice(0, page().indexOf('</head>'))).toContain(NOINDEX);
+test('before it is announced the page says noindex and crawlers may read it', async () => {
+  const { render } = await generator();
+  const head = (html: string) => html.slice(0, html.indexOf('</head>'));
+  expect(head(render({ ...settings(), announced: false }))).toContain(NOINDEX);
+  // The served page follows the setting, which the owner's announcement switches.
+  expect(head(page()).includes(NOINDEX)).toBe(!settings().announced);
   const robots = site('public/robots.txt');
   expect(robots).toMatch(/^User-agent: \*$/m);
   expect(robots).not.toMatch(/^\s*disallow:\s*\S/im);

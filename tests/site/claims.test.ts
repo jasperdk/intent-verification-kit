@@ -31,10 +31,10 @@ function statements(html: string): string[] {
     .filter((text) => text !== '');
 }
 
-/** The statements that no entry of the list covers. */
+/** The statements that are not in the list in full. */
 export function unsourced(html: string, { claims, plain }: Claims): string[] {
-  const known = [...claims, ...plain].map((entry) => plainText(entry.page));
-  return statements(html).filter((text) => !known.some((entry) => text.includes(entry) || entry.includes(text)));
+  const known = new Set([...claims, ...plain].map((entry) => plainText(entry.page)));
+  return statements(html).filter((text) => !known.has(text));
 }
 
 test('every listed claim is on the page and its source still says it', () => {
@@ -54,8 +54,9 @@ test('every listed claim is on the page and its source still says it', () => {
 
 test('a paragraph without a source is reported, and the page has none', () => {
   expect(unsourced(page(), list())).toEqual([]);
-  const more = page().replace('</main>', '<p>It also makes the coffee.</p></main>');
-  expect(unsourced(more, list())).toEqual(['It also makes the coffee.']);
+  // A new paragraph is reported, also when it holds words that are listed on their own.
+  const more = page().replace('</main>', '<p>It partly makes the coffee.</p></main>');
+  expect(unsourced(more, list())).toEqual(['It partly makes the coffee.']);
 });
 
 /** Everything a visitor or a share card reads: the text, the title and the descriptions. */
