@@ -22,14 +22,16 @@ async function replay(command: string): Promise<Excerpts> {
   const change = join(dir, 'openintend/changes', ID);
   const copy = (from: string, to: string) => cpSync(join(dir, 'drafts', from), to);
   const kept: Excerpts = {};
-  const keep = (key: string, typed: string, exit: number | null, printed: string, lines?: number) => {
+  const keep = (key: string, line: string, exit: number | null, printed: string, lines?: number) => {
     const all = named(printed, command).trim().split('\n');
-    kept[key] = { command: typed, output: all.slice(0, lines).join('\n'), exit: exit ?? -1 };
+    kept[key] = { command: line, output: all.slice(0, lines).join('\n'), exit: exit ?? -1 };
     if (lines !== undefined && all.length > lines) kept[key].cut = true;
   };
+  /** A command as it is typed: an argument with a space in it is quoted. */
+  const typed = (args: string[]) => args.map((arg) => (arg.includes(' ') ? `"${arg}"` : arg)).join(' ');
   const run = (args: string[], key?: string, lines?: number) => {
     const result = cli(dir, args);
-    if (key !== undefined) keep(key, `${command} ${args.join(' ')}`, result.exitCode, result.stdout + result.stderr, lines);
+    if (key !== undefined) keep(key, `${command} ${typed(args)}`, result.exitCode, result.stdout + result.stderr, lines);
     return result;
   };
 
@@ -41,7 +43,8 @@ async function replay(command: string): Promise<Excerpts> {
   run(['verify', ID, '--red'], 'red');
   run(['verify', ID], 'fail', 2);
   run(['loop', ID], 'continue');
-  run(['block', ID, '--reason', 'The intent does not say whether a cancelled task belongs on the note']);
+  const why = 'The intent does not say whether a cancelled task belongs on the note';
+  run(['block', ID, '--reason', why, '--item', 'The next shift knows what is left'], 'block');
   approveIntentAs(dir, ID);
   run(['loop', ID]);
   copy('spec.md', join(change, 'specs', ID, 'spec.md'));

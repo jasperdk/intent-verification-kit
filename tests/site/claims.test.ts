@@ -22,10 +22,10 @@ function plainText(text: string): string {
     .replace(/\s+/g, ' ');
 }
 
-/** The page's paragraphs, quotes, descriptions, step texts and table captions. */
+/** The page's paragraphs, quotes, descriptions, step texts, headings and tables. */
 function statements(html: string): string[] {
   const main = elements(html, 'main')[0].replace(/<pre\b[\s\S]*?<\/pre>/g, ' ');
-  return ['p', 'q', 'dd', 'span', 'caption', 'h2', 'h3']
+  return ['p', 'q', 'dd', 'span', 'caption', 'th', 'td', 'h2', 'h3']
     .flatMap((tag) => elements(main, tag))
     .map((text) => plainText(textOf(text)))
     .filter((text) => text !== '');

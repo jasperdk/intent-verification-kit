@@ -66,16 +66,6 @@
       "says": "The handover never changes the task list."
     },
     {
-      "page": "But “Order masks” was cancelled, and the note says nothing about it. Someone orders the masks anyway.",
-      "source": "examples/handover/README.md",
-      "says": "\"Order masks\" was cancelled, and nothing tells the next shift so: someone orders the masks anyway."
-    },
-    {
-      "page": "An agent’s checks cover what the agent thought of. So the two questions are kept apart: the checks say whether the work does what they test, and you say whether it met the intent.",
-      "source": "README.md",
-      "says": "The agent writes both the scenario and the check, so verify cannot show that the intent was met."
-    },
-    {
       "page": "Try the example yourself in ten minutes",
       "source": "examples/handover/README.md",
       "says": "It takes about ten minutes"
@@ -359,6 +349,116 @@
       "page": "the result is judged with a word from a person, not a percentage",
       "source": "README.md",
       "says": "Not a percentage here: the verdict is a word."
+    },
+    {
+      "page": "But “Order masks” was cancelled. The agent saw that and asked whether a cancelled task belongs on the note. The intent was approved again as it was, so the agent left cancelled tasks off and recorded that as an assumption.",
+      "source": "examples/handover/README.md",
+      "says": "it sees a cancelled task and cannot tell from the intent whether that is \"left to do\". It does not guess and it does not bend the check: it hands the question to you and stops."
+    },
+    {
+      "page": "The intent was approved again as it was",
+      "source": "examples/handover/README.md",
+      "says": "you approve it again as it is, which tells the agent to go on"
+    },
+    {
+      "page": "the agent left cancelled tasks off and recorded that as an assumption",
+      "source": "examples/handover/README.md",
+      "says": "the agent decides about cancelled tasks itself and records the decision in the spec as an assumption"
+    },
+    {
+      "page": "The checks tested what the agent assumed, so they passed, and someone orders the masks anyway. That is why the verdict is yours: checks say whether the work does what they test, and you say whether it met the intent.",
+      "source": "examples/handover/README.md",
+      "says": "Every check passed, because the agent checked what it assumed, and when it asked, you waved the question through."
+    },
+    {
+      "page": "someone orders the masks anyway",
+      "source": "examples/handover/README.md",
+      "says": "nothing tells the next shift so: someone orders the masks anyway"
+    },
+    {
+      "page": "checks say whether the work does what they test, and you say whether it met the intent",
+      "source": "README.md",
+      "says": "The agent writes both the scenario and the check, so verify cannot show that the intent was met."
+    },
+    {
+      "page": "Then the agent meets the cancelled task, and the intent does not say what to do with it. It asks.",
+      "source": "examples/handover/README.md",
+      "says": "The intent does not say whether a cancelled task belongs on the note"
+    },
+    {
+      "page": "You approve the intent again as it was. The agent records its assumption and corrects the code.",
+      "source": "examples/handover/README.md",
+      "says": "The spec with the assumption is drafts/spec.md and the corrected code drafts/handover.js"
+    },
+    {
+      "page": "Restock gloves",
+      "source": "examples/handover/tasks.json",
+      "says": "\"title\": \"Restock gloves\", \"status\": \"open\""
+    },
+    {
+      "page": "open",
+      "source": "examples/handover/tasks.json",
+      "says": "\"title\": \"Restock gloves\", \"status\": \"open\""
+    },
+    {
+      "page": "Count stock",
+      "source": "examples/handover/tasks.json",
+      "says": "\"title\": \"Count stock\", \"status\": \"done\""
+    },
+    {
+      "page": "done",
+      "source": "examples/handover/tasks.json",
+      "says": "\"title\": \"Count stock\", \"status\": \"done\""
+    },
+    {
+      "page": "Order masks",
+      "source": "examples/handover/tasks.json",
+      "says": "\"title\": \"Order masks\", \"status\": \"cancelled\""
+    },
+    {
+      "page": "cancelled",
+      "source": "examples/handover/tasks.json",
+      "says": "\"title\": \"Order masks\", \"status\": \"cancelled\""
+    },
+    {
+      "page": "Yes, checked",
+      "source": "examples/handover/README.md",
+      "says": "The handover note SHALL list the title of every open task"
+    },
+    {
+      "page": "No, checked",
+      "source": "examples/handover/README.md",
+      "says": "SHALL NOT list a task that is done"
+    },
+    {
+      "page": "No, by assumption",
+      "source": "examples/handover/README.md",
+      "says": "They are left off the note, because nobody on the next shift has to act on them."
+    },
+    {
+      "page": "low",
+      "source": "docs/workflow.md",
+      "says": "low | Intent, and at least one outcome or one constraint | approve the intent"
+    },
+    {
+      "page": "standard",
+      "source": "docs/workflow.md",
+      "says": "standard | plus Domain Context, at least one outcome | approve the intent"
+    },
+    {
+      "page": "high",
+      "source": "docs/workflow.md",
+      "says": "high | all six"
+    },
+    {
+      "page": "Nothing",
+      "source": "docs/workflow.md",
+      "says": "An acceptance is asked only when there is something for a person to decide: at high effective risk"
+    },
+    {
+      "page": "Accept the result, if something is unchecked",
+      "source": "docs/workflow.md",
+      "says": "accept the verified result only when a row is unchecked"
     }
   ],
   "plain": [
@@ -421,6 +521,30 @@
     {
       "page": "ivk ledger",
       "why": "A command name, looked up in the tool's help by its own test."
+    },
+    {
+      "page": "Task",
+      "why": "A column heading."
+    },
+    {
+      "page": "Status",
+      "why": "A column heading."
+    },
+    {
+      "page": "On the note?",
+      "why": "A column heading."
+    },
+    {
+      "page": "Risk",
+      "why": "A column heading."
+    },
+    {
+      "page": "Before the work",
+      "why": "A column heading."
+    },
+    {
+      "page": "Before the archive",
+      "why": "A column heading."
     }
   ]
 }

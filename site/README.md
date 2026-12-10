@@ -74,9 +74,18 @@ Wrangler runs through `npx` and is not a dependency of this repository.
 ## Announce the page (the owner decides)
 
 Until then the page carries `noindex`. `robots.txt` stays open, because a crawler that
-may not read the page never sees the `noindex`. The links to the repository work for
-visitors only when the repository is public, so make it public first.
+may not read the page never sees the `noindex`. Two things have to be true first:
 
-1. Set `"announced": true` in `settings.json`.
-2. Run `node site/generate.mjs`.
-3. Merge, then deploy again.
+- The repository is public. Until then the links to it and the install steps fail for
+  visitors.
+- The tool installs the command `ivk`: the rename (the change `product-name`) is on
+  `main`. Until then the install steps give a visitor only `openintend`, and the next
+  command on the page fails. A test refuses an announced page before that.
+
+Then:
+
+1. Record the outputs again under the new name:
+   `RECORD_SITE_EXCERPTS=1 npx vitest run tests/site/excerpts.test.ts`
+2. Set `"announced": true` in `settings.json`.
+3. Run `node site/generate.mjs` and `npx vitest run tests/site`.
+4. Merge, then deploy again.

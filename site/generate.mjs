@@ -49,6 +49,7 @@ export function render(settings = JSON.parse(read('settings.json'))) {
     red: terminal(shown.red),
     fail: terminal(shown.fail),
     continue: terminal(shown.continue, true),
+    block: terminal(shown.block),
     pass: terminal(shown.pass),
     archive: terminal(shown.archive),
     stop: terminal(shown.stop, true),

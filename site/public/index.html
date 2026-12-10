@@ -66,8 +66,8 @@
   <div>
     <h2 id="problem-h">Every check passed. Was it what you wanted?</h2>
     <p>The next shift needs to know what is left to do. The agent checks that an open task is on the note, that a finished one is not, and that the task list itself is left alone. Every check passes.</p>
-    <p>But “Order masks” was cancelled, and the note says nothing about it. Someone orders the masks anyway.</p>
-    <p>An agent’s checks cover what the agent thought of. So the two questions are kept apart: the checks say whether the work does what they test, and you say whether it met the intent.</p>
+    <p>But “Order masks” was cancelled. The agent saw that and asked whether a cancelled task belongs on the note. The intent was approved again as it was, so the agent left cancelled tasks off and recorded that as an assumption.</p>
+    <p>The checks tested what the agent assumed, so they passed, and someone orders the masks anyway. That is why the verdict is yours: checks say whether the work does what they test, and you say whether it met the intent.</p>
     <p><a href="https://github.com/jasperdk/intent-verification-kit/blob/main/examples/handover/README.md">Try the example yourself in ten minutes</a></p>
   </div>
   <table>
@@ -76,7 +76,7 @@
     <tbody>
       <tr><th scope="row">Restock gloves</th><td>open</td><td>Yes, checked</td></tr>
       <tr><th scope="row">Count stock</th><td>done</td><td>No, checked</td></tr>
-      <tr class="gap"><th scope="row">Order masks</th><td>cancelled</td><td>No, and no check asked</td></tr>
+      <tr class="gap"><th scope="row">Order masks</th><td>cancelled</td><td>No, by assumption</td></tr>
     </tbody>
   </table>
 </section>
@@ -132,6 +132,10 @@ shift-handover: run 2, 1 of 2 checks passed; wrote openintend/changes/shift-hand
 <i>$</i> ivk loop shift-handover
 shift-handover: continue (round 1 of 20). Next (implementer): ivk verify shift-handover
 <em>exit code 1</em></pre>
+      <p>Then the agent meets the cancelled task, and the intent does not say what to do with it. It asks.</p>
+      <pre class="term" role="group" aria-label="Terminal, where the agent hands a question back"><i>$</i> ivk block shift-handover --reason "The intent does not say whether a cancelled task belongs on the note" --item "The next shift knows what is left"
+shift-handover: blocked. Next (owner): read the block, then ivk approve shift-handover or ivk block shift-handover --lift</pre>
+      <p>You approve the intent again as it was. The agent records its assumption and corrects the code.</p>
       <pre class="term" role="group" aria-label="Terminal, after the code is corrected"><i>$</i> ivk verify shift-handover
 shift-handover: run 3, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
 

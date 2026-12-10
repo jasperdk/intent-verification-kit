@@ -15,6 +15,11 @@
     "output": "shift-handover: continue (round 1 of 20). Next (implementer): ivk verify shift-handover",
     "exit": 1
   },
+  "block": {
+    "command": "ivk block shift-handover --reason \"The intent does not say whether a cancelled task belongs on the note\" --item \"The next shift knows what is left\"",
+    "output": "shift-handover: blocked. Next (owner): read the block, then ivk approve shift-handover or ivk block shift-handover --lift",
+    "exit": 0
+  },
   "note": {
     "command": "node handover.js",
     "output": "- Restock gloves",
