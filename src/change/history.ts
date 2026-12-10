@@ -2,8 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { isUtf8 } from 'node:buffer';
 import type { DigestContent } from './digest.js';
 import { approvalHash, baseHash, changeHashes, intentFiles, type IntentFiles } from './hashes.js';
-import { type Approval, capabilitiesUnder, type Change, changeFrom } from './load.js';
-import { join } from 'node:path';
+import { type Approval, type Change, changeFrom } from './load.js';
 
 /**
  * Earlier texts, looked up in the git history of HEAD by the hashes a decision recorded.
@@ -87,6 +86,3 @@ export function approvedChange(change: Change, approval: Approval): ApprovedChan
   }
   return null;
 }
-
-/** The capabilities under a change's `intents/` now. */
-export const intentCapabilities = (change: Change): string[] => capabilitiesUnder(join(change.dir, 'intents'));
