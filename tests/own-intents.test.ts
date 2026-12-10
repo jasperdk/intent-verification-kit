@@ -76,6 +76,13 @@ test.each(['parse', 'validate', 'delta'])('pure core: the old-format module %s r
   expect(files.filter((path) => !path.startsWith(join('src', 'intent')))).toEqual([]);
 });
 
+test('pure core: no module of src/intent imports the file system, a process or a library', () => {
+  const modules = sources(join('src', 'intent'));
+  expect(modules.length).toBeGreaterThan(8);
+  const found = modules.flatMap((path) => imports(repoFile(path)).filter((name) => !name.startsWith('.')).map((name) => `${path}: ${name}`));
+  expect(found).toEqual([]);
+});
+
 test('declared risk: a change keeps the risk of its change.yaml, whatever the zones of the project say', () => {
   const root = project(changeFiles('c1', { risk: 'low' }), 'version: 1\ndefault_risk: high\nforce_high:\n  - "**"\n');
   expect(loadChange(root, 'c1').risk).toBe('low');

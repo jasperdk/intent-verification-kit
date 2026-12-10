@@ -74,8 +74,12 @@ Nothing is added that the owner has to run, approve or tick. Owner steps open th
 
 ### Constraint: No finding is lost
 Every finding the guard reports today it still reports, and every call the hook
-refuses today it still refuses, except the build commands while the hook's code cannot
-load.
+refuses today it still refuses, with three exceptions. The build commands pass while
+the hook's code cannot load. An intent gate that the pull request's own archive closed
+in another change, whose files are untouched, is reported as a notice and does not
+fail the check. And the hook lets an agent edit the files under `intents/` of a change
+whose intent gate is closed because another archive altered an item it names; a person
+still has to approve that change again.
 
 ### Constraint: Never an agent-settable bypass
 No option, environment variable, file or label that an agent can set turns a finding into a notice, or lets a refused call through.

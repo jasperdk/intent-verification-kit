@@ -1,18 +1,24 @@
-# Intent Format
+# intent-format
 
 ## Intent
 
 An intent file is only useful as a governing artefact if people and tools agree on
 what a complete one looks like. Without a checked format, a missing element or a
 mistyped heading goes unnoticed until an agent has already filled the gap with a
-guess. This capability defines how an intent file is read and provides
-`openintend validate`, which reports what is missing or malformed for the change's
-risk class. It succeeds when an author learns about a structural problem from the
-tool, before any implementation starts.
+guess. This capability defines how an intent file in the old format, the one with
+Success Criteria and Validation, is read, how a delta to it is applied, and what
+`validate` reports for it at each risk class. It succeeds when an author learns about
+a structural problem from the tool, before any implementation starts.
+
+The old format is no longer written for new work: changes with `flow: 2` use the
+intent-driven format. It is still read for changes without `flow: 2`, for old-format
+canonical intents in other projects, and for the records of past archives.
 
 ## Domain Context
 
-- **Element heading:** a second-level heading naming one of the six elements.
+- **Old format:** an intent file whose elements are Intent, Domain Context, Success
+  Criteria, Validation, Constraints and Ethical Considerations.
+- **Element heading:** a second-level heading naming one of those six elements.
 - **Item:** a criterion (`### Criterion: <name>`), a scenario
   (`#### Scenario: <name>`) or a constraint (`### Constraint: <name>`).
 - **Risk class:** `low`, `standard` or `high`. Taken from the `--risk` option, else
@@ -30,191 +36,69 @@ tool, before any implementation starts.
   line number.
 - **Project root:** the nearest folder containing `openintend/config.yaml`.
 
-## Success Criteria
+## Outcomes
 
-### Criterion: Six elements recognised
-The parser SHALL recognise the six element headings regardless of case, trailing
-whitespace or line endings.
+### Outcome: Six elements recognised
+The parser recognises the six element headings of the old format regardless of case,
+trailing whitespace or line endings.
 
-#### Scenario: Windows line endings and lower-case heading
-- GIVEN a file with CRLF line endings and the heading `## intent `
-- WHEN it is parsed
-- THEN the Intent element is found with its text
+### Outcome: Itemised criteria and constraints
+The parser returns each `### Criterion:` with its `#### Scenario:` children and each
+`### Constraint:` as separate named items.
 
-### Criterion: Itemised criteria and constraints
-The parser SHALL return each `### Criterion:` with its `#### Scenario:` children and
-each `### Constraint:` as separate named items.
+### Outcome: Code blocks ignored
+Headings inside fenced code blocks are not treated as structure.
 
-#### Scenario: A criterion with two scenarios
-- GIVEN a criterion followed by two scenarios
-- WHEN the file is parsed
-- THEN the criterion is returned with both scenarios, in order
+### Outcome: Requirements scale with risk
+For an old-format intent, `validate` requires Intent and Constraints at `low`;
+additionally Domain Context, Success Criteria and Validation at `standard`; and all
+six elements at `high`.
 
-### Criterion: Code blocks ignored
-Headings inside fenced code blocks SHALL NOT be treated as structure.
+### Outcome: Canonical capabilities keep their validation risk
+`validate` checks a canonical capability at the risk stored in its `capability.yaml`,
+uses the project default when none is stored, and lets `--risk` override both.
 
-#### Scenario: An example inside a fence
-- GIVEN a Validation element containing a fenced block with the line `## Constraints`
-- WHEN the file is parsed
-- THEN no second Constraints element is recorded
+### Outcome: Stored risk never falls
+When a change replaces an existing capability, the risk stored for it is the higher
+of the risk it already had (or the project default if none was stored) and the
+change's risk.
 
-### Criterion: Requirements scale with risk
-`validate` SHALL require Intent and Constraints at `low`; additionally Domain Context,
-Success Criteria and Validation at `standard`; and all six elements at `high`.
+### Outcome: Deltas describe item-level changes
+The parser reads an old-format delta file into its operations: added and modified
+criteria with their scenarios, added and modified constraints, removed items by name
+with a reason, and replaced prose elements.
 
-#### Scenario: Two elements at low risk
-- GIVEN a file with only Intent and Constraints
-- WHEN it is validated at `low`
-- THEN there are no errors
+### Outcome: A delta is applied to the canonical intent
+Applying an old-format delta adds new items after the existing ones, replaces a
+modified item whole, deletes a removed item, replaces a prose element whole, and
+leaves every other byte of the canonical file unchanged.
 
-#### Scenario: The same file at standard risk
-- GIVEN a file with only Intent and Constraints
-- WHEN it is validated at `standard`
-- THEN the missing elements are reported as errors
+### Outcome: Deltas that do not fit are reported
+`validate` reports as errors: adding an item whose name already exists, modifying or
+removing an item that does not exist, a removal without a reason, an unknown
+operation, `## REPLACED` for Success Criteria or Constraints, a delta for a capability
+that does not exist, and a capability folder holding both `intent.md` and `delta.md`.
 
-### Criterion: Canonical capabilities keep their validation risk
-`validate` SHALL check a canonical capability at the risk stored in its
-`capability.yaml`, SHALL use the project default when none is stored, and SHALL let
-`--risk` override both.
-
-#### Scenario: A low-risk capability in a standard-default project
-- GIVEN a canonical capability with only Intent and Constraints and a stored risk of `low`
-- WHEN `openintend validate` is run with no options
-- THEN that capability has no errors
-
-#### Scenario: A capability without stored risk
-- GIVEN a canonical capability with no `capability.yaml`
-- WHEN `openintend validate` is run in a project whose default is `standard`
-- THEN it is validated at `standard`
-
-#### Scenario: Stored risk that is not a risk class
-- GIVEN a `capability.yaml` whose risk is `severe`
-- WHEN `openintend validate` is run
-- THEN it exits `2` and names the file
-
-### Criterion: Stored risk never falls
-When a change replaces an existing capability, the risk stored for it SHALL be the
-higher of the risk it already had, or the project default if none was stored, and
-the change's risk.
-
-#### Scenario: A low-risk edit to a standard capability
-- GIVEN a canonical capability stored at `standard`
-- WHEN a change at risk `low` replaces its intent
-- THEN the capability is validated and stored at `standard`
-
-### Criterion: Deltas describe item-level changes
-The parser SHALL read a delta file into its operations: added and modified criteria
-with their scenarios, added and modified constraints, removed items by name with a
-reason, and replaced prose elements.
-
-#### Scenario: One criterion added, one modified
-- GIVEN a delta with `## ADDED Criteria` holding one criterion and `## MODIFIED
-  Criteria` holding another
-- WHEN it is parsed
-- THEN both are returned under their operations with their scenarios
-
-#### Scenario: A removal
-- GIVEN `## REMOVED Constraints` with `### Constraint: Old rule` and a line of reason
-- WHEN it is parsed
-- THEN the removal is returned with the name and the reason
-
-### Criterion: A delta is applied to the canonical intent
-Applying a delta SHALL add new items after the existing ones, replace a modified item
-whole, delete a removed item, replace a prose element whole, and leave every other
-byte of the canonical file unchanged.
-
-#### Scenario: Modify one criterion
-- GIVEN a canonical intent with three criteria and a delta that modifies the second
-- WHEN the delta is applied
-- THEN the second criterion and its scenarios are the delta's text and the first and
-  third are unchanged
-
-#### Scenario: Replace a prose element
-- GIVEN a delta with `## REPLACED Validation`
-- WHEN it is applied
-- THEN the Validation element is the delta's text and no other element changes
-
-### Criterion: Deltas that do not fit are reported
-`validate` SHALL report as errors: adding an item whose name already exists,
-modifying or removing an item that does not exist, a removal without a reason, an
-unknown operation, `## REPLACED` for Success Criteria or Constraints, a delta for a
-capability that does not exist, and a capability folder holding both `intent.md` and
-`delta.md`.
-
-#### Scenario: Modifying something that is not there
-- GIVEN a delta that modifies a criterion the canonical intent does not have
-- WHEN `openintend validate` is run
-- THEN an error names the criterion and the delta file
-
-#### Scenario: Delta for a new capability
-- GIVEN a `delta.md` for a capability with no canonical intent
-- WHEN `openintend validate` is run
-- THEN an error says a new capability needs a complete `intent.md`
-
-### Criterion: The merged intent is what is validated
-For a delta file, `validate` SHALL also apply it and check the merged intent at the
+### Outcome: The merged intent is what is validated
+For a delta file, `validate` also applies it and checks the merged intent at the
 higher of the change's risk and the capability's stored risk.
 
-#### Scenario: A delta that removes the only constraint
-- GIVEN a delta that removes the only constraint of a capability
-- WHEN `openintend validate` is run
-- THEN the merged intent is reported as having no constraint items
+### Outcome: Criteria are testable
+In an old-format intent at `standard` and above, every criterion has at least one
+scenario containing WHEN and THEN.
 
-### Criterion: Criteria are testable
-At `standard` and above, every criterion SHALL have at least one scenario containing
-WHEN and THEN.
-
-#### Scenario: A criterion without a scenario
-- GIVEN a criterion with no scenario
-- WHEN the file is validated at `standard`
-- THEN an error names that criterion
-
-### Criterion: Structural mistakes reported
+### Outcome: Structural mistakes reported
 Duplicate elements, duplicate item names, a missing title, an unfilled required
-element and mis-levelled `Criterion`, `Scenario` or `Constraint` headings SHALL be
-reported as errors.
+element and mis-levelled `Criterion`, `Scenario` or `Constraint` headings are reported
+as errors.
 
-#### Scenario: A scenario with three hashes
-- GIVEN a scenario written as `### Scenario: <name>`
-- WHEN the file is validated
-- THEN an error reports the mis-levelled heading with its line number
+### Outcome: Machine-readable results
+`validate --json` prints a stable JSON document, and `validate` exits `0` when there
+are no errors, `1` when there are errors and `2` on a usage error or when no project
+or file is found.
 
-#### Scenario: An unfilled template
-- GIVEN a required element containing only an HTML comment
-- WHEN the file is validated
-- THEN the element is reported as empty
-
-### Criterion: Machine-readable results
-`validate --json` SHALL print a stable JSON document, and `validate` SHALL exit `0`
-when there are no errors, `1` when there are errors and `2` on a usage error or when
-no project or file is found.
-
-#### Scenario: Run outside a project
-- GIVEN a folder with no `openintend/config.yaml` in it or above it
-- WHEN `openintend validate` is run
-- THEN one line on stderr explains that no project was found and the exit code is `2`
-
-#### Scenario: Warnings only
-- GIVEN a project whose only findings are warnings
-- WHEN `openintend validate` is run
-- THEN the exit code is `0`
-
-### Criterion: Self-validation
-`openintend validate` run in the OpenIntend repository SHALL exit `0`.
-
-#### Scenario: The repository checks itself
-- GIVEN the OpenIntend repository
-- WHEN `openintend validate` is run at its root
-- THEN every intent file passes
-
-## Validation
-
-- Unit tests for the parser and the validator, one per issue code.
-- Command tests in temporary folders for file discovery, risk resolution, both output
-  forms and all three exit codes.
-- Edge cases: empty file; CRLF; headings inside ``` and ~~~ fences; archived changes
-  are skipped; a path that does not exist; an invalid `--risk` value.
-- On failure the command prints a single line and no stack trace.
+### Outcome: Self-validation
+`validate` run in this repository exits `0`.
 
 ## Constraints
 
@@ -235,10 +119,24 @@ re-rendered from a parsed form, so wording, spacing and comments outside the cha
 items survive.
 
 ### Constraint: The old format only
-This capability describes the intent format with Success Criteria and Validation. It
-is used by changes without `flow: 2` and by canonical intents that have not been
-converted. The format with Outcomes and Out of Scope, and the spec file, belong to the
-intent-first workflow capability.
+This capability describes the intent format with Success Criteria and Validation. The
+format with Outcomes and Out of Scope, and the spec file, belong to the
+`intent-first-workflow` capability.
+
+### Constraint: One line on failure
+When `validate` cannot run it prints one line saying what failed and one saying what to
+do next, and no stack trace.
+*My call:* this was a line of the old Validation element; it states behaviour, so it
+becomes a constraint rather than a scenario of the spec.
+
+## Out of Scope
+
+The intent-driven format (Outcomes, Out of Scope, the spec, `Serves:` and checks) and
+its validation: they belong to `intent-first-workflow`. Writing new intents in the old
+format: `new` writes only the intent-driven format. Removing the old format, which
+belongs to the change that removes the earlier workflow; old-format files stay
+readable after it. Converting a project's old-format intents automatically: a change
+does it, supplying complete files.
 
 ## Ethical Considerations
 
