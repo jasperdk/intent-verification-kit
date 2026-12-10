@@ -246,8 +246,9 @@ and return what they do today.
 The intent says what `validate` reports, not what a step does. A step that asked first
 and then could not publish would waste the owner's answer, and one that fell back to
 `github` would publish by a route the project did not choose. So the step exits `2`
-before asking, as every command does for a config value it cannot use. `--no-pr` does
-not read the setting, so the owner can always record a decision.
+before asking, as every command does for a config value it cannot use. The same holds
+for a `config.yaml` that cannot be read at all: it cannot say which route it names.
+`--no-pr` does not read the setting, so the owner can always record a decision.
 
 ### Assumption: The command is the one read when the step starts
 The setting is read once, before the owner is asked, so a change of `config.yaml` while

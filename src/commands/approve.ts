@@ -228,6 +228,8 @@ async function approveIntent(
   const before = step.watch([changeFolder(change.id)]);
   const approval = recordIntentApproval(current, name, opts.now ?? new Date(), shown);
   const published = step.finish({
+    step: 'approve',
+    changes: [change.id],
     before,
     madeOn: [`${changeFolder(change.id)}/intents`, changeYaml(change.id), ...canonicalFolders(current)],
     branch: `${change.id}-intent`,
@@ -358,6 +360,8 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
     ids.length === 0
       ? []
       : step.finish({
+          step: 'approve',
+          changes: ids,
           before,
           madeOn: current.flatMap((s) => [`${changeFolder(s.change.id)}/intents`, changeYaml(s.change.id), ...canonicalFolders(s.current)]),
           branch: 'approve-all',
@@ -471,6 +475,8 @@ export async function runApprove(opts: ApproveOptions): Promise<CommandResult> {
     if (steps.includes('fidelity') || steps.includes('archive')) madeOn.push(`${base}/fidelity.md`);
     const label = steps.join() === 'intent,design,tasks' ? 'plan' : steps.join('-');
     const published = step.finish({
+      step: 'approve',
+      changes: [change.id],
       before,
       madeOn,
       branch: `${change.id}-${label}`,

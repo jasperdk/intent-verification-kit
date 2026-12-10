@@ -16,12 +16,17 @@ import { isMap, isSeq, parseDocument, type YAMLSeq } from 'yaml';
 import { touchedCapabilities } from './change/capabilities.js';
 import { CAPABILITY_FILES, type Change } from './change/load.js';
 import { rechain } from './ledger.js';
+import { publishSetting } from './project.js';
+import { howEnded, indentTail, shellRunner } from './verify/run.js';
 
 /**
  * Publishing an owner step (lighter-owner-steps): after a person's decision is recorded,
  * the files the step wrote are committed on a new branch cut from the remote's default
  * branch, pushed, and opened as a pull request labelled `owner-step`. Git and `gh` are
- * programs run when present; without them the commands are printed instead.
+ * programs run when present; without them the commands are printed instead. That is the
+ * `github` route; `publish.via` in config.yaml can name `none`, which prints the
+ * commands, or `command`, which hands the step as JSON to the project's own command
+ * (publish-providers).
  *
  * Nothing here records a decision, and nothing publishes on its own: a command calls
  * `finish` only after it recorded a person's answer at an interactive terminal.
@@ -87,7 +92,13 @@ export interface Snapshot {
   files: Map<string, Buffer>;
 }
 
+/** The owner step a payload names: the command's name. */
+export type StepName = 'approve' | 'accept' | 'verdict' | 'fidelity' | 'override';
+
 export interface FinishInput {
+  step: StepName;
+  /** The changes the step recorded on. */
+  changes: string[];
   /** What was watched before the decision was recorded (`watch`). */
   before: Snapshot;
   /** Project-relative files and folders the decision was made on, compared with the default branch. */
@@ -123,7 +134,9 @@ interface Opening {
 type Mode =
   | { kind: 'none' }
   | { kind: 'print'; why: string; top: string; prefix: string }
-  | { kind: 'publish'; top: string; prefix: string; open: OpenPr[] };
+  | { kind: 'publish'; top: string; prefix: string; open: OpenPr[] }
+  /** `top` is the project root outside a git repository. */
+  | { kind: 'command'; top: string; prefix: string; git: boolean; command: string; timeoutMs: number };
 
 const toPosix = (path: string) => path.split(sep).join('/');
 
@@ -134,6 +147,8 @@ export class OwnerStep {
   /**
    * Reads where the project is and whether publishing can run: a git repository with a
    * remote `origin` and a logged-in `gh`, and no `--no-pr`. Runs no git command that writes.
+   * Without `--no-pr` it reads the `publish:` setting, once, and throws a UsageError for
+   * one it cannot use: the step stops before it asks or records anything.
    */
   constructor(
     private readonly root: string,
@@ -149,12 +164,17 @@ export class OwnerStep {
   }
 
   private detect(noPr: boolean): Mode {
+    const setting = noPr ? null : publishSetting(this.root);
     const top = run('git', ['rev-parse', '--show-toplevel'], this.root, this.env);
-    if (!top.ok) return { kind: 'none' };
-    const topDir = top.stdout.trim();
+    const topDir = top.ok ? top.stdout.trim() : this.root;
     const prefix = toPosix(relative(topDir, this.root));
+    if (setting !== null && setting.command !== null) {
+      return { kind: 'command', top: topDir, prefix, git: top.ok, command: setting.command, timeoutMs: setting.timeoutMs };
+    }
+    if (!top.ok) return { kind: 'none' };
     const print = (why: string): Mode => ({ kind: 'print', why, top: topDir, prefix });
     if (noPr) return print('--no-pr was given');
+    if (setting?.via === 'none') return print('publish.via is none in config.yaml');
     if (!run('git', ['remote', 'get-url', 'origin'], topDir, this.env).ok) return print('git has no remote "origin"');
     const auth = run('gh', ['auth', 'status'], topDir, this.env);
     if (auth.missing) return print('gh is not installed');
@@ -242,10 +262,12 @@ export class OwnerStep {
     const listed = `Written: ${files.join(', ')}`;
     if (this.mode.kind === 'none') return [listed];
 
+    if (this.mode.kind === 'command') return [listed, ...this.runCommand(this.mode, written, input)];
+
     const branch = `owner-step/${input.branch}`;
     if (this.mode.kind === 'print') {
       const base = this.defaultBranch();
-      const opening = this.opening(this.hasOrigin() ? `refs/remotes/origin/${base}` : 'HEAD', written, input);
+      const opening = this.opening(this.knownTip(base), written, input);
       return [
         listed,
         ...leftLine(opening),
@@ -254,6 +276,39 @@ export class OwnerStep {
       ];
     }
     return [listed, ...this.publish(written, input)];
+  }
+
+  /** The default branch as this checkout knows it, without fetching; `HEAD` without an `origin`. */
+  private knownTip(base: string): string {
+    return this.hasOrigin() ? `refs/remotes/origin/${base}` : 'HEAD';
+  }
+
+  /**
+   * The `command` route: run the project's publish command once, from the project root,
+   * with the step as JSON on stdin, and say how it ended. Everything the step records is
+   * written before, and stays as written whatever the command does.
+   */
+  private runCommand(mode: Extract<Mode, { kind: 'command' }>, written: Written[], input: FinishInput): string[] {
+    // Outside git there is no default branch a change could be new to.
+    const opening = this.opening(this.knownTip(this.defaultBranch()), written, mode.git ? input : { ...input, opens: [] });
+    const payload = {
+      version: 1,
+      step: input.step,
+      changes: input.changes,
+      files: opening.named,
+      subject: input.subject,
+      body: opening.body,
+      branch: this.freeBranch(`owner-step/${input.branch}`),
+    };
+    const result = shellRunner(mode.command, this.root, mode.timeoutMs, undefined, `${JSON.stringify(payload)}\n`);
+    const output = result.tail === '' ? [] : [indentTail(result.tail)];
+    if (result.status === 'passed') return [...leftLine(opening), `Published by "${mode.command}" (exit 0).`, ...output];
+    return [
+      ...leftLine(opening),
+      `Not published: "${mode.command}" ${howEnded(result, mode.timeoutMs)}`,
+      ...output,
+      `The decision is recorded in the written files and stays there: ${written.map((w) => w.path).join(', ')}`,
+    ];
   }
 
   /**

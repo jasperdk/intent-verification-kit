@@ -64,6 +64,26 @@
         { "type": "null" }
       ]
     },
+    "publish": {
+      "description": "How an owner step publishes what it recorded.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "via": { "description": "The route. Default github.", "enum": ["github", "none"] },
+            "command": { "description": "The command of the command route; it reads the step as JSON on stdin.", "$ref": "#/$defs/command" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["via", "command"],
+          "properties": { "via": { "const": "command" }, "command": { "$ref": "#/$defs/command" } }
+        },
+        { "type": "null" }
+      ]
+    },
     "risk": {
       "description": "The risk policy: per class, the required intent sections and when a person is asked to accept. A class or field left out keeps today's rule.",
       "oneOf": [{ "$ref": "#/$defs/riskPolicy" }, { "type": "null" }]

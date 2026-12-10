@@ -138,6 +138,8 @@ export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
     const before = step.watch([LEDGER]);
     appendLine(file, event);
     const published = step.finish({
+      step: 'verdict',
+      changes: [row.id],
       before,
       madeOn: [],
       ledgerEntries: [row.id],

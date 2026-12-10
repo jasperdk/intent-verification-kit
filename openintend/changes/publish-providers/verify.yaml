@@ -792,3 +792,195 @@ runs:
         class: baseline
         hash: fe5270a3bf6de0eb1f173462c4a2f39e61b3c545e13ac7406ccbf9c3d890aa93
         red: true
+  - n: 3
+    at: 2026-12-10T07:50:51.595Z
+    by: verify
+    intent: bbbb4da489f65e5c5963f7b95fc8fb2cefc6b9428e876aa310238fe98093315f
+    spec: 335cf9a8d1a48aa0c4ec3bbd975190e061def8e853226ff20e93571fe8042518
+    state: 6925184a38f0c614ecda934d00770c69871d1318954aee73f49fc01c4f3cfa01
+    checks: 30
+    passed: 30
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via none
+          records and prints the commands"
+        status: passed
+        exit_code: 0
+        duration_ms: 1586
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via command
+          runs the publish command and nothing else publishes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1198
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via github
+          opens the labelled pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 1356
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the no-pr option
+          prints the commands whatever the route is"
+        status: passed
+        exit_code: 0
+        duration_ms: 1576
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the command route
+          works outside a git repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 1125
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "an unusable publish
+          setting stops the step before it asks"
+        status: passed
+        exit_code: 0
+        duration_ms: 1812
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the payload of an
+          approval matches the github route"
+        status: passed
+        exit_code: 0
+        duration_ms: 1994
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the payload of a
+          change new to the default branch names its approved files"
+        status: passed
+        exit_code: 0
+        duration_ms: 1438
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "each owner step
+          names itself and its changes in the payload"
+        status: passed
+        exit_code: 0
+        duration_ms: 3154
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the branch name in
+          the payload is one not taken"
+        status: passed
+        exit_code: 0
+        duration_ms: 1365
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a failing publish
+          command is reported and the decision stands"
+        status: passed
+        exit_code: 0
+        duration_ms: 1274
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a missing publish
+          program is reported"
+        status: passed
+        exit_code: 0
+        duration_ms: 1269
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a publish command
+          past the time limit is stopped and reported"
+        status: passed
+        exit_code: 0
+        duration_ms: 3268
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the report shows the
+          last 20 lines of output"
+        status: passed
+        exit_code: 0
+        duration_ms: 1809
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "validate reports an
+          unusable publish setting with its line"
+        status: passed
+        exit_code: 0
+        duration_ms: 1331
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "validate accepts the
+          three routes and warns about an unknown key"
+        status: passed
+        exit_code: 0
+        duration_ms: 1120
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the config schema
+          agrees with validate about publish"
+        status: passed
+        exit_code: 0
+        duration_ms: 889
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard reports a
+          changed publish route or command"
+        status: passed
+        exit_code: 0
+        duration_ms: 972
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard reports a
+          changed file the publish command names"
+        status: passed
+        exit_code: 0
+        duration_ms: 890
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard names
+          package.json when the publish command is an npm script"
+        status: passed
+        exit_code: 0
+        duration_ms: 928
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "only the owner-step
+          label waives a changed publish route"
+        status: passed
+        exit_code: 0
+        duration_ms: 935
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard reports a head
+          whose publish route cannot be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 874
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the documentation
+          describes the publish routes"
+        status: passed
+        exit_code: 0
+        duration_ms: 898
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the GitLab recipe
+          publishes an approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 1581
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the publish command
+          runs only after a person answered"
+        status: passed
+        exit_code: 0
+        duration_ms: 1198
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a publish command
+          sees the records already written"
+        status: passed
+        exit_code: 0
+        duration_ms: 2067
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: an approval
+          is committed on a new branch and opened as a labelled pull request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1597
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: without a
+          remote, without gh, or with --no-pr the commands are printed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2337
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "without a publish
+          key validate and guard say nothing about publishing"
+        status: passed
+        exit_code: 0
+        duration_ms: 906
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 824
+        tests: 1

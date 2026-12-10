@@ -158,7 +158,9 @@ and writes nothing.
 
 The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --review`, commit what they recorded
 and open a pull request for it: see [An owner step opens its own pull
-request](docs/commands.md#an-owner-step-opens-its-own-pull-request). A project can replace the templates `new`
+request](docs/commands.md#an-owner-step-opens-its-own-pull-request). `publish:` in `config.yaml` sets another route
+than `github`: `none`, or a `command` of your own, run with your permissions and reported by the guard when changed
+([details and a GitLab recipe](docs/file-formats.md#publishing-owner-steps)). A project can replace the templates `new`
 writes and `instructions` shows, in `openintend/templates/`, and add its own rules to the instructions, in
 `openintend/instructions/`; `instructions` marks the project's text by its path and `validate` checks both
 folders: see [Project guidance](docs/commands/instructions.md#project-guidance). Every option of every command

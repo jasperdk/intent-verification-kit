@@ -74,7 +74,8 @@ answers nothing is recorded (`No approval recorded: no choice was made`, exit `1
 Choice `2` records nothing (`No approval recorded: not approved`, exit `1`).
 A recorded approval is
 [published in a pull request](../commands.md#an-owner-step-opens-its-own-pull-request) labelled
-`owner-step`; with `--no-pr` the commands that publish it are printed instead.
+`owner-step`; with `--no-pr` the commands that publish it are printed instead. A project
+can set another route: see [Publishing owner steps](../file-formats.md#publishing-owner-steps).
 
 For a change with a round budget the prompt also says
 *The agent may loop for up to 20 rounds.*: the budget is part of what you approve.
