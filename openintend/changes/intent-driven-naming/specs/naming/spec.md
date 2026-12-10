@@ -144,13 +144,13 @@ The deltas of this change SHALL reword the intents of `decision-prompts`, `decis
 - GIVEN this change's deltas merged with the canonical intents and specs
 - WHEN the project is validated and the title selections of the specs of `decision-prompts`, `decision-words` and `task-planning` are matched against the tests
 - THEN validate exits `0` and every alternative of every selection names a test
-- CHECK: `node bin/openintend.js validate`
+- CHECK: `npx vitest run tests/self.test.ts -t "own repository validates"`
 - CHECK: `npx vitest run tests/decision-words-specs.test.ts`
 
 ## Constraint Checks
 
 ### Constraint: History stays as it was written
-- CHECK: `node bin/openintend.js ledger --check`
+- CHECK: `npx vitest run tests/docs.test.ts -t "ledger and canonical files pass ledger --check"`
 - CHECK: `npx vitest run tests/docs.test.ts -t "history is unchanged"`
 
 ### Constraint: Identifiers keep their exact text
