@@ -47,24 +47,6 @@ that way is never one an agent can take.
 
 ## MODIFIED Outcomes
 
-### Outcome: The package checks the process itself
-The published package contains the guard and the tool-call and Stop hook logic, run
-through the CLI (for example `ivk guard <base>` and
-`ivk hook claude-code <event>`), and they refuse and allow exactly what
-`scripts/claude-hook.mjs` and `scripts/ci-guard.mjs` refuse and allow today, with the
-same messages and exit codes. This repository keeps working: `scripts/` holds thin
-wrappers over the CLI, or the repository's settings and workflow call the CLI
-directly.
-
-### Outcome: One command installs the hooks
-One command (for example `ivk hooks install`) writes the installed hooks into a
-project: the tool-call hook and the Stop hook into the Claude Code project settings,
-and the CI guard workflow; the pre-push hook when asked for it. It merges into
-settings that already exist and keeps every entry it did not write. Run again, it
-changes nothing. Before or as it writes, it shows each file it writes and what it adds
-there. *My call:* the pre-push hook is opt-in, because it lives in `.git/` and is not
-shared through the repository.
-
 ### Outcome: Missing or stale hooks are reported
 A command (for example `ivk hooks status`) lists each installed hook as
 present, missing, or out of date with this version of Intent Verification Kit, and exits non-zero
@@ -72,27 +54,6 @@ when any is missing or out of date. `ivk validate` reports the same as
 warnings. *My call:* in `validate` they are warnings that leave its exit code as it
 is, so a project that has not installed hooks still validates; `hooks status` is the
 check that fails.
-
-### Outcome: An agent cannot weaken the hooks unnoticed
-The tool-call hook refuses an agent's edit or write to the hook configuration whose
-result would remove or alter an installed hook or turn hooks off, and refuses a shell
-command that removes the hook configuration or rewrites it outside
-`ivk hooks install`. The guard reports a branch that removes or alters an
-installed hook, or the CI guard workflow, as a finding, as it does for a closed gate.
-Adding the installed hooks where they were missing is not a finding. *My call:* other
-edits to the same settings files, such as an agent's permissions, still pass.
-
-### Outcome: The owner has a way through
-When the owner has decided that an edit a hook refuses should be made (such as a
-correction to an approved intent file), they can let it through from an interactive
-terminal, in the same way as `ivk approve`: an agent cannot run that step, no
-flag, environment variable or file an agent can set has the same effect, and the hook
-refuses an agent that tries it. The permission names the change and the file it
-covers and does not outlast the edit it was given for. Letting an edit through does
-not approve it: an edited approved file still closes the gates it closes today, and
-the guard still reports it unless the pull request carries the owner's `owner-step`
-label. *My call:* the owner applying the edit in their own shell, outside the
-harness, stays a valid way through, and the documentation says so.
 
 ## MODIFIED Constraints
 

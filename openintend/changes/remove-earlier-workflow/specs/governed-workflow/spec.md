@@ -71,7 +71,7 @@ Serves: The library reads the deltas the tool reads
 - CHECK: `npx vitest run tests/public-interfaces.test.ts -t "the library checks intent-first deltas as validate does"`
 
 ### Criterion: The guards still hold
-Serves: The guards protect no less, Intent-first changes are unaffected
+Serves: The guards protect no less, Intent-driven changes are unaffected
 The hook and the guard SHALL give the same refusals and findings for intent-first changes as before, SHALL count taking out `flow: 2` as closing the gate, and SHALL refuse a hand-written approval in any open change.
 
 #### Scenario: Taking flow 2 out of an approved change

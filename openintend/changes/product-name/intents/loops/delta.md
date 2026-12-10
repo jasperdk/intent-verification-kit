@@ -55,21 +55,10 @@ reason and the owner's command when there is one, or continue, with the next ste
 the round. The answer is an exit code a script can act on, and it follows from the
 state of the change, never from anything the agent says.
 
-### Outcome: status and loop agree
-`ivk status` and the loop command read one decision about the next step, so
-they never disagree about whether the next step is the owner's. `status` shows the
-round, the budget, a standing block and a spent budget, and writes nothing.
-
 ### Outcome: The agent is told the contract
 An agent can ask Intent Verification Kit for the rules of working in a loop, in the same words for
 every harness: the goal is the approved intent, a check is not removed or weakened to
 get a pass, how to ask whether it may stop, and when and how to hand back.
-
-## MODIFIED Constraints
-
-### Constraint: Blocks and budgets are not gates
-A block or a spent budget is a signal about the loop, not a gate. `ivk gate`,
-`ivk verify` and `ivk archive` behave as they do today and read neither.
 
 ## REPLACED Out of Scope
 

@@ -28,42 +28,6 @@ then `ivk new`, without opening the README.
   defines them.
 - **Installed hooks:** what `process-hooks` puts in place to check the process rules.
 
-## MODIFIED Outcomes
-
-### Outcome: One command creates a project
-`ivk init`, run in a folder that is not yet a project, creates the project
-files with a `config.yaml` that holds `version: 1` and the default risk, and says
-what it created. Afterwards `ivk validate` exits `0` and `ivk new`
-works. `--risk <class>` sets the default risk. *My call:* it creates the project in
-the current folder and does not look upwards for a git root; inside an existing
-project's subfolder it refuses and names that project.
-
-### Outcome: Agents are told the rules
-`init` writes the instructions block into `AGENTS.md`, creating the file when it does
-not exist. The block states the process rules, that the gate is checked before
-implementing, the commands an agent runs on a change (`gate`, `validate`, `verify`,
-`loop`, `block`, `archive`), which commands are the owner's, and that
-`ivk instructions <artefact>` prints how to write each file. It names no
-person and nothing specific to this repository. *My call:* only `AGENTS.md` is
-written; when a `CLAUDE.md` exists that does not mention `AGENTS.md`, `init` says so
-and prints the one line that points to it, and does not edit `CLAUDE.md`.
-
-### Outcome: It names the next steps
-After it has written, `init` prints what to do next: open a first change with
-`ivk new`, and install the hooks with the command `process-hooks` provides.
-When the project's `.gitattributes` has no line that keeps `openintend/**` at `lf`
-line endings, it prints that line and why approvals need it. *My call:* `init` does
-not install hooks and does not edit `.gitattributes`; it names both, so that each
-file changed outside `openintend/` and `AGENTS.md` is the person's own step.
-
-## MODIFIED Constraints
-
-### Constraint: The block and the tool agree
-The instructions block is built from the same source as the text
-`ivk instructions` prints and the rules the hooks check, so that an agent is
-not told one thing and held to another. A test fails when the block names a command
-the CLI does not have.
-
 ## REPLACED Ethical Considerations
 
 The block is read by agents as instruction, so text Intent Verification Kit writes into a

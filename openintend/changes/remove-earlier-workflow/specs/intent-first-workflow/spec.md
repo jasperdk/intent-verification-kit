@@ -142,8 +142,8 @@ Archive SHALL append a `v` 3 archive line with the counts the intent lists, `ver
 - THEN it exits `1` and writes nothing
 - CHECK: `npx vitest run tests/commands/new.test.ts tests/commands/verdict.test.ts`
 
-### Criterion: New changes are intent-first
-Serves: New changes are intent-first
+### Criterion: New changes are intent-driven
+Serves: New changes are intent-driven
 `new` SHALL write `flow: 2` and intent-first templates.
 
 #### Scenario: A change started with new
