@@ -150,6 +150,8 @@ export async function runOverride(opts: OverrideOptions): Promise<CommandResult>
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, proposed);
     const published = step.finish({
+      step: 'override',
+      changes: [change.id],
       before,
       madeOn: [],
       branch: `${change.id}-override`,

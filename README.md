@@ -161,8 +161,8 @@ the exit code is the answer. Every option is on its command's page; what they sh
 | [`fidelity`](docs/earlier-workflow.md) | Prepare and review the fidelity report; belongs to the earlier workflow | anyone; `--review` a person |
 
 The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --review`, commit what they recorded and
-open a pull request for it: see [An owner step opens its own pull
-request](docs/commands.md#an-owner-step-opens-its-own-pull-request). A project can replace the templates, in
+open a pull request for it: see [An owner step opens its own pull request](docs/commands.md#an-owner-step-opens-its-own-pull-request). `publish:` in `config.yaml` sets another route than `github`: `none`, or a `command` of your own,
+run with your permissions and reported by the guard when changed ([details and a GitLab recipe](docs/file-formats.md#publishing-owner-steps)). A project can replace the templates, in
 `openintend/templates/`, and add rules, in `openintend/instructions/`: see [Project guidance](docs/commands/instructions.md#project-guidance).
 
 **Use from code.** The public interface is the CLI (commands, options, exit codes, `--json` output), the library and

@@ -70,6 +70,9 @@ on:                       # event commands: shell commands run after a step; non
   archived:
     - ./scripts/notify-chat.sh
     - ./scripts/move-ticket.sh
+publish:                  # how an owner step publishes its record; github when omitted
+  via: command            # github, none or command
+  command: node scripts/publish-gitlab.mjs
 ```
 
 `capability.yaml` holds one key, `risk`, and is written by `archive`. Do not edit
@@ -96,6 +99,8 @@ dotted path.
 | `on.blocked` | Event commands run after `block` records a block | none | a command or a list of commands | `block` |
 | `on.accepted` | Event commands run after `accept` records an acceptance | none | a command or a list of commands | `accept`, `guard` |
 | `on.archived` | Event commands run after `archive` publishes a change | none | a command or a list of commands | `archive` |
+| `publish.via` | The route an owner step [publishes](#publishing-owner-steps) by | `github` | `github`, `none`, `command` | `approve`, `accept`, `verdict`, `fidelity --review`, `override`, `guard` |
+| `publish.command` | The command of the route `command` | none | a non-empty command | `approve`, `accept`, `verdict`, `fidelity --review`, `override`, `guard` |
 
 A command that reads a key refuses a value it does not accept as a broken project file
 (exit `2`). A project-wide `validate` checks the whole config first: a key that is not
@@ -166,6 +171,91 @@ the project root; a command that runs `npm` (`npm run <script>`, `npm <script>`)
 so a command there gives it nothing it could not run itself. The guard does not follow
 what a named file imports or calls: a command under an owner event should be a program
 outside the repository or a self-contained file that imports nothing else from it.
+
+### Publishing owner steps
+
+An owner step (`approve`, `accept`, `verdict`, `fidelity --review`, `override`) records
+a decision and then publishes what it wrote. `publish.via` names the route:
+
+| `publish.via` | What the step does after it has recorded the decision |
+|---|---|
+| `github`, or no `publish:` | [Opens a pull request](commands.md#an-owner-step-opens-its-own-pull-request) with `gh`, labelled `owner-step`; prints the commands when git, `origin` or `gh` is not there |
+| `none` | Prints those commands and runs none of them |
+| `command` | Runs `publish.command` and reports how it ended |
+
+`--no-pr` prints the commands for one run, whatever the setting. A setting a step cannot
+use (another `via`, or `command` without a `publish.command`) stops it before it asks
+anything (exit `2`); `--no-pr` does not read the setting. `validate` reports the same
+mistakes with their line. The label `owner-step` and the branch prefix `owner-step/` are
+not settings: the guard matches the label by name.
+
+**The payload.** The command runs once per run, through the shell, from the project
+root, after every record is written. It reads the step as one line of JSON on stdin:
+
+```json
+{"version":1,"step":"approve","changes":["shift-handover"],"files":["openintend/changes/shift-handover/change.yaml"],"subject":"change: approve shift-handover","body":"The owner's approval of the intent of `shift-handover`. …","branch":"owner-step/shift-handover-intent"}
+```
+
+| Key | What it holds |
+|---|---|
+| `version` | `1`; a later shape gets a new version |
+| `step` | `approve`, `accept`, `verdict`, `fidelity` or `override` |
+| `changes` | The changes the step recorded on; several for `approve --all` |
+| `files` | The files to publish, relative to the project root: those the step wrote and, for a change new to the default branch, its approved intent files |
+| `subject`, `body` | The commit subject and body the route `github` would use |
+| `branch` | The branch name that route would use, with `-2`, `-3` … added when the checkout knows the name is taken |
+
+The files stay in your checkout as written: the step neither commits, restores nor
+removes them, and the command decides what to do with them. The step reads git to tell
+whether the change is new and the branch name free, and fetches nothing. It does not wait
+for an open owner-step pull request either, nor lay the record onto the default branch's
+version of a file: records are numbered as your checkout holds them, so publish one step
+before you run the next from an up-to-date checkout.
+
+**The report.** The step prints `Published by "<command>" (exit 0).`, or `Not published:
+"<command>" exited <code>` (or `timed out after <n>s`, or `could not start`), each
+followed by the last 20 lines of the command's output. The command has the time limit of
+a check, `verify.timeout_seconds`. Whatever it does, the decision stays recorded in the
+written files and the step's exit code is the decision's. A failed command is not run
+again: publish the files by hand.
+
+**Permissions.** A publish command runs with the owner's permissions and environment, on
+the owner's machine, at the moment the owner decides. It runs only at the end of a run in
+which a person answered at an interactive terminal; no command or option runs it alone.
+
+**The guard.** The [guard](commands/guard.md) reports finding **J** when a pull request
+adds, changes or removes `publish.via` or `publish.command`, or a file the command of the
+base or the head names, by the rule of [event commands](#event-commands): a word of the
+command that is the path of a file, or `package.json` for an `npm` script. Only the label
+`owner-step` waives it. The guard does not follow what a named file imports or calls, so
+keep a publish command self-contained. A `command` that opens a pull request on GitHub
+adds the label `owner-step` itself (`gh pr create --label owner-step`); without it the
+guard reports the owner's own records in that pull request.
+
+**Recipe: a GitLab merge request.** With `publish.command: node scripts/publish-gitlab.mjs`
+and [`glab`](https://gitlab.com/gitlab-org/cli) logged in, this script commits the files on
+a branch cut from `main`, pushes it and opens the merge request. Your branch is checked out
+again at the end; the record arrives with the merge:
+
+```js
+// scripts/publish-gitlab.mjs: imports nothing from the repository, so the guard sees all of it.
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+
+const { files, subject, body, branch } = JSON.parse(readFileSync(0, 'utf8'));
+const run = (program, ...args) => execFileSync(program, args, { stdio: ['ignore', 'inherit', 'inherit'] });
+
+run('git', 'fetch', '--quiet', 'origin');
+run('git', 'switch', '--quiet', '--no-track', '-c', branch, 'origin/main');
+run('git', 'add', '--', ...files);
+run('git', 'commit', '--quiet', '-m', subject, '-m', body, '--', ...files);
+run('git', 'push', '--quiet', 'origin', branch);
+run('glab', 'mr', 'create', '--source-branch', branch, '--target-branch', 'main', '--title', subject, '--description', body, '--yes');
+run('git', 'switch', '--quiet', '-');
+```
+
+It stops at the first command that fails, which the step then reports, and may leave you
+on the new branch. The guard workflow OpenIntend installs is for GitHub Actions only.
 
 ## Line endings
 

@@ -7,6 +7,7 @@ import { riskPolicy, weakerPolicy } from '../risk-policy.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
 import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
+import { changedSettings, publishSettings } from './publish.js';
 
 /**
  * The guard for the rules an agent never breaks (moved from this repository's
@@ -36,9 +37,12 @@ import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
  *      config.yaml), which runs with the owner's permissions when the owner runs that
  *      step, or adds, changes or removes a file such a command names on the base or the
  *      head. Removing or reordering commands passes. A changed config.yaml whose `on:`
- *      map cannot be read is a finding too.
+ *      map cannot be read is a finding too; or
+ *   J. changes `publish.via` or `publish.command` in config.yaml, the route owner steps
+ *      publish by, or adds, changes or removes a file the command of the base or the
+ *      head names: that command runs with the owner's permissions too.
  * With `allowOwnerStep` (the label `owner-step`) only the findings an owner step causes
- * by design are notices (see `ownerStep` below), and the findings F, G, H and I, which
+ * by design are notices (see `ownerStep` below), and the findings F, G, H, I and J, which
  * only the owner's label waives; every other finding still fails.
  */
 
@@ -399,7 +403,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
   }
 
   // F. A zone path needs a covering change. The zones of the base and the head both count.
-  // F, G, H and I are waived by the owner's label only, so they count as owner-step findings.
+  // F, G, H, I and J are waived by the owner's label only, so they count as owner-step findings.
   const baseZones = zonesIn(base).patterns;
   const headZones = zonesIn(head).patterns;
   const zones = [...new Set([...headZones, ...baseZones])];
@@ -478,6 +482,41 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
     byOwner(
       `${path}: named by ${by}, and added, changed or removed. ${ownerOnly} ` +
         `${putBack(path, 'a file an owner-event command runs is the owner\'s')} ${OWNER_LABEL}`,
+    );
+  }
+
+  // J. The route owner steps publish by, and the files its command names, change only by the owner.
+  const basePublish = publishSettings(base);
+  const headPublish = publishSettings(head);
+  const publishOnly =
+    'A publish command runs with the owner\'s permissions when the owner records a decision, so only the owner ' +
+    'changes the publish route, or a file its command names, with the label "owner-step".';
+  if (headPublish.error !== undefined) {
+    if (basePublish.set.size > 0) {
+      byOwner(
+        `${CONFIG}: the publish route cannot be read (${headPublish.error}). ` +
+          `${publishOnly} ${putBack(CONFIG, 'or make it valid YAML with the same publish: map')} ${OWNER_LABEL}`,
+      );
+    }
+  } else {
+    const settings = changedSettings(basePublish, headPublish);
+    if (settings.length > 0) {
+      byOwner(
+        `${CONFIG}: how owner steps are published changed: ${settings.join('; ')}. ` +
+          `${publishOnly} ${putBack(CONFIG, 'the publish route is the owner\'s')} ${OWNER_LABEL}`,
+      );
+    }
+  }
+  const publishFiles = new Map<string, string>();
+  for (const { command } of [basePublish, headPublish]) {
+    if (command === null) continue;
+    for (const path of namedFiles(command, [base, head])) if (!publishFiles.has(path)) publishFiles.set(path, command);
+  }
+  for (const [path, command] of [...publishFiles].sort(([a], [b]) => a.localeCompare(b))) {
+    if (fingerprint(base, path) === fingerprint(head, path)) continue;
+    byOwner(
+      `${path}: named by publish.command "${command}", and added, changed or removed. ${publishOnly} ` +
+        `${putBack(path, 'a file the publish command runs is the owner\'s')} ${OWNER_LABEL}`,
     );
   }
 

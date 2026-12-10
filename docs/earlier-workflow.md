@@ -66,7 +66,8 @@ openintend archive <change>             # the agent, once the owner accepted
   no longer asked: they are recorded as `null` (not asked), and overall is the lower of
   completeness and correctness. A review is written into the report and `change.yaml`,
   copied to `reviews/<nn>/`, and
-  [published in a pull request](commands.md#an-owner-step-opens-its-own-pull-request).
+  [published in a pull request](commands.md#an-owner-step-opens-its-own-pull-request), or by
+  the [route the project set](file-formats.md#publishing-owner-steps).
 - **`openintend status <change>`** shows the five gates, the latest review, the
   report's scores and the next step, in the same `Next (<who>): …` form.
 - **`openintend archive <change>`** needs all five gates open and an accepting review,

@@ -50,6 +50,15 @@ export function tailOf(stdout: string, stderr: string): string {
   return lines.slice(-TAIL_LINES).join('\n');
 }
 
+/** How a command that did not exit `0` ended, for a message; `timeoutMs` is the limit it ran under. */
+export function howEnded(result: CheckResult, timeoutMs: number): string {
+  if (result.status === 'timed out') return `timed out after ${timeoutMs / 1000}s`;
+  return result.exitCode === null ? 'could not start' : `exited ${result.exitCode}`;
+}
+
+/** Output shown under a message: each line four spaces in. */
+export const indentTail = (text: string): string => text.split('\n').map((line) => `    ${line}`).join('\n');
+
 /** `child.js` beside this file; `child.ts` when the tests run the sources. */
 const CHILD = fileURLToPath(new URL(`./child${extname(import.meta.url)}`, import.meta.url));
 /** How long the watching process gets, past the time limit, to stop the command and report. */

@@ -207,6 +207,8 @@ async function review(opts: ReviewOptions): Promise<CommandResult> {
         ...(record.decision !== decision ? [`Reason recorded: ${record.reason}`] : []),
         ...closeLines(loadChange(change.root, change.id), record.decision, archived),
         ...step.finish({
+          step: 'fidelity',
+          changes: [change.id],
           before,
           madeOn: [`${base}/intents`, `${base}/design.md`, `${base}/tasks.md`, `${base}/fidelity.md`, `${base}/change.yaml`, ...canonicalFolders(change)],
           branch: `${change.id}-fidelity`,

@@ -272,6 +272,64 @@ export function eventCommandsOf(config: Record<string, unknown>, event: EventNam
   return list as string[];
 }
 
+/** How an owner step publishes what it recorded: the values of `publish.via`. */
+export const PUBLISH_ROUTES = ['github', 'none', 'command'] as const;
+export type PublishRoute = (typeof PUBLISH_ROUTES)[number];
+
+/** The `publish:` map of a parsed config, empty when it has none; null when it is not a map. */
+function publishMapOf(config: Record<string, unknown>): Record<string, unknown> | null {
+  const publish = config.publish;
+  if (publish === undefined || publish === null) return {};
+  return typeof publish === 'object' && !Array.isArray(publish) ? (publish as Record<string, unknown>) : null;
+}
+
+/** `publish.via` of a parsed config; default `github`. Also refuses a `publish:` that is no map and `command` without a command. */
+export function publishViaOf(config: Record<string, unknown>): PublishRoute {
+  const publish = publishMapOf(config);
+  if (publish === null) {
+    throw new UsageError(
+      'publish: in openintend/config.yaml must be a map with publish.via (github, none or command) and publish.command',
+      agentNext('write publish: in openintend/config.yaml as a map with via: github, none or command'),
+    );
+  }
+  if (!('via' in publish)) return 'github';
+  const via = PUBLISH_ROUTES.find((route) => route === publish.via);
+  if (via === undefined) {
+    throw new UsageError(
+      `Invalid publish.via "${asText(publish.via)}" in openintend/config.yaml: use github, none or command`,
+      agentNext('set publish.via in openintend/config.yaml to github, none or command'),
+    );
+  }
+  if (via === 'command' && !('command' in publish)) {
+    throw new UsageError(
+      'publish.via is command but publish.command is not set in openintend/config.yaml',
+      agentNext('set publish.command in openintend/config.yaml to the command that publishes an owner step'),
+    );
+  }
+  return via;
+}
+
+/** `publish.command` of a parsed config; null when it has none (a `publish:` that is no map is `publishViaOf`'s to refuse). */
+export function publishCommandOf(config: Record<string, unknown>): string | null {
+  const publish = publishMapOf(config);
+  if (publish === null || !('command' in publish)) return null;
+  const { command } = publish;
+  if (typeof command === 'string' && command.trim() !== '') return command;
+  throw new UsageError(
+    `Invalid publish.command "${asText(command)}" in openintend/config.yaml: use a non-empty command`,
+    agentNext('set publish.command in openintend/config.yaml to a non-empty command'),
+  );
+}
+
+/** The publish setting of the project: its route, the command of the `command` route and that command's time limit. */
+export function publishSetting(root: string): { via: PublishRoute; command: string | null; timeoutMs: number } {
+  const config = readConfig(root);
+  const via = publishViaOf(config);
+  // Only the command route reads the command and the time limit: no other route is stopped by them.
+  if (via !== 'command') return { via, command: null, timeoutMs: 0 };
+  return { via, command: publishCommandOf(config), timeoutMs: verifyTimeoutMsOf(config) };
+}
+
 /** The result of a caught UsageError: exit 2, the reason and the hint. */
 export function usageFailure(cause: UsageError): CommandResult {
   return usage(cause.reason, cause.hint);
@@ -311,6 +369,8 @@ export const CONFIG_KEYS: readonly ConfigKey[] = [
     default: 'none',
     check: (config) => eventCommandsOf(config, event),
   })),
+  { path: 'publish.via', kind: 'read', default: 'github', check: publishViaOf },
+  { path: 'publish.command', kind: 'read', default: 'none', check: publishCommandOf },
 ];
 
 /** Maps of config.yaml whose keys are all known: an unknown key under one is an error, not a warning. */
