@@ -251,7 +251,7 @@ Removed: none
 | shift-handover | constraint | Read only | `node --test --test-name-pattern="leaves the tasks unchanged" handover.test.js` | passed | yes | baseline | baseline |
 | shift-handover | assumption | Cancelled tasks are left off |  |  | yes |  |  |
 
-A red run is a record the agent writes, not proof that it came before the code. Red: the red run in which a new item was seen failing; stale: its text or a CHECK line changed since; no red: never seen failing.
+A red run is a record the agent writes, not proof that it came before the code. Red: the red run in which a new item was seen failing; stale: its text or a CHECK line changed since; error: its checks failed only for a reason that is not red (not found or not executable, a test file did not load, tests ran but none failed, the test report could not be read); no red: never seen failing.
 
 ## Baselines
 
@@ -287,7 +287,9 @@ None.
   constraint with no constraint check entry, have none.
 - `Red` says, for each row with a class, what the red runs show (see
   [Red before green](intents-and-specs.md#red-before-green)): `run <n>` for a new item seen red in red run
-  `n` (the latest), `stale` when its text or `CHECK` lines changed since, `no red` when
+  `n` (the latest), `stale` when its text or `CHECK` lines changed since, `error` when
+  the latest red run of its present text saw its checks fail only as errors (see
+  [what counts as red](commands/verify.md#record-a-red-run---red)), `no red` when
   it was never seen red, and `baseline` or `regression`, which need none. It is `-` for
   a new item with nothing to run (`CHECK: none`), and on every row of a change without
   `red: required` that has no red run. For a bound change, or one with a red run, a line
@@ -360,7 +362,13 @@ and `items`, one entry per new and baseline item it ran:
     failed: 1
     unchecked: 0
     ok: true                  # every item did what its class says
-    results: [...]            # as on any run
+    results:                  # as on any run, and:
+      - command: npx vitest run tests/handover.test.ts
+        status: failed
+        exit_code: 1
+        duration_ms: 812
+        tests: 0
+        not_red: load failure # a new item's check that is not red: why
     items:
       - capability: shift-handover
         kind: scenario        # or constraint
@@ -377,6 +385,12 @@ fewer-test comparisons read only the other runs, and `verify_runs`, `failed_runs
 `spec_versions` in the ledger count only those. A run without `kind` is not a red run,
 so every `verify.yaml` written before red runs existed reads as before.
 
+On a red run, each entry of `results` that belongs to a new item and is not red has
+`not_red`, one of `passed`, `timed out`, `no tests`, `no failed test`, `not runnable`,
+`load failure` and `no report`; a red check and a check run only for a baseline have
+none. A red run recorded before `not_red` existed has none, and its items are read as
+recorded.
+
 `verify.yaml` is read strictly. Every field of every run must be there with its type:
 `n` a whole number above zero; `at`, `intent` and `spec` text; `by` `verify` or
 `archive`; `checks`, `passed`, `failed` and `unchecked` whole numbers of zero or more;
@@ -387,7 +401,8 @@ check ran and none failed. On a red run `ok` is true exactly when every entry of
 `capability`, `kind`, `criterion`, `name`, `class`, `hash` and `red`; only a red run has
 `items`. `results`, when present, holds one whole entry per check
 (`command`, `status`, `exit_code`, `duration_ms`, `tests`), and as many of them did not
-pass as `failed` says. `published`, when present, names a recorded run. Keys it does
+pass as `failed` says. `not_red`, when present, is on a red run and is one of the
+reasons above. `published`, when present, names a recorded run. Keys it does
 not know are left alone. A run that breaks any of these makes the file broken: every
 command that reads it (`gate`, `status`, `loop`, `accept`, `verify`, `archive`) exits
 `2` with `Cannot read openintend/changes/<id>/verify.yaml: run <n>: <what is wrong>`,

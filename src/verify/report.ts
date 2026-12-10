@@ -219,7 +219,9 @@ export interface Evidence {
 /** What the Red column is, and is not. */
 export const RED_NOTE =
   'A red run is a record the agent writes, not proof that it came before the code. Red: the red run in which a new item was seen failing; ' +
-  'stale: its text or a CHECK line changed since; no red: never seen failing.';
+  'stale: its text or a CHECK line changed since; error: its checks failed only for a reason that is not red ' +
+  '(not found or not executable, a test file did not load, tests ran but none failed, the test report could not be read); ' +
+  'no red: never seen failing.';
 
 const NO_EVIDENCE: Evidence = { removed: [], dropped: [], fewer: [] };
 

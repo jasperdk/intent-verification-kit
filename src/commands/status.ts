@@ -354,7 +354,7 @@ function nextLines(next: Next): string[] {
  */
 function redLine(red: RedStatus): string | null {
   if (!red.bound && !red.recorded) return null;
-  const owed = red.items.filter(({ red: r }) => r.state === 'red' || r.state === 'stale' || r.state === 'none').length;
+  const owed = red.items.filter(({ red: r }) => r.state === 'red' || r.state === 'stale' || r.state === 'none' || r.state === 'error').length;
   const stale = red.missing.filter(({ red: r }) => r.state === 'stale').map(({ item }) => itemName(item));
   return (
     `Red: ${red.seen} of ${owed} new item(s) seen red` +

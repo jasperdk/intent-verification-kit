@@ -19,6 +19,20 @@ export interface CheckResult {
   tail: string;
   /** For a test selection of a `flow: 2` change, how many tests it ran; `null` or absent: not known. */
   tests?: number | null;
+  /**
+   * For a test selection of a `flow: 2` change, what its report says, read by a red
+   * run only; `null` when the report could not be read; absent for every other check.
+   * Never recorded.
+   */
+  report?: SelectionReport | null;
+}
+
+/** What a test selection's report says: tests that ran (passed or failed), tests that failed, and the first file that failed to load. */
+export interface SelectionReport {
+  ran: number;
+  failed: number;
+  /** `<file>: <first line of its message>`; `null` when every file loaded. */
+  loadFailure: string | null;
 }
 
 export type Runner = (command: string, cwd: string, timeoutMs: number) => CheckResult;
