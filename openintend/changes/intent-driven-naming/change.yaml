@@ -39,3 +39,24 @@ approvals:
       'task-planning: Constraint "Nothing about approval changes"': 52e0ab14f4be8077b40a56a737f192b19ca517f196f22765e9b297d56ae9fa47
       'task-planning: Constraint "Changes that have a task list keep working"': 06cbf61d66f83f3189f4923da16b3caf7a1903773b577a3d769033197ec696eb
       'task-planning: Constraint "Changes that have a design keep working"': 7d38e55a4ff770aeda5027ed501cf44e2a878dfae298e8ef73723247277826fc
+  - seq: 4
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-10T07:09:27.506Z
+    digest: 21200d031106dd7a3ff220a87a127423e51b129570b8c543ec3047bf27b8958a
+    base: d59e344c6f69c696d838874e4c6efbc1ed532cd96541c0a51c4eabfa297ab182
+    bound:
+      'decision-prompts: Outcome "A person is asked only when there is a real choice"': ddd528695e4a67d32b860cb10c10d53e44cc169745ff98fea3bf1684698de865
+      'decision-prompts: Outcome "Every pending approval in one sitting"': 230814c9b91eb30609ea767611b8111cbd5475b50bb22a90582fe3deb3997ab5
+      'decision-prompts: Constraint "The intent is always approved by a person"': e50a5f51967c1e2860c13d3eae70494fa5deeb2728efbd7c40095acf6100d4a7
+      'decision-words: Outcome "Each decision has one word"': a6e3b557a95b9b8f8bb3aa0183507ca96d8e434eff99d5aa18125f43cf6ab8ec
+      'decision-words: Outcome "The old word leads to the new one"': 0057dfb526ab7eefb3cee71e43e37a3e69ba81d41c88d77d8fe58e61bf50fc06
+      'loops: Constraint "A passing loop asks the owner nothing new"': f405264bdd1c1f53a93da5e0eca90b8add8920403aea237faac733208067ed65
+      naming: null
+      'task-planning: Outcome "A change needs no task list"': 4de85dbecf0f3237aee6dc356a0b4fd7b91d5e3f0cdd1c0ee06a35a05384b0c6
+      'task-planning: Outcome "The documentation presents tasks as a choice"': 6e5e9cd66ab40f8738ce336cfc3ac48081914c2a3476458a8b2cf2f4624cb67a
+      'task-planning: Outcome "A change needs no design"': 9cd527924a25bdf012b138f8a7dfad418615824bb4837d89ff91d3b2a4b9c7ca
+      'task-planning: Outcome "The guidance says when a design is worth writing"': dfdd9a31656317434d454800368fb63c4566deb84b2eb4d78db3224840c4242f
+      'task-planning: Constraint "Nothing about approval changes"': 52e0ab14f4be8077b40a56a737f192b19ca517f196f22765e9b297d56ae9fa47
+      'task-planning: Constraint "Changes that have a task list keep working"': 06cbf61d66f83f3189f4923da16b3caf7a1903773b577a3d769033197ec696eb
+      'task-planning: Constraint "Changes that have a design keep working"': 7d38e55a4ff770aeda5027ed501cf44e2a878dfae298e8ef73723247277826fc
