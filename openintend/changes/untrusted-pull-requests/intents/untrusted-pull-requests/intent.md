@@ -45,7 +45,10 @@ It refuses a protected file's name in other capitals; an owner-only command behi
 The guard gives no pull request merged here before a new finding. Being behind is no finding. Other links within the project stay allowed.
 
 ### Constraint: Nothing gets weaker
-Today's findings and refusals remain. The guard's job gains no rights. Of the new findings the label covers only a weaker default.
+Today's findings and refusals remain. The guard's job gains no rights. The label covers zone findings as today; of the new kinds it covers only a weaker default.
+
+### Constraint: Forks wait for this
+The guard is opened to pull requests from forks, as `guard-gaps` plans, only after this change is on `main`.
 
 ### Constraint: The words stay the author's
 Prompts add only the marks and the note, also where `decision-prompts` says a new capability is shown as before. What an approval covers does not change.
