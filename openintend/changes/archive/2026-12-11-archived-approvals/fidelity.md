@@ -1,6 +1,6 @@
 # Fidelity: archived-approvals
 
-Verified: run 4 at 2026-12-11T00:04:34.787Z, 31 of 31 checks passed
+Verified: run 5 at 2026-12-11T00:05:08.736Z, 31 of 31 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -76,37 +76,37 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/guard/judge.test.ts -t "workflow"` | passed | 0 | 2113 ms | 4 |
-| `npx vitest run tests/guard/judge.test.ts -t "judge"` | passed | 0 | 900 ms | 1 |
-| `npx vitest run tests/guard/judge.test.ts -t "head option"` | passed | 0 | 986 ms | 1 |
-| `npx vitest run tests/guard/owner-step.test.ts -t "owner steps"` | passed | 0 | 1055 ms | 12 |
-| `npx vitest run tests/guard/owner-step.test.ts -t "not owner steps"` | passed | 0 | 813 ms | 7 |
-| `npx vitest run tests/guard/owner-step.test.ts -t "output"` | passed | 0 | 1051 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "cannot read"` | passed | 0 | 2695 ms | 9 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"` | passed | 0 | 756 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "not built"` | passed | 0 | 775 ms | 1 |
-| `npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"` | passed | 0 | 644 ms | 1 |
-| `npx vitest run tests/hooks/coverage.test.ts -t "matcher"` | passed | 0 | 687 ms | 1 |
-| `npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"` | passed | 0 | 720 ms | 1 |
-| `npx vitest run tests/guard/docs.test.ts` | passed | 0 | 632 ms | 5 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: the build passes"` | passed | 0 | 1412 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: everything else is refused"` | passed | 0 | 1486 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a dist that throws on load"` | passed | 0 | 969 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: unreadable input"` | passed | 0 | 907 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a deciding failure refuses the build"` | passed | 0 | 717 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: nothing widens"` | passed | 0 | 734 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: the message names the fix"` | passed | 0 | 753 ms | 1 |
-| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: stop"` | passed | 0 | 748 ms | 1 |
-| `npx vitest run tests/guard/docs.test.ts -t "hook-stale-build"` | passed | 0 | 576 ms | 2 |
-| `npx vitest run tests/lasting-decisions/guard.test.ts -t "a changed file of the other change makes\|canonical text the archive did not write\|the label does not turn an edited change"` | passed | 0 | 3264 ms | 3 |
-| `npx vitest run tests/lasting-decisions/hook.test.ts -t "a gate that is open, or closed for another reason\|change.yaml stays protected\|an agent cannot open the door"` | passed | 0 | 1128 ms | 3 |
-| `npx vitest run tests/guard/archived-approvals.test.ts -t "added and archived"` | passed | 0 | 856 ms | 3 |
-| `npx vitest run tests/guard/archived-approvals.test.ts -t "altered or removed"` | passed | 0 | 1098 ms | 6 |
-| `npx vitest run tests/guard/archived-approvals.test.ts -t "approval after an undo"` | passed | 0 | 1203 ms | 1 |
-| `npx vitest run tests/guard/archived-approvals.test.ts -t "not on the base"` | passed | 0 | 805 ms | 2 |
-| `npx vitest run tests/guard/archived-approvals.test.ts -t "behind a link"` | passed | 0 | 710 ms | 1 |
-| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 699 ms | 1 |
-| `npx vitest run tests/guard/archived-approvals.test.ts -t "needs no label"` | passed | 0 | 1339 ms | 3 |
+| `npx vitest run tests/guard/judge.test.ts -t "workflow"` | passed | 0 | 1070 ms | 4 |
+| `npx vitest run tests/guard/judge.test.ts -t "judge"` | passed | 0 | 989 ms | 1 |
+| `npx vitest run tests/guard/judge.test.ts -t "head option"` | passed | 0 | 1088 ms | 1 |
+| `npx vitest run tests/guard/owner-step.test.ts -t "owner steps"` | passed | 0 | 1075 ms | 12 |
+| `npx vitest run tests/guard/owner-step.test.ts -t "not owner steps"` | passed | 0 | 894 ms | 7 |
+| `npx vitest run tests/guard/owner-step.test.ts -t "output"` | passed | 0 | 1112 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "cannot read"` | passed | 0 | 2854 ms | 9 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"` | passed | 0 | 877 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "not built"` | passed | 0 | 826 ms | 1 |
+| `npx vitest run tests/hooks/coverage.test.ts -t "PowerShell"` | passed | 0 | 671 ms | 1 |
+| `npx vitest run tests/hooks/coverage.test.ts -t "matcher"` | passed | 0 | 739 ms | 1 |
+| `npx vitest run tests/hooks/coverage.test.ts -t "change.yaml"` | passed | 0 | 896 ms | 1 |
+| `npx vitest run tests/guard/docs.test.ts` | passed | 0 | 929 ms | 5 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: the build passes"` | passed | 0 | 1644 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: everything else is refused"` | passed | 0 | 1468 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a dist that throws on load"` | passed | 0 | 1068 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: unreadable input"` | passed | 0 | 971 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: a deciding failure refuses the build"` | passed | 0 | 910 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: nothing widens"` | passed | 0 | 948 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: the message names the fix"` | passed | 0 | 786 ms | 1 |
+| `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: stop"` | passed | 0 | 806 ms | 1 |
+| `npx vitest run tests/guard/docs.test.ts -t "hook-stale-build"` | passed | 0 | 612 ms | 2 |
+| `npx vitest run tests/lasting-decisions/guard.test.ts -t "a changed file of the other change makes\|canonical text the archive did not write\|the label does not turn an edited change"` | passed | 0 | 3116 ms | 3 |
+| `npx vitest run tests/lasting-decisions/hook.test.ts -t "a gate that is open, or closed for another reason\|change.yaml stays protected\|an agent cannot open the door"` | passed | 0 | 1130 ms | 3 |
+| `npx vitest run tests/guard/archived-approvals.test.ts -t "added and archived"` | passed | 0 | 843 ms | 3 |
+| `npx vitest run tests/guard/archived-approvals.test.ts -t "altered or removed"` | passed | 0 | 975 ms | 6 |
+| `npx vitest run tests/guard/archived-approvals.test.ts -t "approval after an undo"` | passed | 0 | 1157 ms | 1 |
+| `npx vitest run tests/guard/archived-approvals.test.ts -t "not on the base"` | passed | 0 | 772 ms | 2 |
+| `npx vitest run tests/guard/archived-approvals.test.ts -t "behind a link"` | passed | 0 | 699 ms | 1 |
+| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 607 ms | 1 |
+| `npx vitest run tests/guard/archived-approvals.test.ts -t "needs no label"` | passed | 0 | 1225 ms | 3 |
 
 ## Dropped checks
 
