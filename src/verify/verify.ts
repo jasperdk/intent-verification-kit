@@ -16,7 +16,7 @@ import { appendRun, readRuns, type RedItem, type RedReason, type VerifyRun } fro
 import { redReason, redStatus, type RedStatus } from './red.js';
 import { buildRows, renderFidelity, type VRow, withRed } from './report.js';
 import { answerSelection, duplicateTests, failedTests, readReports } from './results.js';
-import { type CheckResult, type Runner, runChecks } from './run.js';
+import { type CheckResult, exitNote, type Runner, runChecks } from './run.js';
 import { placeWith, type TestRunner } from './selection.js';
 import { checkedState } from './state.js';
 import { headOf } from './tree.js';
@@ -108,7 +108,7 @@ function newFinding(item: { capability: string; name: string }, result: CheckRes
     case 'timed out':
       return `${what} timed out: a check that timed out is not red`;
     case 'not runnable':
-      return withTail(`${what} is not red: not found or not executable (${result.exitCode === null ? 'it did not start' : `exit ${result.exitCode}`})`);
+      return withTail(`${what} is not red: not found or not executable (${exitNote(result)})`);
     case 'load failure':
       return withTail(`${what} is not red: a test file did not load: ${result.report?.loadFailure ?? ''}`);
     case 'no failed test':

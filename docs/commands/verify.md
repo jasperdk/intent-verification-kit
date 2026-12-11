@@ -127,8 +127,9 @@ for a reason that could be the missing behaviour:
 
 - A command that is not a test selection is judged by its exit code alone: red on any
   exit code other than `0`, `126` and `127`. Exit `126` or `127`, or a command that
-  could not start, is an error: `is not red: not found or not executable (exit 127)`,
-  followed by the last lines of its output.
+  could not start or was ended by a signal, is an error: `is not red: not found or not
+  executable (exit 127)`, followed by the last lines of its output. Without an exit code
+  the brackets say `it did not start` or `it was ended by <signal>`.
 - A test selection is red only when the test report `verify` adds lists at least one
   failed test and no file that failed to load. A file failed to load when none of its
   tests ran and the report marks it failed or gives a message (a syntax error, a missing

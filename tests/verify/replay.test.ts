@@ -198,6 +198,15 @@ test('an error on the code at red is not red', () => {
   expect(r.stderr).toContain('exit 127');
 });
 
+test.skipIf(process.platform === 'win32')('a check ended by a signal on the code at red is named with the signal', () => {
+  const root = built({ spec: spec(scenario('S', 'CHECK: `. ./tests/s.sh`')), files: { 'tests/s.sh': 'exit 1\n' } });
+  write(root, { 'tests/s.sh': 'kill -TERM $$\n' });
+  const r = replay(root);
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toContain('not found or not executable (it was ended by SIGTERM)');
+  expect(r.stderr).not.toContain('did not start');
+});
+
 test('each item is replayed at its own red commit', () => {
   const two = spec(S, scenario('T', 'CHECK: `node tests/t.mjs`'));
   const root = repository();
@@ -375,6 +384,12 @@ test('the setup command runs in the temporary checkout', () => {
   expect(b.stderr).toContain('replay_setup');
   expect(b.stderr).toContain('no such luck');
   expect(replays(broken)[0].items.map((i) => i.replay)).toEqual(['cannot replay', 'cannot replay']);
+});
+
+test.skipIf(process.platform === 'win32')('a setup command ended by a signal is named with the signal', () => {
+  const r = replay(built({ config: `${CONFIG}  replay_setup: 'kill -TERM $$'\n` }));
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toContain('cap > S: cannot replay: verify.replay_setup failed (it was ended by SIGTERM) in the checkout of');
 });
 
 test('a project below the root of its repository is replayed', () => {

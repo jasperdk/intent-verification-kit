@@ -59,6 +59,12 @@ export function howEnded(result: CheckResult, timeoutMs: number): string {
   return result.exitCode === null ? 'could not start' : `exited ${result.exitCode}`;
 }
 
+/** The same for a command that was not stopped, as a short note in brackets: its exit code, or why it has none. */
+export function exitNote(result: CheckResult): string {
+  if (result.signal !== undefined) return `it was ended by ${result.signal}`;
+  return result.exitCode === null ? 'it did not start' : `exit ${result.exitCode}`;
+}
+
 /** Output shown under a message: each line four spaces in. */
 export const indentTail = (text: string): string => text.split('\n').map((line) => `    ${line}`).join('\n');
 
