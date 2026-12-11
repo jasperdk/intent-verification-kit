@@ -5,11 +5,10 @@ import { findEntry, readLedgerFile } from '../ledger.js';
 import { describeNoProgress, roundFacts } from '../loop/progress.js';
 import { appendEvent, readEvents } from '../loop/record.js';
 import { loopAnswer } from '../loop/state.js';
-import { type CommandResult, requireProjectRoot, usageGuard, UsageError } from '../project.js';
+import { type CommandResult, requireProjectRoot, usageGuard } from '../project.js';
 import { type Next, nextStepVerified } from '../status.js';
 import { readRuns } from '../verify/record.js';
 import { nextJson, openChangeIds, verifiedInputOf } from './status.js';
-import { agentNext } from '../hints.js';
 
 export interface LoopOptions {
   cwd: string;

@@ -306,14 +306,14 @@ function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes
 
 /** One line of the list for a change whose change.yaml cannot be used: the owner's step, with why. */
 function unreadable(id: string, error: UsageError) {
-  if (error instanceof EarlierChangeError) return { id, risk: null, next: { command: error.wayOn, who: 'owner', note: error.reason } satisfies Next };
+  const earlier = error instanceof EarlierChangeError;
   // change.yaml is approved, and rule 2 keeps the implementer out of it: the repair is the owner's.
   const next: Next = {
-    command: `repair openintend/changes/${id}/change.yaml, then ivk approve ${id}`,
+    command: earlier ? error.wayOn : `repair openintend/changes/${id}/change.yaml, then ivk approve ${id}`,
     who: 'owner',
     note: error.reason,
   };
-  return { id, risk: null, next };
+  return { id, risk: null, state: earlier ? 'earlier workflow' : 'unreadable', next };
 }
 
 /**
@@ -341,18 +341,14 @@ export function runStatus(opts: StatusOptions): CommandResult {
           throw cause;
         }
         const s = statusOf(change);
-        return { id, risk: s.change.risk as Risk | null, next: s.next };
+        return { id, risk: s.change.risk, state: s.change.risk, next: s.next };
       });
       return print(
         { changes: all.map((s) => ({ change: s.id, risk: s.risk, next: nextJson(s.next) })) },
         all.length === 0
           ? 'No open changes.'
           : all
-              .map((s) =>
-                s.risk === null
-                  ? `${s.id}  unreadable  ${s.next.who}: ${s.next.command} (${s.next.note})`
-                  : `${s.id}  ${s.risk}  ${s.next.who}: ${s.next.command}`,
-              )
+              .map((s) => `${s.id}  ${s.state}  ${s.next.who}: ${s.next.command}${s.risk === null ? ` (${s.next.note})` : ''}`)
               .join('\n'),
       );
     }

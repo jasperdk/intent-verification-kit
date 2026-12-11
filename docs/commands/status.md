@@ -90,7 +90,9 @@ Without `change` it lists every open change, sorted by ID, as
 `change.yaml` cannot be read is listed as
 `<id>  unreadable  owner: repair openintend/changes/<id>/change.yaml, then ivk approve <id> (<error>)`
 instead of stopping the list: `change.yaml` is an approved file, so the repair is the
-owner's, never the implementer's; any other broken project file still exits `2`. A change
+owner's, never the implementer's; any other broken project file still exits `2`. A change of the
+[earlier workflow](../earlier-workflow.md) is listed the same way, as `<id>  earlier workflow  owner: …`,
+with how to go on. A change
 that is not open but is in the ledger prints `<id>: archived on <date>` and exits `0`.
 An unknown change exits `2`.
 
@@ -121,5 +123,5 @@ progress, otherwise `null`;
 `next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked`,
 `budget` or `no-progress` when one of the loop rules made the step the owner's.
 Without `change`: `{ "changes": [{ "change", "risk", "next" }] }`, where `risk` is
-`null` for an unreadable `change.yaml` and `next.note` holds the error; for an
+`null` for an unreadable `change.yaml` or a change of the earlier workflow, and `next.note` holds the error; for an
 archived change: `{ "change", "archived": true, "date" }`.
