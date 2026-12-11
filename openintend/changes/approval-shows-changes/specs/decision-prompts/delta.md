@@ -35,6 +35,12 @@ after SHALL be shown.
 - THEN it names both items and says that only their layout or a comment differs
 - CHECK: `npx vitest run tests/approval-changes.test.ts -t "only the layout of an item differs"`
 
+#### Scenario: The documentation shows it as it is
+- GIVEN the example of a changed capability on the documentation page of `approve`
+- WHEN the same change is asked about
+- THEN the page holds the prompt line for line
+- CHECK: `npx vitest run tests/approval-changes.test.ts -t "the documentation shows the prompt of a changed capability"`
+
 ### Criterion: A removed item is shown with its text and reason
 Serves: What is removed can be read, Nothing that changes is left out
 `approve <change>` SHALL show each outcome and constraint the change removes with its canonical
@@ -92,3 +98,10 @@ For each capability `approve` SHALL show the headings of the parts it shows, suc
 
 ### Constraint: The approval covers the same files as before
 - CHECK: `npx vitest run tests/approval-changes.test.ts -t "an edit to text that is not shown"`
+
+## ADDED Assumptions
+
+### Assumption: A comment is named, not shown
+The prompt has never shown the text of an HTML comment, and a comment is not a promise. The
+intent says a difference in one is named, so the prompt says in which item or section a
+comment differs, also when its words differ too, and leaves the comment to the file.
