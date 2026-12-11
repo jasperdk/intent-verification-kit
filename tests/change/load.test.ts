@@ -1,11 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { changeDigests } from '../../src/change/digest.js';
-import { type Decision2, loadChange, nextSeq, saveChange } from '../../src/change/load.js';
-import { runStatus } from '../../src/commands/status.js';
+import { type Decision2, EarlierChangeError, loadArchived, loadChange, nextSeq, saveChange } from '../../src/change/load.js';
 import { UsageError } from '../../src/project.js';
-import { changeFiles, flow2Files, project, write } from '../helpers/project.js';
+import { earlierFiles, flow2Files, project, write } from '../helpers/project.js';
 
 test('loads id, risk, performers and empty lists', () => {
   const root = project(flow2Files('c1', { risk: 'high' }));
@@ -66,14 +64,6 @@ test('saving keeps unknown keys and comments', () => {
   write(root, {});
 });
 
-test('a change without flow: 2 is flow 1 with no corrects, capabilities or decisions', () => {
-  const change = loadChange(project(changeFiles('c1')), 'c1');
-  expect(change.flow).toBe(1);
-  expect(change.corrects).toEqual([]);
-  expect(change.capabilities).toEqual([]);
-  expect(change.decisions).toEqual([]);
-});
-
 test('flow, corrects and capabilities are read', () => {
   const root = project(flow2Files('c1', { extra: 'corrects:\n  - old-change\ncapabilities:\n  - cap\n  - other/nested\n' }));
   const change = loadChange(root, 'c1');
@@ -82,13 +72,17 @@ test('flow, corrects and capabilities are read', () => {
   expect(change.capabilities).toEqual(['cap', 'other/nested']);
 });
 
-test('an explicit flow: 1 is flow 1', () => {
-  const root = project(changeFiles('c1', { extra: 'flow: 1\n' }));
-  expect(loadChange(root, 'c1').flow).toBe(1);
+test.each([undefined, 'flow: 1'])('a change of the earlier workflow is refused when open and read when archived: %s', (line) => {
+  const files = { ...earlierFiles('c1'), ...earlierFiles('done', 'archive/2026-11-01-done') };
+  for (const path of Object.keys(files).filter((p) => p.endsWith('change.yaml'))) files[path] += line === undefined ? '' : `${line}\n`;
+  const root = project(files);
+  expect(() => loadChange(root, 'c1')).toThrow(EarlierChangeError);
+  expect(() => loadChange(root, 'c1')).toThrow(UsageError);
+  expect(loadArchived(root, 'done', '2026-11-01-done')).toMatchObject({ id: 'done', flow: 1, risk: 'standard', corrects: [], decisions: [] });
 });
 
 test.each(['flow: 3', 'flow: "2"', 'flow: two'])('%s is a usage error', (line) => {
-  const root = project(changeFiles('c1', { extra: `${line}\n` }));
+  const root = project({ 'openintend/changes/c1/change.yaml': `id: c1\nrisk: low\n${line}\n` });
   expect(() => loadChange(root, 'c1')).toThrow(UsageError);
   expect(() => loadChange(root, 'c1')).toThrow(/flow/);
 });
@@ -115,11 +109,10 @@ const DECISION: Decision2 = {
   spec: 's'.repeat(64),
 };
 
-test('for flow 2 the entries of reviews: are decisions, and reviews stays empty', () => {
+test('for flow 2 the entries of reviews: are decisions', () => {
   const root = project(flow2Files('c1', { extra: `reviews:\n  - ${JSON.stringify(DECISION)}\n` }));
   const change = loadChange(root, 'c1');
   expect(change.decisions).toEqual([DECISION]);
-  expect(change.reviews).toEqual([]);
   expect(nextSeq(change)).toBe(3);
 });
 
@@ -153,12 +146,6 @@ test.each([
   expect(() => loadChange(root, 'c1')).toThrow(message);
 });
 
-test('without flow 2, a review record with a seq still loads whatever else it holds', () => {
-  const root = project(changeFiles('c1', { extra: 'reviews:\n  - seq: 4\n    n: 1\n    decision: accept\n' }));
-  expect(loadChange(root, 'c1').reviews).toEqual([{ seq: 4, n: 1, decision: 'accept' }]);
-  expect(runStatus({ cwd: root, change: 'c1' }).exitCode).toBe(0);
-});
-
 test('reviews: that is not a list is a usage error for flow 2', () => {
   const root = project(flow2Files('c1', { extra: 'reviews: yes\n' }));
   expect(() => loadChange(root, 'c1')).toThrow(/reviews: in .* must be a list/);
@@ -171,8 +158,6 @@ test('loop max_rounds is read from change.yaml', () => {
   // A loop: map without the key, or an empty loop:, sets no budget.
   expect(load('loop:\n  other: 1\n')).toBeNull();
   expect(load('loop:\n')).toBeNull();
-  // A change without flow: 2 never used the key: whatever it holds is left alone.
-  expect(loadChange(project(changeFiles('c1', { extra: 'loop: 5\n' })), 'c1').maxRounds).toBeNull();
 });
 
 test.each(['loop:\n  max_rounds: 0\n', 'loop:\n  max_rounds: -1\n', 'loop:\n  max_rounds: 2.5\n', 'loop:\n  max_rounds: many\n', 'loop:\n  max_rounds: "7"\n', 'loop:\n  max_rounds:\n', 'loop: 5\n', 'loop: [7]\n'])(

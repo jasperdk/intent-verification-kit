@@ -116,7 +116,7 @@ export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
     const change = loadChange(requireProjectRoot(opts.cwd), opts.change);
     const hashes = changeHashes(change);
     // Only accept reads verify.yaml here; the intent and accept gates never do.
-    const runs = change.flow === 2 ? readRuns(change.dir) : [];
+    const runs = readRuns(change.dir);
     const blocker = reviewBlocker(change, hashes, runs);
     if (blocker) return refuse(blocker.reason, blocker.hint);
 

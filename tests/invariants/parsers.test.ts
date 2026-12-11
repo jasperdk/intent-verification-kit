@@ -1,6 +1,5 @@
 import fc from 'fast-check';
 import { test } from 'vitest';
-import { parseDelta } from '../../src/intent/delta.js';
 import { INTENT_SCHEMA, parseIntentFile } from '../../src/intent/intent-file.js';
 import { parseIntent } from '../../src/intent/parse.js';
 import { parseSectionDelta } from '../../src/intent/section-delta.js';
@@ -16,7 +15,6 @@ function parseAll(text: string): void {
   parseIntentFile(text);
   parseIntent(text);
   parseSpec(text);
-  parseDelta(text);
   for (const schema of [INTENT_SCHEMA, SPEC_SCHEMA]) {
     parseSections(text, schema);
     parseSectionDelta(text, schema);

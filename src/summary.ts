@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { type MergedCapability, mergedCapabilities } from './change/capabilities.js';
 import { reviewRows } from './change/gates.js';
 import { capabilitiesUnder, type Change, changesDir, readIfExists } from './change/load.js';
-import { sameText } from './fidelity/report.js';
+import { sameText } from './same-text.js';
 import { INTENT_SCHEMA, parseIntentFile, projectSectionsOf } from './intent/intent-file.js';
 import { riskPolicy } from './risk-policy.js';
 import { parseIntent } from './intent/parse.js';

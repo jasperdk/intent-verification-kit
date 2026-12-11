@@ -7,6 +7,7 @@ import { dirname, join, posix } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { cli } from './helpers/cli.js';
 import { REPO, anchors, docPages, links, repoFile, section } from './helpers/docs.js';
+import { specsWith } from './helpers/specs.js';
 
 const README = repoFile('README.md');
 const LIMIT = 250;
@@ -130,9 +131,9 @@ describe('the rule and the canonical intents name the documentation', () => {
 
   test('CLAUDE.md names the test helpers that record a decision, and each one exists', () => {
     const conventions = section(repoFile('CLAUDE.md'), '## Conventions').replace(/\s+/g, ' ');
-    const rule = /Approvals, acceptances and reviews in tests go through (.*?), as a labelled test reviewer/.exec(conventions)?.[1] ?? '';
+    const rule = /Approvals and acceptances in tests go through (.*?), as a labelled test reviewer/.exec(conventions)?.[1] ?? '';
     const named = [...rule.matchAll(/`(\w+)`/g)].map((m) => m[1]);
-    expect(named).toEqual(expect.arrayContaining(['approveIntentAs', 'decideAs', 'makeVerified', 'approveAs', 'reviewAs', 'makeReady']));
+    expect(named).toEqual(expect.arrayContaining(['approveIntentAs', 'decideAs', 'makeVerified']));
     const helpers = ['cli', 'workflow'].map((f) => repoFile(`tests/helpers/${f}.ts`)).join('\n');
     for (const name of named) expect(helpers, name).toMatch(new RegExp(`export (function|const) ${name}\\b`));
   });
@@ -231,19 +232,17 @@ describe('checks follow the text', () => {
   ]);
 
   test('every test a canonical check or a check of this change names in a re-pointed file is a test of that file', () => {
-    const specs = readdirSync(join(REPO, 'openintend/intents'), { recursive: true })
-      .map(String)
-      .filter((f) => f.endsWith('spec.md'))
-      .map((f) => `openintend/intents/${f.split('\\').join('/')}`);
+    const specs = [...specsWith('remove-earlier-workflow')];
     const own = 'openintend/changes/docs-split/specs';
     if (existsSync(join(REPO, own))) {
       for (const f of readdirSync(join(REPO, own), { recursive: true }).map(String)) {
-        if (/(spec|delta)\.md$/.test(f)) specs.push(`${own}/${f.split('\\').join('/')}`);
+        const path = `${own}/${f.split('\\').join('/')}`;
+        if (/(spec|delta)\.md$/.test(f)) specs.push([path, repoFile(path)]);
       }
     }
     const missing: string[] = [];
-    for (const spec of specs) {
-      for (const [, command] of repoFile(spec).matchAll(/^- CHECK: `([^`]*)`$/gm)) {
+    for (const [spec, text] of specs) {
+      for (const [, command] of text.matchAll(/^- CHECK: `([^`]*)`$/gm)) {
         const m = /^npx vitest run ((?:tests\/[\w./-]+ ?)+)(?: -t "([^"]+)")?$/.exec(command);
         if (!m || m[2] === undefined) continue;
         if (!m[1].trim().split(' ').some((target) => REPOINTED.has(target))) continue;

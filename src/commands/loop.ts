@@ -47,12 +47,6 @@ export function runLoop(opts: LoopOptions): CommandResult {
 
     // Not open and not in the ledger: loadChange reports it as unknown.
     const change = loadChange(root, id);
-    if (change.flow !== 2) {
-      throw new UsageError(
-        `"${id}" is not an intent-driven change: ivk loop is for changes with flow: 2`,
-        agentNext(`run ivk status ${id}: it names the next step of a change of the earlier workflow`),
-      );
-    }
 
     // Everything is read before anything is written: a broken file is never an answer.
     const events = readEvents(change.dir);

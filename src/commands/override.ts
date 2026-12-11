@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, normalize, resolve } from 'node:path';
 import { parse } from 'yaml';
-import { type Change, loadChange } from '../change/load.js';
+import { loadChange } from '../change/load.js';
 import { OwnerStep, type PublishOptions } from '../owner-step.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
@@ -19,15 +19,9 @@ export interface OverrideOptions {
   publish?: PublishOptions;
 }
 
-const OLD_FLOW_STEPS = ['intent', 'design', 'tasks', 'fidelity', 'archive'];
-
 /** The steps whose gates an edit of this approved file closes, or null when it is not an approved file. */
-function stepsOf(change: Change, file: string): string[] | null {
-  if (change.flow === 2) return file === 'change.yaml' || file.startsWith('intents/') ? ['intent'] : null;
-  if (file === 'change.yaml' || file.startsWith('intents/')) return OLD_FLOW_STEPS;
-  if (file === 'design.md') return OLD_FLOW_STEPS.slice(1);
-  if (file === 'tasks.md') return OLD_FLOW_STEPS.slice(2);
-  return null;
+function stepsOf(file: string): string[] | null {
+  return file === 'change.yaml' || file.startsWith('intents/') ? ['intent'] : null;
 }
 
 /** A unified-style line diff: `-` removed, `+` added, two spaces kept. */
@@ -97,7 +91,7 @@ export async function runOverride(opts: OverrideOptions): Promise<CommandResult>
         ownerNext(`lift or record a stop with ivk block ${change.id}, or approve again with ivk approve ${change.id}`),
       );
     }
-    const steps = stepsOf(change, file);
+    const steps = stepsOf(file);
     if (steps === null) {
       return refuse(
         `${file} is not an approved file of "${change.id}": no hook refuses an edit of it, so edit it directly`,

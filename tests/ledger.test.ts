@@ -2,13 +2,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import {
-  appendEvent,
   appendLine,
   type ArchiveEvent3,
   findEntry,
-  formatEvent,
   formatLine,
-  type LedgerEvent,
   lineHash,
   readLedger,
   summarise,
@@ -20,12 +17,13 @@ import { project } from './helpers/project.js';
 
 const LEGACY =
   '{"date":"2026-11-21","change":"intent-format-and-validate","risk":"standard","implementer":"agent:claude","completeness":100,"correctness":100,"consistency":90,"alignment":90,"overall":90}';
-const event: LedgerEvent = {
+/** A line of the earlier workflow, as it was written. */
+const V2 = JSON.stringify({
   v: 2, id: 'c1', date: '2026-11-22', risk: 'standard', implementer: 'agent:x',
   performers: { intent: 'human', implement: 'agent:x' },
   completeness: 100, correctness: null, consistency: 90, alignment: 95, overall: null,
   decision: 'accept', revisions: 1,
-};
+});
 
 test("this repository's first ledger line is read as a legacy row", () => {
   const first = readFileSync(join(REPO, 'openintend/ledger.jsonl'), 'utf8').split('\n')[0];
@@ -34,30 +32,22 @@ test("this repository's first ledger line is read as a legacy row", () => {
   expect(entry).toMatchObject({ kind: 'legacy', id: 'intent-format-and-validate', line: 1 });
 });
 
-test('events have a fixed key order and keep nulls', () => {
-  expect(formatEvent(event)).toBe(
-    '{"v":2,"id":"c1","date":"2026-11-22","risk":"standard","implementer":"agent:x",' +
-      '"performers":{"intent":"human","implement":"agent:x"},"completeness":100,"correctness":null,' +
-      '"consistency":90,"alignment":95,"overall":null,"decision":"accept","revisions":1}',
-  );
-});
-
 test('appending leaves earlier bytes unchanged, even without a trailing newline', () => {
-  for (const existing of [LEGACY + '\n', LEGACY, '']) {
+  for (const existing of [LEGACY + '\n', `${LEGACY}\n${V2}`, LEGACY, '']) {
     const root = project({ 'openintend/ledger.jsonl': existing });
     const file = join(root, 'openintend/ledger.jsonl');
-    appendEvent(file, event);
+    appendLine(file, JSON.parse(VERDICT) as VerdictEvent);
     const after = readFileSync(file, 'utf8');
     expect(after.startsWith(existing)).toBe(true);
     const entries = readLedger(after);
-    expect(entries.at(-1)).toMatchObject({ kind: 'event', id: 'c1' });
-    expect(entries).toHaveLength(existing ? 2 : 1);
+    expect(entries.at(-1)).toMatchObject({ kind: 'verdict', id: 'shift-handover' });
+    expect(entries).toHaveLength(existing.split('\n').filter((line) => line !== '').length + 1);
     expect(after.endsWith('\n')).toBe(true);
   }
 });
 
 test('find by id covers events and legacy rows', () => {
-  const entries = readLedger(`${LEGACY}\n${formatEvent(event)}\n`);
+  const entries = readLedger(`${LEGACY}\n${V2}\n`);
   expect(findEntry(entries, 'c1')?.kind).toBe('event');
   expect(findEntry(entries, 'intent-format-and-validate')?.kind).toBe('legacy');
   expect(findEntry(entries, 'other')).toBeUndefined();
@@ -89,7 +79,6 @@ test('v 3 archive and verdict lines have the fixed key order of the design', () 
   } as VerdictEvent;
   expect(formatLine(archive)).toBe(ARCHIVE3);
   expect(formatLine(verdict)).toBe(VERDICT);
-  expect(formatLine(event)).toBe(formatEvent(event));
 });
 
 test('a high-risk archive line keeps its review and corrects', () => {
@@ -103,7 +92,7 @@ test('a high-risk archive line keeps its review and corrects', () => {
 });
 
 test('verdict and unknown lines among archive lines', () => {
-  const text = [LEGACY, formatEvent(event), ARCHIVE3, VERDICT, '{"v":3,"type":"x","id":"c1"}', '{"v":3,"id":"y"}', ''].join('\n');
+  const text = [LEGACY, V2, ARCHIVE3, VERDICT, '{"v":3,"type":"x","id":"c1"}', '{"v":3,"id":"y"}', ''].join('\n');
   const entries = readLedger(text);
   expect(entries.map((e) => e.kind)).toEqual(['legacy', 'event', 'event', 'verdict', 'unknown', 'unknown']);
   // The archive line is found though a verdict for the same ID follows it.
@@ -136,7 +125,7 @@ test('an archive line without the loop keys still reads', () => {
   // Unknown, never 0: the line was written before rounds were counted.
   expect(rows[0]).toMatchObject({ id: 'shift-handover', checks: 2, failedRuns: 2, rounds: null });
   expect(rows[1]).toMatchObject({ id: 'looped', rounds: 3 });
-  expect(summarise(readLedger(`${LEGACY}\n${formatEvent(event)}\n`)).rows.map((r) => r.rounds)).toEqual([null, null]);
+  expect(summarise(readLedger(`${LEGACY}\n${V2}\n`)).rows.map((r) => r.rounds)).toEqual([null, null]);
 });
 
 test('a line with the loop keys and a line without round-trip', () => {

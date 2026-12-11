@@ -1,8 +1,7 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { capabilityFileIssues } from '../intent/delta.js';
 import { INTENT_SCHEMA, intentSchema, isOldFormat } from '../intent/intent-file.js';
-import { applySectionDelta, checkSectionDelta, parseSectionDelta } from '../intent/section-delta.js';
+import { applySectionDelta, capabilityFileIssues, checkSectionDelta, parseSectionDelta } from '../intent/section-delta.js';
 import type { Schema } from '../intent/sections.js';
 import { SPEC_SCHEMA } from '../intent/spec-file.js';
 import type { Issue, Risk } from '../intent/types.js';

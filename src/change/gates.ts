@@ -78,7 +78,7 @@ export const REVIEW_NOT_NEEDED = 'not asked: every row is checked';
  * without a policy: only at `high`.
  */
 export function acceptanceAsked(change: Change, risk: Risk = effectiveRisk(change)): boolean {
-  return change.flow === 2 && acceptanceRule(riskPolicy(change.root), risk) !== 'never';
+  return acceptanceRule(riskPolicy(change.root), risk) !== 'never';
 }
 
 /**
@@ -91,7 +91,6 @@ export function acceptanceAsked(change: Change, risk: Risk = effectiveRisk(chang
  * when omitted.
  */
 export function reviewNeeded(change: Change, risk: Risk = effectiveRisk(change)): boolean {
-  if (change.flow !== 2) return false;
   const rule = acceptanceRule(riskPolicy(change.root), risk);
   if (rule === 'never') return false;
   if (rule === 'always') return true;
@@ -190,9 +189,6 @@ export function recordIntentApproval(
   if (reviewer === '') {
     throw new Refusal('No approval recorded: the reviewer name is empty', ownerNext(`ivk approve ${change.id}, giving a name`));
   }
-  if (change.flow !== 2) {
-    throw new Refusal(`"${change.id}" is not an intent-driven change`, ownerNext(`ivk approve ${change.id}, which approves the steps of the earlier workflow`));
-  }
 
   const hashes = changeHashes(change);
   if (expected && (expected.approval !== hashes.approval || expected.base !== hashes.base)) {
@@ -241,9 +237,6 @@ export function reviewBlocker(change: Change, hashes: Hashes, runs: VerifyRun[])
   const id = change.id;
   const verify = agentNext(`run ivk verify ${id} until it passes; the acceptance is asked after that`);
   const archive = agentNext(`nothing to accept: once ivk verify ${id} passes, run ivk archive ${id}`);
-  if (change.flow !== 2) {
-    return { reason: `"${id}" is not an intent-driven change: use "ivk fidelity ${id} --review"`, hint: ownerNext(`ivk fidelity ${id} --review`) };
-  }
   const risk = effectiveRisk(change);
   if (!acceptanceAsked(change, risk)) return { reason: `${id}: no acceptance is asked at risk "${risk}"`, hint: archive };
   const intent = intentGate(change, hashes);
@@ -284,7 +277,7 @@ export function shownNow(change: Change): Required<ReviewShown> {
   return {
     intent,
     spec,
-    run: latestRun(change.flow === 2 ? readRuns(change.dir) : [])?.n ?? 0,
+    run: latestRun(readRuns(change.dir))?.n ?? 0,
     fidelity: readIfExists(join(change.dir, 'fidelity.md')),
     bound: acceptanceBinding(change, reviewRows(change)),
   };
@@ -339,7 +332,7 @@ export function recordDecision(
   }
 
   const hashes = changeHashes(change);
-  const runs = change.flow === 2 ? readRuns(change.dir) : [];
+  const runs = readRuns(change.dir);
   // What was shown is compared first: a change since then is reported as such.
   if (shown && !stillShown(change, shown)) {
     throw new Refusal(changedWhileReviewed(change.id), ownerNext(`ivk accept ${change.id}`));

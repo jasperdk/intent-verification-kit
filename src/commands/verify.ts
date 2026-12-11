@@ -62,14 +62,8 @@ function projectResult(root: string, opts: VerifyOptions): CommandResult {
   return { exitCode, stdout: lines.join('\n'), stderr: stderr.join('\n') };
 }
 
-/** The check list of a `flow: 2` change: nothing runs and nothing is written. */
+/** The check list of a change: nothing runs and nothing is written. */
 function listResult(change: Change, json: boolean | undefined): CommandResult {
-  if (change.flow !== 2) {
-    return refused(
-      `"${change.id}" is not an intent-driven change: use "ivk fidelity ${change.id}"`,
-      agentNext(`list the rows with ivk fidelity ${change.id}`),
-    );
-  }
   const checks = checkList(mergedCapabilities(change));
   if (json) return { exitCode: 0, stdout: JSON.stringify({ change: change.id, checks }, null, 2), stderr: '' };
   return { exitCode: 0, stdout: renderCheckList(change.id, checks), stderr: '' };

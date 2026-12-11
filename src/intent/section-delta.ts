@@ -1,13 +1,37 @@
-import { TEXT_BEFORE_OPERATIONS, type DeltaItem, type DeltaScenario, type ItemAction } from './delta.js';
 import { fenceTracker } from './fence.js';
 import { isEmptyBody, parseSections, section, type Schema } from './sections.js';
 import type { Heading, Issue } from './types.js';
 
 /**
- * Deltas for sectioned files (the intent and spec of the intent-driven format): `src/intent/delta.ts`
- * with its two hard-coded targets taken from a schema. Sections with `item` take
+ * Deltas for sectioned files, the intent and the spec. Sections with `item` take
  * ADDED, MODIFIED and REMOVED; sections without take REPLACED.
  */
+
+export type ItemAction = 'ADDED' | 'MODIFIED' | 'REMOVED';
+
+export interface DeltaScenario {
+  name: string;
+  body: string;
+  line: number;
+  /** Last non-blank line that belongs to the scenario. */
+  endLine: number;
+}
+
+export interface DeltaItem {
+  name: string;
+  /** For a removal, the reason. For a criterion, the text before its first scenario. */
+  body: string;
+  /** Always empty for constraints. */
+  scenarios: DeltaScenario[];
+  line: number;
+  /** Last non-blank line that belongs to the item, scenarios included. */
+  endLine: number;
+  /** The item's lines from its heading to `endLine`, joined with `\n`. */
+  text: string;
+}
+
+const TEXT_BEFORE_OPERATIONS =
+  'Text between the delta title and the first operation is not part of any operation, so it would be lost: move it into an operation, or turn it into an HTML comment.';
 
 const HEADING = /^(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$/;
 const ITEM_OPERATION = /^(added|modified|removed)\s+(.+)$/i;
@@ -578,4 +602,19 @@ export function applySectionDelta(canonicalText: string, delta: SectionDelta, sc
     if (!out[i].endsWith('\n')) out[i] += eol;
   }
   return out.join('');
+}
+
+/** Report a capability folder in a change that holds both `intent.md` and `delta.md`. */
+export function capabilityFileIssues(fileNames: readonly string[]): Issue[] {
+  if (fileNames.includes('intent.md') && fileNames.includes('delta.md')) {
+    return [
+      {
+        level: 'error',
+        code: 'intent-and-delta',
+        message:
+          'The capability folder holds both intent.md and delta.md: keep a complete intent.md or a delta.md, not both.',
+      },
+    ];
+  }
+  return [];
 }

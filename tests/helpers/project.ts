@@ -2,12 +2,13 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpa
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-export const LOW_OK = '# T\n## Intent\nwhy\n## Constraints\n### Constraint: A\nx\n';
+/** A `standard`-valid intent in the old format: criterion `C` with scenario `S`, constraint `A`. */
 export const STANDARD_OK =
   '# T\n## Intent\nwhy\n## Domain Context\nd\n## Success Criteria\n' +
   '### Criterion: C\nIt SHALL work.\n#### Scenario: S\nWHEN a THEN b\n' +
   '## Validation\nv\n## Constraints\n### Constraint: A\nx\n';
 
+export const LOW_OK = '# T\n## Intent\nwhy\n## Constraints\n### Constraint: A\nx\n';
 export const HIGH_OK = `${STANDARD_OK}## Ethical Considerations\nNobody is harmed.\n`;
 
 /** A `standard`-valid intent in the intent-driven format: outcome `O`, constraint `A`. */
@@ -40,23 +41,6 @@ export function project(
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-')));
   write(root, { 'openintend/config.yaml': config, 'openintend/ledger.jsonl': '', ...files });
   return root;
-}
-
-/** Files for an open change with one capability. */
-export function changeFiles(
-  id: string,
-  options: { risk?: string; capability?: string; intent?: string; extra?: string } = {},
-): Record<string, string> {
-  const { risk = 'standard', capability = 'cap', intent = STANDARD_OK, extra = '' } = options;
-  const dir = `openintend/changes/${id}`;
-  return {
-    [`${dir}/change.yaml`]:
-      `id: ${id}\nrisk: ${risk}\nimplementer: agent:test\n` +
-      `performers:\n  intent: human\n  design: agent:test\n  tasks: agent:test\n  implement: agent:test\n${extra}`,
-    [`${dir}/intents/${capability}/intent.md`]: intent,
-    [`${dir}/design.md`]: '# Design\nd\n',
-    [`${dir}/tasks.md`]: '# Tasks\n1. do it\n',
-  };
 }
 
 /**

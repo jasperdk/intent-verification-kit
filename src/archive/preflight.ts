@@ -1,32 +1,13 @@
 import { accessSync, constants, lstatSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
-import { gateStatus, isAcceptance, latestReview } from '../change/approvals.js';
-import { baseDigest, computeDigests, readDigestInputs } from '../change/digest.js';
-import { type Change, canonicalDir, changesDir, reservedNameMessage, STEPS } from '../change/load.js';
-import { touchedCapabilities } from '../change/capabilities.js';
-import { mergedIntents, storedRisk } from '../change/merged.js';
-import { parseIntent } from '../intent/parse.js';
-import type { Risk } from '../intent/types.js';
-import { validateIntent } from '../intent/validate.js';
-import type { LedgerEvent } from '../ledger.js';
-
-export interface ArchivePlan {
-  capabilities: Array<{ capability: string; intent: string; risk: Risk }>;
-  /** Where the change folder moves to. */
-  target: string;
-  event: LedgerEvent;
-}
-
-export type Preflight = { refusals: string[]; plan?: undefined } | { refusals: []; plan: ArchivePlan };
+import { changesDir } from '../change/load.js';
 
 /**
  * `human` or `agent:<name>`, where the name runs to the end of the value: no space and
  * no line break can follow it, so a person's name cannot ride along. The one rule for
- * implementers and performers, used by `new` and both archive flows.
+ * implementers and performers, used by `new` and `archive`.
  */
 export const isPerformer = (value: string) => value === 'human' || /^agent:\S+$/.test(value);
-const PERFORMED_STEPS = ['intent', 'design', 'tasks', 'implement'];
-const PUBLISHED_FILES = ['intent.md', 'capability.yaml'] as const;
 
 /**
  * What stands at a publish target: nothing, a regular file (through a link too;
@@ -198,8 +179,7 @@ export function archiveTarget(root: string, id: string, now: Date): string {
 }
 
 /**
- * Why the change folder cannot be moved to its dated archive folder. Shared by
- * both flows; reads only.
+ * Why the change folder cannot be moved to its dated archive folder. Reads only.
  */
 export function destinationRefusals(root: string, id: string, now: Date): string[] {
   const refusals: string[] = [];
@@ -220,108 +200,4 @@ export function destinationRefusals(root: string, id: string, now: Date): string
     refusals.push(`the archive folder for ${date}-${id} already exists`);
   }
   return refusals;
-}
-
-/**
- * Everything that must hold before archive writes anything. Reads only.
- * Returns every refusal, not just the first.
- */
-export function preflight(change: Change, now: Date): Preflight {
-  const refusals: string[] = [];
-  const inputs = readDigestInputs(change);
-  const digests = computeDigests(inputs);
-  const merged = mergedIntents(change);
-
-  if (merged.length === 0) refusals.push('the change has no intent files');
-
-  for (const step of STEPS) {
-    const status = gateStatus(change, digests, step);
-    if (status.ok) continue;
-    const approval = change.approvals.filter((a) => a.step === step).at(-1);
-    const baseMoved =
-      step === 'archive' && status.reason === 'stale' && approval?.base !== undefined && approval.base !== baseDigest(inputs);
-    refusals.push(
-      baseMoved
-        ? 'archive: the canonical base changed since archive was approved; review the merge and approve again'
-        : `${step}: ${status.reason}`,
-    );
-  }
-
-  const review = latestReview(change);
-  if (!review) {
-    refusals.push('there is no review: run "fidelity --review"');
-  } else if (!isAcceptance(review.decision)) {
-    refusals.push(`the latest review decided "${review.decision}", not an acceptance`);
-  }
-
-  if (!isPerformer(change.implementer)) {
-    refusals.push('implementer in change.yaml must be "human" or "agent:<name>"');
-  }
-  const performers: Record<string, string> = {};
-  for (const step of PERFORMED_STEPS) {
-    const who = change.performers[step];
-    if (who === undefined) continue;
-    if (isPerformer(who)) performers[step] = who;
-    else refusals.push(`the ${step} performer must be "human" or "agent:<name>", not a person's name`);
-  }
-
-  // A capability named like a file of a capability folder could clash with the
-  // files publish writes for another capability; checked for the plan as a whole.
-  for (const capability of touchedCapabilities(change)) {
-    const reserved = reservedNameMessage(capability);
-    if (reserved) refusals.push(`${capability}: ${reserved}`);
-  }
-
-  // Each capability is published as its merged intent: the complete file, or the
-  // canonical intent with the delta applied. A delta that does not fit is refused
-  // and the merged text is not validated further. A publish target that is not a
-  // file or cannot be written is refused; the other checks still run unless they
-  // need to read it.
-  const capabilities = merged.map(({ capability, text, issues, exists }) => {
-    const blocked = blockedTargets(change.root, capability, PUBLISHED_FILES);
-    for (const { refusal } of blocked) refusals.push(refusal);
-    const errors = issues.filter((issue) => issue.level === 'error');
-    for (const issue of errors) refusals.push(`${capability}: ${issue.code}: ${issue.message}`);
-    // storedRisk reads capability.yaml only for an existing capability.
-    const riskUnreadable = exists && blocked.some(({ name, unreadable }) => unreadable && name !== 'intent.md');
-    if (riskUnreadable) return { capability, intent: text, risk: change.risk };
-    const risk = storedRisk(change, capability, exists);
-    if (errors.length === 0) {
-      for (const issue of validateIntent(parseIntent(text), risk)) {
-        if (issue.level === 'error') {
-          refusals.push(`${capability}: ${issue.code} at risk "${risk}": ${issue.message}`);
-        }
-      }
-    }
-    return { capability, intent: text, risk };
-  });
-
-  const date = now.toISOString().slice(0, 10);
-  const target = archiveTarget(change.root, change.id, now);
-  refusals.push(...destinationRefusals(change.root, change.id, now));
-
-  if (refusals.length > 0 || !review || !isAcceptance(review.decision)) return { refusals };
-
-  return {
-    refusals: [],
-    plan: {
-      capabilities,
-      target,
-      event: {
-        v: 2,
-        id: change.id,
-        date,
-        risk: change.risk,
-        implementer: change.implementer,
-        performers,
-        completeness: review.completeness,
-        correctness: review.correctness,
-        consistency: review.consistency,
-        alignment: review.alignment,
-        overall: review.overall,
-        decision: review.decision as LedgerEvent['decision'],
-        revisions: change.reviews.length,
-      },
-    },
-  };
 }

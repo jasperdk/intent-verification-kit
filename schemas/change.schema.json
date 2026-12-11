@@ -9,7 +9,7 @@
     "id": { "description": "The change's ID; the same as its folder.", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
     "name": { "description": "The change's ID, as the first changes wrote it.", "type": "string" },
     "risk": { "description": "The change's risk; the project's default_risk when absent.", "enum": ["low", "standard", "high"] },
-    "flow": { "description": "2 for an intent-driven change; absent or 1 for the earlier flow.", "enum": [1, 2] },
+    "flow": { "description": "2. Absent or 1 only in archived changes of the earlier workflow.", "enum": [1, 2] },
     "red": { "description": "required binds a flow 2 change to red before green.", "type": ["string", "null"] },
     "loop": {
       "description": "Flow 2: the round budget of the change's loop.",
@@ -48,7 +48,7 @@
         "by": { "type": "string" },
         "at": { "type": "string" },
         "digest": { "type": "string" },
-        "base": { "description": "Archive approvals and flow 2 intent approvals: the canonical base approved against.", "type": "string" },
+        "base": { "description": "The canonical base approved against.", "type": "string" },
         "bound": {
           "description": "Flow 2 intent approvals with a delta: the named canonical items the approval is bound to, and their hashes.",
           "type": "object",
@@ -98,7 +98,7 @@
       }
     },
     "review": {
-      "description": "A change without flow 2: a review recorded by ivk fidelity --review.",
+      "description": "An archived change of the earlier workflow: a review of its fidelity report.",
       "type": "object",
       "additionalProperties": false,
       "required": ["seq", "n", "by", "at", "implementation", "decision", "completeness"],

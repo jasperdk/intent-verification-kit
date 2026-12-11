@@ -102,7 +102,7 @@ test('the selection agrees with vitest on commands of this repository', () => {
     'npx vitest run tests/walkthrough.test.ts tests/invariants/list.test.ts tests/invariants/harness.test.ts',
     'npx vitest run tests/status.test.ts -t "a spent budget stops work|a spent budget never stops a passing change|a standing block is the owner step"',
     'npx vitest run tests/commands/new.test.ts -t "one command > a new capability"',
-    'npx vitest run tests/fidelity/review.test.ts tests/commands/approve.test.ts -t "no step:|other approvals accept y|review|Review|score"',
+    'npx vitest run tests/status.test.ts tests/commands/approve.test.ts -t "flow 2: approve|review|Review|readable-approve"',
     'npx vitest run tests/COMMANDS/verify.test -t "^(?!project: this repository verifies)(?!results: )"',
   ];
   for (const command of commands) {

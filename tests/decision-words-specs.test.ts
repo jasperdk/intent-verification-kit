@@ -9,6 +9,7 @@ import { mergedCapabilities } from '../src/change/capabilities.js';
 import { loadChange } from '../src/change/load.js';
 import { placeCheck } from '../src/verify/selection.js';
 import { REPO } from './helpers/build.js';
+import { specsWith } from './helpers/specs.js';
 
 // This change, and those that rename or remove a title one of these specs selects.
 const CHANGES = ['decision-words-specs', 'intent-driven-naming', 'remove-earlier-workflow'];
@@ -162,13 +163,7 @@ test('every title selection of the three specs selects a test', () => {
 // Every spec, not the three alone: as remove-earlier-workflow leaves it while that is open, and the canonical ones.
 // The rename to Intent Verification Kit reworded 26 of them.
 test('every title selection of the specs the rename touches selects a test', () => {
-  const texts = new Map(
-    readdirSync(join(REPO, 'openintend/intents')).map((name) => [name, readFileSync(join(REPO, 'openintend/intents', name, 'spec.md'), 'utf8')]),
-  );
-  const id = 'remove-earlier-workflow';
-  if (existsSync(join(REPO, 'openintend/changes', id))) {
-    for (const merged of mergedCapabilities(loadChange(REPO, id))) texts.set(merged.capability, merged.spec.text ?? '');
-  }
+  const texts = specsWith('remove-earlier-workflow');
   expect(texts.size).toBeGreaterThanOrEqual(26);
   const files = testFiles();
   expect([...texts].flatMap(([capability, spec]) => selectingNothing(spec, files).map((line) => `${capability}: ${line}`))).toEqual([]);

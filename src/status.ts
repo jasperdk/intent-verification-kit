@@ -1,6 +1,5 @@
-import { type GateStatus, isAcceptance } from './change/approvals.js';
 import type { Gate2, Step2, VerifyRun } from './change/gates.js';
-import { answerOf, type Decision2, type ReviewRecord, type Step } from './change/load.js';
+import { answerOf, type Decision2 } from './change/load.js';
 import { describeNoProgress, type NoProgress } from './loop/progress.js';
 import type { LoopState } from './loop/state.js';
 import { type ItemRed, noReproduction, redStepNote, REPRODUCE } from './verify/red.js';
@@ -14,80 +13,16 @@ export interface Next {
   then?: { command: string; who: Who };
   note?: string;
   /**
-   * Flow 2: the step is the owner's because the loop is blocked, its budget is spent
+   * The step is the owner's because the loop is blocked, its budget is spent
    * with work left, or it made no progress with work left.
    */
   stop?: 'blocked' | 'budget' | 'no-progress';
 }
 
-export interface StatusReport {
-  implementation: string;
-  rows: number;
-  notAddressed: number;
-  completeness: number;
-  correctness: number | null;
-}
-
-/** What `status` has read about one open change. */
-export interface StatusInput {
-  id: string;
-  validationErrors: number;
-  gates: Record<Step, GateStatus>;
-  /** The latest review. */
-  review: ReviewRecord | undefined;
-  report: StatusReport | null;
-}
-
-const PLAN: readonly Step[] = ['intent', 'design', 'tasks'];
-
 const withNote = (next: Next, note: string | undefined): Next =>
   note === undefined || note === '' ? next : { ...next, note };
 
-/** The single next step for a change: the first rule of the design's table that applies. */
-export function nextStep(input: StatusInput): Next {
-  const { id, gates, review, report } = input;
-
-  if (input.validationErrors > 0) return { command: 'ivk validate', who: 'implementer' };
-
-  const reopened = PLAN.some((step) => {
-    const gate = gates[step];
-    return !gate.ok && gate.reason === 'superseded by reopen';
-  });
-  if (review?.decision === 'reopen' && reopened) {
-    return withNote(
-      {
-        command: 'revise the intent',
-        who: 'implementer',
-        then: { command: `ivk approve ${id}`, who: 'owner' },
-      },
-      review.reason,
-    );
-  }
-
-  if (PLAN.some((step) => !gates[step].ok)) return { command: `ivk approve ${id}`, who: 'owner' };
-
-  if (report === null || report.notAddressed > 0) {
-    return {
-      command: `ivk fidelity ${id}`,
-      who: 'implementer',
-      note: 'implement the tasks, then fill the report',
-    };
-  }
-
-  if (review?.decision === 'correct' && review.implementation === report.implementation) {
-    return withNote(
-      { command: 'correct the implementation and update the reference in fidelity.md', who: 'implementer' },
-      review.reason,
-    );
-  }
-
-  if (!isAcceptance(review?.decision)) return { command: `ivk fidelity ${id} --review`, who: 'owner' };
-  if (!gates.fidelity.ok) return { command: `ivk approve ${id} fidelity`, who: 'owner' };
-  if (!gates.archive.ok) return { command: `ivk approve ${id}`, who: 'owner' };
-  return { command: `ivk archive ${id}`, who: 'implementer' };
-}
-
-/** What `status` has read about one open `flow: 2` change. */
+/** What `status` has read about one open change. */
 export interface VerifiedInput {
   id: string;
   validationErrors: number;
@@ -122,7 +57,7 @@ function newerThan(run: VerifyRun | null, decision: Decision2): boolean {
 }
 
 /**
- * The single next step for a `flow: 2` change: the first rule of the plan's table that
+ * The single next step for a change: the first rule of the plan's table that
  * applies, and then the budget. A spent budget hands the change to the owner only
  * while there is work left: when the step would be the implementer's, with no owner's
  * step after it, and is not the archive. A change whose latest run passed and is

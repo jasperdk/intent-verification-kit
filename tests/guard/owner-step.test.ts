@@ -8,9 +8,9 @@ import { installHooks } from '../../src/hooks/installed.js';
 import { runLoop } from '../../src/commands/loop.js';
 import { runVerify } from '../../src/commands/verify.js';
 import { BIN } from '../helpers/build.js';
-import { approveAs, approveIntentAs } from '../helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, SPEC_UNCHECKED, write } from '../helpers/project.js';
-import { decideAs, makeReady, passingRunner, reviewAs } from '../helpers/workflow.js';
+import { approveIntentAs } from '../helpers/cli.js';
+import { flow2Files, INTENT_OK, project, SPEC_UNCHECKED, write } from '../helpers/project.js';
+import { decideAs, makeVerified, passingRunner } from '../helpers/workflow.js';
 
 const ID = 'demo';
 const DIR = `openintend/changes/${ID}`;
@@ -59,12 +59,12 @@ const ownerSteps: Array<[string, () => { base: string; head: string }]> = [
     },
   ],
   [
-    'a review that reopens the change',
+    'an acceptance that sends the intent back',
     () => {
-      const head = project(changeFiles(ID));
-      makeReady(head, ID);
+      const head = project(flow2Files(ID, { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
+      makeVerified(head, ID);
       const base = baseOf(head);
-      reviewAs(head, ID, 'reopen');
+      decideAs(head, ID, 'revise-intent');
       return { base, head };
     },
   ],
@@ -116,10 +116,10 @@ const otherFindings: Array<[string, () => { base: string; head: string; finding:
     },
   ],
   [
-    'a changed review record',
+    'a changed acceptance record',
     () => {
-      const head = project(changeFiles(ID));
-      makeReady(head, ID);
+      const head = project(flow2Files(ID, { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
+      makeVerified(head, ID);
       const base = baseOf(head);
       const reviews = join(head, DIR, 'reviews');
       const [first] = readdirSync(reviews);
@@ -163,22 +163,22 @@ const otherFindings: Array<[string, () => { base: string; head: string; finding:
   [
     'two edited approved files',
     () => {
-      const head = project(changeFiles(ID));
-      approveAs(head, ID, ['intent', 'design', 'tasks']);
+      const head = project({ ...flow2Files(ID), [`${DIR}/intents/other/intent.md`]: INTENT_OK });
+      approveIntentAs(head, ID);
       const base = baseOf(head);
-      append(head, `${DIR}/design.md`, '\nedited\n');
-      append(head, `${DIR}/tasks.md`, '\nedited\n');
+      append(head, `${DIR}/intents/cap/intent.md`, '\nedited\n');
+      append(head, `${DIR}/intents/other/intent.md`, '\nedited\n');
       return { base, head, finding: 'gate was open and is now closed' };
     },
   ],
   [
     'an approval added beside an edited approved file',
     () => {
-      const head = project(changeFiles(ID));
-      approveAs(head, ID, ['intent', 'design']);
+      const head = project(flow2Files(ID));
+      approveIntentAs(head, ID);
       const base = baseOf(head);
-      approveAs(head, ID, ['tasks']);
-      append(head, `${DIR}/design.md`, '\nedited\n');
+      approveIntentAs(head, ID);
+      append(head, `${DIR}/intents/cap/intent.md`, '\nedited\n');
       return { base, head, finding: 'gate was open and is now closed' };
     },
   ],

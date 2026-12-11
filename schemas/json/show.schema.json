@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/show.schema.json",
   "title": "ivk show <change|capability> --json",
-  "description": "The outline of a change or a capability. A change without a capability fits both change shapes, so this is anyOf.",
+  "description": "The outline of a change or a capability.",
   "anyOf": [
     {
       "type": "object",
       "additionalProperties": false,
-      "description": "A flow 2 change: each capability's merged intent and spec, marked against the canonical ones.",
+      "description": "A change: each capability's merged intent and spec, marked against the canonical ones.",
       "required": [
         "kind",
         "name",
@@ -187,110 +187,6 @@
               },
               "sections": {
                 "$ref": "#/$defs/sections"
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "description": "A change without flow 2.",
-      "required": [
-        "kind",
-        "name",
-        "capabilities"
-      ],
-      "properties": {
-        "kind": {
-          "const": "change"
-        },
-        "name": {
-          "type": "string"
-        },
-        "capabilities": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "capability",
-              "source",
-              "issues",
-              "items"
-            ],
-            "properties": {
-              "capability": {
-                "type": "string"
-              },
-              "source": {
-                "enum": [
-                  "intent",
-                  "delta"
-                ]
-              },
-              "issues": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/$defs/issue"
-                }
-              },
-              "items": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "marker",
-                    "kind",
-                    "name",
-                    "scenarios"
-                  ],
-                  "properties": {
-                    "marker": {
-                      "enum": [
-                        "+",
-                        "~",
-                        "-",
-                        ""
-                      ]
-                    },
-                    "kind": {
-                      "enum": [
-                        "criterion",
-                        "constraint"
-                      ]
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "scenarios": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "required": [
-                          "marker",
-                          "name"
-                        ],
-                        "properties": {
-                          "marker": {
-                            "enum": [
-                              "+",
-                              "~",
-                              "-",
-                              ""
-                            ]
-                          },
-                          "name": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
               }
             }
           }

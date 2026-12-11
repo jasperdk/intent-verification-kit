@@ -7,7 +7,7 @@ import { runLoop } from '../../src/commands/loop.js';
 import { runStatus } from '../../src/commands/status.js';
 import { readEvents } from '../../src/loop/record.js';
 import { approveIntentAs, cli } from '../helpers/cli.js';
-import { changeFiles, flow2Files, project, snapshot } from '../helpers/project.js';
+import { earlierFiles, flow2Files, project, snapshot } from '../helpers/project.js';
 import { passingRunner } from '../helpers/workflow.js';
 import { withoutHint } from '../helpers/hints.js';
 
@@ -98,7 +98,7 @@ test('a second block while one stands is refused', () => {
 });
 
 test('wrong usage is exit 2 and records nothing', () => {
-  const root = project({ ...flow2Files('x'), ...flow2Files('gone'), ...changeFiles('old') });
+  const root = project({ ...flow2Files('x'), ...flow2Files('gone'), ...earlierFiles('old') });
   approveIntentAs(root, 'x', 'test:reviewer', T(0));
   approveIntentAs(root, 'gone', 'test:reviewer', T(0));
   expect(runArchive({ cwd: root, change: 'gone', runner: passingRunner }).exitCode).toBe(0);
@@ -111,7 +111,7 @@ test('wrong usage is exit 2 and records nothing', () => {
     ['an item and a lift', { cwd: root, change: 'x', item: 'O', lift: true }, /--lift/],
     ['an empty item', { cwd: root, change: 'x', reason: 'stuck', item: ' ' }, /--item/],
     ['an unknown change', { cwd: root, change: 'nope', reason: 'stuck' }, /nope/],
-    ['a change without flow 2', { cwd: root, change: 'old', reason: 'stuck' }, /"old" is not an intent-driven change/],
+    ['a change without flow 2', { cwd: root, change: 'old', reason: 'stuck' }, /"old" is a change of the earlier workflow, which is removed/],
     ['an archived change', { cwd: root, change: 'gone', reason: 'stuck' }, /"gone" is archived/],
     ['a lift of an archived change', { cwd: root, change: 'gone', lift: true }, /"gone" is archived/],
   ];

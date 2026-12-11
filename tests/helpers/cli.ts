@@ -1,8 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { PassThrough } from 'node:stream';
-import { recordApproval } from '../../src/change/approvals.js';
 import { recordIntentApproval } from '../../src/change/gates.js';
-import { loadChange, type Step } from '../../src/change/load.js';
+import { loadChange } from '../../src/change/load.js';
 import { createTerminal, type Terminal } from '../../src/prompt.js';
 import { BIN } from './build.js';
 
@@ -47,12 +46,7 @@ export function fakeTerminal(
  */
 export const words = (text: string) => text.replace(/\s+/g, ' ');
 
-/** Test-only: approve steps through the internal function, as a labelled test reviewer. */
-export function approveAs(root: string, id: string, steps: Step[], by = 'test:reviewer'): void {
-  for (const step of steps) recordApproval(loadChange(root, id), step, by, new Date());
-}
-
-/** Test-only: approve the intent of a `flow: 2` change, as a labelled test reviewer. */
+/** Test-only: approve the intent of a change, as a labelled test reviewer. */
 export function approveIntentAs(root: string, id: string, by = 'test:reviewer', now: Date = new Date()): void {
   recordIntentApproval(loadChange(root, id), by, now);
 }

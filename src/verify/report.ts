@@ -1,6 +1,6 @@
 import type { MergedCapability } from '../change/capabilities.js';
 import { type ClassedItem, classifyCapability, classifyItems, type ItemClass, itemKey } from '../change/classes.js';
-import { sameText } from '../fidelity/report.js';
+import { sameText } from '../same-text.js';
 import { parseIntentFile } from '../intent/intent-file.js';
 import { section, type SItem } from '../intent/sections.js';
 import { servedNames } from '../intent/serves.js';

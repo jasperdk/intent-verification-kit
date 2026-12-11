@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { sameText } from '../fidelity/report.js';
+import { sameText } from '../same-text.js';
 import { BASELINE, type Baseline, type Check, parseSpec, REPLAY, type ReplayMark, SPEC_SCHEMA, type SpecFile } from '../intent/spec-file.js';
 import { fenceTracker } from '../intent/fence.js';
 import { parseSectionDelta } from '../intent/section-delta.js';

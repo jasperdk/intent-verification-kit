@@ -9,9 +9,9 @@ import { runGuard } from '../../src/commands/guard.js';
 import { runVerify } from '../../src/commands/verify.js';
 import { guard } from '../../src/guard/guard.js';
 import { C1, commitAll, deltaProject, git } from '../close-in-one-pr/fixture.js';
-import { approveAs, approveIntentAs } from '../helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, SPEC_UNCHECKED, write } from '../helpers/project.js';
-import { decideAs, fillReport, makeVerified, passingRunner, reviewAs } from '../helpers/workflow.js';
+import { approveIntentAs } from '../helpers/cli.js';
+import { earlierFiles, flow2Files, INTENT_OK, project, SPEC_UNCHECKED, write } from '../helpers/project.js';
+import { decideAs, makeVerified, passingRunner } from '../helpers/workflow.js';
 
 // Some of these tests run git several times: on a busy machine that takes longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
@@ -96,13 +96,21 @@ const added: Case[] = [
   [
     'a review and approvals of the earlier workflow',
     () => {
-      const head = project(changeFiles(ID));
-      approveAs(head, ID, ['intent', 'design', 'tasks']);
+      // No command archives such a change any more: the records are written as text, as a person could.
+      const files = earlierFiles(ID);
+      const head = project(files);
       const base = baseOf(head);
-      fillReport(head, ID);
-      reviewAs(head, ID);
-      approveAs(head, ID, ['archive']);
-      return { base, head, finding: `${archive(head)}/reviews/` };
+      const folder = `${CHANGES}/archive/2026-12-01-${ID}`;
+      mkdirSync(join(head, CHANGES, 'archive'), { recursive: true });
+      renameSync(join(head, DIR), join(head, folder));
+      write(head, {
+        [`${folder}/change.yaml`]: `${files[`${DIR}/change.yaml`]}  - seq: 5\n    step: archive\n    by: A Reviewer\n    at: 2026-12-01T10:00:00.000Z\n    digest: ${'b2'.repeat(32)}\nreviews:\n  - seq: 4\n    n: 1\n    decision: accept\n`,
+        [`${folder}/reviews/01/fidelity.md`]: '# Fidelity\n',
+        'openintend/intents/cap/intent.md': files[`${DIR}/intents/cap/intent.md`],
+        'openintend/intents/cap/capability.yaml': 'risk: standard\n',
+        'openintend/ledger.jsonl': `${JSON.stringify({ v: 2, id: ID, date: '2026-12-01', risk: 'standard', decision: 'accept' })}\n`,
+      });
+      return { base, head, finding: `${folder}/reviews/` };
     },
   ],
 ];

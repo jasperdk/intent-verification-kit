@@ -9,7 +9,7 @@ import { runLoop } from '../../src/commands/loop.js';
 import { runVerify } from '../../src/commands/verify.js';
 import type { Runner } from '../../src/verify/run.js';
 import { approveIntentAs, cli } from '../helpers/cli.js';
-import { flow2Files, INTENT_OK, project, snapshot, SPEC_OK, write, SPEC_UNCHECKED } from '../helpers/project.js';
+import { earlierFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, write, SPEC_UNCHECKED } from '../helpers/project.js';
 import { decideAs, passingRunner } from '../helpers/workflow.js';
 
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
@@ -448,6 +448,15 @@ test('status --json has the loop state', () => {
   // The block outranks the spent budget, as in `loop`.
   expect(stopped.next).toEqual({ command: LIFT_OR_APPROVE, who: 'owner', note: 'A and B conflict', stop: 'blocked' });
   expect(askLoop(spent, 3).stdout).toBe(`x: stop (blocked). Next (owner): ${LIFT_OR_APPROVE}`);
+});
+
+test('a change without flow 2 has no loop line', () => {
+  const root = project({ ...flow2Files('x'), ...earlierFiles('old') });
+  const named = status(root, 'old');
+  expect(named.exitCode).toBe(2);
+  expect(named.stdout + named.stderr).not.toContain('Loop:');
+  const listed = JSON.parse(status(root, undefined, true).stdout).changes.find((c: { change: string }) => c.change === 'old');
+  expect(Object.keys(listed)).toEqual(['change', 'risk', 'next']);
 });
 
 test('the list shows a blocked change as the owner step', () => {

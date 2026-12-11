@@ -107,15 +107,14 @@ here would mean two more complete intents and specs.
 A check whose tests are deleted selects nothing, which does not pass. The build gives a
 spec delta to each capability where the checked statement is gone or changed:
 `change-authoring`, `check-evidence`, `check-reuse`, `decision-prompts`,
-`decision-words`, `loops`, `naming`, `owner-step-publishing`, `record-hardening`,
+`decision-words`, `naming`, `owner-step-publishing`, `record-hardening`,
 `red-before-green` and `task-planning`.
 
 *My call:* where the statement still holds of a refused change, a test of the same title
-shows it and the spec is left alone: `change-coverage` (it is refused), `replay` (it is
-refused and passed over) and `scenario-classes` (its `BASELINE` lines are not reported).
-A spec delta raises the stored risk of a `standard` capability to this change's `high`.
-That happens here to `check-evidence`, `check-reuse` and `record-hardening`; the rename
-raises the first and the last already.
+shows it and the spec is left alone: `change-coverage` (it is refused), `loops` (it has no
+loop line), `replay` (it is refused and passed over) and `scenario-classes` (its
+`BASELINE` lines are not reported). Every capability with a delta is stored at `high`
+already, so no stored risk rises.
 
 `public-interfaces` gets no delta: its canonical intent lacks an element `high` requires,
 so this change cannot touch it. One assumption in its spec ("The delta functions are the
@@ -136,7 +135,7 @@ parseDelta(markdown: string, kind: 'intent' | 'spec'): SectionDelta
 checkDelta(delta: SectionDelta, canonicalText: string | null, kind: 'intent' | 'spec'): Issue[]
 ```
 
-They are thin wrappers in `src/index.ts` over `parseSectionDelta` and
+They are thin wrappers in `src/library-deltas.ts` over `parseSectionDelta` and
 `checkSectionDelta` with the intent or the spec schema.
 
 - *My call:* same names, because `public-interfaces` fixes the list of exported names.

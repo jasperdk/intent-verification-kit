@@ -11,8 +11,8 @@ import { type ArchiveEvent3, formatLine, readLedger } from '../../src/ledger.js'
 import { appendEvent } from '../../src/loop/record.js';
 import type { CheckResult, CheckStatus, Runner } from '../../src/verify/run.js';
 import { approveIntentAs } from '../helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, write, SPEC_UNCHECKED } from '../helpers/project.js';
-import { decideAs, makeReady, makeVerified, passingRunner } from '../helpers/workflow.js';
+import { flow2Files, INTENT_OK, project, snapshot, SPEC_OK, write, SPEC_UNCHECKED } from '../helpers/project.js';
+import { decideAs, makeVerified, passingRunner } from '../helpers/workflow.js';
 
 const NOW = new Date('2026-12-02T09:00:00Z');
 const C = 'openintend/changes/c1';
@@ -297,17 +297,6 @@ test('a second archive is a no-op', () => {
   expect(again.stdout).toContain('already archived');
   expect(calls).toEqual([]);
   expect(snapshot(root)).toEqual(before);
-});
-
-test('a change without flow: 2 archives as before and runs no check', () => {
-  const root = project(changeFiles('c1'));
-  makeReady(root, 'c1');
-  const { calls, runner } = fake();
-  const r = archive(root, runner);
-  expect(r.exitCode).toBe(0);
-  expect(calls).toEqual([]);
-  expect(ledger(root)[0].data).toMatchObject({ v: 2, decision: 'accept' });
-  expect(existsSync(join(root, 'openintend/intents/cap/spec.md'))).toBe(false);
 });
 
 // Bound to what was verified and reviewed: files that change while the checks run are not published.

@@ -93,7 +93,7 @@ export interface Snapshot {
 }
 
 /** The owner step a payload names: the command's name. */
-export type StepName = 'approve' | 'accept' | 'verdict' | 'fidelity' | 'override';
+export type StepName = 'approve' | 'accept' | 'verdict' | 'override';
 
 export interface FinishInput {
   step: StepName;
@@ -547,7 +547,7 @@ export class OwnerStep {
     }
     if (w.after === null) return `${w.path} was removed by the step`;
     if (theirs === null) return `${w.path} is not on the default branch`;
-    // A step that only added records (approve, accept, verdict, fidelity --review) has
+    // A step that only added records (approve, accept, verdict) has
     // them laid onto the tip's file. Any other edit of change.yaml, such as an override's,
     // is published as it was written, like any other file (override-change-yaml).
     if (w.path.endsWith('/change.yaml') && sameFacts(w.before, w.after) && !sameRecords(w.before, w.after)) {

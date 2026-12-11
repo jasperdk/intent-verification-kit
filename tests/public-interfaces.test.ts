@@ -26,7 +26,7 @@ const TYPES = ['IntentFile', 'SpecFile', 'Delta', 'Change', 'Issue', 'Risk', 'In
 const FORMATS = ['config', 'change', 'capability', 'verify', 'loop', 'ledger-line'];
 const JSON_COMMANDS = ['init', 'validate', 'gate', 'status', 'instructions', 'show', 'verify', 'loop', 'ledger', 'archive', 'hooks-status'];
 const RECORDING = /^(record|save|approve|accept|verdict|review|override)/i;
-const RECORDING_CALLS = ['recordApproval', 'recordIntentApproval', 'recordDecision', 'recordReview', 'saveChange'];
+const RECORDING_CALLS = ['recordIntentApproval', 'recordDecision', 'saveChange'];
 
 const PACKAGE = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')) as {
   name: string;
@@ -242,8 +242,8 @@ describe('the library', () => {
         'const issues: Issue[] = validateIntentFile(file, risk, check);\n' +
         "const spec: SpecFile = parseSpec('# Spec: t\\n');\n" +
         'const specIssues: Issue[] = validateSpec(spec, file, risk);\n' +
-        "const delta: Delta = parseDelta('# Delta: t\\n');\n" +
-        'const deltaIssues: Issue[] = checkDelta(delta, null);\n' +
+        "const delta: Delta = parseDelta('# Delta: t\\n', 'intent');\n" +
+        "const deltaIssues: Issue[] = checkDelta(delta, null, 'intent');\n" +
         'const load: (root: string, id: string) => Change = loadChange;\n' +
         'export { issues, specIssues, deltaIssues, load };\n',
     );
@@ -251,6 +251,9 @@ describe('the library', () => {
     const ok = spawnSync('node', [tsc, '-p', consumerTs], { cwd: consumerTs, encoding: 'utf8' });
     expect(ok.stdout + ok.stderr).toBe('');
     expect(ok.status).toBe(0);
+    // A call as it was for the deltas of the earlier workflow is a type error, not another meaning in silence.
+    writeFileSync(join(consumerTs, 'use.ts'), `import { parseDelta } from '${PACKAGE.name}';\nexport const d = parseDelta('# Delta: t');\n`);
+    expect(spawnSync('node', [tsc, '-p', consumerTs], { cwd: consumerTs, encoding: 'utf8' }).status).not.toBe(0);
     // A wrong use is a type error, so the types are checked and not `any`.
     writeFileSync(join(consumerTs, 'use.ts'), `import { parseIntentFile } from '${PACKAGE.name}';\nconst n: number = parseIntentFile('x');\nexport { n };\n`);
     expect(spawnSync('node', [tsc, '-p', consumerTs], { cwd: consumerTs, encoding: 'utf8' }).status).not.toBe(0);
@@ -363,7 +366,7 @@ describe('the library', () => {
       }
     }
     expect(calls).toEqual([]);
-    for (const banned of ['src/change/approvals.ts', 'src/change/gates.ts', 'src/fidelity/review.ts']) {
+    for (const banned of ['src/change/approvals.ts', 'src/change/gates.ts']) {
       expect([...seen].map((f) => relative(REPO, f))).not.toContain(banned);
     }
   });

@@ -57,7 +57,7 @@ describe('nothing offers the earlier workflow', () => {
     const listed = commands();
     expect(listed.length).toBeGreaterThan(20);
     for (const { name, help } of listed) {
-      expect(help, name).not.toMatch(/earlier workflow|fidelity report|fidelity --review|archive step|approve[^.]*\b(design|tasks|fidelity)\b/i);
+      expect(help, name).not.toMatch(/earlier workflow|fidelity report|fidelity --review|archive step|\bapproves? (a|the|its)? ?(next steps|plan|design|task list|tasks|archive)\b/i);
     }
     expect(listed.find(({ name }) => name === 'ivk gate')?.help).toContain('the step: intent, accept or archive');
   });

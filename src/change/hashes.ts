@@ -4,10 +4,7 @@ import { type MergedFile, mergedCapabilities } from './capabilities.js';
 import { type DigestContent, readDigestContent } from './digest.js';
 import { canonicalDir, capabilitiesUnder, type Change } from './load.js';
 
-/**
- * The hashes of a `flow: 2` change. A change without `flow: 2` uses the step digests
- * of `digest.ts` instead; nothing here touches them.
- */
+/** The hashes of a change. */
 export interface Hashes {
   /**
    * What a person approves: `id`, `risk`, `corrects`, `capabilities`, the files under

@@ -12,7 +12,7 @@ import { runVerify, type VerifyOptions } from '../../src/commands/verify.js';
 import { readRedRuns, readRuns } from '../../src/verify/record.js';
 import { BIN, REPO } from '../helpers/build.js';
 import { approveIntentAs, cli } from '../helpers/cli.js';
-import { changeFiles, flow2Files, project, snapshot, write } from '../helpers/project.js';
+import { earlierFiles, flow2Files, project, snapshot, write } from '../helpers/project.js';
 
 // Every test here makes git repositories and starts checks for real.
 vi.setConfig({ testTimeout: 120_000 });
@@ -852,13 +852,15 @@ test('archive requires a replay only when the project says so: of the tests as t
 });
 
 test('a change without flow 2 is unaffected', () => {
-  const root = project(changeFiles('old'), CONFIG);
+  // Such a change is refused, and a replay of every change passes it over.
+  const root = built();
+  write(root, earlierFiles('old'));
   const r = runVerify({ cwd: root, change: 'old', replay: true } as VerifyOptions);
-  expect(r.exitCode).not.toBe(0);
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr).toContain('is a change of the earlier workflow, which is removed');
   expect(existsSync(join(root, 'openintend/changes/old/verify.yaml'))).toBe(false);
-  expect(runValidate({ cwd: root }).exitCode).toBe(0);
-  expect(runGate({ cwd: root, change: 'old', step: 'tasks' }).exitCode).toBe(1);
-  expect(runVerify({ cwd: root, change: 'old' }).stderr).toMatch(/is not an intent-(first|driven) change/);
+  const since = JSON.parse(runVerify({ cwd: root, replay: true, since: 'HEAD', json: true } as VerifyOptions).stdout);
+  expect(since.changes.map((c: { change: string }) => c.change)).not.toContain('old');
 });
 
 test('records without a commit are read as before', () => {

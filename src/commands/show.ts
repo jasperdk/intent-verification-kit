@@ -4,14 +4,12 @@ import { type MergedCapability, type MergedFile, mergedCapabilities } from '../c
 import { redLabel, redStatus, type RedStatus } from '../verify/red.js';
 import { type ClassedItem, classifyCapability, type ItemClass, itemKey, type ItemRef } from '../change/classes.js';
 import { canonicalDir, changesDir, isChangeId, loadChange, readIfExists } from '../change/load.js';
-import { type MergedIntent, mergedIntents } from '../change/merged.js';
 import { INTENT_SCHEMA, isOldFormat, parseIntentFile, projectSectionsOf } from '../intent/intent-file.js';
 import { parseIntent } from '../intent/parse.js';
 import { parseSections } from '../intent/sections.js';
 import { parseSpec } from '../intent/spec-file.js';
 import type { Issue } from '../intent/types.js';
 import {
-  changeOutline,
   intentChangeOutline,
   type IntentOutlineItem,
   intentOutline,
@@ -29,11 +27,9 @@ export interface ShowOptions {
   json?: boolean;
 }
 
+/** A canonical capability in the old format. */
 interface Block {
   capability: string;
-  source?: MergedIntent['source'];
-  file?: string;
-  issues?: Issue[];
   items: OutlineItem[];
 }
 
@@ -49,28 +45,11 @@ function isOpenChange(root: string, name: string): boolean {
   return isChangeId(name) && existsSync(join(changesDir(root), name, 'change.yaml'));
 }
 
-/**
- * A change's capability: the merged intent marked against the canonical one. When the
- * file has errors there is no merged intent to trust, so the canonical outline is shown
- * unmarked, with the issues.
- */
-function changeBlock(merged: MergedIntent, root: string): Block {
-  const canonical = merged.canonical === null ? null : parseIntent(merged.canonical);
-  const broken = merged.issues.some((issue) => issue.level === 'error');
-  const items = broken
-    ? canonical === null
-      ? []
-      : outline(canonical)
-    : changeOutline(canonical, parseIntent(merged.text));
-  const issues = merged.issues.map((issue) => hintIssue(root, merged.file ?? '', issue));
-  return { capability: merged.capability, source: merged.source, file: merged.file, issues, items };
-}
-
+/** The outline of an old-format intent, whose items have no marker. */
 function itemLines(items: OutlineItem[]): string[] {
-  const column = (marker: string) => (marker === '' ? ' ' : marker);
   return items.flatMap((item) => [
-    `${column(item.marker)} ${item.kind === 'criterion' ? 'Criterion' : 'Constraint'}: ${item.name}`,
-    ...item.scenarios.map((s) => `${column(s.marker)}   Scenario: ${s.name}`),
+    `  ${item.kind === 'criterion' ? 'Criterion' : 'Constraint'}: ${item.name}`,
+    ...item.scenarios.map((s) => `    Scenario: ${s.name}`),
   ]);
 }
 
@@ -91,7 +70,7 @@ interface FileView {
   issues: Issue[];
 }
 
-/** The class of an item of a `flow: 2` change, and a baseline's reason. Absent on a canonical capability. */
+/** The class of an item of a change, and a baseline's reason. Absent on a canonical capability. */
 interface Classed {
   class?: ItemClass;
   reason?: string;
@@ -116,7 +95,7 @@ function redLabelsOf(status: RedStatus, capability: string): RedLabels {
 type ClassedOutlineItem = IntentOutlineItem &
   Classed & { scenarios: Array<IntentOutlineItem['scenarios'][number] & Classed> };
 
-/** A capability of a `flow: 2` change, or a canonical capability in the intent-driven format. */
+/** A capability of a change, or a canonical capability in the intent-driven format. */
 interface Block2 {
   capability: string;
   intent?: FileView;
@@ -176,7 +155,7 @@ const view = ({ source, file, issues }: MergedFile, root: string): FileView => (
 });
 
 /**
- * A capability of a `flow: 2` change: its merged intent and spec marked against the
+ * A capability of a change: its merged intent and spec marked against the
  * canonical ones. An old-format canonical intent is not compared: the change's complete
  * files are all added. Each file is judged on its own. A merged intent with errors
  * cannot be trusted, so the canonical outline is shown unmarked, with the issues; a
@@ -227,14 +206,6 @@ function block2Lines(block: Block2): string[] {
   return [block.capability, ...issues, ...items, ...sections];
 }
 
-function blockLines(block: Block): string[] {
-  const issues = (block.issues ?? []).map((issue) => {
-    const where = issue.line === undefined ? block.file : `${block.file}:${issue.line}`;
-    return [`  ${where} ${issue.level} ${issue.code} ${issue.message}`, ...(issue.hint ? [`    ${issue.hint}`] : [])];
-  }).flat();
-  return [block.capability, ...issues, ...itemLines(block.items)];
-}
-
 /**
  * The outline of a change or a capability. An open change wins over a capability of
  * the same name. Reads only: writes nothing.
@@ -247,7 +218,7 @@ export function runShow(opts: ShowOptions): CommandResult {
     const lines: string[] = [];
     let value;
 
-    if (isOpenChange(root, name) && loadChange(root, name).flow === 2) {
+    if (isOpenChange(root, name)) {
       if (canonical !== null) lines.push(`"${name}" is both a change and a capability; showing the change.`);
       const policy = riskPolicy(root);
       const change = loadChange(root, name);
@@ -256,15 +227,6 @@ export function runShow(opts: ShowOptions): CommandResult {
       const blocks = merged.map((m) => flow2Block(m, root, redLabelsOf(red, m.capability)));
       lines.push(...(blocks.length === 0 ? [`${name}: no intents`] : blocks.flatMap(block2Lines)));
       value = { kind: 'change', name, capabilities: blocks };
-    } else if (isOpenChange(root, name)) {
-      if (canonical !== null) lines.push(`"${name}" is both a change and a capability; showing the change.`);
-      const blocks = mergedIntents(loadChange(root, name)).map((m) => changeBlock(m, root));
-      lines.push(...(blocks.length === 0 ? [`${name}: no intents`] : blocks.flatMap(blockLines)));
-      value = {
-        kind: 'change',
-        name,
-        capabilities: blocks.map((b) => ({ capability: b.capability, source: b.source, issues: b.issues, items: b.items })),
-      };
     } else if (canonical !== null && isIntentDriven(root, name, canonical)) {
       const spec = readIfExists(join(canonicalDir(root, name), 'spec.md'));
       const block: Block2 = {
@@ -280,7 +242,7 @@ export function runShow(opts: ShowOptions): CommandResult {
       };
     } else if (canonical !== null) {
       const block: Block = { capability: name, items: outline(parseIntent(canonical)) };
-      lines.push(...blockLines(block));
+      lines.push(name, ...itemLines(block.items));
       value = { kind: 'capability', name, capabilities: [{ capability: name, items: block.items }] };
     } else {
       throw new UsageError(

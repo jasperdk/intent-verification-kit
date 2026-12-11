@@ -57,12 +57,6 @@ export function runBlock(opts: BlockOptions): CommandResult {
     }
     // Not open and not in the ledger: loadChange reports it as unknown.
     const change = loadChange(root, id);
-    if (change.flow !== 2) {
-      throw new UsageError(
-        `"${id}" is not an intent-driven change: ivk block is for changes with flow: 2`,
-        agentNext('stop and say in the issue or to the owner why the change cannot go on'),
-      );
-    }
 
     const standing = loopState(change, readEvents(change.dir)).blocked;
     const at = (opts.now ?? new Date()).toISOString();

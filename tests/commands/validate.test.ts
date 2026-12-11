@@ -651,9 +651,6 @@ test('an old-format canonical intent is validated as before, with one old-format
   expect(r.stdout).toContain(
     'openintend/intents/a/intent.md:1 warning old-format This intent is in the old format; the next change to it must supply a complete intent.md and spec.md.',
   );
-  // and its old rules still apply
-  const broken = project({ 'openintend/intents/a/intent.md': '# T\n## Intent\nwhy\n## Success Criteria\n' });
-  expect(codesOf(broken, 'openintend/intents/a/intent.md')).toContain('missing-element');
 });
 
 test('a new-format canonical intent and its spec are validated at the stored risk', () => {

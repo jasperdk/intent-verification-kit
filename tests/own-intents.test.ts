@@ -72,7 +72,7 @@ test('plain files: no source opens a network connection or a database', () => {
   expect(found).toEqual([]);
 });
 
-test.each(['parse', 'validate', 'delta'])('pure core: the old-format module %s reaches no file system and no library', (name) => {
+test.each(['parse'])('pure core: the old-format module %s reaches no file system and no library', (name) => {
   const { files, outside } = reach(`src/intent/${name}.ts`);
   expect(outside).toEqual([]);
   expect(files.filter((path) => !path.startsWith(join('src', 'intent')))).toEqual([]);
@@ -80,7 +80,7 @@ test.each(['parse', 'validate', 'delta'])('pure core: the old-format module %s r
 
 test('pure core: no module of src/intent imports the file system, a process or a library', () => {
   const modules = sources(join('src', 'intent'));
-  expect(modules.length).toBeGreaterThan(8);
+  expect(modules.length).toBeGreaterThan(6);
   const found = modules.flatMap((path) => imports(repoFile(path)).filter((name) => !name.startsWith('.')).map((name) => `${path}: ${name}`));
   expect(found).toEqual([]);
 });
@@ -214,6 +214,6 @@ test('documentation: approvals are records and not proof, and a passing check pr
 test('the sources this file walks are the ones under src/', () => {
   // The walks above say nothing when they read nothing.
   expect(sources('src').length).toBeGreaterThan(40);
-  expect(reach('src/intent/delta.ts').files.map((path) => relative('src/intent', path)).sort()).toEqual(['delta.ts', 'fence.ts', 'parse.ts', 'types.ts']);
+  expect(reach('src/intent/parse.ts').files.map((path) => relative('src/intent', path)).sort()).toEqual(['fence.ts', 'parse.ts', 'types.ts']);
   expect(imports(readFileSync(join(REPO, 'src/cli.ts'), 'utf8'))).toContain('commander');
 });
