@@ -713,6 +713,10 @@ default branch:
       - run: npx ivk ledger --check
 ```
 
+<!-- not-on-npm -->
+`ivk` is not on npm yet, so `npx ivk` works in CI only when the project
+[installs it from a packed file](hooks.md#install-the-cli-in-a-project).
+
 This repository runs `node bin/ivk.js ledger --check` in `.github/workflows/ci.yml`.
 
 **Two archives that race.** Each line's `prev` names the line that was last when it was
