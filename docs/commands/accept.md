@@ -1,4 +1,4 @@
-# `openintend accept <change>`
+# `ivk accept <change>`
 
 Records your acceptance of a verified change whose effective risk asks for one under the
 [risk policy](../workflow.md#the-risk-policy) (by default: at `high`, when the change leaves something for a person to decide): the second of the three decisions, about the result
@@ -6,15 +6,15 @@ before it is archived. Needs an interactive terminal. In order, it refuses:
 
 1. without an interactive terminal (`accept needs an interactive terminal: ...`),
    exit `2`, before anything is read;
-2. a change without `flow: 2` (`"<id>" is not an intent-driven change: use "openintend
+2. a change without `flow: 2` (`"<id>" is not an intent-driven change: use "ivk
    fidelity <id> --review"`);
 3. a change whose effective risk has the acceptance rule `never` in the [risk policy](../workflow.md#the-risk-policy)
    (`risk.<class>.acceptance`; by default every class below `high`) (`<id>: no acceptance is
    asked at risk "<risk>"`);
 4. a closed `intent` gate (`<id>: the intent gate is closed (<reason>): run
-   "openintend approve <id>" first`);
+   "ivk approve <id>" first`);
 5. no verify run, a latest run that failed, or a latest run made against other merged
-   files than the current ones (`<id>: <why>: run "openintend verify <id>" first`);
+   files than the current ones (`<id>: <why>: run "ivk verify <id>" first`);
 6. a latest acceptance that answered `fix` with no verify run since;
 7. at the rule `when-unchecked` (the default at `high`), a change in which nothing is
    left to decide: no row is `unchecked` and the latest acceptance did not answer `fix`
@@ -125,14 +125,14 @@ nobody again; [`status`](status.md),
 Acceptances recorded before the accepted state existed are read as before, open the
 same gates, and are shown as having no accepted state, never as changed.
 
-Acceptances recorded before these words, under `openintend review`, keep their words
+Acceptances recorded before these words, under `ivk review`, keep their words
 and are read as before: `accept-deviation` as `accept-with-gaps`, `correct` as `fix`
 and `reopen` as `revise-intent`. They open and close the same gates, and `status` and
 `gate` show them in the new words. Nothing is rewritten.
 
-`openintend review <change>`, the old name of `accept`, is not listed. On an
+`ivk review <change>`, the old name of `accept`, is not listed. On an
 intent-driven change it prints one line,
-`"openintend review" is now "openintend accept": run "openintend accept <id>"`,
+`"ivk review" is now "ivk accept": run "ivk accept <id>"`,
 records nothing and exits `2`; on a change without `flow: 2` it says to use
 `fidelity --review` and exits `1`.
 

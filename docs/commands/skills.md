@@ -1,10 +1,10 @@
-# `openintend skills`
+# `ivk skills`
 
 A harness (the program that runs an agent) may offer its agent *skills*: texts with a
-one-line description, read only when the work at hand matches it. OpenIntend has one
+one-line description, read only when the work at hand matches it. Intent Verification Kit has one
 skill, `openintend-spec`, for the moment an agent writes or changes the spec of a change
 whose intent is approved. It leads the agent to
-[`openintend instructions spec`](instructions.md), which the block `init` writes into
+[`ivk instructions spec`](instructions.md), which the block `init` writes into
 `AGENTS.md` only names in its last line.
 
 You ask for the skill; `init` and `hooks install` neither install nor mention it.
@@ -24,7 +24,7 @@ whether or not it is there is the [gate](gate.md), [`verify`](verify.md) and the
 Other harnesses are not covered: a harness gets the skill when its adapter (its folder in
 the package's `adapters/`) has a place for skills.
 
-## `openintend skills install [--dry-run]`
+## `ivk skills install [--dry-run]`
 
 Writes the skill file for every harness covered, and nothing else. It prints one line per
 file with what was done: `added`, `updated` or `unchanged`. Run again, it changes nothing.
@@ -34,9 +34,9 @@ file with what was done: `added`, `updated` or `unchanged`. Run again, it change
 .claude/skills/openintend-spec/SKILL.md: added claude-code openintend-spec
 ```
 
-The file holds a marker line that says OpenIntend wrote it. A file with the marker is
+The file holds a marker line that says Intent Verification Kit wrote it. A file with the marker is
 replaced when it differs from what this version writes, edits included. A file at that
-place without the marker is not OpenIntend's: it is named and left as it is. To keep a
+place without the marker is not Intent Verification Kit's: it is named and left as it is. To keep a
 version of your own, take the marker line out.
 
 Exit `0`, or `2` when a file was left alone, when something at the path is not a
@@ -46,16 +46,16 @@ project.
 Commit the file, so that every agent in the repository is offered the skill. To remove the
 skill, delete the file: nothing else refers to it.
 
-## `openintend skills status`
+## `ivk skills status`
 
 Lists each skill file with its state, and writes nothing:
 
 | State | Meaning |
 |---|---|
-| `current` | What this version of OpenIntend writes; rewritten line endings do not count |
-| `out of date` | It has the marker and other text: `openintend skills install` updates it |
+| `current` | What this version of Intent Verification Kit writes; rewritten line endings do not count |
+| `out of date` | It has the marker and other text: `ivk skills install` updates it |
 | `missing` | There is no file |
-| `not OpenIntend's` | There is a file without the marker |
+| `not Intent Verification Kit's` | There is a file without the marker |
 
 ```text
 claude-code openintend-spec  current  (.claude/skills/openintend-spec/SKILL.md)
@@ -76,13 +76,13 @@ installed version, with the project's own
 The spec is where you decide what "done" means for this change. Before you write or
 change it:
 
-1. Run `openintend gate <change> intent`. Exit `0` means the intent is approved. On any
+1. Run `ivk gate <change> intent`. Exit `0` means the intent is approved. On any
    other exit, stop and say what the command printed.
-2. Run `openintend instructions spec` and follow what it prints. It explains the file
-   for the installed version of OpenIntend and for this project.
-3. Write the spec, then run `openintend validate` and correct what it reports.
+2. Run `ivk instructions spec` and follow what it prints. It explains the file
+   for the installed version of Intent Verification Kit and for this project.
+3. Write the spec, then run `ivk validate` and correct what it reports.
 ```
 
 Its description, which the agent sees before it takes the skill up:
 
-> Read this before writing or changing the spec of an OpenIntend change (a file under openintend/changes/, in its specs/ folder), once the intent of the change is approved.
+> Read this before writing or changing the spec of an Intent Verification Kit change (a file under openintend/changes/, in its specs/ folder), once the intent of the change is approved.

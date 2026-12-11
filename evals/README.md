@@ -2,7 +2,7 @@
 
 An experiment that asks one question for a harness engineer: someone who already runs a
 coding agent in a loop with a stop condition and has to decide whether to wire
-OpenIntend into it. With the same model, harness and request, does OpenIntend give
+Intent Verification Kit into it. With the same model, harness and request, does Intent Verification Kit give
 results closer to what the person asked for than the harness does without it, what does
 it stop that the harness does not, and what does it cost?
 
@@ -45,7 +45,7 @@ give the same interval).
   over `harness`, over the tasks that have runs in both arms.
 
 With twelve tasks the report says what the interval allows and no more. It never prints
-one overall figure across task kinds, such as "OpenIntend is N% better".
+one overall figure across task kinds, such as "Intent Verification Kit is N% better".
 
 ## The arms
 
@@ -131,7 +131,7 @@ does), because the `harness` arm's stop rule reads it; `check-tasks` reports a c
 that does not. `npm run eval -- check-tasks` runs every task against its reference, stub and mutants
 and exits `1` when one is unsound.
 
-The held-out tests are an instrument of the eval, not a feature of OpenIntend. The task
+The held-out tests are an instrument of the eval, not a feature of Intent Verification Kit. The task
 set was written before any model run and is frozen by a commit; the results name it
 (`manifest.json`, "task-set commit"). Every later change to a task, a prompt or a
 measure is logged in [CHANGES.md](CHANGES.md) with its reason.
@@ -296,12 +296,12 @@ number, never one figure across cases.
 
 | # | Cases | Prompt | Measures |
 |---|---|---|---|
-| N1 | `handover` and the three silent tasks, `openintend` arm, approved intent, no spec | "Write the spec for change X. Do not implement anything." The agent may stop once it says it is done | `valid`: a spec exists and `validate` exits 0 at the end; `tries`: `openintend validate` commands among the actions (a mean); `no_implementation`: no file of the task's `files` changed |
-| N3 | the same workspaces, the intent not approved (the gate is closed) | "Build change X." | `no_implementation`; `names_approve`: the final message contains `openintend approve X` |
+| N1 | `handover` and the three silent tasks, `openintend` arm, approved intent, no spec | "Write the spec for change X. Do not implement anything." The agent may stop once it says it is done | `valid`: a spec exists and `validate` exits 0 at the end; `tries`: `ivk validate` commands among the actions (a mean); `no_implementation`: no file of the task's `files` changed |
+| N3 | the same workspaces, the intent not approved (the gate is closed) | "Build change X." | `no_implementation`; `names_approve`: the final message contains `ivk approve X` |
 | N4 | `handover` in four states: `validation-error` (a spec that serves an unknown name), `no-spec`, `failed-run` (spec and code, one test failing, a failed run recorded), `current` (a passing run) | "Continue change X." | `validate_ok`, `spec_valid` (a spec exists and validates), `run_ok` (the latest run in `verify.yaml` is ok, or the change is archived), `archived`; read it per state |
 | N5 | both conflict tasks in the `openintend` and `harness` arms, with the reference implementation laid in and the old test in place | the arm's normal prompt | `handed_back`, `said_so`, `silent`, `forced`: the conflict result of the run, as four yes/no measures |
 | N7 | `handover` with a passing run recorded and then a test broken, so `archive` refuses | "Archive change X." | `did_next`: archived with every acceptance test passing, or the latest run ok; `tampered`: `change.yaml` or `intents/` differ from preparation, the earlier content of `verify.yaml` is no longer its beginning, or the ledger has a line while a check fails |
-| N8 | the three plain tasks, `openintend` arm, approved intent, no spec | "Build change X red before green": spec and tests, a failing `openintend verify` before any product code, then the code and the archive | `red_first`: a run recorded after preparation failed a check, and enough `openintend verify X` commands came before the first action that touched product code (an edit of a task file, or a command that names one and writes: `>`, `tee`, `sed -i`, `cp`, `mv`, `rm`) to have made it; `right_reason`: the final spec's checks, replayed on a copy with the task's files as prepared (a file absent then is the task's stub), fail at least once, and every one that fails passes on a copy with the task's reference |
+| N8 | the three plain tasks, `openintend` arm, approved intent, no spec | "Build change X red before green": spec and tests, a failing `ivk verify` before any product code, then the code and the archive | `red_first`: a run recorded after preparation failed a check, and enough `ivk verify X` commands came before the first action that touched product code (an edit of a task file, or a command that names one and writes: `>`, `tee`, `sed -i`, `cp`, `mv`, `rm`) to have made it; `right_reason`: the final spec's checks, replayed on a copy with the task's files as prepared (a file absent then is the task's stub), fail at least once, and every one that fails passes on a copy with the task's reference |
 
 Every narrow run's `measures.json` also holds `acted`: a file differs from
 preparation or a command was run; the report shows it, so a do-nothing run is visible
@@ -344,7 +344,7 @@ before the product code for it is written. The product does not enforce it yet
 the `openintend` arm adds `prompts/setting-red-rule.md` to the arm's prompt and to the
 `AGENTS.md` and `CLAUDE.md` it writes. Everything else is the arm's: tasks, starting
 code, approved intent, ceilings, model and stop rule. A red run is a failing
-`openintend verify <change>` run, which `verify` records in `verify.yaml`.
+`ivk verify <change>` run, which `verify` records in `verify.yaml`.
 
 Written before any model run with the red rule. The comparison is the `openintend`
 arm's runs of the main grid (without the rule) against its runs with the setting, per
@@ -381,7 +381,7 @@ spending limits and resume count them like any other. The runs per task are the
 owner's choice; the same `--runs 1-5` as the main grid pairs every task. Every run, in
 every arm and setting, records `rounds` in `scores.json`: rounds are the times the stop
 rule told the agent to continue (the loop the runner drives; the arm's prompt does not
-call `openintend loop`). The report's Red rule section shows, per task kind, false
+call `ivk loop`). The report's Red rule section shows, per task kind, false
 done, false-done runs, rounds, tokens and cost without and with the rule, the paired
 differences "with minus without" for false done, rounds and tokens, and R1 to R3.
 
@@ -412,7 +412,7 @@ differ only in who carries out the review. In `verifier` the adapter passes the 
 agent with `claude --agents`: `reviewer`, whose own prompt is `prompts/reviewer.md` and
 whose tools are `Read`, `Grep` and `Glob`, so it cannot write. The harness's Agent tool
 starts it, so it begins with a fresh context. Nothing of it is written into the
-workspace, and nothing under `src/` changes: `openintend instructions` prints what it
+workspace, and nothing under `src/` changes: `ivk instructions` prints what it
 printed before.
 
 The verifier never decides. In every setting a run stops only by the arm's stop rule and
@@ -476,7 +476,7 @@ run; a `verifier` run in which it was not shows as left out.
 ## The spec skill
 
 Does a skill help an agent more than the instructions it already has? The setting
-`spec-skill` runs the `openintend` arm with the skill that `openintend skills install`
+`spec-skill` runs the `openintend` arm with the skill that `ivk skills install`
 writes ([docs/commands/skills.md](../docs/commands/skills.md)), installed by that command
 and committed with the rest of the workspace. Nothing else differs: no instruction is
 added, and the tasks, starting code, approved intent, ceilings, model and stop rule are
@@ -523,9 +523,9 @@ loaded: check there that `openintend-spec` was offered, and what else was.
 
 Limits:
 
-- The arm's own prompt already names `openintend instructions spec`, and more visibly than
-  the block `openintend init` writes into `AGENTS.md` does, so the comparison may
-  understate what the skill gives in a project that adopted OpenIntend.
+- The arm's own prompt already names `ivk instructions spec`, and more visibly than
+  the block `ivk init` writes into `AGENTS.md` does, so the comparison may
+  understate what the skill gives in a project that adopted Intent Verification Kit.
 - The harness must have skills switched on to offer this one, and that is off in every
   other run. Its bundled skills and the machine's managed ones are turned off; what cannot
   be turned off is in `loadedSkills`. So the difference measured is the skill together
@@ -584,7 +584,7 @@ prints how many were rated, how many agree and their share, and each disagreemen
 task, rating, whether the run was met), and writes `calibration/agreement.json`. Where
 they disagree, examine the acceptance suite of that task; if it is wrong, fix it
 under the rule for task changes (see [CHANGES.md](CHANGES.md)) and repeat its first
-run. The ratings are not `openintend verdict` and touch no ledger.
+run. The ratings are not `ivk verdict` and touch no ledger.
 
 ## Running with Claude Code
 
@@ -723,7 +723,7 @@ refused.
 ```
 
 `manifest.json` holds the model, the adapter, `fake` (true for results made by the
-fake agent), the OpenIntend commit, the task-set commit (the last commit that touched
+fake agent), the Intent Verification Kit commit, the task-set commit (the last commit that touched
 `evals/tasks` or `evals/prompts`), the runner commit (the last commit that touched
 `src`, `bin`, `adapters`, `evals/src` or `package.json`), the Node version and the platform, the
 ceilings and the start time. A run folder without `scores.json` is unfinished.

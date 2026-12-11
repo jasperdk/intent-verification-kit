@@ -193,7 +193,7 @@ test('CI runs ledger --check on every pull request and on main', () => {
   const ci = repoFile('.github/workflows/ci.yml');
   expect(ci).toMatch(/pull_request:/);
   expect(ci).toMatch(/push:\s*\n\s*branches: \[main\]/);
-  expect(ci).toContain('run: node bin/openintend.js ledger --check');
+  expect(ci).toContain('run: node bin/ivk.js ledger --check');
 });
 
 test('the README documents the new keys, the check, how to add it to CI and its limit', () => {

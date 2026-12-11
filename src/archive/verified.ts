@@ -124,7 +124,7 @@ function check(change: Change, now: Date): Checked {
 
   // A replay of these files, when the project asks for one.
   const owed = replayOwed(change, hashes);
-  if (owed !== null) refusals.push(`${owed}: run "openintend verify ${id} --replay" (verify.replay_required in openintend/config.yaml)`);
+  if (owed !== null) refusals.push(`${owed}: run "ivk verify ${id} --replay" (verify.replay_required in openintend/config.yaml)`);
 
   // 4. Performers.
   if (!isPerformer(change.implementer)) {
@@ -201,7 +201,7 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
     after.risk === null
   ) {
     return {
-      refusals: [`the change or its canonical files changed while the checks ran; run "openintend archive ${change.id}" again`],
+      refusals: [`the change or its canonical files changed while the checks ran; run "ivk archive ${change.id}" again`],
       capabilities,
       run,
     };

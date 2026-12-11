@@ -4,12 +4,12 @@
 npm ci          # install dependencies
 npm run build   # compile TypeScript to dist/
 npm test        # build, then run the suite (vitest)
-node bin/openintend.js validate   # this repository's own intents must validate
-node bin/openintend.js verify     # the checks of every canonical spec must pass
+node bin/ivk.js validate   # this repository's own intents must validate
+node bin/ivk.js verify     # the checks of every canonical spec must pass
 ```
 
 The tests under `tests/invariants/` generate their own cases with `fast-check` and
-hold OpenIntend to the rules listed in
+hold Intent Verification Kit to the rules listed in
 [tests/invariants/INVARIANTS.md](../tests/invariants/INVARIANTS.md). Each run draws a new
 seed and prints it; a failure gives the command that replays it, which sets
 `INVARIANT_SEED`.
@@ -18,7 +18,7 @@ fails or takes longer than 120 seconds.
 
 For Claude Code, the checked-in `.claude/settings.json` holds the hooks
 `hooks install` writes (see [Hooks](hooks.md)), run through
-`scripts/claude-hook.mjs`, a thin wrapper over `openintend hook claude-code`. The
+`scripts/claude-hook.mjs`, a thin wrapper over `ivk hook claude-code`. The
 wrapper exists for a worktree that has not been built yet: without `dist/` it refuses
 every call the hook would check and names the build, so an agent learns about a broken
 rule before a pull request exists even there. It also covers a `dist/` that is present
@@ -37,7 +37,7 @@ hook in that state lets the agent stop and prints the same fix.
 repository was set up with:
 
 ```sh
-node bin/openintend.js hooks install --command 'node "$CLAUDE_PROJECT_DIR/scripts/claude-hook.mjs"' \
+node bin/ivk.js hooks install --command 'node "$CLAUDE_PROJECT_DIR/scripts/claude-hook.mjs"' \
   --ci-command 'npm run build --silent && node bin/openintend.js'
 ```
 
@@ -82,7 +82,7 @@ tasks:
     note: Free text shown under the task.
 ```
 
-Rules for people and agents working on OpenIntend itself are in
+Rules for people and agents working on Intent Verification Kit itself are in
 [CLAUDE.md](../CLAUDE.md).
 
 ## The landing page
@@ -98,7 +98,7 @@ says how to record the outputs again and generate the page.
 ## Evals
 
 `evals/` holds an experiment that asks whether an agent does better work with
-OpenIntend than with only a test suite, or with neither, on small tasks scored by
+Intent Verification Kit than with only a test suite, or with neither, on small tasks scored by
 held-out tests, and what that costs. It also holds the narrow evals, the calibration
 against a person's ratings and the guard table, and the comparison of the `openintend`
 arm with and without the red rule (a new scenario's check seen failing before the

@@ -91,7 +91,7 @@ test(
     async function run(line: string): Promise<{ exitCode: number | null; stdout: string; stderr: string }> {
       // Words as a shell splits them: a double-quoted part is one word.
       const words = [...line.matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]);
-      if (words[0] !== 'openintend') {
+      if (words[0] !== 'ivk') {
         const r = spawnSync('sh', ['-c', line], { cwd: dir, encoding: 'utf8' });
         return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr };
       }
@@ -169,7 +169,7 @@ test(
 );
 
 test('the README asks the person for an approval per change, an answer to a block and a verdict, and nothing else', () => {
-  const owner = commands.filter((line) => /^openintend (approve|accept|review|verdict|fidelity)\b/.test(line));
+  const owner = commands.filter((line) => /^ivk (approve|accept|review|verdict|fidelity)\b/.test(line));
   expect(owner).toEqual([
     `ivk approve ${ID}`,
     // The second approval answers the block.
@@ -182,13 +182,13 @@ test('the README asks the person for an approval per change, an answer to a bloc
 
 test('the README loops: a red run, a failing verify, a round, a block, a blocked stop, the second approval, a round, a pass, the archive, a stop', () => {
   const steps = commands
-    .filter((line) => new RegExp(`^openintend (verify|loop|block|approve|archive) ${ID}\\b`).test(line))
+    .filter((line) => new RegExp(`^ivk (verify|loop|block|approve|archive) ${ID}\\b`).test(line))
     .map((line) => line.split(' ')[1]);
   expect(steps).toEqual(['approve', 'verify', 'verify', 'loop', 'block', 'loop', 'approve', 'loop', 'verify', 'archive', 'loop']);
   // The exit codes the README states for them: what the reader is told to expect.
   const exits = replayed
     .flatMap((block) => block.commands)
-    .filter(({ line }) => new RegExp(`^openintend (verify|loop) ${ID}\\b`).test(line))
+    .filter(({ line }) => new RegExp(`^ivk (verify|loop) ${ID}\\b`).test(line))
     .map(({ line, exit }) => `${line.split(' ')[1]} ${exit}`);
   expect(exits).toEqual(['verify 0', 'verify 1', 'loop 1', 'loop 0', 'loop 1', 'verify 0', 'loop 0']);
   for (const shown of ['continue (round 1 of 20)', 'stop (blocked)', 'stop (archived)', 'Loop: round 1 of 20; blocked']) {

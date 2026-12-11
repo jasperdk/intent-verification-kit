@@ -35,13 +35,13 @@ export function runBlock(opts: BlockOptions): CommandResult {
 
     if (opts.lift) {
       if (opts.reason !== undefined || opts.item !== undefined) {
-        throw new UsageError('Use --lift alone: a lift takes no --reason and no --item', agentNext(`run openintend block ${id} --lift with no other option`));
+        throw new UsageError('Use --lift alone: a lift takes no --reason and no --item', agentNext(`run ivk block ${id} --lift with no other option`));
       }
     } else {
       if (reason === undefined || reason === '') {
         throw new UsageError(
-          `Give the reason: openintend block ${id} --reason "<text>", or --lift to end a block`,
-          agentNext(`run openintend block ${id} --reason "<text>", saying why the change cannot go on`),
+          `Give the reason: ivk block ${id} --reason "<text>", or --lift to end a block`,
+          agentNext(`run ivk block ${id} --reason "<text>", saying why the change cannot go on`),
         );
       }
       if (item === '') {
@@ -53,13 +53,13 @@ export function runBlock(opts: BlockOptions): CommandResult {
     }
 
     if (!openChangeIds(root).includes(id) && findEntry(readLedgerFile(ledgerFile(root)), id)) {
-      throw new UsageError(`"${id}" is archived: a block is for an open change`, agentNext('nothing to block: correct an archived change with openintend new <id> --corrects ' + id));
+      throw new UsageError(`"${id}" is archived: a block is for an open change`, agentNext('nothing to block: correct an archived change with ivk new <id> --corrects ' + id));
     }
     // Not open and not in the ledger: loadChange reports it as unknown.
     const change = loadChange(root, id);
     if (change.flow !== 2) {
       throw new UsageError(
-        `"${id}" is not an intent-driven change: openintend block is for changes with flow: 2`,
+        `"${id}" is not an intent-driven change: ivk block is for changes with flow: 2`,
         agentNext('stop and say in the issue or to the owner why the change cannot go on'),
       );
     }
@@ -68,15 +68,15 @@ export function runBlock(opts: BlockOptions): CommandResult {
     const at = (opts.now ?? new Date()).toISOString();
 
     if (opts.lift) {
-      if (standing === null) return refused(`${id}: no block stands, nothing to lift`, agentNext(`nothing to lift: openintend loop ${id} names the next step`));
+      if (standing === null) return refused(`${id}: no block stands, nothing to lift`, agentNext(`nothing to lift: ivk loop ${id} names the next step`));
       appendEvent(change.dir, { at, type: 'lift' });
       return { exitCode: 0, stdout: `${id}: block lifted`, stderr: '' };
     }
 
     if (standing !== null) {
       return refused(
-        `${id}: a block already stands (${standing.reason}); the owner answers it, or openintend block ${id} --lift`,
-        ownerNext(`read the block, then openintend approve ${id} or openintend block ${id} --lift`),
+        `${id}: a block already stands (${standing.reason}); the owner answers it, or ivk block ${id} --lift`,
+        ownerNext(`read the block, then ivk approve ${id} or ivk block ${id} --lift`),
       );
     }
     appendEvent(change.dir, { at, type: 'block', reason: reason as string, ...(item === undefined ? {} : { item }) });
@@ -84,7 +84,7 @@ export function runBlock(opts: BlockOptions): CommandResult {
     const fired = fireEvent(root, 'blocked', { change: id, risk: change.risk, at }, { reason, ...(item === undefined ? {} : { item }) });
     return {
       exitCode: 0,
-      stdout: `${id}: blocked. Next (owner): read the block, then openintend approve ${id} or openintend block ${id} --lift`,
+      stdout: `${id}: blocked. Next (owner): read the block, then ivk approve ${id} or ivk block ${id} --lift`,
       stderr: withWarnings('', fired),
     };
   });

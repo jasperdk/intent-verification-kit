@@ -48,8 +48,8 @@ export function findProjectRoot(cwd: string): string | null {
 export function requireProjectRoot(cwd: string): string {
   const root = findProjectRoot(cwd);
   if (!root) throw new UsageError(
-      'No OpenIntend project found (looked for openintend/config.yaml)',
-      agentNext('run the command inside an OpenIntend project, or make this folder one with openintend init'),
+      'No Intent Verification Kit project found (looked for openintend/config.yaml)',
+      agentNext('run the command inside an Intent Verification Kit project, or make this folder one with ivk init'),
     );
   return root;
 }
@@ -351,7 +351,7 @@ export interface ConfigKey {
   check?: (config: Record<string, unknown>) => unknown;
 }
 
-/** Every key this version of OpenIntend knows. */
+/** Every key this version of Intent Verification Kit knows. */
 export const CONFIG_KEYS: readonly ConfigKey[] = [
   { path: 'version', kind: 'describes', default: '1' },
   { path: 'project', kind: 'describes', default: 'none' },

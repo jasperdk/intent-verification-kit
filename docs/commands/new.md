@@ -1,4 +1,4 @@
-# `openintend new <id> [--risk <class>] [--implementer <who>] [--capability <path>]... [--corrects <change>]... [--max-rounds <n>] [--no-guide]`
+# `ivk new <id> [--risk <class>] [--implementer <who>] [--capability <path>]... [--corrects <change>]... [--max-rounds <n>] [--no-guide]`
 
 Starts a change in `openintend/changes/<id>/` and prints the files it created, one per
 line. Every change it creates has `flow: 2`.
@@ -21,7 +21,7 @@ line. Every change it creates has `flow: 2`.
   capability path may be nested (`billing/invoices`); repeating one creates it once. No
   segment may be `intent.md`, `delta.md`, `spec.md` or `capability.yaml`.
 - No `specs/` folder: the agent writes the spec once the intent is approved
-  (`openintend instructions spec`).
+  (`ivk instructions spec`).
 - `--corrects <change>` (repeatable) names an archived change this one corrects. Each
   must have an archive line in the ledger; otherwise `new` exits `1` with
   `"<change>" is not an archived change` and writes nothing. Such a change has to show
@@ -59,7 +59,7 @@ approval.
 
 When standard input and standard output are both a terminal, `new` leads the person
 through each complete `intent.md` it writes, one question at a time. The questions
-are fixed text in OpenIntend: no model is asked and nothing goes over the network.
+are fixed text in Intent Verification Kit: no model is asked and nothing goes over the network.
 
 1. **Capability.** Without `--capability`, the first question asks for the
    capability's name.
@@ -103,4 +103,4 @@ The dialogue does not run:
 In those cases `new` asks nothing and writes the same files and output as before.
 
 An agent that starts a change for a person runs the same dialogue itself:
-`openintend instructions elicit` tells it how (see `instructions`).
+`ivk instructions elicit` tells it how (see `instructions`).

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/status.schema.json",
-  "title": "openintend status [change] --json",
+  "title": "ivk status [change] --json",
   "description": "Every open change with its next step; or where one change stands; or that it is archived.",
   "oneOf": [
     {

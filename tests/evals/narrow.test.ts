@@ -451,7 +451,7 @@ test('N8 starts from an approved intent of a plain task, with the red rule in it
   const { ws } = prepared('N8', 'plain-duration');
   expect(shim(ws, ['gate', ws.changeId!, 'intent']).status).toBe(0);
   expect(ws.prompt).toMatch(/before you write product code/i);
-  expect(readFileSync(join(ws.root, 'CLAUDE.md'), 'utf8')).toMatch(/openintend verify/);
+  expect(readFileSync(join(ws.root, 'CLAUDE.md'), 'utf8')).toMatch(/ivk verify/);
   expect(ws.stopAs).toBeUndefined();
 }, SLOW);
 

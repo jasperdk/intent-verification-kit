@@ -201,8 +201,8 @@ async function approveIntent(
   const { terminal } = opts;
   if (opts.step !== undefined && opts.step !== 'intent') {
     throw new UsageError(
-      `"${opts.step}" cannot be approved in this change: only its intent is approved ("openintend approve ${change.id}")`,
-      ownerNext(`openintend approve ${change.id}`),
+      `"${opts.step}" cannot be approved in this change: only its intent is approved ("ivk approve ${change.id}")`,
+      ownerNext(`ivk approve ${change.id}`),
     );
   }
   // The intent gate does not read verify runs, so verify.yaml is not read here.
@@ -215,8 +215,8 @@ async function approveIntent(
   }
 
   const step = new OwnerStep(change.root, opts.publish);
-  const wait = step.waitFor([changeYaml(change.id)], `openintend approve ${change.id}`);
-  if (wait) return refuse(`${change.id}: ${wait}`, waitHint(`openintend approve ${change.id}`));
+  const wait = step.waitFor([changeYaml(change.id)], `ivk approve ${change.id}`);
+  if (wait) return refuse(`${change.id}: ${wait}`, waitHint(`ivk approve ${change.id}`));
 
   // The approval is bound to what is shown here: the hashes and the listed facts.
   const shown = changeHashes(change);
@@ -225,8 +225,8 @@ async function approveIntent(
   terminal.write(prompt);
 
   const name = await askName(terminal, opts.defaultName?.() ?? null);
-  const again = ownerNext(`openintend approve ${change.id} again, when the intent should be approved`);
-  if (name === null) return refuse('No approval recorded: the reviewer name is empty', ownerNext(`openintend approve ${change.id}, giving a name`));
+  const again = ownerNext(`ivk approve ${change.id} again, when the intent should be approved`);
+  if (name === null) return refuse('No approval recorded: the reviewer name is empty', ownerNext(`ivk approve ${change.id}, giving a name`));
   const choice = await askChoice(terminal, [
     { value: 'approve', label: 'Approve', detail: 'the agent may derive the spec and build it' },
     { value: 'no', label: 'Do not approve', detail: 'nothing is recorded' },
@@ -239,7 +239,7 @@ async function approveIntent(
   const current = loadChange(change.root, change.id);
   // The stop lines are part of the prompt, so a lift, a round or a run made meanwhile is caught too.
   if (current.flow !== 2 || open(current) !== regrant || (regrant && !loopStopped(current)) || intentPrompt(current, regrant, width) !== prompt) {
-    return refuse(changedWhileAsked(change.id), ownerNext(`openintend approve ${change.id}`));
+    return refuse(changedWhileAsked(change.id), ownerNext(`ivk approve ${change.id}`));
   }
   const before = step.watch([changeFolder(change.id)]);
   const approval = recordIntentApproval(current, name, opts.now ?? new Date(), shown);
@@ -251,7 +251,7 @@ async function approveIntent(
     branch: `${change.id}-intent`,
     subject: `change: approve ${change.id}`,
     opens: [changeFolder(change.id)],
-    body: prBody(`The owner's approval of the intent of \`${change.id}\`.`, `openintend approve ${change.id}`),
+    body: prBody(`The owner's approval of the intent of \`${change.id}\`.`, `ivk approve ${change.id}`),
   });
   // `approved` fires after the approval is recorded and published.
   const fired = fireEvent(change.root, 'approved', { change: change.id, risk: current.risk, at: approval.at }, { steps: ['intent'], by: approval.by });
@@ -264,7 +264,7 @@ async function approveIntent(
 
 /** Why `approve --all` does not ask about a change, or null when it asks; undefined when it is not listed at all. */
 function skipReason(root: string, id: string, step: OwnerStep): string | null | undefined {
-  const command = `openintend approve ${id}`;
+  const command = `ivk approve ${id}`;
   let change: Change;
   try {
     change = loadChange(root, id);
@@ -282,7 +282,7 @@ function skipReason(root: string, id: string, step: OwnerStep): string | null | 
   const { reports, errors } = validateFiles(root, intentFilesOf(change));
   if (errors > 0) {
     const first = reports.flatMap((r) => r.issues.filter((i) => i.level === 'error').map((i) => `${r.path}: ${i.message}`))[0];
-    return `its intent does not validate (${first}); fix it, then "openintend validate"`;
+    return `its intent does not validate (${first}); fix it, then "ivk validate"`;
   }
   const pr = step.openPr([changeYaml(id)]);
   if (pr) return waitLine(pr, command);
@@ -317,7 +317,7 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
   );
   const name = await askName(terminal, opts.defaultName?.() ?? null);
   if (name === null) {
-    return refuse('No approval recorded for any change: the reviewer name is empty', ownerNext('openintend approve --all, giving a name'));
+    return refuse('No approval recorded for any change: the reviewer name is empty', ownerNext('ivk approve --all, giving a name'));
   }
 
   const shown: Array<{ change: Change; n: number; hashes: ReturnType<typeof changeHashes>; prompt: string; approve: boolean }> = [];
@@ -332,7 +332,7 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
     if (choice === null) {
       return refuse(
         `No approval recorded for any change: no choice was made for "${change.id}"`,
-        ownerNext('openintend approve --all, answering for each change'),
+        ownerNext('ivk approve --all, answering for each change'),
       );
     }
     shown.push({ change, n: i + 1, hashes, prompt, approve: choice === 'approve' });
@@ -350,8 +350,8 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
       briefPrompt(c, s.n, asked.length, width) === s.prompt;
     if (!same) {
       return refuse(
-        `No approval recorded for any change: "${c.id}" was edited while you were asked; run "openintend approve --all" again`,
-        ownerNext('openintend approve --all'),
+        `No approval recorded for any change: "${c.id}" was edited while you were asked; run "ivk approve --all" again`,
+        ownerNext('ivk approve --all'),
       );
     }
   }
@@ -383,7 +383,7 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
           subject: `change: approve ${ids.length} intents`,
           body: prBody(
             `The owner's approval of the intent of:\n\n${ids.map((id) => `- \`${id}\``).join('\n')}`,
-            'openintend approve --all',
+            'ivk approve --all',
           ),
         });
   // `approved` fires once per change approved, after every approval is recorded and published.
@@ -401,7 +401,7 @@ export async function runApproveAll(opts: ApproveAllOptions): Promise<CommandRes
   const { terminal } = opts;
   const refuse = refused;
   try {
-    if (!terminal.isTTY) throw new UsageError(`approve --all ${NEEDS_TERMINAL}`, terminalHint('openintend approve --all'));
+    if (!terminal.isTTY) throw new UsageError(`approve --all ${NEEDS_TERMINAL}`, terminalHint('ivk approve --all'));
     return await approveAll(requireProjectRoot(opts.cwd), opts, refuse);
   } catch (cause) {
     if (cause instanceof UsageError) return failure(2, cause);
@@ -420,7 +420,7 @@ export async function runApprove(opts: ApproveOptions): Promise<CommandResult> {
   const { terminal } = opts;
   const refuse = refused;
   try {
-    if (!terminal.isTTY) throw new UsageError(`approve ${NEEDS_TERMINAL}`, terminalHint(`openintend approve ${opts.change}`));
+    if (!terminal.isTTY) throw new UsageError(`approve ${NEEDS_TERMINAL}`, terminalHint(`ivk approve ${opts.change}`));
 
     let change: Change;
     try {
@@ -444,12 +444,12 @@ export async function runApprove(opts: ApproveOptions): Promise<CommandResult> {
         return gateStatus(change, digests, 'fidelity').ok
           ? {
               exitCode: 0,
-              stdout: `${change.id}: nothing to approve; ready for "openintend archive ${change.id}"`,
+              stdout: `${change.id}: nothing to approve; ready for "ivk archive ${change.id}"`,
               stderr: '',
             }
           : refuse(
-              `${change.id}: nothing to approve yet; the plan is approved and the next step is "openintend fidelity ${change.id} --review"`,
-              ownerNext(`openintend fidelity ${change.id} --review, once the agent has filled fidelity.md`),
+              `${change.id}: nothing to approve yet; the plan is approved and the next step is "ivk fidelity ${change.id} --review"`,
+              ownerNext(`ivk fidelity ${change.id} --review, once the agent has filled fidelity.md`),
             );
       }
     }
@@ -458,15 +458,15 @@ export async function runApprove(opts: ApproveOptions): Promise<CommandResult> {
     if (blocker) return refuse(blocker.reason, blocker.hint);
 
     const step = new OwnerStep(change.root, opts.publish);
-    const wait = step.waitFor([changeYaml(change.id)], `openintend approve ${change.id}${named ? ` ${named}` : ''}`);
-    if (wait) return refuse(`${change.id}: ${wait}`, waitHint(`openintend approve ${change.id}${named ? ` ${named}` : ''}`));
+    const wait = step.waitFor([changeYaml(change.id)], `ivk approve ${change.id}${named ? ` ${named}` : ''}`);
+    if (wait) return refuse(`${change.id}: ${wait}`, waitHint(`ivk approve ${change.id}${named ? ` ${named}` : ''}`));
 
     const what = describe(steps);
     terminal.write(`Approving ${what} of "${change.id}". This approval covers:\n`);
     for (const step of steps) for (const item of covered(change, step)) terminal.write(`  - ${item}\n`);
 
     const name = await askName(terminal, opts.defaultName?.() ?? null);
-    if (name === null) return refuse('No approval recorded: the reviewer name is empty', ownerNext(`openintend approve ${change.id}, giving a name`));
+    if (name === null) return refuse('No approval recorded: the reviewer name is empty', ownerNext(`ivk approve ${change.id}, giving a name`));
 
     // The archive of a high-risk change is the last point at which a mistake
     // can be stopped, so it keeps the typed change ID.
@@ -479,7 +479,7 @@ export async function runApprove(opts: ApproveOptions): Promise<CommandResult> {
     const confirmed = typedId
       ? answer?.trim() === change.id
       : ['y', 'yes'].includes(answer?.trim().toLowerCase() ?? '');
-    if (!confirmed) return refuse('No approval recorded: not confirmed', ownerNext(`openintend approve ${change.id} again, when the steps should be approved`));
+    if (!confirmed) return refuse('No approval recorded: not confirmed', ownerNext(`ivk approve ${change.id} again, when the steps should be approved`));
 
     const now = opts.now ?? new Date();
     const before = step.watch([changeFolder(change.id)]);
@@ -495,7 +495,7 @@ export async function runApprove(opts: ApproveOptions): Promise<CommandResult> {
       madeOn,
       branch: `${change.id}-${label}`,
       subject: `change: approve ${change.id}`,
-      body: prBody(`The owner's approval of ${what} of \`${change.id}\`.`, `openintend approve ${change.id}${named ? ` ${named}` : ''}`),
+      body: prBody(`The owner's approval of ${what} of \`${change.id}\`.`, `ivk approve ${change.id}${named ? ` ${named}` : ''}`),
     });
     const fired = fireEvent(change.root, 'approved', { change: change.id, risk: change.risk, at: recorded[0].at }, { steps, by: name });
     return {

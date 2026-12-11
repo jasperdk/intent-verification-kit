@@ -1,6 +1,6 @@
 # The library and the schemas
 
-Other tools can use OpenIntend from code, not only through the CLI: the package
+Other tools can use Intent Verification Kit from code, not only through the CLI: the package
 exports the functions that parse and validate intents, specs and deltas and that read
 a change, and it ships a JSON Schema for each file format under `openintend/` and for
 the `--json` output of each command.
@@ -24,7 +24,7 @@ makes it.
 ## The library
 
 ```js
-import { loadChange, parseIntentFile, validateIntentFile } from 'openintend';
+import { loadChange, parseIntentFile, validateIntentFile } from 'ivk';
 import { readFileSync } from 'node:fs';
 
 const file = parseIntentFile(readFileSync('openintend/changes/c/intents/cap/intent.md', 'utf8'));
@@ -41,7 +41,7 @@ Type declarations ship with it (`dist/index.d.ts`).
 | Function | What it does |
 |---|---|
 | `parseIntentFile(markdown: string, policy?: RiskPolicy): IntentFile` | Parse an intent file (`intent.md` of the intent-driven format). Never throws: what it cannot place is kept for the validation. |
-| `validateIntentFile(file: IntentFile, risk: Risk, check?: IntentCheck): Issue[]` | The issues `openintend validate` reports for that intent at that risk. |
+| `validateIntentFile(file: IntentFile, risk: Risk, check?: IntentCheck): Issue[]` | The issues `ivk validate` reports for that intent at that risk. |
 | `parseSpec(markdown: string): SpecFile` | Parse a spec (`spec.md`). Never throws. |
 | `validateSpec(spec: SpecFile, intent: IntentFile, risk: Risk): Issue[]` | The issues of a spec against its intent. |
 | `parseDelta(markdown: string): Delta` | Parse a delta (`delta.md`) of the earlier workflow. Never throws. |
@@ -51,7 +51,7 @@ Type declarations ship with it (`dist/index.d.ts`).
 `parseDelta` and `checkDelta` read only the delta format of the
 [earlier workflow](earlier-workflow.md) (operations on `Criteria` and `Constraints`). A
 delta of a `flow: 2` change, such as one with `## ADDED Outcomes`, gets
-`delta-unknown-operation`: check those with `openintend validate --json`. The parser
+`delta-unknown-operation`: check those with `ivk validate --json`. The parser
 that turns an old-format canonical intent into the `IntentDoc` that `checkDelta` takes
 is not exported.
 
@@ -126,7 +126,7 @@ The formats themselves are described in [file-formats.md](file-formats.md).
 | `schemas/json/loop.schema.json` | [`loop --json`](commands/loop.md) |
 | `schemas/json/ledger.schema.json` | [`ledger --json`](commands/ledger.md), with and without `--check` |
 | `schemas/json/archive.schema.json` | [`archive --json`](commands/archive.md), `--undo` included; its `event` is a ledger line |
-| `schemas/json/hooks-status.schema.json` | [`hooks status --json`](commands/hooks.md#openintend-hooks-status---json) |
+| `schemas/json/hooks-status.schema.json` | [`hooks status --json`](commands/hooks.md#ivk-hooks-status---json) |
 
 Each describes the output of a run that passes and of one that refuses, including
 `{ "error": { "exitCode", "message", "hint" } }`, which a refusal or usage error that

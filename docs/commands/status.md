@@ -1,11 +1,11 @@
-# `openintend status [change] [--json]`
+# `ivk status [change] [--json]`
 
-Run `openintend status` for an overview of open changes. Add a change ID for
+Run `ivk status` for an overview of open changes. Add a change ID for
 details. Read the `Next` line first. It tells you who acts next and which command
 to run. You can check status as often as you like without recording a workflow step.
 
 ```
-$ openintend status shift-handover
+$ ivk status shift-handover
 shift-handover (risk high, flow 2)
   intent: open (approved by A. Reviewer at 2026-12-01T09:00:00.000Z)
   accept: closed (no acceptance)
@@ -15,7 +15,7 @@ Accept: asked: 1 row(s) not shown by any check
 Classes: 1 new, 0 baseline, 0 regression
 Loop: round 4 of 20
 Tasks done: 2
-Next (owner): openintend accept shift-handover
+Next (owner): ivk accept shift-handover
 ```
 
 The `Classes:` line counts the [classes](../intents-and-specs.md#scenario-classes) of the items of the
@@ -57,38 +57,38 @@ applies:
 
 | State | Next step | Whose |
 |---|---|---|
-| A file of the change has validation errors | `openintend validate` | implementer |
-| The latest acceptance answered `revise-intent` and the `intent` gate is closed | `revise the intent`, then `openintend approve <id>`; the note is the acceptance's reason | implementer, then owner |
-| The `intent` gate is closed | `openintend approve <id>` | owner |
-| A block is recorded and not ended | `read the block, then openintend approve <id> or openintend block <id> --lift`; the note is the block's reason | owner |
-| A capability with an intent has no spec, or the change's own spec does not cover an outcome or constraint the change adds or modifies | `write the spec for what the change alters, then openintend verify <id>`; the note lists the uncovered items as `<capability>: <kind> "<name>"`; when the change owes a reproduction it starts with that scenario | implementer |
-| The change has `red: required` and corrects an archived one, has no new item with a command to run and does not only remove | `write the scenario that reproduces the fault in the spec, then openintend verify <id> --red`; the note starts `before writing product code` ([why](../intents-and-specs.md#a-correction-reproduces-the-fault-first)) | implementer |
-| The latest acceptance answered `fix` and no verify run is newer | `fix the implementation, then openintend verify <id>`; the note is the acceptance's reason | implementer |
-| The change has `red: required` and a new item is not seen red (no red, an error, or a stale one) | `openintend verify <id> --red`; the note starts `before writing product code` and names the items | implementer |
-| No verify run, or the last one failed or was made against other files | `openintend verify <id>` | implementer |
-| The `accept` gate is closed (an acceptance is asked under the effective risk's acceptance rule: by default at `high` when a row is unchecked or the latest acceptance answered `fix`) | `openintend accept <id>` | owner |
-| Everything current | `openintend archive <id>` | implementer |
+| A file of the change has validation errors | `ivk validate` | implementer |
+| The latest acceptance answered `revise-intent` and the `intent` gate is closed | `revise the intent`, then `ivk approve <id>`; the note is the acceptance's reason | implementer, then owner |
+| The `intent` gate is closed | `ivk approve <id>` | owner |
+| A block is recorded and not ended | `read the block, then ivk approve <id> or ivk block <id> --lift`; the note is the block's reason | owner |
+| A capability with an intent has no spec, or the change's own spec does not cover an outcome or constraint the change adds or modifies | `write the spec for what the change alters, then ivk verify <id>`; the note lists the uncovered items as `<capability>: <kind> "<name>"`; when the change owes a reproduction it starts with that scenario | implementer |
+| The change has `red: required` and corrects an archived one, has no new item with a command to run and does not only remove | `write the scenario that reproduces the fault in the spec, then ivk verify <id> --red`; the note starts `before writing product code` ([why](../intents-and-specs.md#a-correction-reproduces-the-fault-first)) | implementer |
+| The latest acceptance answered `fix` and no verify run is newer | `fix the implementation, then ivk verify <id>`; the note is the acceptance's reason | implementer |
+| The change has `red: required` and a new item is not seen red (no red, an error, or a stale one) | `ivk verify <id> --red`; the note starts `before writing product code` and names the items | implementer |
+| No verify run, or the last one failed or was made against other files | `ivk verify <id>` | implementer |
+| The `accept` gate is closed (an acceptance is asked under the effective risk's acceptance rule: by default at `high` when a row is unchecked or the latest acceptance answered `fix`) | `ivk accept <id>` | owner |
+| Everything current | `ivk archive <id>` | implementer |
 
 One rule is applied after the table. When the change's round budget is spent and the
 step found is the implementer's, with no owner's step after it, and is not the
-archive, the next step is `openintend approve <id>`, the owner's: approving again
+archive, the next step is `ivk approve <id>`, the owner's: approving again
 grants the rounds anew. A change whose latest run passed on the files as they are is
 never stopped this way; it goes on to the acceptance or the archive whatever the count.
 Under the same rule a loop that made no progress (see
-[`loop`](loop.md)) makes the next step `openintend approve <id>`,
+[`loop`](loop.md)) makes the next step `ivk approve <id>`,
 the owner's, with a note naming the rounds, the checks that kept failing and
-`openintend block <id> --reason "<text>"`; a spent budget comes first.
+`ivk block <id> --reason "<text>"`; a spent budget comes first.
 
 A block ends with a lift or with any later record of the owner, an approval or an
 acceptance. Rounds are counted since the owner's latest record. These two rules
 read the change's [`loop.yaml`](../file-formats.md#loopyaml), so `status` and
 [`loop`](loop.md) always name the same next step. `status` only
-reads the file. A block is recorded with [`openintend block`](block.md).
+reads the file. A block is recorded with [`ivk block`](block.md).
 
 Without `change` it lists every open change, sorted by ID, as
 `<id>  <risk>  <who>: <command>`, or prints `No open changes.` A change whose
 `change.yaml` cannot be read is listed as
-`<id>  unreadable  owner: repair openintend/changes/<id>/change.yaml, then openintend approve <id> (<error>)`
+`<id>  unreadable  owner: repair openintend/changes/<id>/change.yaml, then ivk approve <id> (<error>)`
 instead of stopping the list: `change.yaml` is an approved file, so the repair is the
 owner's, never the implementer's; any other broken project file still exits `2`. A change
 that is not open but is in the ledger prints `<id>: archived on <date>` and exits `0`.

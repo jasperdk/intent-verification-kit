@@ -49,8 +49,8 @@ export function runLoop(opts: LoopOptions): CommandResult {
     const change = loadChange(root, id);
     if (change.flow !== 2) {
       throw new UsageError(
-        `"${id}" is not an intent-driven change: openintend loop is for changes with flow: 2`,
-        agentNext(`run openintend status ${id}: it names the next step of a change of the earlier workflow`),
+        `"${id}" is not an intent-driven change: ivk loop is for changes with flow: 2`,
+        agentNext(`run ivk status ${id}: it names the next step of a change of the earlier workflow`),
       );
     }
 
@@ -88,7 +88,7 @@ export function runLoop(opts: LoopOptions): CommandResult {
         stdout: opts.json
           ? json({ change: id, answer: 'stop', reason: answer.reason, round, max_rounds: maxRounds, next: nextJson(next), no_progress: stalled })
           : `${id}: stop (no progress: ${describeNoProgress(stalled)}). ${nextPart(next)}. ` +
-            `The agent may say why: openintend block ${id} --reason "<text>"`,
+            `The agent may say why: ivk block ${id} --reason "<text>"`,
         stderr: '',
       };
     }

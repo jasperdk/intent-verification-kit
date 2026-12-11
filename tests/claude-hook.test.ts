@@ -237,14 +237,14 @@ const routes = (call: string) => [
 test.each(routes('accept demo'))('a shell command that records an acceptance is refused: %s', (command) => {
   const refusal = bash(command);
   expect(refusal).toMatch(/Rule 1/);
-  expect(refusal).toMatch(/openintend accept/);
+  expect(refusal).toMatch(/ivk accept/);
   expect(refusal).toMatch(/[Ss]top/);
 });
 
 test.each(routes('review demo'))('the old name of accept is refused as before: %s', (command) => {
   const refusal = bash(command);
   expect(refusal).toMatch(/Rule 1/);
-  expect(refusal).toMatch(/openintend review/);
+  expect(refusal).toMatch(/ivk review/);
   expect(refusal).toMatch(/[Ss]top/);
 });
 
@@ -253,7 +253,7 @@ test.each([...routes('verdict demo met'), 'node bin/openintend.js verdict demo p
   (command) => {
     const refusal = bash(command);
     expect(refusal).toMatch(/Rule 1/);
-    expect(refusal).toMatch(/openintend verdict/);
+    expect(refusal).toMatch(/ivk verdict/);
     expect(refusal).toMatch(/[Ss]top/);
   },
 );

@@ -143,7 +143,7 @@
     {
       "page": "Before it writes the code, the agent records a red run: each new check has to be seen failing. One that passes already is a finding.",
       "source": "README.md",
-      "says": "the agent first runs openintend verify <change> --red, before writing product code: the checks of each new scenario must be seen failing"
+      "says": "the agent first runs ivk verify <change> --red, before writing product code: the checks of each new scenario must be seen failing"
     },
     {
       "page": "One that passes already is a finding.",
@@ -163,7 +163,7 @@
     {
       "page": "Rounds have a budget. When the intent leaves a question too important to guess, the agent runs ivk block and hands it back to you.",
       "source": "README.md",
-      "says": "If the intent leaves a question too important to guess, the agent records it with openintend block and hands it back to you."
+      "says": "If the intent leaves a question too important to guess, the agent records it with ivk block and hands it back to you."
     },
     {
       "page": "Rounds have a budget.",
@@ -333,12 +333,12 @@
     {
       "page": "Built with itself",
       "source": "CLAUDE.md",
-      "says": "OpenIntend is built with itself"
+      "says": "Intent Verification Kit is built with itself"
     },
     {
       "page": "Intent Verification Kit is a tool for intent-driven development, and its own repository uses it. Its ledger and every archived change are there to read.",
       "source": "README.md",
-      "says": "OpenIntend is a tool for intent-driven development, and this repository uses it for its own development."
+      "says": "Intent Verification Kit is a tool for intent-driven development, and this repository uses it for its own development."
     },
     {
       "page": "The approach comes from Intent-Driven Development. Two things differ: the person’s intent and the agent’s spec are separate files, and the result is judged with a word from a person, not a percentage.",

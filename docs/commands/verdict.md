@@ -1,4 +1,4 @@
-# `openintend verdict <change> [met|partly|missed]`
+# `ivk verdict <change> [met|partly|missed]`
 
 Records your judgement of an archived change: whether the result met the intent. Needs
 an interactive terminal. The verdict may be left out; you then pick it from a list.
@@ -25,7 +25,7 @@ It set out to make this true:
     has to be done without asking anyone.
 Full text: openintend/changes/archive/2026-12-01-shift-handover/intents/
 The verdict records no name. A later verdict on this change is appended and
-replaces it in "openintend ledger".
+replaces it in "ivk ledger".
   1. met: the result does what the intent asked
   2. partly: some of it fell short
   3. missed: it does not do what was asked
@@ -48,4 +48,4 @@ asked, such as another verdict on it, nothing is recorded. Nothing waits for a v
 else. A later verdict on the same change is appended too; `ledger` uses the latest.
 
 To fix what a verdict found, open a correcting change with
-`openintend new <id> --corrects <archived-change>`.
+`ivk new <id> --corrects <archived-change>`.

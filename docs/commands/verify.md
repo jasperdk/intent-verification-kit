@@ -1,21 +1,21 @@
-# `openintend verify [change] [--json] [--results <path>]`, `openintend verify <change> --list [--json]`, `openintend verify <change> --red [--json]`, `openintend verify <change> --replay [--json]`, `openintend verify --replay --since <ref> [--json]`
+# `ivk verify [change] [--json] [--results <path>]`, `ivk verify <change> --list [--json]`, `ivk verify <change> --red [--json]`, `ivk verify <change> --replay [--json]`, `ivk verify --replay --since <ref> [--json]`
 
 | What do you want to check? | Command | Where to read the result |
 |---|---|---|
-| The change you are building | `openintend verify shift-handover` | The change’s `fidelity.md` and `verify.yaml` |
-| The published specs across the project | `openintend verify` | A summary in the terminal, grouped by capability |
-| The published specs using existing CI reports | `openintend verify --results ./test-results` | The same summary, including how many checks the reports answered |
-| Which checks a change would run, without running them | `openintend verify shift-handover --list` | The terminal; nothing is written |
-| That the new checks fail before the code exists | `openintend verify shift-handover --red` | The terminal and `verify.yaml`; no `fidelity.md` |
-| That the finished checks still fail on the code as it was at red | `openintend verify shift-handover --replay` | The terminal and `verify.yaml`; the next `fidelity.md` |
-| The same in CI, for every red run a pull request adds | `openintend verify --replay --since origin/main` | The terminal; nothing is written |
+| The change you are building | `ivk verify shift-handover` | The change’s `fidelity.md` and `verify.yaml` |
+| The published specs across the project | `ivk verify` | A summary in the terminal, grouped by capability |
+| The published specs using existing CI reports | `ivk verify --results ./test-results` | The same summary, including how many checks the reports answered |
+| Which checks a change would run, without running them | `ivk verify shift-handover --list` | The terminal; nothing is written |
+| That the new checks fail before the code exists | `ivk verify shift-handover --red` | The terminal and `verify.yaml`; no `fidelity.md` |
+| That the finished checks still fail on the code as it was at red | `ivk verify shift-handover --replay` | The terminal and `verify.yaml`; the next `fidelity.md` |
+| The same in CI, for every red run a pull request adds | `ivk verify --replay --since origin/main` | The terminal; nothing is written |
 
 ## Verify an open change
 
 The CLI checks the files before it runs any commands.
 
 1. A change without `flow: 2` is refused (`"<id>" is not an intent-driven change: use
-   "openintend fidelity <id>"`), exit `1`.
+   "ivk fidelity <id>"`), exit `1`.
 2. A capability with an intent but no spec is refused (`<capability> has an intent but
    no spec: write openintend/changes/<id>/specs/<capability>/spec.md`), exit `1`.
    So is an outcome or a constraint that the change adds or modifies and that the
@@ -35,7 +35,7 @@ The CLI checks the files before it runs any commands.
 
 A check **passes** when its command exits `0`. It is `failed` on any other exit and
 `timed out` when it is stopped at the time limit or prints more than 16 MiB. A check
-that OpenIntend reads as a **test selection** (`npx vitest run [filter…] [-t
+that Intent Verification Kit reads as a **test selection** (`npx vitest run [filter…] [-t
 <pattern>]`, the shape `--results` reads below, or a selection of a runner declared
 under [Other test runners](#other-test-runners)) is run with a report added: for
 Vitest its json reporter (`--reporter=default --reporter=json
@@ -57,14 +57,14 @@ It then writes `fidelity.md` and appends the run to `verify.yaml`; see
 `0` only when validation has no error, at least one check ran and every check passed:
 
 ```
-$ openintend verify shift-handover
+$ ivk verify shift-handover
 shift-handover: run 1, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
 ```
 
 For a change with `red: required` it also exits `1` while a new item is not
 [seen red](../intents-and-specs.md#red-before-green), after recording the run and writing `fidelity.md`: stderr
 names each such item (`<capability> > <item>: new, no red on record`, or `…: new, its
-red is stale: …`) and `openintend verify <change> --red`. The run itself is recorded as
+red is stale: …`) and `ivk verify <change> --red`. The run itself is recorded as
 what its checks did.
 
 A change with `red: required` that names an archived change in `corrects` also needs
@@ -94,7 +94,7 @@ never changes the exit code.
 
 ## Record a red run: `--red`
 
-`openintend verify <change> --red` is the step before the code (see
+`ivk verify <change> --red` is the step before the code (see
 [Red before green](../intents-and-specs.md#red-before-green)). It refuses and validates exactly as `verify`
 does, then runs each distinct command of the change's `new` and `baseline` items once:
 regressions and items whose only check is `none` are not run. Each check of a new item
@@ -107,7 +107,7 @@ count). Commit the spec and the tests before the red run: a red run on a tree th
 [cannot be replayed](#replay-a-red-run---replay).
 
 ```
-$ openintend verify shift-handover --red
+$ ivk verify shift-handover --red
 shift-handover: run 1 is a red run; 2 of 2 items did what their class says
 ```
 
@@ -158,7 +158,7 @@ the same way on a change without `red: required`; nothing there requires it.
 ## Replay a red run: `--replay`
 
 A red run is a record the agent writes, bound to the spec's text and commands and not to
-the files a command runs. `openintend verify <change> --replay` does not trust it: it
+the files a command runs. `ivk verify <change> --replay` does not trust it: it
 runs the checks as they are **now** against the code as it was **then**. For each item
 with a red it
 
@@ -172,7 +172,7 @@ with a red it
    [rule a red run uses](#record-a-red-run---red), and every check of a baseline has to pass.
 
 ```
-$ openintend verify shift-handover --replay
+$ ivk verify shift-handover --replay
 shift-handover: run 3 is a replay; 2 of 2 items did on the code at red what their class says
 ```
 
@@ -210,14 +210,14 @@ after it: a replay takes that from the red commit.
 ```yaml
 verify:
   test_paths: ["tests/**"]
-  replay_setup: 'ln -s "$OPENINTEND_CHECKOUT/node_modules" node_modules'
+  replay_setup: 'ln -s "$IVK_CHECKOUT/node_modules" node_modules'
 ```
 
 `test_paths` is required: without it, or outside a git repository, `--replay` exits `2`.
 The [patterns](../workflow.md#zones-the-autonomy-boundary) are those of `force_high`, relative to the project root.
 Name everything the tests read that is not product code: fixtures and helpers too. The
 temporary checkout holds no ignored file, so link installed dependencies or build there
-with `replay_setup`; `OPENINTEND_CHECKOUT` is the path of the checkout the replay was
+with `replay_setup`; `IVK_CHECKOUT` (also set under its earlier name, `OPENINTEND_CHECKOUT`) is the path of the checkout the replay was
 started in, and the command has the time limit of a check.
 
 **Keeping a red replayable.** The red commit has to stay in the history: after a red run,
@@ -228,7 +228,7 @@ replay`. For such a change, use a merge commit. A test file has to load on the c
 static import of a module the change adds makes every test of the file an error there,
 not red, as it would in the red run. Put such tests in a file of their own.
 
-**In CI.** `openintend verify --replay --since <ref>` replays every change, open or
+**In CI.** `ivk verify --replay --since <ref>` replays every change, open or
 archived, whose `verify.yaml` has a red run that the last commit shared with `<ref>` does not have
 with every field the same. It records nothing, exits `1` when the replay of any change
 fails, and `0` otherwise, also when there is nothing to replay. A new red run that names
@@ -254,14 +254,14 @@ with both, exits `2`. `--json` prints `{ "change", "ok", "run", "replay": { "run
 
 ## List a change's checks
 
-`openintend verify <change> --list` prints the check list of a change: every distinct
+`ivk verify <change> --list` prints the check list of a change: every distinct
 check command of the merged spec of each capability it touches, in the order `verify`
 runs them, each with the scenarios (and their criterion) and constraint checks it
 serves. It runs nothing, writes no file, records no run and leaves the loop untouched;
 it reads only the specs, so a broken `verify.yaml` does not stop it. It exits `0`.
 
 ```
-$ openintend verify shift-handover --list
+$ ivk verify shift-handover --list
 shift-handover: 2 checks, listed and not run
 `npx vitest run tests/handover.test.ts -t "one done, one open"`
   shift-handover: scenario One task done, one open (criterion The note lists outstanding tasks)
@@ -313,7 +313,7 @@ results: a report file, or a folder containing reports. Two formats are read:
   else of the nearest `<testsuite>` that has one; the `classname` is never read as a
   path and is not part of the name a pattern is matched against. A `<testsuite>` with
   an `<error>` or `<failure>` of its own is a file that failed to load. The reader is
-  part of OpenIntend: a prolog, comments, CDATA, the five predefined entities and
+  part of Intent Verification Kit: a prolog, comments, CDATA, the five predefined entities and
   character references are read; a DOCTYPE or broken XML makes the file not a report.
 
 Other files in the folder are passed over. A missing path, a report folder with no
@@ -376,7 +376,7 @@ as Vitest's `-t` does: pytest's `-k` also matches module, class and marker names
 `verify --results` would select fewer tests than `verify <change>` runs. File filters
 need reports that give each test's file.
 
-A setting OpenIntend cannot use is a broken project file (exit `2`) for `verify`,
+A setting Intent Verification Kit cannot use is a broken project file (exit `2`) for `verify`,
 `verify --results`, `verify <change>` and `archive`, before any check runs:
 `test_runners` that is not a list, an entry that is not a map or has an unknown key, a
 missing required field, an unknown `name_match` or `report_format`, a `report` without
@@ -403,7 +403,7 @@ tests/`. In CI, run the suite once, writing its report, then answer the checks f
 ```yaml
 - run: python -m pytest -o junit_family=xunit1 --junitxml=test-results/pytest.xml
 - if: ${{ !cancelled() }}
-  run: npx openintend verify --results test-results
+  run: npx ivk verify --results test-results
 ```
 
 `verify --results` answers `python -m pytest tests/test_auth.py` from the tests whose

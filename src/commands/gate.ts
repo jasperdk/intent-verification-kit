@@ -43,23 +43,23 @@ export function recordedRuns(change: Change): VerifyRun[] {
 
 /** Who opens a closed gate of a `flow: 2` change, and with what. */
 export function gateHint2(id: string, step: Step2, gates: Record<Step2, Gate2>): string {
-  const verify = agentNext(`run openintend verify ${id} until it passes, then openintend archive ${id}`);
+  const verify = agentNext(`run ivk verify ${id} until it passes, then ivk archive ${id}`);
   const accept = (gate: Gate2) =>
     gate.open
       ? verify
       : gate.reason === 'intent closed'
-        ? ownerNext(`openintend approve ${id}`)
+        ? ownerNext(`ivk approve ${id}`)
         : gate.reason === 'answered fix'
-          ? agentNext(`fix the work the acceptance names, and run openintend verify ${id} until it passes`)
-          : ownerNext(`openintend accept ${id}, after a passing openintend verify ${id}`);
-  if (step === 'intent' || !gates.intent.open) return ownerNext(`openintend approve ${id}`);
+          ? agentNext(`fix the work the acceptance names, and run ivk verify ${id} until it passes`)
+          : ownerNext(`ivk accept ${id}, after a passing ivk verify ${id}`);
+  if (step === 'intent' || !gates.intent.open) return ownerNext(`ivk approve ${id}`);
   return accept(gates.accept);
 }
 
 /** Who opens a closed gate of a change of the earlier workflow. */
 export function gateHint(id: string, step: Step): string {
-  if (step === 'fidelity') return ownerNext(`openintend fidelity ${id} --review, once the agent has filled fidelity.md`);
-  return ownerNext(`openintend approve ${id}`);
+  if (step === 'fidelity') return ownerNext(`ivk fidelity ${id} --review, once the agent has filled fidelity.md`);
+  return ownerNext(`ivk approve ${id}`);
 }
 
 function render(change: Change, step: string, gate: Gate2, json: boolean | undefined, hint: string): string {

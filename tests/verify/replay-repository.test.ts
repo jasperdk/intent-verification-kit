@@ -23,7 +23,7 @@ test('this repository replays in CI', () => {
   // The red commits are in the history, which a shallow checkout leaves out.
   expect(job.steps.find((s) => s.uses?.startsWith('actions/checkout@'))?.with?.['fetch-depth']).toBe(0);
   const step = job.steps.find((s) => s.run?.includes('--replay'))!;
-  expect(step.run).toBe('node bin/openintend.js verify --replay --since "origin/$BASE_REF"');
+  expect(step.run).toBe('node bin/ivk.js verify --replay --since "origin/$BASE_REF"');
   expect(step.env?.BASE_REF).toBe('${{ github.base_ref }}');
   // It runs the pull request's code, which the workflow that runs from the base branch never does.
   expect(workflow.on).not.toHaveProperty('pull_request_target');

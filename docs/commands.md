@@ -12,7 +12,7 @@ Every refusal and usage error ends with a fix hint, a line that says what to do 
 and whose step it is:
 
 ```
-$ openintend gate shift-handover implement
+$ ivk gate shift-handover implement
 Unknown step "implement": use intent, accept or archive
 Next (agent): ask for one of the steps intent, accept or archive
 ```
@@ -43,14 +43,14 @@ package: see [library.md](library.md#--json-output).
 | [`block`](commands/block.md) | Hand a change back to the owner, or lift that block | anyone |
 | [`instructions`](commands/instructions.md) | Explain a file and print its template | anyone |
 | [`show`](commands/show.md) | Outline a change or a capability | anyone |
-| [`approve`](commands/approve.md) | Approve the intent, before any work is built; [`--all`](commands/approve.md#openintend-approve---all---no-pr) every intent that waits | a person |
+| [`approve`](commands/approve.md) | Approve the intent, before any work is built; [`--all`](commands/approve.md#ivk-approve---all---no-pr) every intent that waits | a person |
 | [`verify`](commands/verify.md) | Run the checks, or `--list` them | anyone |
 | [`accept`](commands/accept.md) | Accept the verified result of a `high` change, before it is archived, when a row is unchecked | a person |
 | [`archive`](commands/archive.md) | Publish on the latest passing run, or run the checks again first; `--undo` takes back an unmerged archive | anyone |
 | [`verdict`](commands/verdict.md) | Judge an archived result in use | a person |
 | [`ledger`](commands/ledger.md) | List archived changes, verdicts and corrections per risk class; `--check` the chain and the canonical files | anyone |
-| [`hooks install`](commands/hooks.md#openintend-hooks-install), [`hooks status`](commands/hooks.md#openintend-hooks-status---json) | Install the hooks that keep agents to the process, or show their state | anyone |
-| [`skills install`](commands/skills.md#openintend-skills-install---dry-run), [`skills status`](commands/skills.md#openintend-skills-status) | Install the skill that leads an agent to the spec instructions (its effect is not measured yet), or show its state | anyone |
+| [`hooks install`](commands/hooks.md#ivk-hooks-install), [`hooks status`](commands/hooks.md#ivk-hooks-status---json) | Install the hooks that keep agents to the process, or show their state | anyone |
+| [`skills install`](commands/skills.md#ivk-skills-install---dry-run), [`skills status`](commands/skills.md#ivk-skills-status) | Install the skill that leads an agent to the spec instructions (its effect is not measured yet), or show its state | anyone |
 | [`hook`](commands/hook.md) | Answer a harness's hook (run by the harness) | a harness |
 | [`guard`](commands/guard.md) | Report every way a branch breaks a process rule | anyone, CI |
 | [`override`](commands/override.md) | Write the owner's own edit of an approved file a hook refuses | a person |
@@ -132,13 +132,13 @@ Not published: --no-pr was given. To publish it:
 
 The owner'\''s approval of the intent of `shift-handover`.
 
-Recorded by `openintend approve shift-handover` from a person'\''s answers at an interactive terminal, and published by it. This pull request holds only the files that step wrote and the files it approved. Merging it is the owner'\''s.' -- openintend/changes/shift-handover/change.yaml openintend/changes/shift-handover/intents/handover/intent.md
+Recorded by `ivk approve shift-handover` from a person'\''s answers at an interactive terminal, and published by it. This pull request holds only the files that step wrote and the files it approved. Merging it is the owner'\''s.' -- openintend/changes/shift-handover/change.yaml openintend/changes/shift-handover/intents/handover/intent.md
   git push -u origin owner-step/shift-handover-intent
   gh pr create --base main --head owner-step/shift-handover-intent --title 'change: approve shift-handover' --body 'This pull request also opens the change `shift-handover`, new to the default branch: it adds its `change.yaml` and the intent files under `intents/`, as the owner approved them.
 
 The owner'\''s approval of the intent of `shift-handover`.
 
-Recorded by `openintend approve shift-handover` from a person'\''s answers at an interactive terminal, and published by it. This pull request holds only the files that step wrote and the files it approved. Merging it is the owner'\''s.' --label owner-step
+Recorded by `ivk approve shift-handover` from a person'\''s answers at an interactive terminal, and published by it. This pull request holds only the files that step wrote and the files it approved. Merging it is the owner'\''s.' --label owner-step
 ```
 
 It refuses, before asking anything and recording nothing (exit `1`), while an open
@@ -184,4 +184,4 @@ case the exit code is the decision's: a decision that was recorded exits `0`.
 
 Publishing happens only at the end of a run in which a person answered at an
 interactive terminal; no command or option publishes on its own. Git and `gh` are
-programs OpenIntend runs when they are there, not dependencies.
+programs Intent Verification Kit runs when they are there, not dependencies.

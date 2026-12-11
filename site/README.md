@@ -31,9 +31,6 @@ When the tool's output changed, record it again first (this runs the handover ex
 RECORD_SITE_EXCERPTS=1 npx vitest run tests/site/excerpts.test.ts
 ```
 
-Until the tool has the command `ivk`, the page shows that name in place of the present
-one, in commands and in outputs. Once it has, record the outputs again.
-
 ## Preview
 
 ```sh

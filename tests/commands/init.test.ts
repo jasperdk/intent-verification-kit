@@ -259,7 +259,7 @@ describe('init names the next steps', () => {
 describe('the block and the tool agree', () => {
   test('the block names only commands the CLI has', () => {
     const names = new Set(buildProgram().commands.map((c) => c.name()));
-    const named = [...instructionsBlock().matchAll(/openintend ([a-z][a-z-]*)/g)].map((m) => m[1]);
+    const named = [...instructionsBlock().matchAll(/ivk ([a-z][a-z-]*)/g)].map((m) => m[1]);
     expect(named.length).toBeGreaterThan(5);
     for (const name of named) expect(names, `ivk ${name}`).toContain(name);
   });

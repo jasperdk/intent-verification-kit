@@ -1,4 +1,4 @@
-# `openintend block <change> --reason <text> [--item <name>]`, `openintend block <change> --lift`
+# `ivk block <change> --reason <text> [--item <name>]`, `ivk block <change> --lift`
 
 Records that the agent cannot go on without the owner. It is the agent's statement,
 not a decision, so an agent may run it and it needs no interactive terminal. It is for
@@ -10,8 +10,8 @@ three cases:
 - the intent is silent on something too large to settle as an assumption in the spec.
 
 ```text
-$ openintend block shift-handover --reason "Read only and One click to hand over cannot both hold" --item "Read only"
-shift-handover: blocked. Next (owner): read the block, then openintend approve shift-handover or openintend block shift-handover --lift
+$ ivk block shift-handover --reason "Read only and One click to hand over cannot both hold" --item "Read only"
+shift-handover: blocked. Next (owner): read the block, then ivk approve shift-handover or ivk block shift-handover --lift
 ```
 
 `--reason` is required and says what the owner must decide. `--item` names the
@@ -22,9 +22,9 @@ the step above to the owner, with the reason as the note.
 
 A block ends in one of two ways:
 
-- The owner approves again with `openintend approve <change>`, after changing the
+- The owner approves again with `ivk approve <change>`, after changing the
   intent or without changing it, to say "go on". An acceptance ends it too.
-- `openintend block <change> --lift` prints `<change>: block lifted`. An agent may run
+- `ivk block <change> --lift` prints `<change>: block lifted`. An agent may run
   it: it is for the case where the owner answered in conversation.
 
 A block is a signal about the loop, not a gate: `gate`, `verify` and `archive` behave

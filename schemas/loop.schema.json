@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/loop.schema.json",
   "title": "openintend/changes/<id>/loop.yaml",
-  "description": "The record of a flow 2 change's loop, written only by openintend loop and openintend block.",
+  "description": "The record of a flow 2 change's loop, written only by ivk loop and ivk block.",
   "type": "object",
   "additionalProperties": false,
   "properties": {

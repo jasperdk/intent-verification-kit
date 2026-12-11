@@ -45,7 +45,7 @@ export function runInstructions(opts: InstructionsOptions): CommandResult {
     if (!isArtefact(opts.artefact)) {
       throw new UsageError(
         `Unknown artefact "${opts.artefact}": use ${ARTEFACTS.join(', ')}`,
-        agentNext(`run openintend instructions with one of ${ARTEFACTS.join(', ')}`),
+        agentNext(`run ivk instructions with one of ${ARTEFACTS.join(', ')}`),
       );
     }
     const builtIn = instructionsFor(opts.artefact);

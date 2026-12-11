@@ -49,13 +49,16 @@ const OLD_COMMAND = new RegExp(
 /** Where CI runs of the repository before it moved still are. */
 const OLD_RUNS = /github\.com\/Simplicitdk\/OpenIntend\/actions\/runs\//g;
 
+/** What an earlier version wrote into the files it made, by which the tool still knows them. */
+const OLD_MARKS = /Written by "openintend (?:hooks|skills) install"/g;
+
 /** Each place in these files that uses the old name, as `<file>:<line>: <text>`. */
 export function oldNameFindings(files: TextFile[]): string[] {
   return files.flatMap(({ path, text }) => {
     const lines = text.split('\n');
     const lineAt = (index: number) => text.slice(0, index).split('\n').length;
     // Same length, so that the line numbers stay right.
-    const read = text.replace(OLD_RUNS, (url) => ' '.repeat(url.length));
+    const read = text.replace(OLD_RUNS, (url) => ' '.repeat(url.length)).replace(OLD_MARKS, (mark) => ' '.repeat(mark.length));
     const found = new Set<number>();
     for (const pattern of [OLD_PRODUCT, OLD_COMMAND]) for (const match of read.matchAll(pattern)) found.add(lineAt(match.index));
     // An old variable is named only where the new one is named beside it.
@@ -126,6 +129,7 @@ describe('current text', () => {
         { path: 'package.json', text: '"openintend": "bin/openintend.js"' },
         { path: 'docs/c.md', text: '`node bin/openintend.js verify`; the `openintend` arm; "git add -A openintend"' },
         { path: 'src/d.ts', text: 'const change = env.IVK_CHANGE ?? env.OPENINTEND_CHANGE;' },
+        { path: 'src/e.ts', text: `const EARLIER = 'Written by "openintend hooks install"';` },
         { path: 'docs/ci.md', text: '[run 1](https://github.com/Simplicitdk/OpenIntend/actions/runs/1)' },
       ]),
     ).toEqual([]);

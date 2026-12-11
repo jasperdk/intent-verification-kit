@@ -128,7 +128,7 @@ export function issueBody({ change, repo, task, total, meta = {}, numbers }) {
   const dir = `openintend/changes/${change}`;
   const lines = [
     marker(change, task.number),
-    `Task ${task.number} of ${total} of the OpenIntend change [\`${change}\`](${base}/tree/HEAD/${dir}).`,
+    `Task ${task.number} of ${total} of the Intent Verification Kit change [\`${change}\`](${base}/tree/HEAD/${dir}).`,
     '',
     `How to work on it: [CLAUDE.md](${base}/blob/HEAD/CLAUDE.md). ` +
       `The intents and the design are in the change folder; section ${task.number} of ` +
@@ -268,7 +268,7 @@ export function main(argv, root = process.cwd(), log = console.log) {
   if (!existsSync(join(dir, 'tasks.md'))) {
     throw new UsageError(
       `change "${opts.change}" has no tasks.md: a task list is optional, and task issues are made from one. ` +
-        `To split the work, write openintend/changes/${opts.change}/tasks.md ("openintend instructions tasks" prints the template).`,
+        `To split the work, write openintend/changes/${opts.change}/tasks.md ("ivk instructions tasks" prints the template).`,
     );
   }
   const tasks = parseTasks(readFileSync(join(dir, 'tasks.md'), 'utf8'));

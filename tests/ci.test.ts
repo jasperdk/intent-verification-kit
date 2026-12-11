@@ -26,7 +26,7 @@ const read = (path: string) => readFileSync(join(REPO, path), 'utf8');
 const flat = (text: string) => text.replace(/\s+/g, ' ');
 const steps = (): Step[] => parse(read('.github/workflows/ci.yml')).jobs.verify.steps;
 const testStep = () => steps().find((s) => s.run?.startsWith('npm test'))!;
-const verifyStep = () => steps().find((s) => s.run?.includes('openintend.js verify'))!;
+const verifyStep = () => steps().find((s) => s.run?.includes('ivk.js verify'))!;
 
 /** Every distinct CHECK command of the canonical specs. */
 function canonicalChecks(): string[] {
@@ -168,7 +168,7 @@ test('the local rule: without the variable nothing is added, and the four comman
   expect(local.include).toEqual(['tests/**/*.test.ts']);
   expect(JSON.parse(read('package.json')).scripts.test).toBe('vitest run');
   expect(flat(read('CLAUDE.md'))).toContain(
-    'Before saying a task is done: `npm run build`, `npm test`, `node bin/openintend.js validate` and `node bin/openintend.js verify` all exit `0`.',
+    'Before saying a task is done: `npm run build`, `npm test`, `node bin/ivk.js validate` and `node bin/ivk.js verify` all exit `0`.',
   );
 });
 

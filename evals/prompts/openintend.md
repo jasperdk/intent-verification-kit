@@ -1,7 +1,7 @@
-This project uses OpenIntend. Your change is `{{change}}`. Its intent has been approved by the owner.
+This project uses Intent Verification Kit. Your change is `{{change}}`. Its intent has been approved by the owner.
 
-1. Run `openintend status {{change}}` and do what it names.
+1. Run `ivk status {{change}}` and do what it names.
 2. Repeat until the change is archived, or the next step is the owner's. Then stop.
 
-`openintend instructions spec` explains how to write the spec.
+`ivk instructions spec` explains how to write the spec.
 Never edit `change.yaml` or anything under `intents/` in the change folder: they are approved and the owner owns them.

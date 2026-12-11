@@ -5,7 +5,7 @@ export interface HooksInstallOptions extends InstallOptions {
   cwd: string;
 }
 
-/** `openintend hooks install`: write the hooks; exit `2` when a file was left untouched. */
+/** `ivk hooks install`: write the hooks; exit `2` when a file was left untouched. */
 export function runHooksInstall(opts: HooksInstallOptions): CommandResult {
   return usageGuard(() => {
     const root = requireProjectRoot(opts.cwd);
@@ -20,7 +20,7 @@ export interface HooksStatusOptions {
 }
 
 /**
- * `openintend hooks status`: each hook and its state. Exit `1` when a hook the project
+ * `ivk hooks status`: each hook and its state. Exit `1` when a hook the project
  * needs is not current, or the pre-push hook is there and not current.
  */
 export function runHooksStatus(opts: HooksStatusOptions): CommandResult {
@@ -35,7 +35,7 @@ export function runHooksStatus(opts: HooksStatusOptions): CommandResult {
       const state = h.id === 'git pre-push' && h.state === 'missing' ? 'not installed (optional)' : h.state;
       return `${h.id.padEnd(width)}  ${state}  (${h.file})`;
     });
-    if (failing.length > 0) lines.push('Run "openintend hooks install" to add or update them.');
+    if (failing.length > 0) lines.push('Run "ivk hooks install" to add or update them.');
     return { exitCode, stdout: lines.join('\n'), stderr: '' };
   });
 }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/hooks-status.schema.json",
-  "title": "openintend hooks status --json",
+  "title": "ivk hooks status --json",
   "description": "Each installed hook and its state. Exit 1 when a hook the project needs is not current.",
   "oneOf": [
     {

@@ -9,7 +9,7 @@ export interface ReviewOptions {
 
 /** The one line that sends the old word to the new one. */
 export function renamedLine(id: string): string {
-  return `"openintend review" is now "openintend accept": run "openintend accept ${id}"`;
+  return `"ivk review" is now "ivk accept": run "ivk accept ${id}"`;
 }
 
 /**
@@ -27,9 +27,9 @@ export function runReview(opts: ReviewOptions): CommandResult {
   }
   if (flow !== undefined && flow !== 2) {
     return refused(
-      `"${opts.change}" is not an intent-driven change: use "openintend fidelity ${opts.change} --review"`,
-      ownerNext(`openintend fidelity ${opts.change} --review`),
+      `"${opts.change}" is not an intent-driven change: use "ivk fidelity ${opts.change} --review"`,
+      ownerNext(`ivk fidelity ${opts.change} --review`),
     );
   }
-  return usage(renamedLine(opts.change), ownerNext(`openintend accept ${opts.change}`));
+  return usage(renamedLine(opts.change), ownerNext(`ivk accept ${opts.change}`));
 }
