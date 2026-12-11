@@ -1449,3 +1449,97 @@ runs:
         red_run: 4
         commit: 87ec8eb6513b17dc981ccf9ea0ce92bc9002d334
         replay: passed
+  - n: 10
+    at: 2026-12-11T01:12:45.665Z
+    by: verify
+    intent: c7f3707b72ca82e206cd2c433abddd2c026f98170d283217f6ce9432f31e3846
+    spec: 53e4b0d80c658d8d103954d044157375616b0965a8a4866fefb2e799e116a8e2
+    state: 736db634560fe11107b24e5cd1bf4a0c23439c05cfe1840c52cdfab45f9d7d7e
+    checks: 15
+    passed: 15
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approval put
+          back"
+        status: passed
+        exit_code: 0
+        duration_ms: 2585
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never approved"
+        status: passed
+        exit_code: 0
+        duration_ms: 921
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "earlier
+          workflow whose"
+        status: passed
+        exit_code: 0
+        duration_ms: 880
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approved again"
+        status: passed
+        exit_code: 0
+        duration_ms: 798
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never accepted"
+        status: passed
+        exit_code: 0
+        duration_ms: 810
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "question is
+          avoided"
+        status: passed
+        exit_code: 0
+        duration_ms: 908
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "accepted in the
+          same"
+        status: passed
+        exit_code: 0
+        duration_ms: 796
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "edited after
+          the archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 1048
+        tests: 5
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "does not touch"
+        status: passed
+        exit_code: 0
+        duration_ms: 863
+        tests: 2
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "made a link"
+        status: passed
+        exit_code: 0
+        duration_ms: 736
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "one of several"
+        status: passed
+        exit_code: 0
+        duration_ms: 797
+        tests: 1
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "target edited"
+        status: passed
+        exit_code: 0
+        duration_ms: 707
+        tests: 10
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "not in the project"
+        status: passed
+        exit_code: 0
+        duration_ms: 653
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "cannot be
+          judged"
+        status: passed
+        exit_code: 0
+        duration_ms: 879
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "passes as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 2156
+        tests: 10

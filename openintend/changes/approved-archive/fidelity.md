@@ -1,6 +1,6 @@
 # Fidelity: approved-archive
 
-Verified: run 8 at 2026-12-11T01:11:14.956Z, 15 of 15 checks passed
+Verified: run 10 at 2026-12-11T01:12:45.665Z, 15 of 15 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -47,21 +47,21 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/guard/approved-archive.test.ts -t "approval put back"` | passed | 0 | 1617 ms | 3 |
-| `npx vitest run tests/guard/approved-archive.test.ts -t "never approved"` | passed | 0 | 937 ms | 1 |
-| `npx vitest run tests/guard/approved-archive.test.ts -t "earlier workflow whose"` | passed | 0 | 1136 ms | 1 |
-| `npx vitest run tests/guard/approved-archive.test.ts -t "approved again"` | passed | 0 | 975 ms | 1 |
-| `npx vitest run tests/guard/approved-archive.test.ts -t "never accepted"` | passed | 0 | 1798 ms | 1 |
-| `npx vitest run tests/guard/approved-archive.test.ts -t "question is avoided"` | passed | 0 | 1318 ms | 3 |
-| `npx vitest run tests/guard/approved-archive.test.ts -t "accepted in the same"` | passed | 0 | 878 ms | 1 |
-| `npx vitest run tests/guard/approved-archive.test.ts -t "edited after the archive"` | passed | 0 | 1219 ms | 5 |
-| `npx vitest run tests/guard/approved-archive.test.ts -t "does not touch"` | passed | 0 | 1324 ms | 2 |
-| `npx vitest run tests/guard/approved-archive.test.ts -t "made a link"` | passed | 0 | 947 ms | 1 |
-| `npx vitest run tests/guard/approved-archive.test.ts -t "one of several"` | passed | 0 | 932 ms | 1 |
-| `npx vitest run tests/guard/linked-files.test.ts -t "target edited"` | passed | 0 | 920 ms | 10 |
-| `npx vitest run tests/guard/linked-files.test.ts -t "not in the project"` | passed | 0 | 700 ms | 1 |
-| `npx vitest run tests/guard/approved-archive.test.ts -t "cannot be judged"` | passed | 0 | 902 ms | 3 |
-| `npx vitest run tests/guard/approved-archive.test.ts -t "passes as before"` | passed | 0 | 2199 ms | 10 |
+| `npx vitest run tests/guard/approved-archive.test.ts -t "approval put back"` | passed | 0 | 2585 ms | 3 |
+| `npx vitest run tests/guard/approved-archive.test.ts -t "never approved"` | passed | 0 | 921 ms | 1 |
+| `npx vitest run tests/guard/approved-archive.test.ts -t "earlier workflow whose"` | passed | 0 | 880 ms | 1 |
+| `npx vitest run tests/guard/approved-archive.test.ts -t "approved again"` | passed | 0 | 798 ms | 1 |
+| `npx vitest run tests/guard/approved-archive.test.ts -t "never accepted"` | passed | 0 | 810 ms | 1 |
+| `npx vitest run tests/guard/approved-archive.test.ts -t "question is avoided"` | passed | 0 | 908 ms | 3 |
+| `npx vitest run tests/guard/approved-archive.test.ts -t "accepted in the same"` | passed | 0 | 796 ms | 1 |
+| `npx vitest run tests/guard/approved-archive.test.ts -t "edited after the archive"` | passed | 0 | 1048 ms | 5 |
+| `npx vitest run tests/guard/approved-archive.test.ts -t "does not touch"` | passed | 0 | 863 ms | 2 |
+| `npx vitest run tests/guard/approved-archive.test.ts -t "made a link"` | passed | 0 | 736 ms | 1 |
+| `npx vitest run tests/guard/approved-archive.test.ts -t "one of several"` | passed | 0 | 797 ms | 1 |
+| `npx vitest run tests/guard/linked-files.test.ts -t "target edited"` | passed | 0 | 707 ms | 10 |
+| `npx vitest run tests/guard/linked-files.test.ts -t "not in the project"` | passed | 0 | 653 ms | 1 |
+| `npx vitest run tests/guard/approved-archive.test.ts -t "cannot be judged"` | passed | 0 | 879 ms | 3 |
+| `npx vitest run tests/guard/approved-archive.test.ts -t "passes as before"` | passed | 0 | 2156 ms | 10 |
 
 ## Dropped checks
 
