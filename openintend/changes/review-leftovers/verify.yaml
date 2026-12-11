@@ -1,0 +1,197 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 0caa53e6b1e9f43089d26e6d637d55e11e2dbaa1
+    clean: true
+    at: 2026-12-11T01:12:32.749Z
+    by: verify
+    intent: 5346f5cc0fbb780afe828e3cb1b5c3697daaf9f213d3fdcb5462565c371418ed
+    spec: 006491446ea8f984946a0fd59937238f763f2962b24de78c12cf6c734559805f
+    checks: 15
+    passed: 12
+    failed: 3
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/ci.test.ts -t "each test runs once in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 751
+        tests: 1
+      - command: npx vitest run tests/verify/replay-repository.test.ts -t "this
+          repository replays in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 668
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "when both
+          published one capability it refuses during the merge"
+        status: passed
+        exit_code: 0
+        duration_ms: 2033
+        tests: 1
+      - command: 'npx vitest run tests/own-intents.test.ts -t "plain files: no source
+          opens"'
+        status: passed
+        exit_code: 0
+        duration_ms: 911
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: an approval
+          is committed on a new branch|publish: without a remote, without gh"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2800
+        tests: 2
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via none
+          records and prints the commands|publish.via command runs the publish
+          command and nothing else publishes"
+        status: passed
+        exit_code: 0
+        duration_ms: 3058
+        tests: 2
+      - command: npx vitest run tests/publish-providers.test.ts -t "validate reports an
+          unknown publish key as an error"
+        status: failed
+        exit_code: 1
+        duration_ms: 2086
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "validate accepts the
+          three routes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1264
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the config schema
+          agrees with validate about publish"
+        status: failed
+        exit_code: 1
+        duration_ms: 1544
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "an unknown publish
+          key stops the step before it asks"
+        status: failed
+        exit_code: 1
+        duration_ms: 1522
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "with an unknown
+          publish key the no-pr option still records"
+        status: passed
+        exit_code: 0
+        duration_ms: 1484
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "new writes the
+          project intent template"
+        status: passed
+        exit_code: 0
+        duration_ms: 889
+        tests: 2
+      - command: npx vitest run tests/project-guidance.test.ts -t "new writes the
+          project delta template"
+        status: passed
+        exit_code: 0
+        duration_ms: 704
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "instructions shows
+          the project template"
+        status: passed
+        exit_code: 0
+        duration_ms: 669
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "fidelity cannot be
+          replaced"
+        status: passed
+        exit_code: 0
+        duration_ms: 698
+        tests: 1
+    items:
+      - capability: ci
+        kind: scenario
+        criterion: CI runs each test once
+        name: The workflow runs each test in one place
+        class: baseline
+        hash: b22d1881b106f694a11496e693f7e90578b23e2282afebbfca20d465793f0609
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: CI runs each test once
+        name: The replay is a job of its own
+        class: baseline
+        hash: 1fa4352e49d9c96c638350fd79ec2f10c7497582e718c764fda434849f06aafc
+        red: true
+      - capability: ledger-binding
+        kind: scenario
+        criterion: Archive and verdict decide as before
+        name: A branch that cannot follow
+        class: baseline
+        hash: 04a1fde52cc1bf327a4b45f173add3f4661a46dcbefe860c657b1b1f0904542b
+        red: true
+      - capability: openintend
+        kind: constraint
+        criterion: null
+        name: Plain files only
+        class: baseline
+        hash: 54a81870c61e0c016531a4ac9fde1f055006e5159f39a1b4acc9e3f6410be56c
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: validate checks the publish map
+        name: A key that is not known
+        class: new
+        hash: a0d5d5224838e8459112c6318a8c1e46a9ff60cec300a8466e175afaebbd2e52
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: validate checks the publish map
+        name: Values that pass
+        class: baseline
+        hash: 7b754a175a2dbe3b0c28b56e31e24892d0b653ab2e31d5ddf7093861df8ca863
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: validate checks the publish map
+        name: The published schema agrees
+        class: new
+        hash: 14e8924789ee2ee4bed3f8b5bc64eb2197abfd82814ca598798ad2457b36a05d
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: An owner step stops on an unknown publish key
+        name: A misspelled key stops the step
+        class: new
+        hash: 04c8ecf7e01d73263e2312fb45593562784352fe8c5d8add405112e7e34c3813
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: An owner step stops on an unknown publish key
+        name: A decision can still be recorded
+        class: baseline
+        hash: c512128569a8ad8c30c6366e5f45bb32d9b33a2363a677bfd0a1e5ae7a352ce4
+        red: true
+      - capability: project-guidance
+        kind: scenario
+        criterion: new writes a project template
+        name: An intent template with --no-guide
+        class: baseline
+        hash: 4bb2e32cd92fbea3ce12bfcb098eb445996b089868ba7e4e279492d0ff645e58
+        red: true
+      - capability: project-guidance
+        kind: scenario
+        criterion: new writes a project template
+        name: A delta template for a capability with a canonical intent
+        class: baseline
+        hash: 785940871e2b5dd98722bc3e95323f204a309cda6a3df9f6709b2783cfa1491a
+        red: true
+      - capability: project-guidance
+        kind: scenario
+        criterion: new writes a project template
+        name: instructions shows the project template
+        class: baseline
+        hash: f3fdbe25cf20623755e025d47755acdddf88361a732bd965f1cf435c966d742f
+        red: true
+      - capability: project-guidance
+        kind: scenario
+        criterion: new writes a project template
+        name: fidelity has no project template
+        class: baseline
+        hash: ebeadf71bb94a48ebfdfd0c47ffc2767ac58c7fbd6519df81f967bcf0f865950
+        red: true
