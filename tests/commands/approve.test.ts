@@ -12,9 +12,9 @@ import { runStatus } from '../../src/commands/status.js';
 import { runVerify } from '../../src/commands/verify.js';
 import type { Runner } from '../../src/verify/run.js';
 import { REPO } from '../helpers/build.js';
-import { approveAs, approveIntentAs, cli, fakeTerminal, words } from '../helpers/cli.js';
-import { changeFiles, flow2Files, HIGH_OK, INTENT_OK, project, snapshot, STANDARD_OK, write } from '../helpers/project.js';
-import { fillReport, passingRunner, reviewAs } from '../helpers/workflow.js';
+import { approveIntentAs, cli, fakeTerminal, words } from '../helpers/cli.js';
+import { earlierFiles, flow2Files, INTENT_OK, project, snapshot, write } from '../helpers/project.js';
+import { passingRunner } from '../helpers/workflow.js';
 import { withoutHint } from '../helpers/hints.js';
 
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
@@ -549,19 +549,16 @@ test('approve --all: each change shows its purpose, the names of its outcomes an
   expect(approvalsOf(root, 'a')).toEqual([]);
 });
 
-test('approve --all: a change without flow 2 is skipped with its approve command', async () => {
-  const root = project({ ...flow2Files('a'), ...changeFiles('old', { risk: 'high', intent: HIGH_OK }) });
-  approveAs(root, 'old', ['intent', 'design', 'tasks']);
-  fillReport(root, 'old');
-  reviewAs(root, 'old');
-  const before = approvalsOf(root, 'old');
+test('approve --all: a change without flow 2 is skipped with the removal message', async () => {
+  const root = project({ ...flow2Files('a'), ...earlierFiles('old') });
+  const old = join(root, 'openintend/changes/old/change.yaml');
+  const before = readFileSync(old, 'utf8');
   const r = await approveAll(root, ['', '1']);
   expect(r.exitCode).toBe(0);
   expect(r.shown).toContain('[1/1] "a"');
   expect(r.shown).not.toContain('"old" (risk');
-  expect(words(r.shown)).toContain('old: skipped, not an intent-driven change: the archive step is approved with "ivk approve old"');
-  expect(approvalsOf(root, 'old')).toEqual(before);
-  expect(approvalsOf(root, 'old').some((a) => a.step === 'archive')).toBe(false);
+  expect(words(r.shown)).toMatch(/old: skipped, "old" is a change of the earlier workflow, which is removed: .*remove openintend\/changes\/old, and start an intent-driven change: ivk new old/);
+  expect(readFileSync(old, 'utf8')).toBe(before);
   expect(approvalsOf(root, 'a')).toHaveLength(1);
 });
 

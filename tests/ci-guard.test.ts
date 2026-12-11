@@ -10,7 +10,7 @@ import { runBlock } from '../src/commands/block.js';
 import { runLoop } from '../src/commands/loop.js';
 import { runVerify } from '../src/commands/verify.js';
 import { approveAs, approveIntentAs, cli } from './helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, SPEC_OK, write, SPEC_UNCHECKED } from './helpers/project.js';
+import { changeFiles, earlierFiles, flow2Files, INTENT_OK, project, SPEC_OK, write, SPEC_UNCHECKED } from './helpers/project.js';
 import { decideAs, fillReport, makeReady, makeVerified, passingRunner, reviewAs } from './helpers/workflow.js';
 
 const ID = 'demo';
@@ -74,6 +74,18 @@ test('recording an approval is refused', () => {
   const violations = run(base, head);
   expect(violations).toHaveLength(1);
   expect(violations[0]).toContain(`${DIR}/change.yaml: approvals changed`);
+});
+
+test('an approval written into a change of the earlier workflow is refused', () => {
+  const files = earlierFiles(ID);
+  const yaml = `${DIR}/change.yaml`;
+  const head = project({ ...files, [yaml]: files[yaml].replace(/approvals:[\s\S]*/, '') });
+  const base = baseOf(head);
+  write(head, { [yaml]: files[yaml] });
+  expect(run(base, head).join('\n')).toContain(`${yaml}: approvals changed`);
+  const reviewed = baseOf(head);
+  write(head, { [yaml]: `${files[yaml]}reviews:\n  - seq: 4\n    n: 1\n    decision: accept\n` });
+  expect(run(reviewed, head).join('\n')).toContain(`${yaml}: reviews changed`);
 });
 
 test('a new change that arrives already approved is refused', () => {

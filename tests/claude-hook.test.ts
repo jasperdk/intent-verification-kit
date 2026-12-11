@@ -5,7 +5,7 @@ import { expect, test, vi } from 'vitest';
 import { check } from '../adapters/claude-code/index.mjs';
 import { approved, isFlow2 } from '../src/hooks/rules.js';
 import { approveIntentAs, cli } from './helpers/cli.js';
-import { flow2Files, project } from './helpers/project.js';
+import { earlierFiles, flow2Files, project } from './helpers/project.js';
 
 // Several tests run the hook as a process five or more times; under a loaded test run that takes longer than 5 s.
 vi.setConfig({ testTimeout: 20_000 });
@@ -114,6 +114,22 @@ test('approved files of a change with an approval are protected; others are not'
   expect(edit('src/x.ts')).toBeNull();
   // A relative path counts from the project folder.
   expect(check({ tool_name: 'Edit', tool_input: { file_path: `${DIR}/intents/cap/intent.md` } }, root)).toMatch(/Rule 2/);
+});
+
+test('writing approvals or reviews by hand is refused in any open change', () => {
+  const entry = { approvals: 'approvals:\n  - seq: 1\n    step: intent\n', reviews: 'reviews:\n  - seq: 1\n    n: 1\n' };
+  for (const flow of ['flow: 2\n', '', 'flow: 1\n']) {
+    const yaml = `id: ${ID}\nrisk: low\n${flow}`;
+    const root = project({ [`${DIR}/change.yaml`]: yaml });
+    const write = (content: string) => check({ tool_name: 'Write', tool_input: { file_path: join(root, DIR, 'change.yaml'), content } }, root);
+    expect(write(`${yaml}implementer: agent:x\n`), flow).toBeNull();
+    for (const records of Object.values(entry)) expect(write(yaml + records), flow).toMatch(/Rule 1.*never write approvals or reviews/);
+  }
+  // With a recorded approval the whole file is protected, whatever its flow.
+  const old = project(earlierFiles(ID));
+  const edit = (file: string) => check({ tool_name: 'Edit', tool_input: { file_path: join(old, DIR, file) } }, old);
+  expect(edit('change.yaml')).toMatch(/Rule 2/);
+  expect(edit('intents/cap/intent.md')).toMatch(/Rule 2/);
 });
 
 test('a quoted approvals key protects the change, as the change loader reads it', () => {

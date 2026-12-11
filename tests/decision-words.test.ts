@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { runGate } from '../src/commands/gate.js';
@@ -6,13 +6,10 @@ import { runInstructions } from '../src/commands/instructions.js';
 import { runStatus } from '../src/commands/status.js';
 import { cli } from './helpers/cli.js';
 import { docPages } from './helpers/docs.js';
-import { changeFiles, flow2Files, INTENT_OK, project, SPEC_UNCHECKED } from './helpers/project.js';
+import { flow2Files, INTENT_OK, project, SPEC_UNCHECKED } from './helpers/project.js';
 import { makeVerified, passingRunner } from './helpers/workflow.js';
 import { runVerify } from '../src/commands/verify.js';
-import { approveAs, approveIntentAs, fakeTerminal } from './helpers/cli.js';
-import { DECISIONS, loadChange } from '../src/change/load.js';
-import { runFidelity } from '../src/commands/fidelity.js';
-import { runReview } from '../src/commands/review.js';
+import { approveIntentAs } from './helpers/cli.js';
 import { withoutHint } from './helpers/hints.js';
 
 const REPO = join(import.meta.dirname, '..');
@@ -65,9 +62,6 @@ test('status and gate use the word accept for the second decision', () => {
   expect(Object.keys(json.gates)).toEqual(['intent', 'accept', 'archive']);
   const gate = runGate({ cwd: root, change: 'c1', step: 'accept' });
   expect({ ...gate, stdout: withoutHint(gate.stdout) }).toMatchObject({ exitCode: 1, stdout: 'c1 accept: closed (no acceptance)' });
-  const old = runGate({ cwd: root, change: 'c1', step: 'review' });
-  expect(old.exitCode).toBe(2);
-  expect(withoutHint(old.stderr)).toBe('"review" is now "accept": use intent, accept or archive');
 });
 
 test('the instructions name accept and never the old command', () => {
@@ -79,12 +73,11 @@ test('the instructions name accept and never the old command', () => {
   expect(runInstructions({ cwd: project({}), artefact: 'loop' }).stdout).toContain('Approvals, acceptances and verdicts');
 });
 
-test('the documents use accept for the second decision; the old command appears only as the old name', () => {
+test('the documents use accept for the second decision; the old command is named nowhere else', () => {
   for (const path of DOCS) {
     const text = doc(path);
-    for (const line of text.split('\n').filter((l) => l.includes('ivk review'))) {
-      expect(line, `${path}: ${line}`).toMatch(/accept/i);
-    }
+    // The old name of accept stands only on the page about the earlier workflow.
+    if (path !== 'docs/earlier-workflow.md') expect(text, path).not.toMatch(/\b(ivk|openintend) review\b/);
     expect(text, path).not.toMatch(/`review` gate|review gate|review decision|decided `correct`|decided `reopen`/i);
   }
   const readme = doc('README.md');
@@ -121,25 +114,3 @@ test('makeVerified still reaches the archive at high risk with the new answer', 
   expect(runStatus({ cwd: root, change: 'c1' }).stdout).toContain('  accept: open (accept-with-gaps by test:reviewer');
 });
 
-test('the earlier workflow keeps its words: fidelity --review answers accept, accept-deviation, correct or reopen', async () => {
-  expect(DECISIONS).toEqual(['accept', 'accept-deviation', 'correct', 'reopen']);
-  const root = project(changeFiles('c1'));
-  approveAs(root, 'c1', ['intent', 'design', 'tasks']);
-  expect(runFidelity({ cwd: root, change: 'c1' }).exitCode).toBe(0);
-  const file = join(root, 'openintend/changes/c1/fidelity.md');
-  // One row is a recorded finding, so all four answers are offered (lighter-owner-steps: a numbered list, no scores).
-  writeFileSync(
-    file,
-    readFileSync(file, 'utf8')
-      .replace('Implementation:', 'Implementation: commit 1')
-      .replace('| not addressed |  |', '| partial | see Findings |')
-      .replaceAll('| not addressed |  |', '| met | test |') + '\n## Findings for later changes\n\n- A finding.\n',
-  );
-  // Name, then 3 (correct), then reasons: 1 the row, 2 "Write my own".
-  const terminal = fakeTerminal(['Ada', '3', '2', 'missing test']);
-  const r = await runFidelity({ cwd: root, change: 'c1', review: true, terminal, defaultName: () => null });
-  expect(r.exitCode).toBe(0);
-  expect(terminal.output()).toMatch(/1\. accept: [^\n]*\n {2}2\. accept-deviation: [^\n]*\n {2}3\. correct: [^\n]*\n {2}4\. reopen: /);
-  expect(loadChange(root, 'c1').reviews[0]).toMatchObject({ decision: 'correct', reason: 'missing test' });
-  expect(withoutHint(runReview({ cwd: root, change: 'c1' }).stderr)).toBe('"c1" is not an intent-driven change: use "ivk fidelity c1 --review"');
-}, 30_000);

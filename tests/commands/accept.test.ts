@@ -12,7 +12,7 @@ import { runVerify } from '../../src/commands/verify.js';
 import type { Terminal } from '../../src/prompt.js';
 import type { Runner } from '../../src/verify/run.js';
 import { approveIntentAs, cli, fakeTerminal, words } from '../helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
+import { flow2Files, INTENT_OK, project, snapshot, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
 import { decideAs, makeVerified, passingRunner } from '../helpers/workflow.js';
 import { withoutHint } from '../helpers/hints.js';
 
@@ -82,13 +82,6 @@ test('the CLI registers accept and refuses input that is not a terminal', () => 
   expect(r.exitCode).toBe(2);
   expect(r.stderr).toContain('accept needs an interactive terminal');
   expect(decisions(root)).toEqual([]);
-});
-
-test('an old-flow change: refused, pointing at fidelity --review', async () => {
-  const root = project(changeFiles('c1', { risk: 'high' }));
-  const r = await ask(root, ACCEPT_WITH_GAPS);
-  expect(r.exitCode).toBe(1);
-  expect(withoutHint(r.stderr)).toBe('"c1" is not an intent-driven change: use "ivk fidelity c1 --review"');
 });
 
 test('below high effective risk no acceptance is asked', async () => {

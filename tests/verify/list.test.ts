@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { runVerify } from '../../src/commands/verify.js';
 import type { Runner } from '../../src/verify/run.js';
 import { approveIntentAs, cli } from '../helpers/cli.js';
-import { changeFiles, flow2Files, project, snapshot, SPEC_OK, write } from '../helpers/project.js';
+import { flow2Files, project, snapshot, SPEC_OK, write } from '../helpers/project.js';
 
 const C = 'openintend/changes/c1';
 /** `SPEC_OK` with a second scenario that shares `check-a` with the constraint. */
@@ -63,19 +63,15 @@ test('verify --list writes no file, records no run and leaves the loop untouched
   expect(snapshot(root)).toEqual(before);
 }, 30_000);
 
-test('verify --list: a change without checks, a change without flow 2, and wrong usage', () => {
+test('verify --list: a change without checks, and wrong usage', () => {
   const root = project({
     ...flow2Files('c1', { spec: SPEC_OK.replaceAll(/- CHECK: `[^`]+`/g, '- CHECK: none (by hand)') }),
-    ...changeFiles('old'),
   });
   expect(runVerify({ cwd: root, change: 'c1', list: true, runner: never })).toEqual({
     exitCode: 0,
     stdout: 'c1: no checks',
     stderr: '',
   });
-  const old = runVerify({ cwd: root, change: 'old', list: true, runner: never });
-  expect(old.exitCode).toBe(1);
-  expect(old.stderr).toContain('is not an intent-driven change');
   expect(runVerify({ cwd: root, list: true, runner: never })).toMatchObject({ exitCode: 2, stderr: expect.stringContaining('--list works only with a change') });
   const both = runVerify({ cwd: root, change: 'c1', list: true, results: 'x', runner: never });
   expect(both.exitCode).toBe(2);

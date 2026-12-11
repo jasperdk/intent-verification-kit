@@ -9,7 +9,7 @@ import { runValidate } from '../../src/commands/validate.js';
 import { MATCHER as CLAUDE_MATCHER, SETTINGS } from '../../adapters/claude-code/index.mjs';
 import { WORKFLOW } from '../../src/hooks/installed.js';
 import { findProjectRoot, loopMaxRounds, loopNoProgressRounds, UsageError, verifyTimeoutMs } from '../../src/project.js';
-import { flow2Files, INTENT_OK, project as helperProject, SPEC_OK, write } from '../helpers/project.js';
+import { earlierFiles, flow2Files, INTENT_OK, project as helperProject, SPEC_OK, write } from '../helpers/project.js';
 import { withoutHint } from '../helpers/hints.js';
 import { agentNext, ISSUE_FIXES } from '../../src/hints.js';
 
@@ -853,6 +853,12 @@ test('a baseline on an unchanged item is an error at its line in the delta', () 
   // The same line on a changed scenario is a baseline, and valid.
   write(root, { [`${BASE_C}/specs/cap/delta.md`]: delta.replace('- THEN c\n', '- THEN c and d\n') });
   expect(runValidate({ cwd: root }).exitCode).toBe(0);
+});
+
+test('a change without flow 2 ignores BASELINE lines', () => {
+  const intent = OLD_CANONICAL.replace('WHEN a THEN b\n', 'WHEN a THEN b\n- BASELINE:\n');
+  const root = helperProject({ ...earlierFiles('old'), 'openintend/changes/old/intents/cap/intent.md': intent });
+  expect(runValidate({ cwd: root }).stdout).not.toContain('baseline');
 });
 
 const CONFIG = 'openintend/config.yaml';

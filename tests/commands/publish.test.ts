@@ -6,7 +6,6 @@ import { expect, test, vi } from 'vitest';
 import { parse } from 'yaml';
 import { loadChange } from '../../src/change/load.js';
 import { runApprove, runApproveAll } from '../../src/commands/approve.js';
-import { runFidelity } from '../../src/commands/fidelity.js';
 import { runAccept } from '../../src/commands/accept.js';
 import { runVerdict } from '../../src/commands/verdict.js';
 import { runVerify } from '../../src/commands/verify.js';
@@ -14,9 +13,9 @@ import { runOverride } from '../../src/commands/override.js';
 import { OwnerStep } from '../../src/owner-step.js';
 import { lineHash } from '../../src/ledger.js';
 import { BIN } from '../helpers/build.js';
-import { approveAs, approveIntentAs, fakeTerminal, words } from '../helpers/cli.js';
-import { changeFiles, flow2Files, HIGH_OK, INTENT_OK, project, SPEC_OK, write } from '../helpers/project.js';
-import { fillReport, passingRunner } from '../helpers/workflow.js';
+import { approveIntentAs, fakeTerminal, words } from '../helpers/cli.js';
+import { flow2Files, INTENT_OK, project, SPEC_OK, write } from '../helpers/project.js';
+import { passingRunner } from '../helpers/workflow.js';
 import { withoutHint } from '../helpers/hints.js';
 import { advanceMain, branchesOf, checkoutState, commitsOn, environment, onMain, type Repo, repo, showOn, subjectOf } from '../helpers/remote.js';
 
@@ -100,7 +99,7 @@ function reviewable(extra: Record<string, string> = {}): Repo {
   return r;
 }
 
-test("publish: accept, verdict and fidelity --review each publish the files they wrote", async () => {
+test("publish: accept and verdict each publish the files they wrote", async () => {
   // An acceptance: change.yaml and the snapshot files.
   const reviewed = reviewable();
   const before = checkoutState(reviewed);
@@ -125,27 +124,6 @@ test("publish: accept, verdict and fidelity --review each publish the files they
   expect(lines).toHaveLength(2);
   expect(JSON.parse(lines[1])).toMatchObject({ v: 3, type: 'verdict', id: 'a', verdict: 'met' });
   expect(readFileSync(join(judged.root, 'openintend/ledger.jsonl'), 'utf8')).toBe(ledgerBefore);
-
-  // An earlier-workflow fidelity --review: change.yaml, fidelity.md and the review's snapshot.
-  const closed = repo(changeFiles('c1', { risk: 'high', intent: HIGH_OK }));
-  approveAs(closed.root, 'c1', ['intent', 'design', 'tasks']);
-  fillReport(closed.root, 'c1');
-  onMain(closed, {});
-  const fidelity = await runFidelity({
-    cwd: closed.root, change: 'c1', review: true, terminal: fakeTerminal(['', '1']), defaultName: () => NAME, publish: { env: closed.env },
-  });
-  expect(fidelity.exitCode).toBe(0);
-  const [files] = commitsOn(closed, 'owner-step/c1-fidelity');
-  expect(files).toContain('openintend/changes/c1/change.yaml');
-  expect(files).toContain('openintend/changes/c1/fidelity.md');
-  expect(files.filter((f) => !f.startsWith('openintend/changes/c1/reviews/01/'))).toEqual([
-    'openintend/changes/c1/change.yaml',
-    'openintend/changes/c1/fidelity.md',
-  ]);
-  expect(subjectOf(closed, 'owner-step/c1-fidelity')).toBe('change: fidelity review c1');
-  const committed = parse(showOn(closed, 'owner-step/c1-fidelity', 'openintend/changes/c1/change.yaml'));
-  expect(committed.approvals.map((a: { step: string }) => a.step)).toEqual(['intent', 'design', 'tasks', 'fidelity', 'archive']);
-  expect(closed.git(closed.clone, 'status', '--porcelain', '--untracked-files=all')).toBe('');
 });
 
 test('publish: approve --all publishes its approvals in one pull request', async () => {

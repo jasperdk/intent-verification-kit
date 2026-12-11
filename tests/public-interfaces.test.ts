@@ -12,9 +12,9 @@ import { CONFIG_KEYS } from '../src/project.js';
 import { REPO } from './helpers/build.js';
 import { approveIntentAs, cli } from './helpers/cli.js';
 import { git } from './close-in-one-pr/fixture.js';
-import { changeFiles, flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED } from './helpers/project.js';
+import { earlierFiles, flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED, STANDARD_OK } from './helpers/project.js';
 import { writeReport } from './helpers/reports.js';
-import { decideAs, makeReady, passingRunner } from './helpers/workflow.js';
+import { decideAs, passingRunner } from './helpers/workflow.js';
 
 // Most tests here start the built binary, some of them twenty times over.
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
@@ -154,7 +154,8 @@ function eventProject(): string {
 /**
  * A project the workflow has been through: a flow 2 change verified, looped, blocked,
  * lifted and archived through the built binary; a high-risk flow 2 change accepted with
- * gaps, with a red run; a flow 1 change archived; a verdict line; installed hooks.
+ * gaps, with a red run; an archived change of the earlier workflow, as it was recorded; a
+ * verdict line; installed hooks.
  */
 /** Run a command in a setup project; its output is shown when the exit code is not one of `exits`. */
 function step(root: string, args: string[], exits: number[]): void {
@@ -162,12 +163,20 @@ function step(root: string, args: string[], exits: number[]): void {
   expect(exits, `${args.join(' ')}: exit ${r.exitCode}\n${r.stdout}${r.stderr}`).toContain(r.exitCode);
 }
 
+const EARLIER_LINE = {
+  v: 2, id: 'old', date: '2026-11-01', risk: 'standard', implementer: 'human', performers: { intent: 'human' },
+  completeness: 100, correctness: 100, consistency: null, alignment: null, overall: 100, decision: 'accept', revisions: 1,
+};
+
 function workedProject(): string {
   const root = project({
     ...flow2Files('done', { spec: SPEC_TRUE, capability: 'done-cap' }),
     ...flow2Files('gaps', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED.replace('check-s', 'true'), capability: 'gaps-cap' }),
     ...flow2Files('open', { spec: SPEC_FALSE, capability: 'open-cap' }),
-    ...changeFiles('old', { capability: 'old-cap' }),
+    ...earlierFiles('old', 'archive/2026-11-01-old'),
+    'openintend/intents/old-cap/intent.md': STANDARD_OK,
+    'openintend/intents/old-cap/capability.yaml': 'risk: standard\n',
+    'openintend/ledger.jsonl': `${JSON.stringify(EARLIER_LINE)}\n`,
   });
   step(root, ['hooks', 'install'], [0]);
 
@@ -189,8 +198,6 @@ function workedProject(): string {
   step(root, ['verify', 'open'], [1]);
   step(root, ['loop', 'open'], [1]);
 
-  makeReady(root, 'old');
-  expect(runArchive({ cwd: root, change: 'old' }).exitCode).toBe(0);
   step(root, ['archive', 'done'], [0]);
   expect(runArchive({ cwd: root, change: 'gaps', runner: passingRunner }).exitCode).toBe(0);
   const verdict: VerdictEvent = { v: 3, type: 'verdict', id: 'done', date: '2026-12-09', verdict: 'met', note: 'as asked' };
@@ -267,6 +274,45 @@ describe('the library', () => {
     expect(r.stderr).toBe('');
     const pick = (issues: Array<{ code: string; line: number }>) => issues.map((i) => ({ code: i.code, line: i.line }));
     expect(JSON.parse(r.stdout)).toEqual(pick(fromCli.issues));
+  });
+
+  test('the library checks intent-driven deltas as validate does', () => {
+    const canonical = { intent: INTENT_OK, spec: SPEC_OK };
+    const deltas = {
+      fits: { intent: '# Delta: cap\n## ADDED Outcomes\n### Outcome: N\nnew\n', spec: '# Spec delta: cap\n## ADDED Assumptions\n### Assumption: B\nx\n' },
+      misfit: {
+        intent: '# Delta: cap\n## MODIFIED Outcomes\n### Outcome: Nope\nx\n## REMOVED Constraints\n### Constraint: A\n',
+        spec: '# Spec delta: cap\n## MODIFIED Criteria\n### Criterion: Nope\nServes: O\nIt SHALL x.\n',
+      },
+    };
+    const root = project({
+      'openintend/intents/cap/intent.md': canonical.intent,
+      'openintend/intents/cap/spec.md': canonical.spec,
+      'openintend/changes/lib/change.yaml': 'id: lib\nflow: 2\nrisk: standard\n',
+      'openintend/changes/lib/intents/cap/delta.md': deltas.misfit.intent,
+      'openintend/changes/lib/specs/cap/delta.md': deltas.misfit.spec,
+    });
+    const { files } = JSON.parse(cli(root, ['validate', '--json']).stdout) as { files: Array<{ path: string; issues: Array<{ code: string; line?: number }> }> };
+    const pick = (issues: Array<{ code: string; line?: number }>) => issues.filter((i) => i.code.startsWith('delta-')).map((i) => ({ code: i.code, line: i.line }));
+    const of = (kind: string) => pick(files.find((f) => f.path === `openintend/changes/lib/${kind}s/cap/delta.md`)!.issues);
+
+    writeFileSync(join(consumer, 'deltas.json'), JSON.stringify({ canonical, deltas }));
+    const r = runModule(
+      `import { readFileSync } from 'node:fs';\nimport { checkDelta, parseDelta } from ${JSON.stringify(PACKAGE.name)};\n` +
+        "const { canonical, deltas } = JSON.parse(readFileSync('deltas.json', 'utf8'));\n" +
+        "const check = (text, kind, base = canonical[kind]) => checkDelta(parseDelta(text, kind), base, kind).map((i) => ({ code: i.code, line: i.line }));\n" +
+        "const out = {};\nfor (const kind of ['intent', 'spec']) out[kind] = { fits: check(deltas.fits[kind], kind), misfit: check(deltas.misfit[kind], kind), alone: check(deltas.fits[kind], kind, null) };\n" +
+        'console.log(JSON.stringify(out));\n',
+    );
+    expect(r.stderr).toBe('');
+    const out = JSON.parse(r.stdout);
+    expect(of('intent').map((i) => i.code)).toEqual(['delta-item-missing', 'delta-removal-without-reason']);
+    expect(of('spec').map((i) => i.code)).toEqual(['delta-item-missing']);
+    for (const kind of ['intent', 'spec']) {
+      expect(out[kind].fits, kind).toEqual([]);
+      expect(pick(out[kind].misfit), kind).toEqual(of(kind));
+      expect(out[kind].alone.map((i: { code: string }) => i.code), kind).toEqual(['delta-for-new-capability']);
+    }
   });
 
   test('reads a change through the library', () => {
@@ -474,13 +520,13 @@ function checkJson(runs: Run[]): void {
 describe('--json output', () => {
   test('passing --json output matches its schema', () => {
     const empty = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-empty-')));
-    const root = project({ ...flow2Files('open', { spec: SPEC_TRUE }), ...changeFiles('one') });
+    const root = project({ ...flow2Files('open', { spec: SPEC_TRUE }), ...flow2Files('one', { capability: 'one-cap' }) });
     approveIntentAs(root, 'open');
     const policy = policyProject();
     // The project sections are in the output, so their shape is checked.
     for (const name of ['sec', 'kept']) expect(cli(policy, ['show', name, '--json']).stdout, name).toContain('"sections"');
     // Changes without a capability: every list in their output is empty.
-    const bare = project({ 'openintend/changes/bare1/change.yaml': 'id: bare1\nrisk: standard\nimplementer: agent:test\n' });
+    const bare = project({ 'openintend/changes/bare1/change.yaml': 'id: bare1\nflow: 2\nrisk: standard\nimplementer: agent:test\n' });
     step(bare, ['new', 'bare2'], [0]);
     for (const id of ['bare1', 'bare2']) expect(JSON.parse(cli(bare, ['show', id, '--json']).stdout).capabilities, id).toEqual([]);
     const runs: Run[] = [

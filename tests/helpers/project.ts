@@ -59,6 +59,24 @@ export function changeFiles(
   };
 }
 
+/**
+ * Files for a change of the earlier workflow, as one still on disk: no `flow: 2`, an
+ * old-format intent, a design and a task list, and its approvals as they were recorded.
+ * Written as text: no command and no helper makes such a change any more.
+ */
+export function earlierFiles(id: string, folder = id): Record<string, string> {
+  const dir = `openintend/changes/${folder}`;
+  const approvals = ['intent', 'design', 'tasks'].map(
+    (step, i) => `  - seq: ${i + 1}\n    step: ${step}\n    by: A Reviewer\n    at: 2026-11-01T10:00:00.000Z\n    digest: ${'a1'.repeat(32)}\n`,
+  );
+  return {
+    [`${dir}/change.yaml`]: `id: ${id}\nrisk: standard\nimplementer: agent:test\napprovals:\n${approvals.join('')}`,
+    [`${dir}/intents/cap/intent.md`]: STANDARD_OK,
+    [`${dir}/design.md`]: '# Design\nd\n',
+    [`${dir}/tasks.md`]: '# Tasks\n1. do it\n',
+  };
+}
+
 /** Files for an open `flow: 2` change with one capability; `spec: null` leaves the spec out. */
 export function flow2Files(
   id: string,
