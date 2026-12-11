@@ -117,8 +117,10 @@ the error `config-invalid-value`, with that command's message; a `version` other
 `1` is the warning `config-unknown-version`. A key that is designed but not read by
 this version would be the warning `config-not-read`; no key is in that state now.
 Unknown keys are warnings, not errors, so a config written for a newer version still
-works with an older one. The exception is a key under `on:` that is not one of the five
-events: it would be a command that never runs, so it is the error `config-unknown-key`.
+works with an older one. There are two exceptions, where `config-unknown-key` is an error:
+a key under `on:` that is not one of the five events, which would be a command that never
+runs, and a key under `publish:` other than `via` and `command`, because an owner step
+would then publish by a route the project did not choose.
 
 ### Event commands
 
@@ -191,8 +193,8 @@ a decision and then publishes what it wrote. `publish.via` names the route:
 | `command` | Runs `publish.command` and reports how it ended |
 
 `--no-pr` prints the commands for one run, whatever the setting. A setting a step cannot
-use (another `via`, or `command` without a `publish.command`) stops it before it asks
-anything (exit `2`); `--no-pr` does not read the setting. `validate` reports the same
+use (another `via`, `command` without a `publish.command`, or a key under `publish:` that
+is neither, such as `vai`) stops it before it asks anything (exit `2`); `--no-pr` does not read the setting. `validate` reports the same
 mistakes with their line. The label `owner-step` and the branch prefix `owner-step/` are
 not settings: the guard matches the label by name.
 

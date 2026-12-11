@@ -1,31 +1,9 @@
 import { isMap, isScalar, LineCounter, type Node, parseDocument, type YAMLMap } from 'yaml';
 import type { Issue } from './intent/types.js';
+import { unknownKey } from './nearest.js';
 import { asText, CLOSED_MAPS, type ConfigKey, UsageError } from './project.js';
 
 export type { ConfigKey } from './project.js';
-
-/** The Levenshtein distance between two keys. */
-function distance(a: string, b: string): number {
-  let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const current = [i];
-    for (let j = 1; j <= b.length; j++) {
-      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    }
-    previous = current;
-  }
-  return previous[b.length];
-}
-
-/** The known name at the same level nearest to `name`, within edit distance 2. */
-function nearest(name: string, candidates: string[]): string | undefined {
-  let best: { name: string; distance: number } | undefined;
-  for (const candidate of candidates) {
-    const d = distance(name, candidate);
-    if (d <= 2 && (best === undefined || d < best.distance)) best = { name: candidate, distance: d };
-  }
-  return best?.name;
-}
 
 /**
  * Check the text of `openintend/config.yaml` against the known keys: unknown keys,
@@ -76,12 +54,11 @@ export function checkConfig(text: string, keys: readonly ConfigKey[]): { issues:
       } else if (prefix === '' && maps.has(name)) {
         if (isMap(pair.value)) walk(pair.value, name);
       } else {
-        const suggestion = nearest(name, namesAt(prefix));
         issues.push({
-          // A key under `on:` would be a command nobody runs: an error (event-commands).
+          // A key under `on:` would be a command nobody runs, one under `publish:` a route nobody takes: errors.
           level: CLOSED_MAPS.includes(prefix) ? 'error' : 'warning',
           code: 'config-unknown-key',
-          message: `unknown key "${path}"${suggestion ? `: did you mean "${suggestion}"?` : ''}`,
+          message: unknownKey(prefix, name, namesAt(prefix)),
           line,
         });
       }
