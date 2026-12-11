@@ -8,13 +8,13 @@ Success is that the owner can lower it, and a rename need not raise it.
 
 ## Domain Context
 
-- **Stored risk:** the class kept with a capability, which every change that touches it is held to.
+- **Stored risk:** a capability's risk class, which every change that touches it is held to.
 - **Risk statement:** an entry in `change.yaml` naming a capability, its risk now, its next risk, and why.
 
 ## Outcomes
 
 ### Outcome: An approved change can state a lower risk
-On archive, a capability named in a risk statement gets the stated risk: lower than now, or unchanged where the change would raise it. *My call:* I recommend this over exempting text-only changes: no check can tell a rewording from a new promise, so the agent would decide.
+On archive, a capability named in a risk statement gets the stated risk: lower than now, or unchanged where the change would raise it. *My call:* I recommend this over exempting text-only changes: no check can tell rewording from a new promise, so the agent would decide.
 
 ### Outcome: One approval can lower many
 A change may hold only risk statements, without intent text or spec. The capabilities it names are verified as usual, and an acceptance is asked only when today's rule asks for one.
