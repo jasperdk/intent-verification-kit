@@ -11,7 +11,7 @@ import { changeFiles, flow2Files, INTENT_OK, project, write, SPEC_UNCHECKED } fr
 test('no approval exits 1 and names the step and reason', () => {
   const r = runGate({ cwd: project(changeFiles('c1')), change: 'c1', step: 'intent' });
   expect(r.exitCode).toBe(1);
-  expect(r.stdout).toBe('c1 intent: closed (no approval)\nNext (owner): openintend approve c1. An agent stops here and says so.');
+  expect(r.stdout).toBe('c1 intent: closed (no approval)\nNext (owner): ivk approve c1. An agent stops here and says so.');
 });
 
 test('current approval exits 0', () => {
@@ -28,7 +28,7 @@ test('stale approval exits 1', () => {
   writeFileSync(join(root, 'openintend/changes/c1/design.md'), 'edited\n');
   const r = runGate({ cwd: root, change: 'c1', step: 'design' });
   expect(r.exitCode).toBe(1);
-  expect(r.stdout).toBe('c1 design: closed (stale)\nNext (owner): openintend approve c1. An agent stops here and says so.');
+  expect(r.stdout).toBe('c1 design: closed (stale)\nNext (owner): ivk approve c1. An agent stops here and says so.');
 });
 
 test('json output', () => {
@@ -39,7 +39,7 @@ test('json output', () => {
     step: 'intent',
     open: false,
     reason: 'no approval',
-    hint: 'Next (owner): openintend approve c1. An agent stops here and says so.',
+    hint: 'Next (owner): ivk approve c1. An agent stops here and says so.',
   });
   approveAs(root, 'c1', ['intent']);
   const open = JSON.parse(runGate({ cwd: root, change: 'c1', step: 'intent', json: true }).stdout);
@@ -55,7 +55,7 @@ test('unknown step and unknown change exit 2', () => {
 test('the built binary reports a closed gate', () => {
   const r = cli(project(changeFiles('c1')), ['gate', 'c1', 'intent']);
   expect(r.exitCode).toBe(1);
-  expect(r.stdout.trim()).toBe('c1 intent: closed (no approval)\nNext (owner): openintend approve c1. An agent stops here and says so.');
+  expect(r.stdout.trim()).toBe('c1 intent: closed (no approval)\nNext (owner): ivk approve c1. An agent stops here and says so.');
 }, 30_000);
 
 // Intent-driven changes (`flow: 2`)
@@ -64,7 +64,7 @@ const gate2 = (root: string, step: string, json = false) => runGate({ cwd: root,
 
 test('flow 2: the intent gate, closed and open', () => {
   const root = project(flow2Files('c1'));
-  expect(gate2(root, 'intent')).toEqual({ exitCode: 1, stdout: 'c1 intent: closed (no approval)\nNext (owner): openintend approve c1. An agent stops here and says so.', stderr: '' });
+  expect(gate2(root, 'intent')).toEqual({ exitCode: 1, stdout: 'c1 intent: closed (no approval)\nNext (owner): ivk approve c1. An agent stops here and says so.', stderr: '' });
   approveIntentAs(root, 'c1');
   const r = gate2(root, 'intent');
   expect(r.exitCode).toBe(0);
@@ -84,7 +84,7 @@ test('flow 2: design and tasks answer as intent', () => {
     expect(gate2(root, step).exitCode).toBe(0);
   }
   write(root, { 'openintend/changes/c1/intents/cap/intent.md': `${INTENT_OK}more\n` });
-  expect(gate2(root, 'tasks')).toEqual({ exitCode: 1, stdout: 'c1 tasks: closed (stale)\nNext (owner): openintend approve c1. An agent stops here and says so.', stderr: '' });
+  expect(gate2(root, 'tasks')).toEqual({ exitCode: 1, stdout: 'c1 tasks: closed (stale)\nNext (owner): ivk approve c1. An agent stops here and says so.', stderr: '' });
 });
 
 test('flow 2: fidelity is not a step, and an unknown step names the flow 2 steps', () => {
@@ -112,7 +112,7 @@ test('flow 2: accept below high risk is open and says it is not asked', () => {
 
 test('flow 2: accept at high risk without an approval', () => {
   const root = project(flow2Files('c1', { risk: 'high' }));
-  expect(gate2(root, 'accept').stdout).toBe('c1 accept: closed (intent closed)\nNext (owner): openintend approve c1. An agent stops here and says so.');
+  expect(gate2(root, 'accept').stdout).toBe('c1 accept: closed (intent closed)\nNext (owner): ivk approve c1. An agent stops here and says so.');
 });
 
 /** Write verify.yaml with one run against the current hashes. */
@@ -125,13 +125,13 @@ function verified(root: string, ok: boolean, spec?: string) {
 
 test('flow 2: the archive gate reads the last recorded verify run', () => {
   const root = project(flow2Files('c1'));
-  expect(gate2(root, 'archive').stdout).toBe('c1 archive: closed (no approval)\nNext (owner): openintend approve c1. An agent stops here and says so.');
+  expect(gate2(root, 'archive').stdout).toBe('c1 archive: closed (no approval)\nNext (owner): ivk approve c1. An agent stops here and says so.');
   approveIntentAs(root, 'c1');
-  expect(gate2(root, 'archive').stdout).toBe('c1 archive: closed (no verify run)\nNext (agent): run openintend verify c1 until it passes, then openintend archive c1');
+  expect(gate2(root, 'archive').stdout).toBe('c1 archive: closed (no verify run)\nNext (agent): run ivk verify c1 until it passes, then ivk archive c1');
   verified(root, false);
-  expect(gate2(root, 'archive').stdout).toBe('c1 archive: closed (last verify run failed)\nNext (agent): run openintend verify c1 until it passes, then openintend archive c1');
+  expect(gate2(root, 'archive').stdout).toBe('c1 archive: closed (last verify run failed)\nNext (agent): run ivk verify c1 until it passes, then ivk archive c1');
   verified(root, true, 'other');
-  expect(gate2(root, 'archive').stdout).toBe('c1 archive: closed (verified against other files)\nNext (agent): run openintend verify c1 until it passes, then openintend archive c1');
+  expect(gate2(root, 'archive').stdout).toBe('c1 archive: closed (verified against other files)\nNext (agent): run ivk verify c1 until it passes, then ivk archive c1');
   verified(root, true);
   const r = gate2(root, 'archive');
   expect(r.exitCode).toBe(0);
@@ -161,7 +161,7 @@ test('flow 2: json for a closed gate', () => {
     step: 'intent',
     open: false,
     reason: 'no approval',
-    hint: 'Next (owner): openintend approve c1. An agent stops here and says so.',
+    hint: 'Next (owner): ivk approve c1. An agent stops here and says so.',
   });
 });
 
@@ -177,7 +177,7 @@ test('flow 2: a malformed verify.yaml affects only the archive gate', () => {
   approveIntentAs(root, 'c1');
   write(root, { 'openintend/changes/c1/verify.yaml': 'runs: [\n' });
   for (const step of ['intent', 'design', 'tasks']) expect(gate2(root, step).exitCode).toBe(0);
-  expect(gate2(root, 'accept')).toEqual({ exitCode: 1, stdout: 'c1 accept: closed (no acceptance)\nNext (owner): openintend accept c1, after a passing openintend verify c1. An agent stops here and says so.', stderr: '' });
+  expect(gate2(root, 'accept')).toEqual({ exitCode: 1, stdout: 'c1 accept: closed (no acceptance)\nNext (owner): ivk accept c1, after a passing ivk verify c1. An agent stops here and says so.', stderr: '' });
   const r = gate2(root, 'archive');
   expect(r.exitCode).toBe(2);
   expect(r.stderr).toContain('openintend/changes/c1/verify.yaml');

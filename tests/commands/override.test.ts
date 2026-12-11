@@ -54,7 +54,7 @@ test('confirm: declined writes nothing; confirmed writes the proposal and the ga
   expect(confirmed.exitCode).toBe(0);
   expect(readFileSync(join(root, DIR, INTENT), 'utf8')).toBe(proposed);
   expect(confirmed.output).toMatch(/intent gate/);
-  expect(confirmed.stdout).toContain(`openintend approve ${ID}`);
+  expect(confirmed.stdout).toContain(`ivk approve ${ID}`);
   expect(runGate({ cwd: root, change: ID, step: 'intent' }).exitCode).toBe(1);
 });
 

@@ -78,7 +78,7 @@ export const SKILL_NOT_USED = 'spec skill not taken up';
  */
 function withSpecSkill(ws: Workspace): Workspace {
   openintend(ws.root, ws.env, ['skills', 'install']);
-  if (!existsSync(join(ws.root, SKILL_FILE))) throw new Error(`openintend skills install left no ${SKILL_FILE} in the workspace; the run would be one without the skill`);
+  if (!existsSync(join(ws.root, SKILL_FILE))) throw new Error(`ivk skills install left no ${SKILL_FILE} in the workspace; the run would be one without the skill`);
   git(ws.root, ['add', '-A']);
   git(ws.root, ['commit', '-q', '--amend', '--no-edit']);
   return { ...ws, skills: [SPEC_SKILL.name] };
@@ -111,7 +111,7 @@ export const SETTINGS: Setting[] = [
   {
     name: 'spec-skill',
     arm: 'openintend',
-    description: 'the openintend arm with the spec skill installed by `openintend skills install`, and no other difference',
+    description: 'the openintend arm with the spec skill installed by `ivk skills install`, and no other difference',
     workspace: withSpecSkill,
     flags: (agent: AgentResult): string[] => ((agent.skillUses ?? 0) === 0 ? [SKILL_NOT_USED] : []),
   },

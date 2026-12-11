@@ -2,10 +2,10 @@
 
 ## Intent
 
-An agent in a project that uses OpenIntend is told how to work by the block
-`openintend init` writes into `AGENTS.md`. Every session reads that block, so it must
+An agent in a project that uses Intent Verification Kit is told how to work by the block
+`ivk init` writes into `AGENTS.md`. Every session reads that block, so it must
 stay short: it carries the rules and the loop contract, and only names
-`openintend instructions spec` in its last line. Writing the spec is where an agent
+`ivk instructions spec` in its last line. Writing the spec is where an agent
 decides what "done" means, and nothing puts that guidance in front of it when it
 starts.
 
@@ -25,9 +25,9 @@ helps before more of them are built.
   text the agent reads only when it takes the skill up.
 - **Spec skill:** the one skill of this change. Its step is writing or changing the
   spec of a change whose intent is approved.
-- **Instructions block:** the text `openintend init` writes into `AGENTS.md`.
+- **Instructions block:** the text `ivk init` writes into `AGENTS.md`.
 - **Skill file:** the spec skill as installed in a project, at the place a harness
-  reads it. It holds a marker that says OpenIntend wrote it.
+  reads it. It holds a marker that says Intent Verification Kit wrote it.
 - **Setting:** a variant of an arm of the adoption evals that differs from the arm in
   one thing.
 
@@ -49,8 +49,8 @@ its rules; a copy would be out of date as soon as the project edits
 `openintend/instructions/spec.md`.
 
 ### Outcome: The state of the skill is shown
-`openintend skills status` lists the skill file of each harness as current, out of date
-with this version of OpenIntend, missing, or not OpenIntend's, and exits `1` when any
+`ivk skills status` lists the skill file of each harness as current, out of date
+with this version of Intent Verification Kit, missing, or not Intent Verification Kit's, and exits `1` when any
 is not current, otherwise `0`. *My call:* `validate` says nothing about skills: one
 that is missing or old breaks no rule.
 
@@ -83,8 +83,8 @@ belongs to the owner.
 
 ### Constraint: Only its own file
 Installing writes the skill file and nothing else. A file at that place without
-OpenIntend's marker is named and left as it is, exit `2`. A file with the marker is
-OpenIntend's and is replaced when it differs.
+Intent Verification Kit's marker is named and left as it is, exit `2`. A file with the marker is
+Intent Verification Kit's and is replaced when it differs.
 
 ### Constraint: A project without the skill loses nothing
 No other command's options, output or exit codes change. The instructions block stays
@@ -114,7 +114,7 @@ The runtime dependencies stay `commander` and `yaml`.
 
 ## Ethical Considerations
 
-A skill is text OpenIntend puts in a person's repository that steers how every agent
+A skill is text Intent Verification Kit puts in a person's repository that steers how every agent
 there behaves. So a person asks for it, sees it with `--dry-run`, and finds a file that
 says who wrote it. The harm to avoid is false assurance: an installed skill can read as
 a guarantee that specs are written well, while it is text an agent may ignore and whose

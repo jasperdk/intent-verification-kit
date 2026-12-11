@@ -7,4 +7,4 @@ Review the change against its approved intent. Read the intent one outcome and o
 
 Name each item in one line with the outcome or constraint it belongs to. If both lists are empty, say "nothing missing".
 
-Then add every missing scenario to the spec and strengthen every weak check, and run `openintend verify` again. Where an item cannot be added without changing the intent, hand the change back instead.
+Then add every missing scenario to the spec and strengthen every weak check, and run `ivk verify` again. Where an item cannot be added without changing the intent, hand the change back instead.

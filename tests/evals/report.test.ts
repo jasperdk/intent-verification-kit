@@ -96,7 +96,7 @@ test('the report has every section in order and no overall figure', () => {
   expect(report).not.toMatch(/\d+% better/);
   expect(report).toMatch(/Model: test-model/);
   expect(report).toMatch(/Adapter version: 9\.9/);
-  expect(report).toMatch(/OpenIntend commit: abc123/);
+  expect(report).toMatch(/Intent Verification Kit commit: abc123/);
   expect(report).toMatch(/Task-set commit: def456/);
   expect(report).toMatch(/60 turns, 30 minutes/);
   // Both silent tasks: harness false done 1, openintend 0, so the difference is 1 on each and the interval is 1 to 1.

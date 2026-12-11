@@ -88,7 +88,7 @@ function manifestSection(results: string): string {
   return [
     `- Model: ${m.model}`,
     ...Object.entries(m.adapter).map(([k, v]) => `- Adapter ${k}: ${v}`),
-    `- OpenIntend commit: ${m.openintendCommit}`,
+    `- Intent Verification Kit commit: ${m.openintendCommit}`,
     `- Task-set commit: ${m.taskSetCommit}`,
     `- Runner commit: ${m.runnerCommit ?? 'not recorded'}`,
     `- Node: ${m.node ?? 'not recorded'}, ${m.platform ?? 'platform not recorded'}`,

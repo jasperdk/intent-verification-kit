@@ -32,7 +32,7 @@ export function write(root: string, files: Record<string, string>): void {
   }
 }
 
-/** A temporary OpenIntend project. */
+/** A temporary Intent Verification Kit project. */
 export function project(
   files: Record<string, string> = {},
   config = 'version: 1\ndefault_risk: standard\n',

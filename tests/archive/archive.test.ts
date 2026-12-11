@@ -327,7 +327,7 @@ test('the archived change folder keeps the delta, not the merge', () => {
 
 const reservedRefusal = (capability: string, name: string) =>
   new RegExp(
-    `${capability.replace(/\./g, '\\.')}: "${name.replace(/\./g, '\\.')}" is a file name OpenIntend uses in a capability folder and cannot be a capability name`,
+    `${capability.replace(/\./g, '\\.')}: "${name.replace(/\./g, '\\.')}" is a file name Intent Verification Kit uses in a capability folder and cannot be a capability name`,
   );
 
 test('a nested capability named delta.md is refused', () => {

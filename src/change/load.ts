@@ -165,7 +165,7 @@ function loadFrom(root: string, id: string, folder: string): Change {
   if (!isChangeId(id) || !existsSync(file)) {
     throw new UsageError(
       `No open change "${id}" (looked for ${label})`,
-      agentNext('name an open change: openintend status lists them'),
+      agentNext('name an open change: ivk status lists them'),
     );
   }
 
@@ -347,7 +347,7 @@ export function nextSeq(change: Change): number {
 export const CAPABILITY_FILES = ['intent.md', 'delta.md'] as const;
 
 /**
- * File names OpenIntend reads or writes in a capability folder, in a change or under
+ * File names Intent Verification Kit reads or writes in a capability folder, in a change or under
  * `openintend/intents`. No segment of a capability path may be one of them: a
  * capability `a/intent.md` would need a folder where `a` has its file.
  */
@@ -369,7 +369,7 @@ export function reservedNameMessage(capability: string): string | undefined {
   const name = reservedSegment(capability);
   return name === undefined
     ? undefined
-    : `"${name}" is a file name OpenIntend uses in a capability folder and cannot be a capability name`;
+    : `"${name}" is a file name Intent Verification Kit uses in a capability folder and cannot be a capability name`;
 }
 
 /**

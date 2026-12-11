@@ -2,7 +2,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import * as YAML from 'yaml';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, prePushPath, readHookFiles, weakened } from './installed.js';
-import { addsOwnerStepLabel, commandWords, openintendCall, SHELLS, simpleCommands } from './shell.js';
+import { addsOwnerStepLabel, cliCall, commandWords, SHELLS, simpleCommands } from './shell.js';
 import { movedUnderApproval } from '../change/binding.js';
 import { answerOf, loadChange } from '../change/load.js';
 import { agentNext, ownerNext } from '../hints.js';
@@ -17,7 +17,7 @@ import { agentNext, ownerNext } from '../hints.js';
  * The rules are the ones the project's agent instructions list as never broken
  * (`RuleOptions.rules` names that file in the messages):
  *   - a shell command that adds the label `owner-step` with `gh` (rule 1);
- *   - a shell command that runs `openintend approve`, `accept`, `fidelity --review`,
+ *   - a shell command that runs `ivk approve`, `accept`, `fidelity --review`,
  *     `verdict`, `override` or `review` (the old name of `accept`) (rule 1);
  *   - an edit of the ledger, a canonical intent or the archive (rule 4), of a change's
  *     `loop.yaml` (rule 4), or of the approved files of a change that has an approval
@@ -26,9 +26,9 @@ import { agentNext, ownerNext } from '../hints.js';
  *     to, intents/** may be edited: the gate is closed and a person approves again;
  *   - an edit that changes the `approvals:` or `reviews:` of an open change's
  *     `change.yaml`, whether or not the change has an approval yet (rule 1);
- *   - an edit or shell command that removes, weakens or turns off OpenIntend's installed
+ *   - an edit or shell command that removes, weakens or turns off Intent Verification Kit's installed
  *     hooks, skips the pre-push hook, or moves git's hooks folder.
- * `openintend new`, `archive`, `loop`, `block` and `hooks install` write protected
+ * `ivk new`, `archive`, `loop`, `block` and `hooks install` write protected
  * paths themselves; they are shell commands, not edits, and pass.
  */
 
@@ -47,9 +47,9 @@ const STOP = 'Stop and report: say which step needs the owner, or what looks wro
 type Yaml = Pick<typeof YAML, 'parseDocument' | 'isMap'>;
 
 function ownerOnly(command: string, args: string[], rules: string): string | null {
-  const called = ['openintend', command, ...args].join(' ');
+  const called = ['ivk', command, ...args].join(' ');
   const refuse = (what: string, cmd: string) =>
-    `Refused by Rule 1 in ${rules}: never record ${what}. "openintend ${cmd}" belongs to the ` +
+    `Refused by Rule 1 in ${rules}: never record ${what}. "ivk ${cmd}" belongs to the ` +
     `repository owner and needs an interactive terminal. ${STOP} Name the command the owner needs to run. ` +
     ownerNext(called);
   if (command === 'approve') return refuse('an approval', 'approve');
@@ -60,7 +60,7 @@ function ownerOnly(command: string, args: string[], rules: string): string | nul
   if (command === 'verdict') return refuse('a verdict', 'verdict');
   if (command === 'override') {
     return (
-      `Refused by Rule 1 in ${rules}: never apply an owner override. "openintend override" lets an edit through ` +
+      `Refused by Rule 1 in ${rules}: never apply an owner override. "ivk override" lets an edit through ` +
       `that the owner has decided on, and needs the owner at an interactive terminal. ${STOP} ` +
       'Write the proposed file outside the change and name the command the owner needs to run. ' +
       `${agentNext('write the proposed file outside the change, then stop')} ${ownerNext(called)}`
@@ -97,9 +97,9 @@ function redirectTargets(words: string[]): string[] {
 }
 
 const HOOKS_REFUSAL = (what: string) =>
-  `Refused: ${what}, which wires OpenIntend's hooks. Agents never remove or weaken the hooks; ` +
-  `"openintend hooks install" adds or updates them, and the owner changes them by hand. ${STOP} ` +
-  agentNext('run openintend hooks install when a hook is missing or out of date; any other change to the hooks is the owner\'s');
+  `Refused: ${what}, which wires Intent Verification Kit's hooks. Agents never remove or weaken the hooks; ` +
+  `"ivk hooks install" adds or updates them, and the owner changes them by hand. ${STOP} ` +
+  agentNext('run ivk hooks install when a hook is missing or out of date; any other change to the hooks is the owner\'s');
 
 /** A refusal when a simple command would remove, rewrite or bypass the hooks. */
 function checkHookCommand(words: string[]): string | null {
@@ -126,7 +126,7 @@ function checkHookCommand(words: string[]): string | null {
     for (let i = 0; i < rest.length; i++) {
       const a = rest[i];
       if (a === '-c' && /^core\.hookspath=/i.test(rest[i + 1] ?? '')) {
-        return 'Refused: setting core.hooksPath moves git away from the OpenIntend pre-push guard. ' + STOP;
+        return 'Refused: setting core.hooksPath moves git away from the Intent Verification Kit pre-push guard. ' + STOP;
       }
       if (a === '-c' || a === '-C') {
         i++;
@@ -136,10 +136,10 @@ function checkHookCommand(words: string[]): string | null {
     }
     const sub = args.find((a) => !a.startsWith('-'));
     if (sub === 'config' && args.some((a) => /^core\.hookspath$/i.test(a))) {
-      return 'Refused: setting core.hooksPath moves git away from the OpenIntend pre-push guard. ' + STOP;
+      return 'Refused: setting core.hooksPath moves git away from the Intent Verification Kit pre-push guard. ' + STOP;
     }
     if (sub === 'push' && args.includes('--no-verify')) {
-      return 'Refused: "git push --no-verify" skips the OpenIntend pre-push guard. ' + STOP;
+      return 'Refused: "git push --no-verify" skips the Intent Verification Kit pre-push guard. ' + STOP;
     }
     if (['rm', 'mv', 'checkout', 'restore'].includes(sub ?? '')) {
       const named = args.find(namesConfig);
@@ -170,7 +170,7 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
         ownerNext('the owner step run at a terminal adds the label')
       );
     }
-    const call = openintendCall(words);
+    const call = cliCall(words);
     if (call) {
       const refusal = ownerOnly(call.command, call.args, rulesOf(opts));
       if (refusal) return refusal;
@@ -273,17 +273,17 @@ function destination(abs: string): string {
 function checkProjectPath(root: string, path: string, rules: string): string | null {
   const rule4 = (what: string, by: string, next: string) =>
     `Refused by Rule 4 in ${rules}: ${path} is ${what} and is never edited by hand; ${by}. ${STOP} ${next}`;
-  const archiveWrites = agentNext('leave it as it is: openintend archive writes it when a verified change is archived');
-  if (path === 'openintend/ledger.jsonl') return rule4('the ledger', 'only "openintend archive" appends to it', archiveWrites);
-  if (path.startsWith('openintend/intents/')) return rule4('a canonical intent', 'only "openintend archive" writes it', archiveWrites);
-  if (path.startsWith(`${CHANGES}/archive/`)) return rule4('in the archive', 'only "openintend archive" writes it', archiveWrites);
+  const archiveWrites = agentNext('leave it as it is: ivk archive writes it when a verified change is archived');
+  if (path === 'openintend/ledger.jsonl') return rule4('the ledger', 'only "ivk archive" appends to it', archiveWrites);
+  if (path.startsWith('openintend/intents/')) return rule4('a canonical intent', 'only "ivk archive" writes it', archiveWrites);
+  if (path.startsWith(`${CHANGES}/archive/`)) return rule4('in the archive', 'only "ivk archive" writes it', archiveWrites);
 
   const m = path.match(/^openintend\/changes\/([^/]+)\/(.+)$/);
   if (m && m[2] === 'loop.yaml') {
     return rule4(
       'the record of a loop',
-      'only "openintend loop" and "openintend block" write it',
-      agentNext(`run openintend loop ${m[1]}, or openintend block ${m[1]} --reason "<text>"`),
+      'only "ivk loop" and "ivk block" write it',
+      agentNext(`run ivk loop ${m[1]}, or ivk block ${m[1]} --reason "<text>"`),
     );
   }
   if (m && protectedFiles(root, m[1])?.test(m[2])) {
@@ -291,7 +291,7 @@ function checkProjectPath(root: string, path: string, rules: string): string | n
       `Refused by Rule 2 in ${rules}: ${path} is an approved file of the open change "${m[1]}", which has ` +
       `an approval. Any edit closes its gates. ${STOP} ` +
       `${agentNext('write the proposed file outside the change, then stop')} ` +
-      ownerNext(`openintend override ${m[1]} ${m[2]} --from <path>`)
+      ownerNext(`ivk override ${m[1]} ${m[2]} --from <path>`)
     );
   }
   return null;
@@ -366,8 +366,8 @@ function checkRecords(root: string, path: string, after: string | null | undefin
   const refusal =
     `Refused by Rule 1 in ${rules}: never write approvals or reviews into a change.yaml by hand` +
     (after === undefined ? `, and it cannot be told what this edit leaves in ${path}` : ` (${path})`) +
-    '. Only the repository owner records an approval, an acceptance or a review, with "openintend approve", ' +
-    `"openintend accept" or "openintend fidelity --review". ${STOP} Name the command the owner needs to run.`;
+    '. Only the repository owner records an approval, an acceptance or a review, with "ivk approve", ' +
+    `"ivk accept" or "ivk fidelity --review". ${STOP} Name the command the owner needs to run.`;
   if (after === undefined) return refusal;
   const abs = join(root, path);
   const before = existsSync(abs) ? readFileSync(abs, 'utf8') : '';

@@ -1,10 +1,10 @@
-# `openintend archive <change> [--fresh] [--undo] [--json]`
+# `ivk archive <change> [--fresh] [--undo] [--json]`
 
 Publishes a change on passing checks; there is no archive approval. Before running
 anything, it collects every reason it cannot go ahead:
 
 - no capability the change touches has a segment named `intent.md`, `delta.md`,
-  `spec.md` or `capability.yaml` (`<capability>: "<name>" is a file name OpenIntend
+  `spec.md` or `capability.yaml` (`<capability>: "<name>" is a file name Intent Verification Kit
   uses in a capability folder and cannot be a capability name`);
 - every delta fits its canonical file (`<capability>: <code>: <message>`), and every
   capability with an intent has a spec;
@@ -91,14 +91,14 @@ The output says which of the two happened. After a passing `verify` with nothing
 changed:
 
 ```
-$ openintend archive shift-handover
+$ ivk archive shift-handover
 shift-handover: archived 1 capability(ies) (shift-handover); verify run 2 passed earlier and no file has changed since, so no check was run again; one ledger line written
 ```
 
 When archive ran the checks itself:
 
 ```
-$ openintend archive shift-handover --fresh
+$ ivk archive shift-handover --fresh
 shift-handover: archived 1 capability(ies) (shift-handover); verify run 3 passed; one ledger line written
 ```
 
@@ -174,7 +174,7 @@ committed:
 
 ```
 $ git merge origin/main        # stops on openintend/ledger.jsonl
-$ openintend archive shift-handover
+$ ivk archive shift-handover
 shift-handover: already archived; its ledger line now follows the default branch's
 $ git add -A openintend && git commit --no-edit
 ```
@@ -195,10 +195,10 @@ on the new text, in this order, which the refusal prints:
 1. Leave the merge: `git merge --abort`, or when it is committed, go back to the commit before
    it, on a new branch from that commit when the merge was pushed, so that no history is
    rewritten.
-2. Take the archive back with `openintend archive <change> --undo`, and commit with
+2. Take the archive back with `ivk archive <change> --undo`, and commit with
    `git add -A openintend`.
-3. Run `git merge origin/main`, then `openintend verify <change>` and
-   `openintend archive <change>`.
+3. Run `git merge origin/main`, then `ivk verify <change>` and
+   `ivk archive <change>`.
 
 Do not take the archive back first: after a committed merge that puts back the canonical text
 from before the archive, without what the default branch published, and merging again changes
@@ -208,7 +208,7 @@ it says to merge it first. `--json` adds `"followed": true` when the line was mo
 
 ## Taking back an archive: `--undo`
 
-`openintend archive <change> --undo` takes back an archive that is not on the
+`ivk archive <change> --undo` takes back an archive that is not on the
 default branch yet, so a pull request that archived can still take a review fix, or
 start over when it cannot [follow the default branch](#following-the-default-branch-after-an-archive). It puts back every canonical file from `before.yaml`
 (removing those that were not there), moves the archive folder back to
@@ -236,10 +236,10 @@ It exits `1`, says why and writes nothing when:
 To change something after archiving, or to start over on a newer default branch:
 
 ```
-$ openintend archive shift-handover --undo
+$ ivk archive shift-handover --undo
 shift-handover: archive taken back; the change is open again in openintend/changes/shift-handover, the canonical files of shift-handover and the ledger are as they were before it
 $ git add -A openintend && git commit -m "take back the archive of shift-handover" && git merge origin/main
-$ openintend verify shift-handover && openintend archive shift-handover
+$ ivk verify shift-handover && ivk archive shift-handover
 ```
 
 Stage with `git add -A openintend`, not `git commit -a`: the reopened change folder is

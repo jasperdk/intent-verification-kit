@@ -90,12 +90,12 @@ test('weakened: changing only the command prefix weakens, even though the hook s
   const ids = (after: HookFiles) => weakened(installed, after).map((h) => h.id).sort();
 
   const settings = installed.files[SETTINGS]!.replace(
-    'npx --no-install openintend hook claude-code pre-tool-use',
+    'npx --no-install ivk hook claude-code pre-tool-use',
     'true hook claude-code pre-tool-use',
   );
   expect(ids(withFile(SETTINGS, settings))).toEqual(['claude-code pre-tool-use']);
 
-  const workflow = installed.files[WORKFLOW]!.replace('npx --no-install openintend guard', 'echo guard');
+  const workflow = installed.files[WORKFLOW]!.replace('npx --no-install ivk guard', 'echo guard');
   expect(ids(withFile(WORKFLOW, workflow))).toEqual(['ci guard workflow']);
 });
 
@@ -105,35 +105,4 @@ test('weakened: an out-of-date hook updated to current with the same prefix does
   const current = readHookFiles(root);
   const stale = { ...current, files: { ...current.files, [SETTINGS]: current.files[SETTINGS]!.replace(CLAUDE_MATCHER, 'Bash') } };
   expect(weakened(stale, current)).toEqual([]);
-});
-
-// The guard that judges a pull request is the base branch's: it must know the wording the
-// change product-name gives the workflow before the pull request that writes it.
-test('weakened: the guard workflow in its wording after the rename does not weaken, any other edit of it does', () => {
-  const root = project();
-  installHooks(root, {});
-  const installed = readHookFiles(root);
-  const before = installed.files[WORKFLOW]!;
-  const ids = (text: string) => weakened(installed, { ...installed, files: { ...installed.files, [WORKFLOW]: text } }).map((h) => h.id);
-
-  const renamed = before
-    .replace(
-      '# Written by "openintend hooks install": the OpenIntend guard fails a pull request that\n',
-      '# Written by "ivk hooks install": the Intent Verification Kit guard fails a pull request that\n',
-    )
-    .replace('# branch. Update it with "openintend hooks install", not by hand.\n', '# branch. Update it with "ivk hooks install", not by hand.\n')
-    .replace('      - name: OpenIntend guard\n', '      - name: Intent Verification Kit guard\n');
-  expect(renamed.split('\n').filter((line, i) => line !== before.split('\n')[i])).toHaveLength(3);
-  expect(ids(renamed)).toEqual([]);
-
-  // Only that exact text, and only with the command prefix it had.
-  for (const edited of [
-    renamed.replace('npx --no-install openintend guard', 'npx --no-install ivk guard'),
-    renamed.replace('npx --no-install openintend guard', 'echo guard'),
-    renamed.replace('pull_request_target:', 'pull_request:'),
-    renamed.replace(' not by hand.', ' or by hand.'),
-    before.replace('OpenIntend guard fails', 'Intent Verification Kit guard fails'),
-  ]) {
-    expect(ids(edited)).toEqual(['ci guard workflow']);
-  }
 });

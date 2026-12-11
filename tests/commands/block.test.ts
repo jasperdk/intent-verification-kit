@@ -12,7 +12,7 @@ import { passingRunner } from '../helpers/workflow.js';
 import { withoutHint } from '../helpers/hints.js';
 
 const DIR = 'openintend/changes/x';
-const LIFT_OR_APPROVE = 'read the block, then openintend approve x or openintend block x --lift';
+const LIFT_OR_APPROVE = 'read the block, then ivk approve x or ivk block x --lift';
 
 /** Instants in order: `T(1)` is before `T(2)`. */
 const T = (n: number) => new Date(`2026-12-04T10:${String(n).padStart(2, '0')}:00.000Z`);
@@ -72,7 +72,7 @@ test('a lift ends it', () => {
   expect(events(root).at(-1)).toEqual({ n: 2, at: T(2).toISOString(), type: 'lift' });
   const asked = loop(root, 3);
   expect(asked.exitCode).toBe(1);
-  expect(asked.stderr).toContain('Next (implementer): openintend verify x');
+  expect(asked.stderr).toContain('Next (implementer): ivk verify x');
 });
 
 test('lifting nothing is refused', () => {
@@ -93,7 +93,7 @@ test('a second block while one stands is refused', () => {
   block(root, 1, 'first');
   const r = writesNothing(root, () => block(root, 2, 'second'));
   expect(r.exitCode).toBe(1);
-  expect(withoutHint(r.stderr)).toBe('x: a block already stands (first); the owner answers it, or openintend block x --lift');
+  expect(withoutHint(r.stderr)).toBe('x: a block already stands (first); the owner answers it, or ivk block x --lift');
   expect(events(root)).toHaveLength(1);
 });
 
@@ -143,7 +143,7 @@ test('a block before the approval is recorded; the approval that opens the gate 
   const root = project(flow2Files('x'));
   expect(block(root, 1, 'the draft intent contradicts itself').exitCode).toBe(0);
   // The closed gate comes first: the step is the plain approval.
-  expect(loop(root, 2).stdout).toBe('x: stop (owner). Next (owner): openintend approve x');
+  expect(loop(root, 2).stdout).toBe('x: stop (owner). Next (owner): ivk approve x');
   approveIntentAs(root, 'x', 'test:reviewer', T(3));
   expect(loop(root, 4).exitCode).toBe(1);
 });

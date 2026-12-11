@@ -397,7 +397,7 @@ function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, c
 function unreadable(id: string, error: UsageError) {
   // change.yaml is approved, and rule 2 keeps the implementer out of it: the repair is the owner's.
   const next: Next = {
-    command: `repair openintend/changes/${id}/change.yaml, then openintend approve ${id}`,
+    command: `repair openintend/changes/${id}/change.yaml, then ivk approve ${id}`,
     who: 'owner',
     note: error.reason,
   };

@@ -46,7 +46,7 @@ test("an issue in an approved intent is the owner's", () => {
   const hint = after(r.stdout, 'missing-element');
   expect(hint).toMatch(/^ {2}Next \(owner\): /);
   expect(hint).toContain('openintend/changes/c1/intents/cap/intent.md');
-  expect(hint).toContain('openintend approve c1');
+  expect(hint).toContain('ivk approve c1');
   expect(hint).toMatch(/An agent stops here and says so\.$/);
 });
 
@@ -65,7 +65,7 @@ test("a closed intent gate names the owner's command", () => {
   expect(r.exitCode).toBe(1);
   expect(r.stdout.split('\n')).toEqual([
     'c1 intent: closed (no approval)',
-    'Next (owner): openintend approve c1. An agent stops here and says so.',
+    'Next (owner): ivk approve c1. An agent stops here and says so.',
   ]);
 });
 
@@ -76,7 +76,7 @@ test('a refused archive ends with the next step', () => {
   expect(r.exitCode).toBe(1);
   const last = r.stderr.split('\n').at(-1)!;
   expect(last).toMatch(/^Next \(agent\): /);
-  expect(last).toContain('openintend verify c1');
+  expect(last).toContain('ivk verify c1');
 });
 
 test('JSON carries the hint', () => {
@@ -87,13 +87,13 @@ test('JSON carries the hint', () => {
   expect(issue.message).not.toContain('Next (');
 
   const gate = JSON.parse(runGate({ cwd: root, change: 'c1', step: 'intent', json: true }).stdout);
-  expect(gate.hint).toBe('Next (owner): openintend approve c1. An agent stops here and says so.');
+  expect(gate.hint).toBe('Next (owner): ivk approve c1. An agent stops here and says so.');
 
   const ok = project(flow2Files('c2'));
   approveIntentAs(ok, 'c2');
   const archive = JSON.parse(runArchive({ cwd: ok, change: 'c2', runner: failing, json: true }).stdout);
   expect(archive.archived).toBe(false);
-  expect(archive.hint).toMatch(/^Next \(agent\): .*openintend verify c2/);
+  expect(archive.hint).toMatch(/^Next \(agent\): .*ivk verify c2/);
 });
 
 test('a usage error with --json prints the error as JSON', () => {
@@ -122,8 +122,8 @@ test('each hook refusal carries a hint', () => {
   approveIntentAs(root, 'demo');
   installHooks(root, {});
   const refusals = [
-    checkCommand('openintend approve demo'),
-    checkCommand('openintend override demo intents/cap/intent.md --from /tmp/x'),
+    checkCommand('ivk approve demo'),
+    checkCommand('ivk override demo intents/cap/intent.md --from /tmp/x'),
     checkCommand('gh pr edit 1 --add-label owner-step'),
     checkWrite(root, 'openintend/ledger.jsonl', ''),
     checkWrite(root, 'openintend/changes/demo/loop.yaml', ''),
@@ -135,8 +135,8 @@ test('each hook refusal carries a hint', () => {
     expect(refusal).toMatch(i < 6 ? /Rule \d/ : /Refused: .*Agents never remove or weaken the hooks/);
     expect(refusal).toMatch(/Next \((agent|owner)\): /);
   }
-  expect(refusals[0]).toContain('Next (owner): openintend approve demo');
-  expect(refusals[5]).toContain('openintend override demo intents/cap/intent.md --from');
+  expect(refusals[0]).toContain('Next (owner): ivk approve demo');
+  expect(refusals[5]).toContain('ivk override demo intents/cap/intent.md --from');
 });
 
 test('each guard finding carries a hint', () => {
@@ -164,6 +164,6 @@ test("an owner command without a terminal gives the step to the owner", async ()
   const r = await runAccept({ cwd: root, change: 'c1', terminal: fakeTerminal([], false) });
   expect(r.exitCode).toBe(2);
   expect(r.stderr.split('\n').at(-1)).toBe(
-    'Next (owner): openintend accept c1, at an interactive terminal. An agent stops here and says so.',
+    'Next (owner): ivk accept c1, at an interactive terminal. An agent stops here and says so.',
   );
 });

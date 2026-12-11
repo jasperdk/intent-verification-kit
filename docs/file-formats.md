@@ -41,7 +41,7 @@ openintend/
 A **capability** is one thing the system can do, named by its folder path under
 `intents/`. Nested folders such as `billing/invoices` are allowed. No segment of a
 capability path may be `intent.md`, `delta.md`, `spec.md` or `capability.yaml`, in
-any case (`Intent.md` too), the files OpenIntend reads or writes in a capability
+any case (`Intent.md` too), the files Intent Verification Kit reads or writes in a capability
 folder: `new` refuses such a path, `validate` reports it as
 `reserved-capability-name` and `archive` refuses a change that touches one. A project
 that already has such a capability must rename it. A **change** is a folder under
@@ -58,7 +58,7 @@ verify:
   test_runners: []        # test runners besides Vitest whose checks are test selections; none when omitted
   test_paths:             # the test side of a replay: globs of the files that are tests; none when omitted
     - "tests/**"
-  replay_setup: 'ln -s "$OPENINTEND_CHECKOUT/node_modules" node_modules'   # run in each temporary checkout of a replay first
+  replay_setup: 'ln -s "$IVK_CHECKOUT/node_modules" node_modules'   # run in each temporary checkout of a replay first
   replay_required: false  # true: archive asks for a passing replay; false when omitted
 loop:
   max_rounds: 20          # the round budget `new` gives a change; 20 when omitted
@@ -95,7 +95,7 @@ dotted path.
 | `verify.timeout_seconds` | The time limit per check command; `verify: <seconds>` is a short form | `600` | a number above zero | `verify`, `archive` |
 | `verify.test_runners` | [Test runners](commands/verify.md#other-test-runners) besides Vitest whose checks are test selections | none | a list of runner settings | `verify`, `archive` |
 | `verify.test_paths` | The test side of a [replay](commands/verify.md#replay-a-red-run---replay): every other file comes from the red commit | none | a list of path patterns | `verify --replay`, `gate`, `status`, `archive` |
-| `verify.replay_setup` | The command a replay runs in each temporary checkout before its checks, with the path of the starting checkout in `OPENINTEND_CHECKOUT` | none | a command | `verify --replay` |
+| `verify.replay_setup` | The command a replay runs in each temporary checkout before its checks, with the path of the starting checkout in `IVK_CHECKOUT` (also in `OPENINTEND_CHECKOUT`, its earlier name) | none | a command | `verify --replay` |
 | `verify.replay_required` | Whether `archive` asks for a [passing replay](commands/verify.md#replay-a-red-run---replay) of every red and of the test files, intent and spec as they are; asks nothing without `verify.test_paths`, outside a git repository, or of a change with no red to replay | `false` | `true`, `false` | `gate`, `status`, `loop`, `archive` |
 | `loop.max_rounds` | The round budget `new` gives a change | `20` | a whole number above zero | `new` |
 | `loop.no_progress_rounds` | Rounds in a row with the same failing checks before the loop stops | `3` | a whole number above zero | `loop`, `status` |
@@ -262,7 +262,7 @@ run('git', 'switch', '--quiet', '-');
 ```
 
 It stops at the first command that fails, which the step then reports, and may leave you
-on the new branch. The guard workflow OpenIntend installs is for GitHub Actions only.
+on the new branch. The guard workflow Intent Verification Kit installs is for GitHub Actions only.
 
 ## Line endings
 
@@ -273,7 +273,7 @@ project's files the same on every platform with a line in `.gitattributes`:
 
 ## `change.yaml`
 
-`change.yaml` is written by `openintend new` and by the CLI after that:
+`change.yaml` is written by `ivk new` and by the CLI after that:
 
 ```yaml
 id: shift-handover            # must equal the folder name
@@ -290,8 +290,8 @@ performers:                   # optional; who did each step
   intent: human
   spec: agent:claude
   implement: agent:claude
-approvals: []                 # written by `openintend approve`
-reviews: []                   # acceptances, written by `openintend accept`
+approvals: []                 # written by `ivk approve`
+reviews: []                   # acceptances, written by `ivk accept`
 ```
 
 - A change ID starts with a letter or digit and may contain letters, digits, `.`, `_`
@@ -304,7 +304,7 @@ reviews: []                   # acceptances, written by `openintend accept`
   zero. A change without the key has no budget. Any other value, or a `loop:` that is
   not a map, is a broken project file (exit `2`). It is read only for a change with
   `flow: 2`. The key is approved with the intent, and
-  [`openintend loop`](commands/loop.md) counts the rounds against it.
+  [`ivk loop`](commands/loop.md) counts the rounds against it.
 - `red: required` binds a `flow: 2` change to [red before green](intents-and-specs.md#red-before-green).
   `new` writes it into every change it creates. It is read only for a change with
   `flow: 2`; without the key the change is unbound. Any other value is a `validate`
@@ -548,7 +548,7 @@ not know are left alone. A run that breaks any of these makes the file broken: e
 command that reads it (`gate`, `status`, `loop`, `accept`, `verify`, `archive`) exits
 `2` with `Cannot read openintend/changes/<id>/verify.yaml: run <n>: <what is wrong>`,
 for example `run 2: ok is true but 1 of 2 checks failed`, and writes nothing. Every
-`verify.yaml` OpenIntend has written, before and after check results, is read as
+`verify.yaml` Intent Verification Kit has written, before and after check results, is read as
 before.
 
 The CLI writes its records, `change.yaml`, `verify.yaml`, `loop.yaml` and
@@ -616,8 +616,8 @@ not a list of commands or whose `spec` is not text, a `stop` with another `reaso
 `block` without a `reason`), is a broken project file: exit `2`, naming
 the file.
 
-[`openintend loop`](commands/loop.md) writes the rounds and the stops,
-[`openintend block`](commands/block.md) the blocks and the lifts.
+[`ivk loop`](commands/loop.md) writes the rounds and the stops,
+[`ivk block`](commands/block.md) the blocks and the lifts.
 
 ## The ledger
 
@@ -679,8 +679,8 @@ Lines are only ever appended.
   written before the keys existed has neither: unknown, never `false` or `0`. They hold
   a count, never a name, and are not a mark against whoever accepted.
 - `corrects` lists the archived changes this change corrects.
-- A verdict line is written by `openintend verdict`. The latest verdict for an ID is
-  the one `openintend ledger` uses; earlier ones stay in the file. It records no name.
+- A verdict line is written by `ivk verdict`. The latest verdict for an ID is
+  the one `ivk ledger` uses; earlier ones stay in the file. It records no name.
 - `content`, on an archive line, names what the change published: for each capability,
   the SHA-256 of the canonical `intent.md` (`null` when the capability has none) and
   of `spec.md`, as they stand once `archive` wrote them. A change without `flow: 2`
@@ -694,7 +694,7 @@ Lines are only ever appended.
 
 ### What the chain proves
 
-[`openintend ledger --check`](commands/ledger.md) shows that the ledger
+[`ivk ledger --check`](commands/ledger.md) shows that the ledger
 and the canonical files agree with each other: no chained line was edited, removed or
 reordered, and every capability's canonical files are the ones its latest archive line
 published. It does not show who wrote a line, and it is not tamper-proof. Anyone who
@@ -705,20 +705,20 @@ something the editor cannot reach runs it on a version they cannot change, such 
 or a copy of the ledger's last line kept elsewhere. Run in the same place, by the same
 agent that could have edited the files, it shows only that they are consistent.
 
-To run it in your own project's CI, add a step after `npm ci` (or wherever OpenIntend is
+To run it in your own project's CI, add a step after `npm ci` (or wherever Intent Verification Kit is
 installed), for example in a GitHub Actions job that runs on pull requests and on your
 default branch:
 
 ```yaml
-      - run: npx openintend ledger --check
+      - run: npx ivk ledger --check
 ```
 
-This repository runs `node bin/openintend.js ledger --check` in `.github/workflows/ci.yml`.
+This repository runs `node bin/ivk.js ledger --check` in `.github/workflows/ci.yml`.
 
 **Two archives that race.** Each line's `prev` names the line that was last when it was
 written. If two archive pull requests are opened from the same default branch, the one
 merged second no longer chains, and `ledger --check` fails on it. No command repairs a
-line: drop the archive commit, merge the default branch and run `openintend archive`
+line: drop the archive commit, merge the default branch and run `ivk archive`
 again. A change without `flow: 2` writes no `content`; if one publishes a capability
 after a line that hashed it, the check reports that capability.
 

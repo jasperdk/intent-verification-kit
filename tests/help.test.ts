@@ -32,7 +32,7 @@ test('approve help: an intent-driven change approves only its intent; the earlie
 test('archive help names what opens it in each workflow', () => {
   const text = help('archive');
   expect(text).toContain('an intent-driven change once its checks pass');
-  expect(text).toContain(`openintend ${FLOW2_STEPS[1]}`);
+  expect(text).toContain(`ivk ${FLOW2_STEPS[1]}`);
   expect(text).toContain('a change of the earlier workflow once its archive step is approved');
 });
 

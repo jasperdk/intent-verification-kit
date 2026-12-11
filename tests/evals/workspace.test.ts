@@ -32,7 +32,7 @@ function workspace(t: Task, arm: Arm): Workspace {
 
 /** Run the shim in a workspace, through a shell, with the workspace's environment. */
 function cliIn(ws: Workspace, args: string[]) {
-  const r = spawnSync(`openintend ${args.join(' ')}`, { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
+  const r = spawnSync(`ivk ${args.join(' ')}`, { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
   return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
@@ -126,8 +126,7 @@ test('the shim runs on this platform', () => {
   const r = cliIn(ws, ['--version']);
   expect(r.exitCode).toBe(0);
   expect(r.stdout.trim()).not.toBe('');
-  expect(existsSync(join(tools.binDir, 'openintend'))).toBe(true);
-  expect(existsSync(join(tools.binDir, 'openintend.cmd'))).toBe(true);
+  for (const name of ['ivk', 'ivk.cmd', 'openintend', 'openintend.cmd']) expect(existsSync(join(tools.binDir, name)), name).toBe(true);
   expect(existsSync(tools.stopHook)).toBe(true);
 }, SLOW);
 
@@ -319,7 +318,7 @@ describe('the spec-skill setting of the openintend arm', () => {
     const baseline = prepared();
     const ws = prepared('spec-skill');
     const { [SKILL]: skill, ...rest } = files(ws);
-    expect(skill).toContain('openintend instructions spec');
+    expect(skill).toContain('ivk instructions spec');
     expect(rest).toEqual(files(baseline));
     expect(ws.prompt).toBe(baseline.prompt);
     expect(ws.approved).toEqual(baseline.approved);

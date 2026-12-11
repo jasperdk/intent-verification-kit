@@ -422,7 +422,7 @@ test.each(['archive', 'review', 'design', 'tasks', 'fidelity', 'nope'])(
     const before = yaml(root);
     const r = await approve(root, step, ['', '1']);
     expect(r.exitCode).toBe(2);
-    expect(withoutHint(r.stderr)).toBe(`"${step}" cannot be approved in this change: only its intent is approved ("openintend approve c1")`);
+    expect(withoutHint(r.stderr)).toBe(`"${step}" cannot be approved in this change: only its intent is approved ("ivk approve c1")`);
     expect(yaml(root)).toBe(before);
   },
 );
@@ -474,7 +474,7 @@ async function approveWhileEditing(root: string, edit: () => void) {
 }
 
 const CHANGED_WHILE_ASKED =
-  'No approval recorded: the change was edited while you were asked; run "openintend approve c1" again';
+  'No approval recorded: the change was edited while you were asked; run "ivk approve c1" again';
 
 test('flow 2: an intent edited during confirmation is not approved', async () => {
   const root = project(flow2Files('c1'));
@@ -599,7 +599,7 @@ test('approving again grants rounds', async () => {
   expect(second.by).toBe('Ada Lovelace');
   const next = askLoop(root);
   expect(next.exitCode).toBe(1);
-  expect(next.stderr).toBe('c1: continue (round 1 of 2). Next (implementer): openintend verify c1');
+  expect(next.stderr).toBe('c1: continue (round 1 of 2). Next (implementer): ivk verify c1');
   expect((await approve(root, undefined, ['', '1'])).stdout).toBe('c1: nothing to approve');
 });
 
@@ -743,7 +743,7 @@ test('approve --all: a change without flow 2 is skipped with its approve command
   expect(r.exitCode).toBe(0);
   expect(r.shown).toContain('[1/1] "a"');
   expect(r.shown).not.toContain('"old" (risk');
-  expect(words(r.shown)).toContain('old: skipped, not an intent-driven change: the archive step is approved with "openintend approve old"');
+  expect(words(r.shown)).toContain('old: skipped, not an intent-driven change: the archive step is approved with "ivk approve old"');
   expect(approvalsOf(root, 'old')).toEqual(before);
   expect(approvalsOf(root, 'old').some((a) => a.step === 'archive')).toBe(false);
   expect(approvalsOf(root, 'a')).toHaveLength(1);
@@ -765,7 +765,7 @@ test('approve --all: an intent that does not validate and a stopped loop are ski
   expect(words(r.shown)).toMatch(/bad: skipped, its intent does not validate \(openintend\/changes\/bad\/intents\/cap\/intent\.md: /);
   expect(r.shown).not.toContain('"bad" (risk');
   const s = await approveAll(stopped, ['', '2']);
-  expect(words(s.shown)).toContain('c1: skipped, its loop stopped: "openintend approve c1" asks about it');
+  expect(words(s.shown)).toContain('c1: skipped, its loop stopped: "ivk approve c1" asks about it');
   expect(s.shown).toContain('[1/1] "a"');
 });
 
@@ -802,7 +802,7 @@ test('approve --all: a change edited during the prompt records nothing', async (
   });
   expect(r.exitCode).toBe(1);
   expect(withoutHint(r.stderr)).toBe(
-    'No approval recorded for any change: "a" was edited while you were asked; run "openintend approve --all" again',
+    'No approval recorded for any change: "a" was edited while you were asked; run "ivk approve --all" again',
   );
   expect(approvalsOf(root, 'a')).toEqual([]);
   expect(approvalsOf(root, 'b')).toEqual(before);
@@ -963,6 +963,6 @@ test('approve asks about a loop stopped for no progress', async () => {
   expect(approvals(root)).toHaveLength(2);
   const next = askLoop(root);
   expect(next.exitCode).toBe(1);
-  expect(next.stderr).toBe('c1: continue (round 1 of 20). Next (implementer): openintend verify c1');
+  expect(next.stderr).toBe('c1: continue (round 1 of 20). Next (implementer): ivk verify c1');
   expect((await approve(root, undefined, ['', '1'])).stdout).toBe('c1: nothing to approve');
 });

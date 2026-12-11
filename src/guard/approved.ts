@@ -52,7 +52,7 @@ export function notApproved({ base, head, archived, foreign }: ArchivedChanges):
     let judged = true;
     for (const { id, folder } of archived) {
       const at = `${ARCHIVE}/${folder}`;
-      const back = `take the archive back with openintend archive ${id} --undo, put what the owner decided on back as it is on the base branch, and archive again`;
+      const back = `take the archive back with ivk archive ${id} --undo, put what the owner decided on back as it is on the base branch, and archive again`;
       try {
         const change = onBench(bench, head, id, at);
         for (const { what, owner } of closedGates(change)) {
@@ -101,7 +101,7 @@ function onBench(bench: string, head: string, id: string, at: string): Change {
 function closedGates(change: Change): Array<{ what: string; owner: string }> {
   const uncovered = (reason: string) => ({
     what: `the owner's approval does not cover it (${reason})`,
-    owner: `openintend approve ${change.id}, when the archived text is wanted`,
+    owner: `ivk approve ${change.id}, when the archived text is wanted`,
   });
   if (change.flow !== 2) {
     // The digest of the archive step holds those of every step before it.
@@ -115,7 +115,7 @@ function closedGates(change: Change): Array<{ what: string; owner: string }> {
   return [
     {
       what: `the owner's acceptance is missing (${accept.reason})`,
-      owner: `openintend accept ${change.id}, once the archive is taken back and openintend verify ${change.id} passes`,
+      owner: `ivk accept ${change.id}, once the archive is taken back and ivk verify ${change.id} passes`,
     },
   ];
 }
@@ -170,9 +170,9 @@ function differences(bench: string, head: string, capabilities: string[], ids: s
   return capabilities.flatMap((capability) =>
     CANONICAL.flatMap((name) => {
       const path = `${INTENTS}/${capability}/${name}`;
-      const next = agentNext('take the archives back with openintend archive <change> --undo, newest first, and archive again: nothing else writes this file');
+      const next = agentNext('take the archives back with ivk archive <change> --undo, newest first, and archive again: nothing else writes this file');
       if (isLinked(head, path)) {
-        return [`${path}: is a link, or lies behind one. A canonical file is a plain file that openintend archive writes. ${next}`];
+        return [`${path}: is a link, or lies behind one. A canonical file is a plain file that ivk archive writes. ${next}`];
       }
       const is = readBytesIfExists(join(head, path));
       const should = readBytesIfExists(join(bench, path));
@@ -208,7 +208,7 @@ function writtenByNone(base: string, head: string, touched: ReadonlySet<string>,
     .sort()
     .map(
       (path) =>
-        `${path}: changed, and no archive of this pull request writes it. Canonical files are written only by "openintend archive". ` +
+        `${path}: changed, and no archive of this pull request writes it. Canonical files are written only by "ivk archive". ` +
         agentNext(`take the change to ${path} out of the pull request (git checkout <base> -- ${path})`),
     );
 }

@@ -27,6 +27,7 @@ limits of the hooks and of the loop and say that the hooks are not a security bo
 - GIVEN the commands `ivk --help` lists, `hooks` with its subcommands
 - WHEN the README's command table is read
 - THEN each command has a row that links to its page, which exists
+- BASELINE: only the name in this text changes; the behaviour is the one from before the rename
 - CHECK: `npx vitest run tests/docs.test.ts -t "the README has a row for every command"`
 
 #### Scenario: The limits stay on the first page

@@ -83,14 +83,17 @@ function wrong(item: Target['item'], result: CheckResult, commit: string): { rea
 /** Run the setup command in a checkout; what it printed when it failed, or null. */
 function setUp(root: string, checkout: Checkout, setup: string, timeoutMs: number, runner: Runner): CheckResult | null {
   // The runner passes this process's environment on; the starting checkout is named for this command alone.
-  const before = process.env.OPENINTEND_CHECKOUT;
-  process.env.OPENINTEND_CHECKOUT = root;
+  const names = ['IVK_CHECKOUT', 'OPENINTEND_CHECKOUT'];
+  const before = names.map((name) => process.env[name]);
+  for (const name of names) process.env[name] = root;
   try {
     const result = runner(setup, checkout.root, timeoutMs);
     return result.status === 'passed' ? null : result;
   } finally {
-    if (before === undefined) delete process.env.OPENINTEND_CHECKOUT;
-    else process.env.OPENINTEND_CHECKOUT = before;
+    names.forEach((name, i) => {
+      if (before[i] === undefined) delete process.env[name];
+      else process.env[name] = before[i];
+    });
   }
 }
 
@@ -225,7 +228,7 @@ export function replayChange(change: Change, now: Date, runner: Runner): ReplayV
       ...none,
       issues,
       refusal: `${change.id}: no red to replay: no item was seen red for its present text`,
-      hint: agentNext(`commit the spec and the tests, then run openintend verify ${change.id} --red before writing product code`),
+      hint: agentNext(`commit the spec and the tests, then run ivk verify ${change.id} --red before writing product code`),
     };
   }
   const before = testSideHash(change.root, settings);

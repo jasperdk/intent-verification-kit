@@ -1,5 +1,5 @@
-// Tests of the old name `openintend review`, which records nothing and points to
-// `openintend accept`. The tests of accept are in accept.test.ts.
+// Tests of the old name `ivk review`, which records nothing and points to
+// `ivk accept`. The tests of accept are in accept.test.ts.
 import { expect, test, vi } from 'vitest';
 import { runReview } from '../../src/commands/review.js';
 import { cli } from '../helpers/cli.js';
@@ -14,7 +14,7 @@ const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Cons
 
 // The old name
 
-const LINE = '"openintend review" is now "openintend accept": run "openintend accept c1"';
+const LINE = '"ivk review" is now "ivk accept": run "ivk accept c1"';
 
 test('the old word on an intent-driven change: one line naming accept, exit 2, nothing recorded', () => {
   const root = project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
@@ -40,7 +40,7 @@ test('the old word on an earlier-workflow change still points at fidelity --revi
   const root = project(changeFiles('c1', { risk: 'high' }));
   const r = runReview({ cwd: root, change: 'c1' });
   expect(r.exitCode).toBe(1);
-  expect(withoutHint(r.stderr)).toBe('"c1" is not an intent-driven change: use "openintend fidelity c1 --review"');
+  expect(withoutHint(r.stderr)).toBe('"c1" is not an intent-driven change: use "ivk fidelity c1 --review"');
 });
 
 test('the old word is not in the list of commands', () => {

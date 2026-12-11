@@ -1,5 +1,5 @@
 version: 1
-project: openintend
+project: intent-verification-kit
 default_risk: standard
 verify:
   # Replay: these files are the test side; every other file comes from the red commit.
@@ -8,7 +8,7 @@ verify:
   # The packages are linked one by one, not node_modules itself: the tests keep their
   # build stamps in node_modules/.cache, and a replay must not mark this checkout built.
   # The tests build the temporary checkout themselves (tests/helpers/build.ts).
-  replay_setup: 'mkdir node_modules && ln -s "$OPENINTEND_CHECKOUT"/node_modules/* "$OPENINTEND_CHECKOUT"/node_modules/.bin node_modules/'
+  replay_setup: 'mkdir node_modules && ln -s "$IVK_CHECKOUT"/node_modules/* "$IVK_CHECKOUT"/node_modules/.bin node_modules/'
 # Zones: a pull request that touches one of these paths needs a change at high risk
 # with an approved intent. Shrinking this list needs the owner's label "owner-step".
 force_high:

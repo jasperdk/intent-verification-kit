@@ -67,8 +67,8 @@ export function loadReport(change: Change): Report {
   const text = readIfExists(join(change.dir, 'fidelity.md'));
   if (text === null) {
     throw new Refusal(
-      `"${change.id}" has no fidelity report yet: run "openintend fidelity ${change.id}"`,
-      agentNext(`prepare the report with openintend fidelity ${change.id} and fill every row with evidence`),
+      `"${change.id}" has no fidelity report yet: run "ivk fidelity ${change.id}"`,
+      agentNext(`prepare the report with ivk fidelity ${change.id} and fill every row with evidence`),
     );
   }
   return parseReport(text);
@@ -87,7 +87,7 @@ export function recordReview(change: Change, input: ReviewInput, now: Date): Rev
   const consistency = input.consistency ?? null;
   const alignment = input.alignment ?? null;
 
-  const again = (what: string) => ownerNext(`openintend fidelity ${change.id} --review, ${what}`);
+  const again = (what: string) => ownerNext(`ivk fidelity ${change.id} --review, ${what}`);
   if (by === '') throw new Refusal('No review recorded: the reviewer name is empty', again('giving a name'));
   if ((consistency !== null && !isScore(consistency)) || (alignment !== null && !isScore(alignment))) {
     throw new Refusal('No review recorded: consistency and alignment must be whole numbers from 0 to 100', again('scoring each from 0 to 100'));

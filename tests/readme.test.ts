@@ -10,11 +10,11 @@ const WORKFLOW = repoFile('docs/workflow.md');
 
 test('the README documents the hooks: each command, what is installed, the harnesses and the limits', () => {
   for (const text of [
-    'openintend guard',
-    'openintend hook claude-code',
-    'openintend hooks install',
-    'openintend hooks status',
-    'openintend override',
+    'ivk guard',
+    'ivk hook claude-code',
+    'ivk hooks install',
+    'ivk hooks status',
+    'ivk override',
     '.claude/settings.json',
     '.github/workflows/openintend-guard.yml',
     '--pre-push',
@@ -53,7 +53,7 @@ test('the README documents the zones as the Autonomy Boundary', () => {
 });
 
 test('the README lists the config keys in one table and the config codes of validate', () => {
-  // The table is in docs/file-formats.md, the codes on the page of `openintend validate`.
+  // The table is in docs/file-formats.md, the codes on the page of `ivk validate`.
   const formats = repoFile('docs/file-formats.md');
   const start = formats.indexOf('### Config keys');
   expect(start).toBeGreaterThan(-1);
@@ -69,7 +69,7 @@ test('the README lists the config keys in one table and the config codes of vali
 });
 
 test('the README documents the verdict rates per risk class', () => {
-  // On the page of `openintend ledger`, linked from the README's command table.
+  // On the page of `ivk ledger`, linked from the README's command table.
   const section = docSection(repoFile('docs/commands/ledger.md'), '## Verdict rates per risk class');
   expect(section).not.toBe('');
   for (const text of [

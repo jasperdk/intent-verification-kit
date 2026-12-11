@@ -63,9 +63,9 @@ const HOOK_CODES: Record<string, string> = {
 };
 
 /**
- * Warnings for a project that has installed at least one of OpenIntend's hooks: each
+ * Warnings for a project that has installed at least one of Intent Verification Kit's hooks: each
  * hook that is missing, out of date or turned off, on the file it lives in. A project
- * with no installed hook gets none; `openintend hooks status` reports it.
+ * with no installed hook gets none; `ivk hooks status` reports it.
  */
 export function hookReports(root: string): FileReport[] {
   const hooks = hookStates(root);
@@ -75,8 +75,8 @@ export function hookReports(root: string): FileReport[] {
     if (hook.state === 'current' || (hook.id === 'git pre-push' && hook.state === 'missing')) continue;
     const message =
       hook.state === 'disabled'
-        ? `the OpenIntend hook "${hook.id}" is turned off by "disableAllHooks"`
-        : `the OpenIntend hook "${hook.id}" is ${hook.state}: run "openintend hooks install"`;
+        ? `the Intent Verification Kit hook "${hook.id}" is turned off by "disableAllHooks"`
+        : `the Intent Verification Kit hook "${hook.id}" is ${hook.state}: run "ivk hooks install"`;
     byFile.set(hook.file, [...(byFile.get(hook.file) ?? []), { level: 'warning', code: HOOK_CODES[hook.state], message }]);
   }
   return [...byFile].map(([path, issues]) => ({ path, risk: null, issues: issues.map((issue) => hintIssue(root, path, issue)) }));
@@ -232,7 +232,7 @@ function reservedIssue(capability: string): Issue | undefined {
   return {
     level: 'error',
     code: 'reserved-capability-name',
-    message: `"${capability}" has a segment "${name}", a file name OpenIntend uses in a capability folder; rename the capability`,
+    message: `"${capability}" has a segment "${name}", a file name Intent Verification Kit uses in a capability folder; rename the capability`,
   };
 }
 
@@ -471,7 +471,7 @@ export function validateFiles(
             {
               level: 'error' as const,
               code: 'red-unknown',
-              message: `red: "${change.red}" is not a value OpenIntend knows: write "red: required", or leave the key out.`,
+              message: `red: "${change.red}" is not a value Intent Verification Kit knows: write "red: required", or leave the key out.`,
             },
           ]
         : []),
@@ -572,7 +572,7 @@ function flow2Report(
     throw new UsageError(
       `Cannot validate ${path}: "${place.capability}" is not a capability folder of change "${change.id}" (a link to a folder is not followed)`,
       place.folder === 'intents'
-        ? ownerNext(`replace the link at openintend/changes/${change.id}/intents/${place.capability} with a folder, then openintend approve ${change.id}`)
+        ? ownerNext(`replace the link at openintend/changes/${change.id}/intents/${place.capability} with a folder, then ivk approve ${change.id}`)
         : agentNext(`replace the link at openintend/changes/${change.id}/specs/${place.capability} with a folder`),
     );
   }

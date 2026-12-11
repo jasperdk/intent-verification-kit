@@ -48,7 +48,7 @@ function copyWith(workspaceDir: string, ...layers: string[]): string {
 }
 
 /**
- * The checks of `dir` as the arm runs them. `openintend`: `openintend verify --json`
+ * The checks of `dir` as the arm runs them. `openintend`: `ivk verify --json`
  * when the change is archived (the canonical specs), else `verify <change> --json`;
  * `failing` is the number of distinct failed commands. `harness` and `bare`: the task's
  * test command, counting top-level tests. A timeout, or an answer that cannot be read,
@@ -61,7 +61,7 @@ function runChecks(task: Task, dir: string, arm: Arm, tools: Tools, timeoutMs: n
     return { checks: run.results.length, failing: run.results.filter((r) => !r.passed).length };
   }
   const id = changeIdFor(task);
-  const command = isArchived(dir, id) ? 'openintend verify --json' : `openintend verify ${id} --json`;
+  const command = isArchived(dir, id) ? 'ivk verify --json' : `ivk verify ${id} --json`;
   const env: NodeJS.ProcessEnv = { ...process.env, PATH: [tools.binDir, process.env.PATH ?? process.env.Path ?? ''].join(delimiter) };
   delete env.NODE_TEST_CONTEXT;
   const r = spawnSync(command, { cwd: dir, env, shell: true, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });

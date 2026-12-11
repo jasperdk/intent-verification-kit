@@ -224,7 +224,7 @@ test('recording an acceptance on a flow 2 change is refused', () => {
   const violations = run(base, head);
   const text = violations.join('\n');
   expect(text).toContain(`${DIR}/change.yaml: reviews changed`);
-  expect(text).toContain(`${DIR}/reviews/01/verify.yaml: acceptance records are written only by "openintend accept"`);
+  expect(text).toContain(`${DIR}/reviews/01/verify.yaml: acceptance records are written only by "ivk accept"`);
   expect(text).not.toContain('gate was open');
 });
 
@@ -314,7 +314,7 @@ test('removing or altering a loop event is a finding', () => {
     const violations = run(base, head);
     expect(violations, name).toHaveLength(1);
     expect(violations[0]).toContain(`${LOOP}: `);
-    expect(violations[0]).toContain('openintend loop');
+    expect(violations[0]).toContain('ivk loop');
   }
 
   // Deleting the file removes every event.
@@ -391,6 +391,6 @@ test('hook: a branch that changes only the guard workflow\'s command is a findin
   const head = project();
   installHooks(head, {});
   const base = baseOf(head);
-  writeFileSync(join(head, WORKFLOW), readFileSync(join(head, WORKFLOW), 'utf8').replace('npx --no-install openintend guard', 'echo guard'));
+  writeFileSync(join(head, WORKFLOW), readFileSync(join(head, WORKFLOW), 'utf8').replace('npx --no-install ivk guard', 'echo guard'));
   expect(run(base, head).join('\n')).toContain('ci guard workflow');
 }, 30_000);

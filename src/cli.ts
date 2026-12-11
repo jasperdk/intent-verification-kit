@@ -61,11 +61,11 @@ const either = (steps: readonly string[]) => (steps.length === 1 ? steps[0] : `$
 export function buildProgram(): Command {
   const program = new Command();
   const pkg = packageJson();
-  program.name('openintend').description(pkg.description).version(pkg.version);
+  program.name('ivk').description(pkg.description).version(pkg.version);
 
   program
     .command('init')
-    .description('Make the current folder an OpenIntend project and write the agent instructions block into AGENTS.md')
+    .description('Make the current folder an Intent Verification Kit project and write the agent instructions block into AGENTS.md')
     .option('--risk <class>', 'the default risk of a new project: low, standard or high', undefined)
     .option('--dry-run', 'list the files it would create or change, and write nothing')
     .option('--json', 'print the files as JSON')
@@ -78,7 +78,7 @@ export function buildProgram(): Command {
           risk: options.risk,
           dryRun: options.dryRun,
           json: options.json,
-          hooksCommand: hasHooks ? 'openintend hooks install' : undefined,
+          hooksCommand: hasHooks ? 'ivk hooks install' : undefined,
         }),
       );
     });
@@ -199,12 +199,12 @@ export function buildProgram(): Command {
       const publish = { noPr: !options.pr };
       if (options.all) {
         if (change !== undefined) {
-          return finish(usage('approve --all takes no change: it asks about every change whose intent waits', ownerNext('openintend approve --all, with no change')));
+          return finish(usage('approve --all takes no change: it asks about every change whose intent waits', ownerNext('ivk approve --all, with no change')));
         }
         const terminal = createTerminal(process.stdin, process.stdout);
         return finish(await runApproveAll({ cwd, terminal, defaultName: () => defaultName(cwd), publish }));
       }
-      if (change === undefined) return finish(usage('approve needs a change ID, or --all', ownerNext('openintend approve <change>, or openintend approve --all')));
+      if (change === undefined) return finish(usage('approve needs a change ID, or --all', ownerNext('ivk approve <change>, or ivk approve --all')));
       const terminal = createTerminal(process.stdin, process.stdout);
       finish(await runApprove({ cwd, change, step, terminal, defaultName: () => defaultName(cwd), publish }));
     });
@@ -306,7 +306,7 @@ export function buildProgram(): Command {
   program
     .command('archive')
     .description(
-      `Publish a change: an intent-driven change once its checks pass and, where "openintend ${FLOW2_STEPS[1]}" is asked, the owner accepted it; a change of the earlier workflow once its archive step is approved. Writes the canonical intents and specs, the archived change and one ledger event`,
+      `Publish a change: an intent-driven change once its checks pass and, where "ivk ${FLOW2_STEPS[1]}" is asked, the owner accepted it; a change of the earlier workflow once its archive step is approved. Writes the canonical intents and specs, the archived change and one ledger event`,
     )
     .argument('<change>', 'the change ID')
     .option('--json', 'print the result as JSON')
@@ -327,7 +327,7 @@ export function buildProgram(): Command {
 
   program
     .command('hook')
-    .description("Answer a harness's hook from its input on stdin (run by the harness, as \"openintend hooks install\" wired it)")
+    .description("Answer a harness's hook from its input on stdin (run by the harness, as \"ivk hooks install\" wired it)")
     .argument('<harness>', 'the harness, as the installed hook names it')
     .argument('<event>', 'the hook event, as the installed hook names it')
     .action((harness: string, event: string) => {
@@ -338,11 +338,11 @@ export function buildProgram(): Command {
       finish(runHook({ cwd: process.cwd(), harness, event, input }));
     });
 
-  const hooks = program.command('hooks').description("Install OpenIntend's hooks into this project, or show their state");
+  const hooks = program.command('hooks').description("Install Intent Verification Kit's hooks into this project, or show their state");
   hooks
     .command('install')
     .description('Write the harness hooks and the CI guard workflow, merged into what is there; with --pre-push also a git pre-push hook')
-    .option('--command <prefix>', 'how the hooks run the CLI (default: "npx --no-install openintend", or the prefix already installed)')
+    .option('--command <prefix>', 'how the hooks run the CLI (default: "npx --no-install ivk", or the prefix already installed)')
     .option('--ci-command <prefix>', 'how the CI guard workflow runs the CLI (default: --command)')
     .option('--pre-push', 'also write a git pre-push hook that runs the guard')
     .option('--base <ref>', 'the ref the pre-push hook compares with (default: origin/<default branch>)')
@@ -368,7 +368,7 @@ export function buildProgram(): Command {
     });
   skills
     .command('status')
-    .description("Show each skill file as current, out of date, missing or not OpenIntend's: exit 1 when one is not current")
+    .description("Show each skill file as current, out of date, missing or not Intent Verification Kit's: exit 1 when one is not current")
     .action(() => {
       finish(runSkillsStatus({ cwd: process.cwd() }));
     });

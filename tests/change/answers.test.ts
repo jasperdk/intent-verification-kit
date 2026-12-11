@@ -50,7 +50,7 @@ test('an earlier accept-deviation opens the accept gate and the change archives,
   const root = verified();
   recordedBefore(root, 'accept-with-gaps', 'accept-deviation');
   expect(gates(root).accept).toMatchObject({ open: true, by: 'test:reviewer', note: expect.stringMatching(/^accept-with-gaps by /) });
-  expect(status(root).next).toMatchObject({ command: 'openintend archive c1', who: 'implementer' });
+  expect(status(root).next).toMatchObject({ command: 'ivk archive c1', who: 'implementer' });
   const r = runArchive({ cwd: root, change: 'c1', runner: passingRunner });
   expect(r.stderr).toBe('');
   expect(r.exitCode).toBe(0);
@@ -62,19 +62,19 @@ test('an earlier correct still sends the work back and asks a person again', () 
   const root = verified();
   recordedBefore(root, 'fix', 'correct');
   expect(gates(root).accept).toEqual({ open: false, reason: 'answered fix' });
-  expect(status(root).next.command).toBe('fix the implementation, then openintend verify c1');
+  expect(status(root).next.command).toBe('fix the implementation, then ivk verify c1');
   expect(status(root).decision.decision).toBe('fix');
   write(root, { [`${C}/specs/cap/spec.md`]: SPEC_OK });
   verify(root);
   // Every row is checked now, but the earlier correct still means a person says whether it is right.
-  expect(status(root).next).toMatchObject({ command: 'openintend accept c1', who: 'owner' });
+  expect(status(root).next).toMatchObject({ command: 'ivk accept c1', who: 'owner' });
 });
 
 test('an earlier reopen still closes the intent gate until the intent is approved again', () => {
   const root = verified();
   recordedBefore(root, 'revise-intent', 'reopen');
   expect(gates(root).intent).toEqual({ open: false, reason: 'superseded by revise-intent' });
-  expect(status(root).next).toMatchObject({ command: 'revise the intent', then: { command: 'openintend approve c1', who: 'owner' } });
+  expect(status(root).next).toMatchObject({ command: 'revise the intent', then: { command: 'ivk approve c1', who: 'owner' } });
   approveIntentAs(root, 'c1');
   expect(gates(root).intent.open).toBe(true);
 });

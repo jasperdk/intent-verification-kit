@@ -1,4 +1,4 @@
-# `openintend loop <change> [--json]`
+# `ivk loop <change> [--json]`
 
 Says whether the agent working on a `flow: 2` change may stop. It is made for a
 harness that keeps an agent working until a condition holds: the answer is the exit
@@ -11,13 +11,13 @@ code.
 | `2` | no answer | wrong usage or a broken project file |
 
 ```text
-$ openintend loop shift-handover
-shift-handover: continue (round 4 of 20). Next (implementer): openintend verify shift-handover
+$ ivk loop shift-handover
+shift-handover: continue (round 4 of 20). Next (implementer): ivk verify shift-handover
 $ echo $?
 1
 
-$ openintend loop shift-handover
-shift-handover: stop (budget: 20 of 20 rounds used). Next (owner): openintend approve shift-handover
+$ ivk loop shift-handover
+shift-handover: stop (budget: 20 of 20 rounds used). Next (owner): ivk approve shift-handover
 $ echo $?
 0
 ```
@@ -32,18 +32,18 @@ for no progress is the owner's step with a reason of its own:
 |---|---|---|
 | `archived` | the change is in the ledger | `<id>: stop (archived)` |
 | `owner` | the next step, or the step after it, is the owner's | `<id>: stop (owner). Next (owner): <command>` |
-| `budget` | the round budget is spent and there is work left | `<id>: stop (budget: <n> of <n> rounds used). Next (owner): openintend approve <id>` |
+| `budget` | the round budget is spent and there is work left | `<id>: stop (budget: <n> of <n> rounds used). Next (owner): ivk approve <id>` |
 | `blocked` | a block stands | `<id>: stop (blocked). Next (owner): …` |
-| `no-progress` | the latest run failed the same checks at the last rounds, and there is work left | `<id>: stop (no progress: the same checks failed at rounds <a>-<b>: <check>, …). Next (owner): openintend approve <id>. The agent may say why: openintend block <id> --reason "<text>"` |
+| `no-progress` | the latest run failed the same checks at the last rounds, and there is work left | `<id>: stop (no progress: the same checks failed at rounds <a>-<b>: <check>, …). Next (owner): ivk approve <id>. The agent may say why: ivk block <id> --reason "<text>"` |
 
 Otherwise the answer is `<id>: continue (round <n> of <max>). Next (implementer): <command>`,
 without `of <max>` for a change with no budget. When the step is followed by another,
 as after a `revise-intent`, the line ends with `. Then (<who>): <command>`: the agent revises
 the intent and then waits for the approval. When the step has a note, it follows in
-parentheses: `Next (implementer): openintend verify <id> --red (before writing product
+parentheses: `Next (implementer): ivk verify <id> --red (before writing product
 code; no red: <capability> > <item>)`. A change whose latest run passed on the
 files as they are is never stopped for its budget: the answer is `continue` with
-`openintend archive <id>`, or `stop (owner)` with the acceptance.
+`ivk archive <id>`, or `stop (owner)` with the acceptance.
 
 Each answer is recorded in the change's [`loop.yaml`](../file-formats.md#loopyaml) before it is given: a
 `round` on continue, with the number of the latest verify run, and a `stop` on stop. A
@@ -59,8 +59,8 @@ rounds (in `config.yaml`, `3` when omitted) failed the same checks on the same s
 and the latest run still does, the answer is `stop (no progress)`:
 
 ```text
-$ openintend loop shift-handover
-shift-handover: stop (no progress: the same checks failed at rounds 4-6: npx vitest run tests/handover.test.ts). Next (owner): openintend approve shift-handover. The agent may say why: openintend block shift-handover --reason "<text>"
+$ ivk loop shift-handover
+shift-handover: stop (no progress: the same checks failed at rounds 4-6: npx vitest run tests/handover.test.ts). Next (owner): ivk approve shift-handover. The agent may say why: ivk block shift-handover --reason "<text>"
 ```
 
 Only rounds since the owner's latest approval or acceptance count, and only rounds
@@ -69,7 +69,7 @@ recorded before rounds held what was failing, end the count. The stop stands whi
 latest run still fails the same checks on the same spec. It ends by itself when a later
 run passes or fails other checks, or the owner approves again, and the rounds without
 progress are then counted afresh. The agent should stop and say why with
-`openintend block <id> --reason "<text>"`. Changing a check to get past it is not a way
+`ivk block <id> --reason "<text>"`. Changing a check to get past it is not a way
 out: a run on another spec ends the count, but each round records the spec, and the
 owner reads it. A stop for no progress is a signal about the loop, not a gate: `gate`,
 `verify` and `archive` do not read it, and a change whose latest run passed goes on to
@@ -84,7 +84,7 @@ the archive whatever the rounds before.
   "reason": null,
   "round": 4,
   "max_rounds": 20,
-  "next": { "command": "openintend verify shift-handover", "who": "implementer" }
+  "next": { "command": "ivk verify shift-handover", "who": "implementer" }
 }
 ```
 

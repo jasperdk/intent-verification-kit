@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/gate.schema.json",
-  "title": "openintend gate <change> <step> --json",
+  "title": "ivk gate <change> <step> --json",
   "description": "Whether a step's gate is open. Exit 0 open, 1 closed.",
   "oneOf": [
     {

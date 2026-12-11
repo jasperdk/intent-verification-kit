@@ -345,7 +345,7 @@ describe('reserved capability names', () => {
       const r = runNew({ cwd: root, id: 'x', capabilities, now: NOW });
       expect(r.exitCode).toBe(2);
       expect(withoutHint(r.stderr)).toBe(
-        `Invalid capability "${capabilities[0]}": "${name}" is a file name OpenIntend uses in a capability folder and cannot be a capability name`,
+        `Invalid capability "${capabilities[0]}": "${name}" is a file name Intent Verification Kit uses in a capability folder and cannot be a capability name`,
       );
       expect(snapshot(root)).toEqual(before);
     }
@@ -357,7 +357,7 @@ describe('reserved capability names', () => {
     const r = runNew({ cwd: root, id: 'x', capabilities: ['zed', 'zed/Intent.md'], now: NOW });
     expect(r.exitCode).toBe(2);
     expect(withoutHint(r.stderr)).toBe(
-      'Invalid capability "zed/Intent.md": "Intent.md" is a file name OpenIntend uses in a capability folder and cannot be a capability name',
+      'Invalid capability "zed/Intent.md": "Intent.md" is a file name Intent Verification Kit uses in a capability folder and cannot be a capability name',
     );
     expect(snapshot(root)).toEqual(before);
   });

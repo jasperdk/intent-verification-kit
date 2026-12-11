@@ -1,4 +1,4 @@
-# `openintend guard <base> [--head <dir>]`
+# `ivk guard <base> [--head <dir>]`
 
 Compares the project as it is (the working tree; with `--head <dir>`, the project in
 that folder) with the merge base of `<base>` and its `HEAD`, checked out in a
@@ -13,16 +13,15 @@ folder that is not a project exits `2`. The findings:
 - **B.** the approvals or reviews (acceptances) of an open change changed, or those of a
   change the pull request archives: see [below](#the-records-of-an-archived-change);
 - **C.** the ledger, a canonical intent or spec, or the archive changed other than by
-  `openintend archive`, or a verdict line was added;
+  `ivk archive`, or a verdict line was added;
 - **D.** an event in the `loop.yaml` of an open change was removed or altered;
 - **E.** an installed hook (the two Claude Code entries or the guard workflow) was
   removed, changed or turned off, including a change of only its command prefix (a
   hook whose command became `true hook claude-code pre-tool-use` checks nothing).
   Adding them, or updating an out-of-date one to what `install` writes with the same
-  prefix, passes. So does the guard workflow with the same prefix in the exact wording it
-  gets when the product is renamed (the change `product-name`). A deliberate change of
-  prefix with `hooks install --command` is reported too, and fails with or without the
-  label `owner-step`: the owner merges that pull request past the check;
+  prefix, passes. A deliberate change of prefix with `hooks install --command` is
+  reported too, and fails with or without the label `owner-step`: the owner merges
+  that pull request past the check;
 - **F.** a file in a [zone](../workflow.md#zones-the-autonomy-boundary) was added, changed or
   removed without a covering change at `high` risk;
 - **G.** a zone under `force_high` was removed or narrowed;
@@ -55,7 +54,7 @@ to nothing, or into `node_modules` or `.git` is compared by where it points.
 
 When the pull request archives a change, its `approvals:`, its `reviews:` and the files
 under `reviews/` in the archive folder are compared with those of the open change on the
-base. `openintend archive` changes none of them, so archiving a change whose decisions are
+base. `ivk archive` changes none of them, so archiving a change whose decisions are
 all on the base reports nothing and needs no label, also after `archive --undo` and a new
 archive. A decision that came in on the way is a finding:
 
@@ -74,7 +73,7 @@ A change folder that is a symbolic link is judged like any other.
 
 Records that equal those on the base do not show that an archive was allowed: an approval
 can be forged for it and taken out again. So for every change the pull request archives,
-the guard makes the decision of `openintend archive` again, with the running CLI's code and
+the guard makes the decision of `ivk archive` again, with the running CLI's code and
 without running any check:
 
 1. It starts from the base branch's canonical files and `config.yaml`, and takes the
@@ -131,7 +130,7 @@ With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
 - a gate closed in a change where every changed file is one an owner step writes: a
   review (`fidelity.md`, files added under `reviews/`, and a `change.yaml` whose
   approvals and reviews only grew), or one approved file with approvals and reviews
-  unchanged, as `openintend override` writes it;
+  unchanged, as `ivk override` writes it;
 - the zone findings **F** and **G**, the policy finding **H**, the owner-event finding
   **I** and the publish finding **J**, which only the owner's label waives.
 

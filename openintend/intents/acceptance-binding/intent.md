@@ -6,7 +6,7 @@ At `high` risk a person accepts a verified result when a row is left unchecked: 
 
 Success is that an acceptance says which state of the files it was made on, and that whoever reads the result afterwards can see whether the archived files are the accepted ones, and if not, what changed. An acceptance then claims what it covers and no more. Nothing here asks a person for anything new.
 
-*My call:* files that changed after an acceptance are shown and counted, and do not close the `accept` gate. The state a run records covers every file of the project, so in a repository where other work is merged between the acceptance and the archive, a gate that closed on any difference would ask the owner again for changes that have nothing to do with the change they accepted. OpenIntend has no record of which files belong to a change, so it cannot tell the two apart. Closing the gate is left to a later change, once the record made here shows how often it would have fired and for what.
+*My call:* files that changed after an acceptance are shown and counted, and do not close the `accept` gate. The state a run records covers every file of the project, so in a repository where other work is merged between the acceptance and the archive, a gate that closed on any difference would ask the owner again for changes that have nothing to do with the change they accepted. Intent Verification Kit has no record of which files belong to a change, so it cannot tell the two apart. Closing the gate is left to a later change, once the record made here shows how often it would have fired and for what.
 
 ## Domain Context
 

@@ -34,7 +34,7 @@ test('files changed after an acceptance leave the accept gate open and ask nobod
   expect(gates(root).accept.open).toBe(true);
   expect(gates(root).archive.open).toBe(true);
   const next = JSON.parse(runStatus({ cwd: root, change: 'c1', json: true }).stdout).next;
-  expect(next.command).toBe('openintend archive c1');
+  expect(next.command).toBe('ivk archive c1');
 });
 
 test('a change whose files changed after its acceptance is archived with exit 0 when its checks pass', () => {

@@ -17,9 +17,9 @@ unless the change is trivial. If a task description differs from it, the design 
 
 A task list is optional. Use `tasks.md` to split work across several pull requests
 or workers that run in parallel, and record completed tasks in `progress.md`.
-`openintend new` writes neither the design nor the task list. Tasks are not a step of the workflow.
-The agent can print either template with `openintend instructions design` or
-`openintend instructions tasks`. [Creating issues from a task list](development.md#task-issues).
+`ivk new` writes neither the design nor the task list. Tasks are not a step of the workflow.
+The agent can print either template with `ivk instructions design` or
+`ivk instructions tasks`. [Creating issues from a task list](development.md#task-issues).
 
 ## Risk classes
 
@@ -117,7 +117,7 @@ one more thing a person writes before work starts.
 Some decisions and actions are never delegated to an agent alone. The framework
 [Intent-Driven Development](https://intentdrivendevelopment.org) calls that line the
 [Autonomy Boundary](https://intentdrivendevelopment.org/concepts/autonomy-boundary/).
-In OpenIntend it has two parts. The owner-only steps, `approve`, `accept` and
+In Intent Verification Kit it has two parts. The owner-only steps, `approve`, `accept` and
 `verdict`, bound the decisions: an agent never records one. **Zones** bound places in
 the code: paths where a mistake is costly, which an agent changes only as part of a
 change whose intent the owner approved at `high` risk.
@@ -167,8 +167,8 @@ The [guard](commands/guard.md) enforces the zones on every pull request:
   ```
 
   To resolve it, do the work in a `high` change: start one with
-  `openintend new <id> --risk high`, or set `risk: high` in the change's `change.yaml`,
-  which closes its intent gate until the owner runs `openintend approve <id>` again.
+  `ivk new <id> --risk high`, or set `risk: high` in the change's `change.yaml`,
+  which closes its intent gate until the owner runs `ivk approve <id>` again.
 - **The zones cannot be shrunk unnoticed.** Removing a zone, narrowing it
   (`src/**` to `src/api/**`), or removing `force_high` is a finding:
   `openintend/config.yaml: the zone "src/**" was removed or narrowed.` Adding a zone
@@ -185,9 +185,9 @@ A change has three gates:
 
 | Gate | What opens it | `low` | `standard` | `high` |
 |---|---|---|---|---|
-| `intent` | `openintend approve <change>` by a person | asked | asked | asked |
+| `intent` | `ivk approve <change>` by a person | asked | asked | asked |
 | (derive and implement) | the `intent` gate being open | | | |
-| `accept` | `openintend accept <change>` by a person, after a passing verify | | | asked when a row is unchecked |
+| `accept` | `ivk accept <change>` by a person, after a passing verify | | | asked when a row is unchecked |
 | `archive` | the latest run passed and no file has changed since, or every check passes when `archive` runs them; for a change with `red: required`, every new item was also [seen red](intents-and-specs.md#red-before-green), and a correction [reproduced the fault first](intents-and-specs.md#a-correction-reproduces-the-fault-first) | | | |
 
 - The approval covers `change.yaml` (its `id`, `risk`, `corrects` and `capabilities`,
@@ -244,7 +244,7 @@ When another archive moved an item an approved change names:
    a pull request of its own after the archive is merged. `change.yaml` stays protected, and so
    do the intents of a change whose gate is open or closed for another reason.
 3. A person approves again, for every waiting change in one sitting with
-   `openintend approve --all`. They see the whole summary, and directly above the question each
+   `ivk approve --all`. They see the whole summary, and directly above the question each
    person who is asked again is shown what differs from what was decided before.
 
 What to do on a branch that archived when the default branch moved is on the page of
@@ -253,7 +253,7 @@ What to do on a branch that archived when the default branch moved is on the pag
 ## Closing a change
 
 The closing pull request (the one that completes the build; for a change with a
-`tasks.md`, that of the last task) ends with `openintend archive <change>`, so merging one
+`tasks.md`, that of the last task) ends with `ivk archive <change>`, so merging one
 pull request finishes the change: the code, the spec, the verify run and the archive land
 together. There are two exceptions, and an implementer who leaves the archive out says in
 the pull request which applies:
@@ -265,9 +265,9 @@ the pull request which applies:
 - **the intent gate is closed.**
 
 A review fix after the archive starts with
-[`openintend archive <change> --undo`](commands/archive.md#taking-back-an-archive---undo),
+[`ivk archive <change> --undo`](commands/archive.md#taking-back-an-archive---undo),
 then verify and archive again. A merge of the default branch does not: run
-`openintend archive <change>` again and [the archive follows it](commands/archive.md#following-the-default-branch-after-an-archive).
+`ivk archive <change>` again and [the archive follows it](commands/archive.md#following-the-default-branch-after-an-archive).
 
 **Outcomes are checkable before the merge.** An outcome must be checkable in the closing
 pull request. What only shows once the work is merged or in use belongs to the verdict or

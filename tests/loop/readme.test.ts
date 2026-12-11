@@ -35,8 +35,8 @@ const recipes = recipesText
 
 test('the README has the section, linked from its contents', () => {
   expect(README).toContain('- [Running a change as a loop](docs/loops.md)');
-  expect(section).toContain('openintend loop <change>');
-  expect(section).toContain('openintend instructions loop');
+  expect(section).toContain('ivk loop <change>');
+  expect(section).toContain('ivk instructions loop');
   expect(section).toContain('examples/handover/');
 });
 
@@ -45,10 +45,10 @@ test('the section holds the shell recipe, which loops while the exit code is 1',
   expect(shell, recipes.map((recipe) => recipe.title).join(', ')).toBeDefined();
   const script = /```sh\n([\s\S]*?)```/.exec(shell!.text)?.[1] ?? '';
   expect(script).toContain('while :; do');
-  expect(script).toContain('openintend loop "$change"');
+  expect(script).toContain('ivk loop "$change"');
   // It goes on at exit 1 only: 0 and 2 both end it.
   expect(script).toContain('[ "$code" -eq 1 ] || exit "$code"');
-  expect(script).toContain('openintend instructions loop');
+  expect(script).toContain('ivk instructions loop');
 });
 
 test('every recipe names the version it was run on', () => {

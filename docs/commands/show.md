@@ -1,4 +1,4 @@
-# `openintend show <name> [--json]`
+# `ivk show <name> [--json]`
 
 Prints an intent and its spec in outline. It writes nothing.
 
@@ -7,7 +7,7 @@ canonical files: each outcome, each constraint, then each criterion of the spec 
 what it serves and its scenarios:
 
 ```
-$ openintend show shift-handover
+$ ivk show shift-handover
 shift-handover
   Outcome: The next shift knows what is left
   Constraint: Read only
@@ -34,7 +34,7 @@ constraint check entry ends with its [class](../intents-and-specs.md#scenario-cl
 for a reason that is not red) or `[new, no red]` (`red` in `--json`):
 
 ```
-$ openintend show handover-totals
+$ ivk show handover-totals
 shift-handover
   Outcome: The next shift knows what is left
   Constraint: Read only  [regression]
@@ -53,7 +53,7 @@ spot.
 in the format `validate` uses, and still exits `0`. When the intent has errors it
 shows the canonical outline unmarked; when only the spec has errors, or there is no
 spec yet, it shows the marked intent without criteria. It does not validate the
-result: run `openintend validate` for that. An old-format capability, and a change
+result: run `ivk validate` for that. An old-format capability, and a change
 without `flow: 2`, are outlined as criteria with their scenarios, then constraints.
 
 An open change wins over a capability of the same name; the first line then says

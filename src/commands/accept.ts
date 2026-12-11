@@ -58,11 +58,11 @@ function nextLine(id: string, answer: Answer): string {
   switch (answer) {
     case 'accept':
     case 'accept-with-gaps':
-      return `The accept gate is open. Next: "openintend archive ${id}".`;
+      return `The accept gate is open. Next: "ivk archive ${id}".`;
     case 'fix':
-      return `Next: fix the work, run "openintend verify ${id}", then "openintend accept ${id}" again.`;
+      return `Next: fix the work, run "ivk verify ${id}", then "ivk accept ${id}" again.`;
     case 'revise-intent':
-      return `The intent gate is closed: revise the intent, then "openintend approve ${id}".`;
+      return `The intent gate is closed: revise the intent, then "ivk approve ${id}".`;
   }
 }
 
@@ -109,7 +109,7 @@ export function acceptPrompt(change: Change, width: number): string {
 export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
   const { terminal } = opts;
   const refuse = refused;
-  const again = `openintend accept ${opts.change}`;
+  const again = `ivk accept ${opts.change}`;
   try {
     if (!terminal.isTTY) throw new UsageError(`accept ${NEEDS_TERMINAL}`, terminalHint(again));
 
@@ -121,7 +121,7 @@ export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
     if (blocker) return refuse(blocker.reason, blocker.hint);
 
     const step = new OwnerStep(change.root, opts.publish);
-    const wait = step.waitFor([`openintend/changes/${change.id}/change.yaml`], `openintend accept ${change.id}`);
+    const wait = step.waitFor([`openintend/changes/${change.id}/change.yaml`], `ivk accept ${change.id}`);
     if (wait) return refuse(`${change.id}: ${wait}`, waitHint(again));
 
     const shown = shownNow(change);
@@ -180,7 +180,7 @@ export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
       subject: `change: accept ${change.id}`,
       body:
         `The owner's acceptance ${record.n} of \`${change.id}\`: ${record.decision}.\n\n` +
-        `Recorded by \`openintend accept ${change.id}\` from a person's answers at an interactive terminal, and published by it. ` +
+        `Recorded by \`ivk accept ${change.id}\` from a person's answers at an interactive terminal, and published by it. ` +
         "This pull request holds only the files that step wrote. Merging it is the owner's.",
     });
     // `accepted` fires after the acceptance is recorded and published.

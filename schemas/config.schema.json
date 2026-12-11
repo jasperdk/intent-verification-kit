@@ -38,7 +38,7 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "max_rounds": { "description": "The round budget openintend new gives a change. Default 20.", "$ref": "#/$defs/count" },
+            "max_rounds": { "description": "The round budget ivk new gives a change. Default 20.", "$ref": "#/$defs/count" },
             "no_progress_rounds": { "description": "Rounds in a row with the same failing checks that stop a loop. Default 3.", "$ref": "#/$defs/count" }
           }
         },

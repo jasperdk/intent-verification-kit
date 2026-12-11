@@ -132,7 +132,7 @@ test('a missing red is named once', () => {
   const v = verify(root);
   expect(v.exitCode).toBe(1);
   expect(v.stderr).toContain('cap > S3: new, no red on record');
-  expect(v.stderr).toContain('openintend verify c1 --red');
+  expect(v.stderr).toContain('ivk verify c1 --red');
   expect(v.stderr).not.toContain('corrects');
   expect(v.stderr).not.toContain('reproduc');
 });
@@ -202,8 +202,8 @@ test('status and loop name the reproduction first', () => {
       expect(text, when).toContain(THE_SCENARIO);
       expect(text, when).toContain('before writing product code');
       expect(text, when).toContain('Next (implementer): write');
-      expect(text, when).not.toContain('openintend accept');
-      expect(text, when).not.toContain('openintend archive');
+      expect(text, when).not.toContain('ivk accept');
+      expect(text, when).not.toContain('ivk archive');
     }
     expect(loop.exitCode, when).toBe(1);
   };
@@ -220,17 +220,17 @@ test('status and loop name the reproduction first', () => {
   for (const text of [status, loop.stderr]) {
     expect(text).toContain(THE_SCENARIO);
     expect(text).toContain('before writing product code');
-    expect(text).not.toContain('openintend accept');
-    expect(text).not.toContain('openintend archive');
+    expect(text).not.toContain('ivk accept');
+    expect(text).not.toContain('ivk archive');
   }
   expect(loop.exitCode).toBe(1);
 
   // With a reproduction written the red run is next; with only a removal, verify is.
   write(root, { [`${C}/specs/cap/delta.md`]: ONE_NEW });
-  expect(cli(root, ['status', 'c1']).stdout).toContain('Next (implementer): openintend verify c1 --red');
+  expect(cli(root, ['status', 'c1']).stdout).toContain('Next (implementer): ivk verify c1 --red');
   const removing = correcting({ spec: ONE_DROPPED });
   approveIntentAs(removing, 'c1');
-  expect(cli(removing, ['status', 'c1']).stdout).toContain('Next (implementer): openintend verify c1\n');
+  expect(cli(removing, ['status', 'c1']).stdout).toContain('Next (implementer): ivk verify c1\n');
 });
 
 // ----- Constraints -----
@@ -243,7 +243,7 @@ test('no reproduction is asked without corrects or the red mark', () => {
     expect(v.stderr).toBe('');
     expect(v.stdout).not.toContain('reproduction');
     expect(v.exitCode).toBe(0);
-    expect(cli(root, ['status', 'c1']).stdout).toContain('Next (implementer): openintend archive c1');
+    expect(cli(root, ['status', 'c1']).stdout).toContain('Next (implementer): ivk archive c1');
     expect(gate(root).exitCode).toBe(0);
     expect(archive(root).exitCode).toBe(0);
   }

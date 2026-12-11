@@ -7,7 +7,7 @@ export interface Share {
   percent: number | null;
 }
 
-/** Where a class stands against IDD's thresholds; OpenIntend does not adopt them. */
+/** Where a class stands against IDD's thresholds; Intent Verification Kit does not adopt them. */
 export type Standing = 'fewer-than-20' | 'below-85' | '85-over-20' | '95-over-50';
 
 /**
@@ -80,7 +80,7 @@ export function verdictRates(rows: LedgerRow[]): VerdictRates[] {
 }
 
 export const VERDICT_RATES_HEADING =
-  "Verdicts per risk class, against IDD's thresholds (85% over 20, 95% over 50), which OpenIntend does not adopt:";
+  "Verdicts per risk class, against IDD's thresholds (85% over 20, 95% over 50), which Intent Verification Kit does not adopt:";
 
 const STANDING_WORDS: Record<Standing, string> = {
   'fewer-than-20': 'fewer than 20 verdicts',

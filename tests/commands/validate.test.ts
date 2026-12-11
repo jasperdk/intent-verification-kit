@@ -148,7 +148,7 @@ test('outside a project exits 2', () => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'not-a-project-')));
   const r = runValidate({ cwd: dir });
   expect(r.exitCode).toBe(2);
-  expect(withoutHint(r.stderr)).toBe('No OpenIntend project found (looked for openintend/config.yaml)');
+  expect(withoutHint(r.stderr)).toBe('No Intent Verification Kit project found (looked for openintend/config.yaml)');
   expect(r.stdout).toBe('');
 });
 
@@ -312,7 +312,7 @@ test('a delta.md or its folder can be validated by path', () => {
 
 const RESERVED_CODE = 'reserved-capability-name';
 const reservedMessage = (capability: string, name: string) =>
-  `"${capability}" has a segment "${name}", a file name OpenIntend uses in a capability folder; rename the capability`;
+  `"${capability}" has a segment "${name}", a file name Intent Verification Kit uses in a capability folder; rename the capability`;
 
 test('a nested capability named delta.md is validated as a complete file and reported as reserved', () => {
   const root = deltaProject({ [`${DELTA_DIR}/intent.md`]: STANDARD_OK, [`${DELTA_DIR}/delta.md/intent.md`]: STANDARD_OK });
@@ -747,7 +747,7 @@ test('flow 2: a capability under capabilities: with a reserved segment is an err
   expect(report.issues).toContainEqual({
     level: 'error',
     code: 'reserved-capability-name',
-    message: '"cap/spec.md" has a segment "spec.md", a file name OpenIntend uses in a capability folder; rename the capability',
+    message: '"cap/spec.md" has a segment "spec.md", a file name Intent Verification Kit uses in a capability folder; rename the capability',
     hint: expect.stringContaining('rename the capability'),
   });
 });

@@ -44,7 +44,7 @@ test('the pages of approve and accept say what ends their decision and what the 
 test('the pages of archive and guard say what to do when the default branch moved', () => {
   const follow = words(section(repoFile('docs/commands/archive.md'), '## Following the default branch after an archive'));
   expect(follow).toContain("already archived; its ledger line now follows the default branch's");
-  inOrder(follow, ['`git merge --abort`', 'the commit before', '--undo', 'commit', 'git merge origin/main', 'openintend verify', 'openintend archive']);
+  inOrder(follow, ['`git merge --abort`', 'the commit before', '--undo', 'commit', 'git merge origin/main', 'ivk verify', 'ivk archive']);
   const guard = page('docs/commands/guard.md');
   expect(guard).toContain('closed its "intent" gate');
   expect(guard).toContain('no file of the other change differs');
@@ -54,7 +54,7 @@ test('CLAUDE.md says what an agent does when an archive closed a gate and when m
   const text = words(repoFile('CLAUDE.md'));
   expect(text).toContain('a moved item closed its `intent` gate');
   expect(text).toContain("its ledger line now follows the default branch's");
-  inOrder(text, ['published the same capability', 'leave the merge', '`openintend archive <change> --undo`', 'merge `main`', 'verify', 'archive']);
+  inOrder(text, ['published the same capability', 'leave the merge', '`ivk archive <change> --undo`', 'merge `main`', 'verify', 'archive']);
 });
 
 test('nothing new is asked of a person: the commands of a decision have the options they had', () => {

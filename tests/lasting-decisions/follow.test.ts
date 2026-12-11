@@ -70,11 +70,11 @@ function printsTheOrder(stderr: string): void {
     'leave the merge',
     'git merge --abort',
     'the commit before it',
-    'openintend archive h --undo',
+    'ivk archive h --undo',
     'commit',
     'merge origin/main',
-    'openintend verify h',
-    'openintend archive h',
+    'ivk verify h',
+    'ivk archive h',
   ].reduce<number>((from, words) => {
     const found = stderr.indexOf(words, from);
     expect(found, `"${words}" in its place in:\n${stderr}`).toBeGreaterThanOrEqual(from);

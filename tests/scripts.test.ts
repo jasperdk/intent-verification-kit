@@ -26,10 +26,10 @@ const bash = (command: string) => JSON.stringify({ tool_name: 'Bash', tool_input
 test('wrapper: the hook script answers as the CLI does, with and without arguments', () => {
   const root = project();
   for (const args of [[], ['hook', 'claude-code', 'pre-tool-use']]) {
-    const refused = run(HOOK, args, bash('openintend approve demo'), root);
+    const refused = run(HOOK, args, bash('ivk approve demo'), root);
     expect(refused.exitCode).toBe(2);
     expect(refused.stderr).toMatch(/Rule 1/);
-    expect(run(HOOK, args, bash('openintend verify demo'), root).exitCode).toBe(0);
+    expect(run(HOOK, args, bash('ivk verify demo'), root).exitCode).toBe(0);
   }
 });
 

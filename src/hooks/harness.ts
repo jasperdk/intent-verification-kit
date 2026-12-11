@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import type { CommandResult } from '../project.js';
 
 /**
- * What OpenIntend needs from a harness adapter, and where adapters are found. Nothing
+ * What Intent Verification Kit needs from a harness adapter, and where adapters are found. Nothing
  * here, or anywhere under `src/`, is specific to a harness: each adapter lives in the
  * package's `adapters/<name>/index.mjs`, outside `src/`, and translates one harness's
  * hook input, output and settings to the harness-neutral rules (`rules.ts`) and
@@ -55,7 +55,7 @@ export type HookHandler = (input: string, env: NodeJS.ProcessEnv, cwd: string) =
 
 export interface HarnessAdapter {
   name: string;
-  /** `openintend hook <name> <event>`: each event's handler, answering with the harness's exit codes. */
+  /** `ivk hook <name> <event>`: each event's handler, answering with the harness's exit codes. */
   events: Record<string, HookHandler>;
   /** The project-relative files that wire this harness's hooks; the hooks protect them. */
   files: string[];

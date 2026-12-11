@@ -1,6 +1,6 @@
-# `openintend init [--risk <class>] [--dry-run] [--json]`
+# `ivk init [--risk <class>] [--dry-run] [--json]`
 
-Makes the current folder an OpenIntend project, or brings one up to date. It creates
+Makes the current folder an Intent Verification Kit project, or brings one up to date. It creates
 what is missing of:
 
 - `openintend/config.yaml`, with `version: 1` and `default_risk: <class>`
@@ -9,12 +9,12 @@ what is missing of:
 - the folders `openintend/intents/` and `openintend/changes/`;
 - the instructions block in `AGENTS.md`, creating the file when there is none.
 
-The instructions block is OpenIntend's text for the agents of the project, between two
+The instructions block is Intent Verification Kit's text for the agents of the project, between two
 marker lines:
 
 ```
-<!-- openintend:begin (written by "openintend init", which replaces the text between these markers: edit outside them) -->
-## OpenIntend
+<!-- openintend:begin (written by "ivk init", which replaces the text between these markers: edit outside them) -->
+## Intent Verification Kit
 ...
 <!-- openintend:end -->
 ```
@@ -24,8 +24,8 @@ verdict recorded by an agent; no edit to an approved file of an open change; the
 checked before implementing; no hand edit to the ledger, canonical intents, the
 archive or a `loop.yaml`), the commands an agent runs on a change (`gate`, `status`,
 `validate`, `verify`, `loop`, `block`, `archive`), the owner's commands, the
-[loop contract](../loops.md) as `openintend instructions loop`
-prints it, and that `openintend instructions <artefact>` prints how to write each
+[loop contract](../loops.md) as `ivk instructions loop`
+prints it, and that `ivk instructions <artefact>` prints how to write each
 file. It names no person and nothing of any one repository. The rules keep the
 numbers the hooks cite when they refuse a call. The block binds only an agent that
 cooperates with it: the hooks and a CI guard, where the project installs them, are
@@ -48,23 +48,23 @@ prints:
   package's `adapters/claude-code/init.json` (`{ "file", "note", "line" }`): `init`
   reads the `init.json` of every adapter, so nothing under `src/` names a harness;
 - after it has written, the next steps: open a first change with
-  `openintend new <id>`, and install the hooks with `openintend hooks install` when
-  this version of OpenIntend has that command (otherwise it says hooks are not in this
+  `ivk new <id>`, and install the hooks with `ivk hooks install` when
+  this version of Intent Verification Kit has that command (otherwise it says hooks are not in this
   version).
 
 ```
-$ openintend init
+$ ivk init
 Created openintend/config.yaml (default risk: standard)
 Created openintend/ledger.jsonl
 Created openintend/intents/
 Created openintend/changes/
-Created AGENTS.md (OpenIntend instructions block)
+Created AGENTS.md (Intent Verification Kit instructions block)
 
 .gitattributes has no line that keeps openintend/** at lf line endings. ...
     openintend/** text eol=lf
 
 Next:
-- Open a first change: openintend new <id>
+- Open a first change: ivk new <id>
 - ...
 ```
 

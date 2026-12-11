@@ -1,12 +1,12 @@
 # Running a change as a loop
 
-Your harness starts the agent. OpenIntend tells the harness whether the agent
+Your harness starts the agent. Intent Verification Kit tells the harness whether the agent
 has more work to do. In one round, the agent reads `fidelity.md` (and
 `progress.md` if present), does one piece of work, then runs these commands.
 
 ```sh
-openintend verify <change>
-openintend loop <change>
+ivk verify <change>
+ivk loop <change>
 ```
 
 | Exit from `loop` | What the harness does |
@@ -24,8 +24,8 @@ the owner; it goes on by itself when a later run passes or fails other checks, o
 owner approves again.
 
 The approved intent stays fixed by hash. If the agent cannot meet it, the
-agent records why with `openintend block`. Weakening a check to make it pass
-would hide the problem. `openintend instructions loop` prints the same rules
+agent records why with `ivk block`. Weakening a check to make it pass
+would hide the problem. `ivk instructions loop` prints the same rules
 for every harness. The ledger records rounds, approvals, blocks, spec versions and
 stops for no progress.
 
@@ -36,11 +36,11 @@ and the passing run that follows. [Work through a loop by hand](../examples/hand
 
 How to wire the contract into a harness. A recipe is printed here only after it was
 run on the handover example, and it names the version it was run on. Wiring a harness
-is configuration you add; nothing in OpenIntend is specific to one.
+is configuration you add; nothing in Intent Verification Kit is specific to one.
 
 ### An outer shell loop
 
-A fresh agent each round, started by a script that asks `openintend loop` itself. The
+A fresh agent each round, started by a script that asks `ivk loop` itself. The
 agent's own account of how far it got is never read: the exit code decides.
 
 Run on Claude Code 2.1.336 with bash 5.2: one round, in which the agent fixed the
@@ -49,18 +49,18 @@ and exited `0`.
 
 ```sh
 #!/bin/sh
-# Run a change as a loop: a fresh agent each round, until OpenIntend says stop.
+# Run a change as a loop: a fresh agent each round, until Intent Verification Kit says stop.
 change=$1
 while :; do
-  answer=$(openintend loop "$change" 2>&1)
+  answer=$(ivk loop "$change" 2>&1)
   code=$?
   echo "$answer"
   [ "$code" -eq 1 ] || exit "$code"   # 0: the agent may stop. 2: no answer; do not spin.
-  claude -p "You are working on the OpenIntend change \"$change\" in this folder.
+  claude -p "You are working on the Intent Verification Kit change \"$change\" in this folder.
 $answer
 
-$(openintend instructions loop)" \
-    --allowedTools "Read" "Edit" "Write" "Bash(openintend:*)" "Bash(node:*)" < /dev/null
+$(ivk instructions loop)" \
+    --allowedTools "Read" "Edit" "Write" "Bash(ivk:*)" "Bash(node:*)" < /dev/null
 done
 ```
 
@@ -72,9 +72,9 @@ The tools the agent is allowed are yours to choose: the example needs file edits
 
 ### A Claude Code Stop hook
 
-One agent session that Claude Code does not let end while `openintend loop` says
-continue. `openintend hooks install` writes the hook into `.claude/settings.json`
-(see [Hooks](hooks.md)); it runs `openintend hook claude-code stop`, which runs the loop
+One agent session that Claude Code does not let end while `ivk loop` says
+continue. `ivk hooks install` writes the hook into `.claude/settings.json`
+(see [Hooks](hooks.md)); it runs `ivk hook claude-code stop`, which runs the loop
 itself and hands its line to the agent.
 
 Run on Claude Code 2.1.336 with bash 5.2 (with the hook as a script, before it was
@@ -85,18 +85,18 @@ archive line held `"rounds":1`.
 Start the session with the change named in the environment:
 
 ```sh
-OPENINTEND_CHANGE=shift-handover claude -p "Work on the OpenIntend change \"shift-handover\" in this folder: make its checks pass. Run \"openintend status shift-handover\" to see where it stands." \
-  --allowedTools "Read" "Edit" "Write" "Bash(openintend:*)" "Bash(node:*)" < /dev/null
+IVK_CHANGE=shift-handover claude -p "Work on the Intent Verification Kit change \"shift-handover\" in this folder: make its checks pass. Run \"ivk status shift-handover\" to see where it stands." \
+  --allowedTools "Read" "Edit" "Write" "Bash(ivk:*)" "Bash(node:*)" < /dev/null
 ```
 
-Without `OPENINTEND_CHANGE` the hook does nothing, so other sessions in the project
+Without `IVK_CHANGE` the hook does nothing, so other sessions in the project
 end as usual. A Stop hook's exit code `2` is what tells Claude Code to keep the agent
 working; that is why the hook turns the loop's `1` into `2`. When the loop cannot
 answer (exit `2`), the hook lets the agent stop.
 
 ## Limits of the loop
 
-- **The round count is a record.** An agent that never calls `openintend loop`, or a
+- **The round count is a record.** An agent that never calls `ivk loop`, or a
   harness that is not wired, counts nothing, and an agent with shell access can edit
   `loop.yaml`. The budget bounds a loop that cooperates; a harness limit on turns,
   time or money is still needed.
@@ -107,7 +107,7 @@ answer (exit `2`), the hook lets the agent stop.
   the edit is reverted or the item is declared a baseline with a reason.
   The verdict is still the measurement.
 - **A judge that reads is weaker than a command that runs.** Wiring in which a model
-  decides from what the agent shows it whether `openintend loop` exited `0` trusts the
+  decides from what the agent shows it whether `ivk loop` exited `0` trusts the
   agent's account. Prefer a hook or an outer loop that runs the command itself.
-- **A block can be lifted by the agent.** `openintend block <change> --lift` needs no
+- **A block can be lifted by the agent.** `ivk block <change> --lift` needs no
   terminal. A block is a signal to the owner, not a lock.

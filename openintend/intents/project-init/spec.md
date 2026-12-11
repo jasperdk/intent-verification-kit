@@ -68,26 +68,28 @@ outside its markers, never overwrite `config.yaml`, the ledger, an intent or a c
 and say what it did or that nothing needed doing.
 
 #### Scenario: A second run does nothing
-- GIVEN a folder where `openintend init` has run
+- GIVEN a folder where `ivk init` has run
 - WHEN it runs again
 - THEN it exits 0, says nothing needed doing, and no file changed
+- BASELINE: only the name in this text changes; the behaviour is the one from before the rename
 - CHECK: `npx vitest run tests/commands/init.test.ts -t "a second run does nothing"`
 
 #### Scenario: An existing project keeps its files
 - GIVEN a project with its own config.yaml, a ledger line, an intent and a change, and no AGENTS.md
-- WHEN `openintend init --risk high` runs
+- WHEN `ivk init --risk high` runs
 - THEN those files are unchanged, AGENTS.md is created and a note says --risk was not applied
+- BASELINE: only the name in this text changes; the behaviour is the one from before the rename
 - CHECK: `npx vitest run tests/commands/init.test.ts -t "an existing project keeps its files"`
 
 #### Scenario: An outdated block is replaced and the rest is kept
-- GIVEN an AGENTS.md with text before and after an OpenIntend block whose text is old
-- WHEN `openintend init` runs
+- GIVEN an AGENTS.md with text before and after an Intent Verification Kit block whose text is old
+- WHEN `ivk init` runs
 - THEN the block is the current one and the text outside the markers is byte for byte the same
 - CHECK: `npx vitest run tests/commands/init.test.ts -t "an outdated block is replaced and the rest is kept"`
 
 #### Scenario: An AGENTS.md without a block
 - GIVEN an AGENTS.md with the project's own text and no markers
-- WHEN `openintend init` runs
+- WHEN `ivk init` runs
 - THEN the block is appended and the existing text is kept as it was
 - CHECK: `npx vitest run tests/commands/init.test.ts -t "an AGENTS.md without a block"`
 

@@ -1,6 +1,6 @@
 // A check narrowed with `-t "a|b"` passes when only some alternatives match, and exits
 // `0` when none does, so a renamed or removed test would silently drop out of
-// `openintend verify`. Every alternative of every check of the loops spec must be the
+// `ivk verify`. Every alternative of every check of the loops spec must be the
 // title of a test in the file the check runs.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
