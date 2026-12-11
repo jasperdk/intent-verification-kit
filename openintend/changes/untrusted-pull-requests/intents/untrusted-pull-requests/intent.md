@@ -31,7 +31,7 @@ Invisible characters and terminal codes are shown as visible marks, so no text c
 No text from a pull request can look like a line of the guard or act as a command in the CI log.
 
 ### Outcome: A notice says what the label covered
-It names each added decision, who it says made it and any approved file changed beside it. *My call (recommended):* this, not a label that ends at the next push, which needs write access.
+It names each added decision, who it says made it and any approved file changed beside it. *My call (recommended):* not a label that ends at the next push, which needs write access.
 
 ### Outcome: Weaker defaults are visible
 Lowering the default risk, or no longer requiring replays, is a finding the label covers.
@@ -42,7 +42,7 @@ It refuses a protected file's name in other capitals; an owner-only command behi
 ## Constraints
 
 ### Constraint: Honest work passes as before
-The new rules add no finding to any pull request merged here before. Being behind is no finding. Other links inside the project stay allowed.
+The guard gives no pull request merged here before a new finding. Being behind is no finding. Other links within the project stay allowed.
 
 ### Constraint: Nothing gets weaker
 Today's findings and refusals remain. The guard's job gains no rights. Of the new findings the label covers only a weaker default.
