@@ -2,14 +2,14 @@
 
 ## Intent
 
-A capability's stored risk should say how costly a mistake there is. Today it only goes up: a high-risk change raises everything it touches. After one rename, 38 of 46 capabilities are `high`, and small changes get high-risk demands.
+A capability's stored risk should say how costly a mistake there is. Today it only goes up: a high-risk change raises everything it touches. After one rename, 39 of 47 capabilities are `high`, and small changes get high-risk demands.
 
-Success is that the owner can lower it, and a rename need not raise it.
+Success: the owner can lower it, and a rename need not raise it.
 
 ## Domain Context
 
 - **Stored risk:** a capability's risk class, which every change that touches it is held to.
-- **Risk statement:** an entry in `change.yaml` naming a capability, its risk now, its next risk, and why.
+- **Risk statement:** an entry in `change.yaml` naming a capability, its risk now and next, and why.
 
 ## Outcomes
 
@@ -20,7 +20,7 @@ On archive, a capability named in a risk statement gets the stated risk: lower t
 A change may hold only risk statements, without intent text or spec. The capabilities it names are verified as usual, and an acceptance is asked only when the existing rule asks for one.
 
 ### Outcome: The owner sees every move
-`approve` shows each stored risk the change raises, and each risk statement in full.
+`approve`, also with `--all`, shows each stored risk the change raises, and each risk statement in full.
 
 ### Outcome: Agents propose it
 The agent's instructions say to propose a statement when a high-risk change only rewords a capability.
