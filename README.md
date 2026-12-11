@@ -223,8 +223,8 @@ file that imports nothing else from it.
 
 ## Contributing
 
-See [docs/development.md](docs/development.md), and [CLAUDE.md](CLAUDE.md) for the rules for people and agents working
-on Intent Verification Kit itself.
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [CLAUDE.md](CLAUDE.md) for the rules for people and agents working
+on Intent Verification Kit itself. Report a security problem as [SECURITY.md](SECURITY.md) says, not in an issue.
 
 ## License
 

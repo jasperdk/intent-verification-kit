@@ -406,6 +406,10 @@ tests/`. In CI, run the suite once, writing its report, then answer the checks f
   run: npx ivk verify --results test-results
 ```
 
+<!-- not-on-npm -->
+`ivk` is not on npm yet, so `npx ivk` works in CI only when the project
+[installs it from a packed file](../hooks.md#install-the-cli-in-a-project).
+
 `verify --results` answers `python -m pytest tests/test_auth.py` from the tests whose
 file is `tests/test_auth.py`; a test that failed anywhere in the report still fails
 the run.

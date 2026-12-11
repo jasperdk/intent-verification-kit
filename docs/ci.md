@@ -51,6 +51,10 @@ replay:
         BASE_REF: ${{ github.base_ref }}
 ```
 
+<!-- not-on-npm -->
+`ivk` is not on npm yet, so `npx ivk` works in CI only when the project
+[installs it from a packed file](hooks.md#install-the-cli-in-a-project).
+
 ## The guard workflow
 
 On pull requests a second workflow, `.github/workflows/openintend-guard.yml` (written

@@ -12,12 +12,15 @@ ships the checks, and one command puts them in a project:
 | `ci guard workflow` | `.github/workflows/openintend-guard.yml` | On every pull request: runs the base branch's `ivk guard` on the pull request and fails it on a finding |
 | `git pre-push` (optional) | the clone's `.git/hooks/pre-push` | Before every push: runs `ivk guard` |
 
+First [install the CLI in the project](#install-the-cli-in-a-project), so that the hooks and CI find it. Then:
+
 ```sh
-npm install --save-dev ivk   # so the hooks and CI find the CLI
-npx ivk hooks install         # Claude Code hooks and the CI guard workflow
-npx ivk hooks install --pre-push   # and a git pre-push hook in this clone
-npx ivk hooks status          # is each one there and current?
+npx ivk hooks install
+npx ivk hooks status
 ```
+
+`install` writes the Claude Code hooks and the CI guard workflow; with `--pre-push` it also
+writes a git pre-push hook in this clone. `status` says whether each one is there and current.
 
 Commit `.claude/settings.json` and the workflow. Then make the `guard` check a
 required check for the default branch in the hosting service's branch protection: a
@@ -45,6 +48,31 @@ folder in the package's `adapters/` (the Claude Code one is `adapters/claude-cod
 outside the product's own code: nothing in `src/` names a harness, so the loop and
 every other command are the same whatever the harness, and a test holds `src/` to
 that.
+
+## Install the CLI in a project
+
+<!-- not-on-npm: when `ivk` is published, replace this section with `npm install --save-dev ivk`, and remove every other `not-on-npm` note under docs/. -->
+
+`ivk` is not on npm yet. Do not install it from there by name: a package with that name
+would not be this one. Until it is published, pack it from source and keep the packed file in your project.
+
+In a clone of Intent Verification Kit that is built as in the [README](../README.md#install), write
+the package into your project:
+
+```sh
+mkdir -p /path/to/your-project/vendor
+npm pack --pack-destination /path/to/your-project/vendor
+```
+
+Then, at the root of your project:
+
+```sh
+npm install --save-dev ./vendor/ivk-0.1.0.tgz
+```
+
+Commit `vendor/ivk-0.1.0.tgz`, `package.json` and `package-lock.json`. The guard workflow needs all
+three on the base branch: it runs `npm ci` there and then the CLI that installed. `npm link`
+from the README's install steps reaches only your own machine, not CI.
 
 ## Limits of the hooks
 
