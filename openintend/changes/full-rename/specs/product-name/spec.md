@@ -21,7 +21,7 @@ A check SHALL fail, naming the file and the line, when the old name in any capit
 #### Scenario: What the package gives
 - GIVEN the package file
 - WHEN it is read
-- THEN the package is named `ivk` and gives one command, `ivk`
+- THEN the package is named `ivk`, or `intent-verification-kit` when npm has given that name away, and gives one command, `ivk`
 - CHECK: `npx vitest run tests/full-rename/names.test.ts -t "the package gives the one command ivk"`
 
 #### Scenario: The variables
@@ -48,18 +48,24 @@ The CLI SHALL create, find, read and write a project's files in `ivk/` only.
 
 ### Criterion: An old project gets one clear message
 Serves: An old project is told how to move
-Where there is an `openintend/` folder with a project and no `ivk/` folder, every command SHALL exit `2`, write nothing, and say what to rename, which line of `.gitattributes` to change and which commands to run afterwards.
+Where there is an `openintend/` folder with a project and no `ivk/` folder, every command but `hook` and `guard` SHALL exit `2`, write nothing, and say what to rename, which line of `.gitattributes` to change and which commands to run afterwards. There the tool-call hook SHALL refuse what it refuses in any project, with the old folder protected, and allow the rest; the Stop hook SHALL let the agent stop and print the message; and the guard SHALL judge a move from the old folder. `ivk hooks install` and `ivk init` SHALL replace what an earlier version installed, the guard workflow under its old name included.
 
 #### Scenario: Every command
 - GIVEN a project of the version before this change
-- WHEN each command is run in it, also from a subfolder and as JSON
+- WHEN each command but `hook` and `guard` is run in it, also from a subfolder and as JSON
 - THEN each exits `2` with that message and changes no file
 - CHECK: `npx vitest run tests/full-rename/old-project.test.ts -t "every command stops with the way to move"`
 
+#### Scenario: The hook events
+- GIVEN the same project, with hooks that already run the new version and a change the agent works on
+- WHEN an agent edits the ledger, edits an ordinary file, moves the folder, runs an owner-only command and tries to stop
+- THEN the ledger edit and the owner-only command are refused, the ordinary edit and the move are allowed, and the agent may stop and is shown the message
+- CHECK: `npx vitest run tests/full-rename/old-project.test.ts -t "the hook protects the old folder and lets the move be made"`
+
 #### Scenario: The message works
 - GIVEN the same project, with an approved change, a ledger and installed hooks
-- WHEN a person does what the message says
-- THEN the project is valid, the approval still holds, the ledger's chain is whole and the hooks are current
+- WHEN the steps of the message are done, with the hook asked about each
+- THEN every step is allowed, the project is valid, the approval still holds, the ledger's chain is whole, the hooks are current and the old guard workflow is gone
 - CHECK: `npx vitest run tests/full-rename/old-project.test.ts -t "following the message gives a working project"`
 
 #### Scenario: Both folders
@@ -99,8 +105,8 @@ When the base branch has the project under the old name and the pull request und
 #### Scenario: A branch from before the move
 - GIVEN a pull request cut before the move and judged after it
 - WHEN the guard runs
-- THEN it fails with one line that says to merge the default branch
-- CHECK: `npx vitest run tests/full-rename/guard.test.ts -t "a branch from before the move is told to merge"`
+- THEN it fails with one line that says to merge the default branch, or to move the folder where the default branch has the old one too
+- CHECK: `npx vitest run tests/full-rename/guard.test.ts -t "a branch from before the move is told what to do"`
 
 ### Criterion: The hook protects both folders
 Serves: No moment without protection, Every process rule holds under every name
