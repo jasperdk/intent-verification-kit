@@ -2,12 +2,12 @@
 
 ## Intent
 
-A newcomer installs the tool in minutes, then gets stuck in their own project. Nothing says what
-happens after the first approval, and their agent does not know how to start. Worse, where `ivk`
-is missing the agent hook fails, and the agent goes on unchecked.
+A newcomer installs the tool in minutes, then gets stuck. Nothing says what happens after the
+first approval, and their agent does not know how to start. Worse, where `ivk` is missing the
+agent hook fails, and the agent goes on unchecked.
 
-Success is that someone who reads only the README and the tool's output gets to an agent at work
-on an approved intent, and that a missing tool never leaves an agent unchecked.
+Success is that the README and the tool's output alone lead a person to an agent at work on an
+approved intent, and that a missing tool never leaves an agent unchecked.
 
 ## Domain Context
 
@@ -20,12 +20,12 @@ on an approved intent, and that a missing tool never leaves an agent unchecked.
 ### Outcome: A missing tool stops the agent
 Where `ivk` is missing, the agent hook refuses the call and says what a person must install.
 Only `npm ci` passes: it installs what the project brings. Today every call passes.
-*My call (recommended):* refuse, although a teammate's agent then waits for the install.
+*My call (recommended):* refuse, though a teammate's agent then waits for it.
 
 ### Outcome: Hooks say when they work only here
 `hooks install` and `hooks status` say when `ivk` is only on this machine, whom that leaves
-uncovered, and which steps fix it. *My call (recommended):* a warning; the exit code
-stays, so working alone is no error.
+uncovered, and which steps fix it. *My call (recommended):* a warning with the same exit code, so
+working alone is no error.
 
 ### Outcome: After approving, you know what comes next
 The README and `approve` say it in order: merge the pull request, pull, then the agent can
@@ -49,13 +49,14 @@ covers it: open one, write the intent from the person's answers, then stop for t
 README has one prompt to paste.
 
 ### Outcome: An empty change does not look ready
-`validate` reports a change without any intent as an error, `status` asks for the intent instead
-of an approval, and `approve` refuses it. The command `init` suggests includes a capability.
+For a change that touches no capability, `validate` reports an error, `status` asks for the intent
+instead of an approval, and `approve` refuses. A change of only a spec is accepted as before. The
+command `init` suggests includes a capability.
 
 ## Constraints
 
-### Constraint: No hook goes to the internet for the tool
-No installed hook asks a package registry for `ivk`. The name may be someone else's there.
+### Constraint: No local hook goes online for the tool
+No hook on a person's machine asks a package registry for `ivk`: the name may be another's.
 
 ### Constraint: Nothing gets weaker
 Every refusal, finding and gate stays. An agent still cannot add the label or record a decision.
@@ -70,5 +71,5 @@ closed. Merging or pulling for the owner.
 
 ## Ethical Considerations
 
-The harm is believing an agent is checked when it is not. A refusal costs a teammate minutes;
-silence costs the owner's trust. The hook stays an early warning, not a security boundary.
+The harm is believing an agent is checked when it is not. A refusal costs minutes; silence costs
+trust. The hook stays an early warning, not a security boundary.
