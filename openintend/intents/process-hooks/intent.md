@@ -2,16 +2,16 @@
 
 ## Intent
 
-OpenIntend's process holds only where something checks it. Approvals, acceptances,
+Intent Verification Kit's process holds only where something checks it. Approvals, acceptances,
 verdicts and fidelity reviews are the owner's; approved files, the ledger, canonical
 intents, the archive and a change's `loop.yaml` are not edited by hand; an agent
-looping on a change stops only when `openintend loop` says so. In this repository
+looping on a change stops only when `ivk loop` says so. In this repository
 those rules are checked by a Claude Code hook (`scripts/claude-hook.mjs`), a CI guard
 (`scripts/ci-guard.mjs` with `.github/workflows/guard.yml`) and a Stop hook recipe in
-the README. None of that ships in the package, so a project that adopts OpenIntend
+the README. None of that ships in the package, so a project that adopts Intent Verification Kit
 gets the rules as text and nothing that keeps an agent to them.
 
-Success is that a project that installs OpenIntend can, with one command, put the
+Success is that a project that installs Intent Verification Kit can, with one command, put the
 same checks in place that this repository has, see at any time whether they are
 still in place and current, and trust that an agent cannot quietly remove or weaken
 them. The owner keeps a way through for an edit they have decided on themselves, and
@@ -31,7 +31,7 @@ that way is never one an agent can take.
   of an agent (Claude Code: `PreToolUse`). It refuses a call that breaks a process
   rule.
 - **Stop hook:** the hook a harness runs when an agent tries to end its session
-  (Claude Code: `Stop`). It answers with `openintend loop` for the change being
+  (Claude Code: `Stop`). It answers with `ivk loop` for the change being
   worked on.
 - **Guard:** the check that compares a branch with its base and reports every way the
   branch breaks a process rule; today `scripts/ci-guard.mjs`.
@@ -41,7 +41,7 @@ that way is never one an agent can take.
 - **Hook configuration:** every file that wires a hook: the harness's project
   settings (for Claude Code, `.claude/settings.json` and `.claude/settings.local.json`),
   the pre-push hook and the CI guard workflow.
-- **Installed hooks:** the entries OpenIntend writes into the hook configuration.
+- **Installed hooks:** the entries Intent Verification Kit writes into the hook configuration.
 - **Owner override:** the owner's own decision to let one edit through that a hook
   would refuse.
 
@@ -66,9 +66,9 @@ there. *My call:* the pre-push hook is opt-in, because it lives in `.git/` and i
 shared through the repository.
 
 ### Outcome: Missing or stale hooks are reported
-A command (for example `openintend hooks status`) lists each installed hook as
-present, missing, or out of date with this version of OpenIntend, and exits non-zero
-when any is missing or out of date. `openintend validate` reports the same as
+A command (for example `ivk hooks status`) lists each installed hook as
+present, missing, or out of date with this version of Intent Verification Kit, and exits non-zero
+when any is missing or out of date. `ivk validate` reports the same as
 warnings. *My call:* in `validate` they are warnings that leave its exit code as it
 is, so a project that has not installed hooks still validates; `hooks status` is the
 check that fails.
@@ -134,7 +134,7 @@ or lets a refused call through. The `owner-step` label stays the CI's way to rep
 findings as notices, and only the owner adds it.
 
 ### Constraint: Existing settings are kept
-Installing never removes or rewrites a setting OpenIntend did not write, and a
+Installing never removes or rewrites a setting Intent Verification Kit did not write, and a
 settings file it cannot parse is reported and left unchanged.
 
 ### Constraint: The CLI behaves as before

@@ -4,10 +4,10 @@
 
 ### Criterion: force_high is a list of path patterns
 Serves: The zones of a project are read and checked, Zones are decided by paths only, No new runtime dependency
-OpenIntend SHALL read `force_high` in `openintend/config.yaml` as a list of path
+Intent Verification Kit SHALL read `force_high` in `openintend/config.yaml` as a list of path
 patterns, where `*` and `?` match within one segment, `**` across segments, and a
 pattern also matches every file under a folder it matches. Matching MUST follow from
-the path and the patterns alone, with OpenIntend's own code.
+the path and the patterns alone, with Intent Verification Kit's own code.
 
 #### Scenario: Reading the list
 - GIVEN a config with a list of patterns, with no key, with an empty value and with `[]`
@@ -75,8 +75,9 @@ pull request archives. The finding SHALL name the path, the zone and what to do.
 
 #### Scenario: Through the built binary
 - GIVEN a git repository with a zone and a branch that changes a file in it
-- WHEN `openintend guard main` runs, then with `GUARD_ALLOW_OWNER_STEP=1`
+- WHEN `ivk guard main` runs, then with `GUARD_ALLOW_OWNER_STEP=1`
 - THEN it exits `1` naming the zone, then `0` with it as a notice
+- BASELINE: only the name in this text changes; the behaviour is the one from before the rename
 - CHECK: `npx vitest run tests/commands/guard.test.ts -t "zone"`
 
 ### Criterion: Shrinking the zones is a finding
@@ -120,7 +121,7 @@ every pattern SHALL match a file.
 ### Criterion: The README documents the zones as the Autonomy Boundary
 Serves: The README documents the zones
 The documentation (`docs/workflow.md`, linked from `README.md`) SHALL describe `force_high`, its pattern syntax, the two guard findings
-and how to resolve them, and SHALL present the zones as OpenIntend's Autonomy
+and how to resolve them, and SHALL present the zones as Intent Verification Kit's Autonomy
 Boundary (with a link to
 https://intentdrivendevelopment.org/concepts/autonomy-boundary/) alongside the
 owner-only steps `approve`, `accept` and `verdict`, suggest security and compliance
@@ -165,14 +166,6 @@ archived before the zones existed SHALL never be reported for the paths it touch
 
 ## Assumptions
 
-### Assumption: The zones are OpenIntend's Autonomy Boundary
-At the owner's request the zones are named after the Autonomy Boundary of
-intent-driven development (https://intentdrivendevelopment.org/concepts/autonomy-boundary/):
-the decisions and actions that are never delegated to an agent alone. The owner-only
-steps `approve`, `accept` and `verdict` bound the decisions; the zones bound places
-in the code, which an agent changes only within a `high` change the owner approved.
-This is wording in the README and this spec; the intent is unchanged.
-
 ### Assumption: "Works on" means the pull request touches the change's folder
 The intent defines a covering change as one "the pull request works on: one that is
 open on the branch, or one the pull request archives". Read as any approved `high`
@@ -196,3 +189,11 @@ owner's label lets a real widening through.
 A pull request that removes a zone is still judged by it, and a zone it adds applies
 to it at once. Removing is reported as shrinking; adding is not a finding, but a file
 in the new zone needs a covering change like any other zone path.
+
+### Assumption: The zones are Intent Verification Kit's Autonomy Boundary
+At the owner's request the zones are named after the Autonomy Boundary of
+intent-driven development (https://intentdrivendevelopment.org/concepts/autonomy-boundary/):
+the decisions and actions that are never delegated to an agent alone. The owner-only
+steps `approve`, `accept` and `verdict` bound the decisions; the zones bound places
+in the code, which an agent changes only within a `high` change the owner approved.
+This is wording in the README and this spec; the intent is unchanged.
