@@ -24,7 +24,8 @@ fails.
 The tool-call hook refuses:
 
 - `ivk approve` (`--all` included), `accept`, `fidelity --review`, `verdict`,
-  `override` and `review` (the old name of `accept`), by any route (`npx`, `node
+  `override` and `review` (the old name of `accept`), by any route (`npx` and
+  other package runners, also with a version such as `ivk@latest`, `node
   bin/openintend.js`, inside `bash -c` or a here-document), and `gh` commands that add
   the label `owner-step`;
 - edits of the ledger, canonical intents and specs, the archive, the `loop.yaml` of a
