@@ -113,7 +113,7 @@ An item whose red run was made on a dirty tree, names no commit, or names a comm
 
 ### Criterion: The project names its test side and what to run first
 Serves: The project says which files are the test side
-`verify.test_paths` in `config.yaml` SHALL be the list of globs, relative to the project root, of the files a replay takes from the present checkout; every other file SHALL come from the red commit. Without it, or outside a git repository, `verify --replay` SHALL exit `2` and say what to add. `verify.replay_setup` SHALL run once in each temporary checkout before its checks, with the path of the starting checkout in `OPENINTEND_CHECKOUT`; when it fails, the items of that checkout SHALL be `cannot replay`.
+`verify.test_paths` in `config.yaml` SHALL be the list of globs, relative to the project root, of the files a replay takes from the present checkout; every other file SHALL come from the red commit. Without it, or outside a git repository, `verify --replay` SHALL exit `2` and say what to add. `verify.replay_setup` SHALL run once in each temporary checkout before its checks, with the path of the starting checkout in `IVK_CHECKOUT` and, under its old name, in `OPENINTEND_CHECKOUT`; when it fails, the items of that checkout SHALL be `cannot replay`.
 
 #### Scenario: No test side named
 - GIVEN a project without `verify.test_paths`, or with an empty list, and one that is not a git repository
