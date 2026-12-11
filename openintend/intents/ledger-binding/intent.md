@@ -52,7 +52,10 @@ The new fields hold hashes and counts. No person is named in the ledger, and the
 Hashing uses Node's own modules. There are no keys, signatures or external logs, and the runtime dependencies stay `commander` and `yaml`.
 
 ### Constraint: Archive and verdict decide as before
-What `archive` and `verdict` accept and refuse, and their exit codes, are unchanged. A failing check does not block them.
+The hashes, the chain and the check change nothing in what `archive` and `verdict`
+accept and refuse, or in their exit codes. A failing check does not block them. What
+`archive` refuses on a branch that archived before the default branch moved is said by
+`lasting-decisions`.
 
 ## Out of Scope
 
