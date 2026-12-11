@@ -19,16 +19,16 @@ After this change there is one name wherever the tool is used. Nobody outside th
 The product is Intent Verification Kit. The command and the package are `ivk`, and the variables start with `IVK_`.
 
 ### Outcome: The project folder is ivk
-Every project keeps its files in `ivk/`, and the tool reads no other folder. *Owner decision (2026-12-11):* a full rename, the folder included, instead of keeping `openintend/` as decided on 2026-12-08. *My call (recommended):* `ivk`, the word people already type.
+Every project keeps its files in `ivk/`, and the tool reads no other folder. *Owner decision (2026-12-11):* a full rename, folder included, instead of keeping `openintend/` as decided on 2026-12-08. *My call (recommended):* `ivk`, the word people already type.
 
 ### Outcome: No current use of the old name is left
 The old command, variables, markers, guard workflow, skill, eval arm and the capability `openintend` get the new name. The old name stays only where the tool must recognise it: to refuse it, to read history or to guide an old project.
 
 ### Outcome: An old project is told how to move
-In a project with the old folder every command stops with one message: what to rename, and what to run then. *My call (recommended):* no alias and no migration command. What is lost: an old project's scripts and hooks stop working until somebody moves it by hand.
+In a project with the old folder every command stops with one message: what to rename, and what to run then. *My call (recommended):* no alias and no migration command. What is lost: an old project's scripts and hooks stop working until somebody moves it.
 
 ### Outcome: The move is judged like any pull request
-The guard accepts one move of the whole folder, from the old name to the new. It judges every file as if the folder had kept its name, so any other change counts as before.
+The guard accepts one move, from the old names to the new: the whole folder, and in it the capability `openintend` as `ivk`, its files unchanged. It judges every file as if nothing had moved, so any other change counts as before.
 
 ### Outcome: The README says what the product was called
 `README.md` says once, near the top, that the product was called OpenIntend.
@@ -39,7 +39,7 @@ A check fails, naming file and line, when a current use of the old name comes ba
 ## Constraints
 
 ### Constraint: Every decision survives the move
-Approvals, acceptances, the ledger's chain and open gates are the same after the move. Nobody approves anything again because of it.
+Approvals, acceptances, the ledger's chain and open gates are the same after the move. Nobody approves anything again.
 
 ### Constraint: History keeps every byte
 No ledger line, archived change, dated document or approved file of another open change is edited.
@@ -58,7 +58,7 @@ No option, exit code, file format, gate or rule changes.
 
 ## Out of Scope
 
-Publishing the package. Rewording the other intents and specs. Links in dated documents into the old folder.
+Publishing the package. Rewording other intents and specs. Links in dated documents into the old folder.
 
 ## Ethical Considerations
 

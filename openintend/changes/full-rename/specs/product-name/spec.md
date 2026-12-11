@@ -70,10 +70,10 @@ Where there is an `openintend/` folder with a project and no `ivk/` folder, ever
 
 ### Criterion: The guard judges the move by its usual rules
 Serves: The move is judged like any pull request, No moment without protection
-When the base branch has the project under the old name and the pull request under the new one, the guard SHALL judge every file as if the folder had kept its name, and the guard workflow under its new name and text as the one that was there. It SHALL fail when the old folder is still there as well, and when a pull request moves the folder back.
+When the base branch has the project under the old name and the pull request under the new one, the guard SHALL judge every file as if the folder had kept its name, the binding files of the capability `openintend`, now `ivk`, as if that had kept its name too, and the guard workflow under its new name and text as the one that was there. No other capability SHALL be accepted under a new name. It SHALL fail when the old folder is still there as well, and when a pull request moves the folder back.
 
 #### Scenario: The move alone, and with an archive
-- GIVEN an approved high-risk change that moves the folder, alone and with that change's archive
+- GIVEN an approved high-risk change that moves the folder and gives the capability `openintend` its new name, alone and with that change's archive
 - WHEN the guard judges each
 - THEN it reports nothing
 - CHECK: `npx vitest run tests/full-rename/guard.test.ts -t "a whole move passes, also with an archive in it"`
@@ -83,6 +83,12 @@ When the base branch has the project under the old name and the pull request und
 - WHEN the guard judges each
 - THEN it reports that file as it does without a move
 - CHECK: `npx vitest run tests/full-rename/guard.test.ts -t "any other change in a moved file is a finding"`
+
+#### Scenario: A capability with a new name
+- GIVEN a move in which the capability `openintend` has its new name and one of its files was edited, and one in which another capability has a new name
+- WHEN the guard judges each
+- THEN it reports the edited file, and the other capability as deleted and added, with and without the label
+- CHECK: `npx vitest run tests/full-rename/guard.test.ts -t "only the one capability may have a new name, and only unchanged"`
 
 #### Scenario: Half a move, and back
 - GIVEN a pull request that leaves part of the old folder, one that moves the folder back, and one that moves it to a third name
