@@ -160,6 +160,21 @@ test('a delta adding an outcome archives the merged text with the earlier text b
   expect(ledger(root)).toHaveLength(1);
 });
 
+test('a delta that no longer fits is refused by name and leaves the project unchanged', () => {
+  const root = deltaProject();
+  approveIntentAs(root, 'c1');
+  // Another archive published an outcome of the same name since.
+  write(root, { 'openintend/intents/cap/intent.md': INTENT_OK.replace('### Outcome: O\n', '### Outcome: New\nAlready here.\n### Outcome: O\n') });
+  refused(root, /cap: delta-item-exists: Outcome "New" already exists/);
+});
+
+test('an intent that does not validate at the risk it would be stored with is refused', () => {
+  // Valid at the change's own risk, `standard`; the capability is stored at `high`, which asks for two more elements.
+  const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': HIGH_INTENT, 'openintend/intents/cap/capability.yaml': 'risk: high\n' });
+  approveIntentAs(root, 'c1');
+  refused(root, /missing-element "## Ethical Considerations" is required at risk "high"[\s\S]*validation failed; no check was run/);
+});
+
 test('stored risk never falls when a delta is archived', () => {
   const root = deltaProject(HIGH_INTENT, 'high');
   approveIntentAs(root, 'c1');

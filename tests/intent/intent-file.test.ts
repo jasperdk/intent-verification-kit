@@ -241,6 +241,14 @@ describe('required elements per risk', () => {
     expect(pairs(validate(markdown, 'high'))).toEqual([['empty-element', 19]]);
   });
 
+  test('an element that is not required may be empty', () => {
+    expect(validate(`${LOW_OK}## Domain Context\n<!-- later -->\n`, 'low')).toEqual([]);
+  });
+
+  test('an ordinary sub-heading is not reported', () => {
+    expect(validate(LOW_OK.replace('why\n', 'why\n### In short\nbecause\n#### Detail\nmore\n'), 'low')).toEqual([]);
+  });
+
   test('high requires all six', () => {
     const issues = validate(STANDARD_OK, 'high');
     expect(issues.map((i) => i.code)).toEqual(['missing-element', 'missing-element', 'missing-element']);

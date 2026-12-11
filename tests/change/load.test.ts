@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
+import { parse } from 'yaml';
 import { type Decision2, loadChange, nextSeq, saveChange } from '../../src/change/load.js';
 import { UsageError } from '../../src/project.js';
 import { flow2Files, project, write } from '../helpers/project.js';
@@ -48,6 +49,15 @@ test('bootstrap approvals without a digest are ignored', () => {
     flow2Files('c1', { extra: 'approvals:\n- { step: intent, by: "A", at: 2026-11-21, artefact_sha256: abc }\n' }),
   );
   expect(loadChange(root, 'c1').approvals).toEqual([]);
+});
+
+test('saving keeps an approval entry it does not count', () => {
+  const entry = { step: 'intent', by: 'A', at: '2026-11-21', artefact_sha256: 'abc' };
+  const root = project(flow2Files('c1', { extra: `approvals:\n  - ${JSON.stringify(entry)}\n` }));
+  const change = loadChange(root, 'c1');
+  change.approvals.push({ seq: 1, step: 'intent', by: 'B', at: '2026-11-22T10:00:00.000Z', digest: 'd' });
+  saveChange(change);
+  expect(parse(readFileSync(join(root, 'openintend/changes/c1/change.yaml'), 'utf8')).approvals).toEqual([entry, change.approvals[0]]);
 });
 
 test('saving keeps unknown keys and comments', () => {

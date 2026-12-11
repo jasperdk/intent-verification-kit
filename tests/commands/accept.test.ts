@@ -241,6 +241,15 @@ test('a decision typed as a word, an empty answer or a number outside the list r
   }
 });
 
+test('accept offers the git name, and Enter takes it', async () => {
+  const root = verified();
+  const terminal = fakeTerminal(['', '1', '1']);
+  const r = await runAccept({ cwd: root, change: 'c1', terminal, defaultName: () => 'Ada Lovelace' });
+  expect(r.exitCode).toBe(0);
+  expect(terminal.output()).toContain('Your name [Ada Lovelace]: ');
+  expect(decisions(root)).toMatchObject([{ by: 'Ada Lovelace', decision: 'accept-with-gaps' }]);
+});
+
 test('an invalid choice is asked again and explained', async () => {
   const root = verified();
   const r = await ask(root, ['Ada', 'maybe', '1', '1']);
