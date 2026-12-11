@@ -61,6 +61,31 @@ function heading(indent: string, title: string, body: string[]): string[] {
   return [`${indent}${title}`, ...(body.length > 0 ? body : [`${indent}  (none)`])];
 }
 
+const wordCount = (text: string) => text.split(/\s+/).filter((word) => word !== '').length;
+
+/**
+ * How many words a change itself asks the owner to read, per capability: those it adds
+ * or alters among what `intentSummary` prints in full. Text the change inherits counts
+ * nothing, and neither does a capability whose intent cannot be put together.
+ */
+export function addedWords(change: Change): Array<{ capability: string; words: number }> {
+  const policy = riskPolicy(change.root);
+  return changedIntents(change).flatMap((m) => {
+    const { text, canonical } = m.intent;
+    if (text === null || m.intent.issues.some((issue) => issue.level === 'error')) return [];
+    const prose = (markdown: string) => [
+      firstParagraph(section(parseIntentFile(markdown).doc, 'Intent')?.body ?? ''),
+      ...projectSectionsOf(markdown, policy).map((s) => flat(s.text)),
+    ];
+    const before = new Set(m.exists && !m.oldFormat && canonical !== null ? prose(canonical) : []);
+    const added = [
+      ...prose(text).filter((part) => !before.has(part)),
+      ...intentItems(m).filter((item) => item.mark !== '').map((item) => `${item.name} ${item.statement}`),
+    ];
+    return [{ capability: m.capability, words: added.reduce((sum, part) => sum + wordCount(part), 0) }];
+  });
+}
+
 /**
  * The short form `approve --all` shows for each change: per capability its purpose
  * under a heading, the names of its outcomes and constraints numbered under theirs,
