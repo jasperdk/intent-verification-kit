@@ -41,7 +41,7 @@ function testFiles(dir = join(REPO, 'tests')): string[] {
 
 const QUOTED = `\\s*(?:'((?:[^'\\\\]|\\\\.)*)'|"((?:[^"\\\\]|\\\\.)*)"|\`((?:[^\`\\\\]|\\\\.)*)\`)`;
 const TITLE = new RegExp(`^\\s*(?:test|it|describe)(?:\\.(?:skipIf|runIf)\\([^\\n]*?\\)|\\.(?!each\\b)\\w+)*\\(${QUOTED}`, 'gm');
-const TABLE_TITLE = new RegExp(`^\\s*(?:test|it|describe)\\.each\\(([\\s\\S]*?)\\)\\(${QUOTED}`, 'gm');
+const TABLE_TITLE = new RegExp(`^\\s*(?:test|it|describe)\\.each(?:<[\\s\\S]*?>)?\\(([\\s\\S]*?)\\)\\(${QUOTED}`, 'gm');
 
 const unquote = (match: RegExpMatchArray, from = 1) => (match[from] ?? match[from + 1] ?? match[from + 2]).replace(/\\(.)/g, '$1');
 const LITERAL = new RegExp(QUOTED.replace('\\s*', ''), 'g');

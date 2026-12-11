@@ -100,6 +100,8 @@ export interface Change {
    * `validate` to report (`red-unknown`).
    */
   red: string | null;
+  /** The project whose git history holds earlier texts, when it is not `root` (the guard judges an archived change in a temporary project). */
+  history?: string;
   doc: Document;
 }
 

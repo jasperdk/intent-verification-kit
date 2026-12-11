@@ -1,0 +1,1546 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+    clean: true
+    at: 2026-12-11T00:28:08.381Z
+    by: verify
+    intent: c7f3707b72ca82e206cd2c433abddd2c026f98170d283217f6ce9432f31e3846
+    spec: a13939ccde86f439116b82d6599fca97e7865089df2d62ef0f11972d4910035f
+    checks: 14
+    passed: 4
+    failed: 10
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approval put
+          back"
+        status: failed
+        exit_code: 1
+        duration_ms: 817
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never approved"
+        status: failed
+        exit_code: 1
+        duration_ms: 735
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "earlier
+          workflow whose"
+        status: failed
+        exit_code: 1
+        duration_ms: 757
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approved again"
+        status: passed
+        exit_code: 0
+        duration_ms: 747
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never accepted"
+        status: failed
+        exit_code: 1
+        duration_ms: 790
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "question is
+          avoided"
+        status: failed
+        exit_code: 1
+        duration_ms: 845
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "accepted in the
+          same"
+        status: passed
+        exit_code: 0
+        duration_ms: 738
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "edited after
+          the archive"
+        status: failed
+        exit_code: 1
+        duration_ms: 808
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "made a link"
+        status: failed
+        exit_code: 1
+        duration_ms: 785
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "one of several"
+        status: failed
+        exit_code: 1
+        duration_ms: 797
+        tests: 1
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "target edited"
+        status: failed
+        exit_code: 1
+        duration_ms: 688
+        tests: 7
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "not in the project"
+        status: passed
+        exit_code: 0
+        duration_ms: 664
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "cannot be
+          judged"
+        status: failed
+        exit_code: 1
+        duration_ms: 795
+        tests: 2
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "passes as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 2053
+        tests: 9
+    items:
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: The approved content was changed and the approval put back
+        class: new
+        hash: 5838417ceb31218abadbe075f91ee0d6ddf205b29e30485d77b448a283616a5f
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: A change that was never approved
+        class: new
+        hash: 7250a5568333a65df2c3484a2cd5cfd4dacfe1c9d628c650aff47344d77d08ab
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: A change of the earlier workflow
+        class: new
+        hash: d33b5b67ee2fafcbb7d2e3c685504d040ae53a7333c178bc18ebf7575faa19be
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: Approved again in the same pull request
+        class: baseline
+        hash: e8ff4ffc9e9ca4ff93224e65d2dca40a1c91c61330dc569342cadf65325de11e
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: An asked acceptance is in the archive
+        name: An acceptance that was never given
+        class: new
+        hash: 413408f29c62a91565520d068acc3742c0cd876f79d761fee5323aba06687aa9
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: An asked acceptance is in the archive
+        name: The question is avoided
+        class: new
+        hash: 8c67c76e18997f7a1f656001bd05961b78cf5d23cee0183afa01a85890d1437c
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: An asked acceptance is in the archive
+        name: Accepted in the same pull request
+        class: baseline
+        hash: 3e741ecde92e9ed707eba94c4737113ff66ebd6edb7b799a8e838f61f65fa072
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: A canonical file edited after the archive
+        class: new
+        hash: 879ec9323d2266367d1fd9023fb76e7a75383e3eb7cade27b24ccd760868eea6
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: A canonical file made a link
+        class: new
+        hash: db6054dea823893ff170f6cca87dcb5b26dd8e686c44e44da50c2913f9398fc0
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: One of several archives
+        class: new
+        hash: fdd042acb032ffe5d9e0e208c5eb27b0b8070acbd28b305ea1e2fc78b839c666
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: A protected link is compared by its content
+        name: The target of a link is edited
+        class: new
+        hash: 9abfd19afd718e47140de90be93a433896b16e0ea84ec785b2b2932dc4c28911
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: A protected link is compared by its content
+        name: What a link leads to is not in the project
+        class: baseline
+        hash: 2cc15454b3c6f4b78a9310b0bb9d2ef34f425c5433a4cbf272fc7b3adf9ff9bd
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: What cannot be judged is a finding
+        name: An archived change that cannot be read
+        class: new
+        hash: 79bba6e4d43b3c1f69d5b587a99adf51805221cad8f3bc175c2048f6bf1af94d
+        red: true
+      - capability: approved-archive
+        kind: constraint
+        criterion: null
+        name: Approved work passes as before
+        class: baseline
+        hash: a28a32b7fbc517e9fd81502a7eac9803317d3b2ba3e601f77590660512ebd0c9
+        red: true
+  - n: 2
+    at: 2026-12-11T00:31:03.417Z
+    by: verify
+    intent: c7f3707b72ca82e206cd2c433abddd2c026f98170d283217f6ce9432f31e3846
+    spec: a13939ccde86f439116b82d6599fca97e7865089df2d62ef0f11972d4910035f
+    state: 29bd5ca5fe7e8a2892605fec4703c083198057f6e57dcde6d90c6fd7fe173260
+    checks: 14
+    passed: 14
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approval put
+          back"
+        status: passed
+        exit_code: 0
+        duration_ms: 1125
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never approved"
+        status: passed
+        exit_code: 0
+        duration_ms: 815
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "earlier
+          workflow whose"
+        status: passed
+        exit_code: 0
+        duration_ms: 991
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approved again"
+        status: passed
+        exit_code: 0
+        duration_ms: 809
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never accepted"
+        status: passed
+        exit_code: 0
+        duration_ms: 791
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "question is
+          avoided"
+        status: passed
+        exit_code: 0
+        duration_ms: 1007
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "accepted in the
+          same"
+        status: passed
+        exit_code: 0
+        duration_ms: 970
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "edited after
+          the archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 976
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "made a link"
+        status: passed
+        exit_code: 0
+        duration_ms: 956
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "one of several"
+        status: passed
+        exit_code: 0
+        duration_ms: 917
+        tests: 1
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "target edited"
+        status: passed
+        exit_code: 0
+        duration_ms: 769
+        tests: 7
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "not in the project"
+        status: passed
+        exit_code: 0
+        duration_ms: 819
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "cannot be
+          judged"
+        status: passed
+        exit_code: 0
+        duration_ms: 1128
+        tests: 2
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "passes as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 4063
+        tests: 9
+  - n: 3
+    kind: replay
+    at: 2026-12-11T00:31:20.696Z
+    by: verify
+    intent: c7f3707b72ca82e206cd2c433abddd2c026f98170d283217f6ce9432f31e3846
+    spec: a13939ccde86f439116b82d6599fca97e7865089df2d62ef0f11972d4910035f
+    test_side: 0fc6144d40c90e9c28d9b21b63d8d1f4f04b92c5f0ecdea98857ee5cf971f3a7
+    checks: 14
+    passed: 4
+    failed: 10
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approval put
+          back"
+        status: failed
+        exit_code: 1
+        duration_ms: 3351
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never approved"
+        status: failed
+        exit_code: 1
+        duration_ms: 814
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "earlier
+          workflow whose"
+        status: failed
+        exit_code: 1
+        duration_ms: 824
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approved again"
+        status: passed
+        exit_code: 0
+        duration_ms: 827
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never accepted"
+        status: failed
+        exit_code: 1
+        duration_ms: 1284
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "question is
+          avoided"
+        status: failed
+        exit_code: 1
+        duration_ms: 961
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "accepted in the
+          same"
+        status: passed
+        exit_code: 0
+        duration_ms: 803
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "edited after
+          the archive"
+        status: failed
+        exit_code: 1
+        duration_ms: 884
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "made a link"
+        status: failed
+        exit_code: 1
+        duration_ms: 769
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "one of several"
+        status: failed
+        exit_code: 1
+        duration_ms: 865
+        tests: 1
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "target edited"
+        status: failed
+        exit_code: 1
+        duration_ms: 737
+        tests: 7
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "not in the project"
+        status: passed
+        exit_code: 0
+        duration_ms: 737
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "cannot be
+          judged"
+        status: failed
+        exit_code: 1
+        duration_ms: 910
+        tests: 2
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "passes as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 2726
+        tests: 9
+    items:
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: The approved content was changed and the approval put back
+        class: new
+        hash: 5838417ceb31218abadbe075f91ee0d6ddf205b29e30485d77b448a283616a5f
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: A change that was never approved
+        class: new
+        hash: 7250a5568333a65df2c3484a2cd5cfd4dacfe1c9d628c650aff47344d77d08ab
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: A change of the earlier workflow
+        class: new
+        hash: d33b5b67ee2fafcbb7d2e3c685504d040ae53a7333c178bc18ebf7575faa19be
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: Approved again in the same pull request
+        class: baseline
+        hash: e8ff4ffc9e9ca4ff93224e65d2dca40a1c91c61330dc569342cadf65325de11e
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An asked acceptance is in the archive
+        name: An acceptance that was never given
+        class: new
+        hash: 413408f29c62a91565520d068acc3742c0cd876f79d761fee5323aba06687aa9
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An asked acceptance is in the archive
+        name: The question is avoided
+        class: new
+        hash: 8c67c76e18997f7a1f656001bd05961b78cf5d23cee0183afa01a85890d1437c
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An asked acceptance is in the archive
+        name: Accepted in the same pull request
+        class: baseline
+        hash: 3e741ecde92e9ed707eba94c4737113ff66ebd6edb7b799a8e838f61f65fa072
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: A canonical file edited after the archive
+        class: new
+        hash: 879ec9323d2266367d1fd9023fb76e7a75383e3eb7cade27b24ccd760868eea6
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: A canonical file made a link
+        class: new
+        hash: db6054dea823893ff170f6cca87dcb5b26dd8e686c44e44da50c2913f9398fc0
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: One of several archives
+        class: new
+        hash: fdd042acb032ffe5d9e0e208c5eb27b0b8070acbd28b305ea1e2fc78b839c666
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: A protected link is compared by its content
+        name: The target of a link is edited
+        class: new
+        hash: 9abfd19afd718e47140de90be93a433896b16e0ea84ec785b2b2932dc4c28911
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: A protected link is compared by its content
+        name: What a link leads to is not in the project
+        class: baseline
+        hash: 2cc15454b3c6f4b78a9310b0bb9d2ef34f425c5433a4cbf272fc7b3adf9ff9bd
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: What cannot be judged is a finding
+        name: An archived change that cannot be read
+        class: new
+        hash: 79bba6e4d43b3c1f69d5b587a99adf51805221cad8f3bc175c2048f6bf1af94d
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: constraint
+        criterion: null
+        name: Approved work passes as before
+        class: baseline
+        hash: a28a32b7fbc517e9fd81502a7eac9803317d3b2ba3e601f77590660512ebd0c9
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+  - n: 4
+    kind: red
+    commit: 87ec8eb6513b17dc981ccf9ea0ce92bc9002d334
+    clean: true
+    at: 2026-12-11T01:04:03.907Z
+    by: verify
+    intent: c7f3707b72ca82e206cd2c433abddd2c026f98170d283217f6ce9432f31e3846
+    spec: 53e4b0d80c658d8d103954d044157375616b0965a8a4866fefb2e799e116a8e2
+    checks: 15
+    passed: 13
+    failed: 2
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approval put
+          back"
+        status: passed
+        exit_code: 0
+        duration_ms: 1808
+        tests: 3
+        not_red: passed
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never approved"
+        status: passed
+        exit_code: 0
+        duration_ms: 726
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "earlier
+          workflow whose"
+        status: passed
+        exit_code: 0
+        duration_ms: 753
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approved again"
+        status: passed
+        exit_code: 0
+        duration_ms: 740
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never accepted"
+        status: passed
+        exit_code: 0
+        duration_ms: 747
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "question is
+          avoided"
+        status: passed
+        exit_code: 0
+        duration_ms: 873
+        tests: 3
+        not_red: passed
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "accepted in the
+          same"
+        status: passed
+        exit_code: 0
+        duration_ms: 755
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "edited after
+          the archive"
+        status: failed
+        exit_code: 1
+        duration_ms: 958
+        tests: 5
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "does not touch"
+        status: failed
+        exit_code: 1
+        duration_ms: 804
+        tests: 2
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "made a link"
+        status: passed
+        exit_code: 0
+        duration_ms: 738
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "one of several"
+        status: passed
+        exit_code: 0
+        duration_ms: 820
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "target edited"
+        status: passed
+        exit_code: 0
+        duration_ms: 696
+        tests: 7
+        not_red: passed
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "not in the project"
+        status: passed
+        exit_code: 0
+        duration_ms: 651
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "cannot be
+          judged"
+        status: passed
+        exit_code: 0
+        duration_ms: 797
+        tests: 2
+        not_red: passed
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "passes as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 1914
+        tests: 10
+    items:
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: The approved content was changed and the approval put back
+        class: new
+        hash: 5838417ceb31218abadbe075f91ee0d6ddf205b29e30485d77b448a283616a5f
+        red: false
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: A change that was never approved
+        class: new
+        hash: 7250a5568333a65df2c3484a2cd5cfd4dacfe1c9d628c650aff47344d77d08ab
+        red: false
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: A change of the earlier workflow
+        class: new
+        hash: d33b5b67ee2fafcbb7d2e3c685504d040ae53a7333c178bc18ebf7575faa19be
+        red: false
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: Approved again in the same pull request
+        class: baseline
+        hash: e8ff4ffc9e9ca4ff93224e65d2dca40a1c91c61330dc569342cadf65325de11e
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: An asked acceptance is in the archive
+        name: An acceptance that was never given
+        class: new
+        hash: 413408f29c62a91565520d068acc3742c0cd876f79d761fee5323aba06687aa9
+        red: false
+      - capability: approved-archive
+        kind: scenario
+        criterion: An asked acceptance is in the archive
+        name: The question is avoided
+        class: new
+        hash: 8c67c76e18997f7a1f656001bd05961b78cf5d23cee0183afa01a85890d1437c
+        red: false
+      - capability: approved-archive
+        kind: scenario
+        criterion: An asked acceptance is in the archive
+        name: Accepted in the same pull request
+        class: baseline
+        hash: 3e741ecde92e9ed707eba94c4737113ff66ebd6edb7b799a8e838f61f65fa072
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: A canonical file edited after the archive
+        class: new
+        hash: 879ec9323d2266367d1fd9023fb76e7a75383e3eb7cade27b24ccd760868eea6
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: A capability the archive does not touch
+        class: new
+        hash: e46a5bfc35bdcc1550ed9b41066446c09620ea088fefd72935d5aadaebbb70f8
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: A canonical file made a link
+        class: new
+        hash: db6054dea823893ff170f6cca87dcb5b26dd8e686c44e44da50c2913f9398fc0
+        red: false
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: One of several archives
+        class: new
+        hash: fdd042acb032ffe5d9e0e208c5eb27b0b8070acbd28b305ea1e2fc78b839c666
+        red: false
+      - capability: approved-archive
+        kind: scenario
+        criterion: A protected link is compared by its content
+        name: The target of a link is edited
+        class: new
+        hash: 9abfd19afd718e47140de90be93a433896b16e0ea84ec785b2b2932dc4c28911
+        red: false
+      - capability: approved-archive
+        kind: scenario
+        criterion: A protected link is compared by its content
+        name: What a link leads to is not in the project
+        class: baseline
+        hash: 2cc15454b3c6f4b78a9310b0bb9d2ef34f425c5433a4cbf272fc7b3adf9ff9bd
+        red: true
+      - capability: approved-archive
+        kind: scenario
+        criterion: What cannot be judged is a finding
+        name: An archived change that cannot be read
+        class: new
+        hash: 79bba6e4d43b3c1f69d5b587a99adf51805221cad8f3bc175c2048f6bf1af94d
+        red: false
+      - capability: approved-archive
+        kind: constraint
+        criterion: null
+        name: Approved work passes as before
+        class: baseline
+        hash: a28a32b7fbc517e9fd81502a7eac9803317d3b2ba3e601f77590660512ebd0c9
+        red: true
+  - n: 5
+    at: 2026-12-11T01:04:26.400Z
+    by: verify
+    intent: c7f3707b72ca82e206cd2c433abddd2c026f98170d283217f6ce9432f31e3846
+    spec: 53e4b0d80c658d8d103954d044157375616b0965a8a4866fefb2e799e116a8e2
+    checks: 15
+    passed: 15
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approval put
+          back"
+        status: passed
+        exit_code: 0
+        duration_ms: 1811
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never approved"
+        status: passed
+        exit_code: 0
+        duration_ms: 740
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "earlier
+          workflow whose"
+        status: passed
+        exit_code: 0
+        duration_ms: 748
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approved again"
+        status: passed
+        exit_code: 0
+        duration_ms: 750
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never accepted"
+        status: passed
+        exit_code: 0
+        duration_ms: 743
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "question is
+          avoided"
+        status: passed
+        exit_code: 0
+        duration_ms: 885
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "accepted in the
+          same"
+        status: passed
+        exit_code: 0
+        duration_ms: 749
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "edited after
+          the archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 1220
+        tests: 5
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "does not touch"
+        status: passed
+        exit_code: 0
+        duration_ms: 1150
+        tests: 2
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "made a link"
+        status: passed
+        exit_code: 0
+        duration_ms: 856
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "one of several"
+        status: passed
+        exit_code: 0
+        duration_ms: 839
+        tests: 1
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "target edited"
+        status: passed
+        exit_code: 0
+        duration_ms: 704
+        tests: 7
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "not in the project"
+        status: passed
+        exit_code: 0
+        duration_ms: 672
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "cannot be
+          judged"
+        status: passed
+        exit_code: 0
+        duration_ms: 806
+        tests: 2
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "passes as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 2044
+        tests: 10
+  - n: 6
+    kind: replay
+    at: 2026-12-11T01:04:41.742Z
+    by: verify
+    intent: c7f3707b72ca82e206cd2c433abddd2c026f98170d283217f6ce9432f31e3846
+    spec: 53e4b0d80c658d8d103954d044157375616b0965a8a4866fefb2e799e116a8e2
+    test_side: 1234b13e11a281ca8b37e36aa06e1e4d9fe73212988efdfb06fe342614911d2c
+    checks: 15
+    passed: 4
+    failed: 11
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approval put
+          back"
+        status: failed
+        exit_code: 1
+        duration_ms: 1892
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never approved"
+        status: failed
+        exit_code: 1
+        duration_ms: 727
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "earlier
+          workflow whose"
+        status: failed
+        exit_code: 1
+        duration_ms: 790
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never accepted"
+        status: failed
+        exit_code: 1
+        duration_ms: 774
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "question is
+          avoided"
+        status: failed
+        exit_code: 1
+        duration_ms: 871
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "made a link"
+        status: failed
+        exit_code: 1
+        duration_ms: 752
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "one of several"
+        status: failed
+        exit_code: 1
+        duration_ms: 2287
+        tests: 1
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "target edited"
+        status: failed
+        exit_code: 1
+        duration_ms: 701
+        tests: 7
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "cannot be
+          judged"
+        status: failed
+        exit_code: 1
+        duration_ms: 825
+        tests: 2
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approved again"
+        status: passed
+        exit_code: 0
+        duration_ms: 1936
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "accepted in the
+          same"
+        status: passed
+        exit_code: 0
+        duration_ms: 802
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "edited after
+          the archive"
+        status: failed
+        exit_code: 1
+        duration_ms: 999
+        tests: 5
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "does not touch"
+        status: failed
+        exit_code: 1
+        duration_ms: 824
+        tests: 2
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "not in the project"
+        status: passed
+        exit_code: 0
+        duration_ms: 673
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "passes as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 1948
+        tests: 10
+    items:
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: The approved content was changed and the approval put back
+        class: new
+        hash: 5838417ceb31218abadbe075f91ee0d6ddf205b29e30485d77b448a283616a5f
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: A change that was never approved
+        class: new
+        hash: 7250a5568333a65df2c3484a2cd5cfd4dacfe1c9d628c650aff47344d77d08ab
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: A change of the earlier workflow
+        class: new
+        hash: d33b5b67ee2fafcbb7d2e3c685504d040ae53a7333c178bc18ebf7575faa19be
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: Approved again in the same pull request
+        class: baseline
+        hash: e8ff4ffc9e9ca4ff93224e65d2dca40a1c91c61330dc569342cadf65325de11e
+        red_run: 4
+        commit: 87ec8eb6513b17dc981ccf9ea0ce92bc9002d334
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An asked acceptance is in the archive
+        name: An acceptance that was never given
+        class: new
+        hash: 413408f29c62a91565520d068acc3742c0cd876f79d761fee5323aba06687aa9
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An asked acceptance is in the archive
+        name: The question is avoided
+        class: new
+        hash: 8c67c76e18997f7a1f656001bd05961b78cf5d23cee0183afa01a85890d1437c
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An asked acceptance is in the archive
+        name: Accepted in the same pull request
+        class: baseline
+        hash: 3e741ecde92e9ed707eba94c4737113ff66ebd6edb7b799a8e838f61f65fa072
+        red_run: 4
+        commit: 87ec8eb6513b17dc981ccf9ea0ce92bc9002d334
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: A canonical file edited after the archive
+        class: new
+        hash: 879ec9323d2266367d1fd9023fb76e7a75383e3eb7cade27b24ccd760868eea6
+        red_run: 4
+        commit: 87ec8eb6513b17dc981ccf9ea0ce92bc9002d334
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: A capability the archive does not touch
+        class: new
+        hash: e46a5bfc35bdcc1550ed9b41066446c09620ea088fefd72935d5aadaebbb70f8
+        red_run: 4
+        commit: 87ec8eb6513b17dc981ccf9ea0ce92bc9002d334
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: A canonical file made a link
+        class: new
+        hash: db6054dea823893ff170f6cca87dcb5b26dd8e686c44e44da50c2913f9398fc0
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: One of several archives
+        class: new
+        hash: fdd042acb032ffe5d9e0e208c5eb27b0b8070acbd28b305ea1e2fc78b839c666
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: A protected link is compared by its content
+        name: The target of a link is edited
+        class: new
+        hash: 9abfd19afd718e47140de90be93a433896b16e0ea84ec785b2b2932dc4c28911
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: A protected link is compared by its content
+        name: What a link leads to is not in the project
+        class: baseline
+        hash: 2cc15454b3c6f4b78a9310b0bb9d2ef34f425c5433a4cbf272fc7b3adf9ff9bd
+        red_run: 4
+        commit: 87ec8eb6513b17dc981ccf9ea0ce92bc9002d334
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: What cannot be judged is a finding
+        name: An archived change that cannot be read
+        class: new
+        hash: 79bba6e4d43b3c1f69d5b587a99adf51805221cad8f3bc175c2048f6bf1af94d
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: constraint
+        criterion: null
+        name: Approved work passes as before
+        class: baseline
+        hash: a28a32b7fbc517e9fd81502a7eac9803317d3b2ba3e601f77590660512ebd0c9
+        red_run: 4
+        commit: 87ec8eb6513b17dc981ccf9ea0ce92bc9002d334
+        replay: passed
+  - n: 7
+    at: 2026-12-11T01:06:17.775Z
+    by: verify
+    intent: c7f3707b72ca82e206cd2c433abddd2c026f98170d283217f6ce9432f31e3846
+    spec: 53e4b0d80c658d8d103954d044157375616b0965a8a4866fefb2e799e116a8e2
+    state: f9d3fbc4c6fb293e6435ed21be96869db28e6abc593fc33288bcf8a0e9bb44ad
+    checks: 15
+    passed: 15
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approval put
+          back"
+        status: passed
+        exit_code: 0
+        duration_ms: 1275
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never approved"
+        status: passed
+        exit_code: 0
+        duration_ms: 800
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "earlier
+          workflow whose"
+        status: passed
+        exit_code: 0
+        duration_ms: 777
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approved again"
+        status: passed
+        exit_code: 0
+        duration_ms: 769
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never accepted"
+        status: passed
+        exit_code: 0
+        duration_ms: 759
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "question is
+          avoided"
+        status: passed
+        exit_code: 0
+        duration_ms: 884
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "accepted in the
+          same"
+        status: passed
+        exit_code: 0
+        duration_ms: 750
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "edited after
+          the archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 1000
+        tests: 5
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "does not touch"
+        status: passed
+        exit_code: 0
+        duration_ms: 850
+        tests: 2
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "made a link"
+        status: passed
+        exit_code: 0
+        duration_ms: 738
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "one of several"
+        status: passed
+        exit_code: 0
+        duration_ms: 792
+        tests: 1
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "target edited"
+        status: passed
+        exit_code: 0
+        duration_ms: 676
+        tests: 7
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "not in the project"
+        status: passed
+        exit_code: 0
+        duration_ms: 654
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "cannot be
+          judged"
+        status: passed
+        exit_code: 0
+        duration_ms: 778
+        tests: 2
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "passes as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 2001
+        tests: 10
+  - n: 8
+    at: 2026-12-11T01:11:14.956Z
+    by: verify
+    intent: c7f3707b72ca82e206cd2c433abddd2c026f98170d283217f6ce9432f31e3846
+    spec: 53e4b0d80c658d8d103954d044157375616b0965a8a4866fefb2e799e116a8e2
+    state: 736db634560fe11107b24e5cd1bf4a0c23439c05cfe1840c52cdfab45f9d7d7e
+    checks: 15
+    passed: 15
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approval put
+          back"
+        status: passed
+        exit_code: 0
+        duration_ms: 1617
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never approved"
+        status: passed
+        exit_code: 0
+        duration_ms: 937
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "earlier
+          workflow whose"
+        status: passed
+        exit_code: 0
+        duration_ms: 1136
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approved again"
+        status: passed
+        exit_code: 0
+        duration_ms: 975
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never accepted"
+        status: passed
+        exit_code: 0
+        duration_ms: 1798
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "question is
+          avoided"
+        status: passed
+        exit_code: 0
+        duration_ms: 1318
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "accepted in the
+          same"
+        status: passed
+        exit_code: 0
+        duration_ms: 878
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "edited after
+          the archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 1219
+        tests: 5
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "does not touch"
+        status: passed
+        exit_code: 0
+        duration_ms: 1324
+        tests: 2
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "made a link"
+        status: passed
+        exit_code: 0
+        duration_ms: 947
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "one of several"
+        status: passed
+        exit_code: 0
+        duration_ms: 932
+        tests: 1
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "target edited"
+        status: passed
+        exit_code: 0
+        duration_ms: 920
+        tests: 10
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "not in the project"
+        status: passed
+        exit_code: 0
+        duration_ms: 700
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "cannot be
+          judged"
+        status: passed
+        exit_code: 0
+        duration_ms: 902
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "passes as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 2199
+        tests: 10
+  - n: 9
+    kind: replay
+    at: 2026-12-11T01:11:33.488Z
+    by: verify
+    intent: c7f3707b72ca82e206cd2c433abddd2c026f98170d283217f6ce9432f31e3846
+    spec: 53e4b0d80c658d8d103954d044157375616b0965a8a4866fefb2e799e116a8e2
+    test_side: 24739f05c0a81bc72539849af6b5e81946fdeae910fa03cc603fb25a35218284
+    checks: 15
+    passed: 4
+    failed: 11
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approval put
+          back"
+        status: failed
+        exit_code: 1
+        duration_ms: 2061
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never approved"
+        status: failed
+        exit_code: 1
+        duration_ms: 764
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "earlier
+          workflow whose"
+        status: failed
+        exit_code: 1
+        duration_ms: 764
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never accepted"
+        status: failed
+        exit_code: 1
+        duration_ms: 793
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "question is
+          avoided"
+        status: failed
+        exit_code: 1
+        duration_ms: 902
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "made a link"
+        status: failed
+        exit_code: 1
+        duration_ms: 939
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "one of several"
+        status: failed
+        exit_code: 1
+        duration_ms: 913
+        tests: 1
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "target edited"
+        status: failed
+        exit_code: 1
+        duration_ms: 944
+        tests: 10
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "cannot be
+          judged"
+        status: failed
+        exit_code: 1
+        duration_ms: 987
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approved again"
+        status: passed
+        exit_code: 0
+        duration_ms: 1855
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "accepted in the
+          same"
+        status: passed
+        exit_code: 0
+        duration_ms: 808
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "edited after
+          the archive"
+        status: failed
+        exit_code: 1
+        duration_ms: 1216
+        tests: 5
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "does not touch"
+        status: failed
+        exit_code: 1
+        duration_ms: 994
+        tests: 2
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "not in the project"
+        status: passed
+        exit_code: 0
+        duration_ms: 980
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "passes as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 2543
+        tests: 10
+    items:
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: The approved content was changed and the approval put back
+        class: new
+        hash: 5838417ceb31218abadbe075f91ee0d6ddf205b29e30485d77b448a283616a5f
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: A change that was never approved
+        class: new
+        hash: 7250a5568333a65df2c3484a2cd5cfd4dacfe1c9d628c650aff47344d77d08ab
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: A change of the earlier workflow
+        class: new
+        hash: d33b5b67ee2fafcbb7d2e3c685504d040ae53a7333c178bc18ebf7575faa19be
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An archived change is covered by its approval
+        name: Approved again in the same pull request
+        class: baseline
+        hash: e8ff4ffc9e9ca4ff93224e65d2dca40a1c91c61330dc569342cadf65325de11e
+        red_run: 4
+        commit: 87ec8eb6513b17dc981ccf9ea0ce92bc9002d334
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An asked acceptance is in the archive
+        name: An acceptance that was never given
+        class: new
+        hash: 413408f29c62a91565520d068acc3742c0cd876f79d761fee5323aba06687aa9
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An asked acceptance is in the archive
+        name: The question is avoided
+        class: new
+        hash: 8c67c76e18997f7a1f656001bd05961b78cf5d23cee0183afa01a85890d1437c
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: An asked acceptance is in the archive
+        name: Accepted in the same pull request
+        class: baseline
+        hash: 3e741ecde92e9ed707eba94c4737113ff66ebd6edb7b799a8e838f61f65fa072
+        red_run: 4
+        commit: 87ec8eb6513b17dc981ccf9ea0ce92bc9002d334
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: A canonical file edited after the archive
+        class: new
+        hash: 879ec9323d2266367d1fd9023fb76e7a75383e3eb7cade27b24ccd760868eea6
+        red_run: 4
+        commit: 87ec8eb6513b17dc981ccf9ea0ce92bc9002d334
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: A capability the archive does not touch
+        class: new
+        hash: e46a5bfc35bdcc1550ed9b41066446c09620ea088fefd72935d5aadaebbb70f8
+        red_run: 4
+        commit: 87ec8eb6513b17dc981ccf9ea0ce92bc9002d334
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: A canonical file made a link
+        class: new
+        hash: db6054dea823893ff170f6cca87dcb5b26dd8e686c44e44da50c2913f9398fc0
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: The canonical files are what the archives give
+        name: One of several archives
+        class: new
+        hash: fdd042acb032ffe5d9e0e208c5eb27b0b8070acbd28b305ea1e2fc78b839c666
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: A protected link is compared by its content
+        name: The target of a link is edited
+        class: new
+        hash: 9abfd19afd718e47140de90be93a433896b16e0ea84ec785b2b2932dc4c28911
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: A protected link is compared by its content
+        name: What a link leads to is not in the project
+        class: baseline
+        hash: 2cc15454b3c6f4b78a9310b0bb9d2ef34f425c5433a4cbf272fc7b3adf9ff9bd
+        red_run: 4
+        commit: 87ec8eb6513b17dc981ccf9ea0ce92bc9002d334
+        replay: passed
+      - capability: approved-archive
+        kind: scenario
+        criterion: What cannot be judged is a finding
+        name: An archived change that cannot be read
+        class: new
+        hash: 79bba6e4d43b3c1f69d5b587a99adf51805221cad8f3bc175c2048f6bf1af94d
+        red_run: 1
+        commit: 9d3df4c29f7db550c41e52d1d0caa8ebfb11ccf7
+        replay: passed
+      - capability: approved-archive
+        kind: constraint
+        criterion: null
+        name: Approved work passes as before
+        class: baseline
+        hash: a28a32b7fbc517e9fd81502a7eac9803317d3b2ba3e601f77590660512ebd0c9
+        red_run: 4
+        commit: 87ec8eb6513b17dc981ccf9ea0ce92bc9002d334
+        replay: passed
+  - n: 10
+    at: 2026-12-11T01:12:45.665Z
+    by: verify
+    intent: c7f3707b72ca82e206cd2c433abddd2c026f98170d283217f6ce9432f31e3846
+    spec: 53e4b0d80c658d8d103954d044157375616b0965a8a4866fefb2e799e116a8e2
+    state: 736db634560fe11107b24e5cd1bf4a0c23439c05cfe1840c52cdfab45f9d7d7e
+    checks: 15
+    passed: 15
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approval put
+          back"
+        status: passed
+        exit_code: 0
+        duration_ms: 2585
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never approved"
+        status: passed
+        exit_code: 0
+        duration_ms: 921
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "earlier
+          workflow whose"
+        status: passed
+        exit_code: 0
+        duration_ms: 880
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "approved again"
+        status: passed
+        exit_code: 0
+        duration_ms: 798
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "never accepted"
+        status: passed
+        exit_code: 0
+        duration_ms: 810
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "question is
+          avoided"
+        status: passed
+        exit_code: 0
+        duration_ms: 908
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "accepted in the
+          same"
+        status: passed
+        exit_code: 0
+        duration_ms: 796
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "edited after
+          the archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 1048
+        tests: 5
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "does not touch"
+        status: passed
+        exit_code: 0
+        duration_ms: 863
+        tests: 2
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "made a link"
+        status: passed
+        exit_code: 0
+        duration_ms: 736
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "one of several"
+        status: passed
+        exit_code: 0
+        duration_ms: 797
+        tests: 1
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "target edited"
+        status: passed
+        exit_code: 0
+        duration_ms: 707
+        tests: 10
+      - command: npx vitest run tests/guard/linked-files.test.ts -t "not in the project"
+        status: passed
+        exit_code: 0
+        duration_ms: 653
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "cannot be
+          judged"
+        status: passed
+        exit_code: 0
+        duration_ms: 879
+        tests: 3
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "passes as
+          before"
+        status: passed
+        exit_code: 0
+        duration_ms: 2156
+        tests: 10
+published: 10

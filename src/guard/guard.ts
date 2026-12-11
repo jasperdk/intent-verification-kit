@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
@@ -7,6 +7,8 @@ import { riskPolicy, weakerPolicy } from '../risk-policy.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
 import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
+import { notApproved } from './approved.js';
+import { fingerprint } from './fingerprint.js';
 import { closedByArchive } from './moved.js';
 import { changedSettings, publishSettings } from './publish.js';
 
@@ -15,11 +17,11 @@ import { changedSettings, publishSettings } from './publish.js';
  * `scripts/ci-guard.mjs`). It compares a pull request (head) with the commit it
  * branched from (base) and reports when the pull request
  *   A. closes a gate that was open (an approved file of an open change was edited).
- *      For a change with `flow: 2` only the `intent` gate counts: its spec, design
+ *      Only the `intent` gate counts: the spec, design
  *      and tasks are the agent's to edit, and later gates move with verify runs. An
  *      intent gate the pull request's own archive closed in another change is no finding
  *      but a notice (`closedGates`, see `moved.ts`), with or without the label;
- *   B. changes the approvals or reviews (for `flow: 2`, acceptances) of an
+ *   B. changes the approvals or acceptances (`reviews:`) of an
  *      open change, or of a change it archives: those in the archive folder are compared
  *      with the open change of the base; or
  *   C. changes the ledger, a canonical intent or spec, or the archive other than by
@@ -31,7 +33,7 @@ import { changedSettings, publishSettings } from './publish.js';
  *      settings entries and the CI guard workflow). Adding them, or updating them to what
  *      `ivk hooks install` writes, passes; or
  *   F. adds, changes or removes a file in a zone (`force_high` in config.yaml) without a
- *      covering change: one with `flow: 2`, risk `high` and an approved intent that the
+ *      covering change: one with risk `high` and an approved intent that the
  *      pull request works on (a file in its folder changed) or archives; or
  *   G. removes or narrows a zone: a zone of the base that no zone of the head covers; or
  *   H. makes the risk policy (`risk:` in config.yaml) weaker: the policy in effect on the
@@ -44,22 +46,23 @@ import { changedSettings, publishSettings } from './publish.js';
  *      map cannot be read is a finding too; or
  *   J. changes `publish.via` or `publish.command` in config.yaml, the route owner steps
  *      publish by, or adds, changes or removes a file the command of the base or the
- *      head names: that command runs with the owner's permissions too.
+ *      head names: that command runs with the owner's permissions too; or
+ *   K. archives a change the owner's decisions do not cover, or leaves a canonical file of
+ *      its capabilities other than its archive gives, or changes one no archive writes (see
+ *      `approved.ts`).
+ * A file of F, I or J that is a link is compared by the content it leads to.
  * With `allowOwnerStep` (the label `owner-step`) only the findings an owner step causes
  * by design are notices (see `ownerStep` below), and the findings F, G, H, I and J, which
  * only the owner's label waives; every other finding still fails.
  */
 
-const STEPS = ['intent', 'design', 'tasks', 'fidelity', 'archive'];
-/** The gate of a `flow: 2` change that an edit must not close. */
-const FLOW2_STEPS = ['intent'];
 const CHANGES = 'openintend/changes';
 const ARCHIVE = `${CHANGES}/archive`;
 const INTENTS = 'openintend/intents';
 const LEDGER = 'openintend/ledger.jsonl';
 const CONFIG = 'openintend/config.yaml';
 
-/** Every file under root/rel with its content, keyed by project-relative path. */
+/** Every file and link under root/rel with its content, keyed by project-relative path: a link with what it leads to. */
 function files(root: string, rel: string): Map<string, string> {
   const out = new Map<string, string>();
   const walk = (path: string) => {
@@ -69,6 +72,7 @@ function files(root: string, rel: string): Map<string, string> {
       const child = `${path}/${entry.name}`;
       if (entry.isDirectory()) walk(child);
       else if (entry.isFile()) out.set(child, readFileSync(join(root, child), 'utf8'));
+      else if (entry.isSymbolicLink()) out.set(child, fingerprint(root, child) ?? '');
     }
   };
   walk(rel);
@@ -83,7 +87,8 @@ function changed(before: Map<string, string>, after: Map<string, string>): strin
 
 function read(root: string, path: string): string {
   const abs = join(root, path);
-  return existsSync(abs) ? readFileSync(abs, 'utf8') : '';
+  // A folder there is no file: what the file held is then missing, which is a finding and no crash.
+  return existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs, 'utf8') : '';
 }
 
 /** The open changes of a project. A folder that is a symbolic link counts: the CLI reads it like any other. */
@@ -114,15 +119,6 @@ function recorded(root: string, id: string, key: string): string {
     return JSON.stringify(Array.isArray(value) ? value : value == null ? [] : value);
   } catch {
     return `unreadable: ${text}`;
-  }
-}
-
-/** True when a change.yaml says `flow: 2`, read as src/change/load.ts reads it. */
-function isFlow2(root: string, id: string): boolean {
-  try {
-    return parse(read(root, `${CHANGES}/${id}/change.yaml`))?.flow === 2;
-  } catch {
-    return false;
   }
 }
 
@@ -174,7 +170,7 @@ function rest(root: string, id: string): string {
  * True when every file this pull request changed in a change folder is one an owner
  * step writes, so a gate it closes was closed by that step:
  *   - an override: exactly one approved file, approvals and reviews unchanged;
- *   - a review (`fidelity --review`, `accept`): at least one review added, and nothing
+ *   - an acceptance (`accept`): at least one added to `reviews:`, and nothing
  *     else changed but `fidelity.md`, files added under `reviews/`, and a change.yaml
  *     whose approvals and reviews only grew.
  */
@@ -183,8 +179,7 @@ function ownerStepEdit(base: string, head: string, id: string): boolean {
   const before = files(base, dir);
   const paths = changed(before, files(head, dir)).map((p) => p.slice(dir.length + 1));
   const same = (key: string) => recorded(base, id, key) === recorded(head, id, key);
-  const approvedFile = isFlow2(head, id) ? /^(change\.yaml|intents\/.+)$/ : /^(change\.yaml|design\.md|tasks\.md|intents\/.+)$/;
-  if (paths.length === 1 && approvedFile.test(paths[0]) && same('approvals') && same('reviews')) return true;
+  if (paths.length === 1 && /^(change\.yaml|intents\/.+)$/.test(paths[0]) && same('approvals') && same('reviews')) return true;
   if (!grew(base, head, id, 'reviews')) return false;
   return paths.every(
     (p) =>
@@ -215,19 +210,9 @@ function riskOf(root: string, id: string): string {
   }
 }
 
-/** A change that covers zone paths: `flow: 2`, risk `high`, an open `intent` gate. */
+/** A change that covers zone paths: risk `high` and an open `intent` gate, which a change of the earlier workflow never has. */
 function isCovering(root: string, id: string): boolean {
-  return isFlow2(root, id) && riskOf(root, id) === 'high' && gate(root, id, 'intent').open;
-}
-
-/** What a file is, for comparison: its bytes, or where a link points; null when absent. */
-function fingerprint(root: string, path: string): string | null {
-  const abs = join(root, path);
-  try {
-    return lstatSync(abs).isSymbolicLink() ? `link:${readlinkSync(abs)}` : readFileSync(abs).toString('base64');
-  } catch {
-    return null;
-  }
+  return riskOf(root, id) === 'high' && gate(root, id, 'intent').open;
 }
 
 export interface GuardOptions {
@@ -278,8 +263,8 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
   const newFolders = [...archived.values()];
   /** Canonical files that changed and that no archive of this pull request writes. */
   const foreign = changed(files(base, INTENTS), files(head, INTENTS)).filter((path) => {
-    // `archive` writes <capability>/intent.md and <capability>/capability.yaml, and for
-    // a `flow: 2` change <capability>/spec.md, from the change's intents/ and specs/.
+    // `archive` writes <capability>/intent.md and <capability>/capability.yaml, and
+    // <capability>/spec.md, from the change's intents/ and specs/.
     const name = path.slice(path.lastIndexOf('/') + 1);
     const capability = ['intent.md', 'spec.md', 'capability.yaml'].includes(name)
       ? path.slice(INTENTS.length + 1, -(name.length + 1))
@@ -310,27 +295,24 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
 
   // A. A gate that was open stays open, or the pull request's own archive closed it.
   for (const id of baseOpen.filter((c) => headOpen.includes(c))) {
-    for (const step of isFlow2(base, id) ? FLOW2_STEPS : STEPS) {
-      if (!gate(base, id, step).open) continue;
-      const now = gate(head, id, step);
-      if (!now.open) {
-        const closed = step === 'intent' && isFlow2(base, id) ? closedByArchive({ base, head, id, reason: now.reason, archived: inOrder, foreign }) : null;
-        if (closed) {
-          closedGates.push(
-            `${id}: archiving ${closed.by.join(', ')} in this pull request closed its "intent" gate (${closed.moved}). ` +
-              `No file of "${id}" was changed. It stays closed until its intent fits the new text and a person approves it again. ` +
-              `${agentNext(`once this is merged, correct the files under ${CHANGES}/${id}/intents/ where they no longer fit`)} ` +
-              ownerNext(`ivk approve ${id}`),
-          );
-          continue;
-        }
-        (ownerStepEdit(base, head, id) ? byOwner : (f: string) => found.push(f))(
-          `${id}: the "${step}" gate was open and is now closed (${now.reason}). ` +
-            'Approved files of an open change are never edited; say what looks wrong instead. ' +
-            agentNext(`put the approved files of "${id}" back as they are on the base branch, and say what looks wrong in the issue`),
-        );
-      }
+    if (!gate(base, id, 'intent').open) continue;
+    const now = gate(head, id, 'intent');
+    if (now.open) continue;
+    const closed = closedByArchive({ base, head, id, reason: now.reason, archived: inOrder, foreign });
+    if (closed) {
+      closedGates.push(
+        `${id}: archiving ${closed.by.join(', ')} in this pull request closed its "intent" gate (${closed.moved}). ` +
+          `No file of "${id}" was changed. It stays closed until its intent fits the new text and a person approves it again. ` +
+          `${agentNext(`once this is merged, correct the files under ${CHANGES}/${id}/intents/ where they no longer fit`)} ` +
+          ownerNext(`ivk approve ${id}`),
+      );
+      continue;
     }
+    (ownerStepEdit(base, head, id) ? byOwner : (f: string) => found.push(f))(
+      `${id}: the "intent" gate was open and is now closed (${now.reason}). ` +
+        'Approved files of an open change are never edited; say what looks wrong instead. ' +
+        agentNext(`put the approved files of "${id}" back as they are on the base branch, and say what looks wrong in the issue`),
+    );
   }
 
   // B. Approvals, acceptances and reviews are recorded by the owner only. `at` is where the
@@ -351,7 +333,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
       if (recorded(base, id, key) !== recorded(head, at, key)) {
         (grew(base, head, id, key, at) ? byOwner : (f: string) => found.push(f))(
           `${CHANGES}/${at}/change.yaml: ${key} changed. ` +
-            'Only the repository owner records an approval, an acceptance or a review. ' +
+            'Only the repository owner records an approval or an acceptance. ' +
             `${back(`${CHANGES}/${at}/change.yaml`)} ${OWNER_LABEL}`,
         );
       }
@@ -361,10 +343,14 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
     // The records of the base, by the path the head holds them under.
     const before = new Map([...files(base, was)].map(([path, text]) => [`${dir}${path.slice(was.length)}`, text]));
     for (const path of changed(before, files(head, dir))) {
-      const what = isFlow2(head, at) ? 'acceptance records are written only by "ivk accept"' : 'review records are written only by "ivk fidelity --review"';
-      (before.has(path) ? (f: string) => found.push(f) : byOwner)(`${path}: ${what}. ${back(path)} ${OWNER_LABEL}`);
+      (before.has(path) ? (f: string) => found.push(f) : byOwner)(`${path}: acceptance records are written only by "ivk accept". ${back(path)} ${OWNER_LABEL}`);
     }
   }
+
+  // K. What was archived is what the owner decided on: a record that was forged and taken out again leaves no difference for B.
+  const listed = new Map(inOrder.map((one) => [one.id, one.folder]));
+  for (const [id, folder] of archived) if (!listed.has(id)) listed.set(id, folder.slice(ARCHIVE.length + 1));
+  found.push(...notApproved({ base, head, archived: [...listed].map(([id, folder]) => ({ id, folder })), foreign }));
 
   // D. The loop record of an open change only grows: the events it had stay as they were.
   for (const id of baseOpen.filter((c) => headOpen.includes(c))) {

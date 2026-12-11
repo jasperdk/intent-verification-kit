@@ -47,7 +47,8 @@ fails when the pull request closes an open gate, changes `approvals:` or `review
 of a change it archives),
 adds a verdict line to the ledger, removes or alters an event in a change's
 `loop.yaml`, touches the ledger, a canonical intent or spec,
-or the archive other than through `ivk archive`, or removes, changes or turns
+or the archive other than through `ivk archive`, archives what the owner's approval
+or acceptance does not cover (judged again from the base branch), or removes, changes or turns
 off an installed hook (the Claude Code entries or the guard workflow). Of a change's gates
 only `intent` counts; its `specs/`, `design.md` and `tasks.md` may change.
 Run it locally before opening a pull request. The label `owner-step` turns only the

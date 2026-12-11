@@ -151,7 +151,7 @@ export function movedSinceApproval(change: Change, approval: Approval): string[]
   let then: Binding | null = approval.bound && typeof approval.bound === 'object' ? approval.bound : null;
   if (then === null) {
     if (typeof approval.base !== 'string') return null;
-    const contents = canonicalInHistory(change.root, approval.base, files.map((f) => f.capability));
+    const contents = canonicalInHistory(change.history ?? change.root, approval.base, files.map((f) => f.capability));
     if (contents === null) return null;
     then = bind(suppliedIntents(files), (capability) => contents.get(capability) ?? null, INTENT_NAMED);
   }

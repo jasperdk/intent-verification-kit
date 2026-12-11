@@ -1,6 +1,7 @@
-import { lstatSync, readdirSync } from 'node:fs';
+import { lstatSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { asText, CONFIG_PATH, readYaml } from '../project.js';
+import { leadsTo, SKIPPED } from './fingerprint.js';
 
 /**
  * Zones: the path patterns listed under `force_high` in `openintend/config.yaml`. A
@@ -105,11 +106,10 @@ export function inZone(patterns: readonly string[], path: string): string | unde
   return patterns.find((pattern) => matcher(pattern).test(path));
 }
 
-const SKIPPED = new Set(['.git', 'node_modules']);
-
 /**
  * The project-relative paths of the files (and links) a pattern matches, found under
- * its leading literal segments; `.git` and `node_modules` folders are skipped.
+ * its leading literal segments; `.git` and `node_modules` folders are skipped. A link the
+ * pattern does not match itself is gone through when it leads to a folder of the project.
  */
 export function matchingFiles(root: string, pattern: string): string[] {
   const segments = pattern.split('/');
@@ -119,7 +119,8 @@ export function matchingFiles(root: string, pattern: string): string[] {
     literal.push(segment);
   }
   const found: string[] = [];
-  const visit = (rel: string) => {
+  /** `through`: the folders links led to on the way here, so that a link back into one ends there. */
+  const visit = (rel: string, through: readonly string[]) => {
     const abs = join(root, rel);
     let stat;
     try {
@@ -127,15 +128,21 @@ export function matchingFiles(root: string, pattern: string): string[] {
     } catch {
       return;
     }
-    if (stat.isDirectory()) {
-      for (const entry of readdirSync(abs)) {
-        if (!SKIPPED.has(entry)) visit(rel === '' ? entry : `${rel}/${entry}`);
-      }
-    } else if (rel !== '' && matcher(pattern).test(rel)) {
-      found.push(rel);
+    const matches = rel !== '' && matcher(pattern).test(rel);
+    let inside = through;
+    if (stat.isSymbolicLink() && !matches) {
+      const target = leadsTo(root, rel);
+      if (target === null || through.includes(target) || !statSync(abs).isDirectory()) return;
+      inside = [...through, target];
+    } else if (!stat.isDirectory()) {
+      if (matches) found.push(rel);
+      return;
+    }
+    for (const entry of readdirSync(abs)) {
+      if (!SKIPPED.has(entry)) visit(rel === '' ? entry : `${rel}/${entry}`, inside);
     }
   };
-  visit(literal.join('/'));
+  visit(literal.join('/'), []);
   return found.sort();
 }
 

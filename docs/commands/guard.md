@@ -42,7 +42,13 @@ folder that is not a project exits `2`. The findings:
   [Publishing owner steps](../file-formats.md#publishing-owner-steps)). The finding
   names each setting with both values
   (`openintend/config.yaml: how owner steps are published changed: publish.via "command" -> "none". …`);
-  a changed `config.yaml` that cannot be read is reported when the base sets a route.
+  a changed `config.yaml` that cannot be read is reported when the base sets a route;
+- **K.** a change was archived that the owner's decisions do not cover, or a canonical file
+  is not what the archive gives: see [below](#what-is-archived-is-what-was-approved).
+
+A file of **C**, **F**, **I** or **J** that is a link is compared by the content it leads to inside
+the project: the file, or every file under a folder. A link that leads out of the project,
+to nothing, or into `node_modules` or `.git` is compared by where it points.
 
 ## The records of an archived change
 
@@ -62,6 +68,36 @@ renamed in the same pull request, cannot be archived there: that is finding **C*
 the label does not cover.
 
 A change folder that is a symbolic link is judged like any other.
+
+## What is archived is what was approved
+
+Records that equal those on the base do not show that an archive was allowed: an approval
+can be forged for it and taken out again. So for every change the pull request archives,
+the guard makes the decision of `ivk archive` again, with the running CLI's code and
+without running any check:
+
+1. It starts from the base branch's canonical files and `config.yaml`, and takes the
+   archived changes in the order of their ledger lines.
+2. The `intent` gate has to be open for the files and facts in the archive folder, and so
+   does the `accept` gate. Whether an acceptance is asked follows from the risk policy, the
+   default risk and the stored risk of the capabilities **on the base branch**, so a pull
+   request cannot lower them to avoid the question. A change of the
+   [earlier workflow](../earlier-workflow.md) has no gate any more: an archive of one is always
+   a finding.
+3. The canonical `intent.md`, `spec.md` and `capability.yaml` of its capabilities have to be
+   exactly what the archives give, as plain files. Every other file under
+   `openintend/intents/` has to be as it is on the base.
+
+```text
+error: openintend/changes/archive/2026-12-11-shift-handover: archived, but the owner's approval does not cover it (stale). Only what the owner decided on is archived. …
+error: openintend/intents/handover/intent.md: differs from what the archive of shift-handover gives on the base branch's text. …
+```
+
+An archived change that cannot be read or judged is a finding too, with the reason. The
+label `owner-step` covers none of these. The way through is the owner's decision itself: an
+approval or acceptance added in the pull request opens the gate, and that added record is
+what the label covers (finding **B**). Archiving work the owner approved, unchanged, reports
+nothing.
 
 ## A gate the archive closed
 

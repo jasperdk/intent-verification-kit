@@ -1,0 +1,198 @@
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { mergedCapabilities } from '../change/capabilities.js';
+import { flowGates } from '../change/gates.js';
+import { changeHashes } from '../change/hashes.js';
+import { canonicalDir, capabilitiesUnder, type Change, changesDir, loadChange, readBytesIfExists } from '../change/load.js';
+import { storedRisk } from '../change/merged.js';
+import { agentNext, ownerNext } from '../hints.js';
+import { CONFIG_PATH, UsageError } from '../project.js';
+import { fingerprint } from './fingerprint.js';
+
+/**
+ * Rule K of the guard: what a pull request archives is what the owner's decisions cover.
+ *
+ * Records that equal the base's prove nothing: one can be forged for an archive and taken
+ * out again. So the decision `archive` made is made again here, with this build's code. A
+ * temporary project (the bench) starts as the base branch's config and canonical files;
+ * each archived change is put in it as an open change, in the order of the ledger lines,
+ * is asked its gates, and writes what `archive` writes. What the canonical files are then
+ * is what they have to be on the head.
+ *
+ * The bench holds no file of the pull request but the archived changes: the risk policy,
+ * the default risk and the stored risks are the base's. No check of a spec is run.
+ */
+
+const ARCHIVE = 'openintend/changes/archive';
+const INTENTS = 'openintend/intents';
+const CANONICAL = ['intent.md', 'spec.md', 'capability.yaml'] as const;
+
+export interface ArchivedChanges {
+  base: string;
+  head: string;
+  /** The changes this pull request archived, in the order of their ledger lines, with their archive folder's name. */
+  archived: Array<{ id: string; folder: string }>;
+  /** The canonical files rule C reports, project-relative: not reported twice. */
+  foreign: readonly string[];
+}
+
+/** Every finding of rule K, for the owner's label to never cover. */
+export function notApproved({ base, head, archived, foreign }: ArchivedChanges): string[] {
+  if (archived.length === 0) return [];
+  const found: string[] = [];
+  const bench = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-bench-')));
+  try {
+    for (const path of [CONFIG_PATH, INTENTS]) {
+      if (existsSync(join(base, path))) cpSync(join(base, path), join(bench, path), { recursive: true });
+    }
+    const touched = new Set<string>();
+    let judged = true;
+    for (const { id, folder } of archived) {
+      const at = `${ARCHIVE}/${folder}`;
+      const back = `take the archive back with ivk archive ${id} --undo, put what the owner decided on back as it is on the base branch, and archive again`;
+      try {
+        const change = onBench(bench, head, id, at);
+        for (const { what, owner } of closedGates(change)) {
+          found.push(`${at}: archived, but ${what}. Only what the owner decided on is archived. ${agentNext(back)} ${ownerNext(owner)}`);
+        }
+        for (const capability of publishOnBench(change)) touched.add(capability);
+        rmSync(change.dir, { recursive: true, force: true });
+      } catch (cause) {
+        judged = false;
+        found.push(`${at}: cannot be judged (${reasonOf(cause)}), so it is not known to be what the owner approved. ${agentNext(back)}`);
+      }
+    }
+    // After a change that could not be judged, what the canonical files should be is not known.
+    if (judged) {
+      found.push(...differences(bench, head, [...touched].sort(), archived.map(({ id }) => id).join(', ')));
+      found.push(...writtenByNone(base, head, touched, foreign));
+    }
+  } finally {
+    rmSync(bench, { recursive: true, force: true });
+  }
+  return found;
+}
+
+const reasonOf = (cause: unknown): string =>
+  cause instanceof UsageError ? cause.reason : cause instanceof Error ? cause.message.split('\n')[0] : String(cause);
+
+/** `archive` moves a folder of plain files: a link in it was put there by something else. */
+function refuseLinks(dir: string, prefix = ''): void {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) refuseLinks(join(dir, entry.name), `${prefix}${entry.name}/`);
+    else if (!entry.isFile()) throw new Error(`${prefix}${entry.name} is a link or no file`);
+  }
+}
+
+/** The archived change as an open change of the bench. One of the earlier workflow is refused there, as everywhere. */
+function onBench(bench: string, head: string, id: string, at: string): Change {
+  refuseLinks(join(head, at));
+  const dir = join(changesDir(bench), id);
+  mkdirSync(dirname(dir), { recursive: true });
+  cpSync(join(head, at), dir, { recursive: true });
+  // The bench has no git history: an approval without a binding is looked up in the pull request's.
+  return { ...loadChange(bench, id), history: head };
+}
+
+/** The decisions an archive needs that the change does not hold, and the owner's way to give each. */
+function closedGates(change: Change): Array<{ what: string; owner: string }> {
+  const uncovered = (reason: string) => ({
+    what: `the owner's approval does not cover it (${reason})`,
+    owner: `ivk approve ${change.id}, when the archived text is wanted`,
+  });
+  // Without verify runs: whether the checks ran is CI's to find out, by running them.
+  const { intent, accept } = flowGates(change, changeHashes(change), []);
+  if (!intent.open) return [uncovered(intent.reason)];
+  if (accept.open) return [];
+  return [
+    {
+      what: `the owner's acceptance is missing (${accept.reason})`,
+      owner: `ivk accept ${change.id}, once the archive is taken back and ivk verify ${change.id} passes`,
+    },
+  ];
+}
+
+/** Write what `archive` writes for the change into the bench, and give the capabilities it touches. */
+function publishOnBench(change: Change): string[] {
+  const { root } = change;
+  // Everything is worked out before anything is written, as `archive` does.
+  const write: Array<{ capability: string; files: Record<string, string> }> = [];
+  const intents = new Set(capabilitiesUnder(join(change.dir, 'intents')));
+  for (const m of mergedCapabilities(change)) {
+    write.push({
+      capability: m.capability,
+      files: {
+        ...(intents.has(m.capability) ? { 'intent.md': m.intent.text ?? '' } : {}),
+        'spec.md': m.spec.text ?? '',
+        'capability.yaml': `risk: ${storedRisk(change, m.capability, m.exists)}\n`,
+      },
+    });
+  }
+  for (const { capability, files } of write) {
+    const dir = canonicalDir(root, capability);
+    mkdirSync(dir, { recursive: true });
+    for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+  }
+  return write.map(({ capability }) => capability);
+}
+
+/** Whether a path, or a folder it is in, is a link. */
+function isLinked(root: string, path: string): boolean {
+  const segments = path.split('/');
+  return segments.some((_, i) => {
+    try {
+      return lstatSync(join(root, ...segments.slice(0, i + 1))).isSymbolicLink();
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** The canonical files of the head that are not what the archives give. */
+function differences(bench: string, head: string, capabilities: string[], ids: string): string[] {
+  return capabilities.flatMap((capability) =>
+    CANONICAL.flatMap((name) => {
+      const path = `${INTENTS}/${capability}/${name}`;
+      const next = agentNext('take the archives back with ivk archive <change> --undo, newest first, and archive again: nothing else writes this file');
+      if (isLinked(head, path)) {
+        return [`${path}: is a link, or lies behind one. A canonical file is a plain file that ivk archive writes. ${next}`];
+      }
+      const is = readBytesIfExists(join(head, path));
+      const should = readBytesIfExists(join(bench, path));
+      if (is === null ? should === null : should !== null && is.equals(should)) return [];
+      return [`${path}: differs from what the archive of ${ids} gives on the base branch's text. ${next}`];
+    }),
+  );
+}
+
+/** Every file and link under `openintend/intents` of a project, project-relative. */
+function canonicalTree(root: string): string[] {
+  const found: string[] = [];
+  const walk = (path: string) => {
+    if (!existsSync(join(root, path))) return;
+    for (const entry of readdirSync(join(root, path), { withFileTypes: true })) {
+      if (entry.isDirectory()) walk(`${path}/${entry.name}`);
+      else found.push(`${path}/${entry.name}`);
+    }
+  };
+  walk(INTENTS);
+  return found;
+}
+
+/**
+ * The files under `openintend/intents` that changed although no archive writes them. Rule C
+ * goes by the names in an archive folder and so lets a file through that only looks like
+ * one an archive writes; here the capabilities come from what the archives wrote.
+ */
+function writtenByNone(base: string, head: string, touched: ReadonlySet<string>, foreign: readonly string[]): string[] {
+  const written = new Set([...touched].flatMap((capability) => CANONICAL.map((name) => `${INTENTS}/${capability}/${name}`)));
+  return [...new Set([...canonicalTree(base), ...canonicalTree(head)])]
+    .filter((path) => !written.has(path) && !foreign.includes(path) && fingerprint(base, path) !== fingerprint(head, path))
+    .sort()
+    .map(
+      (path) =>
+        `${path}: changed, and no archive of this pull request writes it. Canonical files are written only by "ivk archive". ` +
+        agentNext(`take the change to ${path} out of the pull request (git checkout <base> -- ${path})`),
+    );
+}

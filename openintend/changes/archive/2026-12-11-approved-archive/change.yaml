@@ -1,0 +1,15 @@
+id: "approved-archive"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+red: required
+implementer: "agent:claude"
+created: "2026-12-11"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-11T00:23:46.583Z
+    digest: e9d223a50a9c525022da289658d4851d3e0ffdea836a07be3c981f4525206eac
+    base: a351892e924a4df7c7e6bfc32bd8165f6e4a3a100665c7a530dc0af42dabee45
