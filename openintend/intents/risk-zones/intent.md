@@ -20,10 +20,10 @@ Success is that `force_high` works: a pull request that touches a zone without a
 ## Outcomes
 
 ### Outcome: The zones of a project are read and checked
-`force_high` in `config.yaml` is a list of path patterns that Intent Verification Kit reads. `ivk validate` reports a value that is not a list of patterns as an error, and a pattern that matches no file of the project as a warning.
+`force_high` in `config.yaml` is a list of path patterns that OpenIntend reads. `openintend validate` reports a value that is not a list of patterns as an error, and a pattern that matches no file of the project as a warning.
 
 ### Outcome: A pull request that touches a zone needs a change at high risk
-The guard reports a finding for each zone path in a pull request that has no covering change. The finding names the path, the zone it matched and what to do: raise the change's risk to `high`, which the owner approves. *My call:* the guard decides this from the diff against the base branch and the changes on the branch, because Intent Verification Kit has no record of which files a change touched; a pull request with a covering change passes for all its zone paths.
+The guard reports a finding for each zone path in a pull request that has no covering change. The finding names the path, the zone it matched and what to do: raise the change's risk to `high`, which the owner approves. *My call:* the guard decides this from the diff against the base branch and the changes on the branch, because OpenIntend has no record of which files a change touched; a pull request with a covering change passes for all its zone paths.
 
 ### Outcome: The zones cannot be shrunk unnoticed
 A pull request that removes or narrows a zone, or removes `force_high`, is a finding unless it carries the owner's `owner-step` label. Adding or widening a zone is not a finding.
@@ -52,7 +52,7 @@ No option, environment variable or file that an agent can set waives a zone find
 Approvals, archived changes and ledger lines are read as before. A change archived before the zones existed is never reported for the paths it touched.
 
 ### Constraint: No new runtime dependency
-Pattern matching uses Node's own modules or Intent Verification Kit's own code. The runtime dependencies stay `commander` and `yaml`.
+Pattern matching uses Node's own modules or OpenIntend's own code. The runtime dependencies stay `commander` and `yaml`.
 
 ## Out of Scope
 

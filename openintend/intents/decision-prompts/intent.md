@@ -2,7 +2,7 @@
 
 ## Intent
 
-Intent Verification Kit asks a person for very little: to approve an intent, sometimes to accept
+OpenIntend asks a person for very little: to approve an intent, sometimes to accept
 a result, and later to say how well the intent was met. Those moments are the whole
 of the human control, so each one has to be a decision the person can actually make.
 Before this capability two things got in the way.

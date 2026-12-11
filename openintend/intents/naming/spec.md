@@ -107,8 +107,8 @@ Serves: The README says what the earlier name was
 - CHECK: `npx vitest run tests/docs.test.ts`
 
 ### Criterion: The README maps the framework's terms
-Serves: The README maps the framework's terms to Intent Verification Kit's, No term claims what the tool does not do
-`README.md` SHALL have a section "Terminology" with a table that has a row for Intent Specification, Intent, Domain Context, Constraints, Ethical Considerations, Success Criteria, Validation, Out of Scope, Human Gate, Autonomy Boundary, Risk Dial with Red, Amber and Green, Intent Fidelity, and Intent Hierarchy, Intent Promotion, Maturity Model and the Human and AI Layers, each saying what Intent Verification Kit calls it or that it is not built.
+Serves: The README maps the framework's terms to OpenIntend's, No term claims what the tool does not do
+`README.md` SHALL have a section "Terminology" with a table that has a row for Intent Specification, Intent, Domain Context, Constraints, Ethical Considerations, Success Criteria, Validation, Out of Scope, Human Gate, Autonomy Boundary, Risk Dial with Red, Amber and Green, Intent Fidelity, and Intent Hierarchy, Intent Promotion, Maturity Model and the Human and AI Layers, each saying what OpenIntend calls it or that it is not built.
 
 #### Scenario: Every row
 - GIVEN the README's terminology section
@@ -118,12 +118,12 @@ Serves: The README maps the framework's terms to Intent Verification Kit's, No t
 
 ### Criterion: The README says which IDD it means
 Serves: The README says which IDD it means
-Next to the table the README SHALL name intent-driven.dev, intent-driven-development.com and its `intent-cli`, the CircleCI article, the Medium article "5 IDD architect decisions" and ArcBlock/idd, which writes "Intent Driven Development", and SHALL say that Intent Verification Kit follows only intentdrivendevelopment.org and takes no terms from the others.
+Next to the table the README SHALL name intent-driven.dev, intent-driven-development.com and its `intent-cli`, the CircleCI article, the Medium article "5 IDD architect decisions" and ArcBlock/idd, which writes "Intent Driven Development", and SHALL say that OpenIntend follows only intentdrivendevelopment.org and takes no terms from the others.
 
 #### Scenario: The unrelated IDDs
 - GIVEN the README's terminology section
 - WHEN it is read
-- THEN it names all five and says Intent Verification Kit follows only the framework at intentdrivendevelopment.org
+- THEN it names all five and says OpenIntend follows only the framework at intentdrivendevelopment.org
 - CHECK: `npx vitest run tests/naming.test.ts -t "the README says which IDD it means"`
 
 ### Criterion: Terms for what is not built stay in the table
@@ -165,7 +165,7 @@ The deltas of this change SHALL reword the intents of `decision-prompts`, `decis
 The docs split moved the README's detail into `docs/`, and the owner widened "the README" to "the README and `docs/`" for "IDD". The terminology table, the list of unrelated IDDs and the one line with the earlier name stay in `README.md` as the intent says; the pages under `docs/` use the new name and may spell out "IDD" where they name the framework's thresholds.
 
 ### Assumption: The verdict rates page keeps the framework but not its dials
-`docs/commands/ledger.md` named "Risk Dials" outside the terminology table. It now links the framework by name and says Intent Verification Kit lowers no review by its thresholds, which says the same without the framework's term for an unbuilt feature.
+`docs/commands/ledger.md` named "Risk Dials" outside the terminology table. It now links the framework by name and says OpenIntend lowers no review by its thresholds, which says the same without the framework's term for an unbuilt feature.
 
 ### Assumption: Intent Shaping has no row
 "Intent Shaping" is in the framework's glossary but not in the intent's list for the table, so it has no row; `new`'s guided dialogue is not presented as it.

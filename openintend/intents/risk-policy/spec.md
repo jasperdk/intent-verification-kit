@@ -4,7 +4,7 @@
 
 ### Criterion: The policy is read per class with today's rules as defaults
 Serves: The required sections per class are a setting, When an acceptance is asked is a setting per class, A project without a risk map behaves as before
-Intent Verification Kit SHALL read `risk:` in `openintend/config.yaml` as a map of the classes
+OpenIntend SHALL read `risk:` in `openintend/config.yaml` as a map of the classes
 `low`, `standard` and `high`, each with `sections` and `acceptance`. A class or a field
 the map leaves out, and a value that cannot be used, SHALL keep today's rule:
 `[Intent]` and `never` at `low`, `[Intent, Domain Context]` and `never` at `standard`,

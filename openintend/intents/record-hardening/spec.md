@@ -149,7 +149,7 @@ checks, so it is checked only for its type.
 ### Assumption: What strict reading leaves alone
 Strict reading checks every field the format defines and does not refuse keys it
 does not know, as `loop.yaml` is read today: refusing them would stop a project whose
-newer Intent Verification Kit added a field, and the intent's harm to avoid is refusing a record
+newer OpenIntend added a field, and the intent's harm to avoid is refusing a record
 that was written correctly.
 
 ### Assumption: Which writes are atomic

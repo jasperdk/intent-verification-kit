@@ -41,7 +41,7 @@ reads that line agrees on what it names.
   more names of outcomes or constraints of the intent, separated by commas.
 - **Comma name:** the name of an outcome or a constraint that contains a comma.
 - **Names compare** case-insensitively and ignore differences in whitespace, as
-  everywhere else in Intent Verification Kit.
+  everywhere else in OpenIntend.
 - **Commands that read a Serves line:** `validate` (unknown and unserved names),
   `verify` and `archive` (change coverage, and the fidelity report's "served by"),
   and `show` (the outline).

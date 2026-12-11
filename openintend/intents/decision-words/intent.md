@@ -2,7 +2,7 @@
 
 ## Intent
 
-Intent Verification Kit asks a person for three decisions on a change: that the intent is right
+OpenIntend asks a person for three decisions on a change: that the intent is right
 before anything is built, that a verified result may become the source of truth, and
 later how well the result met the intent in use. The words for them are `approve`,
 `review` and `verdict`. Read without the manual, any of the three could name any of
