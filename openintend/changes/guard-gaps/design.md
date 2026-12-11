@@ -40,7 +40,12 @@ What stays a risk: hostile files can look for a mistake in the guard's own parse
 
 **L** asks whether the base's `change.yaml` holds a recorded approval or acceptance, current or not. The finding names the change and says that the owner drops a change with the label.
 
-**M** compares folded names: Unicode form NFC, then upper and lower case made one. A path is a double when some part of it, a folder or the file, folds to the same as a different existing path and either is protected, or when the folded path lies in a protected place and the path as written does not. The second half finds `src/Guard/a.ts` when the zone is `src/guard/**` and no such file exists. Only paths the pull request adds are reported, so a project with an old double is not stuck. The rule is a function of lists of paths, so its tests run on a disk that cannot hold two such names.
+**M** compares folded names: Unicode form NFC, then upper and lower case made one. A path the pull request adds is a double when a part of it, a folder or the file, is new as well and
+
+- folds to the same as a different existing path, and either of the two is protected; or
+- makes the path, once folded, lie in a protected place where the path as written does not. This finds `src/Guard/a.ts` when the zone is `src/guard/**` and holds no file yet.
+
+New means that no folder or file of exactly that name is on the base. So a project that already has `src/guard/` and `src/Guard/` is not stuck: `src/guard/new.ts` is no double, because the folder is not new and nothing folds to the same as the file. The rule is a function of lists of paths, so its tests run on a disk that cannot hold two such names.
 
 **N** works the line out again where rule K already judges the archive: in the temporary project, before the change is published there. `archive` and the guard use one function for the facts, taken out of `src/archive/verified.ts`. Left alone are:
 
@@ -55,7 +60,7 @@ A change to how a known fact is counted has to be on `main` before the first arc
 `cliCall` in `src/hooks/shell.ts` reads a package runner's command line in order: its options, its own word (`exec`, `dlx`, `x`), more options, the program. Options with a separate value are known by name (`-p`, `--package`, `-c`, `--call`, `--filter`, `-C`, `--dir`, `--prefix`, `-w`, `--workspace`).
 
 - **A name** is found as now, with or without a version, also after options this list does not know: a later word that names the CLI, followed by one of its commands, counts.
-- **An address** counts where a package stands: as the program, or as the value of `--package`. It is an address when it holds `:`, when it is `<name>@<address>`, a path, or `<owner>/<repository>` without a leading `@`. Then only the first word after it is read as the command, skipping a program name. So another tool's argument that happens to be called `approve` is not enough.
+- **An address** counts only where the runner takes a package: after `npx`, `bunx`, `npm exec`, `npm x`, `pnpm dlx`, `yarn dlx` and `bun x`, and as the value of `--package`. Elsewhere, `pnpm exec` and `yarn exec` included, `yarn`, `pnpm` and `bun` run the project's own scripts and files, so `yarn test:unit review` holds no address. The tool's own name is still found there, as today. It is an address when it holds `:`, when it is `<name>@<address>`, a path, or `<owner>/<repository>` without a leading `@`. Then only the first word after it is read as the command, skipping a program name. So another tool's argument that happens to be called `approve` is not enough.
 - **Text** given to `-c` or `--call` before the program is checked like the text of `bash -c`.
 
 Nothing that is refused today passes: the present recognition stays, and these come beside it.
@@ -74,6 +79,8 @@ Nothing that is refused today passes: the present recognition stays, and these c
 - No pull request from a fork has been seen. The first real one, once the repository is public, is the proof. The tests show what can be shown before: the text of the workflow, and the guard on a commit that is on no branch of the project.
 - What GitHub's machines themselves set up for git, such as support for large files, was not checked. It applies to every checkout of a fork, also in a job without rights.
 - Runners other than `npx`, `npm`, `pnpm`, `yarn`, `bun` and `bunx`, such as `deno` or `corepack`, are not read. The commands themselves still refuse to run without a terminal.
+- A file added to a double that was there before is not reported, unless it folds to the same as another file.
+- A pull request that changes the risk policy and archives in one go can get finding N without being wrong: the guard works out the risk and the acceptance with the base's policy, as rule K does, and `archive` uses the branch's. The way through is two pull requests, the policy first.
 - Windows also takes a name with a trailing dot or space for the same file. Rule M does not.
 
 ## Alternatives

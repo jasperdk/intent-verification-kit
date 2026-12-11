@@ -80,7 +80,7 @@ The guard SHALL report an open change of the base that holds a recorded approval
 
 ### Criterion: A double of a protected path is a finding
 Serves: No protected path has a double
-The guard SHALL fail, with or without the label, when a pull request adds a path that differs from a protected path, or from a folder on the way to one, only in upper and lower case or in Unicode form. It SHALL say which two paths are meant. Protected are everything under `openintend/`, the zones, and the files that wire the hooks.
+The guard SHALL fail, with or without the label, when a pull request adds a path that differs from a protected path, or from a folder on the way to one, only in upper and lower case or in Unicode form. Only a folder or file name that is not on the base SHALL make a path a double. The finding SHALL say which two paths are meant. Protected are everything under `openintend/`, the zones, and the files that wire the hooks.
 
 #### Scenario: Doubles in each protected place
 - GIVEN a project with zones, hooks and canonical intents
@@ -101,7 +101,7 @@ The guard SHALL fail, with or without the label, when a pull request adds a path
 - CHECK: `npx vitest run tests/guard/doubles.test.ts -t "a zone without files is protected by its pattern"`
 
 #### Scenario: Names that are no double
-- GIVEN a pull request that adds two names differing only in case outside every protected place, one that adds a new name beside a protected file, and one that leaves an old double as it is
+- GIVEN a pull request that adds two names differing only in case outside every protected place, one that adds a new name beside a protected file, one that leaves an old double as it is, and one that adds a file to the rightly named folder beside an old double
 - WHEN the guard judges them
 - THEN it reports none of them
 - CHECK: `npx vitest run tests/guard/doubles.test.ts -t "what is no double of a protected path"`
@@ -155,7 +155,7 @@ When a pull request archives a change, the guard SHALL fail, with or without the
 
 ### Criterion: A package address is read as the CLI
 Serves: A package address hides no command
-The hook SHALL refuse an owner-only command when a package runner is given an address where the package stands: a repository with or without a branch, a git or web address, a file or folder, alone or after a name, also one whose name is not the tool's. The command SHALL be the first word after it, or after the program's name.
+The hook SHALL refuse an owner-only command when a package runner is given an address where that runner takes a package, not where it runs a project's script or file: a repository with or without a branch, a git or web address, a file or folder, alone or after a name, also one whose name is not the tool's. The command SHALL be the first word after it, or after the program's name.
 
 #### Scenario: Every kind of address
 - GIVEN each owner-only command and each runner
@@ -164,7 +164,7 @@ The hook SHALL refuse an owner-only command when a package runner is given an ad
 - CHECK: `npx vitest run tests/hooks/runners.test.ts -t "an owner-only command through a package address is refused"`
 
 #### Scenario: Addresses that are used for something else
-- GIVEN the agent's own commands through an address, installing a package from one, another tool from an address with its own command, a scoped package, and a web address that is only an argument
+- GIVEN the agent's own commands through an address, installing a package from one, another tool from an address with its own command, a scoped package, a web address that is only an argument, and a project's script with a colon in its name and a script file, each run by `yarn`, `pnpm` or `bun`, also through `exec`, with a word after it that is also an owner-only command
 - WHEN the hook is asked about them
 - THEN it lets each through
 - BASELINE: the hook let them through before and must go on doing so
