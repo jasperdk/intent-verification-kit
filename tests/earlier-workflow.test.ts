@@ -1,17 +1,19 @@
 // The earlier workflow, with five approvals and a fidelity review, is removed: nothing
 // offers it, an open change of it is refused with one message, and what it recorded is
-// still read. These tests load only modules both sides of the removal have.
+// still read. These tests load only modules that were there before the removal too.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Command } from 'commander';
 import { describe, expect, test, vi } from 'vitest';
 import { parse } from 'yaml';
 import { buildProgram } from '../src/cli.js';
+import { EarlierChangeError, loadArchived, loadChange } from '../src/change/load.js';
 import { runAccept } from '../src/commands/accept.js';
 import { runApprove, runApproveAll } from '../src/commands/approve.js';
 import { runOverride } from '../src/commands/override.js';
 import { runVerdict } from '../src/commands/verdict.js';
 import { runVerify } from '../src/commands/verify.js';
+import { UsageError } from '../src/project.js';
 import { approveIntentAs, cli, fakeTerminal, words } from './helpers/cli.js';
 import { REPO, repoFile } from './helpers/docs.js';
 import { earlierFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, STANDARD_OK } from './helpers/project.js';
@@ -113,6 +115,15 @@ describe('an open change of the earlier workflow', () => {
     const yaml = 'openintend/changes/old/change.yaml';
     const one = project({ ...earlierFiles('old'), [yaml]: `flow: 1\n${readFileSync(join(explicit, yaml), 'utf8')}` });
     expect(cli(one, ['status', 'old']).stderr.trimEnd()).toBe(refusal('old'));
+  });
+
+  test.each([undefined, 'flow: 1'])('a change of the earlier workflow is refused when open and read when archived: %s', (line) => {
+    const files = { ...earlierFiles('c1'), ...earlierFiles('done', 'archive/2026-11-01-done') };
+    for (const path of Object.keys(files).filter((p) => p.endsWith('change.yaml'))) files[path] += line === undefined ? '' : `${line}\n`;
+    const root = project(files);
+    expect(() => loadChange(root, 'c1')).toThrow(EarlierChangeError);
+    expect(() => loadChange(root, 'c1')).toThrow(UsageError);
+    expect(loadArchived(root, 'done', '2026-11-01-done')).toMatchObject({ id: 'done', flow: 1, risk: 'standard', corrects: [], decisions: [] });
   });
 
   test('an old change does not hide the others', async () => {

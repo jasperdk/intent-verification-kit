@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { type Decision2, EarlierChangeError, loadArchived, loadChange, nextSeq, saveChange } from '../../src/change/load.js';
+import { type Decision2, loadChange, nextSeq, saveChange } from '../../src/change/load.js';
 import { UsageError } from '../../src/project.js';
-import { earlierFiles, flow2Files, project, write } from '../helpers/project.js';
+import { flow2Files, project, write } from '../helpers/project.js';
 
 test('loads id, risk, performers and empty lists', () => {
   const root = project(flow2Files('c1', { risk: 'high' }));
@@ -70,15 +70,6 @@ test('flow, corrects and capabilities are read', () => {
   expect(change.flow).toBe(2);
   expect(change.corrects).toEqual(['old-change']);
   expect(change.capabilities).toEqual(['cap', 'other/nested']);
-});
-
-test.each([undefined, 'flow: 1'])('a change of the earlier workflow is refused when open and read when archived: %s', (line) => {
-  const files = { ...earlierFiles('c1'), ...earlierFiles('done', 'archive/2026-11-01-done') };
-  for (const path of Object.keys(files).filter((p) => p.endsWith('change.yaml'))) files[path] += line === undefined ? '' : `${line}\n`;
-  const root = project(files);
-  expect(() => loadChange(root, 'c1')).toThrow(EarlierChangeError);
-  expect(() => loadChange(root, 'c1')).toThrow(UsageError);
-  expect(loadArchived(root, 'done', '2026-11-01-done')).toMatchObject({ id: 'done', flow: 1, risk: 'standard', corrects: [], decisions: [] });
 });
 
 test.each(['flow: 3', 'flow: "2"', 'flow: two'])('%s is a usage error', (line) => {
