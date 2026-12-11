@@ -5,21 +5,23 @@
 ### Criterion: new writes a project template
 Serves: A project can replace a template
 When `openintend/templates/intent.md` or `openintend/templates/delta.md` exists,
-`openintend new` SHALL write it in place of the built-in template for a capability
+`ivk new` SHALL write it in place of the built-in template for a capability
 that gets that file, with every `<capability>` replaced by the capability's name and
 nothing else changed, with `--no-guide` and at a terminal.
 
 #### Scenario: An intent template with --no-guide
 - GIVEN a project with `openintend/templates/intent.md` that holds `<capability>` twice and a `## Rollout` note inside a comment
-- WHEN `openintend new x --capability reports --no-guide` runs
+- WHEN `ivk new x --capability reports --no-guide` runs
 - THEN `intents/reports/intent.md` is that file with both `<capability>` replaced by `reports`
 - CHECK: `npx vitest run tests/project-guidance.test.ts -t "new writes the project intent template"`
+- BASELINE: templates have worked this way since `project-guidance`; only the words change
 
 #### Scenario: A delta template for a capability with a canonical intent
-- GIVEN a project with a canonical intent-first intent for `reports` and `openintend/templates/delta.md`
-- WHEN `openintend new x --capability reports` runs
+- GIVEN a project with a canonical intent for `reports` and `openintend/templates/delta.md`
+- WHEN `ivk new x --capability reports` runs
 - THEN `intents/reports/delta.md` is the project's delta template with the name filled in
 - CHECK: `npx vitest run tests/project-guidance.test.ts -t "new writes the project delta template"`
+- BASELINE: templates have worked this way since `project-guidance`; only the words change
 
 #### Scenario: The guided dialogue fills the project template
 - GIVEN a project intent template with only `## Intent`, `## Domain Context` and `## Outcomes` headings and text of its own between them
@@ -29,15 +31,17 @@ nothing else changed, with `--no-guide` and at a terminal.
 
 #### Scenario: instructions shows the project template
 - GIVEN a project with `openintend/templates/spec.md`
-- WHEN `openintend instructions spec` runs
+- WHEN `ivk instructions spec` runs
 - THEN the project file's text is shown under the template heading in place of the built-in template
 - CHECK: `npx vitest run tests/project-guidance.test.ts -t "instructions shows the project template"`
+- BASELINE: templates have worked this way since `project-guidance`; only the words change
 
 #### Scenario: fidelity has no project template
 - GIVEN a project with `openintend/templates/fidelity.md`
-- WHEN `openintend instructions fidelity` runs
+- WHEN `ivk instructions fidelity` runs
 - THEN the built-in report is shown under `Template:`
 - CHECK: `npx vitest run tests/project-guidance.test.ts -t "fidelity cannot be replaced"`
+- BASELINE: templates have worked this way since `project-guidance`; only the words change
 
 ### Criterion: instructions adds the project instructions after the built-in rules
 Serves: A project can add to the instructions
