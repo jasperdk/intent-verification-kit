@@ -1,6 +1,6 @@
 # Fidelity: intent-budget
 
-Verified: run 4 at 2026-12-10T23:52:32.605Z, 10 of 10 checks passed
+Verified: run 5 at 2026-12-11T00:03:45.526Z, 10 of 10 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -43,16 +43,16 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/intent-budget.test.ts -t "800 words is within the limit, 801 is over it"` | passed | 0 | 713 ms | 1 |
-| `npx vitest run tests/intent-budget.test.ts -t "the words of all capabilities of a change are added up"` | passed | 0 | 717 ms | 1 |
-| `npx vitest run tests/intent-budget.test.ts -t "a delta counts only the text it adds or alters"` | passed | 0 | 749 ms | 1 |
-| `npx vitest run tests/intent-budget.test.ts -t "only words approve prints are counted"` | passed | 0 | 742 ms | 1 |
-| `npx vitest run tests/intent-budget.test.ts -t "validating one intent file reports the whole change"` | passed | 0 | 733 ms | 1 |
-| `npx vitest run tests/intent-budget.test.ts -t "the hint names three ways to shorten and what must stay"` | passed | 0 | 724 ms | 1 |
-| `npx vitest run tests/intent-budget.test.ts -t "instructions for intent and delta state the limit"` | passed | 0 | 685 ms | 1 |
-| `npx vitest run tests/intent-budget.test.ts -t "a draft over the limit is approved like any other"` | passed | 0 | 753 ms | 1 |
-| `npx vitest run tests/intent-budget.test.ts -t "an approved change gets no warning, nor when its gate closes"` | passed | 0 | 769 ms | 1 |
-| `npx vitest run tests/intent-budget.test.ts -t "a canonical intent gets no warning"` | passed | 0 | 709 ms | 1 |
+| `npx vitest run tests/intent-budget.test.ts -t "800 words is within the limit, 801 is over it"` | passed | 0 | 1908 ms | 1 |
+| `npx vitest run tests/intent-budget.test.ts -t "the words of all capabilities of a change are added up"` | passed | 0 | 645 ms | 1 |
+| `npx vitest run tests/intent-budget.test.ts -t "a delta counts only the text it adds or alters"` | passed | 0 | 684 ms | 1 |
+| `npx vitest run tests/intent-budget.test.ts -t "only words approve prints are counted"` | passed | 0 | 668 ms | 1 |
+| `npx vitest run tests/intent-budget.test.ts -t "validating one intent file reports the whole change"` | passed | 0 | 668 ms | 1 |
+| `npx vitest run tests/intent-budget.test.ts -t "the hint names three ways to shorten and what must stay"` | passed | 0 | 664 ms | 1 |
+| `npx vitest run tests/intent-budget.test.ts -t "instructions for intent and delta state the limit"` | passed | 0 | 688 ms | 1 |
+| `npx vitest run tests/intent-budget.test.ts -t "a draft over the limit is approved like any other"` | passed | 0 | 767 ms | 1 |
+| `npx vitest run tests/intent-budget.test.ts -t "an approved change gets no warning, nor when its gate closes"` | passed | 0 | 818 ms | 1 |
+| `npx vitest run tests/intent-budget.test.ts -t "a canonical intent gets no warning"` | passed | 0 | 788 ms | 1 |
 
 ## Dropped checks
 
