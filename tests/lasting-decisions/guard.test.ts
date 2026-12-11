@@ -5,7 +5,7 @@ import { runGate } from '../../src/commands/gate.js';
 import { runGuard } from '../../src/commands/guard.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { project, write } from '../helpers/project.js';
-import { archived, canonicalOf, commitAll, criterion, deltaChange, H, INTENT, INTENT_FILE, M, projectWith, read, ready, SPEC, SPEC_FILE, withOrigin } from './setup.js';
+import { archive, archived, canonicalOf, commitAll, criterion, deltaChange, H, INTENT, INTENT_FILE, M, projectWith, read, ready, SPEC, SPEC_FILE, withOrigin } from './setup.js';
 
 // Each test makes projects, some with git and a remote.
 vi.setConfig({ testTimeout: 60_000 });
@@ -13,13 +13,18 @@ vi.setConfig({ testTimeout: 60_000 });
 const guard = (root: string, env: NodeJS.ProcessEnv = {}) => runGuard({ cwd: root, base: 'origin/main', env });
 const NOTICE = 'notice: h: archiving m in this pull request closed its "intent" gate (canonical changed: cap: Outcome "O" altered by another archive)';
 
+/** Archive a change that is ready on main, with the decisions made there: the branch adds none of its own. */
+function archiveReady(root: string, id: string): void {
+  expect(archive(root, id)).toMatchObject({ exitCode: 0, stderr: '' });
+}
+
 /** `h` approved and `m` ready on main; on the branch `m` is archived, which closes the gate of `h`. */
 function closing(files: Record<string, string> = {}): string {
   const root = projectWith(H, M, files);
   approveIntentAs(root, 'h');
   ready(root, 'm');
   withOrigin(root);
-  archived(root, 'm');
+  archiveReady(root, 'm');
   commitAll(root, 'archive m');
   return root;
 }
@@ -72,7 +77,7 @@ test('a file of the other change that differs only in bytes that are not text ma
   ready(root, 'm');
   writeFileSync(join(root, 'openintend/changes/h/notes.bin'), Buffer.from([0xff, 0x00]));
   withOrigin(root);
-  archived(root, 'm');
+  archiveReady(root, 'm');
   expect(guard(root).exitCode).toBe(0);
   writeFileSync(join(root, 'openintend/changes/h/notes.bin'), Buffer.from([0xfe, 0x00]));
   expect(guard(root).exitCode).toBe(1);
@@ -125,7 +130,7 @@ test('two archives in one pull request, one on top of the other, still give the 
   approveIntentAs(root, 'h');
   ready(root, 'm');
   withOrigin(root);
-  archived(root, 'm');
+  archiveReady(root, 'm');
   // m2 names the item m altered, so it is approved once m is archived: by the owner, in their own pull request.
   approveIntentAs(root, 'm2');
   archived(root, 'm2');
@@ -147,7 +152,7 @@ test('a change bound to a whole canonical intent is reported with the capability
   approveIntentAs(root, 'whole');
   ready(root, 'm');
   withOrigin(root);
-  archived(root, 'm');
+  archiveReady(root, 'm');
   const r = guard(root);
   expect(r.stdout).toContain('notice: whole: archiving m in this pull request closed its "intent" gate (canonical changed: cap: the canonical intent changed)');
   expect(r.exitCode).toBe(0);
