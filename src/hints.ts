@@ -103,6 +103,9 @@ export const ISSUE_FIXES: Record<string, string> = {
   'replay-misplaced': 'move the `REPLAY:` line into a scenario or a constraint check entry, or remove it',
   'criterion-not-normative': 'say SHALL or MUST in the criterion',
   'then-names-code': 'say in the `THEN` line what a person or another system can observe, without a file name or code',
+  'intent-too-long':
+    'say each thing once, move how the change is built to `design.md`, or split the change; keep every decision ' +
+    'the owner is making in the purpose, the outcomes and the constraints, and ask before cutting words the owner wrote',
   'spec-without-intent':
     'remove the spec; if the capability belongs to the change, stop and say so: its intent is added and approved by the owner',
   'delta-item-exists': 'use MODIFIED for an item the canonical file has, or give the new item another name',
