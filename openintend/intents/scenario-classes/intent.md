@@ -18,7 +18,7 @@ Success is that every scenario and constraint check of a change carries one of t
 ## Outcomes
 
 ### Outcome: Every item of a change has a class
-For each scenario and each constraint check of the merged spec of a `flow: 2` change, OpenIntend can say whether it is new, a baseline or a regression, and it is exactly one of them.
+For each scenario and each constraint check of the merged spec of a `flow: 2` change, Intent Verification Kit can say whether it is new, a baseline or a regression, and it is exactly one of them.
 
 ### Outcome: A baseline is declared in the spec with a reason
 The agent marks an item as a baseline in the spec itself, beside its checks, and gives the reason the behaviour already exists. A baseline without a reason, and a baseline claimed for an item that is unchanged from the canonical spec, are reported by `openintend validate` as errors with the line they are on.
