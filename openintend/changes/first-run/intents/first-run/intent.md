@@ -36,8 +36,8 @@ When the label is missing, the owner's step creates it, or prints the exact comm
 Only a step the owner answered does this, never an agent.
 
 ### Outcome: A project without GitHub can go on
-There the step says that the decision already counts in this folder, how to commit it, and that
-the agent can start. The pull request commands are still printed, marked as GitHub only.
+There the step says that the decision already counts in the project folder, how to commit it, and
+that the agent can start. The pull request commands stay printed, marked as GitHub only.
 
 ### Outcome: Claude Code finds the rules
 `init` says how to point Claude Code to `AGENTS.md`, also when there is no `CLAUDE.md`. A refusal
