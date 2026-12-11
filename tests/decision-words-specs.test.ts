@@ -159,17 +159,17 @@ test('every title selection of the three specs selects a test', () => {
   expect(found).toEqual([]);
 });
 
-// Two changes reword specs that select tests by title. Every spec, as each leaves it while it is open, and the canonical
-// ones of the capabilities neither touches.
+// Every spec, not the three alone: as remove-earlier-workflow leaves it while that is open, and the canonical ones.
+// The rename to Intent Verification Kit reworded 26 of them.
 test('every title selection of the specs the rename touches selects a test', () => {
   const texts = new Map(
     readdirSync(join(REPO, 'openintend/intents')).map((name) => [name, readFileSync(join(REPO, 'openintend/intents', name, 'spec.md'), 'utf8')]),
   );
-  for (const id of ['product-name', 'remove-earlier-workflow']) {
-    if (!existsSync(join(REPO, 'openintend/changes', id))) continue;
+  const id = 'remove-earlier-workflow';
+  if (existsSync(join(REPO, 'openintend/changes', id))) {
     for (const merged of mergedCapabilities(loadChange(REPO, id))) texts.set(merged.capability, merged.spec.text ?? '');
   }
-  expect(texts.size).toBeGreaterThan(20);
+  expect(texts.size).toBeGreaterThanOrEqual(26);
   const files = testFiles();
   expect([...texts].flatMap(([capability, spec]) => selectingNothing(spec, files).map((line) => `${capability}: ${line}`))).toEqual([]);
 });
