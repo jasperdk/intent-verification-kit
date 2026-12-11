@@ -20,7 +20,8 @@ import { changedSettings, publishSettings } from './publish.js';
  *      intent gate the pull request's own archive closed in another change is no finding
  *      but a notice (`closedGates`, see `moved.ts`), with or without the label;
  *   B. changes the approvals or reviews (for `flow: 2`, acceptances) of an
- *      open change, or
+ *      open change, or of a change it archives: those in the archive folder are compared
+ *      with the open change of the base; or
  *   C. changes the ledger, a canonical intent or spec, or the archive other than by
  *      `openintend archive`. A verdict line in the ledger is always a finding: only
  *      the owner records one, with `openintend verdict`; or
@@ -85,13 +86,12 @@ function read(root: string, path: string): string {
   return existsSync(abs) ? readFileSync(abs, 'utf8') : '';
 }
 
+/** The open changes of a project. A folder that is a symbolic link counts: the CLI reads it like any other. */
 function openChanges(root: string): string[] {
   const dir = join(root, CHANGES);
   if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && e.name !== 'archive')
-    .map((e) => e.name)
-    .filter((id) => existsSync(join(dir, id, 'change.yaml')))
+  return readdirSync(dir)
+    .filter((id) => id !== 'archive' && existsSync(join(dir, id, 'change.yaml')))
     .sort();
 }
 
@@ -149,10 +149,13 @@ function list(root: string, id: string, key: string): unknown[] | null {
   }
 }
 
-/** True when a change.yaml's list only grew: the base list is the start of the head list. */
-function grew(base: string, head: string, id: string, key: string): boolean {
+/**
+ * True when a change.yaml's list only grew: the base list is the start of the head list.
+ * `at` is where the head holds the change under `openintend/changes/`, when it is archived.
+ */
+function grew(base: string, head: string, id: string, key: string, at = id): boolean {
   const was = list(base, id, key);
-  const now = list(head, id, key);
+  const now = list(head, at, key);
   if (was === null || now === null || now.length <= was.length) return false;
   return was.every((entry, i) => JSON.stringify(entry) === JSON.stringify(now[i]));
 }
@@ -330,24 +333,36 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
     }
   }
 
-  // B. Approvals, acceptances and reviews are recorded by the owner only.
-  for (const id of headOpen) {
+  // B. Approvals, acceptances and reviews are recorded by the owner only. `at` is where the
+  // head holds the change under openintend/changes/: the archive, when this pull request archived it.
+  const held = [
+    ...headOpen.map((id) => ({ id, at: id })),
+    ...[...archived].map(([id, folder]) => ({ id, at: folder.slice(CHANGES.length + 1) })),
+  ];
+  for (const { id, at } of held) {
+    const back = (path: string) =>
+      at === id
+        ? putBack(path, 'the owner records these')
+        : agentNext(
+            `take the archive back with openintend archive ${id} --undo, put the approvals and reviews of "${id}" back ` +
+              'as they are on the base branch, and archive again: the owner records these',
+          );
     for (const key of ['approvals', 'reviews']) {
-      if (recorded(base, id, key) !== recorded(head, id, key)) {
-        (grew(base, head, id, key) ? byOwner : (f: string) => found.push(f))(
-          `${CHANGES}/${id}/change.yaml: ${key} changed. ` +
+      if (recorded(base, id, key) !== recorded(head, at, key)) {
+        (grew(base, head, id, key, at) ? byOwner : (f: string) => found.push(f))(
+          `${CHANGES}/${at}/change.yaml: ${key} changed. ` +
             'Only the repository owner records an approval, an acceptance or a review. ' +
-            `${putBack(`${CHANGES}/${id}/change.yaml`, 'the owner records these')} ${OWNER_LABEL}`,
+            `${back(`${CHANGES}/${at}/change.yaml`)} ${OWNER_LABEL}`,
         );
       }
     }
-    const dir = `${CHANGES}/${id}/reviews`;
-    const before = files(base, dir);
+    const dir = `${CHANGES}/${at}/reviews`;
+    const was = `${CHANGES}/${id}/reviews`;
+    // The records of the base, by the path the head holds them under.
+    const before = new Map([...files(base, was)].map(([path, text]) => [`${dir}${path.slice(was.length)}`, text]));
     for (const path of changed(before, files(head, dir))) {
-      const what = isFlow2(head, id) ? 'acceptance records are written only by "openintend accept"' : 'review records are written only by "openintend fidelity --review"';
-      (before.has(path) ? (f: string) => found.push(f) : byOwner)(
-        `${path}: ${what}. ${putBack(path, 'the owner records these')} ${OWNER_LABEL}`,
-      );
+      const what = isFlow2(head, at) ? 'acceptance records are written only by "openintend accept"' : 'review records are written only by "openintend fidelity --review"';
+      (before.has(path) ? (f: string) => found.push(f) : byOwner)(`${path}: ${what}. ${back(path)} ${OWNER_LABEL}`);
     }
   }
 
