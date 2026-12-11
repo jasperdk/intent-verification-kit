@@ -50,8 +50,7 @@ key under `publish:` that is neither `via` nor `command`.
 - BASELINE: these values have passed since `publish-providers`
 
 #### Scenario: The published schema agrees
-- GIVEN the configs above that concern `publish:`
-- WHEN each is checked against the JSON Schema of `config.yaml`
-- THEN the schema accepts those `validate` accepts and refuses those it refuses
+- GIVEN the configs above that concern `publish:`, the unknown keys included
+- WHEN each is given to `validate` and checked against the JSON Schema of `config.yaml`
+- THEN the schema refuses exactly those for which `validate` reports an error
 - CHECK: `npx vitest run tests/publish-providers.test.ts -t "the config schema agrees with validate about publish"`
-- BASELINE: the schema already refuses an unknown key under `publish:`; the check now holds `validate` to it
