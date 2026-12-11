@@ -20,7 +20,7 @@ import { runChangeChecks, toRecord } from './evidence.js';
 import { appendRun, readRedRuns, type RedReason, type RedRun, type ReplayItem, type ReplayRun } from './record.js';
 import { type ItemRed, itemName, redReason, redStatus } from './red.js';
 import { type ReplaySettings, replaySettings } from './replay-config.js';
-import type { CheckResult, Runner } from './run.js';
+import { type CheckResult, exitNote, type Runner } from './run.js';
 import { type Checkout, checkoutAt, git, hasCommit, testSide, testSideHash } from './tree.js';
 import { changeFiles, refusalOf, specsHint } from './verify.js';
 
@@ -57,7 +57,7 @@ function notRed(result: CheckResult, reason: Exclude<RedReason, 'passed'>): stri
     case 'no tests':
       return 'it ran no test';
     case 'not runnable':
-      return `not found or not executable (${result.exitCode === null ? 'it did not start' : `exit ${result.exitCode}`})`;
+      return `not found or not executable (${exitNote(result)})`;
     case 'load failure':
       return `a test file did not load there: ${result.report?.loadFailure ?? ''}`;
     case 'no failed test':
@@ -138,7 +138,7 @@ function replayTargets(
     try {
       const failed = settings.setup === null ? null : setUp(root, checkout, settings.setup, timeoutMs, runner);
       if (failed !== null) {
-        const how = failed.status === 'timed out' ? 'timed out' : `failed (${failed.exitCode === null ? 'it did not start' : `exit ${failed.exitCode}`})`;
+        const how = failed.status === 'timed out' ? 'timed out' : `failed (${exitNote(failed)})`;
         for (const target of group) cannot(target, `verify.replay_setup ${how} in the checkout of ${short(commit)}`, failed.tail);
         continue;
       }

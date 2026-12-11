@@ -224,6 +224,28 @@ test('a verdict line alone does not make a change archived for corrects', () => 
   refusedBeforeRunning(root, /"done" is not an archived change/);
 });
 
+// The title starts as it does so that the check of "A human and an agent" in the `openintend` spec selects it.
+test('isPerformer accepts a human and an agent: a change of each archives with the same checks and the same line', () => {
+  const [byAgent, byHuman] = ['agent:test', 'human'].map((implementer) => {
+    const root = project(flow2Files('c1'));
+    write(root, {
+      [`${C}/change.yaml`]: read(root, `${C}/change.yaml`)
+        .replace('implementer: agent:test', `implementer: ${implementer}`)
+        .replace('implement: agent:test', `implement: ${implementer}`),
+    });
+    makeVerified(root, 'c1');
+    const { calls, runner } = fake();
+    expect(archiveFresh(root, runner).exitCode).toBe(0);
+    expect(ledger(root)).toHaveLength(1);
+    const line = ledger(root)[0].data as ArchiveEvent3;
+    expect(line).toMatchObject({ implementer, performers: { implement: implementer } });
+    const { implementer: _who, performers, ...rest } = line;
+    return { calls, rest, performers: { ...performers, implement: '' } };
+  });
+  expect(byAgent.calls.sort()).toEqual(['check-a', 'check-s']);
+  expect(byHuman).toEqual({ ...byAgent, calls: expect.arrayContaining(byAgent.calls) });
+});
+
 test('a performer named as a person is refused', () => {
   const root = project(flow2Files('c1'));
   write(root, { [`${C}/change.yaml`]: read(root, `${C}/change.yaml`).replace('spec: agent:test', 'spec: Ada') });

@@ -1,0 +1,15 @@
+id: "landing-page"
+risk: "low"
+flow: 2
+loop:
+  max_rounds: 20
+red: required
+implementer: "agent:claude"
+created: "2026-12-10"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-10T21:08:54.476Z
+    digest: 66bf4c462a6ef156a7e1c11bde7306b88c02bdf138f0f1bd78c259fcdcbba61f
+    base: 39cdabc7d722b1bf64962cb73d1b3876567f897c57f5699cce3f7e197260f100

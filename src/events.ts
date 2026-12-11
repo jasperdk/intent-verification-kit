@@ -24,7 +24,7 @@ export type EventRunner = (command: string, cwd: string, timeoutMs: number, inpu
 
 const runShell: EventRunner = (command, cwd, timeoutMs, input) => shellRunner(command, cwd, timeoutMs, undefined, input);
 
-/** One event command that ran. `exitCode` is null when it was stopped or never started. */
+/** One event command that ran. `exitCode` is null when it was stopped, ended by a signal or never started. */
 export interface EventRun {
   event: EventName;
   command: string;

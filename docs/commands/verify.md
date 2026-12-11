@@ -127,8 +127,9 @@ for a reason that could be the missing behaviour:
 
 - A command that is not a test selection is judged by its exit code alone: red on any
   exit code other than `0`, `126` and `127`. Exit `126` or `127`, or a command that
-  could not start, is an error: `is not red: not found or not executable (exit 127)`,
-  followed by the last lines of its output.
+  could not start or was ended by a signal, is an error: `is not red: not found or not
+  executable (exit 127)`, followed by the last lines of its output. Without an exit code
+  the brackets say `it did not start` or `it was ended by <signal>`.
 - A test selection is red only when the test report `verify` adds lists at least one
   failed test and no file that failed to load. A file failed to load when none of its
   tests ran and the report marks it failed or gives a message (a syntax error, a missing
@@ -220,7 +221,10 @@ with `replay_setup`; `OPENINTEND_CHECKOUT` is the path of the checkout the repla
 started in, and the command has the time limit of a check.
 
 **Keeping a red replayable.** The red commit has to stay in the history: after a red run,
-merge the default branch, do not rebase. A test file has to load on the code at red: a
+merge the default branch, do not rebase. A squash merge drops the red commit too: when a
+change is split over several pull requests and one with a red run was squash-merged, a
+later one that adds another red run for the change can fail `--since` with `cannot
+replay`. For such a change, use a merge commit. A test file has to load on the code at red: a
 static import of a module the change adds makes every test of the file an error there,
 not red, as it would in the red run. Put such tests in a file of their own.
 

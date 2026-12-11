@@ -198,6 +198,15 @@ test('an error on the code at red is not red', () => {
   expect(r.stderr).toContain('exit 127');
 });
 
+test.skipIf(process.platform === 'win32')('a check ended by a signal on the code at red is named with the signal', () => {
+  const root = built({ spec: spec(scenario('S', 'CHECK: `. ./tests/s.sh`')), files: { 'tests/s.sh': 'exit 1\n' } });
+  write(root, { 'tests/s.sh': 'kill -TERM $$\n' });
+  const r = replay(root);
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toContain('not found or not executable (it was ended by SIGTERM)');
+  expect(r.stderr).not.toContain('did not start');
+});
+
 test('each item is replayed at its own red commit', () => {
   const two = spec(S, scenario('T', 'CHECK: `node tests/t.mjs`'));
   const root = repository();
@@ -360,7 +369,7 @@ test('replay settings that cannot be used are errors', () => {
 test('the setup command runs in the temporary checkout', () => {
   // The baseline needs a file git ignores: it is not in the red commit, nor on the test side.
   const files = { '.gitignore': 'deps/\n', 'deps/one.txt': 'x', 'tests/a.mjs': "import { readFileSync } from 'node:fs';\nreadFileSync('deps/one.txt');\n" };
-  const ok = built({ files, config: `${CONFIG}  replay_setup: 'ln -s "$IVK_CHECKOUT/deps" deps'\n` });
+  const ok = built({ files, config: `${CONFIG}  replay_setup: 'ln -s "$OPENINTEND_CHECKOUT/deps" deps'\n` });
   const r = replay(ok);
   expect(r.stderr).toBe('');
   expect(r.exitCode).toBe(0);
@@ -377,14 +386,10 @@ test('the setup command runs in the temporary checkout', () => {
   expect(replays(broken)[0].items.map((i) => i.replay)).toEqual(['cannot replay', 'cannot replay']);
 });
 
-test('the setup command gets the starting checkout under its new and its old name', () => {
-  const files = { '.gitignore': 'deps/\n', 'deps/one.txt': 'x', 'tests/a.mjs': "import { readFileSync } from 'node:fs';\nreadFileSync('deps/one.txt');\n" };
-  for (const name of ['IVK_CHECKOUT', 'OPENINTEND_CHECKOUT']) {
-    const r = replay(built({ files, config: `${CONFIG}  replay_setup: 'ln -s "$${name}/deps" deps'\n` }));
-    expect(r.stderr, name).toBe('');
-    expect(r.exitCode, name).toBe(0);
-    expect(process.env[name], name).toBeUndefined();
-  }
+test.skipIf(process.platform === 'win32')('a setup command ended by a signal is named with the signal', () => {
+  const r = replay(built({ config: `${CONFIG}  replay_setup: 'kill -TERM $$'\n` }));
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toContain('cap > S: cannot replay: verify.replay_setup failed (it was ended by SIGTERM) in the checkout of');
 });
 
 test('a project below the root of its repository is replayed', () => {
@@ -755,8 +760,8 @@ test('archive requires a replay only when the project says so', () => {
     const r = runArchive({ cwd: root, change: 'c1' });
     expect(r.exitCode).toBe(1);
     expect(r.stderr).toContain(reason);
-    expect(r.stderr).toContain('ivk verify c1 --replay');
-    expect(cli(root, ['status', 'c1']).stdout).toContain('ivk verify c1 --replay');
+    expect(r.stderr).toContain('openintend verify c1 --replay');
+    expect(cli(root, ['status', 'c1']).stdout).toContain('openintend verify c1 --replay');
   };
   refusedNow('no replay');
   write(root, { 'tests/s.mjs': WEAK_TEST });
@@ -798,7 +803,7 @@ test('archive requires a replay only when the project says so: of every red, not
   write(root, { 'code.mjs': `${NEW_CODE}export const third = 3;\n` });
   expect(verify(root).exitCode).toBe(0);
   expect(archiveGate(root)).not.toBe('open');
-  expect(runArchive({ cwd: root, change: 'c1' }).stderr).toContain('ivk verify c1 --replay');
+  expect(runArchive({ cwd: root, change: 'c1' }).stderr).toContain('openintend verify c1 --replay');
   expect(replay(root).exitCode).toBe(0);
   expect(archiveGate(root)).toBe('open');
   // The same tests, seen red once more: that red was not replayed.

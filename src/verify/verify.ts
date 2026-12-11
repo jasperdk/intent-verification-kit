@@ -16,7 +16,7 @@ import { appendRun, readRuns, type RedItem, type RedReason, type VerifyRun } fro
 import { redReason, redStatus, type RedStatus } from './red.js';
 import { buildRows, renderFidelity, type VRow, withRed } from './report.js';
 import { answerSelection, duplicateTests, failedTests, readReports } from './results.js';
-import { type CheckResult, type Runner, runChecks } from './run.js';
+import { type CheckResult, exitNote, type Runner, runChecks } from './run.js';
 import { placeWith, type TestRunner } from './selection.js';
 import { checkedState } from './state.js';
 import { headOf } from './tree.js';
@@ -108,7 +108,7 @@ function newFinding(item: { capability: string; name: string }, result: CheckRes
     case 'timed out':
       return `${what} timed out: a check that timed out is not red`;
     case 'not runnable':
-      return withTail(`${what} is not red: not found or not executable (${result.exitCode === null ? 'it did not start' : `exit ${result.exitCode}`})`);
+      return withTail(`${what} is not red: not found or not executable (${exitNote(result)})`);
     case 'load failure':
       return withTail(`${what} is not red: a test file did not load: ${result.report?.loadFailure ?? ''}`);
     case 'no failed test':
@@ -229,7 +229,7 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   const red = redStatus(change, merged);
   const rows = withRed(buildRows(merged, results), red);
   // What a selection's report says is read by red runs only: a passing run shows what it showed before.
-  const failures = [...results.values()].filter((r) => r.status !== 'passed').map(({ report: _report, ...rest }) => rest);
+  const failures = [...results.values()].filter((r) => r.status !== 'passed').map(({ report: _report, signal: _signal, ...rest }) => rest);
   const passed = results.size - failures.length;
   const ok = results.size > 0 && failures.length === 0;
   // Recorded only when the checks left the files as they found them: a run of files
@@ -337,7 +337,7 @@ export function verifyProject(root: string, runner: Runner, resultsPath?: string
   const answered = resultsPath === undefined ? undefined : answerFromResults(root, distinct, resultsPath, timeoutMs, runner, runners);
   const results = answered?.results ?? runChecks(distinct, root, timeoutMs, runner);
   const unplaceable = new Set(answered?.summary.unplaceable ?? []);
-  const failures = [...results.values()].filter((r) => r.status !== 'passed');
+  const failures = [...results.values()].filter((r) => r.status !== 'passed').map(({ signal: _signal, ...rest }) => rest);
   const touched = failures.length > 0 ? approvedTouches(root) : new Map<string, string[]>();
   const capabilities = plan.map(({ capability, skip, commands: own }) => {
     if (skip !== undefined) return { capability, state: 'skipped' as const, note: skip };

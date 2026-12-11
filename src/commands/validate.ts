@@ -6,7 +6,7 @@ import { type Change, loadChange, RED_REQUIRED, readIfExists, reservedSegment } 
 import { mergedIntent, storedRisk } from '../change/merged.js';
 import { intentApproved } from '../change/gates.js';
 import { checkConfig } from '../config.js';
-import { isOldFormat, parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
+import { INTENT_WORD_LIMIT, isOldFormat, parseIntentFile, validateIntentFile } from '../intent/intent-file.js';
 import { parseIntent } from '../intent/parse.js';
 import { parseSections } from '../intent/sections.js';
 import { parseSpec, validateSpec } from '../intent/spec-file.js';
@@ -29,6 +29,7 @@ import {
 } from '../project.js';
 import { agentNext, fileHint, ownerNext } from '../hints.js';
 import { hintIssue } from '../issue-hints.js';
+import { addedWords } from '../summary.js';
 
 const INTENT_FILE = 'intent.md';
 const DELTA_FILE = 'delta.md';
@@ -235,6 +236,24 @@ function reservedIssue(capability: string): Issue | undefined {
   };
 }
 
+/**
+ * The warning for a draft that asks the owner to read more than the limit. Nothing once
+ * an approval of the intent is recorded, also when its gate has closed again: the files
+ * are then the owner's to change.
+ */
+function tooLongIssue(change: Change): Issue | undefined {
+  if (change.approvals.some((approval) => approval.step === 'intent')) return undefined;
+  const added = addedWords(change);
+  const total = added.reduce((sum, { words }) => sum + words, 0);
+  if (total <= INTENT_WORD_LIMIT) return undefined;
+  const parts = added.map(({ capability, words }) => `${capability} ${words}`).join(', ');
+  return {
+    level: 'warning',
+    code: 'intent-too-long',
+    message: `the owner reads ${total} words of this draft before approving it; the limit is ${INTENT_WORD_LIMIT} (${parts})`,
+  };
+}
+
 const hasErrors = (issues: Issue[]) => issues.some((issue) => issue.level === 'error');
 
 function merged(issues: Issue[], suffix: string): Issue[] {
@@ -334,6 +353,8 @@ export function validateFiles(
   const seen = new Set<string>();
   /** Flow-2 changes whose change.yaml is among `files`. */
   const manifests = new Set<string>();
+  /** Flow-2 changes with an intent file among `files`. */
+  const drafts = new Set<string>();
   for (const file of files) {
     const path = relative(root, file).split(sep).join('/');
     if (seen.has(path)) continue;
@@ -357,6 +378,7 @@ export function validateFiles(
       if (name !== INTENT_FILE && name !== DELTA_FILE && name !== SPEC_FILE) continue;
       if (place.folder === 'intents' && name === SPEC_FILE) continue;
       if (place.folder === 'specs' && name === INTENT_FILE) continue;
+      if (place.folder === 'intents') drafts.add(place.change);
       reports.push(flow2Report(flow2Change(place.change), place, path, read(file, path), risk, policy, stricter));
       continue;
     }
@@ -440,9 +462,10 @@ export function validateFiles(
   const inChange = (file: MergedCapability['intent']) => file.source === 'file' || file.source === 'delta';
   // The canonical intent and spec it keeps are checked at the risk the capability
   // will be stored with. Only for a change.yaml among `files`.
-  for (const id of manifests) {
+  for (const id of new Set([...manifests, ...drafts])) {
     const { change, capabilities } = flow2.get(id)!;
-    const issues: Issue[] = [
+    const tooLong = tooLongIssue(change);
+    const manifestIssues = (): Issue[] => [
       ...(change.red !== null && change.red !== RED_REQUIRED
         ? [
             {
@@ -460,6 +483,8 @@ export function validateFiles(
           return [...m.intent.issues, ...inheritedIssues(m, capabilityRisk, true, policy)];
         }),
     ];
+    // The length is the change's, so it is reported whichever of its intent files is validated.
+    const issues = [...(manifests.has(id) ? manifestIssues() : []), ...(tooLong ? [tooLong] : [])];
     if (issues.length > 0) {
       const path = `openintend/changes/${id}/change.yaml`;
       reports.push({ path, risk: risk ?? effectiveRisk(change), issues });

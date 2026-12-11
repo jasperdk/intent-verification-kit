@@ -128,6 +128,15 @@ describe('the rule and the canonical intents name the documentation', () => {
     expect(rule).toContain('without the matching documentation change (README and `docs/`) is not done');
   });
 
+  test('CLAUDE.md names the test helpers that record a decision, and each one exists', () => {
+    const conventions = section(repoFile('CLAUDE.md'), '## Conventions').replace(/\s+/g, ' ');
+    const rule = /Approvals, acceptances and reviews in tests go through (.*?), as a labelled test reviewer/.exec(conventions)?.[1] ?? '';
+    const named = [...rule.matchAll(/`(\w+)`/g)].map((m) => m[1]);
+    expect(named).toEqual(expect.arrayContaining(['approveIntentAs', 'decideAs', 'makeVerified', 'approveAs', 'reviewAs', 'makeReady']));
+    const helpers = ['cli', 'workflow'].map((f) => repoFile(`tests/helpers/${f}.ts`)).join('\n');
+    for (const name of named) expect(helpers, name).toMatch(new RegExp(`export (function|const) ${name}\\b`));
+  });
+
   test('every outcome and constraint of a new-format canonical intent that names the README is re-pointed or met by the documentation', () => {
     // The change is open in openintend/changes/docs-split, or archived under its date.
     const archive = 'openintend/changes/archive';

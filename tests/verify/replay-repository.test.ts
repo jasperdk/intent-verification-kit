@@ -42,6 +42,9 @@ test('the documents say how to replay and its limits', () => {
   for (const phrase of ['verify.test_paths', 'verify.replay_setup', 'IVK_CHECKOUT', '--since', 'REPLAY: none (<reason>)', 'cannot replay', 'merge the default branch, do not rebase']) {
     expect(page, phrase).toContain(phrase);
   }
+  // A squash merge loses the red commit as a rebase does.
+  expect(page).toContain('A squash merge drops the red commit too');
+  expect(page).toContain('use a merge commit');
   // What a replay does not show.
   expect(page).toContain('replayed with the present dependencies');
   expect(page).toContain('with your permissions');
