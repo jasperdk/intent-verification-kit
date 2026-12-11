@@ -14,9 +14,7 @@
 
 The CLI checks the files before it runs any commands.
 
-1. A change without `flow: 2` is refused (`"<id>" is not an intent-driven change: use
-   "ivk fidelity <id>"`), exit `1`.
-2. A capability with an intent but no spec is refused (`<capability> has an intent but
+1. A capability with an intent but no spec is refused (`<capability> has an intent but
    no spec: write openintend/changes/<id>/specs/<capability>/spec.md`), exit `1`.
    So is an outcome or a constraint that the change adds or modifies and that the
    change's own spec does not cover, one line per item: `<capability>: outcome
@@ -271,8 +269,7 @@ shift-handover: 2 checks, listed and not run
 
 A spec without a command prints `<id>: no checks`. `--json` prints `{ "change",
 "checks": [{ "command", "items": [{ "capability", "kind", "item", "criterion"? }] }]
-}`, `kind` being `scenario` or `constraint`. A change without `flow: 2` is refused as
-`verify` refuses it (exit `1`); `--list` without a change, or with `--results`, exits
+}`, `kind` being `scenario` or `constraint`. `--list` without a change, or with `--results`, exits
 `2`.
 
 ## Read a project-wide result
@@ -286,7 +283,7 @@ this check on pull requests and on `main`.
 |---|---|
 | `passed` | Every check in the published spec passed. |
 | `failed` | At least one check failed and no approved open change covers the capability. Read the command and its output on stderr. |
-| `pending <change>[, <change>]` | A check failed, and an open `flow: 2` change with an approved intent touches this capability. Its code and its updated spec can reach the default branch at different times. The CLI names the change and allows the project check to succeed. |
+| `pending <change>[, <change>]` | A check failed, and an open change with an approved intent touches this capability. Its code and its updated spec can reach the default branch at different times. The CLI names the change and allows the project check to succeed. |
 | `skipped (old format)`, `skipped (no spec)` or `skipped (no check)` | The capability still uses the old intent format, has no published spec, or has no check command. |
 
 The summary prints `<passed> of <checks> checks passed`. Read it alongside

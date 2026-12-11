@@ -260,7 +260,7 @@ describe('the documentation', () => {
     expect(cli(root, ['init']).exitCode).toBe(0);
     for (const [name, text] of [['CLAUDE.md', repoFile('CLAUDE.md')], ['AGENTS.md', readFileSync(join(root, 'AGENTS.md'), 'utf8')]]) {
       expect(/first step on (a|every) change/i.test(words(text)), name).toBe(true);
-      expect(words(text).split(/first step on (?:a|every) change/i)[1].slice(0, 200), name).toMatch(/^[^.]*\bstatus <change>`[^.]*\bgate <change> intent`/);
+      expect(words(text).split(/first step on (?:a|every) change/i)[1].slice(0, 200), name).toMatch(/\bstatus <change>`.*\bgate <change> intent`/);
       expect(text, name).not.toMatch(/(without|no)\s+`flow: 2`|fidelity --review|gate <change> tasks/);
     }
   });

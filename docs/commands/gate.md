@@ -1,9 +1,7 @@
 # `ivk gate <change> <step> [--json]`
 
-Reports whether a step is open. `step` is `intent`, `accept` or `archive`; `design`
-and `tasks` answer as `intent`, so instructions that call them still hold, and
-`fidelity` exits `2`. `review`, the old name of `accept`, exits `2` with a line naming
-`accept`. Exit `0` when open, `1` when closed. Agents call it before
+Reports whether a step is open. `step` is `intent`, `accept` or `archive`; any
+other word exits `2`, naming the three. Exit `0` when open, `1` when closed. Agents call it before
 starting work and stop when it exits `1`.
 
 ```

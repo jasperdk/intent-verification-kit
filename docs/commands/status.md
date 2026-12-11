@@ -48,7 +48,7 @@ owner's latest approval or acceptance, `of` the budget when the change has one
 (`Loop: round 4` without), followed by `; blocked` while a block stands,
 `; budget spent` when the rounds are used up and `; no progress at rounds 2-4: <check>, …`
 while the loop is stopped for no progress. It is `Loop: round 0 of 20` before the
-first round. A change without `flow: 2` has no such line. `who` is `owner` or `implementer`; approvals, acceptances and verdicts are
+first round. `who` is `owner` or `implementer`; approvals, acceptances and verdicts are
 always the owner's. The first line adds `effective <risk>` when a capability the
 change touches is stored at a higher risk than the change's. The run line ends with
 `; made against other files` when the merged intent or spec has changed since the run,

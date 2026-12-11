@@ -23,15 +23,14 @@ fails.
 
 The tool-call hook refuses:
 
-- `ivk approve` (`--all` included), `accept`, `fidelity --review`, `verdict`,
-  `override` and `review` (the old name of `accept`), by any route (`npx`, `node
+- `ivk approve` (`--all` included), `accept`, `verdict` and `override`, and two commands
+  only [older versions](../earlier-workflow.md#commands-that-are-gone) have, by any route (`npx`, `node
   bin/openintend.js`, inside `bash -c` or a here-document), and `gh` commands that add
   the label `owner-step`;
 - edits of the ledger, canonical intents and specs, the archive, the `loop.yaml` of a
   change, and the approved files of a change that has an approval (`change.yaml` and
-  `intents/`, and for a change without `flow: 2` also `design.md` and `tasks.md`),
-  checked at the path given and at its real destination. While another archive has moved an
-  item the latest approval of a `flow: 2` change was bound to, the files under its `intents/`
+  `intents/`), checked at the path given and at its real destination. While another archive has moved an
+  item the latest approval of a change was bound to, the files under its `intents/`
   may be edited, so the agent can correct them before a person approves again; what was
   approved decides that, never the files as they are now, and `change.yaml` stays refused;
 - an edit or write that changes the `approvals:` or `reviews:` of an open change's

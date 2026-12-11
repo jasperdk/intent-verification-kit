@@ -2,9 +2,6 @@
 
 These are designed but not in the CLI:
 
-- **Removing the earlier workflow**: its code, the five approvals, `fidelity` and
-  `fidelity --review`, once no open change needs them. Old-format canonical files and
-  `v` 1 and 2 ledger lines stay readable after that.
 - **Agent skills for the other steps**: working a change in a loop, closing a change, and
   leading a person through an intent. The one skill there is, for
   [writing the spec](commands/skills.md), comes first; skills for the other steps wait for

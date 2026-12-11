@@ -8,9 +8,9 @@ the guard workflow runs the base branch's CLI with `--head` naming the pull requ
 checkout, and the pull request's own copy of the guard never judges it. A `--head`
 folder that is not a project exits `2`. The findings:
 
-- **A.** a gate that was open is closed (for a `flow: 2` change only `intent` counts), unless
+- **A.** a gate that was open is closed (only `intent` counts), unless
   the pull request's own archive closed it: see [below](#a-gate-the-archive-closed);
-- **B.** the approvals or reviews (acceptances) of an open change changed, or those of a
+- **B.** the approvals or acceptances of an open change changed, or those of a
   change the pull request archives: see [below](#the-records-of-an-archived-change);
 - **C.** the ledger, a canonical intent or spec, or the archive changed other than by
   `ivk archive`, or a verdict line was added;

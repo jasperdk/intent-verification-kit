@@ -106,8 +106,8 @@ dotted path.
 | `on.blocked` | Event commands run after `block` records a block | none | a command or a list of commands | `block` |
 | `on.accepted` | Event commands run after `accept` records an acceptance | none | a command or a list of commands | `accept`, `guard` |
 | `on.archived` | Event commands run after `archive` publishes a change | none | a command or a list of commands | `archive` |
-| `publish.via` | The route an owner step [publishes](#publishing-owner-steps) by | `github` | `github`, `none`, `command` | `approve`, `accept`, `verdict`, `fidelity --review`, `override`, `guard` |
-| `publish.command` | The command of the route `command` | none | a non-empty command | `approve`, `accept`, `verdict`, `fidelity --review`, `override`, `guard` |
+| `publish.via` | The route an owner step [publishes](#publishing-owner-steps) by | `github` | `github`, `none`, `command` | `approve`, `accept`, `verdict`, `override`, `guard` |
+| `publish.command` | The command of the route `command` | none | a non-empty command | `approve`, `accept`, `verdict`, `override`, `guard` |
 
 A command that reads a key refuses a value it does not accept as a broken project file
 (exit `2`). A project-wide `validate` checks the whole config first: a key that is not
@@ -181,7 +181,7 @@ outside the repository or a self-contained file that imports nothing else from i
 
 ### Publishing owner steps
 
-An owner step (`approve`, `accept`, `verdict`, `fidelity --review`, `override`) records
+An owner step (`approve`, `accept`, `verdict`, `override`) records
 a decision and then publishes what it wrote. `publish.via` names the route:
 
 | `publish.via` | What the step does after it has recorded the decision |
@@ -206,7 +206,7 @@ root, after every record is written. It reads the step as one line of JSON on st
 | Key | What it holds |
 |---|---|
 | `version` | `1`; a later shape gets a new version |
-| `step` | `approve`, `accept`, `verdict`, `fidelity` or `override` |
+| `step` | `approve`, `accept`, `verdict` or `override` |
 | `changes` | The changes the step recorded on; several for `approve --all` |
 | `files` | The files to publish, relative to the project root: those the step wrote and, for a change new to the default branch, its approved intent files |
 | `subject`, `body` | The commit subject and body the route `github` would use |
@@ -278,7 +278,7 @@ project's files the same on every platform with a line in `.gitattributes`:
 ```yaml
 id: shift-handover            # must equal the folder name
 risk: standard
-flow: 2                       # every change new writes has it
+flow: 2                       # always 2: written by new
 loop:
   max_rounds: 20              # optional: how many rounds the change's loop gets
 red: required                 # written by new: red before green binds the change
@@ -302,16 +302,15 @@ reviews: []                   # acceptances, written by `ivk accept`
   is their purpose.
 - `loop.max_rounds` is the round budget of the change's loop: a whole number above
   zero. A change without the key has no budget. Any other value, or a `loop:` that is
-  not a map, is a broken project file (exit `2`). It is read only for a change with
-  `flow: 2`. The key is approved with the intent, and
+  not a map, is a broken project file (exit `2`). The key is approved with the intent, and
   [`ivk loop`](commands/loop.md) counts the rounds against it.
-- `red: required` binds a `flow: 2` change to [red before green](intents-and-specs.md#red-before-green).
-  `new` writes it into every change it creates. It is read only for a change with
-  `flow: 2`; without the key the change is unbound. Any other value is a `validate`
+- `red: required` binds a change to [red before green](intents-and-specs.md#red-before-green).
+  `new` writes it into every change it creates; without the key the change is unbound. Any other value is a `validate`
   error (`red-unknown`) on `change.yaml`.
-- `flow` may only be `1` or `2`; a change without `flow: 2` follows
-  [the earlier workflow](earlier-workflow.md).
-  `corrects` must be a list of change IDs, `capabilities` a list of capability paths,
+- `flow` must be `2`. An open change where it is missing or `1` belongs to the
+  [earlier workflow](earlier-workflow.md), which is removed: every command refuses it. It
+  stays in the file because it tells the two kinds of change apart in the archive.
+- `corrects` must be a list of change IDs, `capabilities` a list of capability paths,
   and every `reviews:` entry a complete acceptance record (`seq`, `n`, `by`, `at`,
   `decision`, `intent`, `spec`, and optionally `reason`, `run`, a positive whole
   number, `state`, a hash, `files`, `verified`, `changed` or `unknown`, and `bound`, what
@@ -320,8 +319,7 @@ reviews: []                   # acceptances, written by `ivk accept`
   none), and of each unchecked row, `'unchecked: handover: Constraint "Read only"'`); `decision` is an answer, `accept`, `accept-with-gaps`, `fix` or
   `revise-intent`, or one of the earlier words `accept-deviation`, `correct` and
   `reopen`, read as before. Anything else is a broken project file: every command that reads the change
-  exits `2`. For a change without `flow: 2` a `reviews:` entry must at least be a map
-  with a numbered `seq`; one that is not is a broken project file too.
+  exits `2`.
 - A change may hold only `specs/` and no `intents/`: the agent derives the spec again
   from an unchanged intent, for instance to correct an assumption. It still takes one
   approval, which covers `change.yaml`, and its `change.yaml` lists the capabilities it
@@ -683,8 +681,7 @@ Lines are only ever appended.
   the one `ivk ledger` uses; earlier ones stay in the file. It records no name.
 - `content`, on an archive line, names what the change published: for each capability,
   the SHA-256 of the canonical `intent.md` (`null` when the capability has none) and
-  of `spec.md`, as they stand once `archive` wrote them. A change without `flow: 2`
-  writes no `content`.
+  of `spec.md`, as they stand once `archive` wrote them.
 - `prev`, the last key of every line the CLI appends (archive and verdict lines), is
   the SHA-256 of the line before it: the previous non-blank line's text, without its
   line ending. It is `null` when no line comes before. So an edit to any line is found
@@ -719,10 +716,9 @@ This repository runs `node bin/ivk.js ledger --check` in `.github/workflows/ci.y
 written. If two archive pull requests are opened from the same default branch, the one
 merged second no longer chains, and `ledger --check` fails on it. No command repairs a
 line: drop the archive commit, merge the default branch and run `ivk archive`
-again. A change without `flow: 2` writes no `content`; if one publishes a capability
-after a line that hashed it, the check reports that capability.
+again.
 
-Lines with `v` 1 or 2, written by [the earlier workflow](earlier-workflow.md),
+Lines with `v` 1 or 2, written by [the workflow before this one](earlier-workflow.md#old-ledger-lines),
 stay readable and appear in `ledger` with their old scores and no verdict. A verdict
 or an unknown line never makes an ID archived: `new` and `archive` look only at
 archive lines (`v` 1 and 2 lines, `v` 3 lines with `type: archive`, and the

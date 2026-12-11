@@ -34,6 +34,6 @@ the same with and without one, and with and without a spent budget.
 |---|---|
 | `0` | The block, or the lift, was recorded |
 | `1` | A block already stands, or `--lift` with no block standing; nothing is recorded |
-| `2` | No `--reason` and no `--lift`; an empty reason or item; `--lift` together with `--reason` or `--item`; an unknown change, a change without `flow: 2` or an archived change |
+| `2` | No `--reason` and no `--lift`; an empty reason or item; `--lift` together with `--reason` or `--item`; an unknown change or an archived change |
 
 A recorded block fires the event `blocked` after it is written to `loop.yaml`; a lift and a refused block fire nothing. See [Event commands](../file-formats.md#event-commands).

@@ -1,7 +1,7 @@
 # `ivk new <id> [--risk <class>] [--implementer <who>] [--capability <path>]... [--corrects <change>]... [--max-rounds <n>] [--no-guide]`
 
 Starts a change in `openintend/changes/<id>/` and prints the files it created, one per
-line. Every change it creates has `flow: 2`.
+line.
 
 - `change.yaml` with `id`, `risk` (default: the project's `default_risk`), `flow: 2`,
   `loop.max_rounds` (the round budget: `--max-rounds <n>`, otherwise `loop.max_rounds`

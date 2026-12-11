@@ -57,13 +57,12 @@ On pull requests a second workflow, `.github/workflows/openintend-guard.yml` (wr
 by `ivk hooks install`), builds the base branch and runs its `node
 bin/openintend.js guard "origin/$BASE_REF" --head .openintend-pr` (see
 [`ivk guard`](commands/guard.md)), which fails a pull request that closes an
-open gate, changes a change's approvals or reviews (acceptances, for a `flow: 2`
-change), adds a verdict line to the ledger, removes or alters an event in the
+open gate, changes a change's approvals or acceptances, adds a verdict line to the ledger, removes or alters an event in the
 [`loop.yaml`](file-formats.md#loopyaml) of an open change (appending events, as `ivk loop`
 and `ivk block` do, passes), or edits the ledger, a canonical intent or
-spec, or the archive other than through `ivk archive`. For a `flow: 2` change
-only the `intent` gate counts: its spec, `design.md` and `tasks.md` may change. A pull
-request that carries the owner's own approval, acceptance, review or verdict has the label
+spec, or the archive other than through `ivk archive`. Of an open
+change's gates only `intent` counts: its spec, `design.md` and `tasks.md` may change. A pull
+request that carries the owner's own approval, acceptance or verdict has the label
 `owner-step`, which turns only the findings an owner step causes into notices. The guard
 workflow runs on `pull_request_target`, from the base branch: the pull request is
 judged by the base branch's guard and CLI build, not its own. The owner step that recorded it

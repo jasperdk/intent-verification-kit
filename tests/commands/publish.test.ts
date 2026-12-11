@@ -349,7 +349,7 @@ test('publish: without a terminal nothing is published', () => {
   const piped = spawnSync(process.execPath, [BIN, 'approve', 'c1'], { cwd: r.root, env: r.env, input: '\n1\n', encoding: 'utf8' });
   expect(piped.status).toBe(2);
   expect(piped.stderr).toContain('interactive terminal');
-  for (const args of [['approve', '--all'], ['accept', 'c1'], ['verdict', 'c1', 'met'], ['fidelity', 'c1', '--review']]) {
+  for (const args of [['approve', '--all'], ['accept', 'c1'], ['verdict', 'c1', 'met']]) {
     expect(spawnSync(process.execPath, [BIN, ...args], { cwd: r.root, env: r.env, input: '\n1\n', encoding: 'utf8' }).status).toBe(2);
   }
   expect(r.ghCalls()).toEqual([]);

@@ -81,8 +81,6 @@ export const ISSUE_FIXES: Record<string, string> = {
   'scenario-in-intent': 'move the scenario and its `GIVEN`, `WHEN` and `THEN` lines to the spec in `specs/<capability>/spec.md`',
   'no-outcome': 'add an `### Outcome:` under `## Outcomes`',
   'no-outcome-or-constraint': 'add an `### Outcome:` or a `### Constraint:`',
-  'no-criterion-items': 'add a `### Criterion:` under `## Success Criteria`',
-  'no-constraint-items': 'add a `### Constraint:` under `## Constraints`',
   'criterion-without-serves': 'add a `Serves: <outcome>` line under the criterion, naming the outcome it serves',
   'unknown-serves': 'name an outcome of the intent on the `Serves:` line, as the intent spells it',
   'unknown-constraint': 'name a constraint of the intent, as the intent spells it, or remove the item',

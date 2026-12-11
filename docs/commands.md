@@ -6,7 +6,9 @@ and `2` for wrong usage, a broken project file, or when no project is found. For
 continue. A project
 file that is there but cannot be read, such as a canonical `intent.md` without read
 permission, is a broken project file: the command prints one line,
-`Cannot read <path>: <reason>`, and writes nothing.
+`Cannot read <path>: <reason>`, and writes nothing. So is an open change of the
+[earlier workflow](earlier-workflow.md#an-open-change-of-it), which is removed: every
+command given one refuses it with the same message.
 
 Every refusal and usage error ends with a fix hint, a line that says what to do next
 and whose step it is:
@@ -55,15 +57,13 @@ package: see [library.md](library.md#--json-output).
 | [`guard`](commands/guard.md) | Report every way a branch breaks a process rule | anyone, CI |
 | [`override`](commands/override.md) | Write the owner's own edit of an approved file a hook refuses | a person |
 
-`fidelity` belongs to [the earlier workflow](earlier-workflow.md).
-
-The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --review`,
+The commands a person runs, `approve`, `accept` and `verdict`,
 commit what they recorded and open a pull request for it: see
 [An owner step opens its own pull request](#an-owner-step-opens-its-own-pull-request).
 
 ## An owner step opens its own pull request
 
-After `approve` (with `--all` too), `accept`, `verdict` or `fidelity --review` has
+After `approve` (with `--all` too), `accept` or `verdict` has
 recorded your decision, it publishes it, so that you no longer create a branch,
 commit, push, open a pull request or add a label by hand. This is the route `github`,
 the default; `publish.via` in `config.yaml` can name another, for a project on another
@@ -71,8 +71,7 @@ host: see [Publishing owner steps](file-formats.md#publishing-owner-steps).
 
 1. It fetches `origin` and cuts the branch `owner-step/<change>-<step>` from the tip
    of the default branch that `origin/HEAD` names, never from your current branch.
-   `<step>` is the approved step for `approve` (`intent`; for a change without
-   `flow: 2` `plan`, or the step), and `accept`, `verdict` or `fidelity`. When the
+   `<step>` is `intent` for `approve`, and `accept` or `verdict`. When the
    name is taken, `-2`, `-3` … is added.
 2. It commits on that branch only what the step recorded (and, for a change new to
    the default branch, the files you approved; see below), laid onto the default
@@ -156,8 +155,7 @@ owner-step` commands with the branch, files, subject and label filled in, when:
 - git has no remote `origin`, `gh` is not installed or not logged in, or `origin/HEAD`
   names no default branch (`git remote set-head origin --auto` sets it);
 - a file the decision was made on is not the same on the default branch (the intent,
-  and for `accept` the spec, `fidelity.md` and `verify.yaml`; for a change without
-  `flow: 2` also `design.md` and `tasks.md`; and the canonical `openintend/intents/<cap>/`
+  and for `accept` the spec, `fidelity.md` and `verify.yaml`; and the canonical `openintend/intents/<cap>/`
   of every capability the change touches, whose text the approval or acceptance is
   bound to), or a file the step creates already
   exists there: an approval of text that is not on the default branch would not be

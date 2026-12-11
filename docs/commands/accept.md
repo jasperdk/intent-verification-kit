@@ -6,17 +6,15 @@ before it is archived. Needs an interactive terminal. In order, it refuses:
 
 1. without an interactive terminal (`accept needs an interactive terminal: ...`),
    exit `2`, before anything is read;
-2. a change without `flow: 2` (`"<id>" is not an intent-driven change: use "ivk
-   fidelity <id> --review"`);
-3. a change whose effective risk has the acceptance rule `never` in the [risk policy](../workflow.md#the-risk-policy)
+2. a change whose effective risk has the acceptance rule `never` in the [risk policy](../workflow.md#the-risk-policy)
    (`risk.<class>.acceptance`; by default every class below `high`) (`<id>: no acceptance is
    asked at risk "<risk>"`);
-4. a closed `intent` gate (`<id>: the intent gate is closed (<reason>): run
+3. a closed `intent` gate (`<id>: the intent gate is closed (<reason>): run
    "ivk approve <id>" first`);
-5. no verify run, a latest run that failed, or a latest run made against other merged
+4. no verify run, a latest run that failed, or a latest run made against other merged
    files than the current ones (`<id>: <why>: run "ivk verify <id>" first`);
-6. a latest acceptance that answered `fix` with no verify run since;
-7. at the rule `when-unchecked` (the default at `high`), a change in which nothing is
+5. a latest acceptance that answered `fix` with no verify run since;
+6. at the rule `when-unchecked` (the default at `high`), a change in which nothing is
    left to decide: no row is `unchecked` and the latest acceptance did not answer `fix`
    (`<id>: no acceptance is asked: every row is checked`). At `always` this refusal does
    not apply.
@@ -76,8 +74,8 @@ recorded. No prompt asks for a number on a scale.
 | `fix` | The intent is right, the result is not; needs a reason | Fix it, run `verify`, then `accept` again |
 | `revise-intent` | The intent itself was wrong; needs a reason | The `intent` gate closes (`superseded by revise-intent`); revise the intent and approve it again |
 
-The acceptance is written to `reviews:` in `change.yaml` (the key keeps its name, which
-the earlier workflow shares) with the hashes of the merged intent and spec and the
+The acceptance is written to `reviews:` in `change.yaml` (the key keeps the name
+it had before acceptances were called that) with the hashes of the merged intent and spec and the
 number of the verify run it was made on, and `fidelity.md` and `verify.yaml` as shown
 are copied to `reviews/<nn>/`. If the change, its verify runs, `fidelity.md` or the text
 it is made on change while you are being asked, nothing is recorded.
@@ -125,16 +123,10 @@ nobody again; [`status`](status.md),
 Acceptances recorded before the accepted state existed are read as before, open the
 same gates, and are shown as having no accepted state, never as changed.
 
-Acceptances recorded before these words, under `ivk review`, keep their words
+Acceptances recorded before these words, when `accept` was called `review`, keep their words
 and are read as before: `accept-deviation` as `accept-with-gaps`, `correct` as `fix`
 and `reopen` as `revise-intent`. They open and close the same gates, and `status` and
 `gate` show them in the new words. Nothing is rewritten.
-
-`ivk review <change>`, the old name of `accept`, is not listed. On an
-intent-driven change it prints one line,
-`"ivk review" is now "ivk accept": run "ivk accept <id>"`,
-records nothing and exits `2`; on a change without `flow: 2` it says to use
-`fidelity --review` and exits `1`.
 
 The rows, their statuses and the counts are worked out again from the merged files the
 latest run was made on. Whether that run passed, its number and its time are read from
