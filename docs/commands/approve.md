@@ -5,12 +5,11 @@ option to skip that. `step` may be left out or be `intent`; any other step exits
 
 The prompt is a summary you can decide on without opening a file. For each capability
 whose intent the change holds it shows whether the capability is new or changes the
-canonical intent, then under the headings `Purpose`, `Outcomes` and `Constraints`: the
-purpose (the first paragraph of the Intent element), and every outcome and constraint,
-numbered, with its name (marked `[new]` or `[changed]` against the canonical intent) on
-one line and its whole statement below it, a blank line between items. What the change
-removes is named after the sections, then the path to the full text. A delta is shown
-as the intent it results in.
+canonical intent. For a new one it shows, under the headings `Purpose`, `Outcomes` and
+`Constraints`, the purpose (the first paragraph of the Intent element) and every outcome
+and constraint, numbered, with its name on one line and its whole statement below it, a
+blank line between items, then the path to the full text. For one that exists it shows
+[what the approval changes](#a-capability-that-exists).
 
 Every word of the summary is from the files; the tool adds only the headings, the
 numbers and the layout. Every decision prompt (`approve`, `approve --all`, `accept` and
@@ -52,6 +51,53 @@ Your name [A. Reviewer]:
 Choice (1-2):
 ```
 
+### A capability that exists
+
+When the change alters a capability that has a canonical intent, the summary holds only
+what the approval changes, and counts the rest:
+
+```text
+handover (changes the canonical intent)
+
+  Outcomes
+    1. The next shift knows what is left [changed]
+       Same: Someone coming on shift can read it without asking anyone.
+       Was:  It is kept for a week.
+       Now:  It is kept for a month.
+       (1 more sentence unchanged)
+
+  Constraints
+    1. One note a day [removed]
+       A second note replaces the first.
+       Reason: Two shifts may end on the same day.
+
+    2. Read only [new]
+       Nobody edits a note after the shift ended.
+
+  Unchanged: 1 outcome, 1 constraint, 2 sections, in
+  openintend/intents/handover/intent.md
+  Full text: openintend/changes/shift-notes/intents/handover/delta.md
+```
+
+- `[new]`: the whole outcome or constraint. `[removed]`: its whole text as it is now, and
+  the reason when a delta gives one.
+- `[changed]`: each sentence that differs, whole. `Was:` and `Now:` are the sentence
+  before and after, `New:` and `Gone:` one that only the new or the old text has, and
+  `Same:` the unchanged sentence before them. The other sentences are counted.
+- The sections without items, such as `Purpose` (the whole Intent element), `Out of Scope`
+  and the project sections, are there when they change, in the same form.
+- `Unchanged` counts the outcomes, constraints and sections that stay as they are. For a
+  delta it names the canonical intent, which holds their text.
+- An item or section with the same words, but other line breaks, another comment or
+  another place in the file, is named on a line of its own. The text of a comment is never
+  shown; the prompt says where one differs.
+
+No word that changes is left out. A text with a code block or a table is not split into
+sentences: it is shown whole, before and after. So are both intents when one of them names
+a section, an outcome or a constraint twice. The approval still covers the whole files.
+
+### What the approval covers
+
 After the summary it lists what the approval covers, `change.yaml` (ID, risk, the
 effective risk when a touched capability is stored higher, `corrects` and
 `capabilities`) and each file under `intents/`, then says what you will be asked next:
@@ -64,8 +110,8 @@ effective risk when a touched capability is stored higher, `corrects` and
   pass.*
 - at `always`: *You will be asked once more, to accept the result after its checks pass.*
 
-The summary shows each project section the risk policy names, with its text, after the
-constraints.
+The summary of a new capability shows each project section the risk policy names, with its
+text, after the constraints.
 
 It offers your git user name (Enter accepts it, or type another) and two numbered
 choices. You answer with a number. Nothing is preselected: an empty answer or anything

@@ -1,0 +1,230 @@
+import { fenceTracker } from './fence.js';
+import { HEADING, itemName, normalise, type Schema } from './sections.js';
+
+/**
+ * What differs between two texts of an intent, for a person who approves the second one:
+ * part by part, and within a part sentence by sentence. Pure. Every line of both texts
+ * belongs to a part, so nothing that differs goes unseen; what cannot be matched or
+ * split is reported whole instead.
+ */
+
+export type PartKind = 'title' | 'section' | 'text' | 'outcome' | 'constraint';
+
+/** One sentence, or a whole text that is not split; `opens` when it starts a paragraph or a list item. */
+export interface Sentence {
+  text: string;
+  opens: boolean;
+}
+
+/** Neighbouring sentences that differ, with the unchanged one before them. */
+export interface Hunk {
+  context: Sentence | null;
+  was: Sentence[];
+  now: Sentence[];
+}
+
+export interface Difference {
+  kind: PartKind;
+  name: string;
+  /** `layout`: the same words; only line breaks, a comment or the place in the file differ. */
+  mark: 'new' | 'changed' | 'removed' | 'layout';
+  /** The name as it was, when it is written another way now. */
+  renamed: string | null;
+  /** The whole text of a part that is new or removed. */
+  text: Sentence[];
+  /** What differs in a changed part. */
+  hunks: Hunk[];
+  /** The sentences of a changed part that no hunk shows. */
+  unchanged: number;
+  /** A changed part whose comments differ, or a new or removed one that holds a comment. */
+  comment: boolean;
+}
+
+export interface Comparison {
+  /** In the order of the second text; a removed part stands after the one it followed. */
+  differences: Difference[];
+  unchanged: { outcome: number; constraint: number; section: number };
+}
+
+interface Part {
+  kind: PartKind;
+  name: string;
+  body: string;
+}
+
+const keyOf = (part: Part) => `${part.kind} ${normalise(part.name)}`;
+const flat = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+/** The parts of an intent, in file order. */
+function partsOf(markdown: string, schema: Schema): Part[] {
+  const parts: Array<Part & { lines: string[] }> = [];
+  const fenced = fenceTracker();
+  const open = (kind: PartKind, name: string) => {
+    const part = { kind, name, body: '', lines: [] as string[] };
+    parts.push(part);
+    return part;
+  };
+  /** Where lines go, and where they go once an item ends. */
+  let current = open('text', 'Text before the title');
+  let around = current;
+  let item: string | undefined;
+  for (const raw of markdown.split(/\r?\n/)) {
+    const heading = fenced(raw) ? null : HEADING.exec(raw);
+    const level = heading?.[1].length;
+    const text = heading?.[2].trim() ?? '';
+    if (level === 1 && !parts.some((p) => p.kind === 'title')) {
+      open('title', 'Title').lines.push(text);
+      current = around = open('text', 'Text under the title');
+      item = undefined;
+    } else if (level === 1) {
+      current = around = open('text', text);
+      item = undefined;
+    } else if (level === 2) {
+      item = schema.sections.find((s) => normalise(s.name) === normalise(text))?.item?.kind;
+      current = around = item === undefined ? open('section', text) : open('text', `Text under ${text}`);
+    } else if (level === 3 && item !== undefined) {
+      const name = itemName(text, item);
+      if (name === null) (current = around).lines.push(raw);
+      else current = open(item.toLowerCase() as PartKind, name);
+    } else {
+      current.lines.push(raw);
+    }
+  }
+  return parts
+    .map(({ kind, name, lines }) => ({ kind, name, body: lines.join('\n').trim() }))
+    .filter((p) => p.kind !== 'text' || p.body !== '');
+}
+
+/** A code span, or a comment: whichever starts first wins, so a comment sign in a code span is text. */
+const SPAN_OR_COMMENT = /(?<!`)(`+)(?!`)[\s\S]*?[^`]\1(?!`)|<!--[\s\S]*?-->/g;
+const CODE_SPAN = /(?<!`)(`+)(?!`)[\s\S]*?[^`]\1(?!`)/g;
+const BLOCK = /^[ \t]*(?:```|~~~|\|)/m;
+
+/** The text a reader sees, and the comments taken out of it. */
+function withoutComments(body: string): { text: string; comments: string[] } {
+  if (/^[ \t]*~~~/m.test(body)) return { text: body, comments: [] };
+  const comments: string[] = [];
+  const text = body.replace(SPAN_OR_COMMENT, (found) => {
+    if (found.startsWith('`')) return found;
+    comments.push(flat(found));
+    return ' ';
+  });
+  return { text: text.trim(), comments };
+}
+
+/** The end of a sentence before something that starts one. */
+const SENTENCE_END = /[.!?][)\]"'*_]*\s+(?=[\p{Lu}`"'(*_[])/gu;
+const ABBREVIATION = /\b(?:e\.g|i\.e|vs|cf)\.$/i;
+
+/** One paragraph or list item split into its sentences; joined with a space they give it back. */
+function split(block: string): Sentence[] {
+  const text = flat(block);
+  const masked = text.replace(CODE_SPAN, (span) => `\`${'x'.repeat(span.length - 2)}\``);
+  const out: Sentence[] = [];
+  let from = 0;
+  for (const end of masked.matchAll(SENTENCE_END)) {
+    const to = end.index + end[0].length;
+    const sentence = text.slice(from, to).trim();
+    if (ABBREVIATION.test(sentence)) continue;
+    out.push({ text: sentence, opens: from === 0 });
+    from = to;
+  }
+  const rest = text.slice(from).trim();
+  if (rest !== '') out.push({ text: rest, opens: from === 0 });
+  return out;
+}
+
+/** The sentences of a text. One with a fenced block or a table is kept whole, as it is laid out. */
+function sentencesOf(text: string): Sentence[] {
+  if (text === '') return [];
+  if (BLOCK.test(text)) return [{ text, opens: true }];
+  const blocks: string[][] = [[]];
+  for (const line of text.split('\n')) {
+    const heading = /^#{1,6}[ \t]/.test(line);
+    if (line.trim() === '') blocks.push([]);
+    else if (heading) blocks.push([line], []);
+    else if (/^[ \t]*(?:[-*+]|\d+[.)])[ \t]/.test(line)) blocks.push([line]);
+    else blocks[blocks.length - 1].push(line);
+  }
+  return blocks.flatMap((lines) => split(lines.join('\n')));
+}
+
+/** The pairs of a longest common subsequence of two lists, as indices. */
+function common(a: string[], b: string[]): Array<[number, number]> {
+  const length = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      length[i][j] = a[i] === b[j] ? length[i + 1][j + 1] + 1 : Math.max(length[i + 1][j], length[i][j + 1]);
+    }
+  }
+  const pairs: Array<[number, number]> = [];
+  for (let i = 0, j = 0; i < a.length && j < b.length; ) {
+    if (a[i] === b[j]) pairs.push([i++, j++]);
+    else if (length[i + 1][j] >= length[i][j + 1]) i++;
+    else j++;
+  }
+  return pairs;
+}
+
+function hunksOf(was: Sentence[], now: Sentence[]): { hunks: Hunk[]; unchanged: number } {
+  const pairs = common(was.map((s) => flat(s.text)), now.map((s) => flat(s.text)));
+  const hunks: Hunk[] = [];
+  let [i, j] = [0, 0];
+  for (const [nextWas, nextNow] of [...pairs, [was.length, now.length]]) {
+    if (nextWas > i || nextNow > j) {
+      hunks.push({ context: j > 0 ? now[j - 1] : null, was: was.slice(i, nextWas), now: now.slice(j, nextNow) });
+    }
+    [i, j] = [nextWas + 1, nextNow + 1];
+  }
+  // A hunk starts after a common sentence unless it is the first thing in both texts.
+  const shown = hunks.filter((h) => h.context !== null).length;
+  return { hunks, unchanged: pairs.length - shown };
+}
+
+/**
+ * Compare two texts of an intent. `null` when a part is named twice in one of them: then
+ * nothing says which belongs to which.
+ */
+export function compareIntents(before: string, after: string, schema: Schema): Comparison | null {
+  const [old, now] = [partsOf(before, schema), partsOf(after, schema)];
+  const [oldKeys, nowKeys] = [old.map(keyOf), now.map(keyOf)];
+  if (new Set(oldKeys).size < old.length || new Set(nowKeys).size < now.length) return null;
+
+  const was = new Map(old.map((part) => [keyOf(part), part]));
+  const kept = new Set(nowKeys);
+  const oldOrder = oldKeys.filter((k) => kept.has(k));
+  const nowOrder = nowKeys.filter((k) => was.has(k));
+  const inPlace = new Set(common(oldOrder, nowOrder).map(([, j]) => nowOrder[j]));
+  const unchanged: Comparison['unchanged'] = { outcome: 0, constraint: 0, section: 0 };
+  const whole = (part: Part, mark: 'new' | 'removed'): Difference => {
+    const { text, comments } = withoutComments(part.body);
+    return { kind: part.kind, name: part.name, mark, renamed: null, text: sentencesOf(text), hunks: [], unchanged: 0, comment: comments.length > 0 };
+  };
+
+  // Every part of the second text with what differs in it, `null` when nothing does.
+  const found = now.map((part): { key: string; difference: Difference | null } => {
+    const key = keyOf(part);
+    const then = was.get(key);
+    if (then === undefined) return { key, difference: whole(part, 'new') };
+    const [a, b] = [withoutComments(then.body), withoutComments(part.body)];
+    const sameWords = flat(a.text) === flat(b.text);
+    const sameName = flat(then.name) === flat(part.name);
+    const base = { kind: part.kind, name: part.name, text: [], comment: a.comments.join('\n') !== b.comments.join('\n') };
+    if (!sameWords || !sameName) {
+      const renamed = sameName ? null : then.name;
+      const compared = sameWords ? { hunks: [], unchanged: sentencesOf(b.text).length } : hunksOf(sentencesOf(a.text), sentencesOf(b.text));
+      return { key, difference: { ...base, mark: 'changed', renamed, ...compared } };
+    }
+    if (then.body === part.body && inPlace.has(key)) {
+      if (part.kind in unchanged) unchanged[part.kind as keyof typeof unchanged]++;
+      return { key, difference: null };
+    }
+    return { key, difference: { ...base, mark: 'layout', renamed: null, hunks: [], unchanged: 0 } };
+  });
+  old.forEach((part, i) => {
+    if (kept.has(oldKeys[i])) return;
+    const previous = found.findIndex((f) => f.key === oldKeys[i - 1]);
+    found.splice(previous + 1, 0, { key: oldKeys[i], difference: whole(part, 'removed') });
+  });
+  return { differences: found.flatMap((f) => f.difference ?? []), unchanged };
+}

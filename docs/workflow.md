@@ -87,7 +87,8 @@ and `## Security` are the same section.
 
 A project section is read from an intent like a built-in one: `validate` requires it
 at the classes that list it, `show` prints it as `Section: <name>: <first paragraph>`,
-the summary `approve` prints shows it after the constraints, and `new` writes it as an
+the summary `approve` prints shows it after the constraints (for a capability that exists,
+when it changes), and `new` writes it as an
 empty heading after Ethical Considerations for a change at a class that requires it. The
 guided dialogue of `new` does not ask about it. A project section is free text: it holds
 no `### <Kind>:` items. A delta replaces it with `## REPLACED <name>`.
@@ -244,7 +245,7 @@ When another archive moved an item an approved change names:
    a pull request of its own after the archive is merged. `change.yaml` stays protected, and so
    do the intents of a change whose gate is open or closed for another reason.
 3. A person approves again, for every waiting change in one sitting with
-   `ivk approve --all`. They see the whole summary, and directly above the question each
+   `ivk approve --all`. They see the summary of each, and directly above the question each
    person who is asked again is shown what differs from what was decided before.
 
 What to do on a branch that archived when the default branch moved is on the page of
