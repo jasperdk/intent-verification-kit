@@ -9,7 +9,7 @@ import { runVerify } from '../../src/commands/verify.js';
 import { checkedState } from '../../src/verify/state.js';
 import { passingRunner } from '../helpers/workflow.js';
 import { approveIntentAs } from '../helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
+import { flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
 
 const C = 'openintend/changes/c1';
 const NOW = new Date('2026-11-26T10:00:00.000Z');
@@ -287,11 +287,9 @@ test('recordIntentApproval stores the approval and base hashes as an intent appr
   expect(loadChange(root, 'c1').approvals).toEqual([approval]);
 });
 
-test('recordIntentApproval refuses an empty name and a change without flow 2', () => {
+test('recordIntentApproval refuses an empty name', () => {
   const root = standard();
   expect(() => recordIntentApproval(loadChange(root, 'c1'), ' ', NOW)).toThrow(Refusal);
-  const old = project(changeFiles('c1'));
-  expect(() => recordIntentApproval(loadChange(old, 'c1'), 'test:reviewer', NOW)).toThrow(Refusal);
   expect(loadChange(root, 'c1').approvals).toEqual([]);
 });
 

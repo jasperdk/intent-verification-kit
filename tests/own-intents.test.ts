@@ -10,7 +10,7 @@ import { loadChange } from '../src/change/load.js';
 import { findEntry, readLedger } from '../src/ledger.js';
 import { cli } from './helpers/cli.js';
 import { REPO, repoFile, section } from './helpers/docs.js';
-import { changeFiles, flow2Files, INTENT_OK, project, snapshot } from './helpers/project.js';
+import { flow2Files, INTENT_OK, project, snapshot } from './helpers/project.js';
 
 const PACKAGE = JSON.parse(repoFile('package.json')) as Record<string, unknown> & {
   engines: { node: string };
@@ -86,7 +86,7 @@ test('pure core: no module of src/intent imports the file system, a process or a
 });
 
 test('declared risk: a change keeps the risk of its change.yaml, whatever the zones of the project say', () => {
-  const root = project(changeFiles('c1', { risk: 'low' }), 'version: 1\ndefault_risk: high\nforce_high:\n  - "**"\n');
+  const root = project(flow2Files('c1', { risk: 'low' }), 'version: 1\ndefault_risk: high\nforce_high:\n  - "**"\n');
   expect(loadChange(root, 'c1').risk).toBe('low');
   const gates = cli(root, ['status', 'c1', '--json']);
   expect(JSON.parse(gates.stdout).risk).toBe('low');

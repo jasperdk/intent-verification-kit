@@ -8,7 +8,7 @@ import { runValidate } from '../../src/commands/validate.js';
 import { INTENT_SCHEMA, isOldFormat, parseIntentFile } from '../../src/intent/intent-file.js';
 import { deltaTemplate, intentTemplate } from '../../src/templates.js';
 import { cli, fakeTerminal } from '../helpers/cli.js';
-import { changeFiles, INTENT_OK, project, snapshot } from '../helpers/project.js';
+import { flow2Files, INTENT_OK, project, snapshot } from '../helpers/project.js';
 import { withoutHint } from '../helpers/hints.js';
 
 const NOW = new Date('2026-11-21T12:00:00Z');
@@ -149,7 +149,7 @@ describe('--corrects names archived changes', () => {
 
   test.each([
     ['an ID nobody used', {}, 'nope'],
-    ['an open change', changeFiles('open'), 'open'],
+    ['an open change', flow2Files('open'), 'open'],
     [
       'a verdict without an archive line',
       {
@@ -200,7 +200,7 @@ describe('Starting never overwrites', () => {
   };
 
   test('an open change ID', () => {
-    refuses(changeFiles('monthly-report'), 'monthly-report', '"monthly-report" is already an open change');
+    refuses(flow2Files('monthly-report'), 'monthly-report', '"monthly-report" is already an open change');
   });
 
   test('an ID in the ledger', () => {
@@ -497,7 +497,7 @@ describe('guided', () => {
   });
 
   test('guided: a refusal comes before the first question', async () => {
-    const root = project(changeFiles('x'));
+    const root = project(flow2Files('x'));
     const terminal = fakeTerminal(ALL_EMPTY);
     const r = await runNewGuided({ cwd: root, id: 'x', capabilities: ['reports'], now: NOW, terminal });
     expect(r.exitCode).toBe(1);
