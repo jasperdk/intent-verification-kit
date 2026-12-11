@@ -6,4 +6,15 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-11"
-approvals: []
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-11T01:10:19.918Z
+    digest: da9a80c0ff6b1f1c33a40140a69860d1f2f5fa074cc315b5ebf7b9e4de942426
+    base: d075b5cbff60d2f22854eab59388f50bb4735fa31781eccb02a4bb8f81d49f78
+    bound:
+      'ci: Outcome "No test runs twice in one CI run"': 758273d9d1d4731026779b0724a65e237846b5e6cfb1fef51813cdd8f547c601
+      'ledger-binding: Constraint "Archive and verdict decide as before"': 4db746105c76892b14923657c431bab3432ae1813ea7af421018405d31cc9329
+      'openintend: Constraint "Plain files only"': 1ac1d4df9094cfcfcd0afef59c1e844a2c446c3fa81ba3d911a9b4213f5ccb21
+      'owner-step-publishing: Outcome "The setting is checked"': 11d8288eef609484052ced2889aa93c6023430f9282f20c2d8d21406a622f950

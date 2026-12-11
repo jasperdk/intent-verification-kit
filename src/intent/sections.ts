@@ -2,7 +2,7 @@ import { fenceTracker } from './fence.js';
 import type { Heading, Range } from './types.js';
 
 /** The same heading rule as `parseIntent` in `parse.ts`. */
-const HEADING = /^(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$/;
+export const HEADING = /^(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$/;
 
 export interface Schema {
   /** Required start of the `#` title, e.g. 'Spec:'. Omit for any title. */
@@ -35,11 +35,12 @@ export interface SectionDoc {
   otherHeadings: Heading[];
 }
 
-const normalise = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
+export const normalise = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function itemName(text: string, kind: string): string | null {
+/** The name in an item heading such as `Outcome: <name>`, or `null` when it is not one of that kind. */
+export function itemName(text: string, kind: string): string | null {
   const m = new RegExp(`^${escape(kind)}:\\s*(.+)$`, 'i').exec(text);
   return m ? m[1].trim() : null;
 }

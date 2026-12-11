@@ -401,9 +401,11 @@ test('flow 2: a change to a canonical intent marks what is new and changed and n
   });
   const r = await approve(root, undefined, ['', '2']);
   expect(r.shown).toContain('cap (changes the canonical intent)\n');
-  expect(r.shown).toContain('    1. O [changed]\n       Something else is true.\n\n    2. N [new]\n       A new thing.\n');
-  expect(r.shown).toContain('  Constraints\n    1. A\n       x\n');
-  expect(r.shown).toContain('  Removed: constraint "Old"\n');
+  expect(r.shown).toContain(
+    '    1. O [changed]\n       Was:  Something is true.\n       Now:  Something else is true.\n\n    2. N [new]\n       A new thing.\n',
+  );
+  expect(r.shown).toContain('  Constraints\n    1. Old [removed]\n       gone\n');
+  expect(r.shown).toContain('  Unchanged: 1 constraint, 2 sections\n');
 });
 
 test('flow 2: a delta is summarised as the intent it results in', async () => {
@@ -411,7 +413,8 @@ test('flow 2: a delta is summarised as the intent it results in', async () => {
   write(root, { 'openintend/changes/c1/intents/cap/delta.md': '# Delta: cap\n## ADDED Outcomes\n### Outcome: N\nA new thing.\n' });
   rmSync(join(root, 'openintend/changes/c1/intents/cap/intent.md'));
   const r = await approve(root, undefined, ['', '2']);
-  expect(r.shown).toContain('    1. O\n       Something is true.\n\n    2. N [new]\n       A new thing.\n');
+  expect(r.shown).toContain('cap (changes the canonical intent)\n\n  Outcomes\n    1. N [new]\n       A new thing.\n');
+  expect(r.shown).not.toContain('Something is true.');
   expect(r.shown).toContain('  Full text: openintend/changes/c1/intents/cap/delta.md\n');
 });
 
@@ -859,8 +862,9 @@ test('readable-approve: marks and removed items are kept', async () => {
   rmSync(join(root, 'openintend/changes/c1/intents/cap/intent.md'));
   const r = await approve(root, undefined, ['', '2']);
   expect(r.shown).toContain('cap (changes the canonical intent)\n');
-  expect(r.shown).toContain('    1. O [changed]\n       Something else is true.\n\n    2. N [new]\n       A new thing.\n');
-  expect(r.shown).toContain('\n  Removed: constraint "Old"\n  Full text: openintend/changes/c1/intents/cap/delta.md\n');
+  expect(r.shown).toContain('    1. O [changed]\n       Was:  Something is true.\n       Now:  Something else is true.\n\n    2. N [new]\n       A new thing.\n');
+  expect(r.shown).toContain('\n    1. Old [removed]\n       gone\n       Reason: No longer needed.\n');
+  expect(r.shown).toContain('\n  Full text: openintend/changes/c1/intents/cap/delta.md\n');
 });
 
 test('readable-approve: no line wider than the width', async () => {

@@ -6,4 +6,18 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-11"
-approvals: []
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-11T01:10:18.239Z
+    digest: 45a0254e00edc9b88f99d40d3d7376ee272710585dd2b1560f19e39ba827733e
+    base: 0ad4cdc0319951f4991069d08101e4c3f6d2e6c525ca72f8e602b732cabd6895
+    bound:
+      'decision-prompts: Outcome "An approval shows what it changes"': null
+      'decision-prompts: Outcome "What is removed can be read"': null
+      'decision-prompts: Outcome "What stays is counted"': null
+      'decision-prompts: Outcome "The approval summary reads as sections"': 39b9abc89bb2f3dfb3f6085b31a6538243a68268ec9b79e3ca658f86f5b1a463
+      'decision-prompts: Constraint "Nothing that changes is left out"': null
+      'decision-prompts: Constraint "The approval covers the same files as before"': null
+      'decision-prompts: Constraint "Only the layout changes"': 012ccd2f21f1fbd08fe63ae18507179b4e610e1d95e8e9931365de116e6e1d4a
