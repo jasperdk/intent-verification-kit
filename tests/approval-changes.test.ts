@@ -145,7 +145,7 @@ function uniqueIntent(): { text: string; count: number } {
   const items = (kind: string) => [1, 2, 3].map(() => `### ${kind}: ${w()} ${w()}\n${prose()}\n`).join('\n');
   const text =
     `# cap\n\n## Intent\n\n${prose()}\n\n## Domain Context\n\n${prose()}\n\n## Outcomes\n\n${sentence()}\n\n${items('Outcome')}\n` +
-    `## Constraints\n\n${items('Constraint')}\n## Out of Scope\n\n${prose()}\n\n## Other\n\n${prose()}\n\n## Ethical Considerations\n\n${prose()}\n`;
+    `## Constraints\n\n${items('Constraint')}\n### ${w()} ${w()}\n\n# ${w()} ${w()}\n\n## Out of Scope\n\n${prose()}\n\n## Other\n\n${prose()}\n\n## Ethical Considerations\n\n${prose()}\n`;
   return { text, count: n };
 }
 
@@ -184,6 +184,22 @@ test('no changed word is missing: what cannot be compared by sentence is shown w
 test('no changed word is missing: a name that changes only in its capitals is shown', () => {
   const text = complete(BASE.replace('### Outcome: O\n', '### Outcome: o\n'));
   expect(text).toContain('    1. o [changed]\n       Was:  O\n       Now:  o\n       (5 sentences unchanged)\n');
+});
+
+test('no changed word is missing: a heading with no text of its own', () => {
+  const extra = (words: string) => BASE.replace('## Out of Scope\n', `# ${words}\n\n## Out of Scope\n`);
+  expect(complete(extra('Applies to administrators only'))).toContain('  Applies to administrators only [new]\n');
+  expect(complete(BASE, extra('Applies to administrators only'))).toContain('  Applies to administrators only [removed]\n');
+  const reworded = complete(extra('Applies to everyone'), extra('Applies to administrators only'));
+  expect(reworded).toContain('  Applies to administrators only [removed]\n');
+  expect(reworded).toContain('  Applies to everyone [new]\n');
+  expect(complete(extra('Applies to Everyone'), extra('Applies to everyone'))).toContain('    Was:  Applies to everyone\n    Now:  Applies to Everyone\n');
+  // A section heading the format knows, written another way.
+  expect(complete(BASE.replace('## Outcomes\n', '## OUTCOMES\n'))).toContain('OUTCOMES');
+  // A heading that stays is no difference, and the parts only the tool names are not shown.
+  const same = complete(extra('Applies to everyone').replace('P is true.', 'P is false.'), extra('Applies to everyone'));
+  expect(same).not.toContain('Applies to everyone');
+  expect(same).not.toContain('Text under');
 });
 
 test('only the layout of an item differs: it is named, with its text left out', () => {

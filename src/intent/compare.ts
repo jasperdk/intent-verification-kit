@@ -57,15 +57,16 @@ const flat = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 /** The parts of an intent, in file order. */
 function partsOf(markdown: string, schema: Schema): Part[] {
-  const parts: Array<Part & { lines: string[] }> = [];
+  /** `named`: the name is words of the file, so the part counts also when nothing stands under it. */
+  const parts: Array<Part & { lines: string[]; named: boolean }> = [];
   const fenced = fenceTracker();
-  const open = (kind: PartKind, name: string) => {
-    const part = { kind, name, body: '', lines: [] as string[] };
+  const open = (kind: PartKind, name: string, named = true) => {
+    const part = { kind, name, body: '', lines: [] as string[], named };
     parts.push(part);
     return part;
   };
   /** Where lines go, and where they go once an item ends. */
-  let current = open('text', 'Text before the title');
+  let current = open('text', 'Text before the title', false);
   let around = current;
   let item: string | undefined;
   for (const raw of markdown.split(/\r?\n/)) {
@@ -74,14 +75,15 @@ function partsOf(markdown: string, schema: Schema): Part[] {
     const text = heading?.[2].trim() ?? '';
     if (level === 1 && !parts.some((p) => p.kind === 'title')) {
       open('title', 'Title').lines.push(text);
-      current = around = open('text', 'Text under the title');
+      current = around = open('text', 'Text under the title', false);
       item = undefined;
     } else if (level === 1) {
       current = around = open('text', text);
       item = undefined;
     } else if (level === 2) {
-      item = schema.sections.find((s) => normalise(s.name) === normalise(text))?.item?.kind;
-      current = around = item === undefined ? open('section', text) : open('text', `Text under ${text}`);
+      const known = schema.sections.find((s) => normalise(s.name) === normalise(text));
+      item = known?.item?.kind;
+      current = around = item === undefined ? open('section', text) : open('text', `Text under ${text}`, text !== known?.name);
     } else if (level === 3 && item !== undefined) {
       const name = itemName(text, item);
       if (name === null) (current = around).lines.push(raw);
@@ -91,8 +93,8 @@ function partsOf(markdown: string, schema: Schema): Part[] {
     }
   }
   return parts
-    .map(({ kind, name, lines }) => ({ kind, name, body: lines.join('\n').trim() }))
-    .filter((p) => p.kind !== 'text' || p.body !== '');
+    .map(({ kind, name, lines, named }) => ({ kind, name, named, body: lines.join('\n').trim() }))
+    .filter((p) => p.named || p.body !== '');
 }
 
 /** A code span, or a comment: whichever starts first wins, so a comment sign in a code span is text. */
