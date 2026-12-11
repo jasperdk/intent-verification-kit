@@ -126,7 +126,7 @@ test('json shape is stable and files are sorted', () => {
   ]);
   expect(out.files[0].risk).toBe('standard');
   expect(out.files[0].issues[0]).toMatchObject({ level: 'error', code: 'missing-element' });
-  expect(out.errors).toBe(out.files[0].issues.length);
+  expect(out.errors).toBe(1);
   expect(r.exitCode).toBe(1);
 });
 
@@ -250,10 +250,12 @@ test('the merged intent is validated at the higher of change and stored risk', (
   const root = deltaProject({ [`${DELTA_DIR}/delta.md`]: ADD_B }, 'low', 'high');
   const report = deltaReport(root);
   expect(report.risk).toBe('high');
-  const missing = report.issues.find((i: { code: string }) => i.code === 'missing-element');
-  expect(missing.message).toContain('is required at risk "high"');
-  expect(missing.message).toMatch(/ \(in the merged intent\)$/);
-  expect(missing.line).toBeUndefined();
+  const missing = report.issues.filter((i: { code: string }) => i.code === 'missing-element');
+  expect(missing.map((i: { message: string }) => /"## (.*?)"/.exec(i.message)?.[1])).toEqual(['Out of Scope', 'Ethical Considerations']);
+  for (const issue of missing) {
+    expect(issue.message).toMatch(/is required at risk "high" and is missing\. \(in the merged intent\)$/);
+    expect(issue.line).toBeUndefined();
+  }
 });
 
 test('--risk overrides the risk a delta is validated at', () => {
