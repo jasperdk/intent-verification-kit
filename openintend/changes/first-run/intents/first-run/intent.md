@@ -3,29 +3,29 @@
 ## Intent
 
 A newcomer installs the tool in minutes, then gets stuck. Nothing says what happens after the
-first approval, and their agent does not know how to start. Worse, where `ivk` is missing the
-agent hook fails, and the agent goes on unchecked.
+first approval, and their agent does not know how to start. Where `ivk` is missing, the agent
+hook fails and the agent goes on unchecked.
 
 Success is that the README and the tool's output alone lead a person to an agent at work on an
 approved intent, and that a missing tool never leaves an agent unchecked.
 
 ## Domain Context
 
-- **Agent hook:** the check Claude Code runs before an agent's command or edit.
+- **Agent hook:** the check Claude Code runs before an agent's command or edit, or when it stops.
 - **Only on this machine:** the project does not bring `ivk`, so teammates and CI lack it.
 - **Label:** `owner-step`, which tells CI that a pull request holds the owner's decision.
 
 ## Outcomes
 
 ### Outcome: A missing tool stops the agent
-Where `ivk` is missing, the agent hook refuses the call and says what a person must install.
-Only `npm ci` passes: it installs what the project brings. Today every call passes.
-*My call (recommended):* refuse, though a teammate's agent then waits for it.
+Where `ivk` is missing, the agent hook refuses the command or edit and says what to install.
+Only `npm ci` passes: it installs what the project brings.
+*My call (recommended):* refuse, though a teammate's agent then waits for the install.
 
 ### Outcome: Hooks say when they work only here
-`hooks install` and `hooks status` say when `ivk` is only on this machine, whom that leaves
-uncovered, and which steps fix it. *My call (recommended):* a warning with the same exit code, so
-working alone is no error.
+`hooks install` and `hooks status` say when `ivk` is only on this machine, whom that leaves out,
+and how to fix it. *My call (recommended):* a warning with the same exit code, so working alone
+is no error.
 
 ### Outcome: After approving, you know what comes next
 The README and `approve` say it in order: merge the pull request, pull, then the agent can
@@ -45,24 +45,24 @@ names a file that exists and holds the rules.
 
 ### Outcome: An agent knows how to start
 The instructions in `AGENTS.md` say what to do when someone asks for new behaviour and no change
-covers it: open one, write the intent from the person's answers, then stop for the approval. The
-README has one prompt to paste.
+covers it: open one, write the intent from their answers, then stop for the approval. The README
+has one prompt to paste.
 
 ### Outcome: An empty change does not look ready
-For a change that touches no capability, `validate` reports an error, `status` asks for the intent
-instead of an approval, and `approve` refuses. A change of only a spec is accepted as before. The
-command `init` suggests includes a capability.
+A change is empty when it has none of these: an intent, a spec, a named capability, a risk
+statement. Then `validate` reports an error, `status` asks for the intent, not an approval, and
+`approve` refuses. The command `init` suggests includes a capability.
 
 ## Constraints
 
 ### Constraint: No local hook goes online for the tool
-No hook on a person's machine asks a package registry for `ivk`: the name may be another's.
+No agent hook or pre-push hook asks a package registry for `ivk`: the name may be another's.
 
 ### Constraint: Nothing gets weaker
 Every refusal, finding and gate stays. An agent still cannot add the label or record a decision.
 
 ### Constraint: The README stays an overview
-It stays under 250 lines; the detail goes to `docs/`.
+It stays under 250 lines.
 
 ## Out of Scope
 
@@ -71,5 +71,5 @@ closed. Merging or pulling for the owner.
 
 ## Ethical Considerations
 
-The harm is believing an agent is checked when it is not. A refusal costs minutes; silence costs
-trust. The hook stays an early warning, not a security boundary.
+The harm is believing an agent is checked when it is not. A refusal costs minutes, silence trust.
+The hook stays an early warning, not a security boundary.
