@@ -19,7 +19,13 @@ on the page about the earlier workflow, and the documentation SHALL describe
 - WHEN they are read
 - THEN none but the page about the earlier workflow has `ivk review`, no line speaks of a review gate or review decision, and `docs/commands/accept.md` is the page of `ivk accept <change>`
 - CHECK: `npx vitest run tests/decision-words.test.ts -t "the documents use accept for the second decision"`
+
+#### Scenario: The walkthrough
+- GIVEN the walkthrough of the handover example
+- WHEN it is replayed
+- THEN its prompts and output are those of the commands, in the same words
 - CHECK: `npx vitest run tests/walkthrough.test.ts`
+- BASELINE: the walkthrough has been replayed this way since `intent-first`
 
 ### Criterion: Each command's help says when and what
 Serves: The word says when and what
@@ -31,8 +37,14 @@ The README SHALL name the three decisions in order with the same words.
 #### Scenario: The list of commands
 - GIVEN the CLI
 - WHEN `ivk --help` is printed
-- THEN approve, accept and verdict say when and what, and review is not among the commands, listed or hidden
+- THEN approve, accept and verdict say when and what
 - CHECK: `npx vitest run tests/decision-words.test.ts -t "the command list names approve, accept and verdict"`
+- BASELINE: the three lines have said this since `decision-words`
+
+#### Scenario: The old name of accept
+- GIVEN the program
+- WHEN its commands are read, hidden ones too
+- THEN none is called review
 - CHECK: `npx vitest run tests/earlier-workflow.test.ts -t "the removed commands are unknown"`
 
 ### Criterion: The guards refuse accept
