@@ -147,14 +147,19 @@ test('every title selection of the three specs selects a test', () => {
   expect(found).toEqual([]);
 });
 
-// The change product-name rewords specs that select tests by title; once it is archived, the canonical ones.
+// The change product-name rewords specs that select tests by title. Once it is archived,
+// the canonical specs of the same capabilities are read: those in its archived folder.
 test('every title selection of the specs the rename touches selects a test', () => {
   const id = 'product-name';
-  const open = existsSync(join(REPO, 'openintend/changes', id));
-  const texts = open
+  const touched = (): string[] => {
+    const archive = join(REPO, 'openintend/changes/archive');
+    const folder = readdirSync(archive).find((name) => /^\d{4}-\d{2}-\d{2}-/.test(name) && name.slice(11) === id)!;
+    return [...new Set(['intents', 'specs'].flatMap((kind) => readdirSync(join(archive, folder, kind))))].sort();
+  };
+  const texts = existsSync(join(REPO, 'openintend/changes', id))
     ? mergedCapabilities(loadChange(REPO, id)).map((merged) => [merged.capability, merged.spec.text ?? ''] as const)
-    : readdirSync(join(REPO, 'openintend/intents')).map((name) => [name, readFileSync(join(REPO, 'openintend/intents', name, 'spec.md'), 'utf8')] as const);
-  expect(texts.length).toBeGreaterThan(20);
+    : touched().map((name) => [name, readFileSync(join(REPO, 'openintend/intents', name, 'spec.md'), 'utf8')] as const);
+  expect(texts).toHaveLength(26);
   const files = testFiles();
   expect(texts.flatMap(([capability, spec]) => selectingNothing(spec, files).map((line) => `${capability}: ${line}`))).toEqual([]);
 });
