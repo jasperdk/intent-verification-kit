@@ -4,7 +4,7 @@
 
 ### Criterion: The prompt shows the differences of an existing capability
 Serves: An approval shows what it changes, Nothing that changes is left out
-For a capability with a canonical intent in the present format, `approve` SHALL compare
+For a capability with a canonical intent in the present format, `approve <change>` SHALL compare
 the resulting intent with the canonical one and SHALL show each new outcome and
 constraint whole, and of each changed item and each changed section every sentence that
 differs, whole, marked as before or after, with the unchanged sentence before it. When
@@ -37,7 +37,7 @@ after SHALL be shown.
 
 ### Criterion: A removed item is shown with its text and reason
 Serves: What is removed can be read, Nothing that changes is left out
-`approve` SHALL show each outcome and constraint the change removes with its canonical
+`approve <change>` SHALL show each outcome and constraint the change removes with its canonical
 text and, when the change is a delta, the reason the delta gives.
 
 #### Scenario: Removed by a delta and by a complete intent
@@ -48,7 +48,7 @@ text and, when the change is a delta, the reason the delta gives.
 
 ### Criterion: The unchanged text is counted and located
 Serves: What stays is counted
-For each existing capability `approve` SHALL state how many outcomes, constraints and
+For each existing capability `approve <change>` SHALL state how many outcomes, constraints and
 sections are unchanged and the paths that hold their full text, and within a changed item
 or section how many sentences are not shown.
 
