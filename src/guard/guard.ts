@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
@@ -7,6 +7,8 @@ import { riskPolicy, weakerPolicy } from '../risk-policy.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
 import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
+import { notApproved } from './approved.js';
+import { fingerprint } from './fingerprint.js';
 import { closedByArchive } from './moved.js';
 import { changedSettings, publishSettings } from './publish.js';
 
@@ -44,7 +46,11 @@ import { changedSettings, publishSettings } from './publish.js';
  *      map cannot be read is a finding too; or
  *   J. changes `publish.via` or `publish.command` in config.yaml, the route owner steps
  *      publish by, or adds, changes or removes a file the command of the base or the
- *      head names: that command runs with the owner's permissions too.
+ *      head names: that command runs with the owner's permissions too; or
+ *   K. archives a change the owner's decisions do not cover, or leaves a canonical file of
+ *      its capabilities other than its archive gives, or changes one no archive writes (see
+ *      `approved.ts`).
+ * A file of F, I or J that is a link is compared by the content it leads to.
  * With `allowOwnerStep` (the label `owner-step`) only the findings an owner step causes
  * by design are notices (see `ownerStep` below), and the findings F, G, H, I and J, which
  * only the owner's label waives; every other finding still fails.
@@ -59,7 +65,7 @@ const INTENTS = 'openintend/intents';
 const LEDGER = 'openintend/ledger.jsonl';
 const CONFIG = 'openintend/config.yaml';
 
-/** Every file under root/rel with its content, keyed by project-relative path. */
+/** Every file and link under root/rel with its content, keyed by project-relative path: a link with what it leads to. */
 function files(root: string, rel: string): Map<string, string> {
   const out = new Map<string, string>();
   const walk = (path: string) => {
@@ -69,6 +75,7 @@ function files(root: string, rel: string): Map<string, string> {
       const child = `${path}/${entry.name}`;
       if (entry.isDirectory()) walk(child);
       else if (entry.isFile()) out.set(child, readFileSync(join(root, child), 'utf8'));
+      else if (entry.isSymbolicLink()) out.set(child, fingerprint(root, child) ?? '');
     }
   };
   walk(rel);
@@ -83,7 +90,8 @@ function changed(before: Map<string, string>, after: Map<string, string>): strin
 
 function read(root: string, path: string): string {
   const abs = join(root, path);
-  return existsSync(abs) ? readFileSync(abs, 'utf8') : '';
+  // A folder there is no file: what the file held is then missing, which is a finding and no crash.
+  return existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs, 'utf8') : '';
 }
 
 /** The open changes of a project. A folder that is a symbolic link counts: the CLI reads it like any other. */
@@ -218,16 +226,6 @@ function riskOf(root: string, id: string): string {
 /** A change that covers zone paths: `flow: 2`, risk `high`, an open `intent` gate. */
 function isCovering(root: string, id: string): boolean {
   return isFlow2(root, id) && riskOf(root, id) === 'high' && gate(root, id, 'intent').open;
-}
-
-/** What a file is, for comparison: its bytes, or where a link points; null when absent. */
-function fingerprint(root: string, path: string): string | null {
-  const abs = join(root, path);
-  try {
-    return lstatSync(abs).isSymbolicLink() ? `link:${readlinkSync(abs)}` : readFileSync(abs).toString('base64');
-  } catch {
-    return null;
-  }
 }
 
 export interface GuardOptions {
@@ -365,6 +363,11 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
       (before.has(path) ? (f: string) => found.push(f) : byOwner)(`${path}: ${what}. ${back(path)} ${OWNER_LABEL}`);
     }
   }
+
+  // K. What was archived is what the owner decided on: a record that was forged and taken out again leaves no difference for B.
+  const listed = new Map(inOrder.map((one) => [one.id, one.folder]));
+  for (const [id, folder] of archived) if (!listed.has(id)) listed.set(id, folder.slice(ARCHIVE.length + 1));
+  found.push(...notApproved({ base, head, archived: [...listed].map(([id, folder]) => ({ id, folder })), foreign }));
 
   // D. The loop record of an open change only grows: the events it had stay as they were.
   for (const id of baseOpen.filter((c) => headOpen.includes(c))) {
