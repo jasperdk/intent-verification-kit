@@ -19,7 +19,7 @@ on an approved intent, and that a missing tool never leaves an agent unchecked.
 
 ### Outcome: A missing tool stops the agent
 Where `ivk` is missing, the agent hook refuses the call and says what a person must install.
-Only `npm ci` passes, since it installs what the project brings. Today every call passes.
+Only `npm ci` passes: it installs what the project brings. Today every call passes.
 *My call (recommended):* refuse, although a teammate's agent then waits for the install.
 
 ### Outcome: Hooks say when they work only here
@@ -32,8 +32,8 @@ The README and `approve` say it in order: merge the pull request, pull, then the
 start. `approve` says so before it asks and after it publishes.
 
 ### Outcome: A missing label does not stop an approval
-When the project lacks the label, the owner's step creates it. If it cannot, it prints the exact
-command. Only a step the owner answered does this, never an agent.
+When the label is missing, the owner's step creates it, or prints the exact command if it cannot.
+Only a step the owner answered does this, never an agent.
 
 ### Outcome: A project without GitHub can go on
 There the step says that the decision already counts in this folder, how to commit it, and that
