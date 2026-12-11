@@ -110,6 +110,22 @@ test('a missing program in the shell is not red', () => {
   expect(itemRed(root, 1).S1).toBe(false);
 });
 
+test.skipIf(process.platform === 'win32')('a command ended by a signal is not red, and is named with the signal', () => {
+  const root = make(['kill -TERM $$']);
+  const runner: Runner = (command, cwd, timeoutMs) =>
+    command === 'check-a' ? { command, status: 'failed', exitCode: 1, durationMs: 1, tail: '' } : shellRunner(command, cwd, timeoutMs);
+  const r = red(root, runner);
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toContain('`kill -TERM $$` is not red: not found or not executable (it was ended by SIGTERM)');
+  expect(result(root, 1, 'kill -TERM $$')).toMatchObject({ exit_code: null, not_red: 'not runnable' });
+});
+
+test('a command that never started is not red, and is said not to have started', () => {
+  const r = red(make(['check-x']), fake({ 'check-x': { exit: null } }));
+  expect(r.exitCode).toBe(1);
+  expect(r.stderr).toContain('`check-x` is not red: not found or not executable (it did not start)');
+});
+
 // ----- A test selection is red only when a test failed and every file loaded -----
 
 const SEL = 'npx vitest run t/a.test.ts';
