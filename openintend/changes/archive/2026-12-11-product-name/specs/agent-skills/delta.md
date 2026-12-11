@@ -127,6 +127,7 @@ The install SHALL change no file of the project but the skill file. A file at th
 - GIVEN a project with other files in the same folders
 - WHEN the skill is installed
 - THEN the skill file is the only file added and no other file changes
+- BASELINE: only the name in this text changes; the behaviour is the one from before the rename
 - CHECK: `npx vitest run tests/skills.test.ts -t "install changes no other file"`
 
 #### Scenario: A file someone else wrote
@@ -139,6 +140,7 @@ The install SHALL change no file of the project but the skill file. A file at th
 - GIVEN a folder at the skill file's path, and in another project a file where its folder belongs
 - WHEN the install or the status runs
 - THEN it exits 2, prints one line that the path cannot be read and why, then the next step, and writes nothing
+- BASELINE: only the name in this text changes; the behaviour is the one from before the rename
 - CHECK: `npx vitest run tests/skills.test.ts -t "a place that is not a readable file"`
 
 ## MODIFIED Assumptions

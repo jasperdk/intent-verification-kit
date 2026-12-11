@@ -464,6 +464,6 @@ test('a delta with an error is refused, pointing to validate, and writes no repo
   const root = onExisting({ delta: '# Delta: cap\n\n## ADDED Constraints\n\n### Constraint: A\nagain\n' });
   const r = runFidelity({ cwd: root, change: 'c1' });
   expect(r.exitCode).toBe(1);
-  expect(withoutHint(r.stderr)).toBe('"c1" has delta errors: run "openintend validate"');
+  expect(withoutHint(r.stderr)).toBe('"c1" has delta errors: run "ivk validate"');
   expect(existsSync(join(dir(root), 'fidelity.md'))).toBe(false);
 });

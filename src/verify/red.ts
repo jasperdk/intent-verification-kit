@@ -233,7 +233,7 @@ export function missingLine({ item, red }: ItemRed): string {
 /** What to do about the items not seen red. */
 export function missingAdvice(id: string): string {
   return (
-    `run "openintend verify ${id} --red" before writing product code; once the code passes, ` +
+    `run "ivk verify ${id} --red" before writing product code; once the code passes, ` +
     'revert the edit that made a red stale, or declare the item a baseline with a reason'
   );
 }

@@ -134,7 +134,7 @@ Serves: The CLI behaves as before for its users
 
 ### Criterion: The local rule holds
 Serves: The local rule is unchanged
-Without `OPENINTEND_TEST_RESULTS`, `npm test` SHALL run every test, the nested repository `verify` test included, with no extra reporter, and `CLAUDE.md` SHALL still ask for build, test, `validate` and `verify`.
+Without `IVK_TEST_RESULTS` and its old name `OPENINTEND_TEST_RESULTS`, `npm test` SHALL run every test, the nested repository `verify` test included, with no extra reporter, and `CLAUDE.md` SHALL still ask for build, test, `validate` and `verify`.
 
 #### Scenario: The local configuration
 - GIVEN `vitest.config.ts`, `package.json` and `CLAUDE.md`
@@ -169,7 +169,7 @@ The documentation (`docs/ci.md`, linked from `README.md`) and `CLAUDE.md` SHALL 
 The intent counts `budget.mjs` as the one other check, which must be run, and it times its own run of `tests/invariants`. Running those tests in the suite step as well would run them twice, so CI's suite step leaves that folder out and the report of the run inside `budget.mjs` answers the selections of it. The time budget is measured as before.
 
 ### Assumption: The nested repository verify test is skipped in CI
-`project: this repository verifies` runs every canonical check from inside the suite. In CI the verify step answers the same question in the same job, so the test is skipped when `OPENINTEND_TEST_RESULTS` is set. Locally it runs as before.
+`project: this repository verifies` runs every canonical check from inside the suite. In CI the verify step answers the same question in the same job, so the test is skipped when `IVK_TEST_RESULTS`, or its old name `OPENINTEND_TEST_RESULTS`, is set. Locally it runs as before.
 
 ### Assumption: Every failed test fails a run with --results
 Today `npm test` fails CI on any failed test, also one only a pending capability selects. With the invariant tests run inside `budget.mjs`, a failing invariant test in a pending capability would otherwise pass; so with `--results` any failed test in the reports fails the run, which keeps CI as strict as today.

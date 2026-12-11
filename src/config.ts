@@ -69,7 +69,7 @@ export function checkConfig(text: string, keys: readonly ConfigKey[]): { issues:
           issues.push({
             level: 'warning',
             code: 'config-not-read',
-            message: `"${path}" is not read by this version of OpenIntend`,
+            message: `"${path}" is not read by this version of Intent Verification Kit`,
             line,
           });
         }
@@ -93,7 +93,7 @@ export function checkConfig(text: string, keys: readonly ConfigKey[]): { issues:
     issues.push({
       level: 'warning',
       code: 'config-unknown-version',
-      message: `version "${asText(config.version)}" is not one this version of OpenIntend knows: use 1`,
+      message: `version "${asText(config.version)}" is not one this version of Intent Verification Kit knows: use 1`,
       line: lineOf(nodes.get('version')),
     });
   }

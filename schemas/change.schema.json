@@ -38,7 +38,7 @@
       "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*$" }
     },
     "approval": {
-      "description": "An approval recorded by openintend approve.",
+      "description": "An approval recorded by ivk approve.",
       "type": "object",
       "additionalProperties": false,
       "required": ["seq", "step", "by", "at", "digest"],
@@ -69,7 +69,7 @@
       }
     },
     "acceptance": {
-      "description": "Flow 2: an acceptance recorded by openintend accept.",
+      "description": "Flow 2: an acceptance recorded by ivk accept.",
       "type": "object",
       "additionalProperties": false,
       "required": ["seq", "n", "by", "at", "decision", "intent", "spec"],
@@ -98,7 +98,7 @@
       }
     },
     "review": {
-      "description": "A change without flow 2: a review recorded by openintend fidelity --review.",
+      "description": "A change without flow 2: a review recorded by ivk fidelity --review.",
       "type": "object",
       "additionalProperties": false,
       "required": ["seq", "n", "by", "at", "implementation", "decision", "completeness"],

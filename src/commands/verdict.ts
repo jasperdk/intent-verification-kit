@@ -52,7 +52,7 @@ function prompt(root: string, row: LedgerRow, verdict: Verdict | undefined, widt
     ...(outcomes.length > 0
       ? ['It set out to make this true:', ...outcomes.map((o) => `  - ${o.name}: ${o.statement}`), `Full text: ${folder}/intents/`]
       : []),
-    'The verdict records no name. A later verdict on this change is appended and replaces it in "openintend ledger".',
+    'The verdict records no name. A later verdict on this change is appended and replaces it in "ivk ledger".',
   ];
   return wrapLines(lines, width).join('\n');
 }
@@ -67,7 +67,7 @@ function prompt(root: string, row: LedgerRow, verdict: Verdict | undefined, widt
 export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
   const { terminal } = opts;
   const refuse = refused;
-  const again = `openintend verdict ${opts.change}`;
+  const again = `ivk verdict ${opts.change}`;
   try {
     if (!terminal.isTTY) throw new UsageError(`verdict ${NEEDS_TERMINAL}`, terminalHint(again));
     if (opts.verdict !== undefined && !(VERDICTS as readonly string[]).includes(opts.verdict)) {
@@ -80,10 +80,10 @@ export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
     const root = requireProjectRoot(opts.cwd);
     const file = ledgerFile(root);
     const row = rowOf(file, opts.change);
-    if (!row) return refuse(`"${opts.change}" is not an archived change`, ownerNext('openintend verdict on an archived change: openintend ledger lists them'));
+    if (!row) return refuse(`"${opts.change}" is not an archived change`, ownerNext('ivk verdict on an archived change: ivk ledger lists them'));
 
     const step = new OwnerStep(root, opts.publish);
-    const wait = step.waitFor([LEDGER], `openintend verdict ${row.id}`);
+    const wait = step.waitFor([LEDGER], `ivk verdict ${row.id}`);
     if (wait) return refuse(`${row.id}: ${wait}`, waitHint(again));
 
     // The verdict is bound to what is shown here.
@@ -123,8 +123,8 @@ export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
     const current = rowOf(file, opts.change);
     if (!current || prompt(root, current, named, width) !== shown) {
       return refuse(
-        `No verdict recorded: the ledger entry of "${row.id}" changed while you were asked; run "openintend verdict ${row.id}" again`,
-        ownerNext(`openintend verdict ${row.id}`),
+        `No verdict recorded: the ledger entry of "${row.id}" changed while you were asked; run "ivk verdict ${row.id}" again`,
+        ownerNext(`ivk verdict ${row.id}`),
       );
     }
     const event: VerdictEvent = {
@@ -147,7 +147,7 @@ export async function runVerdict(opts: VerdictOptions): Promise<CommandResult> {
       subject: `change: verdict ${row.id}`,
       body:
         `The owner's verdict on \`${row.id}\`: ${verdict}.\n\n` +
-        `Recorded by \`openintend verdict ${row.id}\` from a person's answers at an interactive terminal, and published by it. ` +
+        `Recorded by \`ivk verdict ${row.id}\` from a person's answers at an interactive terminal, and published by it. ` +
         "This pull request holds only the line that step appended to the ledger. Merging it is the owner's.",
     });
     return { exitCode: 0, stdout: [`${row.id}: verdict ${verdict} recorded`, ...published].join('\n'), stderr: '' };

@@ -55,7 +55,9 @@ test('package: OpenSpec is no dependency, and no source names it', () => {
 test('package: an ES module for Node 26 or later with one command-line binary, tested with vitest', () => {
   expect(PACKAGE.type).toBe('module');
   expect(PACKAGE.engines.node).toBe('>=26');
-  expect(new Set(Object.values(PACKAGE.bin)).size).toBe(1);
+  // One program: the file of the earlier name only loads the other.
+  expect(Object.keys(PACKAGE.bin)).toEqual(['ivk', 'openintend']);
+  expect(repoFile(PACKAGE.bin.openintend).split('\n').filter((line) => line !== '' && !/^(#!|\/\/)/.test(line))).toEqual(["await import('./ivk.js');"]);
   for (const path of Object.values(PACKAGE.bin)) expect(existsSync(join(REPO, path)), path).toBe(true);
   expect(Object.keys(PACKAGE.devDependencies)).toEqual(expect.arrayContaining(['typescript', 'vitest']));
 });

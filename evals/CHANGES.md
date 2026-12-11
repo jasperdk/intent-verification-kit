@@ -68,3 +68,11 @@ rounds, tokens and the runs in which the skill was not taken up, and S1 to S3 as
 
 Result: not measured yet. The owner starts the runs; the result replaces this line,
 whether positive, null or negative.
+
+## 2026-12-10: the product's new name (product-name)
+
+OpenIntend is now called Intent Verification Kit and its command is `ivk`. The prompts in
+`prompts/` and the tool's own instructions, which the `openintend` arm reads, name both
+by the new names. The arm keeps its name, and a workspace has the command under both
+names. Nothing else in a prompt changed and no task did. It comes before the freeze; runs
+made earlier used the old names.

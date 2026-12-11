@@ -194,8 +194,8 @@ test('a canonical file that is as it is on the default branch is never taken bac
 });
 
 test('the rules for the agent stay: undo is the CLI\'s, a hand edit is still refused', () => {
-  expect(checkCommand('openintend archive c1 --undo')).toBeNull();
-  expect(checkCommand('openintend approve c1')).toMatch(/Rule 1/);
+  expect(checkCommand('ivk archive c1 --undo')).toBeNull();
+  expect(checkCommand('ivk approve c1')).toMatch(/Rule 1/);
   const root = published();
   expect(checkWrite(root, join(root, 'openintend/ledger.jsonl'), '')).not.toBeNull();
   expect(checkWrite(root, join(root, 'openintend/intents/cap/intent.md'), 'x')).not.toBeNull();

@@ -8,7 +8,7 @@ import { runValidate } from '../src/commands/validate.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-// OpenIntend is built with itself: its own intent files must always validate.
+// Intent Verification Kit is built with itself: its own intent files must always validate.
 test("OpenIntend's own repository validates", () => {
   const result = runValidate({ cwd: root, json: true });
   const out = JSON.parse(result.stdout);

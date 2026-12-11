@@ -14,7 +14,7 @@ vi.setConfig({ testTimeout: 30_000 });
 const PR = '.openintend-pr';
 
 test('workflow: runs from the base branch and only reads the pull request', () => {
-  const text = workflowText('npx --no-install openintend');
+  const text = workflowText('npx --no-install ivk');
   expect(text).toMatch(/^on:\n {2}pull_request_target:\n/m);
   expect(text).not.toMatch(/^ {2}pull_request:/m);
   // Two checkouts, neither keeping credentials; the pull request into its own folder.
@@ -25,9 +25,9 @@ test('workflow: runs from the base branch and only reads the pull request', () =
   // Nothing runs in the pull request's folder: the only mention of it in a run line is --head.
   expect(text).not.toContain('working-directory');
   const runs = text.split('\n').filter((line) => /^\s*(- )?run: /.test(line));
-  expect(runs).toEqual(['      - run: npm ci', `        run: npx --no-install openintend guard "origin/$BASE_REF" --head ${PR}`]);
+  expect(runs).toEqual(['      - run: npm ci', `        run: npx --no-install ivk guard "origin/$BASE_REF" --head ${PR}`]);
   expect(text).toContain('permissions:\n  contents: read\n');
-  expect(workflowPrefix(text)).toBe('npx --no-install openintend');
+  expect(workflowPrefix(text)).toBe('npx --no-install ivk');
 });
 
 test("workflow: this repository's guard workflow is the one install writes", () => {
@@ -88,7 +88,7 @@ test('judge: a branch that replaces its own guard, CLI and workflow is judged by
   const r = judge(root);
   expect(r.exitCode).toBe(1);
   expect(r.stdout).toContain('openintend/changes/demo/change.yaml: approvals changed');
-  expect(r.stdout).toContain(`${WORKFLOW}: the OpenIntend hook "ci guard workflow"`);
+  expect(r.stdout).toContain(`${WORKFLOW}: the Intent Verification Kit hook "ci guard workflow"`);
   for (const name of ['bin', 'npx', 'script', 'dist']) expect(existsSync(join(root, `ran-${name}`)), name).toBe(false);
   expect(git(root, 'worktree', 'list').trim().split('\n')).toHaveLength(1);
 });

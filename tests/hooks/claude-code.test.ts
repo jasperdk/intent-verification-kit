@@ -29,19 +29,19 @@ test('settings: removing the PreToolUse entry is refused', () => {
 
 test('settings: narrowing the matcher is refused', () => {
   const root = installed();
-  expect(edit(root, SETTINGS, CLAUDE_MATCHER, 'Bash')).toMatch(/OpenIntend's hooks/);
+  expect(edit(root, SETTINGS, CLAUDE_MATCHER, 'Bash')).toMatch(/Intent Verification Kit's hooks/);
 });
 
 test('settings: turning hooks off is refused, in either settings file', () => {
   const root = installed();
-  expect(edit(root, SETTINGS, '{', '{\n  "disableAllHooks": true,')).toMatch(/OpenIntend's hooks/);
-  expect(writeFile(root, '.claude/settings.local.json', '{"disableAllHooks": true}')).toMatch(/OpenIntend's hooks/);
+  expect(edit(root, SETTINGS, '{', '{\n  "disableAllHooks": true,')).toMatch(/Intent Verification Kit's hooks/);
+  expect(writeFile(root, '.claude/settings.local.json', '{"disableAllHooks": true}')).toMatch(/Intent Verification Kit's hooks/);
 });
 
 test('settings: swapping the hook command for a no-op is refused', () => {
   const root = installed();
-  expect(edit(root, SETTINGS, 'npx --no-install openintend hook claude-code pre-tool-use', 'true hook claude-code pre-tool-use')).toMatch(
-    /OpenIntend's hooks/,
+  expect(edit(root, SETTINGS, 'npx --no-install ivk hook claude-code pre-tool-use', 'true hook claude-code pre-tool-use')).toMatch(
+    /Intent Verification Kit's hooks/,
   );
 });
 
@@ -71,7 +71,7 @@ test('settings: a MultiEdit is checked on the file all its edits leave', () => {
     },
     root,
   );
-  expect(r).toMatch(/OpenIntend's hooks/);
+  expect(r).toMatch(/Intent Verification Kit's hooks/);
 });
 
 test('settings: editing the guard workflow by hand is refused', () => {
@@ -107,8 +107,8 @@ test.each([
 });
 
 test.each([
-  'openintend hooks install',
-  'npx openintend hooks install --pre-push',
+  'ivk hooks install',
+  'npx ivk hooks install --pre-push',
   'cat .claude/settings.json',
   'cp .claude/settings.json /tmp/copy.json',
   'git push origin x',
@@ -121,6 +121,6 @@ test.each([
 
 test('override: an agent cannot run the owner override', () => {
   const root = installed();
-  expect(bash(root, 'openintend override demo intents/cap/intent.md --from x')).toMatch(/Rule 1/);
+  expect(bash(root, 'ivk override demo intents/cap/intent.md --from x')).toMatch(/Rule 1/);
   expect(bash(root, 'node bin/openintend.js override demo change.yaml --from y')).toMatch(/Rule 1/);
 });

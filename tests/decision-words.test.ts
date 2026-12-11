@@ -59,7 +59,7 @@ test('status and gate use the word accept for the second decision', () => {
   const human = runStatus({ cwd: root, change: 'c1' }).stdout;
   expect(human).toContain('  accept: closed (no acceptance)');
   expect(human).toContain('Accept: asked: 1 row(s) not shown by any check');
-  expect(human).toContain('Next (owner): openintend accept c1');
+  expect(human).toContain('Next (owner): ivk accept c1');
   expect(human).not.toMatch(/review/i);
   const json = JSON.parse(runStatus({ cwd: root, change: 'c1', json: true }).stdout);
   expect(Object.keys(json.gates)).toEqual(['intent', 'accept', 'archive']);
@@ -73,25 +73,25 @@ test('status and gate use the word accept for the second decision', () => {
 test('the instructions name accept and never the old command', () => {
   for (const artefact of ['spec', 'fidelity', 'loop', 'design', 'intent']) {
     const text = runInstructions({ cwd: project({}), artefact }).stdout;
-    expect(text, artefact).not.toMatch(/openintend review|a review is asked|reviews and verdicts/);
+    expect(text, artefact).not.toMatch(/ivk review|a review is asked|reviews and verdicts/);
   }
-  expect(runInstructions({ cwd: project({}), artefact: 'fidelity' }).stdout).toContain('"openintend accept <id>"');
+  expect(runInstructions({ cwd: project({}), artefact: 'fidelity' }).stdout).toContain('"ivk accept <id>"');
   expect(runInstructions({ cwd: project({}), artefact: 'loop' }).stdout).toContain('Approvals, acceptances and verdicts');
 });
 
 test('the documents use accept for the second decision; the old command appears only as the old name', () => {
   for (const path of DOCS) {
     const text = doc(path);
-    for (const line of text.split('\n').filter((l) => l.includes('openintend review'))) {
+    for (const line of text.split('\n').filter((l) => l.includes('ivk review'))) {
       expect(line, `${path}: ${line}`).toMatch(/accept/i);
     }
     expect(text, path).not.toMatch(/`review` gate|review gate|review decision|decided `correct`|decided `reopen`/i);
   }
   const readme = doc('README.md');
-  expect(doc('docs/commands/accept.md')).toContain('# `openintend accept <change>`');
+  expect(doc('docs/commands/accept.md')).toContain('# `ivk accept <change>`');
   expect(readme).toMatch(/\*\*approve\*\* the intent,\s+before any work is built; \*\*accept\*\* the verified result, before it is archived/);
   expect(readme).toMatch(/\*\*verdict\*\* on the archived result once it is in use/);
-  expect(doc('CLAUDE.md')).toContain('`openintend accept`');
+  expect(doc('CLAUDE.md')).toContain('`ivk accept`');
 });
 
 test('the README gives every answer with what it leads to', () => {
@@ -141,5 +141,5 @@ test('the earlier workflow keeps its words: fidelity --review answers accept, ac
   expect(r.exitCode).toBe(0);
   expect(terminal.output()).toMatch(/1\. accept: [^\n]*\n {2}2\. accept-deviation: [^\n]*\n {2}3\. correct: [^\n]*\n {2}4\. reopen: /);
   expect(loadChange(root, 'c1').reviews[0]).toMatchObject({ decision: 'correct', reason: 'missing test' });
-  expect(withoutHint(runReview({ cwd: root, change: 'c1' }).stderr)).toBe('"c1" is not an intent-driven change: use "openintend fidelity c1 --review"');
+  expect(withoutHint(runReview({ cwd: root, change: 'c1' }).stderr)).toBe('"c1" is not an intent-driven change: use "ivk fidelity c1 --review"');
 }, 30_000);

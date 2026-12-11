@@ -14,7 +14,7 @@ const list = (): Claims => JSON.parse(site('claims.json')) as Claims;
 /** Text as it reads: no Markdown marks, plain quotes, single spaces, the product's and the command's present names. */
 function plainText(text: string): string {
   return named(text, settings().command)
-    .replace(/\bOpenIntend\b/g, 'Intent Verification Kit')
+    .replace(/\bIntent Verification Kit\b/g, 'Intent Verification Kit')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[*`]/g, '')
     .replace(/[’‘]/g, "'")

@@ -148,7 +148,7 @@ test('verify of a bound change without red exits 1', () => {
   expect(existsSync(join(root, C, 'fidelity.md'))).toBe(true);
   expect(r.stderr).toContain('cap > S: new, no red on record');
   expect(r.stderr).toContain('cap > A: new, no red on record');
-  expect(r.stderr).toContain('openintend verify c1 --red');
+  expect(r.stderr).toContain('ivk verify c1 --red');
   expect(JSON.parse(runVerify({ cwd: root, change: 'c1', runner: fake().runner, json: true }).stdout).missing_red).toHaveLength(2);
 });
 
@@ -220,18 +220,18 @@ test('status and loop name the red run', () => {
   const root = bound();
   approveIntentAs(root, 'c1');
   const status = cli(root, ['status', 'c1']);
-  expect(status.stdout).toContain('Next (implementer): openintend verify c1 --red');
+  expect(status.stdout).toContain('Next (implementer): ivk verify c1 --red');
   expect(status.stdout).toContain('before writing product code');
   const json = JSON.parse(cli(root, ['status', 'c1', '--json']).stdout);
-  expect(json.next).toMatchObject({ command: 'openintend verify c1 --red', who: 'implementer' });
+  expect(json.next).toMatchObject({ command: 'ivk verify c1 --red', who: 'implementer' });
   expect(json.next.note).toContain('before writing product code');
   const loop = cli(root, ['loop', 'c1']);
   expect(loop.exitCode).toBe(1);
-  expect(loop.stdout + loop.stderr).toContain('openintend verify c1 --red');
+  expect(loop.stdout + loop.stderr).toContain('ivk verify c1 --red');
   expect(loop.stdout + loop.stderr).toContain('before writing product code');
   // Once every new item is seen red, the next step is verify.
   expect(red(root).exitCode).toBe(0);
-  expect(cli(root, ['status', 'c1']).stdout).toContain('Next (implementer): openintend verify c1\n');
+  expect(cli(root, ['status', 'c1']).stdout).toContain('Next (implementer): ivk verify c1\n');
 });
 
 // ----- The owner reads red where they read the result -----
@@ -314,7 +314,7 @@ test('an unbound change needs no red', () => {
   approveIntentAs(root, 'c1');
   expect(green(root).exitCode).toBe(0);
   expect(cli(root, ['gate', 'c1', 'archive']).exitCode).toBe(0);
-  expect(cli(root, ['status', 'c1']).stdout).toContain('Next (implementer): openintend archive c1');
+  expect(cli(root, ['status', 'c1']).stdout).toContain('Next (implementer): ivk archive c1');
   expect(fidelity(root)).toContain('| cap | scenario | S | `check-s` | passed | yes | new | - |');
   // --red may be run on it, and is recorded and shown.
   const r = red(root);

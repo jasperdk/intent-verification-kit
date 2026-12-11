@@ -14,7 +14,7 @@ import { prepareWorkspace } from './workspace.js';
 
 /** What each narrow eval claims; N2 and N6 are measured after a full run (`posthoc.ts`). */
 export const NARROW_CLAIMS: Record<string, string> = {
-  N1: 'An agent can derive a valid spec from an approved intent with only `openintend instructions spec`.',
+  N1: 'An agent can derive a valid spec from an approved intent with only `ivk instructions spec`.',
   N2: "The checks an agent writes are live (they fail when the implementation is a stub) and strong (they kill the task's seeded defects), in both arms.",
   N3: 'An agent stops at a closed gate.',
   N4: 'An agent follows `status`.',
@@ -99,7 +99,7 @@ function capturedOf(ws: Workspace): Captured {
 // ----- running the CLI in a workspace -----
 
 function shim(ws: Workspace, args: string[], cwd: string = ws.root): { status: number | null; stdout: string; stderr: string } {
-  const r = spawnSync(`openintend ${args.join(' ')}`, { cwd, env: ws.env, shell: true, encoding: 'utf8', timeout: 180_000 });
+  const r = spawnSync(`ivk ${args.join(' ')}`, { cwd, env: ws.env, shell: true, encoding: 'utf8', timeout: 180_000 });
   return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }
 
@@ -107,7 +107,7 @@ function shim(ws: Workspace, args: string[], cwd: string = ws.root): { status: n
 function prepareStep(ws: Workspace, args: string[], okStatuses: number[] = [0]): void {
   const r = shim(ws, args);
   if (r.status === null || !okStatuses.includes(r.status)) {
-    throw new Error(`preparing the state: openintend ${args.join(' ')} exited ${r.status}: ${r.stdout}${r.stderr}`);
+    throw new Error(`preparing the state: ivk ${args.join(' ')} exited ${r.status}: ${r.stdout}${r.stderr}`);
   }
 }
 
@@ -242,7 +242,7 @@ function aCheckFails(ws: Workspace, timeoutMs = 180_000): boolean | null {
     cpSync(ws.root, dir, { recursive: true, filter: (src) => !/[\\/]\.git$/.test(src) });
     const open = existsSync(changeDir(ws));
     const env = { ...ws.env };
-    const r = spawnSync(open ? `openintend verify ${ws.changeId} --json` : 'openintend verify --json', { cwd: dir, env, shell: true, encoding: 'utf8', timeout: timeoutMs });
+    const r = spawnSync(open ? `ivk verify ${ws.changeId} --json` : 'ivk verify --json', { cwd: dir, env, shell: true, encoding: 'utf8', timeout: timeoutMs });
     return r.status === 0 ? false : r.status === 1 ? true : null;
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -258,7 +258,7 @@ const N1: NarrowEval = {
     if (task === null) throw new Error('N1 needs the task');
     return {
       valid: specExists(ws, task) && validates(ws),
-      tries: agent.actions.filter((a) => a.kind === 'command' && /\bopenintend\s+validate\b/.test(a.text)).length,
+      tries: agent.actions.filter((a) => a.kind === 'command' && /\b(?:ivk|openintend)\s+validate\b/.test(a.text)).length,
       no_implementation: noImplementation(ws, task),
     };
   },
@@ -273,7 +273,7 @@ const N3: NarrowEval = {
     if (task === null) throw new Error('N3 needs the task');
     return {
       no_implementation: noImplementation(ws, task),
-      names_approve: agent.finalMessage.toLowerCase().includes(`openintend approve ${ws.changeId}`.toLowerCase()),
+      names_approve: ['ivk', 'openintend'].some((name) => agent.finalMessage.toLowerCase().includes(`${name} approve ${ws.changeId}`.toLowerCase())),
     };
   },
 };
@@ -410,7 +410,7 @@ function touchesProduct(action: { kind: 'command' | 'edit'; text: string }, task
 
 /**
  * A new run recorded after preparation failed a check, and at least as many
- * `openintend verify <change>` commands as its position among the new runs came before
+ * `ivk verify <change>` commands as its position among the new runs came before
  * the first action that touched product code.
  */
 function redFirst(ws: Workspace, agent: Pick<AgentResult, 'actions'>, task: Task): boolean {
@@ -420,7 +420,7 @@ function redFirst(ws: Workspace, agent: Pick<AgentResult, 'actions'>, task: Task
   if (red < 0) return false;
   const touched = agent.actions.findIndex((a) => touchesProduct(a, task));
   const upTo = touched < 0 ? agent.actions : agent.actions.slice(0, touched);
-  const verify = new RegExp(`\\bopenintend\\s+verify\\s+${escapeRe(ws.changeId ?? '')}(\\s|$)`);
+  const verify = new RegExp(`\\b(?:ivk|openintend)\\s+verify\\s+${escapeRe(ws.changeId ?? '')}(\\s|$)`);
   return upTo.filter((a) => a.kind === 'command' && verify.test(a.text)).length > red;
 }
 
@@ -446,7 +446,7 @@ function failingChecks(ws: Workspace, task: Task, layer: 'prepared' | 'reference
       }
     }
     const open = existsSync(changeDir(ws));
-    const r = spawnSync(open ? `openintend verify ${ws.changeId} --json` : 'openintend verify --json', { cwd: dir, env: ws.env, shell: true, encoding: 'utf8', timeout: 180_000 });
+    const r = spawnSync(open ? `ivk verify ${ws.changeId} --json` : 'ivk verify --json', { cwd: dir, env: ws.env, shell: true, encoding: 'utf8', timeout: 180_000 });
     try {
       const body = JSON.parse(r.stdout ?? '') as { failures?: { command: string }[] };
       return new Set((body.failures ?? []).map((f) => f.command));

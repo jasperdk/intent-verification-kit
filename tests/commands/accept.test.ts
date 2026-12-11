@@ -1,4 +1,4 @@
-// Tests of `openintend accept`, the second decision of an intent-driven change. Its
+// Tests of `ivk accept`, the second decision of an intent-driven change. Its
 // answers are accept, accept-with-gaps, fix and revise-intent. The old name `review`,
 // which only points here, is tested in review.test.ts.
 import { existsSync, readFileSync } from 'node:fs';
@@ -22,7 +22,7 @@ vi.setConfig({ testTimeout: 30_000 });
 const C = 'openintend/changes/c1';
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 const UNCHECKED_SPEC = SPEC_OK.replace('- CHECK: `check-a`', '- CHECK: none (read by hand)');
-const AGAIN = 'run "openintend verify c1" first';
+const AGAIN = 'run "ivk verify c1" first';
 
 const high = (spec = UNCHECKED_SPEC) => project(flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec }));
 const failing: Runner = (command) => ({ command, status: 'failed', exitCode: 1, durationMs: 1, tail: 'boom' });
@@ -88,7 +88,7 @@ test('an old-flow change: refused, pointing at fidelity --review', async () => {
   const root = project(changeFiles('c1', { risk: 'high' }));
   const r = await ask(root, ACCEPT_WITH_GAPS);
   expect(r.exitCode).toBe(1);
-  expect(withoutHint(r.stderr)).toBe('"c1" is not an intent-driven change: use "openintend fidelity c1 --review"');
+  expect(withoutHint(r.stderr)).toBe('"c1" is not an intent-driven change: use "ivk fidelity c1 --review"');
 });
 
 test('below high effective risk no acceptance is asked', async () => {
@@ -131,7 +131,7 @@ test('the intent gate closed: refused with its reason', async () => {
   const root = high();
   const r = await ask(root, ACCEPT_WITH_GAPS);
   expect(r.exitCode).toBe(1);
-  expect(withoutHint(r.stderr)).toBe('c1: the intent gate is closed (no approval): run "openintend approve c1" first');
+  expect(withoutHint(r.stderr)).toBe('c1: the intent gate is closed (no approval): run "ivk approve c1" first');
 });
 
 test('no verify run: refused', async () => {
@@ -199,7 +199,7 @@ test('accept-with-gaps opens the accept gate, keeps a snapshot and records the d
   const r = await ask(root, ACCEPT_WITH_GAPS);
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toBe(
-    'c1: acceptance 1 recorded (accept-with-gaps)\nThe accept gate is open. Next: "openintend archive c1".\n' +
+    'c1: acceptance 1 recorded (accept-with-gaps)\nThe accept gate is open. Next: "ivk archive c1".\n' +
       'Written: openintend/changes/c1/change.yaml, openintend/changes/c1/reviews/01/fidelity.md, openintend/changes/c1/reviews/01/files.txt, openintend/changes/c1/reviews/01/verify.yaml',
   );
   const hashes = changeHashes(loadChange(root, 'c1'));
@@ -294,7 +294,7 @@ test('revise-intent offers the outcomes and constraints of the intent as reasons
   const r = await ask(root, ['Ada', '3', '1']);
   expect(r.exitCode).toBe(0);
   expect(r.shown).toContain('  1. Wrong or incomplete: outcome "O"\n  2. Wrong or incomplete: constraint "A"\n  3. Write my own\n');
-  expect(r.stdout).toContain('The intent gate is closed: revise the intent, then "openintend approve c1"');
+  expect(r.stdout).toContain('The intent gate is closed: revise the intent, then "ivk approve c1"');
   expect(decisions(root)[0]).toMatchObject({ decision: 'revise-intent', reason: 'Wrong or incomplete: outcome "O"' });
   expect(gates(root).intent).toEqual({ open: false, reason: 'superseded by revise-intent' });
   expect(gates(root).accept).toEqual({ open: false, reason: 'intent closed' });
@@ -339,7 +339,7 @@ test('a verify run made while the person was asked: refused, nothing recorded', 
   const terminal = meddling(ACCEPT_WITH_GAPS, () => verify(root));
   const r = await ask(root, [], terminal);
   expect(r.exitCode).toBe(1);
-  expect(withoutHint(r.stderr)).toBe('No acceptance recorded: the change or its verify runs changed while you were asked; run "openintend accept c1" again');
+  expect(withoutHint(r.stderr)).toBe('No acceptance recorded: the change or its verify runs changed while you were asked; run "ivk accept c1" again');
   expect(decisions(root)).toEqual([]);
 });
 

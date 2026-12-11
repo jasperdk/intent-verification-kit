@@ -48,8 +48,8 @@ function intentRows(change: Change) {
   const merged = mergedIntents(change);
   if (merged.some(({ issues }) => issues.some((issue) => issue.level === 'error'))) {
     throw new Refusal(
-      `"${change.id}" has delta errors: run "openintend validate"`,
-      agentNext('run openintend validate and resolve each error it names, or stop when the delta is approved'),
+      `"${change.id}" has delta errors: run "ivk validate"`,
+      agentNext('run ivk validate and resolve each error it names, or stop when the delta is approved'),
     );
   }
   return merged.flatMap(({ capability, text, canonical }) =>
@@ -85,15 +85,15 @@ function prepare(opts: FidelityOptions): CommandResult {
 function closeLines(change: Change, decision: Decision, archived: boolean): string[] {
   if (!isAcceptance(decision)) {
     return decision === 'correct'
-      ? [`Next: correct the work, update fidelity.md, then "openintend fidelity ${change.id} --review" again.`]
-      : [`The intent gate is closed: revise the plan, then "openintend approve ${change.id}".`];
+      ? [`Next: correct the work, update fidelity.md, then "ivk fidelity ${change.id} --review" again.`]
+      : [`The intent gate is closed: revise the plan, then "ivk approve ${change.id}".`];
   }
-  if (archived) return [`The fidelity and archive gates are open. Next: "openintend archive ${change.id}".`];
+  if (archived) return [`The fidelity and archive gates are open. Next: "ivk archive ${change.id}".`];
   const digests = changeDigests(change);
   const stale = (['intent', 'design', 'tasks'] as const).find((step) => !gateStatus(change, digests, step).ok);
   return [
     `The fidelity gate is still closed: the ${stale ?? 'plan'} step is not approved. ` +
-      `Run "openintend approve ${change.id}", then "openintend fidelity ${change.id} --review" again.`,
+      `Run "ivk approve ${change.id}", then "ivk fidelity ${change.id} --review" again.`,
   ];
 }
 
@@ -101,14 +101,14 @@ function closeLines(change: Change, decision: Decision, archived: boolean): stri
  * Ask a person for their decision on the current implementation of a change without
  * `flow: 2`: their name and a numbered decision, and a reason only when it is not a
  * plain accept. No score is asked. An accepting decision also approves the archive, so
- * the next step is "openintend archive". Refuses without an interactive terminal
+ * the next step is "ivk archive". Refuses without an interactive terminal
  * before doing anything else.
  */
 async function review(opts: ReviewOptions): Promise<CommandResult> {
   const { terminal } = opts;
   try {
     if (!terminal.isTTY) {
-      return usage(`fidelity --review ${NEEDS_TERMINAL}`, terminalHint(`openintend fidelity ${opts.change} --review`));
+      return usage(`fidelity --review ${NEEDS_TERMINAL}`, terminalHint(`ivk fidelity ${opts.change} --review`));
     }
     return await guardAsync(async () => {
       const change = loadChange(requireProjectRoot(opts.cwd), opts.change);
@@ -119,8 +119,8 @@ async function review(opts: ReviewOptions): Promise<CommandResult> {
       const notMet = [...findings, ...others];
       const notAddressed = report.rows.some((row) => row.status === 'not addressed');
       const step = new OwnerStep(change.root, opts.publish);
-      const wait = step.waitFor([`openintend/changes/${change.id}/change.yaml`], `openintend fidelity ${change.id} --review`);
-      if (wait) return refused(`${change.id}: ${wait}`, waitHint(`openintend fidelity ${change.id} --review`));
+      const wait = step.waitFor([`openintend/changes/${change.id}/change.yaml`], `ivk fidelity ${change.id} --review`);
+      if (wait) return refused(`${change.id}: ${wait}`, waitHint(`ivk fidelity ${change.id} --review`));
 
       const lines = [
         `Reviewing "${change.id}" (implementation: ${report.implementation || 'none recorded'})`,
@@ -141,7 +141,7 @@ async function review(opts: ReviewOptions): Promise<CommandResult> {
 
       const abandoned = refused(
         'No review recorded: the answers were incomplete',
-        ownerNext(`openintend fidelity ${change.id} --review, answering every question`),
+        ownerNext(`ivk fidelity ${change.id} --review, answering every question`),
       );
       const by = await askName(terminal, opts.defaultName?.() ?? null);
       if (by === null) return abandoned;
@@ -216,7 +216,7 @@ async function review(opts: ReviewOptions): Promise<CommandResult> {
           body:
             `The owner's review ${record.n} of \`${change.id}\`: ${record.decision}` +
             `${archived ? ', with the archive approval' : ''}.\n\n` +
-            `Recorded by \`openintend fidelity ${change.id} --review\` from a person's answers at an interactive terminal, ` +
+            `Recorded by \`ivk fidelity ${change.id} --review\` from a person's answers at an interactive terminal, ` +
             "and published by it. This pull request holds only the files that step wrote. Merging it is the owner's.",
         }),
       ];

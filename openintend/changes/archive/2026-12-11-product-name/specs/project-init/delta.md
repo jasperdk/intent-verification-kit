@@ -13,12 +13,14 @@ and say what it did or that nothing needed doing.
 - GIVEN a folder where `ivk init` has run
 - WHEN it runs again
 - THEN it exits 0, says nothing needed doing, and no file changed
+- BASELINE: only the name in this text changes; the behaviour is the one from before the rename
 - CHECK: `npx vitest run tests/commands/init.test.ts -t "a second run does nothing"`
 
 #### Scenario: An existing project keeps its files
 - GIVEN a project with its own config.yaml, a ledger line, an intent and a change, and no AGENTS.md
 - WHEN `ivk init --risk high` runs
 - THEN those files are unchanged, AGENTS.md is created and a note says --risk was not applied
+- BASELINE: only the name in this text changes; the behaviour is the one from before the rename
 - CHECK: `npx vitest run tests/commands/init.test.ts -t "an existing project keeps its files"`
 
 #### Scenario: An outdated block is replaced and the rest is kept

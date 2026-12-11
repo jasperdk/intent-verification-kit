@@ -41,7 +41,7 @@ describe('instructions prints guidance and the template for an artefact', () => 
     expect(text).toMatch(/optional/);
     expect(text).toMatch(/several pull requests/);
     expect(text).toMatch(/in parallel/);
-    expect(text).toMatch(/"openintend new" does not write/);
+    expect(text).toMatch(/"ivk new" does not write/);
     expect(text).toContain('progress.md');
     expect(i.template).toContain('## 1. <task title>');
     const r = runInstructions({ cwd: project(), artefact: 'tasks' });
@@ -56,7 +56,7 @@ describe('instructions prints guidance and the template for an artefact', () => 
     expect(text).toMatch(/size of the change and its risk/);
     expect(text).toMatch(/several modules/);
     expect(text).toMatch(/high risk/);
-    expect(text).toMatch(/"openintend new" does not write/);
+    expect(text).toMatch(/"ivk new" does not write/);
     expect(text).toMatch(/built from its intent and spec/);
     expect(text).toMatch(/task description differs from it, the design wins/);
     expect(i.template).toContain('# Design: <id>');
@@ -94,7 +94,7 @@ describe('instructions prints guidance and the template for an artefact', () => 
 
   test('fidelity says verify writes the report', () => {
     const i = instructionsFor('fidelity');
-    expect(i.purpose).toContain('openintend verify');
+    expect(i.purpose).toContain('ivk verify');
     expect(i.template).toContain('| Capability | Kind | Item | Served by | Status | Changed | Class |');
   });
 
@@ -160,7 +160,7 @@ test('instructions loop prints the contract', () => {
   const before = snapshot(root);
   const r = runInstructions({ cwd: root, artefact: 'loop' });
   expect(r.exitCode).toBe(0);
-  for (const part of ['openintend loop', 'openintend block', 'openintend verify', 'progress.md', NOT_WEAKEN]) {
+  for (const part of ['ivk loop', 'ivk block', 'ivk verify', 'progress.md', NOT_WEAKEN]) {
     expect(r.stdout).toContain(part);
   }
   // The goal, the exit code that means go on, and the three cases a block is for.
@@ -181,14 +181,14 @@ test('instructions loop prints the contract', () => {
 
   const built = cli(root, ['instructions', 'loop']);
   expect(built.exitCode).toBe(0);
-  expect(built.stdout).toContain('openintend loop <change>');
+  expect(built.stdout).toContain('ivk loop <change>');
 }, 30_000);
 
 test('instructions spec says not to weaken a check', () => {
   const r = runInstructions({ cwd: project(), artefact: 'spec' });
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toContain(NOT_WEAKEN);
-  expect(r.stdout).toContain('openintend block');
+  expect(r.stdout).toContain('ivk block');
 });
 
 describe('elicit', () => {
@@ -200,7 +200,7 @@ describe('elicit', () => {
     expect(r.stdout).toContain("only from the user's answers");
     expect(r.stdout).toMatch(/ask instead of fill/i);
     expect(r.stdout).toMatch(/already answer/);
-    expect(r.stdout).toContain('openintend new <id> --no-guide');
+    expect(r.stdout).toContain('ivk new <id> --no-guide');
     expect(r.stdout).toContain('The questions, in order:');
     expect(r.stdout).not.toContain('Template:');
   });
@@ -254,7 +254,7 @@ describe('scenario discovery in the spec instructions', () => {
       expect(out).toMatch(/for every criterion, walk the discovery list/i);
       expect(out).toContain('where the intent answers it, write a scenario');
       expect(out).toContain('where the intent is silent and its purpose decides it, write an "### Assumption:"');
-      expect(out).toContain('where it is too large to assume, run "openintend block <id> --reason <text>"');
+      expect(out).toContain('where it is too large to assume, run "ivk block <id> --reason <text>"');
     }
   });
 
@@ -300,7 +300,7 @@ describe('scenario discovery in the spec instructions', () => {
 test('spec and loop instructions name the red run', () => {
   for (const artefact of ['spec', 'loop'] as const) {
     const text = runInstructions({ cwd: project(), artefact }).stdout;
-    expect(text).toContain('openintend verify <change> --red');
+    expect(text).toContain('ivk verify <change> --red');
     expect(text).toContain('before writing product code');
   }
 });

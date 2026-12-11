@@ -48,13 +48,13 @@ test('acceptance always: asked even when every row is checked, at a class that h
   expect(reviewNeeded(change)).toBe(true);
   expect(acceptGate(root)).toEqual({ open: false, reason: 'no acceptance' });
   expect(blocker(root)).toBeNull();
-  expect(status(root).next).toMatchObject({ command: 'openintend accept c1', who: 'owner' });
+  expect(status(root).next).toMatchObject({ command: 'ivk accept c1', who: 'owner' });
   expect(runStatus({ cwd: root, change: 'c1' }).stdout).toContain('asked: the risk policy asks at risk "standard"');
   expect(runArchive({ cwd: root, change: 'c1', now: NOW }).exitCode).toBe(1);
 
   decideAs(root, 'c1', 'accept', undefined, NOW);
   expect(acceptGate(root)).toMatchObject({ open: true, by: 'test:reviewer' });
-  expect(status(root).next).toMatchObject({ command: 'openintend archive c1' });
+  expect(status(root).next).toMatchObject({ command: 'ivk archive c1' });
   expect(runArchive({ cwd: root, change: 'c1', now: NOW }).exitCode).toBe(0);
   expect(ledgerLine(root).review).toMatchObject({ decision: 'accept', revisions: 1 });
 });
@@ -64,7 +64,7 @@ test('acceptance never: not asked at high even when a row is unchecked', () => {
   expect(reviewNeeded(loadChange(root, 'c1'))).toBe(false);
   expect(acceptGate(root)).toEqual({ open: true, note: 'not asked at this risk' });
   expect(blocker(root)).toBe('c1: no acceptance is asked at risk "high"');
-  expect(status(root).next).toMatchObject({ command: 'openintend archive c1' });
+  expect(status(root).next).toMatchObject({ command: 'ivk archive c1' });
   expect(runStatus({ cwd: root, change: 'c1' }).stdout).not.toContain('asked:');
   expect(runArchive({ cwd: root, change: 'c1', now: NOW }).exitCode).toBe(0);
   expect(ledgerLine(root).review).toBeNull();
@@ -74,7 +74,7 @@ test('acceptance when-unchecked at standard: asked only when a row is unchecked'
   const policy = 'risk:\n  standard:\n    acceptance: when-unchecked\n';
   const unchecked = verified('standard', policy, SPEC_UNCHECKED);
   expect(acceptGate(unchecked)).toEqual({ open: false, reason: 'no acceptance' });
-  expect(status(unchecked).next).toMatchObject({ command: 'openintend accept c1' });
+  expect(status(unchecked).next).toMatchObject({ command: 'ivk accept c1' });
   const checked = verified('standard', policy);
   expect(acceptGate(checked)).toEqual({ open: true, note: 'not asked: every row is checked' });
   expect(blocker(checked)).toBe('c1: no acceptance is asked: every row is checked');

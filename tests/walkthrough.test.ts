@@ -91,7 +91,7 @@ test(
     async function run(line: string): Promise<{ exitCode: number | null; stdout: string; stderr: string }> {
       // Words as a shell splits them: a double-quoted part is one word.
       const words = [...line.matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]);
-      if (words[0] !== 'openintend') {
+      if (words[0] !== 'ivk') {
         const r = spawnSync('sh', ['-c', line], { cwd: dir, encoding: 'utf8' });
         return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr };
       }
@@ -161,7 +161,7 @@ test(
     expect(checked.stdout).toContain('3 line(s); chained from line 1; 1 capability(ies) checked');
     expect(checked.exitCode).toBe(0);
 
-    // The example never touches OpenIntend's own ledger.
+    // The example never touches Intent Verification Kit's own ledger.
     expect(readFileSync(join(REPO, 'openintend/ledger.jsonl'), 'utf8')).toBe(repoLedger);
   },
   // About 30 processes, each a Node start-up: well under this limit even under load.
@@ -169,26 +169,26 @@ test(
 );
 
 test('the README asks the person for an approval per change, an answer to a block and a verdict, and nothing else', () => {
-  const owner = commands.filter((line) => /^openintend (approve|accept|review|verdict|fidelity)\b/.test(line));
+  const owner = commands.filter((line) => /^ivk (approve|accept|review|verdict|fidelity)\b/.test(line));
   expect(owner).toEqual([
-    `openintend approve ${ID}`,
+    `ivk approve ${ID}`,
     // The second approval answers the block.
-    `openintend approve ${ID}`,
-    `openintend verdict ${ID} partly`,
-    `openintend approve ${FIX}`,
+    `ivk approve ${ID}`,
+    `ivk verdict ${ID} partly`,
+    `ivk approve ${FIX}`,
   ]);
   expect(README).toContain(NOTE);
 });
 
 test('the README loops: a red run, a failing verify, a round, a block, a blocked stop, the second approval, a round, a pass, the archive, a stop', () => {
   const steps = commands
-    .filter((line) => new RegExp(`^openintend (verify|loop|block|approve|archive) ${ID}\\b`).test(line))
+    .filter((line) => new RegExp(`^ivk (verify|loop|block|approve|archive) ${ID}\\b`).test(line))
     .map((line) => line.split(' ')[1]);
   expect(steps).toEqual(['approve', 'verify', 'verify', 'loop', 'block', 'loop', 'approve', 'loop', 'verify', 'archive', 'loop']);
   // The exit codes the README states for them: what the reader is told to expect.
   const exits = replayed
     .flatMap((block) => block.commands)
-    .filter(({ line }) => new RegExp(`^openintend (verify|loop) ${ID}\\b`).test(line))
+    .filter(({ line }) => new RegExp(`^ivk (verify|loop) ${ID}\\b`).test(line))
     .map(({ line, exit }) => `${line.split(' ')[1]} ${exit}`);
   expect(exits).toEqual(['verify 0', 'verify 1', 'loop 1', 'loop 0', 'loop 1', 'verify 0', 'loop 0']);
   for (const shown of ['continue (round 1 of 20)', 'stop (blocked)', 'stop (archived)', 'Loop: round 1 of 20; blocked']) {
@@ -197,15 +197,15 @@ test('the README loops: a red run, a failing verify, a round, a block, a blocked
 });
 
 test('the README walks from new to ledger, with status, a delta and a correcting change', () => {
-  expect(commands[0]).toMatch(new RegExp(`^openintend new ${ID} `));
-  expect(commands.at(-1)).toBe('openintend ledger');
-  expect(commands).toContain(`openintend status ${ID}`);
-  expect(commands).toContain(`openintend verify ${ID}`);
+  expect(commands[0]).toMatch(new RegExp(`^ivk new ${ID} `));
+  expect(commands.at(-1)).toBe('ivk ledger');
+  expect(commands).toContain(`ivk status ${ID}`);
+  expect(commands).toContain(`ivk verify ${ID}`);
   // Red before green: each change's new checks are seen failing before the code.
-  expect(commands).toContain(`openintend verify ${ID} --red`);
-  expect(commands).toContain(`openintend verify ${FIX} --red`);
-  expect(commands).toContain(`openintend archive ${FIX}`);
-  expect(commands.some((line) => line.startsWith(`openintend new ${FIX} `) && line.includes(`--corrects ${ID}`))).toBe(
+  expect(commands).toContain(`ivk verify ${ID} --red`);
+  expect(commands).toContain(`ivk verify ${FIX} --red`);
+  expect(commands).toContain(`ivk archive ${FIX}`);
+  expect(commands.some((line) => line.startsWith(`ivk new ${FIX} `) && line.includes(`--corrects ${ID}`))).toBe(
     true,
   );
   expect(README).toContain('delta.md');

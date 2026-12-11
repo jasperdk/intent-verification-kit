@@ -212,7 +212,7 @@ test('an old-flow change is refused', () => {
   const root = project(changeFiles('c1'));
   const r = verify(root, fake().runner);
   expect(r.exitCode).toBe(1);
-  expect(withoutHint(r.stderr)).toBe('"c1" is not an intent-driven change: use "openintend fidelity c1"');
+  expect(withoutHint(r.stderr)).toBe('"c1" is not an intent-driven change: use "ivk fidelity c1"');
 });
 
 test('a delta runs the checks of the whole merged spec and marks only what it changed', () => {
@@ -406,9 +406,9 @@ test('project: through the built binary, with the real runner', () => {
 }, 30_000);
 
 // The canonical `evals` spec has fifteen checks, each a vitest run: a few minutes on a slow machine.
-// In CI (OPENINTEND_TEST_RESULTS set) the job's own `verify --results` step answers this
+// In CI (IVK_TEST_RESULTS set) the job's own `verify --results` step answers this
 // from the suite's results; running it here as well would run every selected test again.
-test.skipIf(Boolean(process.env.OPENINTEND_TEST_RESULTS))('project: this repository verifies', () => {
+test.skipIf(Boolean(process.env.IVK_TEST_RESULTS ?? process.env.OPENINTEND_TEST_RESULTS))('project: this repository verifies', () => {
   const r = cli(REPO, ['verify']);
   expect(withoutHint(r.stderr)).toBe('');
   expect(r.exitCode).toBe(0);

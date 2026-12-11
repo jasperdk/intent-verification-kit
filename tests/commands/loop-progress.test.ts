@@ -53,14 +53,14 @@ test('loop stops for no progress after three rounds and names the checks', () =>
   for (const minute of [1, 2, 3]) {
     const r = loop(root, minute);
     expect(r.exitCode).toBe(1);
-    expect(r.stderr).toBe(`x: continue (round ${minute} of 20). Next (implementer): openintend verify x`);
+    expect(r.stderr).toBe(`x: continue (round ${minute} of 20). Next (implementer): ivk verify x`);
   }
   const r = loop(root, 4);
   expect(r.exitCode).toBe(0);
   expect(r.stderr).toBe('');
   expect(r.stdout).toBe(
-    'x: stop (no progress: the same checks failed at rounds 1-3: check-a). Next (owner): openintend approve x. ' +
-      'The agent may say why: openintend block x --reason "<text>"',
+    'x: stop (no progress: the same checks failed at rounds 1-3: check-a). Next (owner): ivk approve x. ' +
+      'The agent may say why: ivk block x --reason "<text>"',
   );
   expect(events(root).at(-1)).toEqual({ n: 4, at: T(4).toISOString(), type: 'stop', reason: 'no-progress' });
 });
@@ -86,7 +86,7 @@ test('a stop for no progress ends when a run fails other checks', () => {
   expect(verify(root, failBoth).exitCode).toBe(1);
   const going = loop(root, 5);
   expect(going.exitCode).toBe(1);
-  expect(going.stderr).toBe('x: continue (round 4 of 20). Next (implementer): openintend verify x');
+  expect(going.stderr).toBe('x: continue (round 4 of 20). Next (implementer): ivk verify x');
   expect(loop(root, 6).exitCode).toBe(1);
   expect(loop(root, 7).exitCode).toBe(1);
   const again = loop(root, 8);
@@ -100,7 +100,7 @@ test('a stop for no progress ends when a run passes', () => {
   expect(verify(root, passingRunner).exitCode).toBe(0);
   const r = loop(root, 5);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('x: continue (round 4 of 20). Next (implementer): openintend archive x');
+  expect(r.stderr).toBe('x: continue (round 4 of 20). Next (implementer): ivk archive x');
 });
 
 test('a stop for no progress ends when the owner approves again', () => {
@@ -108,7 +108,7 @@ test('a stop for no progress ends when the owner approves again', () => {
   approve(root, 10);
   const r = loop(root, 11);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('x: continue (round 1 of 20). Next (implementer): openintend verify x');
+  expect(r.stderr).toBe('x: continue (round 1 of 20). Next (implementer): ivk verify x');
   expect(loop(root, 12).exitCode).toBe(1);
   expect(loop(root, 13).exitCode).toBe(1);
   expect(loop(root, 14).stdout).toContain('stop (no progress: the same checks failed at rounds 1-3: check-a)');
@@ -151,12 +151,12 @@ test('status shows a stop for no progress', () => {
   const human = runStatus({ cwd: root, change: 'x' });
   expect(human.exitCode).toBe(0);
   expect(human.stdout).toContain('Loop: round 3 of 20; no progress at rounds 1-3: check-a\n');
-  expect(human.stdout).toContain('Next (owner): openintend approve x\n');
+  expect(human.stdout).toContain('Next (owner): ivk approve x\n');
 
   const next = {
-    command: 'openintend approve x',
+    command: 'ivk approve x',
     who: 'owner',
-    note: 'the same checks failed at rounds 1-3: check-a. The agent may say why: openintend block x --reason "<text>"',
+    note: 'the same checks failed at rounds 1-3: check-a. The agent may say why: ivk block x --reason "<text>"',
     stop: 'no-progress',
   };
   const noProgress = { rounds: 3, from: 1, to: 3, checks: ['check-a'] };
@@ -238,7 +238,7 @@ test('the budget still stops a loop whose failing checks change', () => {
   expect(verify(root, failBoth).exitCode).toBe(1);
   const r = loop(root, 4);
   expect(r.exitCode).toBe(0);
-  expect(r.stdout).toBe('x: stop (budget: 3 of 3 rounds used). Next (owner): openintend approve x');
+  expect(r.stdout).toBe('x: stop (budget: 3 of 3 rounds used). Next (owner): ivk approve x');
 });
 
 test('a loop whose failing checks change asks the owner nothing', () => {
@@ -251,7 +251,7 @@ test('a loop whose failing checks change asks the owner nothing', () => {
   expect(events(root).every((e) => e.type === 'round')).toBe(true);
   const json = JSON.parse(runStatus({ cwd: root, change: 'x', json: true }).stdout);
   expect(json.loop.no_progress).toBeNull();
-  expect(json.next).toEqual({ command: 'openintend verify x', who: 'implementer' });
+  expect(json.next).toEqual({ command: 'ivk verify x', who: 'implementer' });
 });
 
 test('an earlier loop.yaml is read as before', () => {
@@ -263,7 +263,7 @@ test('an earlier loop.yaml is read as before', () => {
   write(root, { [`${DIR}/loop.yaml`]: `events:\n${earlier.join('')}` });
   const r = loop(root, 5);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toBe('x: continue (round 5 of 20). Next (implementer): openintend verify x');
+  expect(r.stderr).toBe('x: continue (round 5 of 20). Next (implementer): ivk verify x');
   expect(loop(root, 6).exitCode).toBe(1);
   expect(loop(root, 7).exitCode).toBe(1);
   // Only the three rounds that recorded what was failing count.
@@ -276,7 +276,7 @@ test('instructions loop states the rule', () => {
   const text = r.stdout.replace(/\s+/g, ' ');
   expect(text).toContain('stop (no progress)');
   expect(text).toContain('loop.no_progress_rounds');
-  expect(text).toContain('openintend block <change> --reason');
+  expect(text).toContain('ivk block <change> --reason');
   expect(text).toContain('a later run passes or fails other checks, or the owner approves again');
   expect(text).toContain('Changing a check to get past it is not a way out');
 }, 30_000);

@@ -6,7 +6,7 @@ import type { Arm, StopAnswer } from './types.js';
 // This file and `stop-hook.ts` import only Node built-ins and types: `prepareTools`
 // copies their two compiled files on their own into the tool folder.
 
-/** How long the stop rule lets one command (the tests, or `openintend status`) run. */
+/** How long the stop rule lets one command (the tests, or `ivk status`) run. */
 export const COMMAND_TIMEOUT_MS = 120_000;
 /** Exit status of the supervisor when it had to stop the command. */
 const TIMED_OUT = 124;
@@ -83,7 +83,7 @@ export function stopDecision(root: string, arm: Arm, opts: { changeId: string | 
     return block(lines.length > 0 ? lines.slice(-20).join('\n') : `\`${opts.testCommand}\` failed`);
   }
   if (opts.changeId === null) throw new Error('the openintend arm needs a change ID');
-  const command = `openintend status ${opts.changeId} --json`;
+  const command = `ivk status ${opts.changeId} --json`;
   const r = runCommand(root, command, timeoutMs);
   let status: { archived?: boolean; next?: { command: string; who: string } };
   try {

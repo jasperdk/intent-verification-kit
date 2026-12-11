@@ -5,7 +5,7 @@ import { REPO } from '../helpers/build.js';
 import { documentation } from '../helpers/docs.js';
 
 const words = (file: string) => readFileSync(join(REPO, file), 'utf8').replace(/\s+/g, ' ');
-// What README.md said is on the hooks page and the page of `openintend hook`, both linked from it.
+// What README.md said is on the hooks page and the page of `ivk hook`, both linked from it.
 const READS: Record<string, string[]> = { 'README.md': ['docs/hooks.md', 'docs/commands/hook.md'], 'CLAUDE.md': ['CLAUDE.md'] };
 
 test.each(['README.md', 'CLAUDE.md'])('%s says what binds', (file) => {

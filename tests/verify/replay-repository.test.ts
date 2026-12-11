@@ -23,7 +23,7 @@ test('this repository replays in CI', () => {
   // The red commits are in the history, which a shallow checkout leaves out.
   expect(job.steps.find((s) => s.uses?.startsWith('actions/checkout@'))?.with?.['fetch-depth']).toBe(0);
   const step = job.steps.find((s) => s.run?.includes('--replay'))!;
-  expect(step.run).toBe('node bin/openintend.js verify --replay --since "origin/$BASE_REF"');
+  expect(step.run).toBe('node bin/ivk.js verify --replay --since "origin/$BASE_REF"');
   expect(step.env?.BASE_REF).toBe('${{ github.base_ref }}');
   // It runs the pull request's code, which the workflow that runs from the base branch never does.
   expect(workflow.on).not.toHaveProperty('pull_request_target');
@@ -32,14 +32,14 @@ test('this repository replays in CI', () => {
   const { verify } = parse(read('openintend/config.yaml'));
   expect(verify.test_paths).toContain('tests/**');
   // The packages are linked one by one: the build stamps of the tests live in node_modules/.cache.
-  expect(verify.replay_setup).toContain('"$OPENINTEND_CHECKOUT"/node_modules/*');
+  expect(verify.replay_setup).toContain('"$IVK_CHECKOUT"/node_modules/*');
   expect(verify.replay_required ?? false).toBe(false);
 });
 
 test('the documents say how to replay and its limits', () => {
   const page = flat('docs/commands/verify.md');
   expect(page).toContain('## Replay a red run: `--replay`');
-  for (const phrase of ['verify.test_paths', 'verify.replay_setup', 'OPENINTEND_CHECKOUT', '--since', 'REPLAY: none (<reason>)', 'cannot replay', 'merge the default branch, do not rebase']) {
+  for (const phrase of ['verify.test_paths', 'verify.replay_setup', 'IVK_CHECKOUT', '--since', 'REPLAY: none (<reason>)', 'cannot replay', 'merge the default branch, do not rebase']) {
     expect(page, phrase).toContain(phrase);
   }
   // A squash merge loses the red commit as a rebase does.

@@ -8,7 +8,7 @@ const repo = (path: string) => readFileSync(fileURLToPath(new URL(`../../${path}
 const words = (text: string) => text.replace(/\s+/g, ' ');
 const instructions = (artefact: string) => words(runInstructions({ cwd: project(), artefact }).stdout);
 
-const CLOSING = 'The closing pull request of a change ends with "openintend archive <change>"';
+const CLOSING = 'The closing pull request of a change ends with "ivk archive <change>"';
 const EXCEPTIONS = ['an acceptance is asked', 'the intent gate is closed'];
 
 test('instructions loop says the closing pull request ends with its archive, and names the exceptions', () => {
@@ -16,7 +16,7 @@ test('instructions loop says the closing pull request ends with its archive, and
   expect(loop).toContain(CLOSING);
   for (const exception of EXCEPTIONS) expect(loop).toContain(exception);
   expect(loop).toContain('says in the pull request which exception applies');
-  expect(loop).toContain('openintend archive <change> --undo');
+  expect(loop).toContain('ivk archive <change> --undo');
 });
 
 test('README and CLAUDE.md say the closing pull request ends with its archive, and name the exceptions', () => {

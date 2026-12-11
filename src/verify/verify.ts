@@ -77,10 +77,10 @@ const refused = (refusal: string, hint: string): Verification => ({ ok: false, i
 /** Why a change cannot be verified before anything is read for validation: not `flow: 2`, a missing spec, an uncovered change. */
 /** What to do after a refusal for a missing or uncovering spec. */
 export const specsHint = (id: string) =>
-  agentNext(`write what is named above under openintend/changes/${id}/specs/, then run openintend verify ${id} again`);
+  agentNext(`write what is named above under openintend/changes/${id}/specs/, then run ivk verify ${id} again`);
 
 export function refusalOf(change: Change, merged: ReturnType<typeof mergedCapabilities>): string | undefined {
-  if (change.flow !== 2) return `"${change.id}" is not an intent-driven change: use "openintend fidelity ${change.id}"`;
+  if (change.flow !== 2) return `"${change.id}" is not an intent-driven change: use "ivk fidelity ${change.id}"`;
   const missing = merged
     .filter((m) => m.intent.source !== 'none' && m.spec.source === 'none')
     .map((m) => `${m.capability} has an intent but no spec: write openintend/changes/${change.id}/specs/${m.capability}/spec.md`);
@@ -206,8 +206,8 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
 export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date, runner: Runner): Verification {
   if (change.flow !== 2) {
     return refused(
-      `"${change.id}" is not an intent-driven change: use "openintend fidelity ${change.id}"`,
-      agentNext(`prepare the fidelity report with openintend fidelity ${change.id}`),
+      `"${change.id}" is not an intent-driven change: use "ivk fidelity ${change.id}"`,
+      agentNext(`prepare the fidelity report with ivk fidelity ${change.id}`),
     );
   }
   const timeoutMs = verifyTimeoutMs(change.root);

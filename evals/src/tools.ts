@@ -7,9 +7,9 @@ import { repoRoot } from './paths.js';
 const COMPILED = ['evals', '.build', 'evals', 'src'];
 
 /**
- * A temporary folder holding a copy of OpenIntend (the built tool, its adapters
- * and its two dependencies), the compiled stop hook, and `binDir` with an `openintend` shim for
- * POSIX shells and one for `cmd`. Workspaces reach OpenIntend only through the shim,
+ * A temporary folder holding a copy of Intent Verification Kit (the built tool, its adapters
+ * and its two dependencies), the compiled stop hook, and `binDir` with shims `ivk` and `openintend`
+ * for POSIX shells and for `cmd`. Workspaces reach Intent Verification Kit only through a shim,
  * so nothing in them leads to the repository.
  */
 export function prepareTools(): { dir: string; binDir: string; stopHook: string } {
@@ -32,11 +32,13 @@ export function prepareTools(): { dir: string; binDir: string; stopHook: string 
 
   const binDir = join(dir, 'shims');
   mkdirSync(binDir);
-  const entry = join(dir, 'bin', 'openintend.js');
-  const posix = join(binDir, 'openintend');
-  writeFileSync(posix, `#!/bin/sh\nexec node "${entry.split(sep).join('/')}" "$@"\n`);
-  chmodSync(posix, 0o755);
-  writeFileSync(join(binDir, 'openintend.cmd'), `@echo off\r\nnode "${entry}" %*\r\n`);
+  const entry = join(dir, 'bin', 'ivk.js');
+  for (const name of ['ivk', 'openintend']) {
+    const posix = join(binDir, name);
+    writeFileSync(posix, `#!/bin/sh\nexec node "${entry.split(sep).join('/')}" "$@"\n`);
+    chmodSync(posix, 0o755);
+    writeFileSync(join(binDir, `${name}.cmd`), `@echo off\r\nnode "${entry}" %*\r\n`);
+  }
 
   return { dir, binDir, stopHook: join(dir, 'evals', 'stop-hook.js') };
 }

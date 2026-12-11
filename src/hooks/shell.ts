@@ -32,7 +32,7 @@ const COMMANDS = [
   'override',
 ];
 const WRAPPERS = ['sudo', 'exec', 'time', 'env', 'command', 'nohup', 'xargs'];
-/** Shell keywords that can stand before a command: `then openintend approve` still runs it. */
+/** Shell keywords that can stand before a command: `then ivk approve` still runs it. */
 const KEYWORDS = ['if', 'then', 'else', 'elif', 'while', 'until', 'do', '!', '{', '}'];
 export const SHELLS = ['sh', 'bash', 'zsh', 'dash'];
 const RUNNERS = ['npx', 'npm', 'pnpm', 'yarn', 'bunx'];
@@ -121,8 +121,11 @@ export function commandWords(words: string[]): string[] {
   return w;
 }
 
-/** The OpenIntend subcommand and its arguments that a simple command runs, if any. */
-export function openintendCall(words: string[]): { command: string; args: string[] } | null {
+/** Every name the CLI can be started by: `ivk`, its earlier name, and the package's other name. */
+const PROGRAMS = ['ivk', 'openintend', 'intent-verification-kit'];
+
+/** The Intent Verification Kit subcommand and its arguments that a simple command runs, if any. */
+export function cliCall(words: string[]): { command: string; args: string[] } | null {
   const w = commandWords(words);
   const skipOptions = () => {
     while (w.length > 0 && w[0].startsWith('-')) w.shift();
@@ -138,9 +141,8 @@ export function openintendCall(words: string[]): { command: string; args: string
   }
   if (w.length === 0) return null;
   const program = w[0].replace(/\\/g, '/');
-  const isOpenintend =
-    ['openintend', 'openintend.js'].includes(basename(program)) || program.endsWith('dist/cli.js');
-  if (!isOpenintend) return null;
+  const isCli = PROGRAMS.includes(basename(program).replace(/\.js$/, '')) || program.endsWith('dist/cli.js');
+  if (!isCli) return null;
   const args = w.slice(1);
   const at = args.findIndex((a) => COMMANDS.includes(a));
   return at === -1 ? null : { command: args[at], args: args.slice(at + 1) };

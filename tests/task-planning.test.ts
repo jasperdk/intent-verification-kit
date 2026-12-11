@@ -107,7 +107,7 @@ describe('the documentation presents tasks as a choice', () => {
 
   test('the README no longer says `new` writes a task list or that status always counts tasks', () => {
     expect(documentation().replace(/\s+/g, ' ')).not.toContain('`design.md`, `tasks.md` and `progress.md`.');
-    expect(flat('docs/workflow.md')).toContain('`openintend new` writes neither');
+    expect(flat('docs/workflow.md')).toContain('`ivk new` writes neither');
     const status = flat('docs/commands/status.md');
     expect(status).toMatch(/`Tasks done:` line is shown only when the change has a `progress\.md`/);
     expect(status).toMatch(/`progress` is the list of tasks done, or `null` when the change has no `progress\.md`/);

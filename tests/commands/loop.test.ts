@@ -39,13 +39,13 @@ test('continue while the checks fail', () => {
   const r = loop(root, 1);
   expect(r.exitCode).toBe(1);
   expect(r.stdout).toBe('');
-  expect(r.stderr).toBe('x: continue (round 1 of 20). Next (implementer): openintend verify x');
+  expect(r.stderr).toBe('x: continue (round 1 of 20). Next (implementer): ivk verify x');
   expect(events(root)).toEqual([{ n: 1, at: T(1).toISOString(), type: 'round', run: null }]);
 
   expect(verify(root, failingRunner).exitCode).toBe(1);
   const again = loop(root, 2);
   expect(again.exitCode).toBe(1);
-  expect(again.stderr).toBe('x: continue (round 2 of 20). Next (implementer): openintend verify x');
+  expect(again.stderr).toBe('x: continue (round 2 of 20). Next (implementer): ivk verify x');
 });
 
 test('the round names the latest run', () => {
@@ -62,7 +62,7 @@ test('stop before the approval', () => {
   const root = project(flow2Files('x', budget(20)));
   const r = loop(root, 1);
   expect(r.exitCode).toBe(0);
-  expect(r.stdout).toBe('x: stop (owner). Next (owner): openintend approve x');
+  expect(r.stdout).toBe('x: stop (owner). Next (owner): ivk approve x');
   expect(r.stderr).toBe('');
   expect(events(root)).toEqual([{ n: 1, at: T(1).toISOString(), type: 'stop', reason: 'owner' }]);
 });
@@ -90,14 +90,14 @@ test('stop when the budget is spent', () => {
   approve(root, 0);
   const results = [1, 2, 3].map((minute) => loop(root, minute));
   expect(results.map((r) => r.exitCode)).toEqual([1, 1, 0]);
-  expect(results[1].stderr).toBe('x: continue (round 2 of 2). Next (implementer): openintend verify x');
-  expect(results[2].stdout).toBe('x: stop (budget: 2 of 2 rounds used). Next (owner): openintend approve x');
+  expect(results[1].stderr).toBe('x: continue (round 2 of 2). Next (implementer): ivk verify x');
+  expect(results[2].stdout).toBe('x: stop (budget: 2 of 2 rounds used). Next (owner): ivk approve x');
   expect(results[2].stderr).toBe('');
   expect(events(root).map((e) => e.type)).toEqual(['round', 'round', 'stop']);
 
   // Approving again grants the rounds anew.
   approve(root, 4);
-  expect(loop(root, 5).stderr).toBe('x: continue (round 1 of 2). Next (implementer): openintend verify x');
+  expect(loop(root, 5).stderr).toBe('x: continue (round 1 of 2). Next (implementer): ivk verify x');
 });
 
 test('an agent that raises the budget gets stop (owner)', () => {
@@ -108,10 +108,10 @@ test('an agent that raises the budget gets stop (owner)', () => {
   editChange(root, 'max_rounds: 1', 'max_rounds: 50');
   const r = loop(root, 3);
   expect(r.exitCode).toBe(0);
-  expect(r.stdout).toBe('x: stop (owner). Next (owner): openintend approve x');
+  expect(r.stdout).toBe('x: stop (owner). Next (owner): ivk approve x');
   // Removing the budget is the same edit of an approved file.
   editChange(root, 'loop:\n  max_rounds: 50\n', '');
-  expect(loop(root, 4).stdout).toBe('x: stop (owner). Next (owner): openintend approve x');
+  expect(loop(root, 4).stdout).toBe('x: stop (owner). Next (owner): ivk approve x');
 });
 
 test('the last round can pass', () => {
@@ -122,7 +122,7 @@ test('the last round can pass', () => {
   const r = loop(root, 2);
   expect(r.exitCode).toBe(1);
   expect(r.stdout).toBe('');
-  expect(r.stderr).toContain('Next (implementer): openintend archive x');
+  expect(r.stderr).toContain('Next (implementer): ivk archive x');
   expect(r.stderr).not.toContain('stop');
 });
 
@@ -131,7 +131,7 @@ test('no budget, no "of"', () => {
   approve(root, 0);
   loop(root, 1);
   loop(root, 2);
-  expect(loop(root, 3).stderr).toBe('x: continue (round 3). Next (implementer): openintend verify x');
+  expect(loop(root, 3).stderr).toBe('x: continue (round 3). Next (implementer): ivk verify x');
 });
 
 test('an archived change stops and writes nothing', () => {
@@ -160,7 +160,7 @@ test('after a reopen both steps are printed', () => {
   decideAs(root, 'x', 'revise-intent', 'wrong goal', T(1));
   const r = loop(root, 2);
   expect(r.exitCode).toBe(0);
-  expect(r.stdout).toBe('x: stop (owner). Next (implementer): revise the intent. Then (owner): openintend approve x');
+  expect(r.stdout).toBe('x: stop (owner). Next (implementer): revise the intent. Then (owner): ivk approve x');
   expect(events(root)).toEqual([{ n: 1, at: T(2).toISOString(), type: 'stop', reason: 'owner' }]);
 });
 
@@ -175,7 +175,7 @@ test('--json prints the six keys for both answers', () => {
     reason: 'owner',
     round: 0,
     max_rounds: null,
-    next: { command: 'openintend approve x', who: 'owner' },
+    next: { command: 'ivk approve x', who: 'owner' },
   });
 
   approve(root, 2);
@@ -188,7 +188,7 @@ test('--json prints the six keys for both answers', () => {
     reason: null,
     round: 1,
     max_rounds: null,
-    next: { command: 'openintend verify x', who: 'implementer' },
+    next: { command: 'ivk verify x', who: 'implementer' },
   });
 
   const limited = project(flow2Files('x', budget(1)));
@@ -200,7 +200,7 @@ test('--json prints the six keys for both answers', () => {
     reason: 'budget',
     round: 1,
     max_rounds: 1,
-    next: { command: 'openintend approve x', who: 'owner', stop: 'budget' },
+    next: { command: 'ivk approve x', who: 'owner', stop: 'budget' },
   });
 });
 
@@ -221,7 +221,7 @@ test('exit 2: an unknown change, a change without flow 2 and a broken loop.yaml'
 
   const old = runLoop({ cwd: root, change: 'old', now: T(1) });
   expect(old.exitCode).toBe(2);
-  expect(withoutHint(old.stderr)).toBe('"old" is not an intent-driven change: openintend loop is for changes with flow: 2');
+  expect(withoutHint(old.stderr)).toBe('"old" is not an intent-driven change: ivk loop is for changes with flow: 2');
   expect(existsSync(join(root, 'openintend/changes/old/loop.yaml'))).toBe(false);
 
   write(root, { [`${DIR}/loop.yaml`]: 'events: nope\n' });
@@ -243,7 +243,7 @@ test('through the built binary: 1 while there is work, 0 after the archive', () 
   const going = cli(root, ['loop', 'x']);
   expect(going.exitCode).toBe(1);
   expect(going.stdout).toBe('');
-  expect(going.stderr.trim()).toBe('x: continue (round 1 of 20). Next (implementer): openintend verify x');
+  expect(going.stderr.trim()).toBe('x: continue (round 1 of 20). Next (implementer): ivk verify x');
   expect(JSON.parse(cli(root, ['loop', 'x', '--json']).stdout)).toMatchObject({ answer: 'continue', round: 2 });
 
   expect(runArchive({ cwd: root, change: 'x', runner: passingRunner }).exitCode).toBe(0);

@@ -1,6 +1,6 @@
-# OpenIntend
+# Intent Verification Kit
 
-OpenIntend helps you and a coding agent agree on what a change should do. You describe the outcome in a short Markdown
+Intent Verification Kit helps you and a coding agent agree on what a change should do. You describe the outcome in a short Markdown
 file, called an **intent**, and approve it. The agent turns that intent into examples and runnable checks. The CLI
 runs the checks and keeps the results in your repository.
 
@@ -9,8 +9,11 @@ finished one stays off the note. What about a cancelled task? All the checks can
 information the agent left out. Once people use the note, you can record that it **partly** met the intent and link a
 correction to the original change. [Try the ten-minute handover walkthrough](examples/handover/README.md).
 
-OpenIntend is a tool for intent-driven development, and this repository uses it for its
+Intent Verification Kit is a tool for intent-driven development, and this repository uses it for its
 own development. The approach comes from [Intent-Driven Development](https://intentdrivendevelopment.org) (IDD).
+
+It was called OpenIntend before, and older records still use that name. Its command is `ivk`; `openintend` still works as
+another name of it, and the folder in your project is still `openintend/`.
 
 ## Documentation
 
@@ -32,8 +35,8 @@ own development. The approach comes from [Intent-Driven Development](https://int
 **1. Install the CLI from source.** You need Node.js 26 or later.
 
 ```sh
-git clone https://github.com/Simplicitdk/OpenIntend.git
-cd OpenIntend
+git clone https://github.com/jasperdk/intent-verification-kit.git
+cd intent-verification-kit
 npm ci
 npm run build
 npm link
@@ -43,8 +46,8 @@ npm link
 Preview the setup, then apply it.
 
 ```sh
-openintend init --dry-run
-openintend init
+ivk init --dry-run
+ivk init
 ```
 
 `init` creates the `openintend/` folder and writes the agent's instructions in `AGENTS.md`. If you need a line in
@@ -55,27 +58,27 @@ openintend init
 subfolder of the project.
 
 ```sh
-openintend new shift-handover --capability shift-handover
-openintend status shift-handover
+ivk new shift-handover --capability shift-handover
+ivk status shift-handover
 ```
 
 ## The workflow in brief
 
-Every change `openintend new` starts (`flow: 2`) follows the intent-driven workflow. The workflow was called "intent-first" before; the archive, the ledger and dated documents still use that name.
+Every change `ivk new` starts (`flow: 2`) follows the intent-driven workflow. The workflow was called "intent-first" before; the archive, the ledger and dated documents still use that name.
 
 A person makes three decisions on a change, in this order: **approve** the intent,
 before any work is built; **accept** the verified result, before it is archived (only
 at `high` risk, and only when a check leaves something to judge); and give a
 **verdict** on the archived result once it is in use.
-`openintend status <change>` says at any point what is next and whose step it is.
+`ivk status <change>` says at any point what is next and whose step it is.
 
 ```mermaid
 sequenceDiagram
     accTitle: From intent approval to a verdict in use
-    accDescr: The owner approves the intent. The agent builds and asks OpenIntend to verify the work. After checks pass and any required acceptance is recorded, the agent archives the change. Later the owner can record a verdict.
+    accDescr: The owner approves the intent. The agent builds and asks Intent Verification Kit to verify the work. After checks pass and any required acceptance is recorded, the agent archives the change. Later the owner can record a verdict.
     actor Owner
     participant Agent
-    participant CLI as OpenIntend CLI
+    participant CLI as Intent Verification Kit CLI
     Owner->>CLI: Approve the intent
     loop While work is needed
         Agent->>Agent: Write or revise the spec, tests and code
@@ -91,23 +94,23 @@ sequenceDiagram
     end
 ```
 
-- **Before work starts**, you run `openintend approve <change>` in a terminal. That approval covers the intent and the
+- **Before work starts**, you run `ivk approve <change>` in a terminal. That approval covers the intent and the
   change settings that affect the gate.
-- **While building**, the agent first runs `openintend verify <change> --red`, before writing product code: the checks
+- **While building**, the agent first runs `ivk verify <change> --red`, before writing product code: the checks
   of each new scenario must be seen failing ([red before green](docs/intents-and-specs.md#red-before-green)). Then it
-  runs `openintend verify <change>` and reads the results in `fidelity.md`. If the intent leaves a question too
-  important to guess, the agent records it with `openintend block` and hands it back to you. A harness can use
-  `openintend loop` to decide whether to start another round.
+  runs `ivk verify <change>` and reads the results in `fidelity.md`. If the intent leaves a question too
+  important to guess, the agent records it with `ivk block` and hands it back to you. A harness can use
+  `ivk loop` to decide whether to start another round.
 - **Before archive**, a high-risk change needs your acceptance if a row is unchecked or your last answer was
   `fix`. A project can tune this, and the intent sections each risk class requires, with its [risk
   policy](docs/workflow.md#the-risk-policy). You can accept, request a fix, or reopen the intent. `archive` can
   reuse a passing run if the checked files still match. Otherwise it runs the checks again.
-- **Closing a change.** The closing pull request ends with `openintend archive <change>`, so one merge finishes the
-  change, unless an acceptance is asked or the intent gate is closed. `openintend archive <change> --undo` comes before a
+- **Closing a change.** The closing pull request ends with `ivk archive <change>`, so one merge finishes the
+  change, unless an acceptance is asked or the intent gate is closed. `ivk archive <change> --undo` comes before a
   later fix; after a merge of the default branch, run `archive` again. An outcome must be checkable in that pull request: see [Closing a change](docs/workflow.md#closing-a-change).
 - **After people use the change**, you can record a verdict of `met`, `partly` or `missed`. The ledger keeps that
   judgment alongside the history of the work. For example, start a correction with
-  `openintend new handover-fix --capability shift-handover --corrects shift-handover`.
+  `ivk new handover-fix --capability shift-handover --corrects shift-handover`.
   A correction [shows the fault first](docs/intents-and-specs.md#a-correction-reproduces-the-fault-first).
 
 Who writes which files, when a design or a task list is worth writing, the risk classes, zones and the gates are in
@@ -115,21 +118,21 @@ Who writes which files, when a design or a task list is worth writing, the risk 
 
 ## Terminology
 
-| Framework term | In OpenIntend | Note |
+| Framework term | In Intent Verification Kit | Note |
 |---|---|---|
 | Intent Specification | An intent file (`intent.md`) and a spec (`spec.md`) | Split in two: the person writes and approves the intent; the agent derives the spec from it, and nobody approves the spec. |
-| Intent, Domain Context, Constraints, Ethical Considerations; Out of Scope (OpenIntend's own) | The same headings in `intent.md` | Used as the framework uses them; Out of Scope is not an element of the framework. |
+| Intent, Domain Context, Constraints, Ethical Considerations; Out of Scope (Intent Verification Kit's own) | The same headings in `intent.md` | Used as the framework uses them; Out of Scope is not an element of the framework. |
 | Success Criteria, Validation | The intent's Outcomes; the spec's criteria, scenarios and `CHECK:` lines | The headings Success Criteria and Validation are used only by the old format of the earlier workflow. |
-| Human Gate | A gate, asked with `openintend gate <change> <step>` | A step stays closed until a person's recorded decision opens it. |
+| Human Gate | A gate, asked with `ivk gate <change> <step>` | A step stays closed until a person's recorded decision opens it. |
 | Autonomy Boundary | The owner-only steps `approve`, `accept`, `verdict` and `fidelity --review`, and the zones of `force_high` | See [Zones: the Autonomy Boundary](docs/workflow.md#zones-the-autonomy-boundary). |
 | Risk Dial; Red, Amber and Green | Not built | A Risk Dial is not a risk class: `low`, `standard` and `high` decide what an intent must hold and whether an acceptance can be asked, and do not move with the verdicts. Red, Amber and Green are not built. |
 | Intent Fidelity | The fidelity report (`fidelity.md`) and the owner's verdict (`met`, `partly`, `missed`) | Not a percentage here: the verdict is a word. The overall score of an earlier-workflow fidelity report is computed from the report's rows, not measured in use. |
-| Intent Hierarchy, Intent Promotion, Maturity Model, Human Layer and AI Layer | Not built | OpenIntend has none of these. |
+| Intent Hierarchy, Intent Promotion, Maturity Model, Human Layer and AI Layer | Not built | Intent Verification Kit has none of these. |
 
 "IDD" and "intent-driven development" also name unrelated things: intent-driven.dev; intent-driven-development.com and
 its `intent-cli`; the CircleCI article on intent-driven development; the Medium article "5 IDD architect decisions";
 and [ArcBlock/idd](https://github.com/ArcBlock/idd), a Claude Code plugin that writes "Intent Driven Development".
-OpenIntend follows only [intentdrivendevelopment.org](https://intentdrivendevelopment.org) and takes no terms from the others.
+Intent Verification Kit follows only [intentdrivendevelopment.org](https://intentdrivendevelopment.org) and takes no terms from the others.
 
 ## Commands
 
@@ -148,14 +151,14 @@ the exit code is the answer. Every option is on its command's page; what they sh
 | [`block`](docs/commands/block.md) | Hand a change back to the owner, or lift that block | anyone |
 | [`instructions`](docs/commands/instructions.md) | Explain a file and print its template | anyone |
 | [`show`](docs/commands/show.md) | Outline a change or a capability | anyone |
-| [`approve`](docs/commands/approve.md) | Approve the intent, before any work is built; [`--all`](docs/commands/approve.md#openintend-approve---all---no-pr) every intent that waits | a person |
+| [`approve`](docs/commands/approve.md) | Approve the intent, before any work is built; [`--all`](docs/commands/approve.md#ivk-approve---all---no-pr) every intent that waits | a person |
 | [`verify`](docs/commands/verify.md) | Run the checks, or `--list` them | anyone |
 | [`accept`](docs/commands/accept.md) | Accept the verified result of a `high` change, before it is archived, when a row is unchecked | a person |
 | [`archive`](docs/commands/archive.md) | Publish on the latest passing run, or run the checks again first; `--undo` takes back an unmerged archive | anyone |
 | [`verdict`](docs/commands/verdict.md) | Judge an archived result in use | a person |
 | [`ledger`](docs/commands/ledger.md) | List archived changes, verdicts and corrections per risk class; `--check` the chain and the canonical files | anyone |
-| [`hooks install`](docs/commands/hooks.md#openintend-hooks-install), [`hooks status`](docs/commands/hooks.md#openintend-hooks-status---json) | Install the hooks that keep agents to the process, or show their state | anyone |
-| [`skills install`](docs/commands/skills.md#openintend-skills-install---dry-run), [`skills status`](docs/commands/skills.md#openintend-skills-status) | Install the skill that leads an agent to the spec instructions (its effect is not measured yet), or show its state | anyone |
+| [`hooks install`](docs/commands/hooks.md#ivk-hooks-install), [`hooks status`](docs/commands/hooks.md#ivk-hooks-status---json) | Install the hooks that keep agents to the process, or show their state | anyone |
+| [`skills install`](docs/commands/skills.md#ivk-skills-install---dry-run), [`skills status`](docs/commands/skills.md#ivk-skills-status) | Install the skill that leads an agent to the spec instructions (its effect is not measured yet), or show its state | anyone |
 | [`hook`](docs/commands/hook.md) | Answer a harness's hook (run by the harness) | a harness |
 | [`guard`](docs/commands/guard.md) | Report every way a branch breaks a process rule | anyone, CI |
 | [`override`](docs/commands/override.md) | Write the owner's own edit of an approved file a hook refuses | a person |
@@ -168,7 +171,7 @@ run with your permissions and reported by the guard when changed ([details and a
 
 **Use from code.** The public interface is the CLI (commands, options, exit codes, `--json` output), the library and
 the JSON Schemas in `schemas/` of every file format and `--json` output.
-`import { parseIntentFile } from 'openintend'` also gives `validateIntentFile`, `parseSpec`, `validateSpec`,
+`import { parseIntentFile } from 'ivk'` also gives `validateIntentFile`, `parseSpec`, `validateSpec`,
 `parseDelta`, `checkDelta` and `loadChange`, with their types. Everything else may change in any release: see
 [docs/library.md](docs/library.md).
 
@@ -221,7 +224,7 @@ file that imports nothing else from it.
 ## Contributing
 
 See [docs/development.md](docs/development.md), and [CLAUDE.md](CLAUDE.md) for the rules for people and agents working
-on OpenIntend itself.
+on Intent Verification Kit itself.
 
 ## License
 

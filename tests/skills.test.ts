@@ -1,4 +1,4 @@
-// agent-skills: `openintend skills install` and `skills status`, through the built CLI,
+// agent-skills: `ivk skills install` and `skills status`, through the built CLI,
 // so every test fails (and does not merely fail to load) while the commands do not exist.
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -14,7 +14,7 @@ import { flow2Files, project, snapshot, write } from './helpers/project.js';
 vi.setConfig({ testTimeout: 60_000 });
 
 const SKILL = '.claude/skills/openintend-spec/SKILL.md';
-const MARK = 'Written by "openintend skills install"';
+const MARK = 'Written by "ivk skills install"';
 const FOREIGN = '---\nname: openintend-spec\ndescription: ours\n---\n\nOur own words.\n';
 const STALE = `---\nname: openintend-spec\n---\n\n<!-- ${MARK} -->\n\nAn older text.\n`;
 
@@ -147,7 +147,7 @@ describe('skills install', () => {
     const dir = tempDir();
     for (const r of [install(dir), install(dir, '--dry-run'), status(dir)]) {
       expect(r.exitCode).toBe(2);
-      expect(r.stderr).toContain('No OpenIntend project found');
+      expect(r.stderr).toContain('No Intent Verification Kit project found');
     }
     expect(readdirSync(dir)).toEqual([]);
   });
@@ -182,7 +182,7 @@ describe('only its own file', () => {
     for (const args of [[], ['--dry-run']]) {
       const r = install(root, ...args);
       expect(r.exitCode).toBe(2);
-      expect(r.stderr).toContain(`${SKILL}: not OpenIntend's; left as it is`);
+      expect(r.stderr).toContain(`${SKILL}: not Intent Verification Kit's; left as it is`);
       expect(r.stderr).toMatch(/\nNext \((agent|owner)\): /);
       expect(r.stdout).toBe('');
       expect(snapshot(root)).toEqual(before);
@@ -225,7 +225,7 @@ describe('the skill', () => {
     expect(skill.description).toContain('openintend/changes/');
     expect(skill.description).not.toMatch(/[<>]/);
     expect(skill.description.length).toBeLessThan(500);
-    expect(skill.body.trimStart()).toMatch(/^<!-- Written by "openintend skills install"[^\n]*-->\n/);
+    expect(skill.body.trimStart()).toMatch(/^<!-- Written by "ivk skills install"[^\n]*-->\n/);
     // a command run while the skill is read makes the whole skill fail when the command does
     expect(text).not.toMatch(/!`|^```!/m);
   });
@@ -237,7 +237,7 @@ describe('the skill', () => {
       'openintend/instructions/spec.md': 'OUR-RULE: name the ward in every scenario.\n',
     });
     const { body } = skillOf(text);
-    const order = ['openintend gate ', 'openintend instructions spec', 'Write the spec', 'openintend validate'].map((words) => body.indexOf(words));
+    const order = ['ivk gate ', 'ivk instructions spec', 'Write the spec', 'ivk validate'].map((words) => body.indexOf(words));
     expect(order.every((at) => at >= 0), String(order)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     const printed = cli(root, ['instructions', 'spec']);
@@ -267,7 +267,7 @@ describe('skills status', () => {
       [installed().root, 'current', 0],
       [fresh({ [SKILL]: STALE }), 'out of date', 1],
       [fresh(), 'missing', 1],
-      [fresh({ [SKILL]: FOREIGN }), "not OpenIntend's", 1],
+      [fresh({ [SKILL]: FOREIGN }), "not Intent Verification Kit's", 1],
     ] as const;
     for (const [root, state, exitCode] of cases) {
       const before = snapshot(root);
@@ -275,7 +275,7 @@ describe('skills status', () => {
       expect(r.exitCode, state).toBe(exitCode);
       expect(r.stdout.split('\n')[0]).toBe(`claude-code openintend-spec  ${state}  (${SKILL})`);
       expect(snapshot(root)).toEqual(before);
-      expect(r.stdout.includes('openintend skills install'), state).toBe(state === 'out of date' || state === 'missing');
+      expect(r.stdout.includes('ivk skills install'), state).toBe(state === 'out of date' || state === 'missing');
     }
   });
 
@@ -337,7 +337,7 @@ test('the documentation says what the skill is and what it is not', () => {
   expect(existsSync(join(REPO, page)), page).toBe(true);
   const text = repoFile(page);
   const flat = text.replace(/\s+/g, ' ');
-  for (const words of ['openintend skills install', 'openintend skills status', '--dry-run', 'Claude Code', SKILL, 'openintend instructions spec', 'current', 'out of date', 'missing', "not OpenIntend's"]) {
+  for (const words of ['ivk skills install', 'ivk skills status', '--dry-run', 'Claude Code', SKILL, 'ivk instructions spec', 'current', 'out of date', 'missing', "not Intent Verification Kit's"]) {
     expect(flat, words).toContain(words);
   }
   expect(flat).toMatch(/Exit `?0`?.*`1`.*`2`/);

@@ -1,9 +1,9 @@
 // @ts-check
-// The Claude Code adapter of OpenIntend's hooks.
+// The Claude Code adapter of Intent Verification Kit's hooks.
 //
 // It ships in the package beside dist/, outside src/: everything that names Claude Code
 // lives here, so the product under src/ stays the same whatever the harness. The CLI
-// loads it by name for `openintend hook claude-code <event>` and for `openintend hooks
+// loads it by name for `ivk hook claude-code <event>` and for `ivk hooks
 // install`/`status` (src/hooks/harness.ts describes what it provides). It translates
 // Claude Code's hook input and output to the harness-neutral rules, and writes and reads
 // its hooks in `.claude/settings.json`.
@@ -95,13 +95,13 @@ function after(tool, args, abs) {
 
 /** Where a refusal of the hook's own failure points: it is not a rule being broken. */
 const FAILED =
-  'This is the hook failing, not a rule being broken. Check the hook ("npm run build", "openintend hooks status") ' +
-  'and say so; if the call is needed meanwhile, the owner makes it in their own shell or with "openintend override". ' +
+  'This is the hook failing, not a rule being broken. Check the hook ("npm run build", "ivk hooks status") ' +
+  'and say so; if the call is needed meanwhile, the owner makes it in their own shell or with "ivk override". ' +
   'Do not work around the hook.';
 
 /** @param {string} what */
 const unreadable = (what) =>
-  `Refused: OpenIntend's hook could not read its input (${what}), so it cannot tell whether this call keeps the rules. ${FAILED}`;
+  `Refused: Intent Verification Kit's hook could not read its input (${what}), so it cannot tell whether this call keeps the rules. ${FAILED}`;
 
 /**
  * Check one PreToolUse call against the rules. Input it cannot read for a tool it has
@@ -155,21 +155,21 @@ function preToolUse(text, env, cwd) {
     refusal = check(input, projectDir(input, env, cwd));
   } catch (error) {
     refusal =
-      `Refused: OpenIntend's hook failed while checking this call (${error instanceof Error ? error.message : String(error)}), ` +
+      `Refused: Intent Verification Kit's hook failed while checking this call (${error instanceof Error ? error.message : String(error)}), ` +
       `so it cannot tell whether the call keeps the rules. ${FAILED}`;
   }
   return refusal === null ? { exitCode: 0, stdout: '', stderr: '' } : { exitCode: 2, stdout: '', stderr: refusal };
 }
 
 /**
- * Stop: without OPENINTEND_CHANGE the agent may stop. Otherwise `openintend loop`
+ * Stop: without IVK_CHANGE (or its earlier name OPENINTEND_CHANGE) the agent may stop. Otherwise `ivk loop`
  * answers: its continue (exit 1) becomes exit 2 with its line, which keeps the agent
  * working; a stop, or no answer, lets it stop.
  * @param {string} text @param {NodeJS.ProcessEnv} env @param {string} cwd
  * @returns {CommandResult}
  */
 function stop(text, env, cwd) {
-  const change = env.OPENINTEND_CHANGE;
+  const change = env.IVK_CHANGE ?? env.OPENINTEND_CHANGE;
   if (!change) return { exitCode: 0, stdout: '', stderr: '' };
   // Loaded only here: a PreToolUse call runs before every tool call and needs none of it.
   /** @type {{ runLoop: (opts: { cwd: string, change: string }) => CommandResult }} */
@@ -206,7 +206,7 @@ function parseSettings(text) {
 }
 
 /**
- * OpenIntend's entry under an event: where it is, and its command prefix.
+ * Intent Verification Kit's entry under an event: where it is, and its command prefix.
  * @param {Json | null} settings @param {'PreToolUse' | 'Stop'} event @param {string} tail
  */
 function findEntry(settings, event, tail) {
@@ -264,7 +264,7 @@ export function install(texts, opts) {
   const text = texts[SETTINGS] ?? null;
   const settings = text === null ? {} : parseSettings(text);
   if (settings === null) {
-    refused.push(`${SETTINGS}: not a JSON object; left unchanged. Fix it, then run "openintend hooks install" again.`);
+    refused.push(`${SETTINGS}: not a JSON object; left unchanged. Fix it, then run "ivk hooks install" again.`);
     return { writes, lines, notes, refused };
   }
   if (settings.hooks !== undefined && !isObject(settings.hooks)) {

@@ -171,8 +171,8 @@ export function followDefaultBranch(root: string, id: string): Follow {
 export function startOver(id: string, branch: string): string {
   return (
     `1) leave the merge: git merge --abort, or when it is committed, go back to the commit before it, on a new branch from that commit when the merge was pushed; ` +
-    `2) run openintend archive ${id} --undo, then commit with git add -A openintend; ` +
-    `3) merge ${branch}, then run openintend verify ${id} and openintend archive ${id}. ` +
+    `2) run ivk archive ${id} --undo, then commit with git add -A openintend; ` +
+    `3) merge ${branch}, then run ivk verify ${id} and ivk archive ${id}. ` +
     `Taking the archive back before the merge is left would lose what ${branch} published`
   );
 }

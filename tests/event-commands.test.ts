@@ -202,7 +202,7 @@ test('a failing command is a warning and the next still runs', () => {
   const root = approvedProject('  blocked:\n    - echo boom; exit 3\n    - echo ran > second.txt\n');
   const r = block(root);
   expect(r.exitCode).toBe(0);
-  expect(r.stdout).toBe('c1: blocked. Next (owner): read the block, then openintend approve c1 or openintend block c1 --lift');
+  expect(r.stdout).toBe('c1: blocked. Next (owner): read the block, then ivk approve c1 or ivk block c1 --lift');
   expect(r.stderr).toContain('event blocked: "echo boom; exit 3" exited 3');
   expect(r.stderr).toContain('boom');
   expect(read(root, 'second.txt')).toBe('ran\n');

@@ -77,7 +77,7 @@ function readText(root: string, path: string): string {
     return readFileSync(join(root, path), 'utf8');
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message.split('\n')[0] : String(cause);
-    throw new UsageError(`Cannot read ${path}: ${reason}`, agentNext(`make ${path} a readable file, then run openintend init again`));
+    throw new UsageError(`Cannot read ${path}: ${reason}`, agentNext(`make ${path} a readable file, then run ivk init again`));
   }
 }
 
@@ -85,14 +85,14 @@ function readText(root: string, path: string): string {
 function agentsStep(root: string): Step | null {
   const block = instructionsBlock();
   if (!existsSync(join(root, AGENTS))) {
-    return { path: AGENTS, action: 'create', content: `${block}\n`, says: 'OpenIntend instructions block' };
+    return { path: AGENTS, action: 'create', content: `${block}\n`, says: 'Intent Verification Kit instructions block' };
   }
   const text = readText(root, AGENTS);
   const begins = [...text.matchAll(BEGIN_LINE)];
   const ends = [...text.matchAll(END_LINE)];
   if (begins.length === 0 && ends.length === 0) {
     const sep = text === '' ? '' : text.endsWith('\n') ? '\n' : '\n\n';
-    return { path: AGENTS, action: 'update', content: `${text}${sep}${block}\n`, says: 'added the OpenIntend instructions block' };
+    return { path: AGENTS, action: 'update', content: `${text}${sep}${block}\n`, says: 'added the Intent Verification Kit instructions block' };
   }
   const begin = begins[0];
   const end = ends[0];
@@ -103,9 +103,9 @@ function agentsStep(root: string): Step | null {
       : begins.length > 1 || ends.length > 1 ? 'a marker more than once'
       : 'the end marker before the begin marker';
     throw new UsageError(
-      `AGENTS.md has damaged OpenIntend markers (${problem}); it was left as it is. Fix or remove the ` +
-        'marker lines by hand, then run "openintend init" again.',
-      agentNext('fix or remove the OpenIntend marker lines in AGENTS.md, then run openintend init again'),
+      `AGENTS.md has damaged Intent Verification Kit markers (${problem}); it was left as it is. Fix or remove the ` +
+        'marker lines by hand, then run "ivk init" again.',
+      agentNext('fix or remove the Intent Verification Kit marker lines in AGENTS.md, then run ivk init again'),
     );
   }
   const endAt = end.index + end[0].replace(/[ \t\r]+$/, '').length;
@@ -114,7 +114,7 @@ function agentsStep(root: string): Step | null {
     path: AGENTS,
     action: 'update',
     content: `${text.slice(0, begin.index)}${block}${text.slice(endAt)}`,
-    says: 'replaced the OpenIntend instructions block',
+    says: 'replaced the Intent Verification Kit instructions block',
   };
 }
 
@@ -132,7 +132,7 @@ interface Plan {
 
 function planInit(opts: InitOptions): Plan {
   if (opts.risk !== undefined && !(RISKS as readonly string[]).includes(opts.risk)) {
-    throw new UsageError(`Invalid risk "${opts.risk}": use low, standard or high`, agentNext('run openintend init --risk with low, standard or high'));
+    throw new UsageError(`Invalid risk "${opts.risk}": use low, standard or high`, agentNext('run ivk init --risk with low, standard or high'));
   }
   const root = resolve(opts.cwd);
   const steps: Step[] = [];
@@ -140,7 +140,7 @@ function planInit(opts: InitOptions): Plan {
   const exists = (path: string) => existsSync(join(root, path));
 
   if (exists(CONFIG_PATH)) {
-    if (!statSync(join(root, CONFIG_PATH)).isFile()) throw new UsageError(`${CONFIG_PATH} is not a file`, agentNext(`make ${CONFIG_PATH} a file, then run openintend init again`));
+    if (!statSync(join(root, CONFIG_PATH)).isFile()) throw new UsageError(`${CONFIG_PATH} is not a file`, agentNext(`make ${CONFIG_PATH} a file, then run ivk init again`));
     if (opts.risk !== undefined) notes.push(`${CONFIG_PATH} exists and was kept: --risk was not applied.`);
   } else {
     const risk = opts.risk ?? 'standard';
@@ -184,10 +184,10 @@ function carryOut(plan: Plan): void {
 
 function nextSteps(opts: InitOptions): string[] {
   return [
-    'Open a first change: openintend new <id>',
+    'Open a first change: ivk new <id>',
     opts.hooksCommand
       ? `Install the hooks that check the rules: ${opts.hooksCommand}`
-      : 'Hooks that check the rules are not in this version of OpenIntend; until they are, the rules ' +
+      : 'Hooks that check the rules are not in this version of Intent Verification Kit; until they are, the rules ' +
         'in AGENTS.md bind only an agent that cooperates.',
   ];
 }
@@ -202,16 +202,16 @@ function fileLine(step: Step, dryRun: boolean): string {
     : `Updated ${step.path}: ${step.says}`;
 }
 
-/** Turn the current folder into an OpenIntend project, or bring one up to date. */
+/** Turn the current folder into an Intent Verification Kit project, or bring one up to date. */
 export function runInit(opts: InitOptions): CommandResult {
   return usageGuard(() => {
     const found = findProjectRoot(opts.cwd);
     const here = resolve(opts.cwd);
     if (found !== null && found !== here) {
       return refused(
-        `${here} is inside the OpenIntend project at ${found}: nothing was written. Run "openintend init" ` +
+        `${here} is inside the Intent Verification Kit project at ${found}: nothing was written. Run "ivk init" ` +
           'in that folder to bring it up to date.',
-        agentNext(`run openintend init in ${found}`),
+        agentNext(`run ivk init in ${found}`),
       );
     }
     const plan = planInit(opts);
@@ -224,7 +224,7 @@ export function runInit(opts: InitOptions): CommandResult {
     }
     const lines =
       plan.steps.length === 0
-        ? [`Nothing to do: ${plan.root} is an OpenIntend project and its AGENTS.md block is current.`]
+        ? [`Nothing to do: ${plan.root} is an Intent Verification Kit project and its AGENTS.md block is current.`]
         : plan.steps.map((step) => fileLine(step, dryRun));
     if (dryRun && plan.steps.length > 0) lines.push('Nothing was written (dry run).');
     for (const note of plan.notes) lines.push('', note);

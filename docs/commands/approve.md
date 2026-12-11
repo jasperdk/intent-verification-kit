@@ -1,4 +1,4 @@
-# `openintend approve <change> [step]`
+# `ivk approve <change> [step]`
 
 Records your approval of a change's intent. Needs an interactive terminal; there is no
 option to skip that. `step` may be left out or be `intent`; any other step exits `2`.
@@ -142,7 +142,7 @@ the gate answers it too. If the change is edited or the loop moves while you are
 (a round, a verify run, a lift), nothing is recorded and you are told to run `approve`
 again.
 
-## `openintend approve --all [--no-pr]`
+## `ivk approve --all [--no-pr]`
 
 Goes through every open intent-driven change whose `intent` gate is closed, one after
 the other, so that the approvals waiting for you are given in one sitting. Needs an
@@ -156,7 +156,7 @@ what differs since, with two numbered choices:
 2 intent(s) wait for your approval. Each is asked about on its own.
 Not asked about:
   old-change: skipped, not an intent-driven change: the archive step is approved
-  with "openintend approve old-change"
+  with "ivk approve old-change"
 Your name [A. Reviewer]:
 
 [1/2] "shift-handover" (risk standard)
@@ -185,7 +185,7 @@ It does not ask about, and lists as skipped with why:
 - a change whose intent does not validate;
 - a change without `flow: 2` that has a step to approve, and a change whose
   [loop](loop.md) stopped: each with the
-  `openintend approve <change>` command that asks about it, so their own prompts, such
+  `ivk approve <change>` command that asks about it, so their own prompts, such
   as the typed change ID for the archive of a `high` change, still apply;
 - a change whose `change.yaml` an open pull request labelled `owner-step` changes
   (see below).

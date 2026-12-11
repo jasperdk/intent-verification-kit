@@ -55,14 +55,14 @@ export function approvalBlocker(change: Change, digests: Record<Step, string>, s
     if (!status.ok) {
       return {
         reason: `"${step}" cannot be approved yet: the ${previous} step is not approved (${status.reason})`,
-        hint: ownerNext(`approve the ${previous} step first: openintend approve ${change.id} ${previous}`),
+        hint: ownerNext(`approve the ${previous} step first: ivk approve ${change.id} ${previous}`),
       };
     }
   }
   if (step === 'fidelity' && !isAcceptance(latestReview(change)?.decision)) {
     return {
       reason: '"fidelity" cannot be approved yet: the latest review must accept the work (run "fidelity --review")',
-      hint: ownerNext(`openintend fidelity ${change.id} --review`),
+      hint: ownerNext(`ivk fidelity ${change.id} --review`),
     };
   }
   return null;
@@ -90,7 +90,7 @@ export function approvalTargets(change: Change, digests: Record<Step, string>): 
 export function recordApproval(change: Change, step: Step, by: string, now: Date): Approval {
   const reviewer = by.trim();
   if (reviewer === '') {
-    throw new Refusal('No approval recorded: the reviewer name is empty', ownerNext(`openintend approve ${change.id}, giving a name`));
+    throw new Refusal('No approval recorded: the reviewer name is empty', ownerNext(`ivk approve ${change.id}, giving a name`));
   }
 
   const inputs = readDigestInputs(change);

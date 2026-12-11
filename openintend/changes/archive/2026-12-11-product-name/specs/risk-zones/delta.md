@@ -57,6 +57,7 @@ pull request archives. The finding SHALL name the path, the zone and what to do.
 - GIVEN a git repository with a zone and a branch that changes a file in it
 - WHEN `ivk guard main` runs, then with `GUARD_ALLOW_OWNER_STEP=1`
 - THEN it exits `1` naming the zone, then `0` with it as a notice
+- BASELINE: only the name in this text changes; the behaviour is the one from before the rename
 - CHECK: `npx vitest run tests/commands/guard.test.ts -t "zone"`
 
 ### Criterion: The README documents the zones as the Autonomy Boundary

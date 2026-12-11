@@ -193,15 +193,15 @@ test('CI runs ledger --check on every pull request and on main', () => {
   const ci = repoFile('.github/workflows/ci.yml');
   expect(ci).toMatch(/pull_request:/);
   expect(ci).toMatch(/push:\s*\n\s*branches: \[main\]/);
-  expect(ci).toContain('run: node bin/openintend.js ledger --check');
+  expect(ci).toContain('run: node bin/ivk.js ledger --check');
 });
 
 test('the README documents the new keys, the check, how to add it to CI and its limit', () => {
   const readme = repoFile('docs/commands/ledger.md') + repoFile('docs/file-formats.md');
-  expect(readme).toContain('# `openintend ledger [--check] [--json]`');
+  expect(readme).toContain('# `ivk ledger [--check] [--json]`');
   expect(readme).toMatch(/`content`/);
   expect(readme).toMatch(/`prev`/);
-  expect(readme).toContain('run: npx openintend ledger --check');
+  expect(readme).toContain('run: npx ivk ledger --check');
   expect(readme).toMatch(/not tamper-proof/);
   expect(readme).toMatch(/something the editor cannot reach/);
   expect(readme).toMatch(/By risk class:/);

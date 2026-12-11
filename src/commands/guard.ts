@@ -16,7 +16,7 @@ export interface GuardCommandOptions {
 }
 
 /**
- * `openintend guard <base> [--head <dir>]`: compare the project as it is (in `<dir>`,
+ * `ivk guard <base> [--head <dir>]`: compare the project as it is (in `<dir>`,
  * default the current folder) with the merge base of `<base>` and its `HEAD`, checked
  * out in a temporary git worktree that is removed again. The guard asks every gate with
  * this build's code, so a `--head` checkout is only read: in CI the base branch's build
@@ -32,8 +32,8 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
     const where = opts.head === undefined ? opts.cwd : resolve(opts.cwd, opts.head);
     if (opts.head !== undefined && !existsSync(join(where, 'openintend', 'config.yaml'))) {
       throw new UsageError(
-        `No OpenIntend project in ${where} (looked for openintend/config.yaml)`,
-        agentNext('give --head the folder of an OpenIntend project'),
+        `No Intent Verification Kit project in ${where} (looked for openintend/config.yaml)`,
+        agentNext('give --head the folder of an Intent Verification Kit project'),
       );
     }
     const head = requireProjectRoot(where);

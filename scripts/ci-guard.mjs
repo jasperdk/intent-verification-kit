@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// This repository's CI guard: a thin wrapper over `openintend guard` (after `npm run build`).
+// This repository's CI guard: a thin wrapper over `ivk guard` (after `npm run build`).
 //
 // The guard lives in the package (src/guard/). The CI guard workflow runs
 // `node bin/openintend.js guard`; this file keeps `node scripts/ci-guard.mjs <base-ref>`

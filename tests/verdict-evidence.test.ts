@@ -7,7 +7,7 @@ import { verdictRates } from '../src/verdict-evidence.js';
 import { cli } from './helpers/cli.js';
 import { project } from './helpers/project.js';
 
-const HEADING = "Verdicts per risk class, against IDD's thresholds (85% over 20, 95% over 50), which OpenIntend does not adopt:";
+const HEADING = "Verdicts per risk class, against IDD's thresholds (85% over 20, 95% over 50), which Intent Verification Kit does not adopt:";
 
 const archive = (id: string, risk: string, extra: Record<string, unknown> = {}) =>
   JSON.stringify({

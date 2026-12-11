@@ -46,7 +46,7 @@ test('not-read key: a key that is designed but not read is a warning on its line
       level: 'warning',
       code: 'config-not-read',
       line: 2,
-      message: '"later" is not read by this version of OpenIntend',
+      message: '"later" is not read by this version of Intent Verification Kit',
     },
   ]);
   // Not set: nothing.

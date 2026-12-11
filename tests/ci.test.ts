@@ -26,7 +26,7 @@ const read = (path: string) => readFileSync(join(REPO, path), 'utf8');
 const flat = (text: string) => text.replace(/\s+/g, ' ');
 const steps = (): Step[] => parse(read('.github/workflows/ci.yml')).jobs.verify.steps;
 const testStep = () => steps().find((s) => s.run?.startsWith('npm test'))!;
-const verifyStep = () => steps().find((s) => s.run?.includes('openintend.js verify'))!;
+const verifyStep = () => steps().find((s) => s.run?.includes('ivk.js verify'))!;
 
 /** Every distinct CHECK command of the canonical specs. */
 function canonicalChecks(): string[] {
@@ -68,18 +68,18 @@ function openChangeProblems(root: string): string[] {
     );
 }
 
-/** The test options of vitest.config.ts with OPENINTEND_TEST_RESULTS set to `value`, or unset. */
+/** The test options of vitest.config.ts with IVK_TEST_RESULTS set to `value`, or with neither name set. */
 async function config(value: string | undefined): Promise<Record<string, unknown>> {
-  const before = process.env.OPENINTEND_TEST_RESULTS;
-  if (value === undefined) delete process.env.OPENINTEND_TEST_RESULTS;
-  else process.env.OPENINTEND_TEST_RESULTS = value;
+  const before = { IVK_TEST_RESULTS: process.env.IVK_TEST_RESULTS, OPENINTEND_TEST_RESULTS: process.env.OPENINTEND_TEST_RESULTS };
+  for (const name of Object.keys(before)) delete process.env[name];
+  if (value !== undefined) process.env.IVK_TEST_RESULTS = value;
   try {
     const url = `${pathToFileURL(join(REPO, 'vitest.config.ts')).href}?${encodeURIComponent(value ?? 'unset')}-${Date.now()}`;
     const module = await import(/* @vite-ignore */ url);
     return module.default.test;
   } finally {
-    if (before === undefined) delete process.env.OPENINTEND_TEST_RESULTS;
-    else process.env.OPENINTEND_TEST_RESULTS = before;
+    delete process.env.IVK_TEST_RESULTS;
+    for (const [name, was] of Object.entries(before)) if (was !== undefined) process.env[name] = was;
   }
 }
 
@@ -88,14 +88,14 @@ test('each test runs once in CI', async () => {
   expect(BUDGET_COMMAND).toBe('npx vitest run tests/invariants');
   const folder = BUDGET_COMMAND.replace('npx vitest run ', '');
   expect(testStep().run).toBe(`npm test -- --exclude '${folder}/**'`);
-  const runsTests = steps().filter((s) => /npm test|vitest|openintend\.js verify/.test(s.run ?? ''));
+  const runsTests = steps().filter((s) => /npm test|vitest|(?:ivk|openintend)\.js verify/.test(s.run ?? ''));
   expect(runsTests).toEqual([testStep(), verifyStep()]);
 
   // Both write reports to one folder, from which verify answers.
-  const where = testStep().env?.OPENINTEND_TEST_RESULTS;
+  const where = testStep().env?.IVK_TEST_RESULTS;
   expect(where).toBeTruthy();
-  expect(verifyStep().env?.OPENINTEND_TEST_RESULTS).toBe(where);
-  expect(verifyStep().run).toBe('node bin/openintend.js verify --results "$OPENINTEND_TEST_RESULTS"');
+  expect(verifyStep().env?.IVK_TEST_RESULTS).toBe(where);
+  expect(verifyStep().run).toBe('node bin/ivk.js verify --results "$IVK_TEST_RESULTS"');
 
   // The budget check is the only other check: a new one must be placed here by someone.
   const placed = canonicalChecks().map((c) => ({ c, kind: placeCheck(c).kind }));
@@ -109,7 +109,7 @@ test('each test runs once in CI', async () => {
 
   // The test that runs the whole verify from inside the suite is skipped there.
   expect(read('tests/commands/verify.test.ts')).toContain(
-    "test.skipIf(Boolean(process.env.OPENINTEND_TEST_RESULTS))('project: this repository verifies'",
+    "test.skipIf(Boolean(process.env.IVK_TEST_RESULTS ?? process.env.OPENINTEND_TEST_RESULTS))('project: this repository verifies'",
   );
 });
 
@@ -168,7 +168,7 @@ test('the local rule: without the variable nothing is added, and the four comman
   expect(local.include).toEqual(['tests/**/*.test.ts']);
   expect(JSON.parse(read('package.json')).scripts.test).toBe('vitest run');
   expect(flat(read('CLAUDE.md'))).toContain(
-    'Before saying a task is done: `npm run build`, `npm test`, `node bin/openintend.js validate` and `node bin/openintend.js verify` all exit `0`.',
+    'Before saying a task is done: `npm run build`, `npm test`, `node bin/ivk.js validate` and `node bin/ivk.js verify` all exit `0`.',
   );
 });
 
@@ -177,16 +177,16 @@ test('the documents say what CI runs', () => {
     const text = flat(read(doc));
     expect(text, doc).toContain("npm test -- --exclude 'tests/invariants/**'");
     expect(text, doc).toContain('verify --results');
-    expect(text, doc).toContain('OPENINTEND_TEST_RESULTS');
+    expect(text, doc).toContain('IVK_TEST_RESULTS');
   }
   const readme = read('docs/commands/verify.md');
-  expect(readme).toContain('# `openintend verify [change] [--json] [--results <path>]`');
+  expect(readme).toContain('# `ivk verify [change] [--json] [--results <path>]`');
   expect(flat(readme)).toContain('selects no test of the suite');
   expect(flat(readme)).toContain('in more than one test report');
 });
 
 test("the README states CI's duration before and after", () => {
-  const run = String.raw`\(\[run \d+\]\(https://github\.com/Simplicitdk/OpenIntend/actions/runs/\d+\)\)`;
+  const run = String.raw`\(\[run \d+\]\(https://github\.com/(?:Simplicitdk/OpenIntend|jasperdk/intent-verification-kit)/actions/runs/\d+\)\)`;
   const duration = String.raw`\d+ min \d+ s`;
   const readme = read('docs/ci.md');
   expect(readme).toMatch(new RegExp(`^- Before: ${duration}\\b.* ${run}$`, 'm'));

@@ -98,14 +98,14 @@ function planNew(opts: NewOptions): NewPlan | CommandResult {
     );
   }
   if (opts.risk !== undefined && !(RISKS as readonly string[]).includes(opts.risk)) {
-    throw new UsageError(`Invalid risk "${opts.risk}": use ${RISKS.join(', ')}`, agentNext(`run openintend new with --risk ${RISKS.join(', ')}`));
+    throw new UsageError(`Invalid risk "${opts.risk}": use ${RISKS.join(', ')}`, agentNext(`run ivk new with --risk ${RISKS.join(', ')}`));
   }
   const risk = opts.risk === undefined ? defaultRisk(root) : (opts.risk as Risk);
   const implementer = opts.implementer ?? 'human';
   if (!isPerformer(implementer)) {
     throw new UsageError(
       `Invalid implementer "${implementer}": use "human" or "agent:<name>", never a person's name`,
-      agentNext('run openintend new with --implementer human or --implementer agent:<name>'),
+      agentNext('run ivk new with --implementer human or --implementer agent:<name>'),
     );
   }
   if (opts.maxRounds !== undefined && !/^[1-9][0-9]*$/.test(opts.maxRounds)) {
@@ -115,15 +115,15 @@ function planNew(opts: NewOptions): NewPlan | CommandResult {
   const capabilities = [...new Set((opts.capabilities ?? []).map(requireCapability))];
   const corrects = [...new Set(opts.corrects ?? [])];
   for (const id of corrects) {
-    if (!isChangeId(id)) throw new UsageError(`Invalid change ID "${id}" for --corrects`, agentNext('give --corrects the ID of an archived change: openintend ledger lists them'));
+    if (!isChangeId(id)) throw new UsageError(`Invalid change ID "${id}" for --corrects`, agentNext('give --corrects the ID of an archived change: ivk ledger lists them'));
   }
 
   const ledger = readLedgerFile(join(root, 'openintend', 'ledger.jsonl'));
   const refusal = usedBy(root, ledger, opts.id);
-  if (refusal) return refused(refusal, agentNext(`choose another change ID; openintend status ${opts.id} shows the change that has it`));
+  if (refusal) return refused(refusal, agentNext(`choose another change ID; ivk status ${opts.id} shows the change that has it`));
   const unknown = corrects.find((id) => !findEntry(ledger, id));
   if (unknown !== undefined) {
-    return refused(`"${unknown}" is not an archived change`, agentNext('give --corrects the ID of an archived change: openintend ledger lists them'));
+    return refused(`"${unknown}" is not an archived change`, agentNext('give --corrects the ID of an archived change: ivk ledger lists them'));
   }
 
   const files: Array<[string, string]> = [
@@ -169,7 +169,7 @@ export function runNew(opts: NewOptions): CommandResult {
   });
 }
 
-const INTERRUPTED: CommandResult = refused('\nInterrupted: nothing was written', agentNext('run openintend new again to start the change'));
+const INTERRUPTED: CommandResult = refused('\nInterrupted: nothing was written', agentNext('run ivk new again to start the change'));
 
 /** Ask for the capability's name; `''` for none, `null` when interrupted or never valid. */
 function askCapability(terminal: Terminal): Promise<string | null> {
