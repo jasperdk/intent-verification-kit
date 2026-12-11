@@ -148,9 +148,10 @@ new repository. What follows:
    and it accepts a changed guard workflow only when the text is exactly what the base
    branch writes. A test also requires this repository's workflow to be what
    `hooks install` writes, so one pull request cannot pass both. A small pull request
-   first teaches the guard the exact new text, beside the old one; the build then writes
-   it. The command in this repository's workflow stays `node bin/openintend.js`, because
-   a changed command counts as a weakened hook.
+   first teaches the guard the exact new text, beside the old one (`renamedWorkflowText`
+   in `src/hooks/installed.ts`); the build then writes it and removes that function.
+   The command in this repository's workflow stays `node bin/openintend.js`, because a
+   changed command counts as a weakened hook.
 3. **Environment.** One helper reads `IVK_X ?? OPENINTEND_X`; the Stop hook and
    `vitest.config.ts` use it. CI sets `IVK_TEST_RESULTS`. A replay sets `IVK_CHECKOUT` and
    `OPENINTEND_CHECKOUT`.

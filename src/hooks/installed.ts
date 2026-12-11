@@ -94,6 +94,17 @@ jobs:
 `;
 }
 
+/**
+ * The workflow in the words it gets when the product is renamed (the change
+ * product-name). The guard that judges a pull request is the base branch's, so it must
+ * know this text before the pull request that writes it. Nothing here writes it yet.
+ */
+function renamedWorkflowText(prefix: string): string {
+  return workflowText(prefix)
+    .replaceAll('"openintend hooks install"', '"ivk hooks install"')
+    .replaceAll('OpenIntend guard', 'Intent Verification Kit guard');
+}
+
 /** The git pre-push hook `install --pre-push` writes. */
 export function prePushText(prefix: string, base: string): string {
   return `#!/bin/sh
@@ -175,8 +186,9 @@ function seen(files: HookFiles): SeenHook[] {
  * changed, and that afterwards is not current or runs a different command prefix. A
  * hook reads as current for whatever prefix it has, so a hand edit that swaps the
  * prefix for a no-op (`true`, `echo`) is caught by the prefix. Adding a hook, updating
- * it to current with the same prefix, and edits that leave OpenIntend's entries alone
- * weaken nothing. Choosing another prefix is `hooks install --command`'s, run by a person.
+ * it to current with the same prefix, giving the workflow its exact wording after the
+ * rename, and edits that leave OpenIntend's entries alone weaken nothing. Choosing
+ * another prefix is `hooks install --command`'s, run by a person.
  */
 export function weakened(before: HookFiles, after: HookFiles): Array<{ id: string; file: string }> {
   const b = new Map(seen(before).map((h) => [h.id, h]));
@@ -184,7 +196,8 @@ export function weakened(before: HookFiles, after: HookFiles): Array<{ id: strin
     .filter((a) => {
       const was = b.get(a.id);
       if (was === undefined || was.state === 'missing' || a.text === was.text) return false;
-      return a.state !== 'current' || a.prefix !== was.prefix;
+      const renamed = a.id === WORKFLOW_ID && a.prefix !== null && a.text === renamedWorkflowText(a.prefix);
+      return (a.state !== 'current' && !renamed) || a.prefix !== was.prefix;
     })
     .map(({ id, file }) => ({ id, file }));
 }
