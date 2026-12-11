@@ -85,7 +85,8 @@ without running any check:
    request cannot lower them to avoid the question. A change of the earlier workflow needs
    its `archive` approval.
 3. The canonical `intent.md`, `spec.md` and `capability.yaml` of its capabilities have to be
-   exactly what the archives give, as plain files.
+   exactly what the archives give, as plain files. Every other file under
+   `openintend/intents/` has to be as it is on the base.
 
 ```text
 error: openintend/changes/archive/2026-12-11-shift-handover: archived, but the owner's approval does not cover it (stale). Only what the owner decided on is archived. …

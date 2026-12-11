@@ -11,7 +11,7 @@ For the changes a pull request archived, in the order of their ledger lines:
 3. Ask the gates with `flowGates`, the function `archive` itself uses: `intent`, and `accept`, which answers for itself whether an acceptance is asked. For a change of the earlier workflow, `gateStatus` of its `archive` step, whose digest chains every earlier step.
 4. Write into the bench what `archive` writes: the merged `intent.md` and `spec.md` and the `capability.yaml` of each capability. Remove the change, and go on with the next one.
 
-At the end the canonical files of every capability these changes touch are compared, bench against head.
+At the end the canonical files of every capability these changes touch are compared, bench against head. Every other file under `openintend/intents/` is compared base against head: rule C goes by the names in an archive folder, and lets through a file that only looks like one an archive writes. What rule C reports is not reported twice.
 
 The order of the edits in the pull request does not matter, because only the end state is judged and it is judged as a whole.
 

@@ -73,6 +73,12 @@ does not cover.
 - THEN each fails both times and names the file
 - CHECK: `npx vitest run tests/guard/approved-archive.test.ts -t "edited after the archive"`
 
+#### Scenario: A capability the archive does not touch
+- GIVEN pull requests that archive approved work, put a folder named like an intent file or an unread spec for another capability in the archive, and edit that capability's canonical files
+- WHEN the guard runs, without and with the label
+- THEN each fails both times and names the files
+- CHECK: `npx vitest run tests/guard/approved-archive.test.ts -t "does not touch"`
+
 #### Scenario: A canonical file made a link
 - GIVEN a pull request that archives approved work and replaces the canonical intent with a link to a file with the same text
 - WHEN the guard runs, without and with the label

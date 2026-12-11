@@ -2,7 +2,7 @@
 // decisions cover, whatever the order of the edits. The forged records here are made by
 // the test helpers, in temporary projects.
 import { createHash } from 'node:crypto';
-import { cpSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
@@ -311,6 +311,64 @@ test('one of several archives: what the first wrote is edited after the second',
   const pr = bothArchived();
   editCanonical(pr.head, `${CANON}/intent.md`, 'Something else is true.', 'Nothing is true.');
   failsBothTimes({ ...pr, finding: `${CANON}/intent.md: differs from what the archive of c1, c2 gives` });
+});
+
+/** A canonical capability `other`, which no archive here touches. */
+const OTHER = 'openintend/intents/other';
+const other = { [`${OTHER}/intent.md`]: INTENT_OK, [`${OTHER}/spec.md`]: SPEC_OK, [`${OTHER}/capability.yaml`]: 'risk: high\n' };
+
+const untouched: Array<[string, string[], () => PullRequest]> = [
+  [
+    'a folder named intent.md in the archive',
+    ['intent.md', 'capability.yaml'],
+    () => {
+      const head = project({ ...flow2Files(ID), ...other });
+      approveIntentAs(head, ID);
+      const base = baseOf(head);
+      verify(head);
+      const folder = archive(head);
+      write(head, { [`${folder}/intents/other/intent.md/x`]: 'x\n', [`${OTHER}/intent.md`]: 'Nothing is true.\n', [`${OTHER}/capability.yaml`]: 'risk: low\n' });
+      return { base, head };
+    },
+  ],
+  [
+    'a spec in the archive of a change of the earlier workflow',
+    ['spec.md', 'capability.yaml'],
+    () => {
+      const head = project({ ...changeFiles(ID), ...other });
+      makeReady(head, ID);
+      const base = baseOf(head);
+      const folder = archive(head);
+      write(head, { [`${folder}/specs/other/spec.md`]: 'x\n', [`${OTHER}/spec.md`]: 'x\n', [`${OTHER}/capability.yaml`]: 'risk: low\n' });
+      return { base, head };
+    },
+  ],
+];
+
+test.each(untouched)('a canonical file edited after the archive, of a capability it does not touch: %s', (_name, names, make) => {
+  const pr = make();
+  for (const name of names) failsBothTimes({ ...pr, finding: `${OTHER}/${name}: changed, and no archive of this pull request writes it` });
+});
+
+test('a canonical file rule C reports is not reported twice', () => {
+  const head = project({ ...flow2Files(ID), ...other });
+  approveIntentAs(head, ID);
+  const base = baseOf(head);
+  verify(head);
+  archive(head);
+  write(head, { [`${OTHER}/intent.md`]: 'Nothing is true.\n' });
+  expect(guard({ base, head }).violations).toEqual([expect.stringContaining(`${OTHER}/intent.md: changed outside an archive`)]);
+});
+
+test('approved work passes as before: a canonical file that already was a link, of another capability', () => {
+  const head = project({ ...flow2Files(ID), ...other, 'docs/more.md': INTENT_OK });
+  mkdirSync(join(head, 'openintend/intents/linked'));
+  symlinkSync('../../../docs/more.md', join(head, 'openintend/intents/linked/intent.md'));
+  approveIntentAs(head, ID);
+  const base = baseOf(head);
+  verify(head);
+  archive(head);
+  expect(guard({ base, head })).toEqual(CLEAN);
 });
 
 /* ---------------------------------------------------------------------- doubt */
