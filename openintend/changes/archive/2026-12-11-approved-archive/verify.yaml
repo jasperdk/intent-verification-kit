@@ -1543,3 +1543,4 @@ runs:
         exit_code: 0
         duration_ms: 2156
         tests: 10
+published: 10
