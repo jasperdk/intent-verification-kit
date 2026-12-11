@@ -62,3 +62,13 @@ test('a link that leads to what is not in the project is compared by where it po
   const other = linked(ZONE, { 'tools/outside.sh': '/elsewhere' });
   expect(guard({ base: linked(ZONE, { 'tools/outside.sh': '/nowhere' }), head: other }).violations).toHaveLength(1);
 });
+
+test('a link back into a folder it is in ends there, and an edit behind it is still seen', () => {
+  const head = linked('force_high:\n  - "tools/**"\n  - "a/*/real.sh"\n', { 'tools/up': '..', 'a/again': '../a', 'a/lib': '../lib' });
+  const base = baseOf(head);
+  expect(guard({ base, head }).violations).toEqual([]);
+  write(head, { 'lib/real.sh': 'echo something else\n' });
+  const said = guard({ base, head }).violations.join('\n');
+  expect(said).toContain('tools/up: in the zone');
+  expect(said).toContain('a/lib/real.sh: in the zone');
+});

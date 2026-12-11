@@ -57,7 +57,7 @@ by `openintend hooks install`), builds the base branch and runs its `node
 bin/openintend.js guard "origin/$BASE_REF" --head .openintend-pr` (see
 [`openintend guard`](commands/guard.md)), which fails a pull request that closes an
 open gate, changes a change's approvals or reviews (acceptances, for a `flow: 2`
-change), adds a verdict line to the ledger, removes or alters an event in the
+change), archives what those do not cover, adds a verdict line to the ledger, removes or alters an event in the
 [`loop.yaml`](file-formats.md#loopyaml) of an open change (appending events, as `openintend loop`
 and `openintend block` do, passes), or edits the ledger, a canonical intent or
 spec, or the archive other than through `openintend archive`. For a `flow: 2` change
