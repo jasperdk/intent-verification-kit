@@ -46,7 +46,7 @@ test('when a moved item is all that changed, the text it replaces is shown as it
   );
   // The whole summary still stands above it.
   const above = words(shown.slice(0, shown.lastIndexOf('What differs since the approval')));
-  for (const part of ['Purpose', 'Something else is true.', 'A new thing is true.', 'It looks well.', 'Full text:', 'This approval covers:', 'You will be asked once more']) {
+  for (const part of ['Outcomes', 'Something else is true.', 'A new thing is true.', 'Unchanged: 3 constraints', 'Full text:', 'This approval covers:', 'You will be asked once more']) {
     expect(above).toContain(part);
   }
 });
