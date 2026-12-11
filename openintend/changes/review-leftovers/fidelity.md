@@ -1,6 +1,6 @@
 # Fidelity: review-leftovers
 
-Verified: run 2 at 2026-12-11T01:14:03.531Z, 155 of 155 checks passed
+Verified: run 3 at 2026-12-11T06:44:38.390Z, 155 of 155 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -302,161 +302,161 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/ci.test.ts -t "each test runs once in CI"` | passed | 0 | 1891 ms | 1 |
-| `npx vitest run tests/verify/replay-repository.test.ts -t "this repository replays in CI"` | passed | 0 | 778 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: a selection is answered from the reports and not run"` | passed | 0 | 773 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: a test in two reports fails the run"` | passed | 0 | 654 ms | 1 |
-| `npx vitest run tests/verify/selection.test.ts -t "placeCheck"` | passed | 0 | 654 ms | 35 |
-| `npx vitest run tests/verify/selection.test.ts -t "agrees with vitest"` | passed | 0 | 4391 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: a selected test that failed fails its capability and is named"` | passed | 0 | 728 ms | 1 |
-| `npx vitest run tests/verify/results.test.ts -t "a file that failed to load fails"` | passed | 0 | 622 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: an other check that fails or times out fails the run"` | passed | 0 | 658 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: a failed test fails the run even when no check selects it"` | passed | 0 | 658 ms | 1 |
-| `npx vitest run tests/ci.test.ts -t "the verify step runs when the tests failed"` | passed | 0 | 666 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: a selection that matches no test fails"` | passed | 0 | 678 ms | 1 |
-| `npx vitest run tests/verify/results.test.ts -t "only skipped tests select no test"` | passed | 0 | 619 ms | 1 |
-| `npx vitest run tests/verify/selection.test.ts -t "unplaceable"` | passed | 0 | 618 ms | 18 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: a check that cannot be placed fails, even when pending"` | passed | 0 | 700 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: a failing selection of a pending capability is pending"` | passed | 0 | 697 ms | 1 |
-| `npx vitest run tests/commands/verify.test.ts -t "^(?!project: this repository verifies)(?!results: )"` | passed | 0 | 2029 ms | 27 |
-| `npx vitest run tests/commands/verify.test.ts -t "results: usage errors"` | passed | 0 | 659 ms | 1 |
-| `npx vitest run tests/ci.test.ts -t "the local rule"` | passed | 0 | 740 ms | 1 |
-| `npx vitest run tests/ci.test.ts -t "the documents say what CI runs"` | passed | 0 | 666 ms | 1 |
-| `npx vitest run tests/ci.test.ts -t "the README states CI's duration before and after"` | passed | 0 | 640 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts` | passed | 0 | 652 ms | 2 |
-| `npx vitest run tests/event-commands.test.ts -t "verified runs each command in order from the project root"` | passed | 0 | 1055 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "a single command written as text runs"` | passed | 0 | 839 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "a failing run, a red run and a project-wide verify fire nothing"` | passed | 0 | 739 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "block fires blocked and a lift or a refused block fires nothing"` | passed | 0 | 999 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "archive fires archived and undo or a second archive fires nothing"` | passed | 0 | 1172 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "approve fires approved once"` | passed | 0 | 850 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "approve --all fires approved once per approved change"` | passed | 0 | 987 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "accept fires accepted once"` | passed | 0 | 869 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "the verified payload carries the run's counts"` | passed | 0 | 832 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "the blocked payload carries the reason"` | passed | 0 | 854 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "the archived payload carries the ledger line"` | passed | 0 | 882 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "a failing command is a warning and the next still runs"` | passed | 0 | 933 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "a missing program is a warning"` | passed | 0 | 823 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "a succeeding command prints nothing"` | passed | 0 | 843 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "the warning keeps the last 20 lines of output"` | passed | 0 | 943 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "an on map the step cannot read is one warning"` | passed | 0 | 728 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "a command past the time limit is stopped with what it started"` | passed | 0 | 5893 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "a command within the time limit passes"` | passed | 0 | 1365 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "verify --json lists the event commands that ran"` | passed | 0 | 1013 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "archive --json lists the event commands that ran"` | passed | 0 | 1002 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "validate reports an unknown event as an error with its line"` | passed | 0 | 847 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "validate reports a value that is not a command"` | passed | 0 | 967 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "validate accepts commands and lists"` | passed | 0 | 876 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "guard reports an added or changed owner-event command"` | passed | 0 | 750 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "guard passes removed and reordered commands and agent events"` | passed | 0 | 736 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "guard reports a changed file an owner-event command names"` | passed | 0 | 729 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "guard names package.json for an npm script"` | passed | 0 | 960 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "only the owner-step label waives an owner-event finding"` | passed | 0 | 837 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "without an on map nothing changes"` | passed | 0 | 899 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "an event command runs in the step's environment"` | passed | 0 | 895 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "an event command sees the step's records"` | passed | 0 | 1227 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "the documentation describes event commands"` | passed | 0 | 757 ms | 1 |
-| `npx vitest run tests/event-commands.test.ts -t "the runtime dependencies are commander and yaml"` | passed | 0 | 888 ms | 1 |
-| `npx vitest run tests/ledger-chain.test.ts -t "archive writes content hashes of the canonical files it published, and prev"` | passed | 0 | 894 ms | 1 |
-| `npx vitest run tests/ledger-chain.test.ts -t "a line with prev and content round-trips byte for byte"` | passed | 0 | 769 ms | 1 |
-| `npx vitest run tests/ledger-chain.test.ts -t "lineHash is the SHA-256 of the line text\|appendLine chains a new line to the line before it"` | passed | 0 | 759 ms | 2 |
-| `npx vitest run tests/ledger-chain.test.ts -t "a verdict line carries prev"` | passed | 0 | 840 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "a verdict laid onto a moved ledger is chained"` | passed | 0 | 1224 ms | 1 |
-| `npx vitest run tests/ledger-chain.test.ts -t "rechain sets prev of each added line against the base"` | passed | 0 | 684 ms | 1 |
-| `npx vitest run tests/ledger-check.test.ts -t "an intact chain after earlier lines and matching canonical files\|an empty or missing ledger"` | passed | 0 | 743 ms | 2 |
-| `npx vitest run tests/ledger-check.test.ts -t "an edited earlier line breaks the chain\|a removed line and a null prev\|a line without prev after the chain started"` | passed | 0 | 700 ms | 3 |
-| `npx vitest run tests/ledger-check.test.ts -t "a canonical file that differs\|a canonical intent recorded as null\|a capability key outside"` | passed | 0 | 690 ms | 3 |
-| `npx vitest run tests/ledger-check.test.ts -t "after a real archive the check passes\|through the binary: ledger --check"` | passed | 0 | 991 ms | 2 |
-| `npx vitest run tests/ledger-check.test.ts -t "CI runs ledger --check on every pull request and on main"` | passed | 0 | 672 ms | 1 |
-| `npx vitest run tests/ledger-check.test.ts -t "summarise: figures per risk class\|ledger prints a line per risk class and names nobody"` | passed | 0 | 677 ms | 2 |
-| `npx vitest run tests/commands/ledger.test.ts` | passed | 0 | 920 ms | 16 |
-| `npx vitest run tests/ledger-check.test.ts -t "the README documents the new keys"` | passed | 0 | 672 ms | 1 |
-| `npx vitest run tests/ledger-check.test.ts -t "a ledger written before the chain"` | passed | 0 | 685 ms | 1 |
-| `npx vitest run tests/ledger-chain.test.ts -t "an earlier line stays as it was"` | passed | 0 | 690 ms | 1 |
-| `npx vitest run tests/ledger-chain.test.ts -t "archive and verdict decide as before when the chain is broken\|a verdict line carries prev"` | passed | 0 | 758 ms | 2 |
-| `npx vitest run tests/archive/verified.test.ts tests/commands/verdict.test.ts` | passed | 0 | 2293 ms | 64 |
-| `npx vitest run tests/lasting-decisions/follow.test.ts -t "during the merge the ledger line follows the default branch"` | passed | 0 | 1726 ms | 1 |
-| `npx vitest run tests/lasting-decisions/follow.test.ts -t "when both published one capability it refuses during the merge"` | passed | 0 | 1827 ms | 1 |
-| `npx vitest run tests/ledger-check.test.ts -t "hashing uses node:crypto only"` | passed | 0 | 659 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts tests/commands/show.test.ts tests/self.test.ts -t "a new-format canonical intent and its spec are validated at the stored risk\|a new-format capability: outcomes, constraints\|own repository validates"` | passed | 0 | 793 ms | 3 |
-| `npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough: intent, spec, verify"` | passed | 0 | 9027 ms | 1 |
-| `npx vitest run tests/archive/verified.test.ts -t "a standard change archives: merged files published"` | passed | 0 | 744 ms | 1 |
-| `npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies and removes outcomes and constraints; untouched lines are byte-identical"` | passed | 0 | 651 ms | 1 |
-| `npx vitest run tests/change/gates.test.ts tests/archive/verified.test.ts -t "intent: no approval\|without an approval is refused before anything runs"` | passed | 0 | 693 ms | 2 |
-| `npx vitest run tests/change/gates.test.ts -t "intent: stale after editing an intent file"` | passed | 0 | 667 ms | 1 |
-| `npx vitest run tests/archive/verified.test.ts -t "high with an unchecked row and no decision is refused"` | passed | 0 | 696 ms | 1 |
-| `npx vitest run tests/claude-hook.test.ts tests/ci-guard.test.ts -t "a shell command that records an approval is refused\|a shell command that records an acceptance is refused\|a shell command that records a verdict is refused\|recording the intent approval of a flow 2 change is refused\|recording an acceptance on a flow 2 change is refused\|a verdict line is refused, and allowed"` | passed | 0 | 814 ms | 110 |
-| `npx vitest run tests/invariants/gate-sequences.test.ts tests/invariants/gate-order.test.ts tests/invariants/archive-sequences.test.ts` | passed | 0 | 4740 ms | 3 |
-| `npx vitest run tests/archive/verified.test.ts -t "a check failing at archive time: exit 1\|a high change whose checks fail is not archived"` | passed | 0 | 790 ms | 2 |
-| `npx vitest run tests/archive/verified.test.ts -t "without an approval is refused before anything runs\|is refused before anything runs"` | passed | 0 | 850 ms | 8 |
-| `npx vitest run tests/archive/verified.test.ts tests/commands/verdict.test.ts -t "one v 3 line\|a second archive is a no-op\|a later verdict is appended and wins"` | passed | 0 | 773 ms | 3 |
-| `npx vitest run tests/archive/archive.test.ts tests/archive/verified.test.ts -t "isPerformer accepts\|isPerformer refuses\|a performer named as a person is refused"` | passed | 0 | 811 ms | 11 |
-| `npx vitest run tests/own-intents.test.ts -t "failure: "` | passed | 0 | 2696 ms | 2 |
-| `npx vitest run tests/atomic.test.ts -t "a write that fails half way\|a process killed while writing leaves\|every record writer in src writes through writeAtomic"` | passed | 0 | 756 ms | 3 |
-| `npx vitest run tests/intent/intent-file.test.ts -t "low with only\|standard without Domain Context is missing-element\|high requires all six"` | passed | 0 | 638 ms | 3 |
-| `npx vitest run tests/change/gates.test.ts -t "accept: not asked below high risk\|accept: not asked at high risk when every row is checked\|accept: no acceptance, when a row is unchecked"` | passed | 0 | 756 ms | 3 |
-| `npx vitest run tests/self.test.ts tests/docs.test.ts -t "own repository validates\|ledger and canonical files pass ledger --check"` | passed | 0 | 811 ms | 2 |
-| `npx vitest run tests/own-intents.test.ts -t "built with itself: every canonical capability"` | passed | 0 | 672 ms | 1 |
-| `npx vitest run tests/own-intents.test.ts -t "built with itself: the instructions ask for a list"` | passed | 0 | 686 ms | 1 |
-| `npx vitest run tests/own-intents.test.ts -t "package: OpenSpec is no dependency"` | passed | 0 | 674 ms | 1 |
-| `npx vitest run tests/own-intents.test.ts -t "package: an ES module for Node 26 or later"` | passed | 0 | 683 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts tests/own-intents.test.ts -t "runtime dependencies are commander and yaml\|package: an ES module for Node 26 or later"` | passed | 0 | 670 ms | 2 |
-| `npx vitest run tests/own-intents.test.ts -t "plain files: no source opens"` | passed | 0 | 696 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: an approval is committed on a new branch\|publish: without a remote, without gh"` | passed | 0 | 2509 ms | 2 |
-| `npx vitest run tests/publish-providers.test.ts -t "publish.via none records and prints the commands\|publish.via command runs the publish command and nothing else publishes"` | passed | 0 | 1551 ms | 2 |
-| `npx vitest run tests/own-intents.test.ts -t "read commands: "` | passed | 0 | 5475 ms | 2 |
-| `npx vitest run tests/publish-providers.test.ts -t "publish.via none records and prints the commands"` | passed | 0 | 1225 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "publish.via command runs the publish command and nothing else publishes"` | passed | 0 | 1185 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "publish.via github opens the labelled pull request"` | passed | 0 | 1270 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the no-pr option prints the commands whatever the route is"` | passed | 0 | 1265 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the command route works outside a git repository"` | passed | 0 | 913 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "an unusable publish setting stops the step before it asks"` | passed | 0 | 1370 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the payload of an approval matches the github route"` | passed | 0 | 1656 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the payload of a change new to the default branch names its approved files"` | passed | 0 | 1074 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "each owner step names itself and its changes in the payload"` | passed | 0 | 2623 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the branch name in the payload is one not taken"` | passed | 0 | 1099 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "a failing publish command is reported and the decision stands"` | passed | 0 | 1036 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "a missing publish program is reported"` | passed | 0 | 1103 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "a publish command past the time limit is stopped and reported"` | passed | 0 | 3051 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the report shows the last 20 lines of output"` | passed | 0 | 1416 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "validate reports an unusable publish setting with its line"` | passed | 0 | 944 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "validate reports an unknown publish key as an error"` | passed | 0 | 842 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "validate accepts the three routes"` | passed | 0 | 828 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the config schema agrees with validate about publish"` | passed | 0 | 1161 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "guard reports a changed publish route or command"` | passed | 0 | 731 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "guard reports a changed file the publish command names"` | passed | 0 | 822 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "guard names package.json when the publish command is an npm script"` | passed | 0 | 758 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "only the owner-step label waives a changed publish route"` | passed | 0 | 751 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "guard reports a head whose publish route cannot be read"` | passed | 0 | 718 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the documentation describes the publish routes"` | passed | 0 | 753 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the GitLab recipe publishes an approval"` | passed | 0 | 1439 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "the publish command runs only after a person answered"` | passed | 0 | 1096 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "a publish command sees the records already written"` | passed | 0 | 1828 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: an approval is committed on a new branch and opened as a labelled pull request"` | passed | 0 | 1351 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish: without a remote, without gh, or with --no-pr the commands are printed"` | passed | 0 | 2587 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "without a publish key validate and guard say nothing about publishing"` | passed | 0 | 1206 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "an unknown publish key stops the step before it asks"` | passed | 0 | 2487 ms | 1 |
-| `npx vitest run tests/publish-providers.test.ts -t "with an unknown publish key the no-pr option still records"` | passed | 0 | 1838 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "new writes the project intent template"` | passed | 0 | 917 ms | 2 |
-| `npx vitest run tests/project-guidance.test.ts -t "new writes the project delta template"` | passed | 0 | 719 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "the guided dialogue asks only the template's elements"` | passed | 0 | 718 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "instructions shows the project template"` | passed | 0 | 681 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "fidelity cannot be replaced"` | passed | 0 | 691 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "project instructions follow the built-in rules"` | passed | 0 | 664 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "project instructions for loop"` | passed | 0 | 667 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "json without project files"` | passed | 0 | 676 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "json with project files"` | passed | 0 | 819 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "the built-in templates as project templates are valid"` | passed | 0 | 697 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "unknown files in the folders are errors"` | passed | 0 | 763 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "unreadable templates are errors"` | passed | 0 | 732 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "validate of a path does not check the folders"` | passed | 0 | 684 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "the documentation describes the two folders"` | passed | 0 | 678 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "without the folders"` | passed | 0 | 733 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts tests/commands/new.test.ts tests/guide.test.ts` | passed | 0 | 2548 ms | 109 |
-| `npx vitest run tests/project-guidance.test.ts -t "new and init write nothing into the folders"` | passed | 0 | 653 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "a change from a template without a required section is refused"` | passed | 0 | 698 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "instructions writes nothing"` | passed | 0 | 658 ms | 1 |
-| `npx vitest run tests/project-guidance.test.ts -t "no new runtime dependency"` | passed | 0 | 651 ms | 1 |
+| `npx vitest run tests/ci.test.ts -t "each test runs once in CI"` | passed | 0 | 1843 ms | 1 |
+| `npx vitest run tests/verify/replay-repository.test.ts -t "this repository replays in CI"` | passed | 0 | 733 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: a selection is answered from the reports and not run"` | passed | 0 | 938 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: a test in two reports fails the run"` | passed | 0 | 641 ms | 1 |
+| `npx vitest run tests/verify/selection.test.ts -t "placeCheck"` | passed | 0 | 721 ms | 35 |
+| `npx vitest run tests/verify/selection.test.ts -t "agrees with vitest"` | passed | 0 | 4533 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: a selected test that failed fails its capability and is named"` | passed | 0 | 641 ms | 1 |
+| `npx vitest run tests/verify/results.test.ts -t "a file that failed to load fails"` | passed | 0 | 657 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: an other check that fails or times out fails the run"` | passed | 0 | 679 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: a failed test fails the run even when no check selects it"` | passed | 0 | 941 ms | 1 |
+| `npx vitest run tests/ci.test.ts -t "the verify step runs when the tests failed"` | passed | 0 | 1822 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: a selection that matches no test fails"` | passed | 0 | 1819 ms | 1 |
+| `npx vitest run tests/verify/results.test.ts -t "only skipped tests select no test"` | passed | 0 | 1814 ms | 1 |
+| `npx vitest run tests/verify/selection.test.ts -t "unplaceable"` | passed | 0 | 1391 ms | 18 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: a check that cannot be placed fails, even when pending"` | passed | 0 | 2292 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: a failing selection of a pending capability is pending"` | passed | 0 | 1873 ms | 1 |
+| `npx vitest run tests/commands/verify.test.ts -t "^(?!project: this repository verifies)(?!results: )"` | passed | 0 | 4957 ms | 27 |
+| `npx vitest run tests/commands/verify.test.ts -t "results: usage errors"` | passed | 0 | 2337 ms | 1 |
+| `npx vitest run tests/ci.test.ts -t "the local rule"` | passed | 0 | 1808 ms | 1 |
+| `npx vitest run tests/ci.test.ts -t "the documents say what CI runs"` | passed | 0 | 1859 ms | 1 |
+| `npx vitest run tests/ci.test.ts -t "the README states CI's duration before and after"` | passed | 0 | 1137 ms | 1 |
+| `npx vitest run tests/invariants/dependencies.test.ts` | passed | 0 | 933 ms | 2 |
+| `npx vitest run tests/event-commands.test.ts -t "verified runs each command in order from the project root"` | passed | 0 | 1508 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "a single command written as text runs"` | passed | 0 | 1377 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "a failing run, a red run and a project-wide verify fire nothing"` | passed | 0 | 1034 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "block fires blocked and a lift or a refused block fires nothing"` | passed | 0 | 1302 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "archive fires archived and undo or a second archive fires nothing"` | passed | 0 | 2496 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "approve fires approved once"` | passed | 0 | 1640 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "approve --all fires approved once per approved change"` | passed | 0 | 1127 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "accept fires accepted once"` | passed | 0 | 1152 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "the verified payload carries the run's counts"` | passed | 0 | 940 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "the blocked payload carries the reason"` | passed | 0 | 894 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "the archived payload carries the ledger line"` | passed | 0 | 902 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "a failing command is a warning and the next still runs"` | passed | 0 | 1021 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "a missing program is a warning"` | passed | 0 | 951 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "a succeeding command prints nothing"` | passed | 0 | 1006 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "the warning keeps the last 20 lines of output"` | passed | 0 | 1029 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "an on map the step cannot read is one warning"` | passed | 0 | 719 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "a command past the time limit is stopped with what it started"` | passed | 0 | 5904 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "a command within the time limit passes"` | passed | 0 | 1414 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "verify --json lists the event commands that ran"` | passed | 0 | 957 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "archive --json lists the event commands that ran"` | passed | 0 | 897 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "validate reports an unknown event as an error with its line"` | passed | 0 | 1089 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "validate reports a value that is not a command"` | passed | 0 | 722 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "validate accepts commands and lists"` | passed | 0 | 696 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "guard reports an added or changed owner-event command"` | passed | 0 | 708 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "guard passes removed and reordered commands and agent events"` | passed | 0 | 697 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "guard reports a changed file an owner-event command names"` | passed | 0 | 712 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "guard names package.json for an npm script"` | passed | 0 | 738 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "only the owner-step label waives an owner-event finding"` | passed | 0 | 807 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "without an on map nothing changes"` | passed | 0 | 830 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "an event command runs in the step's environment"` | passed | 0 | 863 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "an event command sees the step's records"` | passed | 0 | 1235 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "the documentation describes event commands"` | passed | 0 | 789 ms | 1 |
+| `npx vitest run tests/event-commands.test.ts -t "the runtime dependencies are commander and yaml"` | passed | 0 | 724 ms | 1 |
+| `npx vitest run tests/ledger-chain.test.ts -t "archive writes content hashes of the canonical files it published, and prev"` | passed | 0 | 790 ms | 1 |
+| `npx vitest run tests/ledger-chain.test.ts -t "a line with prev and content round-trips byte for byte"` | passed | 0 | 694 ms | 1 |
+| `npx vitest run tests/ledger-chain.test.ts -t "lineHash is the SHA-256 of the line text\|appendLine chains a new line to the line before it"` | passed | 0 | 711 ms | 2 |
+| `npx vitest run tests/ledger-chain.test.ts -t "a verdict line carries prev"` | passed | 0 | 721 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "a verdict laid onto a moved ledger is chained"` | passed | 0 | 1231 ms | 1 |
+| `npx vitest run tests/ledger-chain.test.ts -t "rechain sets prev of each added line against the base"` | passed | 0 | 664 ms | 1 |
+| `npx vitest run tests/ledger-check.test.ts -t "an intact chain after earlier lines and matching canonical files\|an empty or missing ledger"` | passed | 0 | 741 ms | 2 |
+| `npx vitest run tests/ledger-check.test.ts -t "an edited earlier line breaks the chain\|a removed line and a null prev\|a line without prev after the chain started"` | passed | 0 | 698 ms | 3 |
+| `npx vitest run tests/ledger-check.test.ts -t "a canonical file that differs\|a canonical intent recorded as null\|a capability key outside"` | passed | 0 | 755 ms | 3 |
+| `npx vitest run tests/ledger-check.test.ts -t "after a real archive the check passes\|through the binary: ledger --check"` | passed | 0 | 1264 ms | 2 |
+| `npx vitest run tests/ledger-check.test.ts -t "CI runs ledger --check on every pull request and on main"` | passed | 0 | 753 ms | 1 |
+| `npx vitest run tests/ledger-check.test.ts -t "summarise: figures per risk class\|ledger prints a line per risk class and names nobody"` | passed | 0 | 681 ms | 2 |
+| `npx vitest run tests/commands/ledger.test.ts` | passed | 0 | 926 ms | 16 |
+| `npx vitest run tests/ledger-check.test.ts -t "the README documents the new keys"` | passed | 0 | 684 ms | 1 |
+| `npx vitest run tests/ledger-check.test.ts -t "a ledger written before the chain"` | passed | 0 | 680 ms | 1 |
+| `npx vitest run tests/ledger-chain.test.ts -t "an earlier line stays as it was"` | passed | 0 | 684 ms | 1 |
+| `npx vitest run tests/ledger-chain.test.ts -t "archive and verdict decide as before when the chain is broken\|a verdict line carries prev"` | passed | 0 | 756 ms | 2 |
+| `npx vitest run tests/archive/verified.test.ts tests/commands/verdict.test.ts` | passed | 0 | 2306 ms | 64 |
+| `npx vitest run tests/lasting-decisions/follow.test.ts -t "during the merge the ledger line follows the default branch"` | passed | 0 | 1847 ms | 1 |
+| `npx vitest run tests/lasting-decisions/follow.test.ts -t "when both published one capability it refuses during the merge"` | passed | 0 | 1921 ms | 1 |
+| `npx vitest run tests/ledger-check.test.ts -t "hashing uses node:crypto only"` | passed | 0 | 829 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts tests/commands/show.test.ts tests/self.test.ts -t "a new-format canonical intent and its spec are validated at the stored risk\|a new-format capability: outcomes, constraints\|own repository validates"` | passed | 0 | 1039 ms | 3 |
+| `npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough: intent, spec, verify"` | passed | 0 | 9739 ms | 1 |
+| `npx vitest run tests/archive/verified.test.ts -t "a standard change archives: merged files published"` | passed | 0 | 1071 ms | 1 |
+| `npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies and removes outcomes and constraints; untouched lines are byte-identical"` | passed | 0 | 717 ms | 1 |
+| `npx vitest run tests/change/gates.test.ts tests/archive/verified.test.ts -t "intent: no approval\|without an approval is refused before anything runs"` | passed | 0 | 718 ms | 2 |
+| `npx vitest run tests/change/gates.test.ts -t "intent: stale after editing an intent file"` | passed | 0 | 807 ms | 1 |
+| `npx vitest run tests/archive/verified.test.ts -t "high with an unchecked row and no decision is refused"` | passed | 0 | 731 ms | 1 |
+| `npx vitest run tests/claude-hook.test.ts tests/ci-guard.test.ts -t "a shell command that records an approval is refused\|a shell command that records an acceptance is refused\|a shell command that records a verdict is refused\|recording the intent approval of a flow 2 change is refused\|recording an acceptance on a flow 2 change is refused\|a verdict line is refused, and allowed"` | passed | 0 | 837 ms | 110 |
+| `npx vitest run tests/invariants/gate-sequences.test.ts tests/invariants/gate-order.test.ts tests/invariants/archive-sequences.test.ts` | passed | 0 | 4705 ms | 3 |
+| `npx vitest run tests/archive/verified.test.ts -t "a check failing at archive time: exit 1\|a high change whose checks fail is not archived"` | passed | 0 | 800 ms | 2 |
+| `npx vitest run tests/archive/verified.test.ts -t "without an approval is refused before anything runs\|is refused before anything runs"` | passed | 0 | 879 ms | 8 |
+| `npx vitest run tests/archive/verified.test.ts tests/commands/verdict.test.ts -t "one v 3 line\|a second archive is a no-op\|a later verdict is appended and wins"` | passed | 0 | 851 ms | 3 |
+| `npx vitest run tests/archive/archive.test.ts tests/archive/verified.test.ts -t "isPerformer accepts\|isPerformer refuses\|a performer named as a person is refused"` | passed | 0 | 860 ms | 11 |
+| `npx vitest run tests/own-intents.test.ts -t "failure: "` | passed | 0 | 2761 ms | 2 |
+| `npx vitest run tests/atomic.test.ts -t "a write that fails half way\|a process killed while writing leaves\|every record writer in src writes through writeAtomic"` | passed | 0 | 781 ms | 3 |
+| `npx vitest run tests/intent/intent-file.test.ts -t "low with only\|standard without Domain Context is missing-element\|high requires all six"` | passed | 0 | 641 ms | 3 |
+| `npx vitest run tests/change/gates.test.ts -t "accept: not asked below high risk\|accept: not asked at high risk when every row is checked\|accept: no acceptance, when a row is unchecked"` | passed | 0 | 677 ms | 3 |
+| `npx vitest run tests/self.test.ts tests/docs.test.ts -t "own repository validates\|ledger and canonical files pass ledger --check"` | passed | 0 | 828 ms | 2 |
+| `npx vitest run tests/own-intents.test.ts -t "built with itself: every canonical capability"` | passed | 0 | 639 ms | 1 |
+| `npx vitest run tests/own-intents.test.ts -t "built with itself: the instructions ask for a list"` | passed | 0 | 636 ms | 1 |
+| `npx vitest run tests/own-intents.test.ts -t "package: OpenSpec is no dependency"` | passed | 0 | 640 ms | 1 |
+| `npx vitest run tests/own-intents.test.ts -t "package: an ES module for Node 26 or later"` | passed | 0 | 631 ms | 1 |
+| `npx vitest run tests/invariants/dependencies.test.ts tests/own-intents.test.ts -t "runtime dependencies are commander and yaml\|package: an ES module for Node 26 or later"` | passed | 0 | 694 ms | 2 |
+| `npx vitest run tests/own-intents.test.ts -t "plain files: no source opens"` | passed | 0 | 702 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: an approval is committed on a new branch\|publish: without a remote, without gh"` | passed | 0 | 2482 ms | 2 |
+| `npx vitest run tests/publish-providers.test.ts -t "publish.via none records and prints the commands\|publish.via command runs the publish command and nothing else publishes"` | passed | 0 | 1662 ms | 2 |
+| `npx vitest run tests/own-intents.test.ts -t "read commands: "` | passed | 0 | 5600 ms | 2 |
+| `npx vitest run tests/publish-providers.test.ts -t "publish.via none records and prints the commands"` | passed | 0 | 1159 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "publish.via command runs the publish command and nothing else publishes"` | passed | 0 | 1143 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "publish.via github opens the labelled pull request"` | passed | 0 | 1237 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the no-pr option prints the commands whatever the route is"` | passed | 0 | 1259 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the command route works outside a git repository"` | passed | 0 | 941 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "an unusable publish setting stops the step before it asks"` | passed | 0 | 1482 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the payload of an approval matches the github route"` | passed | 0 | 1683 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the payload of a change new to the default branch names its approved files"` | passed | 0 | 1120 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "each owner step names itself and its changes in the payload"` | passed | 0 | 2621 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the branch name in the payload is one not taken"` | passed | 0 | 1237 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "a failing publish command is reported and the decision stands"` | passed | 0 | 1642 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "a missing publish program is reported"` | passed | 0 | 1373 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "a publish command past the time limit is stopped and reported"` | passed | 0 | 3145 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the report shows the last 20 lines of output"` | passed | 0 | 1429 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "validate reports an unusable publish setting with its line"` | passed | 0 | 935 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "validate reports an unknown publish key as an error"` | passed | 0 | 837 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "validate accepts the three routes"` | passed | 0 | 946 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the config schema agrees with validate about publish"` | passed | 0 | 1166 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "guard reports a changed publish route or command"` | passed | 0 | 768 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "guard reports a changed file the publish command names"` | passed | 0 | 796 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "guard names package.json when the publish command is an npm script"` | passed | 0 | 746 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "only the owner-step label waives a changed publish route"` | passed | 0 | 742 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "guard reports a head whose publish route cannot be read"` | passed | 0 | 712 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the documentation describes the publish routes"` | passed | 0 | 713 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the GitLab recipe publishes an approval"` | passed | 0 | 1401 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "the publish command runs only after a person answered"` | passed | 0 | 1067 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "a publish command sees the records already written"` | passed | 0 | 1931 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: an approval is committed on a new branch and opened as a labelled pull request"` | passed | 0 | 1475 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish: without a remote, without gh, or with --no-pr the commands are printed"` | passed | 0 | 2438 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "without a publish key validate and guard say nothing about publishing"` | passed | 0 | 963 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "an unknown publish key stops the step before it asks"` | passed | 0 | 1657 ms | 1 |
+| `npx vitest run tests/publish-providers.test.ts -t "with an unknown publish key the no-pr option still records"` | passed | 0 | 1705 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "new writes the project intent template"` | passed | 0 | 922 ms | 2 |
+| `npx vitest run tests/project-guidance.test.ts -t "new writes the project delta template"` | passed | 0 | 716 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "the guided dialogue asks only the template's elements"` | passed | 0 | 720 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "instructions shows the project template"` | passed | 0 | 692 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "fidelity cannot be replaced"` | passed | 0 | 724 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "project instructions follow the built-in rules"` | passed | 0 | 736 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "project instructions for loop"` | passed | 0 | 923 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "json without project files"` | passed | 0 | 752 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "json with project files"` | passed | 0 | 871 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "the built-in templates as project templates are valid"` | passed | 0 | 741 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "unknown files in the folders are errors"` | passed | 0 | 788 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "unreadable templates are errors"` | passed | 0 | 716 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "validate of a path does not check the folders"` | passed | 0 | 718 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "the documentation describes the two folders"` | passed | 0 | 726 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "without the folders"` | passed | 0 | 728 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts tests/commands/new.test.ts tests/guide.test.ts` | passed | 0 | 2636 ms | 109 |
+| `npx vitest run tests/project-guidance.test.ts -t "new and init write nothing into the folders"` | passed | 0 | 686 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "a change from a template without a required section is refused"` | passed | 0 | 733 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "instructions writes nothing"` | passed | 0 | 713 ms | 1 |
+| `npx vitest run tests/project-guidance.test.ts -t "no new runtime dependency"` | passed | 0 | 721 ms | 1 |
 
 ## Dropped checks
 
