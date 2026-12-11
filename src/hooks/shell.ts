@@ -36,7 +36,7 @@ const WRAPPERS = ['sudo', 'exec', 'time', 'env', 'command', 'nohup', 'xargs'];
 /** Shell keywords that can stand before a command: `then ivk approve` still runs it. */
 const KEYWORDS = ['if', 'then', 'else', 'elif', 'while', 'until', 'do', '!', '{', '}'];
 export const SHELLS = ['sh', 'bash', 'zsh', 'dash'];
-const RUNNERS = ['npx', 'npm', 'pnpm', 'yarn', 'bunx'];
+const RUNNERS = ['npx', 'npm', 'pnpm', 'yarn', 'bunx', 'bun'];
 
 /**
  * Split a shell command into simple commands (lists of words), honouring quotes.
@@ -142,7 +142,9 @@ export function cliCall(words: string[]): { command: string; args: string[] } | 
   }
   if (w.length === 0) return null;
   const program = w[0].replace(/\\/g, '/');
-  const isCli = PROGRAMS.includes(basename(program).replace(/\.js$/, '')) || program.endsWith('dist/cli.js');
+  // A package runner takes the name with a version: `<name>@latest`, `<name>@1.2`.
+  const name = basename(program).replace(/(?<=.)@.*$/, '').replace(/\.js$/, '');
+  const isCli = PROGRAMS.includes(name) || program.endsWith('dist/cli.js');
   if (!isCli) return null;
   const args = w.slice(1);
   const at = args.findIndex((a) => COMMANDS.includes(a));

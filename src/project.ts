@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { agentNext, fileHint, usage } from './hints.js';
 import type { Risk } from './intent/types.js';
+import { unknownKey } from './nearest.js';
 import { replayRequiredOf, replaySetupOf, testPathsOf } from './verify/replay-config.js';
 import { shellWords, type TestRunner, VITEST } from './verify/selection.js';
 
@@ -322,10 +323,19 @@ export function publishCommandOf(config: Record<string, unknown>): string | null
   );
 }
 
-/** The publish setting of the project: its route, the command of the `command` route and that command's time limit. */
+/** The publish setting of the project: its route, the command of the `command` route and that command's time limit. Refuses a key `publish:` does not have. */
 export function publishSetting(root: string): { via: PublishRoute; command: string | null; timeoutMs: number } {
   const config = readConfig(root);
   const via = publishViaOf(config);
+  // A misspelled `via` would otherwise publish by the default route.
+  const known = CONFIG_KEYS.flatMap(({ path }) => (path.startsWith('publish.') ? [path.slice('publish.'.length)] : []));
+  const unknown = Object.keys(publishMapOf(config) ?? {}).find((key) => !known.includes(key));
+  if (unknown !== undefined) {
+    throw new UsageError(
+      `openintend/config.yaml: ${unknownKey('publish', unknown, known)}`,
+      agentNext('rename the key under publish: in openintend/config.yaml to via or command, or take it out'),
+    );
+  }
   // Only the command route reads the command and the time limit: no other route is stopped by them.
   if (via !== 'command') return { via, command: null, timeoutMs: 0 };
   return { via, command: publishCommandOf(config), timeoutMs: verifyTimeoutMsOf(config) };
@@ -378,7 +388,7 @@ export const CONFIG_KEYS: readonly ConfigKey[] = [
 ];
 
 /** Maps of config.yaml whose keys are all known: an unknown key under one is an error, not a warning. */
-export const CLOSED_MAPS: readonly string[] = ['on'];
+export const CLOSED_MAPS: readonly string[] = ['on', 'publish'];
 
 /** Run a command body, turning a UsageError into exit code 2. */
 export function usageGuard(body: () => CommandResult): CommandResult {

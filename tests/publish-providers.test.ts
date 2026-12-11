@@ -151,6 +151,36 @@ test('an unusable publish setting stops the step before it asks', async () => {
   }
 });
 
+/** `publish:` maps with a key that is neither `via` nor `command`, the line of that key and what `validate` says of it. */
+const UNKNOWN: [string, number, string][] = [
+  ['  vai: none\n', 4, 'unknown key "publish.vai": did you mean "via"?'],
+  ['  via: none\n  comand: ./publish\n', 5, 'unknown key "publish.comand": did you mean "command"?'],
+  ['  remote: x\n', 4, 'unknown key "publish.remote"'],
+];
+
+test('an unknown publish key stops the step before it asks', async () => {
+  for (const [publish, , message] of UNKNOWN) {
+    const r = cloneWith(configWith(publish));
+    const result = await approve(r);
+    expect(result.exitCode, publish).toBe(2);
+    expect(result.stderr, publish).toContain(message);
+    expect(result.shown, publish).toBe('');
+    expect(approvalsOf(r.root), publish).toEqual([]);
+    expect(branchesOf(r, r.clone), publish).toBe('');
+    expect(prCalls(r), publish).toEqual([]);
+  }
+});
+
+test('with an unknown publish key the no-pr option still records', async () => {
+  for (const [publish] of UNKNOWN) {
+    const r = cloneWith(configWith(publish));
+    const result = await approve(r, { noPr: true });
+    expect(result.exitCode, publish).toBe(0);
+    expect(result.stdout, publish).toContain('--no-pr was given');
+    expect(approvalsOf(r.root), publish).toHaveLength(1);
+  }
+});
+
 // ---- The payload
 
 test('the payload of an approval matches the github route', async () => {
@@ -324,22 +354,36 @@ test('validate reports an unusable publish setting with its line', () => {
   }
 });
 
-test('validate accepts the three routes and warns about an unknown key', () => {
+test('validate reports an unknown publish key as an error', () => {
+  for (const [publish, line, message] of UNKNOWN) {
+    const text = configWith(publish);
+    expect(configIssues(text, CONFIG_KEYS), publish).toEqual([{ level: 'error', code: 'config-unknown-key', line, message }]);
+    expect(runValidate({ cwd: project({}, text) }).exitCode, publish).toBe(1);
+  }
+  // Under another map the key may come from a newer version: still a warning.
+  const other = 'version: 1\nverify:\n  timeout_second: 5\n';
+  expect(configIssues(other, CONFIG_KEYS)).toEqual([expect.objectContaining({ level: 'warning', code: 'config-unknown-key', line: 3 })]);
+  expect(runValidate({ cwd: project({}, other) }).exitCode).toBe(0);
+});
+
+test('validate accepts the three routes', () => {
   for (const text of ACCEPTED) {
     expect(configIssues(text, CONFIG_KEYS), text).toEqual([]);
     expect(runValidate({ cwd: project({}, text) }).exitCode, text).toBe(0);
   }
-  expect(configIssues('version: 1\npublish:\n  via: none\n  comand: x\n', CONFIG_KEYS)).toEqual([
-    { level: 'warning', code: 'config-unknown-key', line: 4, message: 'unknown key "publish.comand": did you mean "command"?' },
-  ]);
 });
 
 test('the config schema agrees with validate about publish', () => {
   const Ajv2020 = ((Ajv2020Module as unknown as { default?: unknown }).default ?? Ajv2020Module) as typeof Ajv2020Module;
   const schema = JSON.parse(repoFile('schemas/config.schema.json')) as Record<string, unknown>;
   const valid = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true }).compile(schema);
-  for (const text of ACCEPTED) expect(valid(parse(text)), text).toBe(true);
-  for (const [text] of REFUSED) expect(valid(parse(text)), text).toBe(false);
+  const verdicts = [...ACCEPTED, ...REFUSED.map(([text]) => text), ...UNKNOWN.map(([publish]) => configWith(publish))].map((text) => ({
+    text,
+    schema: valid(parse(text)),
+    validate: runValidate({ cwd: project({}, text) }).exitCode === 0,
+  }));
+  for (const v of verdicts) expect(v.schema, v.text).toBe(v.validate);
+  expect(verdicts.filter((v) => v.validate)).toHaveLength(ACCEPTED.length);
 });
 
 // ---- The guard

@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { changeSummary } from './approval-changes.js';
 import { type MergedCapability, mergedCapabilities } from './change/capabilities.js';
 import { reviewRows } from './change/gates.js';
 import { capabilitiesUnder, type Change, changesDir, readIfExists } from './change/load.js';
@@ -119,18 +120,22 @@ export function intentBrief(change: Change, width: number): string[] {
 }
 
 /**
- * The lines `approve` shows about the intent being approved, per capability: the
+ * The lines `approve <change>` shows about the intent being approved, per capability. Of
+ * a capability that exists, what the approval changes (`changeSummary`). Of a new one, the
  * purpose, the outcomes and the constraints under their headings, each item numbered
- * with its name on its own line and its statement below, then what is removed and the
- * path to the full text. Only the layout is the tool's: every word is from the files.
+ * with its name on its own line and its statement below, then the path to the full
+ * text. Only the layout is the tool's: every word is from the files.
  * The lines are wrapped to `width`.
  */
 export function intentSummary(change: Change, width: number): string[] {
   const lines: string[] = [];
   const policy = riskPolicy(change.root);
   for (const m of changedIntents(change)) {
-    const fresh = !m.exists || m.oldFormat;
-    lines.push(`${m.capability} (${fresh ? 'new' : 'changes the canonical intent'})`, '');
+    if (m.exists && !m.oldFormat && m.intent.text !== null && m.intent.canonical !== null) {
+      lines.push(...changeSummary(change.root, m, width));
+      continue;
+    }
+    lines.push(`${m.capability} (${!m.exists || m.oldFormat ? 'new' : 'changes the canonical intent'})`, '');
     if (m.intent.text === null) {
       lines.push(`  The intent cannot be put together: see ${m.intent.file ?? 'the change folder'}`, '');
       continue;
@@ -144,7 +149,7 @@ export function intentSummary(change: Change, width: number): string[] {
       of.forEach((item, i) => {
         const number = `${i + 1}. `;
         lines.push(
-          `    ${number}${item.name}${!fresh && item.mark ? ` [${item.mark}]` : ''}`,
+          `    ${number}${item.name}`,
           `    ${' '.repeat(number.length)}${item.statement}`,
           '',
         );
@@ -156,15 +161,6 @@ export function intentSummary(change: Change, width: number): string[] {
     // The project sections the risk policy names, with their text.
     for (const s of projectSectionsOf(m.intent.text, policy)) {
       lines.push(`  ${s.name}`, `    ${flat(s.text) || '(none stated)'}`, '');
-    }
-    if (!fresh && m.intent.canonical !== null) {
-      const old = parseIntentFile(m.intent.canonical);
-      const names = new Set(items.map((item) => `${item.kind} ${key(item.name)}`));
-      const removed = [
-        ...old.outcomes.filter((o) => !names.has(`outcome ${key(o.name)}`)).map((o) => `outcome "${o.name}"`),
-        ...old.constraints.filter((c) => !names.has(`constraint ${key(c.name)}`)).map((c) => `constraint "${c.name}"`),
-      ];
-      if (removed.length > 0) lines.push(`  Removed: ${removed.join(', ')}`);
     }
     lines.push(`  Full text: ${m.intent.file ?? `openintend/changes/${change.id}/intents/${m.capability}/`}`, '');
   }
