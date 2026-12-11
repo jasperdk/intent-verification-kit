@@ -10,6 +10,7 @@ import { canonicalDir, capabilitiesUnder, type Change, changesDir, loadChange, r
 import { mergedIntents, storedRisk } from '../change/merged.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { CONFIG_PATH, UsageError } from '../project.js';
+import { fingerprint } from './fingerprint.js';
 
 /**
  * Rule K of the guard: what a pull request archives is what the owner's decisions cover.
@@ -26,6 +27,7 @@ import { CONFIG_PATH, UsageError } from '../project.js';
  */
 
 const ARCHIVE = 'openintend/changes/archive';
+const INTENTS = 'openintend/intents';
 const CANONICAL = ['intent.md', 'spec.md', 'capability.yaml'] as const;
 
 export interface ArchivedChanges {
@@ -33,15 +35,17 @@ export interface ArchivedChanges {
   head: string;
   /** The changes this pull request archived, in the order of their ledger lines, with their archive folder's name. */
   archived: Array<{ id: string; folder: string }>;
+  /** The canonical files rule C reports, project-relative: not reported twice. */
+  foreign: readonly string[];
 }
 
 /** Every finding of rule K, for the owner's label to never cover. */
-export function notApproved({ base, head, archived }: ArchivedChanges): string[] {
+export function notApproved({ base, head, archived, foreign }: ArchivedChanges): string[] {
   if (archived.length === 0) return [];
   const found: string[] = [];
   const bench = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-bench-')));
   try {
-    for (const path of [CONFIG_PATH, 'openintend/intents']) {
+    for (const path of [CONFIG_PATH, INTENTS]) {
       if (existsSync(join(base, path))) cpSync(join(base, path), join(bench, path), { recursive: true });
     }
     const touched = new Set<string>();
@@ -62,7 +66,10 @@ export function notApproved({ base, head, archived }: ArchivedChanges): string[]
       }
     }
     // After a change that could not be judged, what the canonical files should be is not known.
-    if (judged) found.push(...differences(bench, head, [...touched].sort(), archived.map(({ id }) => id).join(', ')));
+    if (judged) {
+      found.push(...differences(bench, head, [...touched].sort(), archived.map(({ id }) => id).join(', ')));
+      found.push(...writtenByNone(base, head, touched, foreign));
+    }
   } finally {
     rmSync(bench, { recursive: true, force: true });
   }
@@ -162,7 +169,7 @@ function isLinked(root: string, path: string): boolean {
 function differences(bench: string, head: string, capabilities: string[], ids: string): string[] {
   return capabilities.flatMap((capability) =>
     CANONICAL.flatMap((name) => {
-      const path = `openintend/intents/${capability}/${name}`;
+      const path = `${INTENTS}/${capability}/${name}`;
       const next = agentNext('take the archives back with openintend archive <change> --undo, newest first, and archive again: nothing else writes this file');
       if (isLinked(head, path)) {
         return [`${path}: is a link, or lies behind one. A canonical file is a plain file that openintend archive writes. ${next}`];
@@ -173,4 +180,35 @@ function differences(bench: string, head: string, capabilities: string[], ids: s
       return [`${path}: differs from what the archive of ${ids} gives on the base branch's text. ${next}`];
     }),
   );
+}
+
+/** Every file and link under `openintend/intents` of a project, project-relative. */
+function canonicalTree(root: string): string[] {
+  const found: string[] = [];
+  const walk = (path: string) => {
+    if (!existsSync(join(root, path))) return;
+    for (const entry of readdirSync(join(root, path), { withFileTypes: true })) {
+      if (entry.isDirectory()) walk(`${path}/${entry.name}`);
+      else found.push(`${path}/${entry.name}`);
+    }
+  };
+  walk(INTENTS);
+  return found;
+}
+
+/**
+ * The files under `openintend/intents` that changed although no archive writes them. Rule C
+ * goes by the names in an archive folder and so lets a file through that only looks like
+ * one an archive writes; here the capabilities come from what the archives wrote.
+ */
+function writtenByNone(base: string, head: string, touched: ReadonlySet<string>, foreign: readonly string[]): string[] {
+  const written = new Set([...touched].flatMap((capability) => CANONICAL.map((name) => `${INTENTS}/${capability}/${name}`)));
+  return [...new Set([...canonicalTree(base), ...canonicalTree(head)])]
+    .filter((path) => !written.has(path) && !foreign.includes(path) && fingerprint(base, path) !== fingerprint(head, path))
+    .sort()
+    .map(
+      (path) =>
+        `${path}: changed, and no archive of this pull request writes it. Canonical files are written only by "openintend archive". ` +
+        agentNext(`take the change to ${path} out of the pull request (git checkout <base> -- ${path})`),
+    );
 }

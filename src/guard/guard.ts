@@ -48,7 +48,8 @@ import { changedSettings, publishSettings } from './publish.js';
  *      publish by, or adds, changes or removes a file the command of the base or the
  *      head names: that command runs with the owner's permissions too; or
  *   K. archives a change the owner's decisions do not cover, or leaves a canonical file of
- *      its capabilities other than its archive gives (see `approved.ts`).
+ *      its capabilities other than its archive gives, or changes one no archive writes (see
+ *      `approved.ts`).
  * A file of F, I or J that is a link is compared by the content it leads to.
  * With `allowOwnerStep` (the label `owner-step`) only the findings an owner step causes
  * by design are notices (see `ownerStep` below), and the findings F, G, H, I and J, which
@@ -364,7 +365,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
   // K. What was archived is what the owner decided on: a record that was forged and taken out again leaves no difference for B.
   const listed = new Map(inOrder.map((one) => [one.id, one.folder]));
   for (const [id, folder] of archived) if (!listed.has(id)) listed.set(id, folder.slice(ARCHIVE.length + 1));
-  found.push(...notApproved({ base, head, archived: [...listed].map(([id, folder]) => ({ id, folder })) }));
+  found.push(...notApproved({ base, head, archived: [...listed].map(([id, folder]) => ({ id, folder })), foreign }));
 
   // D. The loop record of an open change only grows: the events it had stay as they were.
   for (const id of baseOpen.filter((c) => headOpen.includes(c))) {
