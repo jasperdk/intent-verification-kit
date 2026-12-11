@@ -9,7 +9,7 @@ import { mergedCapabilities } from '../src/change/capabilities.js';
 import { loadChange } from '../src/change/load.js';
 import { placeCheck } from '../src/verify/selection.js';
 import { REPO } from './helpers/build.js';
-import { specsWith } from './helpers/specs.js';
+import { openSpecs, specsWith } from './helpers/specs.js';
 
 // This change, and those that rename or remove a title one of these specs selects.
 const CHANGES = ['decision-words-specs', 'intent-driven-naming', 'remove-earlier-workflow'];
@@ -166,7 +166,14 @@ test('every title selection of the specs the rename touches selects a test', () 
   const texts = specsWith('remove-earlier-workflow');
   expect(texts.size).toBeGreaterThanOrEqual(26);
   const files = testFiles();
-  expect([...texts].flatMap(([capability, spec]) => selectingNothing(spec, files).map((line) => `${capability}: ${line}`))).toEqual([]);
+  // A selection an open change already corrects waits for its archive, as `ivk verify` calls it: pending.
+  const open = openSpecs();
+  const corrected = (capability: string, line: string) =>
+    open.some(([name, spec]) => name === capability && !selectingNothing(spec, files).includes(line));
+  const found = [...texts].flatMap(([capability, spec]) =>
+    selectingNothing(spec, files).filter((line) => !corrected(capability, line)).map((line) => `${capability}: ${line}`),
+  );
+  expect(found).toEqual([]);
 });
 
 test('a title selection is read alternative by alternative', () => {

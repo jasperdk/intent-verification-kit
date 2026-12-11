@@ -18,3 +18,11 @@ export function specsWith(id: string): Map<string, string> {
   }
   return specs;
 }
+
+/** The specs every open change will leave, as `[capability, spec]`: a test renamed there is named by its own spec until it is archived. */
+export function openSpecs(): Array<[string, string]> {
+  const ids = readdirSync(join(REPO, 'openintend/changes')).filter((id) => existsSync(join(REPO, 'openintend/changes', id, 'change.yaml')));
+  return ids.flatMap((id) =>
+    mergedCapabilities(loadChange(REPO, id)).flatMap((merged): Array<[string, string]> => (merged.spec.text === null ? [] : [[merged.capability, merged.spec.text]])),
+  );
+}
