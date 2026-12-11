@@ -17,7 +17,7 @@ Success is that the owner can lower it, and a rename need not raise it.
 On archive, a capability named in a risk statement gets the stated risk: lower than now, or unchanged where the change would raise it. *My call:* I recommend this over exempting text-only changes: no check can tell rewording from a new promise, so the agent would decide.
 
 ### Outcome: One approval can lower many
-A change may hold only risk statements, without intent text or spec. The capabilities it names are verified as usual, and an acceptance is asked only when today's rule asks for one.
+A change may hold only risk statements, without intent text or spec. The capabilities it names are verified as usual, and an acceptance is asked only when the existing rule asks for one.
 
 ### Outcome: The owner sees every move
 `approve` shows each stored risk the change raises, and each risk statement in full.

@@ -13,5 +13,4 @@ approved change states it.
 
 ### Constraint: Tests only
 Nothing under `src/`, `bin/` or `scripts/` uses these tests. *My call:* I recommend
-this over the old text, which no check can show, so high-risk changes here cost an
-acceptance.
+a rule a check can show, because an unchecked one costs an acceptance at high risk.
