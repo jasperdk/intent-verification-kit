@@ -9,10 +9,10 @@ import { guard } from '../../src/guard/guard.js';
 import { checkCommand, checkWrite } from '../../src/hooks/rules.js';
 import { installHooks } from '../../src/hooks/installed.js';
 import type { Runner } from '../../src/verify/run.js';
-import { approveAs, approveIntentAs, cli, fakeTerminal } from '../helpers/cli.js';
+import { approveIntentAs, cli, fakeTerminal } from '../helpers/cli.js';
 import { runAccept } from '../../src/commands/accept.js';
-import { changeFiles, flow2Files, project, SPEC_OK, write } from '../helpers/project.js';
-import { makeReady } from '../helpers/workflow.js';
+import { flow2Files, INTENT_OK, project, SPEC_OK, write } from '../helpers/project.js';
+import { makeVerified, passingRunner } from '../helpers/workflow.js';
 
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
@@ -39,8 +39,8 @@ test("validate shows the agent's hint under an issue in a spec", () => {
 });
 
 test("an issue in an approved intent is the owner's", () => {
-  const root = project(changeFiles('c1', { intent: '# T\n## Intent\nwhy\n## Domain Context\nd\n## Success Criteria\n### Criterion: C\nx\n#### Scenario: S\n- WHEN a\n- THEN b\n## Validation\nv\n' }));
-  approveAs(root, 'c1', ['intent']);
+  const root = project(flow2Files('c1'));
+  approveIntentAs(root, 'c1');
   write(root, { 'openintend/changes/c1/intents/cap/intent.md': '# T\n## Intent\nwhy\n' });
   const r = runValidate({ cwd: root });
   const hint = after(r.stdout, 'missing-element');
@@ -140,19 +140,20 @@ test('each hook refusal carries a hint', () => {
 });
 
 test('each guard finding carries a hint', () => {
-  const head = project(changeFiles('demo'));
-  makeReady(head, 'demo');
-  expect(cli(head, ['archive', 'demo']).exitCode).toBe(0);
-  write(head, changeFiles('open'));
-  approveAs(head, 'open', ['intent', 'design', 'tasks']);
+  const head = project(flow2Files('demo'));
+  makeVerified(head, 'demo');
+  expect(runArchive({ cwd: head, change: 'demo', runner: passingRunner }).exitCode).toBe(0);
+  write(head, flow2Files('open', { capability: 'other' }));
+  approveIntentAs(head, 'open');
   const base = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-base-')));
   cpSync(head, base, { recursive: true });
 
-  write(head, { 'openintend/changes/open/design.md': '# Design\nchanged\n' });
-  approveAs(head, 'open', ['intent']);
+  write(head, { 'openintend/changes/open/intents/other/intent.md': `${INTENT_OK}changed\n` });
+  approveIntentAs(head, 'open');
   const ledger = join(head, 'openintend/ledger.jsonl');
   writeFileSync(ledger, `${readFileSync(ledger, 'utf8')}{"v":2,"id":"made-up"}\n`);
   writeFileSync(join(head, 'openintend/intents/cap/intent.md'), 'edited\n');
+  write(head, { 'openintend/changes/archive/2026-01-01-made-up/notes.md': 'by hand\n' });
 
   const { violations } = guard({ base, head });
   expect(violations.length).toBeGreaterThanOrEqual(4);

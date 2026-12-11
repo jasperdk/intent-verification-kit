@@ -17,8 +17,9 @@ npx vitest run tests/intent/parse.test.ts   # one file
 node bin/ivk.js validate          # must exit 0 in this repository
 node bin/ivk.js verify            # checks of every canonical spec; must exit 0
 node bin/ivk.js verify --results <dir>   # CI: answer test selections from test reports
-node bin/ivk.js gate <change> <step>   # is a step approved? exit 0 = open
-node bin/ivk.js verify <change>   # run a flow 2 change's checks; writes fidelity.md
+node bin/ivk.js status <change>        # where a change stands and whose step is next
+node bin/ivk.js gate <change> <step>   # is a step open (intent, accept, archive)? exit 0 = open
+node bin/ivk.js verify <change>   # run a change's checks; writes fidelity.md
 node bin/ivk.js verify <change> --replay   # the present checks on the code at red; CI runs it
 node bin/ivk.js loop <change>     # may I stop? exit 0 = stop, exit 1 = keep working
 node bin/ivk.js block <change> --reason "<text>"   # hand the change back to the owner
@@ -48,41 +49,44 @@ adds a verdict line to the ledger, removes or alters an event in a change's
 `loop.yaml`, touches the ledger, a canonical intent or spec,
 or the archive other than through `ivk archive`, archives what the owner's approval
 or acceptance does not cover (judged again from the base branch), or removes, changes or turns
-off an installed hook (the Claude Code entries or the guard workflow). For a change with `flow: 2`
-only its `intent` gate counts; its `specs/`, `design.md` and `tasks.md` may change.
+off an installed hook (the Claude Code entries or the guard workflow). Of a change's gates
+only `intent` counts; its `specs/`, `design.md` and `tasks.md` may change.
 Run it locally before opening a pull request. The label `owner-step` turns only the
 findings an owner step causes into notices (an added approval, acceptance or review, a
 verdict line, a gate that step closed); every other finding still fails. Only the
 repository owner adds it, or the owner step (`approve`, `accept`, `verdict`,
-`fidelity --review`, `override`) the owner runs, which opens its own pull request with
+`override`) the owner runs, which opens its own pull request with
 that label. Never add it yourself. The guard binds only as a required check on the
 hosting service, which is the owner's setting.
+
+## First step on every change
+
+Run `node bin/ivk.js status <change>`, then `node bin/ivk.js gate <change> intent`. The
+first says where the change stands and whose step is next; the second whether you may
+build (exit `0`). Every open change is intent-driven: its `change.yaml` has `flow: 2`.
 
 ## Rules that are never broken
 
 1. **Never record an approval, an acceptance, a review or a verdict.** `ivk approve`,
-   `ivk accept`, `ivk verdict` and `ivk fidelity --review` belong
+   `ivk accept` and `ivk verdict` belong
    to the repository owner and need an interactive terminal. Do not run them, script
-   them, pipe answers into them, call `recordApproval`, `recordIntentApproval`,
-   `recordDecision` or `recordReview` outside `tests/` (the one exception:
+   them, pipe answers into them, call `recordIntentApproval` or
+   `recordDecision` outside `tests/` (the one exception:
    `evals/src/workspace.ts` calls `recordIntentApproval` as `eval:reviewer`, for a
    temporary eval project outside this repository), write `approvals:` or
    `reviews:` entries into a `change.yaml` by hand, or append a verdict line to the
    ledger. When a step needs the owner, stop and say which command they need to run.
 2. **Never edit approved files of an open change.** In `openintend/changes/<id>/`
-   these are, for a change with `flow: 2`, `change.yaml` and everything under
-   `intents/`; its `specs/`, `design.md` and `tasks.md` are yours to write and change.
-   For changes without `flow: 2` they are `change.yaml`, `design.md`, `tasks.md` and
-   everything under `intents/`. They are approved by hash; any edit closes the gates.
-   If one looks wrong, stop and say so (in the issue or to the user) instead of fixing
-   it. One exception, for a change with `flow: 2`: when a moved item closed its `intent` gate
+   these are `change.yaml` and everything under `intents/`. They are approved by hash;
+   any edit closes the gate. The change's `specs/`, `design.md` and `tasks.md` are yours
+   to write and change. If an approved file looks wrong, stop and say so (in the issue or
+   to the user) instead of fixing it. One exception: when a moved item closed its `intent` gate
    (another archive altered an item it names: `canonical changed`), correct the files under
    its `intents/` to fit the new text, in a pull request of its own after that archive is
    merged; `change.yaml` stays protected and the owner approves again. An unrelated archive
    closes no gate and ends no acceptance.
-3. **Check the gate before implementing.** For a change with `flow: 2`,
-   `node bin/ivk.js gate <change> intent` must exit `0`; for changes without
-   `flow: 2`, `node bin/ivk.js gate <change> tasks`. If it does not, stop.
+3. **Check the gate before implementing.** `node bin/ivk.js gate <change> intent`
+   must exit `0`. If it does not, stop.
 4. **Never edit by hand:** `openintend/ledger.jsonl`, `openintend/intents/**` (canonical
    intents and specs are written only by `ivk archive`),
    `openintend/changes/archive/**` and `openintend/changes/<id>/loop.yaml` (the record
@@ -101,8 +105,8 @@ cannot load its own code (a stale `dist/`, as after merging `main` without a reb
 `scripts/claude-hook.mjs` lets exactly `npm run build`, `npm ci` and
 `npm ci && npm run build` through and refuses every other call; run one of them. Nothing under `src/` may name a harness: harness code goes
 in `adapters/`. It refuses
-`ivk approve`, `ivk accept` (and its old name `ivk review`),
-`ivk verdict`, `ivk fidelity --review`, `ivk override`, and edits or writes to the ledger, canonical intents,
+`ivk approve`, `ivk accept`, `ivk verdict`, `ivk override` (and two commands only
+[older versions](docs/earlier-workflow.md#commands-that-are-gone) have), and edits or writes to the ledger, canonical intents,
 the archive, a change's `loop.yaml` and the approved files (rule 2) of a change that
 has an approval, and any edit that changes the `approvals:` or `reviews:` of a
 `change.yaml`, whether or not the change has an approval yet. It also refuses removing, changing or turning off the hooks
@@ -118,24 +122,21 @@ the guard (see Commands).
 ## How work is organised
 
 - A change lives in `openintend/changes/<id>/` on `main`: `intents/` (what must be
-  true), later `fidelity.md`. A change with
-  `flow: 2` also has `specs/` (the criteria, scenarios and checks you derive from the
-  intent) and, once verified, `verify.yaml`. Read the intents, and the design where
+  true), `specs/` (the criteria, scenarios and checks you derive from the intent) and,
+  once verified, `fidelity.md` and `verify.yaml`. Read the intents, and the design where
   there is one, before writing code.
-- A design is optional for a change with `flow: 2`; `ivk new` does not create
+- A design is optional; `ivk new` does not create
   it (`ivk instructions design` prints the template). What decides it is the
   size of the change and its risk: write `design.md` when the change touches several
   modules, adds an interface, a file format or an exit code, or carries decisions a
   reader would otherwise have to guess, and at `high` risk unless the change is
   trivial. A small change needs none; a change without a design is built from its
-  intent and spec. A change without `flow: 2` always has a `design.md`, which is
-  approved.
-- A task list is optional for a change with `flow: 2`. Working on a change alone,
+  intent and spec.
+- A task list is optional. Working on a change alone,
   plan however you like and write none. Write `tasks.md` only to split the change
   across several pull requests, or across workers that run in parallel and must not
   touch the same files; `ivk new` does not create it
-  (`ivk instructions tasks` prints the template). A change without `flow: 2`
-  always has a `tasks.md`, which is approved.
+  (`ivk instructions tasks` prints the template).
 - When a change has a `tasks.md`, each task in it is a GitHub issue, written by `scripts/task-issues.mjs`
   from `tasks.md` and the change's optional `issues.yaml` (see `docs/development.md`). Work on a branch cut from `main` and open
   the pull request against `main`. There is no long-lived `change/<id>` branch: the
@@ -157,21 +158,21 @@ the guard (see Commands).
 - Issue comments titled "Implementation notes for this task" carry decisions the
   design leaves open. Follow them; lines marked *My call* are the planner's choices
   and count as deviations to list.
-- Working on a change with `flow: 2` in a loop: before you stop, run
+- Working on a change in a loop: before you stop, run
   `ivk loop <id>`. Exit `1` means keep working, and the line it prints names the
   next step; exit `0` means you may stop. Do not remove or weaken a check to get a
   pass. When a check and the intent conflict, two parts of the intent cannot both
   hold, or the intent is silent on something too large for an assumption, run
   `ivk block <id> --reason "<text>"` and stop: that is a correct way to end.
   `ivk instructions loop` prints this contract.
-- Closing a change with `flow: 2`: the agent runs `ivk verify <id>` until it
+- Closing a change: the agent runs `ivk verify <id>` until it
   passes, then `ivk archive <id>`. At `high` risk an acceptance is asked only when
   a row is unchecked (or the last acceptance answered `fix`): `ivk status <id>`
   then names `ivk accept <id>` as the owner's next step, and the agent stops
   after a passing `verify` and says so; only after the owner accepts does it run
   `archive`. When every row is checked nobody is asked and the agent archives. The
   owner may later record `ivk verdict <id>`; the agent never does.
-- The closing pull request of a `flow: 2` change (the only one, or for a change with a
+- The closing pull request of a change (the only one, or for a change with a
   `tasks.md` that of the last task) ends with `ivk archive <id>`: merging it
   finishes the change. Leave the archive out only when an acceptance is asked (the
   change is merged, the owner accepts, and a second pull request archives) or the
@@ -184,10 +185,6 @@ the guard (see Commands).
   `ivk archive <change> --undo` (refused for a merged archive), commit with
   `git add -A openintend` (the reopened change folder is new to git, so
   `git commit -a` would leave it out), then verify and archive again; never repair the ledger, a canonical file or the archive by hand.
-- Closing a change without `flow: 2`: the agent prepares `fidelity.md`
-  (`ivk fidelity <id>`, fill every row with evidence, set the `Implementation:`
-  line), then stops. The owner reviews and approves. Only then does the agent run
-  `ivk archive <id>`.
 
 ## Orchestrator sessions
 
@@ -200,8 +197,7 @@ session for an issue.
   to be closed, and end. Do not open a pull request for it.
 - **Assignment is an intake signal, not an approval.** The owner assigning an issue
   starts a worker on it. It does not approve a plan, a design or a gate; the gate check
-  (`node bin/ivk.js gate <change> intent`, or `tasks` for a change without
-  `flow: 2`) still decides.
+  (`node bin/ivk.js gate <change> intent`) still decides.
 
 ## Code layout
 
@@ -210,11 +206,10 @@ session for an issue.
 | `src/cli.ts` | Command registration only (commander) |
 | `src/commands/` | One `run<Name>(opts): CommandResult` per command |
 | `src/intent/` | Parse and validate intent files and deltas; pure |
-| `src/change/` | Load a change, step digests, approvals and gates |
-| `src/fidelity/` | Report rows and scores, review records |
-| `src/verify/` | Run a spec's checks and record verify runs (`flow: 2`) |
-| `src/loop/` | The loop record (`loop.yaml`) and the loop state: rounds, budget, block (`flow: 2`) |
-| `src/archive/` | Preflight (reads only) and publish; `verified.ts` archives a `flow: 2` change |
+| `src/change/` | Load a change, its hashes, approvals, acceptances and gates |
+| `src/verify/` | Run a spec's checks and record verify runs |
+| `src/loop/` | The loop record (`loop.yaml`) and the loop state: rounds, budget, block |
+| `src/archive/` | Preflight (reads only) and `verified.ts`, which publishes a change |
 | `src/skills.ts` | The one skill `ivk skills` installs; where a harness reads it and in what format is its adapter's (`skillFile`) |
 | `tests/` | Mirrors `src/`; helpers in `tests/helpers/` |
 | `examples/handover/` | The walkthrough, replayed by `tests/walkthrough.test.ts` |
@@ -241,10 +236,10 @@ session for an issue.
 - Names of criteria, scenarios and constraints match case-insensitively.
 - TypeScript is strict ESM (`NodeNext`): relative imports end in `.js`.
 - Runtime dependencies are `commander` and `yaml`. Do not add another.
-- Tests use temporary projects from `tests/helpers/project.ts`. Approvals,
-  acceptances and reviews in tests go through `approveIntentAs`, `decideAs` and
-  `makeVerified` for a change with `flow: 2`, and `approveAs`, `reviewAs` and
-  `makeReady` for one without, as a labelled test reviewer. Tests never touch this repository's own `openintend/ledger.jsonl`.
+- Tests use temporary projects from `tests/helpers/project.ts`. Approvals and
+  acceptances in tests go through `approveIntentAs`, `decideAs` and
+  `makeVerified`, as a labelled test reviewer. An open change of the earlier workflow is
+  a text fixture (`earlierFiles`). Tests never touch this repository's own `openintend/ledger.jsonl`.
 - `dist/` is build output and is not committed.
 - People are never named in the ledger or in `performers`: use `human` or
   `agent:<name>`.

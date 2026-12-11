@@ -9,9 +9,9 @@ import { runArchive } from '../src/commands/archive.js';
 import { runBlock } from '../src/commands/block.js';
 import { runLoop } from '../src/commands/loop.js';
 import { runVerify } from '../src/commands/verify.js';
-import { approveAs, approveIntentAs, cli } from './helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, SPEC_OK, write, SPEC_UNCHECKED } from './helpers/project.js';
-import { decideAs, fillReport, makeReady, makeVerified, passingRunner, reviewAs } from './helpers/workflow.js';
+import { approveIntentAs, cli } from './helpers/cli.js';
+import { earlierFiles, flow2Files, INTENT_OK, project, SPEC_OK, write, SPEC_UNCHECKED } from './helpers/project.js';
+import { decideAs, makeVerified, passingRunner } from './helpers/workflow.js';
 
 const ID = 'demo';
 const DIR = `openintend/changes/${ID}`;
@@ -28,8 +28,8 @@ function run(base: string, head: string, allowOwnerStep = false): string[] {
 }
 
 function approvedProject(): string {
-  const head = project(changeFiles(ID));
-  approveAs(head, ID, ['intent', 'design', 'tasks']);
+  const head = project(flow2Files(ID));
+  approveIntentAs(head, ID);
   return head;
 }
 
@@ -47,74 +47,63 @@ test('ordinary implementation work passes', () => {
 test('opening a new change and editing it before any approval passes', () => {
   const head = project();
   const base = baseOf(head);
-  write(head, changeFiles(ID));
+  write(head, flow2Files(ID));
   expect(run(base, head)).toEqual([]);
   const later = baseOf(head);
   write(head, { [`${DIR}/design.md`]: '# Design\nbetter\n' });
   expect(run(later, head)).toEqual([]);
 });
 
-test.each([
-  ['design.md', 'design'],
-  ['tasks.md', 'tasks'],
-  ['intents/cap/intent.md', 'intent'],
-])('editing approved %s closes the %s gate and is refused', (file, step) => {
-  const head = approvedProject();
-  const base = baseOf(head);
-  const path = join(head, DIR, file);
-  writeFileSync(path, `${readFileSync(path, 'utf8')}\nedited\n`);
-  // Later gates depend on earlier files, so more than one gate may close.
-  expect(run(base, head).join('\n')).toContain(`${ID}: the "${step}" gate was open and is now closed`);
-});
-
 test('recording an approval is refused', () => {
-  const head = project(changeFiles(ID));
+  const head = project(flow2Files(ID));
   const base = baseOf(head);
-  approveAs(head, ID, ['intent']);
+  approveIntentAs(head, ID);
   const violations = run(base, head);
   expect(violations).toHaveLength(1);
   expect(violations[0]).toContain(`${DIR}/change.yaml: approvals changed`);
 });
 
+test('an approval written into a change of the earlier workflow is refused', () => {
+  const files = earlierFiles(ID);
+  const yaml = `${DIR}/change.yaml`;
+  const head = project({ ...files, [yaml]: files[yaml].replace(/approvals:[\s\S]*/, '') });
+  const base = baseOf(head);
+  write(head, { [yaml]: files[yaml] });
+  expect(run(base, head).join('\n')).toContain(`${yaml}: approvals changed`);
+  const reviewed = baseOf(head);
+  write(head, { [yaml]: `${files[yaml]}reviews:\n  - seq: 4\n    n: 1\n    decision: accept\n` });
+  expect(run(reviewed, head).join('\n')).toContain(`${yaml}: reviews changed`);
+});
+
 test('a new change that arrives already approved is refused', () => {
   const head = project();
   const base = baseOf(head);
-  write(head, changeFiles(ID));
-  approveAs(head, ID, ['intent']);
+  write(head, flow2Files(ID));
+  approveIntentAs(head, ID);
   expect(run(base, head).join('\n')).toContain('approvals changed');
 });
 
-test('recording a review is refused', () => {
-  const head = approvedProject();
-  fillReport(head, ID);
-  const base = baseOf(head);
-  reviewAs(head, ID);
-  const text = run(base, head).join('\n');
-  expect(text).toContain(`${DIR}/change.yaml: reviews changed`);
-  expect(text).toContain(`${DIR}/reviews/`);
-});
-
 test('the owner-step label turns violations into notices', () => {
-  const head = project(changeFiles(ID));
+  const head = project(flow2Files(ID));
   const base = baseOf(head);
-  approveAs(head, ID, ['intent']);
+  approveIntentAs(head, ID);
   const result = guard({ base, head, allowOwnerStep: true });
   expect(result.violations).toEqual([]);
   expect(result.notices).toHaveLength(1);
 });
 
 test('a real archive passes', () => {
-  const head = project(changeFiles(ID));
-  makeReady(head, ID);
+  const head = project(flow2Files(ID));
+  makeVerified(head, ID);
   const base = baseOf(head);
-  expect(cli(head, ['archive', ID]).exitCode).toBe(0);
+  expect(runArchive({ cwd: head, change: ID, runner: passingRunner }).exitCode).toBe(0);
   expect(run(base, head)).toEqual([]);
 }, 30_000);
 
 test('hand edits to the ledger, canonical intents and the archive are refused', () => {
-  const head = project(changeFiles(ID));
-  makeReady(head, ID);
-  expect(cli(head, ['archive', ID]).exitCode).toBe(0);
+  const head = project(flow2Files(ID));
+  makeVerified(head, ID);
+  expect(runArchive({ cwd: head, change: ID, runner: passingRunner }).exitCode).toBe(0);
   const base = baseOf(head);
 
   const ledger = join(head, 'openintend/ledger.jsonl');
@@ -135,18 +124,15 @@ test('hand edits to the ledger, canonical intents and the archive are refused', 
 }, 30_000);
 
 test('rewriting earlier ledger lines is refused even alongside an archive', () => {
-  const head = project(changeFiles(ID));
-  makeReady(head, ID);
+  const head = project(flow2Files(ID));
+  makeVerified(head, ID);
   write(head, { 'openintend/ledger.jsonl': '{"v":2,"id":"older"}\n' });
   const base = baseOf(head);
-  // The archive approval pinned the canonical base, not the ledger, so archive still runs.
-  expect(cli(head, ['archive', ID]).exitCode).toBe(0);
+  expect(runArchive({ cwd: head, change: ID, runner: passingRunner }).exitCode).toBe(0);
   const ledger = join(head, 'openintend/ledger.jsonl');
   writeFileSync(ledger, readFileSync(ledger, 'utf8').replace('"older"', '"renamed"'));
   expect(run(base, head).join('\n')).toContain('openintend/ledger.jsonl: earlier lines were changed');
 }, 30_000);
-
-// Changes with `flow: 2`: the intent is approved; the spec, design and tasks are the agent's.
 
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 

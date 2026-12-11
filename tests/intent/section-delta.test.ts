@@ -844,6 +844,31 @@ Serves: First
     expect(names(merged, SPEC_SCHEMA, 'Assumptions')).toEqual(['Old guess']);
   });
 
+  test('operations that do not fit are skipped and the rest is applied', () => {
+    const merged = apply(INTENT, '# Delta: H\n\n## MODIFIED Outcomes\n\n### Outcome: Nope\nx\n\n### Outcome: First\nOne, better.\n', INTENT_SCHEMA);
+    expect(merged).toBe(once(INTENT, '### Outcome: First\nOne.\n', '### Outcome: First\nOne, better.\n'));
+  });
+
+  test('removing the last item of the file keeps everything before it, blank lines too', () => {
+    for (const eol of ['\n', '\r\n']) {
+      const before = `# T${eol}${eol}## Constraints${eol}${eol}### Constraint: A${eol}Keep.${eol}  ${eol}`;
+      const merged = apply(`${before}### Constraint: B${eol}Drop.${eol}`, '## REMOVED Constraints\n\n### Constraint: B\nGone.\n', INTENT_SCHEMA);
+      expect(merged).toBe(before);
+    }
+  });
+
+  test('a very large replacement body does not throw', () => {
+    const body = Array.from({ length: 200_000 }, (_, i) => `line ${i}`).join('\n');
+    const merged = apply(INTENT, `# Delta: H\n\n## REPLACED Intent\n${body}\n`, INTENT_SCHEMA);
+    expect(merged).toContain('line 0\n');
+    expect(merged).toContain('line 199999\n');
+  });
+
+  test('a heading inside a replaced body stays in the body', () => {
+    const merged = apply(INTENT, '# Delta: H\n\n## REPLACED Intent\nWhy.\n\n### In short\nBecause.\n', INTENT_SCHEMA);
+    expect(merged).toBe(once(INTENT, '## Intent\nWhy.\n', '## Intent\nWhy.\n\n### In short\nBecause.\n'));
+  });
+
   test('a delta that does not fit leaves the canonical text unchanged', () => {
     for (const delta of [
       '# Delta: H\n\n## ADDED Outcomes\n\n### Outcome: First\nAgain.\n',

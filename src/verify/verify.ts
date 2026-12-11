@@ -4,7 +4,7 @@ import { canonicalCapabilities, mergedCapabilities, touchedCapabilities } from '
 import { coverageRefusals } from '../change/coverage.js';
 import { flowGates } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
-import { canonicalDir, type Change, changesDir, loadChange, readIfExists } from '../change/load.js';
+import { canonicalDir, type Change, changesDir, EarlierChangeError, loadChange, readIfExists } from '../change/load.js';
 import { validateFiles } from '../commands/validate.js';
 import { isOldFormat } from '../intent/intent-file.js';
 import { commands, parseSpec } from '../intent/spec-file.js';
@@ -74,13 +74,12 @@ export function changeFiles(change: Change): string[] {
 const NOTHING = { rows: [], run: null, failures: [], removed: [], dropped: [], fewer: [] };
 const refused = (refusal: string, hint: string): Verification => ({ ok: false, issues: [], ...NOTHING, refusal, hint });
 
-/** Why a change cannot be verified before anything is read for validation: not `flow: 2`, a missing spec, an uncovered change. */
 /** What to do after a refusal for a missing or uncovering spec. */
 export const specsHint = (id: string) =>
   agentNext(`write what is named above under openintend/changes/${id}/specs/, then run ivk verify ${id} again`);
 
+/** Why a change cannot be verified before anything is read for validation: a missing spec, an uncovered change. */
 export function refusalOf(change: Change, merged: ReturnType<typeof mergedCapabilities>): string | undefined {
-  if (change.flow !== 2) return `"${change.id}" is not an intent-driven change: use "ivk fidelity ${change.id}"`;
   const missing = merged
     .filter((m) => m.intent.source !== 'none' && m.spec.source === 'none')
     .map((m) => `${m.capability} has an intent but no spec: write openintend/changes/${change.id}/specs/${m.capability}/spec.md`);
@@ -204,12 +203,6 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
  * Nothing runs and nothing is written when validation has an error.
  */
 export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date, runner: Runner): Verification {
-  if (change.flow !== 2) {
-    return refused(
-      `"${change.id}" is not an intent-driven change: use "ivk fidelity ${change.id}"`,
-      agentNext(`prepare the fidelity report with ivk fidelity ${change.id}`),
-    );
-  }
   const timeoutMs = verifyTimeoutMs(change.root);
   const runners = testRunners(change.root);
   const merged = mergedCapabilities(change);
@@ -297,14 +290,20 @@ function openChangeIds(root: string): string[] {
 }
 
 /**
- * Capability → the open `flow: 2` changes whose `intent` gate is open and that touch it.
+ * Capability → the open changes whose `intent` gate is open and that touch it.
  * Their code may land before their archive replaces the canonical spec.
  */
 function approvedTouches(root: string): Map<string, string[]> {
   const touched = new Map<string, string[]>();
   for (const id of openChangeIds(root)) {
-    const change = loadChange(root, id);
-    if (change.flow !== 2) continue;
+    let change: Change;
+    try {
+      change = loadChange(root, id);
+    } catch (cause) {
+      // A change of the earlier workflow touches nothing: it is refused wherever it is named.
+      if (cause instanceof EarlierChangeError) continue;
+      throw cause;
+    }
     if (!flowGates(change, changeHashes(change), readRuns(change.dir)).intent.open) continue;
     for (const capability of touchedCapabilities(change)) {
       touched.set(capability, [...(touched.get(capability) ?? []), id]);
@@ -316,7 +315,7 @@ function approvedTouches(root: string): Map<string, string[]> {
 /**
  * Run the checks of every canonical `spec.md`, each distinct command once, and write
  * nothing. Old-format capabilities and those without a spec are skipped. A failure in
- * a capability that an approved open `flow: 2` change touches is `pending`.
+ * a capability that an approved open change touches is `pending`.
  */
 export function verifyProject(root: string, runner: Runner, resultsPath?: string): ProjectVerification {
   const timeoutMs = verifyTimeoutMs(root);

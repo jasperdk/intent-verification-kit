@@ -7,9 +7,9 @@ import { loadChange } from '../../src/change/load.js';
 import { runVerify } from '../../src/commands/verify.js';
 import type { CheckResult, CheckStatus, Runner } from '../../src/verify/run.js';
 import { checkedState } from '../../src/verify/state.js';
-import { approveAs, approveIntentAs, cli } from '../helpers/cli.js';
+import { approveIntentAs, cli } from '../helpers/cli.js';
 import { REPO } from '../helpers/build.js';
-import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, STANDARD_OK, write } from '../helpers/project.js';
+import { earlierFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, STANDARD_OK, write } from '../helpers/project.js';
 import { writeReport } from '../helpers/reports.js';
 import { withoutHint } from '../helpers/hints.js';
 
@@ -209,10 +209,12 @@ test('a change that only changes the spec of an existing capability still verifi
 });
 
 test('an old-flow change is refused', () => {
-  const root = project(changeFiles('c1'));
-  const r = verify(root, fake().runner);
-  expect(r.exitCode).toBe(1);
-  expect(withoutHint(r.stderr)).toBe('"c1" is not an intent-driven change: use "ivk fidelity c1"');
+  const root = project(earlierFiles('c1'));
+  const { calls, runner } = fake();
+  const r = verify(root, runner);
+  expect(r.exitCode).toBe(2);
+  expect(withoutHint(r.stderr)).toContain('"c1" is a change of the earlier workflow, which is removed');
+  expect(calls).toEqual([]);
 });
 
 test('a delta runs the checks of the whole merged spec and marks only what it changed', () => {
@@ -342,8 +344,7 @@ test('project: with that change unapproved, or not flow 2, the failure fails', (
   write(stale, { [`${C}/intents/cap/intent.md`]: `${INTENT_OK}\nedited after approval\n` });
   expect(verifyAll(stale, fake({ 'check-s': 'failed' }).runner).exitCode).toBe(1);
 
-  const oldFlow = project({ ...canonical('cap'), ...changeFiles('c1') });
-  approveAs(oldFlow, 'c1', ['intent', 'design', 'tasks']);
+  const oldFlow = project({ ...canonical('cap'), ...earlierFiles('c1') });
   expect(verifyAll(oldFlow, fake({ 'check-s': 'failed' }).runner).exitCode).toBe(1);
 });
 

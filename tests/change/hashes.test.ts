@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { changeHashes, type Hashes } from '../../src/change/hashes.js';
@@ -49,6 +49,24 @@ test('editing an intent file changes approval and intent', () => {
 
 test('adding a capability under intents/ changes approval', () => {
   expect(afterEdit((root) => write(root, { [`${C}/intents/other/intent.md`]: INTENT_OK }))).toContain('approval');
+});
+
+test('removing an intent file, or moving it to another capability, changes approval', () => {
+  const file = `${C}/intents/cap/intent.md`;
+  const removed = afterEdit((root) => rmSync(join(root, file)));
+  expect(removed).toContain('approval');
+  // The same text under another name is another approval: what was approved says which capability it is about.
+  const at = (capability: string) => {
+    const root = project({ [`${C}/change.yaml`]: 'id: c1\nflow: 2\nrisk: standard\n', [`${C}/intents/${capability}/intent.md`]: INTENT_OK });
+    return hashes(root).approval;
+  };
+  expect(at('renamed')).not.toBe(at('cap'));
+});
+
+test('a delta and a capability named delta.md with the same text have different approvals', () => {
+  const at = (path: string) =>
+    hashes(project({ [`${C}/change.yaml`]: 'id: c1\nflow: 2\nrisk: standard\n', [`${C}/intents/${path}`]: '# Delta: cap\n' })).approval;
+  expect(at('cap/delta.md')).not.toBe(at('cap/delta.md/intent.md'));
 });
 
 test.each([

@@ -1,13 +1,11 @@
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { gateStatus } from '../change/approvals.js';
 import { mergedCapabilities } from '../change/capabilities.js';
-import { changeDigests } from '../change/digest.js';
 import { flowGates } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
 import { canonicalDir, capabilitiesUnder, type Change, changesDir, loadChange, readBytesIfExists } from '../change/load.js';
-import { mergedIntents, storedRisk } from '../change/merged.js';
+import { storedRisk } from '../change/merged.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { CONFIG_PATH, UsageError } from '../project.js';
 import { fingerprint } from './fingerprint.js';
@@ -87,7 +85,7 @@ function refuseLinks(dir: string, prefix = ''): void {
   }
 }
 
-/** The archived change as an open change of the bench. */
+/** The archived change as an open change of the bench. One of the earlier workflow is refused there, as everywhere. */
 function onBench(bench: string, head: string, id: string, at: string): Change {
   refuseLinks(join(head, at));
   const dir = join(changesDir(bench), id);
@@ -103,11 +101,6 @@ function closedGates(change: Change): Array<{ what: string; owner: string }> {
     what: `the owner's approval does not cover it (${reason})`,
     owner: `ivk approve ${change.id}, when the archived text is wanted`,
   });
-  if (change.flow !== 2) {
-    // The digest of the archive step holds those of every step before it.
-    const status = gateStatus(change, changeDigests(change), 'archive');
-    return status.ok ? [] : [uncovered(status.reason)];
-  }
   // Without verify runs: whether the checks ran is CI's to find out, by running them.
   const { intent, accept } = flowGates(change, changeHashes(change), []);
   if (!intent.open) return [uncovered(intent.reason)];
@@ -125,25 +118,16 @@ function publishOnBench(change: Change): string[] {
   const { root } = change;
   // Everything is worked out before anything is written, as `archive` does.
   const write: Array<{ capability: string; files: Record<string, string> }> = [];
-  if (change.flow === 2) {
-    const intents = new Set(capabilitiesUnder(join(change.dir, 'intents')));
-    for (const m of mergedCapabilities(change)) {
-      write.push({
-        capability: m.capability,
-        files: {
-          ...(intents.has(m.capability) ? { 'intent.md': m.intent.text ?? '' } : {}),
-          'spec.md': m.spec.text ?? '',
-          'capability.yaml': `risk: ${storedRisk(change, m.capability, m.exists)}\n`,
-        },
-      });
-    }
-  } else {
-    for (const m of mergedIntents(change)) {
-      write.push({
-        capability: m.capability,
-        files: { 'intent.md': m.text, 'capability.yaml': `risk: ${storedRisk(change, m.capability, m.exists)}\n` },
-      });
-    }
+  const intents = new Set(capabilitiesUnder(join(change.dir, 'intents')));
+  for (const m of mergedCapabilities(change)) {
+    write.push({
+      capability: m.capability,
+      files: {
+        ...(intents.has(m.capability) ? { 'intent.md': m.intent.text ?? '' } : {}),
+        'spec.md': m.spec.text ?? '',
+        'capability.yaml': `risk: ${storedRisk(change, m.capability, m.exists)}\n`,
+      },
+    });
   }
   for (const { capability, files } of write) {
     const dir = canonicalDir(root, capability);

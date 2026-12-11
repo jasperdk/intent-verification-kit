@@ -104,11 +104,12 @@ Runtime dependencies are `commander` and `yaml`. Tests use `vitest`.
 
 ### Constraint: Plain files only
 All state lives in plain files under `openintend/` in the user's repository. No
-database, no network calls, no telemetry. Publishing an owner's decision as a pull
-request runs the user's own `git` and `gh`.
-*My call:* the last sentence is new. Since `decision-prompts`, an owner step pushes a
-branch and opens a pull request, which "no network calls" did not foresee; the
-sentence says how the two fit rather than leaving them in conflict.
+database, no telemetry, and no network calls of the tool's own. Publishing an owner's
+decision runs the user's own `git` and `gh`, or the command the project names in
+`publish.command`; a project can also turn it off. The event commands a project names
+under `on:` are its own too.
+*My call:* the old text named `git` and `gh` alone. Since `publish-providers` they are
+only the default route.
 
 ### Constraint: Agent-drivable
 Every read command has deterministic output, and every one except `guard` and

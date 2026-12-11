@@ -3,9 +3,9 @@ import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { check } from '../adapters/claude-code/index.mjs';
-import { approved, isFlow2 } from '../src/hooks/rules.js';
-import { approveAs, approveIntentAs, cli } from './helpers/cli.js';
-import { changeFiles, flow2Files, project } from './helpers/project.js';
+import { approved } from '../src/hooks/rules.js';
+import { approveIntentAs, cli } from './helpers/cli.js';
+import { earlierFiles, flow2Files, project } from './helpers/project.js';
 
 // Several tests run the hook as a process five or more times; under a loaded test run that takes longer than 5 s.
 vi.setConfig({ testTimeout: 20_000 });
@@ -96,32 +96,49 @@ test.each([
 });
 
 test('approved files of a change with an approval are protected; others are not', () => {
-  const root = project(changeFiles(ID));
+  const root = project(flow2Files(ID));
   const edit = (path: string, tool_name = 'Write') =>
     check({ tool_name, tool_input: { file_path: join(root, path), content: 'id: demo\nrisk: high\n' } }, root);
   // No approval yet: the change is still being written.
-  expect(edit(`${DIR}/design.md`)).toBeNull();
+  expect(edit(`${DIR}/intents/cap/intent.md`)).toBeNull();
   expect(edit(`${DIR}/change.yaml`)).toBeNull();
 
-  approveAs(root, ID, ['intent']);
-  for (const file of ['change.yaml', 'design.md', 'tasks.md', 'intents/cap/intent.md', 'intents/new/delta.md']) {
+  approveIntentAs(root, ID);
+  for (const file of ['change.yaml', 'intents/cap/intent.md', 'intents/new/delta.md']) {
     expect(edit(`${DIR}/${file}`), file).toMatch(/Rule 2/);
   }
-  expect(edit(`${DIR}/design.md`, 'MultiEdit')).toMatch(/Rule 2/);
+  expect(edit(`${DIR}/intents/cap/intent.md`, 'MultiEdit')).toMatch(/Rule 2/);
+  for (const file of ['design.md', 'tasks.md', 'specs/cap/spec.md']) expect(edit(`${DIR}/${file}`), file).toBeNull();
   expect(edit(`${DIR}/progress.md`)).toBeNull();
   expect(edit(`${DIR}/fidelity.md`)).toBeNull();
   expect(edit('src/x.ts')).toBeNull();
   // A relative path counts from the project folder.
-  expect(check({ tool_name: 'Edit', tool_input: { file_path: `${DIR}/tasks.md` } }, root)).toMatch(/Rule 2/);
+  expect(check({ tool_name: 'Edit', tool_input: { file_path: `${DIR}/intents/cap/intent.md` } }, root)).toMatch(/Rule 2/);
+});
+
+test('writing approvals or reviews by hand is refused in any open change', () => {
+  const entry = { approvals: 'approvals:\n  - seq: 1\n    step: intent\n', reviews: 'reviews:\n  - seq: 1\n    n: 1\n' };
+  for (const flow of ['flow: 2\n', '', 'flow: 1\n']) {
+    const yaml = `id: ${ID}\nrisk: low\n${flow}`;
+    const root = project({ [`${DIR}/change.yaml`]: yaml });
+    const write = (content: string) => check({ tool_name: 'Write', tool_input: { file_path: join(root, DIR, 'change.yaml'), content } }, root);
+    expect(write(`${yaml}implementer: agent:x\n`), flow).toBeNull();
+    for (const records of Object.values(entry)) expect(write(yaml + records), flow).toMatch(/Rule 1.*never write approvals or reviews/);
+  }
+  // With a recorded approval the whole file is protected, whatever its flow.
+  const old = project(earlierFiles(ID));
+  const edit = (file: string) => check({ tool_name: 'Edit', tool_input: { file_path: join(old, DIR, file) } }, old);
+  expect(edit('change.yaml')).toMatch(/Rule 2/);
+  expect(edit('intents/cap/intent.md')).toMatch(/Rule 2/);
 });
 
 test('a quoted approvals key protects the change, as the change loader reads it', () => {
-  const root = project(changeFiles(ID));
-  approveAs(root, ID, ['intent']);
+  const root = project(flow2Files(ID));
+  approveIntentAs(root, ID);
   const file = join(root, DIR, 'change.yaml');
   writeFileSync(file, readFileSync(file, 'utf8').replace(/^approvals:/m, '"approvals":'));
   const edit = (path: string) => check({ tool_name: 'Edit', tool_input: { file_path: join(root, path) } }, root);
-  expect(edit(`${DIR}/design.md`)).toMatch(/Rule 2/);
+  expect(edit(`${DIR}/intents/cap/intent.md`)).toMatch(/Rule 2/);
 });
 
 test.each([
@@ -143,14 +160,14 @@ test('without the yaml package an unclear approvals key still protects', () => {
 });
 
 test('an edit through a symlinked directory is checked at its real destination', () => {
-  const root = project(changeFiles(ID));
-  approveAs(root, ID, ['intent']);
+  const root = project(flow2Files(ID));
+  approveIntentAs(root, ID);
   mkdirSync(join(root, 'notes'));
   symlinkSync(join(root, DIR), join(root, 'notes', 'change'));
   symlinkSync(join(root, 'openintend'), join(root, 'oi'));
   const tool = (tool_name: string, path: string) =>
     check({ tool_name, tool_input: { file_path: join(root, path) } }, root);
-  expect(tool('Edit', 'notes/change/design.md')).toMatch(/Rule 2/);
+  expect(tool('Edit', 'notes/change/intents/cap/intent.md')).toMatch(/Rule 2/);
   expect(tool('Write', 'notes/change/intents/new/delta.md')).toMatch(/Rule 2/);
   expect(tool('Write', 'oi/intents/new/intent.md')).toMatch(/Rule 4/);
   expect(tool('Edit', 'oi/ledger.jsonl')).toMatch(/Rule 4/);
@@ -161,8 +178,8 @@ test('an edit through a symlinked directory is checked at its real destination',
 });
 
 test('the hook blocks with exit code 2 and the rule on stderr, and lets other calls through', () => {
-  const root = project(changeFiles(ID));
-  approveAs(root, ID, ['intent', 'design', 'tasks']);
+  const root = project(flow2Files(ID));
+  approveIntentAs(root, ID);
 
   const approve = hook(root, 'Bash', { command: 'node bin/openintend.js approve demo fidelity' });
   expect(approve.exitCode).toBe(2);
@@ -172,13 +189,13 @@ test('the hook blocks with exit code 2 and the rule on stderr, and lets other ca
   expect(ledger.exitCode).toBe(2);
   expect(ledger.stderr).toMatch(/Rule 4/);
 
-  const design = hook(root, 'Edit', { file_path: join(root, DIR, 'design.md') });
-  expect(design.exitCode).toBe(2);
-  expect(design.stderr).toMatch(/Rule 2/);
+  const intent = hook(root, 'Edit', { file_path: join(root, DIR, 'intents/cap/intent.md') });
+  expect(intent.exitCode).toBe(2);
+  expect(intent.stderr).toMatch(/Rule 2/);
 
   expect(hook(root, 'Bash', { command: 'node bin/openintend.js archive demo' }).exitCode).toBe(0);
   expect(hook(root, 'Edit', { file_path: join(root, DIR, 'progress.md') }).exitCode).toBe(0);
-  expect(hook(root, 'Read', { file_path: join(root, DIR, 'design.md') }).exitCode).toBe(0);
+  expect(hook(root, 'Read', { file_path: join(root, DIR, 'intents/cap/intent.md') }).exitCode).toBe(0);
 });
 
 test('a hook input it cannot read is refused: the hook fails closed', () => {
@@ -301,12 +318,6 @@ test('the hook blocks accept, review and verdict and lets verify through, run as
   expect(hook(root, 'Bash', { command: 'node bin/openintend.js verify demo' }).exitCode).toBe(0);
   expect(hook(root, 'Edit', { file_path: join(root, DIR, 'specs/cap/spec.md') }).exitCode).toBe(0);
   expect(hook(root, 'Edit', { file_path: join(root, DIR, 'intents/cap/intent.md') }).exitCode).toBe(2);
-});
-
-test('without the yaml package a change counts as old-flow, which protects more files', () => {
-  expect(isFlow2('id: x\nflow: 2\n')).toBe(true);
-  expect(isFlow2('id: x\n')).toBe(false);
-  expect(isFlow2('id: x\nflow: 2\n', null)).toBe(false);
 });
 
 test('loop.yaml is not edited by hand', () => {

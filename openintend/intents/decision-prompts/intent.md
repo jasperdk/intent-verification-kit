@@ -89,37 +89,15 @@ No decision prompt asks a person for a number on a scale, for a change with or
 without `flow: 2`. If a later change adds a rating, it is on a scale of at most 0 to
 10.
 
-### Outcome: A plain accept asks for nothing more
-`openintend fidelity <change> --review` asks for no score and no "Why". It asks the
-person's name and a decision. A reason is asked only when the decision is not a plain
-accept, and then it is picked from reasons naming the rows not met, with "Write my
-own" last, as `review` does. *My call:* the scores it used to ask are recorded as not
-asked, never as a number.
-
-### Outcome: Known findings do not block an accept
-When every row of a `fidelity.md` that is not `met` is already a recorded finding,
-the person can choose accept with no reason to write. A row is a recorded finding
-when the report has a section "Findings for later changes" with at least one entry
-and the row's evidence points to it. *My call:* "points to it" means the evidence
-says "see Findings" or "see finding <label>", case-insensitively. A row not met that
-no finding covers still needs `accept-deviation` and a reason, as now.
-
 ### Outcome: Every pending approval in one sitting
-`openintend approve --all` goes through every open intent-driven change whose intent
-is waiting for approval, one after the other. For each it shows the change, its risk, the
-purpose and the names of its outcomes and constraints, and the path to the full
-text, and offers two numbered choices: approve or skip. The name is asked once.
-Approvals are recorded for the changes chosen to approve, together, at the end.
-*My call:* a change whose intent does not validate is listed as skipped, with why,
-and is not asked about. So is a change without `flow: 2` with a step to approve, and
-a stopped loop, each with the `approve <change>` command that asks about it.
-
-### Outcome: An earlier-workflow change closes with one owner command
-For a change without `flow: 2`, the owner's part of closing it, once the agent has
-prepared `fidelity.md`, is one command: `openintend fidelity <change> --review`. When
-the decision accepts the work, the same prompt also records the archive approval, so
-the agent can run `openintend archive <change>` next. This is how `intent-first` and
-`deltas-and-authoring` close.
+`approve --all` goes through every open change whose intent is waiting for approval,
+one after the other. For each it shows the change, its risk, the purpose and the names
+of its outcomes and constraints, and the path to the full text, and offers two numbered
+choices: approve or skip. The name is asked once. Approvals are recorded for the
+changes chosen to approve, together, at the end.
+*My call:* a change whose intent does not validate is listed as skipped, with why, and
+is not asked about. So is a stopped loop, with the `approve <change>` command that asks
+about it, and a change without `flow: 2`, with the message that says how to go on.
 
 ### Outcome: An owner step opens its own pull request
 After `approve` (with `--all` too), `review`, `verdict` or `fidelity --review` has
@@ -149,15 +127,14 @@ of the other tests of the second decision of an intent-first change.
 
 ### Outcome: The approval summary reads as sections
 The summary `approve` shows for each capability sets its parts out under their own
-headings, Purpose, Outcomes and Constraints, each on a line of its own with its text
-indented below it. Each outcome and constraint is numbered within its section, its
-name (with its `[new]` or `[changed]` mark) on the numbered line and its statement
-starting on the next line, and a blank line separates one item from the next. The
-line naming what the change removes and the path to the full text stay, after the
-sections. A person can find an item by its number and read it without following one
-unbroken line off the screen. `approve --all` shows its shorter form the same way:
-the purpose under its heading, and the names of the outcomes and constraints
-numbered under theirs.
+headings, such as Purpose, Outcomes and Constraints, with the text indented below. Each
+outcome and constraint shown is numbered within its section, its name and its `[new]`,
+`[changed]` or `[removed]` mark on the numbered line and its text starting on the next,
+with a blank line between items. The path to the full text follows the sections. A
+person can find an item by its number and read it without following one unbroken line
+off the screen. `approve --all` shows the purpose under its heading, and the names of
+the outcomes and constraints numbered under theirs. *My call:* it keeps listing every
+name, as today; showing only what changes there can be a later change.
 
 ### Outcome: Long text is wrapped to the terminal
 Every decision prompt (`approve`, `approve --all`, `accept`, `verdict`) wraps the
@@ -189,6 +166,25 @@ is the one the step would have opened itself.
 ### Outcome: The README describes the new case
 `README.md` says what `approve` publishes for a change that is new to the default
 branch, and shows the printed commands as they now read.
+
+### Outcome: An approval shows what it changes
+When a change alters an existing capability, `approve <change>` shows only what the
+approval changes there. A new outcome or constraint is shown in full. A changed one
+shows each sentence that differs, as it was and as it will be. A changed section, such
+as Out of Scope or Ethical Considerations, is shown the same way. *My call:* for
+context, sentences are shown whole, each with the unchanged sentence before it. The
+shorter form would show only the words that differ.
+
+### Outcome: What is removed can be read
+`approve <change>` shows a removed outcome or constraint with its text and the reason
+the delta gives.
+*My call:* the whole text, because a promise that goes away is a change too. The
+shorter form would be the name and the reason.
+
+### Outcome: What stays is counted
+For each existing capability `approve <change>` says how many outcomes, constraints and
+sections stay as they are, and names the files that hold their full text. Inside a
+changed item it says how many sentences are left out.
 
 ## Constraints
 
@@ -226,12 +222,6 @@ on an open change still counts.
 change `lighter-owner-steps` and change only its words. This change is archived
 after `lighter-owner-steps`. If that change is not archived first, or is abandoned,
 this change is blocked and its intent revised.
-
-### Constraint: The earlier workflow is unchanged
-Apart from what this capability says about `fidelity --review` (no scores, accepting
-known findings, recording the archive approval with an accept), a change without
-`flow: 2` keeps its step digests, gates, approvals and records. Its archive still
-needs every gate open and an accepting review.
 
 ### Constraint: No new runtime dependency
 Runtime dependencies stay `commander` and `yaml`. Choices are answered by typing a
@@ -316,13 +306,6 @@ follow the rules of every other decision prompt: nothing is preselected, an inva
 answer is asked again, and after three, or if any change shown is edited before the
 approvals are recorded, nothing is recorded for any change and it exits `1`.
 
-### Constraint: An accept that relied on findings says so
-When a decision is accepted because the rows not met are recorded findings, the
-record says it: the review is recorded as `accept-deviation` with a reason worded by
-the tool that names each such row as "recorded as a finding for later changes". The
-text of the finding is not copied into the person's reason. A ledger line or a
-`change.yaml` never shows `accept` for work with a row not met.
-
 ### Constraint: Every check still tests something
 After the rename, every CHECK of the canonical specs of `decision-prompts`,
 `task-planning` and `decision-words` that runs tests by title selects at least one
@@ -330,13 +313,13 @@ test, and each `-t` alternative matches a test. No check passes because it selec
 nothing.
 
 ### Constraint: Only the layout changes
-Every word of a summary is still taken from the intent, the spec or the ledger, as
-the canonical outcomes "The summary is in the prompt" and the constraint "Offered
-reasons come from the files, not from an agent" require. Wrapping and the new layout
-add only headings, item numbers, indentation and blank lines: no statement is cut
-short, reworded or left out, the items appear in the same order as before, and
-nothing an agent writes for the prompt is shown. The choices, their numbers and what
-is recorded are unchanged.
+Every word of a summary is still taken from the intent, the spec or the ledger, and
+nothing an agent writes for the prompt is shown. The tool adds only headings, item
+numbers, marks, counts, indentation and blank lines. No sentence it shows is cut short
+or reworded, and the items appear in the order of the intent. For an existing
+capability `approve <change>` leaves out only text that stays as it is, and counts it. A
+new capability and `approve --all` are shown as before. The choices, their numbers and
+what is recorded are unchanged.
 
 ### Constraint: A resize does not void a decision, an edit still does
 A decision is recorded only if the files it was made on are unchanged since the
@@ -354,6 +337,18 @@ absent there is treated differently.
 ### Constraint: Nothing new is asked
 The prompt, its choices, what is recorded and the exit codes are unchanged. No
 question, option or confirmation is added for the new case.
+
+### Constraint: Nothing that changes is left out
+Every word the approval adds, alters or removes in an existing capability is in the
+prompt of `approve <change>` itself, never only counted or behind a path. An item or
+section that differs only in line breaks, a comment or its place in the file is named as
+such. When the tool cannot tell what differs, it shows the whole text. `approve --all`
+still lists names and the path, as today.
+
+### Constraint: The approval covers the same files as before
+The approval is still bound to the whole of `change.yaml` and every file under
+`intents/`, and `approve <change>` still lists them. What is asked, what is recorded,
+what closes the gate and what a person who is asked again sees last are unchanged.
 
 ## Out of Scope
 

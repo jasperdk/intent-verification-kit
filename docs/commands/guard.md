@@ -8,9 +8,9 @@ the guard workflow runs the base branch's CLI with `--head` naming the pull requ
 checkout, and the pull request's own copy of the guard never judges it. A `--head`
 folder that is not a project exits `2`. The findings:
 
-- **A.** a gate that was open is closed (for a `flow: 2` change only `intent` counts), unless
+- **A.** a gate that was open is closed (only `intent` counts), unless
   the pull request's own archive closed it: see [below](#a-gate-the-archive-closed);
-- **B.** the approvals or reviews (acceptances) of an open change changed, or those of a
+- **B.** the approvals or acceptances of an open change changed, or those of a
   change the pull request archives: see [below](#the-records-of-an-archived-change);
 - **C.** the ledger, a canonical intent or spec, or the archive changed other than by
   `ivk archive`, or a verdict line was added;
@@ -81,8 +81,9 @@ without running any check:
 2. The `intent` gate has to be open for the files and facts in the archive folder, and so
    does the `accept` gate. Whether an acceptance is asked follows from the risk policy, the
    default risk and the stored risk of the capabilities **on the base branch**, so a pull
-   request cannot lower them to avoid the question. A change of the earlier workflow needs
-   its `archive` approval.
+   request cannot lower them to avoid the question. A change of the
+   [earlier workflow](../earlier-workflow.md) has no gate any more: an archive of one is always
+   a finding.
 3. The canonical `intent.md`, `spec.md` and `capability.yaml` of its capabilities have to be
    exactly what the archives give, as plain files. Every other file under
    `openintend/intents/` has to be as it is on the base.

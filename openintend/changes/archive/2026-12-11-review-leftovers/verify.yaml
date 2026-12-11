@@ -1,0 +1,3044 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 0caa53e6b1e9f43089d26e6d637d55e11e2dbaa1
+    clean: true
+    at: 2026-12-11T01:12:32.749Z
+    by: verify
+    intent: 5346f5cc0fbb780afe828e3cb1b5c3697daaf9f213d3fdcb5462565c371418ed
+    spec: 006491446ea8f984946a0fd59937238f763f2962b24de78c12cf6c734559805f
+    checks: 15
+    passed: 12
+    failed: 3
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/ci.test.ts -t "each test runs once in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 751
+        tests: 1
+      - command: npx vitest run tests/verify/replay-repository.test.ts -t "this
+          repository replays in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 668
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "when both
+          published one capability it refuses during the merge"
+        status: passed
+        exit_code: 0
+        duration_ms: 2033
+        tests: 1
+      - command: 'npx vitest run tests/own-intents.test.ts -t "plain files: no source
+          opens"'
+        status: passed
+        exit_code: 0
+        duration_ms: 911
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: an approval
+          is committed on a new branch|publish: without a remote, without gh"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2800
+        tests: 2
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via none
+          records and prints the commands|publish.via command runs the publish
+          command and nothing else publishes"
+        status: passed
+        exit_code: 0
+        duration_ms: 3058
+        tests: 2
+      - command: npx vitest run tests/publish-providers.test.ts -t "validate reports an
+          unknown publish key as an error"
+        status: failed
+        exit_code: 1
+        duration_ms: 2086
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "validate accepts the
+          three routes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1264
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the config schema
+          agrees with validate about publish"
+        status: failed
+        exit_code: 1
+        duration_ms: 1544
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "an unknown publish
+          key stops the step before it asks"
+        status: failed
+        exit_code: 1
+        duration_ms: 1522
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "with an unknown
+          publish key the no-pr option still records"
+        status: passed
+        exit_code: 0
+        duration_ms: 1484
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "new writes the
+          project intent template"
+        status: passed
+        exit_code: 0
+        duration_ms: 889
+        tests: 2
+      - command: npx vitest run tests/project-guidance.test.ts -t "new writes the
+          project delta template"
+        status: passed
+        exit_code: 0
+        duration_ms: 704
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "instructions shows
+          the project template"
+        status: passed
+        exit_code: 0
+        duration_ms: 669
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "fidelity cannot be
+          replaced"
+        status: passed
+        exit_code: 0
+        duration_ms: 698
+        tests: 1
+    items:
+      - capability: ci
+        kind: scenario
+        criterion: CI runs each test once
+        name: The workflow runs each test in one place
+        class: baseline
+        hash: b22d1881b106f694a11496e693f7e90578b23e2282afebbfca20d465793f0609
+        red: true
+      - capability: ci
+        kind: scenario
+        criterion: CI runs each test once
+        name: The replay is a job of its own
+        class: baseline
+        hash: 1fa4352e49d9c96c638350fd79ec2f10c7497582e718c764fda434849f06aafc
+        red: true
+      - capability: ledger-binding
+        kind: scenario
+        criterion: Archive and verdict decide as before
+        name: A branch that cannot follow
+        class: baseline
+        hash: 04a1fde52cc1bf327a4b45f173add3f4661a46dcbefe860c657b1b1f0904542b
+        red: true
+      - capability: openintend
+        kind: constraint
+        criterion: null
+        name: Plain files only
+        class: baseline
+        hash: 54a81870c61e0c016531a4ac9fde1f055006e5159f39a1b4acc9e3f6410be56c
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: validate checks the publish map
+        name: A key that is not known
+        class: new
+        hash: a0d5d5224838e8459112c6318a8c1e46a9ff60cec300a8466e175afaebbd2e52
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: validate checks the publish map
+        name: Values that pass
+        class: baseline
+        hash: 7b754a175a2dbe3b0c28b56e31e24892d0b653ab2e31d5ddf7093861df8ca863
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: validate checks the publish map
+        name: The published schema agrees
+        class: new
+        hash: 14e8924789ee2ee4bed3f8b5bc64eb2197abfd82814ca598798ad2457b36a05d
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: An owner step stops on an unknown publish key
+        name: A misspelled key stops the step
+        class: new
+        hash: 04c8ecf7e01d73263e2312fb45593562784352fe8c5d8add405112e7e34c3813
+        red: true
+      - capability: owner-step-publishing
+        kind: scenario
+        criterion: An owner step stops on an unknown publish key
+        name: A decision can still be recorded
+        class: baseline
+        hash: c512128569a8ad8c30c6366e5f45bb32d9b33a2363a677bfd0a1e5ae7a352ce4
+        red: true
+      - capability: project-guidance
+        kind: scenario
+        criterion: new writes a project template
+        name: An intent template with --no-guide
+        class: baseline
+        hash: 4bb2e32cd92fbea3ce12bfcb098eb445996b089868ba7e4e279492d0ff645e58
+        red: true
+      - capability: project-guidance
+        kind: scenario
+        criterion: new writes a project template
+        name: A delta template for a capability with a canonical intent
+        class: baseline
+        hash: 785940871e2b5dd98722bc3e95323f204a309cda6a3df9f6709b2783cfa1491a
+        red: true
+      - capability: project-guidance
+        kind: scenario
+        criterion: new writes a project template
+        name: instructions shows the project template
+        class: baseline
+        hash: f3fdbe25cf20623755e025d47755acdddf88361a732bd965f1cf435c966d742f
+        red: true
+      - capability: project-guidance
+        kind: scenario
+        criterion: new writes a project template
+        name: fidelity has no project template
+        class: baseline
+        hash: ebeadf71bb94a48ebfdfd0c47ffc2767ac58c7fbd6519df81f967bcf0f865950
+        red: true
+  - n: 2
+    at: 2026-12-11T01:14:03.531Z
+    by: verify
+    intent: 27291b7b74199058f5b8a39eb36b3bdddab48b3349d572b6c065f86f4e18aed1
+    spec: de9eb8f1a5aea48b302ee0140a3c049274c0e6a80df5e82e621dbe1c5f7b11d1
+    state: e03d015806af55d913c73f1f7288d902649bef1565a03e44b2643a6d67695710
+    checks: 155
+    passed: 155
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/ci.test.ts -t "each test runs once in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 1891
+        tests: 1
+      - command: npx vitest run tests/verify/replay-repository.test.ts -t "this
+          repository replays in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 778
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selection
+          is answered from the reports and not run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 773
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a test in
+          two reports fails the run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 654
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts -t "placeCheck"
+        status: passed
+        exit_code: 0
+        duration_ms: 654
+        tests: 35
+      - command: npx vitest run tests/verify/selection.test.ts -t "agrees with vitest"
+        status: passed
+        exit_code: 0
+        duration_ms: 4391
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selected
+          test that failed fails its capability and is named"'
+        status: passed
+        exit_code: 0
+        duration_ms: 728
+        tests: 1
+      - command: npx vitest run tests/verify/results.test.ts -t "a file that failed to
+          load fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 622
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: an other
+          check that fails or times out fails the run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 658
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a failed
+          test fails the run even when no check selects it"'
+        status: passed
+        exit_code: 0
+        duration_ms: 658
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the verify step runs when the tests
+          failed"
+        status: passed
+        exit_code: 0
+        duration_ms: 666
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selection
+          that matches no test fails"'
+        status: passed
+        exit_code: 0
+        duration_ms: 678
+        tests: 1
+      - command: npx vitest run tests/verify/results.test.ts -t "only skipped tests
+          select no test"
+        status: passed
+        exit_code: 0
+        duration_ms: 619
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts -t "unplaceable"
+        status: passed
+        exit_code: 0
+        duration_ms: 618
+        tests: 18
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a check that
+          cannot be placed fails, even when pending"'
+        status: passed
+        exit_code: 0
+        duration_ms: 700
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a failing
+          selection of a pending capability is pending"'
+        status: passed
+        exit_code: 0
+        duration_ms: 697
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "^(?!project: this
+          repository verifies)(?!results: )"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2029
+        tests: 27
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: usage
+          errors"'
+        status: passed
+        exit_code: 0
+        duration_ms: 659
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the local rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 740
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the documents say what CI runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 666
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the README states CI's duration
+          before and after"
+        status: passed
+        exit_code: 0
+        duration_ms: 640
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 652
+        tests: 2
+      - command: npx vitest run tests/event-commands.test.ts -t "verified runs each
+          command in order from the project root"
+        status: passed
+        exit_code: 0
+        duration_ms: 1055
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a single command
+          written as text runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 839
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a failing run, a red
+          run and a project-wide verify fire nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 739
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "block fires blocked and
+          a lift or a refused block fires nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 999
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "archive fires archived
+          and undo or a second archive fires nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1172
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "approve fires approved
+          once"
+        status: passed
+        exit_code: 0
+        duration_ms: 850
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "approve --all fires
+          approved once per approved change"
+        status: passed
+        exit_code: 0
+        duration_ms: 987
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "accept fires accepted
+          once"
+        status: passed
+        exit_code: 0
+        duration_ms: 869
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the verified payload
+          carries the run's counts"
+        status: passed
+        exit_code: 0
+        duration_ms: 832
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the blocked payload
+          carries the reason"
+        status: passed
+        exit_code: 0
+        duration_ms: 854
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the archived payload
+          carries the ledger line"
+        status: passed
+        exit_code: 0
+        duration_ms: 882
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a failing command is a
+          warning and the next still runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 933
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a missing program is a
+          warning"
+        status: passed
+        exit_code: 0
+        duration_ms: 823
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a succeeding command
+          prints nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 843
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the warning keeps the
+          last 20 lines of output"
+        status: passed
+        exit_code: 0
+        duration_ms: 943
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "an on map the step
+          cannot read is one warning"
+        status: passed
+        exit_code: 0
+        duration_ms: 728
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a command past the time
+          limit is stopped with what it started"
+        status: passed
+        exit_code: 0
+        duration_ms: 5893
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a command within the
+          time limit passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1365
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "verify --json lists the
+          event commands that ran"
+        status: passed
+        exit_code: 0
+        duration_ms: 1013
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "archive --json lists
+          the event commands that ran"
+        status: passed
+        exit_code: 0
+        duration_ms: 1002
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "validate reports an
+          unknown event as an error with its line"
+        status: passed
+        exit_code: 0
+        duration_ms: 847
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "validate reports a
+          value that is not a command"
+        status: passed
+        exit_code: 0
+        duration_ms: 967
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "validate accepts
+          commands and lists"
+        status: passed
+        exit_code: 0
+        duration_ms: 876
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "guard reports an added
+          or changed owner-event command"
+        status: passed
+        exit_code: 0
+        duration_ms: 750
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "guard passes removed
+          and reordered commands and agent events"
+        status: passed
+        exit_code: 0
+        duration_ms: 736
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "guard reports a changed
+          file an owner-event command names"
+        status: passed
+        exit_code: 0
+        duration_ms: 729
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "guard names
+          package.json for an npm script"
+        status: passed
+        exit_code: 0
+        duration_ms: 960
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "only the owner-step
+          label waives an owner-event finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 837
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "without an on map
+          nothing changes"
+        status: passed
+        exit_code: 0
+        duration_ms: 899
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "an event command runs
+          in the step's environment"
+        status: passed
+        exit_code: 0
+        duration_ms: 895
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "an event command sees
+          the step's records"
+        status: passed
+        exit_code: 0
+        duration_ms: 1227
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the documentation
+          describes event commands"
+        status: passed
+        exit_code: 0
+        duration_ms: 757
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 888
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "archive writes content
+          hashes of the canonical files it published, and prev"
+        status: passed
+        exit_code: 0
+        duration_ms: 894
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "a line with prev and
+          content round-trips byte for byte"
+        status: passed
+        exit_code: 0
+        duration_ms: 769
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "lineHash is the SHA-256
+          of the line text|appendLine chains a new line to the line before it"
+        status: passed
+        exit_code: 0
+        duration_ms: 759
+        tests: 2
+      - command: npx vitest run tests/ledger-chain.test.ts -t "a verdict line carries
+          prev"
+        status: passed
+        exit_code: 0
+        duration_ms: 840
+        tests: 1
+      - command: npx vitest run tests/commands/publish.test.ts -t "a verdict laid onto a
+          moved ledger is chained"
+        status: passed
+        exit_code: 0
+        duration_ms: 1224
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "rechain sets prev of each
+          added line against the base"
+        status: passed
+        exit_code: 0
+        duration_ms: 684
+        tests: 1
+      - command: npx vitest run tests/ledger-check.test.ts -t "an intact chain after
+          earlier lines and matching canonical files|an empty or missing ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 743
+        tests: 2
+      - command: npx vitest run tests/ledger-check.test.ts -t "an edited earlier line
+          breaks the chain|a removed line and a null prev|a line without prev
+          after the chain started"
+        status: passed
+        exit_code: 0
+        duration_ms: 700
+        tests: 3
+      - command: npx vitest run tests/ledger-check.test.ts -t "a canonical file that
+          differs|a canonical intent recorded as null|a capability key outside"
+        status: passed
+        exit_code: 0
+        duration_ms: 690
+        tests: 3
+      - command: 'npx vitest run tests/ledger-check.test.ts -t "after a real archive the
+          check passes|through the binary: ledger --check"'
+        status: passed
+        exit_code: 0
+        duration_ms: 991
+        tests: 2
+      - command: npx vitest run tests/ledger-check.test.ts -t "CI runs ledger --check on
+          every pull request and on main"
+        status: passed
+        exit_code: 0
+        duration_ms: 672
+        tests: 1
+      - command: 'npx vitest run tests/ledger-check.test.ts -t "summarise: figures per
+          risk class|ledger prints a line per risk class and names nobody"'
+        status: passed
+        exit_code: 0
+        duration_ms: 677
+        tests: 2
+      - command: npx vitest run tests/commands/ledger.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 920
+        tests: 16
+      - command: npx vitest run tests/ledger-check.test.ts -t "the README documents the
+          new keys"
+        status: passed
+        exit_code: 0
+        duration_ms: 672
+        tests: 1
+      - command: npx vitest run tests/ledger-check.test.ts -t "a ledger written before
+          the chain"
+        status: passed
+        exit_code: 0
+        duration_ms: 685
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "an earlier line stays as
+          it was"
+        status: passed
+        exit_code: 0
+        duration_ms: 690
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "archive and verdict
+          decide as before when the chain is broken|a verdict line carries prev"
+        status: passed
+        exit_code: 0
+        duration_ms: 758
+        tests: 2
+      - command: npx vitest run tests/archive/verified.test.ts
+          tests/commands/verdict.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2293
+        tests: 64
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "during the
+          merge the ledger line follows the default branch"
+        status: passed
+        exit_code: 0
+        duration_ms: 1726
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "when both
+          published one capability it refuses during the merge"
+        status: passed
+        exit_code: 0
+        duration_ms: 1827
+        tests: 1
+      - command: npx vitest run tests/ledger-check.test.ts -t "hashing uses node:crypto
+          only"
+        status: passed
+        exit_code: 0
+        duration_ms: 659
+        tests: 1
+      - command: 'npx vitest run tests/commands/validate.test.ts
+          tests/commands/show.test.ts tests/self.test.ts -t "a new-format
+          canonical intent and its spec are validated at the stored risk|a
+          new-format capability: outcomes, constraints|own repository
+          validates"'
+        status: passed
+        exit_code: 0
+        duration_ms: 793
+        tests: 3
+      - command: 'npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough:
+          intent, spec, verify"'
+        status: passed
+        exit_code: 0
+        duration_ms: 9027
+        tests: 1
+      - command: 'npx vitest run tests/archive/verified.test.ts -t "a standard change
+          archives: merged files published"'
+        status: passed
+        exit_code: 0
+        duration_ms: 744
+        tests: 1
+      - command: npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies
+          and removes outcomes and constraints; untouched lines are
+          byte-identical"
+        status: passed
+        exit_code: 0
+        duration_ms: 651
+        tests: 1
+      - command: 'npx vitest run tests/change/gates.test.ts
+          tests/archive/verified.test.ts -t "intent: no approval|without an
+          approval is refused before anything runs"'
+        status: passed
+        exit_code: 0
+        duration_ms: 693
+        tests: 2
+      - command: 'npx vitest run tests/change/gates.test.ts -t "intent: stale after
+          editing an intent file"'
+        status: passed
+        exit_code: 0
+        duration_ms: 667
+        tests: 1
+      - command: npx vitest run tests/archive/verified.test.ts -t "high with an
+          unchecked row and no decision is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 696
+        tests: 1
+      - command: npx vitest run tests/claude-hook.test.ts tests/ci-guard.test.ts -t "a
+          shell command that records an approval is refused|a shell command that
+          records an acceptance is refused|a shell command that records a
+          verdict is refused|recording the intent approval of a flow 2 change is
+          refused|recording an acceptance on a flow 2 change is refused|a
+          verdict line is refused, and allowed"
+        status: passed
+        exit_code: 0
+        duration_ms: 814
+        tests: 110
+      - command: npx vitest run tests/invariants/gate-sequences.test.ts
+          tests/invariants/gate-order.test.ts
+          tests/invariants/archive-sequences.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 4740
+        tests: 3
+      - command: 'npx vitest run tests/archive/verified.test.ts -t "a check failing at
+          archive time: exit 1|a high change whose checks fail is not archived"'
+        status: passed
+        exit_code: 0
+        duration_ms: 790
+        tests: 2
+      - command: npx vitest run tests/archive/verified.test.ts -t "without an approval
+          is refused before anything runs|is refused before anything runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 850
+        tests: 8
+      - command: npx vitest run tests/archive/verified.test.ts
+          tests/commands/verdict.test.ts -t "one v 3 line|a second archive is a
+          no-op|a later verdict is appended and wins"
+        status: passed
+        exit_code: 0
+        duration_ms: 773
+        tests: 3
+      - command: npx vitest run tests/archive/archive.test.ts
+          tests/archive/verified.test.ts -t "isPerformer accepts|isPerformer
+          refuses|a performer named as a person is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 811
+        tests: 11
+      - command: 'npx vitest run tests/own-intents.test.ts -t "failure: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 2696
+        tests: 2
+      - command: npx vitest run tests/atomic.test.ts -t "a write that fails half way|a
+          process killed while writing leaves|every record writer in src writes
+          through writeAtomic"
+        status: passed
+        exit_code: 0
+        duration_ms: 756
+        tests: 3
+      - command: npx vitest run tests/intent/intent-file.test.ts -t "low with
+          only|standard without Domain Context is missing-element|high requires
+          all six"
+        status: passed
+        exit_code: 0
+        duration_ms: 638
+        tests: 3
+      - command: 'npx vitest run tests/change/gates.test.ts -t "accept: not asked below
+          high risk|accept: not asked at high risk when every row is
+          checked|accept: no acceptance, when a row is unchecked"'
+        status: passed
+        exit_code: 0
+        duration_ms: 756
+        tests: 3
+      - command: npx vitest run tests/self.test.ts tests/docs.test.ts -t "own repository
+          validates|ledger and canonical files pass ledger --check"
+        status: passed
+        exit_code: 0
+        duration_ms: 811
+        tests: 2
+      - command: 'npx vitest run tests/own-intents.test.ts -t "built with itself: every
+          canonical capability"'
+        status: passed
+        exit_code: 0
+        duration_ms: 672
+        tests: 1
+      - command: 'npx vitest run tests/own-intents.test.ts -t "built with itself: the
+          instructions ask for a list"'
+        status: passed
+        exit_code: 0
+        duration_ms: 686
+        tests: 1
+      - command: 'npx vitest run tests/own-intents.test.ts -t "package: OpenSpec is no
+          dependency"'
+        status: passed
+        exit_code: 0
+        duration_ms: 674
+        tests: 1
+      - command: 'npx vitest run tests/own-intents.test.ts -t "package: an ES module for
+          Node 26 or later"'
+        status: passed
+        exit_code: 0
+        duration_ms: 683
+        tests: 1
+      - command: 'npx vitest run tests/invariants/dependencies.test.ts
+          tests/own-intents.test.ts -t "runtime dependencies are commander and
+          yaml|package: an ES module for Node 26 or later"'
+        status: passed
+        exit_code: 0
+        duration_ms: 670
+        tests: 2
+      - command: 'npx vitest run tests/own-intents.test.ts -t "plain files: no source
+          opens"'
+        status: passed
+        exit_code: 0
+        duration_ms: 696
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: an approval
+          is committed on a new branch|publish: without a remote, without gh"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2509
+        tests: 2
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via none
+          records and prints the commands|publish.via command runs the publish
+          command and nothing else publishes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1551
+        tests: 2
+      - command: 'npx vitest run tests/own-intents.test.ts -t "read commands: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 5475
+        tests: 2
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via none
+          records and prints the commands"
+        status: passed
+        exit_code: 0
+        duration_ms: 1225
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via command
+          runs the publish command and nothing else publishes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1185
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via github
+          opens the labelled pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 1270
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the no-pr option
+          prints the commands whatever the route is"
+        status: passed
+        exit_code: 0
+        duration_ms: 1265
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the command route
+          works outside a git repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 913
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "an unusable publish
+          setting stops the step before it asks"
+        status: passed
+        exit_code: 0
+        duration_ms: 1370
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the payload of an
+          approval matches the github route"
+        status: passed
+        exit_code: 0
+        duration_ms: 1656
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the payload of a
+          change new to the default branch names its approved files"
+        status: passed
+        exit_code: 0
+        duration_ms: 1074
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "each owner step
+          names itself and its changes in the payload"
+        status: passed
+        exit_code: 0
+        duration_ms: 2623
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the branch name in
+          the payload is one not taken"
+        status: passed
+        exit_code: 0
+        duration_ms: 1099
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a failing publish
+          command is reported and the decision stands"
+        status: passed
+        exit_code: 0
+        duration_ms: 1036
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a missing publish
+          program is reported"
+        status: passed
+        exit_code: 0
+        duration_ms: 1103
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a publish command
+          past the time limit is stopped and reported"
+        status: passed
+        exit_code: 0
+        duration_ms: 3051
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the report shows the
+          last 20 lines of output"
+        status: passed
+        exit_code: 0
+        duration_ms: 1416
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "validate reports an
+          unusable publish setting with its line"
+        status: passed
+        exit_code: 0
+        duration_ms: 944
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "validate reports an
+          unknown publish key as an error"
+        status: passed
+        exit_code: 0
+        duration_ms: 842
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "validate accepts the
+          three routes"
+        status: passed
+        exit_code: 0
+        duration_ms: 828
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the config schema
+          agrees with validate about publish"
+        status: passed
+        exit_code: 0
+        duration_ms: 1161
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard reports a
+          changed publish route or command"
+        status: passed
+        exit_code: 0
+        duration_ms: 731
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard reports a
+          changed file the publish command names"
+        status: passed
+        exit_code: 0
+        duration_ms: 822
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard names
+          package.json when the publish command is an npm script"
+        status: passed
+        exit_code: 0
+        duration_ms: 758
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "only the owner-step
+          label waives a changed publish route"
+        status: passed
+        exit_code: 0
+        duration_ms: 751
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard reports a head
+          whose publish route cannot be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 718
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the documentation
+          describes the publish routes"
+        status: passed
+        exit_code: 0
+        duration_ms: 753
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the GitLab recipe
+          publishes an approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 1439
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the publish command
+          runs only after a person answered"
+        status: passed
+        exit_code: 0
+        duration_ms: 1096
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a publish command
+          sees the records already written"
+        status: passed
+        exit_code: 0
+        duration_ms: 1828
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: an approval
+          is committed on a new branch and opened as a labelled pull request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1351
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: without a
+          remote, without gh, or with --no-pr the commands are printed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2587
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "without a publish
+          key validate and guard say nothing about publishing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1206
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "an unknown publish
+          key stops the step before it asks"
+        status: passed
+        exit_code: 0
+        duration_ms: 2487
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "with an unknown
+          publish key the no-pr option still records"
+        status: passed
+        exit_code: 0
+        duration_ms: 1838
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "new writes the
+          project intent template"
+        status: passed
+        exit_code: 0
+        duration_ms: 917
+        tests: 2
+      - command: npx vitest run tests/project-guidance.test.ts -t "new writes the
+          project delta template"
+        status: passed
+        exit_code: 0
+        duration_ms: 719
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "the guided dialogue
+          asks only the template's elements"
+        status: passed
+        exit_code: 0
+        duration_ms: 718
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "instructions shows
+          the project template"
+        status: passed
+        exit_code: 0
+        duration_ms: 681
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "fidelity cannot be
+          replaced"
+        status: passed
+        exit_code: 0
+        duration_ms: 691
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "project instructions
+          follow the built-in rules"
+        status: passed
+        exit_code: 0
+        duration_ms: 664
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "project instructions
+          for loop"
+        status: passed
+        exit_code: 0
+        duration_ms: 667
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "json without project
+          files"
+        status: passed
+        exit_code: 0
+        duration_ms: 676
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "json with project
+          files"
+        status: passed
+        exit_code: 0
+        duration_ms: 819
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "the built-in
+          templates as project templates are valid"
+        status: passed
+        exit_code: 0
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "unknown files in the
+          folders are errors"
+        status: passed
+        exit_code: 0
+        duration_ms: 763
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "unreadable templates
+          are errors"
+        status: passed
+        exit_code: 0
+        duration_ms: 732
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "validate of a path
+          does not check the folders"
+        status: passed
+        exit_code: 0
+        duration_ms: 684
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "the documentation
+          describes the two folders"
+        status: passed
+        exit_code: 0
+        duration_ms: 678
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "without the folders"
+        status: passed
+        exit_code: 0
+        duration_ms: 733
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts
+          tests/commands/new.test.ts tests/guide.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2548
+        tests: 109
+      - command: npx vitest run tests/project-guidance.test.ts -t "new and init write
+          nothing into the folders"
+        status: passed
+        exit_code: 0
+        duration_ms: 653
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "a change from a
+          template without a required section is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 698
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "instructions writes
+          nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 658
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "no new runtime
+          dependency"
+        status: passed
+        exit_code: 0
+        duration_ms: 651
+        tests: 1
+  - n: 3
+    at: 2026-12-11T06:44:38.390Z
+    by: verify
+    intent: 27291b7b74199058f5b8a39eb36b3bdddab48b3349d572b6c065f86f4e18aed1
+    spec: de9eb8f1a5aea48b302ee0140a3c049274c0e6a80df5e82e621dbe1c5f7b11d1
+    checks: 155
+    passed: 155
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/ci.test.ts -t "each test runs once in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 1843
+        tests: 1
+      - command: npx vitest run tests/verify/replay-repository.test.ts -t "this
+          repository replays in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 733
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selection
+          is answered from the reports and not run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 938
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a test in
+          two reports fails the run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 641
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts -t "placeCheck"
+        status: passed
+        exit_code: 0
+        duration_ms: 721
+        tests: 35
+      - command: npx vitest run tests/verify/selection.test.ts -t "agrees with vitest"
+        status: passed
+        exit_code: 0
+        duration_ms: 4533
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selected
+          test that failed fails its capability and is named"'
+        status: passed
+        exit_code: 0
+        duration_ms: 641
+        tests: 1
+      - command: npx vitest run tests/verify/results.test.ts -t "a file that failed to
+          load fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 657
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: an other
+          check that fails or times out fails the run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 679
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a failed
+          test fails the run even when no check selects it"'
+        status: passed
+        exit_code: 0
+        duration_ms: 941
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the verify step runs when the tests
+          failed"
+        status: passed
+        exit_code: 0
+        duration_ms: 1822
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selection
+          that matches no test fails"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1819
+        tests: 1
+      - command: npx vitest run tests/verify/results.test.ts -t "only skipped tests
+          select no test"
+        status: passed
+        exit_code: 0
+        duration_ms: 1814
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts -t "unplaceable"
+        status: passed
+        exit_code: 0
+        duration_ms: 1391
+        tests: 18
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a check that
+          cannot be placed fails, even when pending"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2292
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a failing
+          selection of a pending capability is pending"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1873
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "^(?!project: this
+          repository verifies)(?!results: )"'
+        status: passed
+        exit_code: 0
+        duration_ms: 4957
+        tests: 27
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: usage
+          errors"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2337
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the local rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 1808
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the documents say what CI runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 1859
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the README states CI's duration
+          before and after"
+        status: passed
+        exit_code: 0
+        duration_ms: 1137
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 933
+        tests: 2
+      - command: npx vitest run tests/event-commands.test.ts -t "verified runs each
+          command in order from the project root"
+        status: passed
+        exit_code: 0
+        duration_ms: 1508
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a single command
+          written as text runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 1377
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a failing run, a red
+          run and a project-wide verify fire nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1034
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "block fires blocked and
+          a lift or a refused block fires nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1302
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "archive fires archived
+          and undo or a second archive fires nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 2496
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "approve fires approved
+          once"
+        status: passed
+        exit_code: 0
+        duration_ms: 1640
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "approve --all fires
+          approved once per approved change"
+        status: passed
+        exit_code: 0
+        duration_ms: 1127
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "accept fires accepted
+          once"
+        status: passed
+        exit_code: 0
+        duration_ms: 1152
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the verified payload
+          carries the run's counts"
+        status: passed
+        exit_code: 0
+        duration_ms: 940
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the blocked payload
+          carries the reason"
+        status: passed
+        exit_code: 0
+        duration_ms: 894
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the archived payload
+          carries the ledger line"
+        status: passed
+        exit_code: 0
+        duration_ms: 902
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a failing command is a
+          warning and the next still runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 1021
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a missing program is a
+          warning"
+        status: passed
+        exit_code: 0
+        duration_ms: 951
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a succeeding command
+          prints nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1006
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the warning keeps the
+          last 20 lines of output"
+        status: passed
+        exit_code: 0
+        duration_ms: 1029
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "an on map the step
+          cannot read is one warning"
+        status: passed
+        exit_code: 0
+        duration_ms: 719
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a command past the time
+          limit is stopped with what it started"
+        status: passed
+        exit_code: 0
+        duration_ms: 5904
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a command within the
+          time limit passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1414
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "verify --json lists the
+          event commands that ran"
+        status: passed
+        exit_code: 0
+        duration_ms: 957
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "archive --json lists
+          the event commands that ran"
+        status: passed
+        exit_code: 0
+        duration_ms: 897
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "validate reports an
+          unknown event as an error with its line"
+        status: passed
+        exit_code: 0
+        duration_ms: 1089
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "validate reports a
+          value that is not a command"
+        status: passed
+        exit_code: 0
+        duration_ms: 722
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "validate accepts
+          commands and lists"
+        status: passed
+        exit_code: 0
+        duration_ms: 696
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "guard reports an added
+          or changed owner-event command"
+        status: passed
+        exit_code: 0
+        duration_ms: 708
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "guard passes removed
+          and reordered commands and agent events"
+        status: passed
+        exit_code: 0
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "guard reports a changed
+          file an owner-event command names"
+        status: passed
+        exit_code: 0
+        duration_ms: 712
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "guard names
+          package.json for an npm script"
+        status: passed
+        exit_code: 0
+        duration_ms: 738
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "only the owner-step
+          label waives an owner-event finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 807
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "without an on map
+          nothing changes"
+        status: passed
+        exit_code: 0
+        duration_ms: 830
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "an event command runs
+          in the step's environment"
+        status: passed
+        exit_code: 0
+        duration_ms: 863
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "an event command sees
+          the step's records"
+        status: passed
+        exit_code: 0
+        duration_ms: 1235
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the documentation
+          describes event commands"
+        status: passed
+        exit_code: 0
+        duration_ms: 789
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 724
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "archive writes content
+          hashes of the canonical files it published, and prev"
+        status: passed
+        exit_code: 0
+        duration_ms: 790
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "a line with prev and
+          content round-trips byte for byte"
+        status: passed
+        exit_code: 0
+        duration_ms: 694
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "lineHash is the SHA-256
+          of the line text|appendLine chains a new line to the line before it"
+        status: passed
+        exit_code: 0
+        duration_ms: 711
+        tests: 2
+      - command: npx vitest run tests/ledger-chain.test.ts -t "a verdict line carries
+          prev"
+        status: passed
+        exit_code: 0
+        duration_ms: 721
+        tests: 1
+      - command: npx vitest run tests/commands/publish.test.ts -t "a verdict laid onto a
+          moved ledger is chained"
+        status: passed
+        exit_code: 0
+        duration_ms: 1231
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "rechain sets prev of each
+          added line against the base"
+        status: passed
+        exit_code: 0
+        duration_ms: 664
+        tests: 1
+      - command: npx vitest run tests/ledger-check.test.ts -t "an intact chain after
+          earlier lines and matching canonical files|an empty or missing ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 741
+        tests: 2
+      - command: npx vitest run tests/ledger-check.test.ts -t "an edited earlier line
+          breaks the chain|a removed line and a null prev|a line without prev
+          after the chain started"
+        status: passed
+        exit_code: 0
+        duration_ms: 698
+        tests: 3
+      - command: npx vitest run tests/ledger-check.test.ts -t "a canonical file that
+          differs|a canonical intent recorded as null|a capability key outside"
+        status: passed
+        exit_code: 0
+        duration_ms: 755
+        tests: 3
+      - command: 'npx vitest run tests/ledger-check.test.ts -t "after a real archive the
+          check passes|through the binary: ledger --check"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1264
+        tests: 2
+      - command: npx vitest run tests/ledger-check.test.ts -t "CI runs ledger --check on
+          every pull request and on main"
+        status: passed
+        exit_code: 0
+        duration_ms: 753
+        tests: 1
+      - command: 'npx vitest run tests/ledger-check.test.ts -t "summarise: figures per
+          risk class|ledger prints a line per risk class and names nobody"'
+        status: passed
+        exit_code: 0
+        duration_ms: 681
+        tests: 2
+      - command: npx vitest run tests/commands/ledger.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 926
+        tests: 16
+      - command: npx vitest run tests/ledger-check.test.ts -t "the README documents the
+          new keys"
+        status: passed
+        exit_code: 0
+        duration_ms: 684
+        tests: 1
+      - command: npx vitest run tests/ledger-check.test.ts -t "a ledger written before
+          the chain"
+        status: passed
+        exit_code: 0
+        duration_ms: 680
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "an earlier line stays as
+          it was"
+        status: passed
+        exit_code: 0
+        duration_ms: 684
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "archive and verdict
+          decide as before when the chain is broken|a verdict line carries prev"
+        status: passed
+        exit_code: 0
+        duration_ms: 756
+        tests: 2
+      - command: npx vitest run tests/archive/verified.test.ts
+          tests/commands/verdict.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2306
+        tests: 64
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "during the
+          merge the ledger line follows the default branch"
+        status: passed
+        exit_code: 0
+        duration_ms: 1847
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "when both
+          published one capability it refuses during the merge"
+        status: passed
+        exit_code: 0
+        duration_ms: 1921
+        tests: 1
+      - command: npx vitest run tests/ledger-check.test.ts -t "hashing uses node:crypto
+          only"
+        status: passed
+        exit_code: 0
+        duration_ms: 829
+        tests: 1
+      - command: 'npx vitest run tests/commands/validate.test.ts
+          tests/commands/show.test.ts tests/self.test.ts -t "a new-format
+          canonical intent and its spec are validated at the stored risk|a
+          new-format capability: outcomes, constraints|own repository
+          validates"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1039
+        tests: 3
+      - command: 'npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough:
+          intent, spec, verify"'
+        status: passed
+        exit_code: 0
+        duration_ms: 9739
+        tests: 1
+      - command: 'npx vitest run tests/archive/verified.test.ts -t "a standard change
+          archives: merged files published"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1071
+        tests: 1
+      - command: npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies
+          and removes outcomes and constraints; untouched lines are
+          byte-identical"
+        status: passed
+        exit_code: 0
+        duration_ms: 717
+        tests: 1
+      - command: 'npx vitest run tests/change/gates.test.ts
+          tests/archive/verified.test.ts -t "intent: no approval|without an
+          approval is refused before anything runs"'
+        status: passed
+        exit_code: 0
+        duration_ms: 718
+        tests: 2
+      - command: 'npx vitest run tests/change/gates.test.ts -t "intent: stale after
+          editing an intent file"'
+        status: passed
+        exit_code: 0
+        duration_ms: 807
+        tests: 1
+      - command: npx vitest run tests/archive/verified.test.ts -t "high with an
+          unchecked row and no decision is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 731
+        tests: 1
+      - command: npx vitest run tests/claude-hook.test.ts tests/ci-guard.test.ts -t "a
+          shell command that records an approval is refused|a shell command that
+          records an acceptance is refused|a shell command that records a
+          verdict is refused|recording the intent approval of a flow 2 change is
+          refused|recording an acceptance on a flow 2 change is refused|a
+          verdict line is refused, and allowed"
+        status: passed
+        exit_code: 0
+        duration_ms: 837
+        tests: 110
+      - command: npx vitest run tests/invariants/gate-sequences.test.ts
+          tests/invariants/gate-order.test.ts
+          tests/invariants/archive-sequences.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 4705
+        tests: 3
+      - command: 'npx vitest run tests/archive/verified.test.ts -t "a check failing at
+          archive time: exit 1|a high change whose checks fail is not archived"'
+        status: passed
+        exit_code: 0
+        duration_ms: 800
+        tests: 2
+      - command: npx vitest run tests/archive/verified.test.ts -t "without an approval
+          is refused before anything runs|is refused before anything runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 879
+        tests: 8
+      - command: npx vitest run tests/archive/verified.test.ts
+          tests/commands/verdict.test.ts -t "one v 3 line|a second archive is a
+          no-op|a later verdict is appended and wins"
+        status: passed
+        exit_code: 0
+        duration_ms: 851
+        tests: 3
+      - command: npx vitest run tests/archive/archive.test.ts
+          tests/archive/verified.test.ts -t "isPerformer accepts|isPerformer
+          refuses|a performer named as a person is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 860
+        tests: 11
+      - command: 'npx vitest run tests/own-intents.test.ts -t "failure: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 2761
+        tests: 2
+      - command: npx vitest run tests/atomic.test.ts -t "a write that fails half way|a
+          process killed while writing leaves|every record writer in src writes
+          through writeAtomic"
+        status: passed
+        exit_code: 0
+        duration_ms: 781
+        tests: 3
+      - command: npx vitest run tests/intent/intent-file.test.ts -t "low with
+          only|standard without Domain Context is missing-element|high requires
+          all six"
+        status: passed
+        exit_code: 0
+        duration_ms: 641
+        tests: 3
+      - command: 'npx vitest run tests/change/gates.test.ts -t "accept: not asked below
+          high risk|accept: not asked at high risk when every row is
+          checked|accept: no acceptance, when a row is unchecked"'
+        status: passed
+        exit_code: 0
+        duration_ms: 677
+        tests: 3
+      - command: npx vitest run tests/self.test.ts tests/docs.test.ts -t "own repository
+          validates|ledger and canonical files pass ledger --check"
+        status: passed
+        exit_code: 0
+        duration_ms: 828
+        tests: 2
+      - command: 'npx vitest run tests/own-intents.test.ts -t "built with itself: every
+          canonical capability"'
+        status: passed
+        exit_code: 0
+        duration_ms: 639
+        tests: 1
+      - command: 'npx vitest run tests/own-intents.test.ts -t "built with itself: the
+          instructions ask for a list"'
+        status: passed
+        exit_code: 0
+        duration_ms: 636
+        tests: 1
+      - command: 'npx vitest run tests/own-intents.test.ts -t "package: OpenSpec is no
+          dependency"'
+        status: passed
+        exit_code: 0
+        duration_ms: 640
+        tests: 1
+      - command: 'npx vitest run tests/own-intents.test.ts -t "package: an ES module for
+          Node 26 or later"'
+        status: passed
+        exit_code: 0
+        duration_ms: 631
+        tests: 1
+      - command: 'npx vitest run tests/invariants/dependencies.test.ts
+          tests/own-intents.test.ts -t "runtime dependencies are commander and
+          yaml|package: an ES module for Node 26 or later"'
+        status: passed
+        exit_code: 0
+        duration_ms: 694
+        tests: 2
+      - command: 'npx vitest run tests/own-intents.test.ts -t "plain files: no source
+          opens"'
+        status: passed
+        exit_code: 0
+        duration_ms: 702
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: an approval
+          is committed on a new branch|publish: without a remote, without gh"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2482
+        tests: 2
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via none
+          records and prints the commands|publish.via command runs the publish
+          command and nothing else publishes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1662
+        tests: 2
+      - command: 'npx vitest run tests/own-intents.test.ts -t "read commands: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 5600
+        tests: 2
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via none
+          records and prints the commands"
+        status: passed
+        exit_code: 0
+        duration_ms: 1159
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via command
+          runs the publish command and nothing else publishes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1143
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via github
+          opens the labelled pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 1237
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the no-pr option
+          prints the commands whatever the route is"
+        status: passed
+        exit_code: 0
+        duration_ms: 1259
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the command route
+          works outside a git repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 941
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "an unusable publish
+          setting stops the step before it asks"
+        status: passed
+        exit_code: 0
+        duration_ms: 1482
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the payload of an
+          approval matches the github route"
+        status: passed
+        exit_code: 0
+        duration_ms: 1683
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the payload of a
+          change new to the default branch names its approved files"
+        status: passed
+        exit_code: 0
+        duration_ms: 1120
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "each owner step
+          names itself and its changes in the payload"
+        status: passed
+        exit_code: 0
+        duration_ms: 2621
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the branch name in
+          the payload is one not taken"
+        status: passed
+        exit_code: 0
+        duration_ms: 1237
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a failing publish
+          command is reported and the decision stands"
+        status: passed
+        exit_code: 0
+        duration_ms: 1642
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a missing publish
+          program is reported"
+        status: passed
+        exit_code: 0
+        duration_ms: 1373
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a publish command
+          past the time limit is stopped and reported"
+        status: passed
+        exit_code: 0
+        duration_ms: 3145
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the report shows the
+          last 20 lines of output"
+        status: passed
+        exit_code: 0
+        duration_ms: 1429
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "validate reports an
+          unusable publish setting with its line"
+        status: passed
+        exit_code: 0
+        duration_ms: 935
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "validate reports an
+          unknown publish key as an error"
+        status: passed
+        exit_code: 0
+        duration_ms: 837
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "validate accepts the
+          three routes"
+        status: passed
+        exit_code: 0
+        duration_ms: 946
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the config schema
+          agrees with validate about publish"
+        status: passed
+        exit_code: 0
+        duration_ms: 1166
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard reports a
+          changed publish route or command"
+        status: passed
+        exit_code: 0
+        duration_ms: 768
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard reports a
+          changed file the publish command names"
+        status: passed
+        exit_code: 0
+        duration_ms: 796
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard names
+          package.json when the publish command is an npm script"
+        status: passed
+        exit_code: 0
+        duration_ms: 746
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "only the owner-step
+          label waives a changed publish route"
+        status: passed
+        exit_code: 0
+        duration_ms: 742
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard reports a head
+          whose publish route cannot be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 712
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the documentation
+          describes the publish routes"
+        status: passed
+        exit_code: 0
+        duration_ms: 713
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the GitLab recipe
+          publishes an approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 1401
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the publish command
+          runs only after a person answered"
+        status: passed
+        exit_code: 0
+        duration_ms: 1067
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a publish command
+          sees the records already written"
+        status: passed
+        exit_code: 0
+        duration_ms: 1931
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: an approval
+          is committed on a new branch and opened as a labelled pull request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1475
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: without a
+          remote, without gh, or with --no-pr the commands are printed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2438
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "without a publish
+          key validate and guard say nothing about publishing"
+        status: passed
+        exit_code: 0
+        duration_ms: 963
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "an unknown publish
+          key stops the step before it asks"
+        status: passed
+        exit_code: 0
+        duration_ms: 1657
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "with an unknown
+          publish key the no-pr option still records"
+        status: passed
+        exit_code: 0
+        duration_ms: 1705
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "new writes the
+          project intent template"
+        status: passed
+        exit_code: 0
+        duration_ms: 922
+        tests: 2
+      - command: npx vitest run tests/project-guidance.test.ts -t "new writes the
+          project delta template"
+        status: passed
+        exit_code: 0
+        duration_ms: 716
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "the guided dialogue
+          asks only the template's elements"
+        status: passed
+        exit_code: 0
+        duration_ms: 720
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "instructions shows
+          the project template"
+        status: passed
+        exit_code: 0
+        duration_ms: 692
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "fidelity cannot be
+          replaced"
+        status: passed
+        exit_code: 0
+        duration_ms: 724
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "project instructions
+          follow the built-in rules"
+        status: passed
+        exit_code: 0
+        duration_ms: 736
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "project instructions
+          for loop"
+        status: passed
+        exit_code: 0
+        duration_ms: 923
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "json without project
+          files"
+        status: passed
+        exit_code: 0
+        duration_ms: 752
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "json with project
+          files"
+        status: passed
+        exit_code: 0
+        duration_ms: 871
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "the built-in
+          templates as project templates are valid"
+        status: passed
+        exit_code: 0
+        duration_ms: 741
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "unknown files in the
+          folders are errors"
+        status: passed
+        exit_code: 0
+        duration_ms: 788
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "unreadable templates
+          are errors"
+        status: passed
+        exit_code: 0
+        duration_ms: 716
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "validate of a path
+          does not check the folders"
+        status: passed
+        exit_code: 0
+        duration_ms: 718
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "the documentation
+          describes the two folders"
+        status: passed
+        exit_code: 0
+        duration_ms: 726
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "without the folders"
+        status: passed
+        exit_code: 0
+        duration_ms: 728
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts
+          tests/commands/new.test.ts tests/guide.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2636
+        tests: 109
+      - command: npx vitest run tests/project-guidance.test.ts -t "new and init write
+          nothing into the folders"
+        status: passed
+        exit_code: 0
+        duration_ms: 686
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "a change from a
+          template without a required section is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 733
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "instructions writes
+          nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 713
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "no new runtime
+          dependency"
+        status: passed
+        exit_code: 0
+        duration_ms: 721
+        tests: 1
+  - n: 4
+    at: 2026-12-11T06:48:01.165Z
+    by: archive
+    intent: 27291b7b74199058f5b8a39eb36b3bdddab48b3349d572b6c065f86f4e18aed1
+    spec: de9eb8f1a5aea48b302ee0140a3c049274c0e6a80df5e82e621dbe1c5f7b11d1
+    state: 40c705424acf90a482203fd74061b96f9199e8c7c04ffb59539a03d700c4fe4e
+    checks: 155
+    passed: 155
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/ci.test.ts -t "each test runs once in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 735
+        tests: 1
+      - command: npx vitest run tests/verify/replay-repository.test.ts -t "this
+          repository replays in CI"
+        status: passed
+        exit_code: 0
+        duration_ms: 654
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selection
+          is answered from the reports and not run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 692
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a test in
+          two reports fails the run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 682
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts -t "placeCheck"
+        status: passed
+        exit_code: 0
+        duration_ms: 691
+        tests: 35
+      - command: npx vitest run tests/verify/selection.test.ts -t "agrees with vitest"
+        status: passed
+        exit_code: 0
+        duration_ms: 4324
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selected
+          test that failed fails its capability and is named"'
+        status: passed
+        exit_code: 0
+        duration_ms: 691
+        tests: 1
+      - command: npx vitest run tests/verify/results.test.ts -t "a file that failed to
+          load fails"
+        status: passed
+        exit_code: 0
+        duration_ms: 637
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: an other
+          check that fails or times out fails the run"'
+        status: passed
+        exit_code: 0
+        duration_ms: 701
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a failed
+          test fails the run even when no check selects it"'
+        status: passed
+        exit_code: 0
+        duration_ms: 680
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the verify step runs when the tests
+          failed"
+        status: passed
+        exit_code: 0
+        duration_ms: 659
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a selection
+          that matches no test fails"'
+        status: passed
+        exit_code: 0
+        duration_ms: 686
+        tests: 1
+      - command: npx vitest run tests/verify/results.test.ts -t "only skipped tests
+          select no test"
+        status: passed
+        exit_code: 0
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/verify/selection.test.ts -t "unplaceable"
+        status: passed
+        exit_code: 0
+        duration_ms: 623
+        tests: 18
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a check that
+          cannot be placed fails, even when pending"'
+        status: passed
+        exit_code: 0
+        duration_ms: 707
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: a failing
+          selection of a pending capability is pending"'
+        status: passed
+        exit_code: 0
+        duration_ms: 693
+        tests: 1
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "^(?!project: this
+          repository verifies)(?!results: )"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2035
+        tests: 27
+      - command: 'npx vitest run tests/commands/verify.test.ts -t "results: usage
+          errors"'
+        status: passed
+        exit_code: 0
+        duration_ms: 680
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the local rule"
+        status: passed
+        exit_code: 0
+        duration_ms: 694
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the documents say what CI runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 670
+        tests: 1
+      - command: npx vitest run tests/ci.test.ts -t "the README states CI's duration
+          before and after"
+        status: passed
+        exit_code: 0
+        duration_ms: 662
+        tests: 1
+      - command: npx vitest run tests/invariants/dependencies.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 622
+        tests: 2
+      - command: npx vitest run tests/event-commands.test.ts -t "verified runs each
+          command in order from the project root"
+        status: passed
+        exit_code: 0
+        duration_ms: 1026
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a single command
+          written as text runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 914
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a failing run, a red
+          run and a project-wide verify fire nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 833
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "block fires blocked and
+          a lift or a refused block fires nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 961
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "archive fires archived
+          and undo or a second archive fires nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1183
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "approve fires approved
+          once"
+        status: passed
+        exit_code: 0
+        duration_ms: 856
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "approve --all fires
+          approved once per approved change"
+        status: passed
+        exit_code: 0
+        duration_ms: 981
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "accept fires accepted
+          once"
+        status: passed
+        exit_code: 0
+        duration_ms: 882
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the verified payload
+          carries the run's counts"
+        status: passed
+        exit_code: 0
+        duration_ms: 856
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the blocked payload
+          carries the reason"
+        status: passed
+        exit_code: 0
+        duration_ms: 832
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the archived payload
+          carries the ledger line"
+        status: passed
+        exit_code: 0
+        duration_ms: 876
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a failing command is a
+          warning and the next still runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 986
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a missing program is a
+          warning"
+        status: passed
+        exit_code: 0
+        duration_ms: 843
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a succeeding command
+          prints nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 845
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the warning keeps the
+          last 20 lines of output"
+        status: passed
+        exit_code: 0
+        duration_ms: 954
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "an on map the step
+          cannot read is one warning"
+        status: passed
+        exit_code: 0
+        duration_ms: 704
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a command past the time
+          limit is stopped with what it started"
+        status: passed
+        exit_code: 0
+        duration_ms: 5851
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "a command within the
+          time limit passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1398
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "verify --json lists the
+          event commands that ran"
+        status: passed
+        exit_code: 0
+        duration_ms: 1083
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "archive --json lists
+          the event commands that ran"
+        status: passed
+        exit_code: 0
+        duration_ms: 883
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "validate reports an
+          unknown event as an error with its line"
+        status: passed
+        exit_code: 0
+        duration_ms: 725
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "validate reports a
+          value that is not a command"
+        status: passed
+        exit_code: 0
+        duration_ms: 744
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "validate accepts
+          commands and lists"
+        status: passed
+        exit_code: 0
+        duration_ms: 711
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "guard reports an added
+          or changed owner-event command"
+        status: passed
+        exit_code: 0
+        duration_ms: 692
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "guard passes removed
+          and reordered commands and agent events"
+        status: passed
+        exit_code: 0
+        duration_ms: 711
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "guard reports a changed
+          file an owner-event command names"
+        status: passed
+        exit_code: 0
+        duration_ms: 711
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "guard names
+          package.json for an npm script"
+        status: passed
+        exit_code: 0
+        duration_ms: 710
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "only the owner-step
+          label waives an owner-event finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 751
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "without an on map
+          nothing changes"
+        status: passed
+        exit_code: 0
+        duration_ms: 784
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "an event command runs
+          in the step's environment"
+        status: passed
+        exit_code: 0
+        duration_ms: 874
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "an event command sees
+          the step's records"
+        status: passed
+        exit_code: 0
+        duration_ms: 1244
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the documentation
+          describes event commands"
+        status: passed
+        exit_code: 0
+        duration_ms: 684
+        tests: 1
+      - command: npx vitest run tests/event-commands.test.ts -t "the runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 731
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "archive writes content
+          hashes of the canonical files it published, and prev"
+        status: passed
+        exit_code: 0
+        duration_ms: 747
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "a line with prev and
+          content round-trips byte for byte"
+        status: passed
+        exit_code: 0
+        duration_ms: 701
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "lineHash is the SHA-256
+          of the line text|appendLine chains a new line to the line before it"
+        status: passed
+        exit_code: 0
+        duration_ms: 698
+        tests: 2
+      - command: npx vitest run tests/ledger-chain.test.ts -t "a verdict line carries
+          prev"
+        status: passed
+        exit_code: 0
+        duration_ms: 708
+        tests: 1
+      - command: npx vitest run tests/commands/publish.test.ts -t "a verdict laid onto a
+          moved ledger is chained"
+        status: passed
+        exit_code: 0
+        duration_ms: 1269
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "rechain sets prev of each
+          added line against the base"
+        status: passed
+        exit_code: 0
+        duration_ms: 679
+        tests: 1
+      - command: npx vitest run tests/ledger-check.test.ts -t "an intact chain after
+          earlier lines and matching canonical files|an empty or missing ledger"
+        status: passed
+        exit_code: 0
+        duration_ms: 687
+        tests: 2
+      - command: npx vitest run tests/ledger-check.test.ts -t "an edited earlier line
+          breaks the chain|a removed line and a null prev|a line without prev
+          after the chain started"
+        status: passed
+        exit_code: 0
+        duration_ms: 698
+        tests: 3
+      - command: npx vitest run tests/ledger-check.test.ts -t "a canonical file that
+          differs|a canonical intent recorded as null|a capability key outside"
+        status: passed
+        exit_code: 0
+        duration_ms: 692
+        tests: 3
+      - command: 'npx vitest run tests/ledger-check.test.ts -t "after a real archive the
+          check passes|through the binary: ledger --check"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1021
+        tests: 2
+      - command: npx vitest run tests/ledger-check.test.ts -t "CI runs ledger --check on
+          every pull request and on main"
+        status: passed
+        exit_code: 0
+        duration_ms: 699
+        tests: 1
+      - command: 'npx vitest run tests/ledger-check.test.ts -t "summarise: figures per
+          risk class|ledger prints a line per risk class and names nobody"'
+        status: passed
+        exit_code: 0
+        duration_ms: 674
+        tests: 2
+      - command: npx vitest run tests/commands/ledger.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 949
+        tests: 16
+      - command: npx vitest run tests/ledger-check.test.ts -t "the README documents the
+          new keys"
+        status: passed
+        exit_code: 0
+        duration_ms: 683
+        tests: 1
+      - command: npx vitest run tests/ledger-check.test.ts -t "a ledger written before
+          the chain"
+        status: passed
+        exit_code: 0
+        duration_ms: 687
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "an earlier line stays as
+          it was"
+        status: passed
+        exit_code: 0
+        duration_ms: 687
+        tests: 1
+      - command: npx vitest run tests/ledger-chain.test.ts -t "archive and verdict
+          decide as before when the chain is broken|a verdict line carries prev"
+        status: passed
+        exit_code: 0
+        duration_ms: 767
+        tests: 2
+      - command: npx vitest run tests/archive/verified.test.ts
+          tests/commands/verdict.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2345
+        tests: 64
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "during the
+          merge the ledger line follows the default branch"
+        status: passed
+        exit_code: 0
+        duration_ms: 1890
+        tests: 1
+      - command: npx vitest run tests/lasting-decisions/follow.test.ts -t "when both
+          published one capability it refuses during the merge"
+        status: passed
+        exit_code: 0
+        duration_ms: 1969
+        tests: 1
+      - command: npx vitest run tests/ledger-check.test.ts -t "hashing uses node:crypto
+          only"
+        status: passed
+        exit_code: 0
+        duration_ms: 756
+        tests: 1
+      - command: 'npx vitest run tests/commands/validate.test.ts
+          tests/commands/show.test.ts tests/self.test.ts -t "a new-format
+          canonical intent and its spec are validated at the stored risk|a
+          new-format capability: outcomes, constraints|own repository
+          validates"'
+        status: passed
+        exit_code: 0
+        duration_ms: 879
+        tests: 3
+      - command: 'npx vitest run tests/walkthrough.test.ts -t "the handover walkthrough:
+          intent, spec, verify"'
+        status: passed
+        exit_code: 0
+        duration_ms: 9063
+        tests: 1
+      - command: 'npx vitest run tests/archive/verified.test.ts -t "a standard change
+          archives: merged files published"'
+        status: passed
+        exit_code: 0
+        duration_ms: 744
+        tests: 1
+      - command: npx vitest run tests/intent/section-delta.test.ts -t "adds, modifies
+          and removes outcomes and constraints; untouched lines are
+          byte-identical"
+        status: passed
+        exit_code: 0
+        duration_ms: 678
+        tests: 1
+      - command: 'npx vitest run tests/change/gates.test.ts
+          tests/archive/verified.test.ts -t "intent: no approval|without an
+          approval is refused before anything runs"'
+        status: passed
+        exit_code: 0
+        duration_ms: 708
+        tests: 2
+      - command: 'npx vitest run tests/change/gates.test.ts -t "intent: stale after
+          editing an intent file"'
+        status: passed
+        exit_code: 0
+        duration_ms: 702
+        tests: 1
+      - command: npx vitest run tests/archive/verified.test.ts -t "high with an
+          unchecked row and no decision is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 737
+        tests: 1
+      - command: npx vitest run tests/claude-hook.test.ts tests/ci-guard.test.ts -t "a
+          shell command that records an approval is refused|a shell command that
+          records an acceptance is refused|a shell command that records a
+          verdict is refused|recording the intent approval of a flow 2 change is
+          refused|recording an acceptance on a flow 2 change is refused|a
+          verdict line is refused, and allowed"
+        status: passed
+        exit_code: 0
+        duration_ms: 906
+        tests: 110
+      - command: npx vitest run tests/invariants/gate-sequences.test.ts
+          tests/invariants/gate-order.test.ts
+          tests/invariants/archive-sequences.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 4752
+        tests: 3
+      - command: 'npx vitest run tests/archive/verified.test.ts -t "a check failing at
+          archive time: exit 1|a high change whose checks fail is not archived"'
+        status: passed
+        exit_code: 0
+        duration_ms: 812
+        tests: 2
+      - command: npx vitest run tests/archive/verified.test.ts -t "without an approval
+          is refused before anything runs|is refused before anything runs"
+        status: passed
+        exit_code: 0
+        duration_ms: 893
+        tests: 8
+      - command: npx vitest run tests/archive/verified.test.ts
+          tests/commands/verdict.test.ts -t "one v 3 line|a second archive is a
+          no-op|a later verdict is appended and wins"
+        status: passed
+        exit_code: 0
+        duration_ms: 823
+        tests: 3
+      - command: npx vitest run tests/archive/archive.test.ts
+          tests/archive/verified.test.ts -t "isPerformer accepts|isPerformer
+          refuses|a performer named as a person is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 824
+        tests: 11
+      - command: 'npx vitest run tests/own-intents.test.ts -t "failure: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 2824
+        tests: 2
+      - command: npx vitest run tests/atomic.test.ts -t "a write that fails half way|a
+          process killed while writing leaves|every record writer in src writes
+          through writeAtomic"
+        status: passed
+        exit_code: 0
+        duration_ms: 882
+        tests: 3
+      - command: npx vitest run tests/intent/intent-file.test.ts -t "low with
+          only|standard without Domain Context is missing-element|high requires
+          all six"
+        status: passed
+        exit_code: 0
+        duration_ms: 666
+        tests: 3
+      - command: 'npx vitest run tests/change/gates.test.ts -t "accept: not asked below
+          high risk|accept: not asked at high risk when every row is
+          checked|accept: no acceptance, when a row is unchecked"'
+        status: passed
+        exit_code: 0
+        duration_ms: 708
+        tests: 3
+      - command: npx vitest run tests/self.test.ts tests/docs.test.ts -t "own repository
+          validates|ledger and canonical files pass ledger --check"
+        status: passed
+        exit_code: 0
+        duration_ms: 848
+        tests: 2
+      - command: 'npx vitest run tests/own-intents.test.ts -t "built with itself: every
+          canonical capability"'
+        status: passed
+        exit_code: 0
+        duration_ms: 669
+        tests: 1
+      - command: 'npx vitest run tests/own-intents.test.ts -t "built with itself: the
+          instructions ask for a list"'
+        status: passed
+        exit_code: 0
+        duration_ms: 664
+        tests: 1
+      - command: 'npx vitest run tests/own-intents.test.ts -t "package: OpenSpec is no
+          dependency"'
+        status: passed
+        exit_code: 0
+        duration_ms: 666
+        tests: 1
+      - command: 'npx vitest run tests/own-intents.test.ts -t "package: an ES module for
+          Node 26 or later"'
+        status: passed
+        exit_code: 0
+        duration_ms: 662
+        tests: 1
+      - command: 'npx vitest run tests/invariants/dependencies.test.ts
+          tests/own-intents.test.ts -t "runtime dependencies are commander and
+          yaml|package: an ES module for Node 26 or later"'
+        status: passed
+        exit_code: 0
+        duration_ms: 684
+        tests: 2
+      - command: 'npx vitest run tests/own-intents.test.ts -t "plain files: no source
+          opens"'
+        status: passed
+        exit_code: 0
+        duration_ms: 664
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: an approval
+          is committed on a new branch|publish: without a remote, without gh"'
+        status: passed
+        exit_code: 0
+        duration_ms: 2436
+        tests: 2
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via none
+          records and prints the commands|publish.via command runs the publish
+          command and nothing else publishes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1615
+        tests: 2
+      - command: 'npx vitest run tests/own-intents.test.ts -t "read commands: "'
+        status: passed
+        exit_code: 0
+        duration_ms: 5632
+        tests: 2
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via none
+          records and prints the commands"
+        status: passed
+        exit_code: 0
+        duration_ms: 1203
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via command
+          runs the publish command and nothing else publishes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1189
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "publish.via github
+          opens the labelled pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 1265
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the no-pr option
+          prints the commands whatever the route is"
+        status: passed
+        exit_code: 0
+        duration_ms: 1265
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the command route
+          works outside a git repository"
+        status: passed
+        exit_code: 0
+        duration_ms: 967
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "an unusable publish
+          setting stops the step before it asks"
+        status: passed
+        exit_code: 0
+        duration_ms: 1609
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the payload of an
+          approval matches the github route"
+        status: passed
+        exit_code: 0
+        duration_ms: 1664
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the payload of a
+          change new to the default branch names its approved files"
+        status: passed
+        exit_code: 0
+        duration_ms: 1042
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "each owner step
+          names itself and its changes in the payload"
+        status: passed
+        exit_code: 0
+        duration_ms: 2623
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the branch name in
+          the payload is one not taken"
+        status: passed
+        exit_code: 0
+        duration_ms: 1100
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a failing publish
+          command is reported and the decision stands"
+        status: passed
+        exit_code: 0
+        duration_ms: 1061
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a missing publish
+          program is reported"
+        status: passed
+        exit_code: 0
+        duration_ms: 1059
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a publish command
+          past the time limit is stopped and reported"
+        status: passed
+        exit_code: 0
+        duration_ms: 2961
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the report shows the
+          last 20 lines of output"
+        status: passed
+        exit_code: 0
+        duration_ms: 1455
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "validate reports an
+          unusable publish setting with its line"
+        status: passed
+        exit_code: 0
+        duration_ms: 917
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "validate reports an
+          unknown publish key as an error"
+        status: passed
+        exit_code: 0
+        duration_ms: 810
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "validate accepts the
+          three routes"
+        status: passed
+        exit_code: 0
+        duration_ms: 871
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the config schema
+          agrees with validate about publish"
+        status: passed
+        exit_code: 0
+        duration_ms: 1083
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard reports a
+          changed publish route or command"
+        status: passed
+        exit_code: 0
+        duration_ms: 759
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard reports a
+          changed file the publish command names"
+        status: passed
+        exit_code: 0
+        duration_ms: 747
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard names
+          package.json when the publish command is an npm script"
+        status: passed
+        exit_code: 0
+        duration_ms: 799
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "only the owner-step
+          label waives a changed publish route"
+        status: passed
+        exit_code: 0
+        duration_ms: 772
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "guard reports a head
+          whose publish route cannot be read"
+        status: passed
+        exit_code: 0
+        duration_ms: 722
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the documentation
+          describes the publish routes"
+        status: passed
+        exit_code: 0
+        duration_ms: 718
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the GitLab recipe
+          publishes an approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 1485
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "the publish command
+          runs only after a person answered"
+        status: passed
+        exit_code: 0
+        duration_ms: 1092
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "a publish command
+          sees the records already written"
+        status: passed
+        exit_code: 0
+        duration_ms: 1850
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: an approval
+          is committed on a new branch and opened as a labelled pull request"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1298
+        tests: 1
+      - command: 'npx vitest run tests/commands/publish.test.ts -t "publish: without a
+          remote, without gh, or with --no-pr the commands are printed"'
+        status: passed
+        exit_code: 0
+        duration_ms: 1906
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "without a publish
+          key validate and guard say nothing about publishing"
+        status: passed
+        exit_code: 0
+        duration_ms: 751
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "an unknown publish
+          key stops the step before it asks"
+        status: passed
+        exit_code: 0
+        duration_ms: 1187
+        tests: 1
+      - command: npx vitest run tests/publish-providers.test.ts -t "with an unknown
+          publish key the no-pr option still records"
+        status: passed
+        exit_code: 0
+        duration_ms: 1354
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "new writes the
+          project intent template"
+        status: passed
+        exit_code: 0
+        duration_ms: 839
+        tests: 2
+      - command: npx vitest run tests/project-guidance.test.ts -t "new writes the
+          project delta template"
+        status: passed
+        exit_code: 0
+        duration_ms: 676
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "the guided dialogue
+          asks only the template's elements"
+        status: passed
+        exit_code: 0
+        duration_ms: 659
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "instructions shows
+          the project template"
+        status: passed
+        exit_code: 0
+        duration_ms: 648
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "fidelity cannot be
+          replaced"
+        status: passed
+        exit_code: 0
+        duration_ms: 646
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "project instructions
+          follow the built-in rules"
+        status: passed
+        exit_code: 0
+        duration_ms: 647
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "project instructions
+          for loop"
+        status: passed
+        exit_code: 0
+        duration_ms: 650
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "json without project
+          files"
+        status: passed
+        exit_code: 0
+        duration_ms: 651
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "json with project
+          files"
+        status: passed
+        exit_code: 0
+        duration_ms: 823
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "the built-in
+          templates as project templates are valid"
+        status: passed
+        exit_code: 0
+        duration_ms: 700
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "unknown files in the
+          folders are errors"
+        status: passed
+        exit_code: 0
+        duration_ms: 689
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "unreadable templates
+          are errors"
+        status: passed
+        exit_code: 0
+        duration_ms: 698
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "validate of a path
+          does not check the folders"
+        status: passed
+        exit_code: 0
+        duration_ms: 684
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "the documentation
+          describes the two folders"
+        status: passed
+        exit_code: 0
+        duration_ms: 683
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "without the folders"
+        status: passed
+        exit_code: 0
+        duration_ms: 673
+        tests: 1
+      - command: npx vitest run tests/commands/instructions.test.ts
+          tests/commands/new.test.ts tests/guide.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2542
+        tests: 109
+      - command: npx vitest run tests/project-guidance.test.ts -t "new and init write
+          nothing into the folders"
+        status: passed
+        exit_code: 0
+        duration_ms: 677
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "a change from a
+          template without a required section is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 732
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "instructions writes
+          nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 695
+        tests: 1
+      - command: npx vitest run tests/project-guidance.test.ts -t "no new runtime
+          dependency"
+        status: passed
+        exit_code: 0
+        duration_ms: 660
+        tests: 1
+published: 4

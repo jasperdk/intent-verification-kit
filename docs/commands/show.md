@@ -26,7 +26,7 @@ first column:
 | `-` | removed: listed from the canonical file, after the items of its kind that remain |
 | blank | unchanged |
 
-For a `flow: 2` change with a spec, each scenario and each constraint with a
+For a change with a spec, each scenario and each constraint with a
 constraint check entry ends with its [class](../intents-and-specs.md#scenario-classes): `[new]`,
 `[regression]` or `[baseline: <reason>]`; a removed item has none. For a change with
 `red: required`, or one with a red run, a new item also says what the red runs show:
@@ -53,8 +53,9 @@ spot.
 in the format `validate` uses, and still exits `0`. When the intent has errors it
 shows the canonical outline unmarked; when only the spec has errors, or there is no
 spec yet, it shows the marked intent without criteria. It does not validate the
-result: run `ivk validate` for that. An old-format capability, and a change
-without `flow: 2`, are outlined as criteria with their scenarios, then constraints.
+result: run `ivk validate` for that. A capability whose intent is in the
+[old format](../earlier-workflow.md#old-format-intents) is outlined as criteria with their
+scenarios, then constraints.
 
 An open change wins over a capability of the same name; the first line then says
 `"<name>" is both a change and a capability; showing the change.` A name that is
@@ -66,13 +67,13 @@ after the items as `  Section: <name>: <first paragraph>`, and in `--json` as
 is absent.
 
 `--json` prints `{ "kind", "name", "capabilities" }`, with `kind` `"change"` or
-`"capability"`. For a `flow: 2` change each entry of `capabilities` is
+`"capability"`. For a change each entry of `capabilities` is
 `{ "capability", "intent", "spec", "items" }`, where `intent` and `spec` are
 `{ "source", "file", "issues" }` (`source` is `file`, `delta`, `canonical` or
 `none`). Each item is `{ "marker", "kind", "name", "serves", "scenarios" }` with
 `kind` `outcome`, `constraint` or `criterion`; `serves` and `scenarios` are empty
 except for a criterion, each scenario is `{ "marker", "name" }`, and an unchanged
 item's marker is `""`. In a change, a scenario and a constraint with a class also
-have `"class"`, and a baseline `"reason"`. For an old-format capability or a change without `flow: 2`,
-each entry is `{ "capability", "source"?, "issues"?, "items" }` and each item
+have `"class"`, and a baseline `"reason"`. For an old-format capability
+each entry is `{ "capability", "items" }` and each item
 `{ "marker", "kind", "name", "scenarios" }` with `kind` `criterion` or `constraint`.

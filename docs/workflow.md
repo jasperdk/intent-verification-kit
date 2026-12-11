@@ -157,7 +157,7 @@ The [guard](commands/guard.md) enforces the zones on every pull request:
 
 - **A zone path needs a covering change.** Each file the pull request adds, changes or
   removes in a zone (of the base branch or of the pull request) is a finding unless a
-  change with `flow: 2`, `risk: high` and an approved intent covers the pull request:
+  change with `risk: high` and an approved intent covers the pull request:
   one that is open and that the pull request works on (it changes a file in the
   change's folder, such as its spec or `verify.yaml`), or one the pull request
   archives. One covering change covers every zone path of the pull request. The

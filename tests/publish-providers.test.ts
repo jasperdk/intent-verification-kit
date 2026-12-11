@@ -8,7 +8,6 @@ import { configIssues } from '../src/config.js';
 import { loadChange } from '../src/change/load.js';
 import { runAccept } from '../src/commands/accept.js';
 import { runApprove, runApproveAll } from '../src/commands/approve.js';
-import { runFidelity } from '../src/commands/fidelity.js';
 import { runOverride } from '../src/commands/override.js';
 import { runValidate } from '../src/commands/validate.js';
 import { runVerdict } from '../src/commands/verdict.js';
@@ -16,11 +15,11 @@ import { runVerify } from '../src/commands/verify.js';
 import { guard } from '../src/guard/guard.js';
 import { CONFIG_KEYS } from '../src/project.js';
 import { HIGH_INTENT } from './acceptance-binding/setup.js';
-import { approveAs, approveIntentAs, fakeTerminal } from './helpers/cli.js';
+import { approveIntentAs, fakeTerminal } from './helpers/cli.js';
 import { repoFile, section } from './helpers/docs.js';
-import { changeFiles, flow2Files, HIGH_OK, project, SPEC_UNCHECKED, write } from './helpers/project.js';
+import { flow2Files, project, SPEC_UNCHECKED, write } from './helpers/project.js';
 import { branchesOf, checkoutState, commitsOn, onMain, type Repo, repo } from './helpers/remote.js';
-import { fillReport, passingRunner } from './helpers/workflow.js';
+import { passingRunner } from './helpers/workflow.js';
 
 // Each publish command is a shell started through a node process.
 vi.setConfig({ testTimeout: 60_000 });
@@ -256,18 +255,6 @@ test('each owner step names itself and its changes in the payload', async () => 
   expect(only(judged)).toMatchObject({
     step: 'verdict', changes: ['a'], files: ['openintend/ledger.jsonl'], subject: 'change: verdict a', branch: 'owner-step/a-verdict',
   });
-
-  const closed = repo({ ...changeFiles('c1', { risk: 'high', intent: HIGH_OK }), [CONFIG]: config });
-  approveAs(closed.root, 'c1', ['intent', 'design', 'tasks']);
-  fillReport(closed.root, 'c1');
-  onMain(closed, {});
-  const fidelity = await runFidelity({
-    cwd: closed.root, change: 'c1', review: true, terminal: fakeTerminal(['', '1']), defaultName: () => NAME, publish: { env: closed.env },
-  });
-  expect(fidelity.exitCode).toBe(0);
-  const review = only(closed);
-  expect(review).toMatchObject({ step: 'fidelity', changes: ['c1'], subject: 'change: fidelity review c1', branch: 'owner-step/c1-fidelity' });
-  expect(review.files).toEqual(expect.arrayContaining([CHANGE, 'openintend/changes/c1/fidelity.md']));
 
   const edited = cloneWith(config);
   const from = join(edited.base, 'proposed.txt');

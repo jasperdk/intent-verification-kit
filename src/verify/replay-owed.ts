@@ -14,7 +14,7 @@ import { git, testSideHash } from './tree.js';
  */
 export function replayOwed(change: Change, hashes: Hashes): string | null {
   const settings = replaySettings(change.root);
-  if (change.flow !== 2 || !settings.required || settings.testPaths.length === 0) return null;
+  if (!settings.required || settings.testPaths.length === 0) return null;
   if (git(change.root, ['rev-parse', '--show-toplevel']) === null) return null;
   const items = redStatus(change).items.filter((item) => item.at !== undefined);
   if (items.length === 0) return null;

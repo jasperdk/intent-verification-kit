@@ -107,7 +107,7 @@ say, and refuse when one fails.
 - CHECK: `npx vitest run tests/verify/record.test.ts`
 
 ### Constraint: Changes without `flow: 2` are unaffected
-- CHECK: `npx vitest run tests/archive/reuse.test.ts -t "a change without flow: 2 archives as before"`
+- CHECK: `npx vitest run tests/earlier-workflow.test.ts -t "every command refuses an old change with the same message"`
 
 ## Assumptions
 

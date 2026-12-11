@@ -48,7 +48,7 @@ owner's latest approval or acceptance, `of` the budget when the change has one
 (`Loop: round 4` without), followed by `; blocked` while a block stands,
 `; budget spent` when the rounds are used up and `; no progress at rounds 2-4: <check>, …`
 while the loop is stopped for no progress. It is `Loop: round 0 of 20` before the
-first round. A change without `flow: 2` has no such line. `who` is `owner` or `implementer`; approvals, acceptances and verdicts are
+first round. `who` is `owner` or `implementer`; approvals, acceptances and verdicts are
 always the owner's. The first line adds `effective <risk>` when a capability the
 change touches is stored at a higher risk than the change's. The run line ends with
 `; made against other files` when the merged intent or spec has changed since the run,
@@ -90,7 +90,9 @@ Without `change` it lists every open change, sorted by ID, as
 `change.yaml` cannot be read is listed as
 `<id>  unreadable  owner: repair openintend/changes/<id>/change.yaml, then ivk approve <id> (<error>)`
 instead of stopping the list: `change.yaml` is an approved file, so the repair is the
-owner's, never the implementer's; any other broken project file still exits `2`. A change
+owner's, never the implementer's; any other broken project file still exits `2`. A change of the
+[earlier workflow](../earlier-workflow.md) is listed the same way, as `<id>  earlier workflow  owner: …`,
+with how to go on. A change
 that is not open but is in the ledger prints `<id>: archived on <date>` and exits `0`.
 An unknown change exits `2`.
 
@@ -121,5 +123,5 @@ progress, otherwise `null`;
 `next` is `{ "command", "who", "then"?, "note"?, "stop"? }`, where `stop` is `blocked`,
 `budget` or `no-progress` when one of the loop rules made the step the owner's.
 Without `change`: `{ "changes": [{ "change", "risk", "next" }] }`, where `risk` is
-`null` for an unreadable `change.yaml` and `next.note` holds the error; for an
+`null` for an unreadable `change.yaml` or a change of the earlier workflow, and `next.note` holds the error; for an
 archived change: `{ "change", "archived": true, "date" }`.

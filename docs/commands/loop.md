@@ -1,6 +1,6 @@
 # `ivk loop <change> [--json]`
 
-Says whether the agent working on a `flow: 2` change may stop. It is made for a
+Says whether the agent working on a change may stop. It is made for a
 harness that keeps an agent working until a condition holds: the answer is the exit
 code.
 
@@ -95,5 +95,5 @@ round just recorded, or the rounds used when stopping; `max_rounds` is `null` wi
 a budget; `next` is as in `status --json`. For an archived change `round`,
 `max_rounds` and `next` are `null`.
 
-An unknown change, a change without `flow: 2` and a `loop.yaml` that cannot be read
+An unknown change and a `loop.yaml` that cannot be read
 exit `2` and record nothing.

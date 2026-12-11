@@ -42,7 +42,7 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
    ivk new shift-handover --capability shift-handover --implementer agent:example
    ```
 
-   It writes `change.yaml` (with `flow: 2`) and a template for the intent. The
+   It writes `change.yaml` and a template for the intent. The
    untouched template is not a valid intent yet:
 
    ```bash

@@ -2,10 +2,9 @@ import { join } from 'node:path';
 import { effectiveRisk } from '../change/capabilities.js';
 import { changedWhileAsked, flowGates, recordIntentApproval } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
-import { approvalBlocker, approvalTargets, gateStatus, recordApproval, Refusal } from '../change/approvals.js';
+import { Refusal } from '../change/approvals.js';
 import { type Fired, fireEvent, withWarnings } from '../events.js';
-import { changeDigests } from '../change/digest.js';
-import { capabilitiesUnder, capabilityFilesIn, type Change, loadChange, type Step } from '../change/load.js';
+import { capabilitiesUnder, capabilityFilesIn, type Change, EarlierChangeError, loadChange } from '../change/load.js';
 import { type CommandResult, requireProjectRoot, UsageError } from '../project.js';
 import { askChoice, askName, NEEDS_TERMINAL, type Terminal } from '../prompt.js';
 import { sinceApproval } from '../since.js';
@@ -18,14 +17,13 @@ import { readEvents } from '../loop/record.js';
 import { describeNoProgress } from '../loop/progress.js';
 import { loopState } from '../loop/state.js';
 import { nextStepVerified } from '../status.js';
-import { requireStep } from './gate.js';
 import { intentFilesOf, openChangeIds, runLine, verifiedInputOf } from './status.js';
 import { failure, ownerNext, refused, terminalHint, waitHint } from '../hints.js';
 
 export interface ApproveOptions {
   cwd: string;
   change: string;
-  /** Omit to approve what is next: the plan, or the archive once the work is accepted. */
+  /** `intent`, the one step a person approves; it may be left out. */
   step?: string;
   terminal: Terminal;
   /** Looks up the name offered as the default answer; the CLI passes the git user name. */
@@ -53,38 +51,6 @@ function prBody(what: string, command: string): string {
     `${what}\n\nRecorded by \`${command}\` from a person's answers at an interactive terminal, ` +
     `and published by it. ${WROTE_ONLY} Merging it is the owner's.`
   );
-}
-
-/** What the reviewer is asked to have read before approving a step. */
-function covered(change: Change, step: Step): string[] {
-  const base = `openintend/changes/${change.id}`;
-  switch (step) {
-    case 'intent':
-      return [
-        `${base}/change.yaml (id "${change.id}", risk "${change.risk}")`,
-        ...capabilitiesUnder(join(change.dir, 'intents')).flatMap((c) =>
-          capabilityFilesIn(join(change.dir, 'intents', ...c.split('/'))).map((name) => `${base}/intents/${c}/${name}`),
-        ),
-      ];
-    case 'design':
-      return [`${base}/design.md`];
-    case 'tasks':
-      return [`${base}/tasks.md`];
-    case 'fidelity':
-      return [`${base}/fidelity.md, including the latest review`];
-    case 'archive':
-      return [
-        'the approved fidelity report',
-        ...capabilitiesUnder(join(change.dir, 'intents')).map(
-          (c) => `openintend/intents/${c}/ as it is now (it will be created or replaced)`,
-        ),
-      ];
-  }
-}
-
-function describe(steps: Step[]): string {
-  if (steps.join() === 'intent,design,tasks') return 'the plan (intent, design, tasks)';
-  return steps.length === 1 ? `the ${steps[0]} step` : `the ${steps.join(' and ')} steps`;
 }
 
 /** What the approval of a `flow: 2` change covers: `change.yaml` and every file under `intents/`. */
@@ -192,7 +158,7 @@ export function briefPrompt(change: Change, n: number, total: number, width: num
   ].join('\n');
 }
 
-/** `approve` for a `flow: 2` change: its one approval, of the intent. */
+/** The one approval of a change, of its intent. */
 async function approveIntent(
   change: Change,
   opts: ApproveOptions,
@@ -238,7 +204,7 @@ async function approveIntent(
   // nor a concurrent edit of change.yaml overwritten by the copy loaded earlier.
   const current = loadChange(change.root, change.id);
   // The stop lines are part of the prompt, so a lift, a round or a run made meanwhile is caught too.
-  if (current.flow !== 2 || open(current) !== regrant || (regrant && !loopStopped(current)) || intentPrompt(current, regrant, width) !== prompt) {
+  if (open(current) !== regrant || (regrant && !loopStopped(current)) || intentPrompt(current, regrant, width) !== prompt) {
     return refuse(changedWhileAsked(change.id), ownerNext(`ivk approve ${change.id}`));
   }
   const before = step.watch([changeFolder(change.id)]);
@@ -269,12 +235,9 @@ function skipReason(root: string, id: string, step: OwnerStep): string | null | 
   try {
     change = loadChange(root, id);
   } catch (cause) {
+    if (cause instanceof EarlierChangeError) return `${cause.reason}; ${cause.wayOn}`;
     if (cause instanceof UsageError) return cause.reason;
     throw cause;
-  }
-  if (change.flow !== 2) {
-    const targets = approvalTargets(change, changeDigests(change));
-    return targets.length === 0 ? undefined : `not an intent-driven change: ${describe(targets)} is approved with "${command}"`;
   }
   if (flowGates(change, changeHashes(change), []).intent.open) {
     return loopStopped(change) ? `its loop stopped: "${command}" asks about it` : undefined;
@@ -344,7 +307,6 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
   for (const s of current) {
     const c = s.current;
     const same =
-      c.flow === 2 &&
       !flowGates(c, changeHashes(c), []).intent.open &&
       JSON.stringify(changeHashes(c)) === JSON.stringify(s.hashes) &&
       briefPrompt(c, s.n, asked.length, width) === s.prompt;
@@ -413,101 +375,14 @@ export async function runApproveAll(opts: ApproveAllOptions): Promise<CommandRes
 }
 
 /**
- * Record a person's approval. Refuses without an interactive terminal before
- * doing anything else; there is no way around that check.
+ * Record a person's approval of a change's intent. Refuses without an interactive
+ * terminal before doing anything else; there is no way around that check.
  */
 export async function runApprove(opts: ApproveOptions): Promise<CommandResult> {
   const { terminal } = opts;
-  const refuse = refused;
   try {
     if (!terminal.isTTY) throw new UsageError(`approve ${NEEDS_TERMINAL}`, terminalHint(`ivk approve ${opts.change}`));
-
-    let change: Change;
-    try {
-      change = loadChange(requireProjectRoot(opts.cwd), opts.change);
-    } catch (cause) {
-      // An unknown step is reported before a missing project or change, as before.
-      if (opts.step !== undefined) requireStep(opts.step);
-      throw cause;
-    }
-    if (change.flow === 2) return await approveIntent(change, opts, refuse);
-
-    const named = opts.step === undefined ? undefined : requireStep(opts.step);
-    const digests = changeDigests(change);
-
-    let steps: Step[];
-    if (named) {
-      steps = [named];
-    } else {
-      steps = approvalTargets(change, digests);
-      if (steps.length === 0) {
-        return gateStatus(change, digests, 'fidelity').ok
-          ? {
-              exitCode: 0,
-              stdout: `${change.id}: nothing to approve; ready for "ivk archive ${change.id}"`,
-              stderr: '',
-            }
-          : refuse(
-              `${change.id}: nothing to approve yet; the plan is approved and the next step is "ivk fidelity ${change.id} --review"`,
-              ownerNext(`ivk fidelity ${change.id} --review, once the agent has filled fidelity.md`),
-            );
-      }
-    }
-
-    const blocker = approvalBlocker(change, digests, steps[0]);
-    if (blocker) return refuse(blocker.reason, blocker.hint);
-
-    const step = new OwnerStep(change.root, opts.publish);
-    const wait = step.waitFor([changeYaml(change.id)], `ivk approve ${change.id}${named ? ` ${named}` : ''}`);
-    if (wait) return refuse(`${change.id}: ${wait}`, waitHint(`ivk approve ${change.id}${named ? ` ${named}` : ''}`));
-
-    const what = describe(steps);
-    terminal.write(`Approving ${what} of "${change.id}". This approval covers:\n`);
-    for (const step of steps) for (const item of covered(change, step)) terminal.write(`  - ${item}\n`);
-
-    const name = await askName(terminal, opts.defaultName?.() ?? null);
-    if (name === null) return refuse('No approval recorded: the reviewer name is empty', ownerNext(`ivk approve ${change.id}, giving a name`));
-
-    // The archive of a high-risk change is the last point at which a mistake
-    // can be stopped, so it keeps the typed change ID.
-    const typedId = change.risk === 'high' && steps.includes('archive');
-    const answer = await terminal.ask(
-      typedId
-        ? `Type the change ID (${change.id}) to approve as ${name}: `
-        : `Approve ${what} of "${change.id}" as ${name}? [y/N]: `,
-    );
-    const confirmed = typedId
-      ? answer?.trim() === change.id
-      : ['y', 'yes'].includes(answer?.trim().toLowerCase() ?? '');
-    if (!confirmed) return refuse('No approval recorded: not confirmed', ownerNext(`ivk approve ${change.id} again, when the steps should be approved`));
-
-    const now = opts.now ?? new Date();
-    const before = step.watch([changeFolder(change.id)]);
-    const recorded = steps.map((s) => recordApproval(change, s, name, now));
-    const base = changeFolder(change.id);
-    const madeOn = [`${base}/intents`, `${base}/design.md`, `${base}/tasks.md`, changeYaml(change.id), ...canonicalFolders(change)];
-    if (steps.includes('fidelity') || steps.includes('archive')) madeOn.push(`${base}/fidelity.md`);
-    const label = steps.join() === 'intent,design,tasks' ? 'plan' : steps.join('-');
-    const published = step.finish({
-      step: 'approve',
-      changes: [change.id],
-      before,
-      madeOn,
-      branch: `${change.id}-${label}`,
-      subject: `change: approve ${change.id}`,
-      body: prBody(`The owner's approval of ${what} of \`${change.id}\`.`, `ivk approve ${change.id}${named ? ` ${named}` : ''}`),
-    });
-    const fired = fireEvent(change.root, 'approved', { change: change.id, risk: change.risk, at: recorded[0].at }, { steps, by: name });
-    return {
-      exitCode: 0,
-      stdout: [
-        named
-          ? `${change.id} ${named}: approved by ${recorded[0].by} at ${recorded[0].at}`
-          : `${change.id}: approved ${steps.join(', ')} by ${name} at ${recorded[0].at}`,
-        ...published,
-      ].join('\n'),
-      stderr: withWarnings('', fired),
-    };
+    return await approveIntent(loadChange(requireProjectRoot(opts.cwd), opts.change), opts, refused);
   } catch (cause) {
     if (cause instanceof UsageError) return failure(2, cause);
     if (cause instanceof Refusal) return failure(1, cause);

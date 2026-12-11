@@ -143,7 +143,7 @@ exit code unchanged.
 ### Scenario classes
 
 Every scenario, and the checks listed for each constraint under Constraint Checks,
-is an *item*, and each item of a `flow: 2` change has one class:
+is an *item*, and each item of a change has one class:
 
 | Class | When |
 |---|---|
@@ -231,8 +231,7 @@ a reason, which the owner reads. The ledger counts the items that ended that way
 Regressions and baselines never need a failing run; a red run does not run a
 regression, and an item whose only check is `CHECK: none (<reason>)` has nothing to
 run. The rule binds at every risk, and adds no step for a person. A change without
-`red: required` (every change opened before the rule existed, and every change without
-`flow: 2`) verifies, gates and archives as before; `verify --red` may be run on it and
+`red: required` (every change opened before the rule existed) verifies, gates and archives as before; `verify --red` may be run on it and
 is recorded and shown, but nothing requires it. A red run is a record the agent writes,
 not proof that it came before the code: `verify.yaml` is a file an agent can write, like
 every other record here. Red is bound to the spec's text and commands, not to the files a
@@ -276,7 +275,7 @@ too, and never for a change without `corrects` or without `red: required`.
 ### Change coverage
 
 A change that alters what a capability must do has to bring the spec for it. `verify`
-and `archive` refuse a `flow: 2` change, before any check runs and without writing
+and `archive` refuse a change, before any check runs and without writing
 anything, while an outcome or a constraint it adds or modifies is not covered by the
 change's own spec:
 

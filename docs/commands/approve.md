@@ -229,10 +229,9 @@ you were asked, nothing is recorded for any change, the change is named, and it 
 It does not ask about, and lists as skipped with why:
 
 - a change whose intent does not validate;
-- a change without `flow: 2` that has a step to approve, and a change whose
-  [loop](loop.md) stopped: each with the
-  `ivk approve <change>` command that asks about it, so their own prompts, such
-  as the typed change ID for the archive of a `high` change, still apply;
+- a change whose [loop](loop.md) stopped, with the `ivk approve <change>` command that
+  asks about it;
+- a change of the [earlier workflow](../earlier-workflow.md), with how to go on;
 - a change whose `change.yaml` an open pull request labelled `owner-step` changes
   (see below).
 

@@ -4,15 +4,9 @@ import { type Document, isMap, parseDocument } from 'yaml';
 import type { Risk } from '../intent/types.js';
 import { writeAtomic } from '../atomic.js';
 import { asRisk, asText, defaultRisk, findProjectRoot, UsageError } from '../project.js';
-import { agentNext, fileHint } from '../hints.js';
+import { agentNext, fileHint, ownerNext } from '../hints.js';
 
-export const STEPS = ['intent', 'design', 'tasks', 'fidelity', 'archive'] as const;
-export type Step = (typeof STEPS)[number];
-
-export const DECISIONS = ['accept', 'accept-deviation', 'correct', 'reopen'] as const;
-export type Decision = (typeof DECISIONS)[number];
-
-/** The answers of an acceptance of a `flow: 2` change, as written since decision-words. */
+/** The answers of an acceptance, as written since decision-words. */
 export const ANSWERS = ['accept', 'accept-with-gaps', 'fix', 'revise-intent'] as const;
 export type Answer = (typeof ANSWERS)[number];
 
@@ -37,36 +31,21 @@ function isRecordedAnswer(value: unknown): value is RecordedAnswer {
 
 export interface Approval {
   seq: number;
-  step: Step;
+  /** A person approves the intent alone. Entries of other steps are records of the earlier workflow: kept, never counted. */
+  step: 'intent';
   by: string;
   at: string;
   digest: string;
-  /** Archive approvals also record the canonical base they were made against. */
+  /** The canonical base the approval was made against. */
   base?: string;
   /**
-   * Intent approvals of a `flow: 2` change with a delta: the named items the approval is
+   * Approvals of a change with a delta: the named items the approval is
    * bound to and their hashes in the canonical intent (`src/change/binding.ts`).
    */
   bound?: Record<string, string | null>;
 }
 
-export interface ReviewRecord {
-  seq: number;
-  n: number;
-  by: string;
-  at: string;
-  implementation: string;
-  decision: Decision;
-  reason?: string;
-  completeness: number;
-  correctness: number | null;
-  /** `null`: not asked. `fidelity --review` no longer asks for scores. */
-  consistency: number | null;
-  alignment: number | null;
-  overall: number | null;
-}
-
-/** A flow 2 acceptance: an entry of `reviews:` in a `flow: 2` change. */
+/** An acceptance: an entry of `reviews:`. */
 export interface Decision2 {
   seq: number;
   n: number;
@@ -103,21 +82,20 @@ export interface Change {
   implementer: string;
   performers: Record<string, string>;
   approvals: Approval[];
-  reviews: ReviewRecord[];
-  /** Approval entries in the hand-written bootstrap format: kept, never counted. */
+  /** Approval entries this version does not count, such as those of the first changes, written by hand: kept as they are. */
   bootstrapApprovals: unknown[];
-  /** 2 only when `change.yaml` has `flow: 2`. */
+  /** 1 only for an archived change of the earlier workflow; an open change always has `flow: 2`. */
   flow: 1 | 2;
   /** Archived changes this change corrects, from `corrects:`. */
   corrects: string[];
   /** Capabilities the change touches beyond its `intents/` and `specs/`, from `capabilities:`. */
   capabilities: string[];
-  /** Flow 2: the entries of `reviews:`. Always empty for flow 1, whose `reviews` stay as before. */
+  /** The entries of `reviews:`; empty for a change of the earlier workflow, whose reviews are not read. */
   decisions: Decision2[];
-  /** Flow 2: the round budget of the change's loop, from `loop.max_rounds`; null when the key is absent. */
+  /** The round budget of the change's loop, from `loop.max_rounds`; null when the key is absent. */
   maxRounds: number | null;
   /**
-   * Flow 2: the `red:` key as written; `required` binds the change to red before green.
+   * The `red:` key as written; `required` binds the change to red before green.
    * `null` when the key is absent (an unbound change). Any other value is kept for
    * `validate` to report (`red-unknown`).
    */
@@ -127,16 +105,12 @@ export interface Change {
   doc: Document;
 }
 
-/** The value of `red:` that binds a `flow: 2` change to red before green. */
+/** The value of `red:` that binds a change to red before green. */
 export const RED_REQUIRED = 'required';
 
-/** A `flow: 2` change bound to red before green: its `change.yaml` says `red: required`. */
+/** A change bound to red before green: its `change.yaml` says `red: required`. */
 export function isBound(change: Change): boolean {
-  return change.flow === 2 && change.red === RED_REQUIRED;
-}
-
-export function isStep(value: string): value is Step {
-  return (STEPS as readonly string[]).includes(value);
+  return change.red === RED_REQUIRED;
 }
 
 /** A change ID: starts with a letter or digit; letters, digits, `.`, `_`, `-`; not `archive`. */
@@ -148,12 +122,32 @@ export function changesDir(root: string): string {
   return join(root, 'openintend', 'changes');
 }
 
-/** Load an open change by ID. Archived changes are not open changes. */
-export function loadChange(root: string, id: string): Change {
-  return loadFrom(root, id, id);
+/**
+ * An open change of the earlier workflow, which is removed: its `change.yaml` has no
+ * `flow: 2`. Every command given one refuses it with this message (exit 2); a command
+ * over every open change catches it, names the change and goes on.
+ */
+export class EarlierChangeError extends UsageError {
+  /** How to go on, without whose step it is: `hint` says the same as the owner's step. */
+  readonly wayOn: string;
+  constructor(id: string) {
+    const wayOn = `keep what you need of its text, remove openintend/changes/${id}, and start an intent-driven change: ivk new ${id}, or another ID`;
+    super(
+      `"${id}" is a change of the earlier workflow, which is removed: openintend/changes/${id}/change.yaml has no "flow: 2"`,
+      ownerNext(wayOn),
+    );
+    this.wayOn = wayOn;
+  }
 }
 
-/** Load an archived change, to read it only: `folder` is its folder under `changes/archive/`. */
+/** Load an open change by ID. Archived changes are not open changes, and a change of the earlier workflow is refused. */
+export function loadChange(root: string, id: string): Change {
+  const change = loadFrom(root, id, id);
+  if (change.flow !== 2) throw new EarlierChangeError(id);
+  return change;
+}
+
+/** Load an archived change, of the earlier workflow too, to read it only: `folder` is its folder under `changes/archive/`. */
 export function loadArchived(root: string, id: string, folder: string): Change {
   return loadFrom(root, id, `archive/${folder}`);
 }
@@ -191,7 +185,7 @@ export function changeFrom(root: string, id: string, dir: string, label: string,
   const bootstrapApprovals: unknown[] = [];
   for (const entry of Array.isArray(data.approvals) ? data.approvals : []) {
     const a = entry as Partial<Approval> | null;
-    if (a && typeof a.digest === 'string' && typeof a.seq === 'number' && isStep(asText(a.step))) {
+    if (a && typeof a.digest === 'string' && typeof a.seq === 'number' && a.step === 'intent') {
       approvals.push(a as Approval);
     } else {
       bootstrapApprovals.push(entry);
@@ -213,10 +207,9 @@ export function changeFrom(root: string, id: string, dir: string, label: string,
     implementer: typeof data.implementer === 'string' ? data.implementer : '',
     performers,
     approvals,
-    reviews: flow === 2 ? [] : readReviews(data.reviews, label),
     bootstrapApprovals,
     flow,
-    // A change without `flow: 2` never used these keys: whatever they hold is left alone.
+    // An archived change of the earlier workflow never used these keys: whatever they hold is left alone.
     corrects: flow === 2 ? readList(data.corrects, 'corrects', label, isChangeId) : [],
     capabilities: flow === 2 ? readList(data.capabilities, 'capabilities', label, isCapabilityPath) : [],
     decisions: flow === 2 ? readDecisions(data.reviews, label) : [],
@@ -228,7 +221,7 @@ export function changeFrom(root: string, id: string, dir: string, label: string,
 
 function readFlow(value: unknown, label: string): 1 | 2 {
   if (value === undefined || value === 1 || value === 2) return value ?? 1;
-  throw new UsageError(`Invalid flow "${asText(value)}" in ${label}: use 2, or leave it out`, fileHint(label, 'use flow: 2, or leave it out'));
+  throw new UsageError(`Invalid flow "${asText(value)}" in ${label}: use 2`, fileHint(label, 'use flow: 2'));
 }
 
 /** A capability path: `/`-separated segments that each start with a letter or digit. */
@@ -295,24 +288,7 @@ function isDecision2(entry: unknown): entry is Decision2 {
   );
 }
 
-/**
- * The `reviews:` entries of a change without `flow: 2`. Anything but a list is read as
- * no reviews, as before. An entry must be a map with a numbered `seq`, which is what
- * every reader orders by; what else it holds is left alone.
- */
-function readReviews(value: unknown, label: string): ReviewRecord[] {
-  if (!Array.isArray(value)) return [];
-  const isRecord = (entry: unknown) =>
-    typeof entry === 'object' && entry !== null && !Array.isArray(entry) && typeof (entry as { seq?: unknown }).seq === 'number';
-  const bad = value.findIndex((entry) => !isRecord(entry));
-  if (bad >= 0) throw new UsageError(
-      `Invalid reviews: entry ${bad + 1} in ${label}: a review is a map with a seq`,
-      fileHint(label, 'restore the reviews: entries the owner recorded'),
-    );
-  return value as ReviewRecord[];
-}
-
-/** The `reviews:` entries of a `flow: 2` change; a malformed one is a broken project file. */
+/** The `reviews:` entries of a change; a malformed one is a broken project file. */
 function readDecisions(value: unknown, label: string): Decision2[] {
   if (value === undefined || value === null) return [];
   if (!Array.isArray(value)) throw new UsageError(`reviews: in ${label} must be a list`, fileHint(label, 'restore the reviews: entries the owner recorded'));
@@ -326,20 +302,19 @@ function readDecisions(value: unknown, label: string): Decision2[] {
   return value as Decision2[];
 }
 
-/** Write risk, approvals and reviews back, leaving every other key and comment alone. */
+/** Write risk, approvals and acceptances back, leaving every other key and comment alone. */
 export function saveChange(change: Change): void {
   change.doc.set('id', change.id);
   change.doc.set('risk', change.risk);
   change.doc.set('approvals', [...change.bootstrapApprovals, ...change.approvals]);
-  const reviews = change.flow === 2 ? change.decisions : change.reviews;
-  if (reviews.length > 0 || change.doc.has('reviews')) {
-    change.doc.set('reviews', reviews);
+  if (change.decisions.length > 0 || change.doc.has('reviews')) {
+    change.doc.set('reviews', change.decisions);
   }
   writeAtomic(join(change.dir, 'change.yaml'), change.doc.toString({ lineWidth: 0 }));
 }
 
 export function nextSeq(change: Change): number {
-  const seqs = [...change.approvals, ...change.reviews, ...change.decisions].map((entry) => entry.seq);
+  const seqs = [...change.approvals, ...change.decisions].map((entry) => entry.seq);
   return Math.max(0, ...seqs) + 1;
 }
 

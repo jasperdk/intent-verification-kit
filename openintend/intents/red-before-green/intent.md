@@ -57,7 +57,7 @@ Only new items need red. A regression is not run by a red run. An item whose onl
 A red run is never the run that `accept`, `gate <change> archive` or `archive` look for, `archive` never publishes on one, and the comparisons of dropped checks and fewer tests between runs leave red runs out. A red run writes no `fidelity.md` that a reader could take for a passing report.
 
 ### Constraint: Unbound changes behave as before
-Changes without `flow: 2`, and `flow: 2` changes opened before this rule exists, validate, verify, gate and archive with the same exit codes as before. On an unbound change `verify --red` may be run and is recorded and shown, but nothing requires it.
+`flow: 2` changes opened before this rule exists validate, verify, gate and archive with the same exit codes as before. On an unbound change `verify --red` may be run and is recorded and shown, but nothing requires it.
 
 ### Constraint: The rule binds at every risk
 A bound change needs red at `low`, `standard` and `high` risk alike.

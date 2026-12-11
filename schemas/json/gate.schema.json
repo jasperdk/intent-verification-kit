@@ -17,7 +17,11 @@
           "type": "string"
         },
         "step": {
-          "type": "string"
+          "enum": [
+            "intent",
+            "accept",
+            "archive"
+          ]
         },
         "open": {
           "const": true
@@ -48,7 +52,11 @@
           "type": "string"
         },
         "step": {
-          "type": "string"
+          "enum": [
+            "intent",
+            "accept",
+            "archive"
+          ]
         },
         "open": {
           "const": false

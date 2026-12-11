@@ -26,7 +26,15 @@ The payload carries a `version`, the step, the changes it recorded on, the files
 The step prints the command's exit code and the end of its output. A command that exits other than `0`, cannot be started or runs out of time is reported as not published, with what it printed. The decision stays recorded whatever the command does, and the step's exit code is the decision's, as today. *My call:* a publish command has the time limit of a check (`verify.timeout_seconds`).
 
 ### Outcome: The setting is checked
-`validate` reports a `publish.via` that is not one of the three, `via: command` without a `publish.command`, and a `publish.command` that is not a non-empty string, as errors with their line.
+`validate` reports a `publish.via` that is not one of the three, `via: command` without
+a `publish.command`, a `publish.command` that is not a non-empty string, and a key under
+`publish:` that is neither `via` nor `command`, as errors with their line. For a key that
+looks misspelled it names the one that was probably meant. An owner step also stops on
+such a key before it asks anything; `--no-pr` still works.
+*My call:* a misspelled key was a warning, and the step then published by the default
+route: `vai: none` opened a pull request the project had turned off. An older version
+now refuses a key that a newer one adds here, which is better than publishing the wrong
+way.
 
 ### Outcome: An agent cannot change the route
 The CI guard reports a finding when a pull request changes `publish.via` or `publish.command`, or adds, changes or removes a repository file that the base's or the head's `publish.command` names, unless the pull request carries the owner's `owner-step` label. A file is named when a word of the command is the path of a file in the repository, or the command is `npm run <script>` or `npm <script>` (then `package.json` is named). This is the rule of the change `event-commands`, and it holds whichever of the two changes is built first. Removing the `publish` map is a finding too, since it changes the route back to `github`.

@@ -14,7 +14,7 @@ It shows the change's row from the ledger, its current verdict, for a change wit
 acceptance whether files changed after it (`After the acceptance: no file changed.`,
 `<k> file(s) changed.`, `files changed, how many is not known.` or `not known whether
 files changed.`), and what the change set out to make true: the outcomes in its folder under `openintend/changes/archive/`
-(for a change of the earlier workflow, its criteria), with the path to the full text.
+(for a change archived under the [earlier workflow](../earlier-workflow.md), its criteria), with the path to the full text.
 
 ```
 Giving a verdict on "shift-handover", archived on 2026-12-01 (standard,

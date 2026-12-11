@@ -9,7 +9,7 @@ import { ARTEFACTS, instructionsFor } from './templates.js';
  */
 
 /** The commands that record an owner's decision; an agent never runs them. */
-export const OWNER_COMMANDS = ['approve', 'accept', 'verdict', 'fidelity --review'] as const;
+export const OWNER_COMMANDS = ['approve', 'accept', 'verdict'] as const;
 
 /** The commands an agent runs on a change, with what each is for. */
 export const AGENT_COMMANDS: readonly { command: string; usage: string; what: string }[] = [
@@ -30,12 +30,11 @@ export const PROCESS_RULES: readonly string[] = [
     'answers into them, and do not write `approvals:` or `reviews:` into a `change.yaml`. When a step ' +
     'needs the owner, stop and say which command they need to run.',
   '**Never edit the approved files of an open change.** In `openintend/changes/<id>/` these are ' +
-    '`change.yaml` and everything under `intents/` (for a change without `flow: 2`, also `design.md` ' +
-    'and `tasks.md`). They are approved by hash: an edit closes the gates. If one looks wrong, stop and ' +
+    '`change.yaml` and everything under `intents/`. They are approved by hash: an edit closes the gate. ' +
+    'Its `specs/`, `design.md` and `tasks.md` are yours to change. If an approved file looks wrong, stop and ' +
     'say so instead of fixing it. One exception: when another archive moved an item the change names and ' +
     'so closed its `intent` gate (`canonical changed`), correct its `intents/` to fit; a person approves again.',
-  '**Check the gate before implementing.** `ivk gate <change> intent` must exit 0 (`tasks` in ' +
-    'place of `intent` for a change without `flow: 2`). If it does not, stop.',
+  '**Check the gate before implementing.** `ivk gate <change> intent` must exit 0. If it does not, stop.',
   '**Never edit by hand** `openintend/ledger.jsonl`, `openintend/intents/**`, ' +
     "`openintend/changes/archive/**` or a change's `loop.yaml`. The CLI writes them.",
 ];
@@ -61,6 +60,9 @@ export function instructionsBlock(): string {
     ...PROCESS_RULES.map((rule, i) => `${i + 1}. ${rule}`),
     '',
     '### Working on a change',
+    '',
+    'First step on every change: run `ivk status <change>`, then `ivk gate <change> intent`. The',
+    'first says where the change stands and whose step is next, the second whether you may build.',
     '',
     'A change lives in `openintend/changes/<id>/`. Read its intents before writing code. Write',
     'its spec in `specs/<capability>/spec.md`: criteria, scenarios and checks that show the',

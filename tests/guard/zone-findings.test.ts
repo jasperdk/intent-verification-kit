@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { runArchive } from '../../src/commands/archive.js';
 import { guard } from '../../src/guard/guard.js';
-import { approveAs, approveIntentAs } from '../helpers/cli.js';
-import { changeFiles, flow2Files, HIGH_OK, INTENT_OK, project, write } from '../helpers/project.js';
+import { approveIntentAs } from '../helpers/cli.js';
+import { flow2Files, INTENT_OK, project, write } from '../helpers/project.js';
 import { makeVerified, passingRunner } from '../helpers/workflow.js';
 
 const ID = 'demo';
@@ -92,8 +92,10 @@ test.each([
   }, true],
   ['a flow 2 change at high risk whose intent is not approved', () => zoned(flow2Files(ID, { risk: 'high', intent: HIGH_INTENT })), true],
   ['a change at high risk without flow: 2', () => {
-    const head = zoned(changeFiles(ID, { risk: 'high', intent: HIGH_OK }));
-    approveAs(head, ID, ['intent', 'design', 'tasks']);
+    const head = zoned(flow2Files(ID, { risk: 'high', intent: HIGH_INTENT }));
+    approveIntentAs(head, ID);
+    const yaml = join(head, `openintend/changes/${ID}/change.yaml`);
+    writeFileSync(yaml, readFileSync(yaml, 'utf8').replace('flow: 2\n', ''));
     return head;
   }, true],
   ['an approved flow 2 change at high risk that the pull request does not touch', () => {

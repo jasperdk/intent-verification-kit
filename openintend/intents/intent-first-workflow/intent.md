@@ -21,7 +21,7 @@ to judge, and the ledger shows how often the agent got it right.
 ## Domain Context
 
 - **Flow:** a change with `flow: 2` in `change.yaml` is an intent-driven change. A
-  change without it follows the earlier workflow (`governed-workflow`).
+  change without it is refused, as `governed-workflow` says.
 - **Intent file:** `intent.md` in the intent-driven format: Intent, Domain Context,
   Outcomes, Constraints, Out of Scope, Ethical Considerations.
 - **Outcome:** `### Outcome: <name>` with one or two sentences about what is true for
@@ -85,9 +85,24 @@ it instead of repeating the rule.
 
 ### Outcome: Approval is a person's act in every new command
 `approve`, `accept` and `verdict` refuse to run without an interactive terminal and
-write nothing when they refuse.
+write nothing when they refuse. An approval and an acceptance also need a non-empty
+name and a choice made at that terminal, and no flag, environment variable or input
+file records one without them.
 *My call:* the old criterion named `review`, which `decision-words` renamed to
-`accept`; `review` itself now records nothing and only names `accept`.
+`accept`.
+
+### Outcome: The reviewer's name is offered, not retyped
+Where a decision asks for a name, the question offers the repository's git user name,
+so that pressing Enter accepts it, and requires a typed name when there is none.
+
+### Outcome: Answers are checked as they are typed
+A command that asks a person to decide checks each answer when it is given, explains
+what is expected when the answer is not valid, and asks again. After three invalid
+answers to one question it gives up and records nothing.
+
+### Outcome: The gate answers by exit code
+`gate <change> <step>` exits `0` only when that step is open, and otherwise exits `1`
+and names the step and the reason.
 
 ### Outcome: The approval prompt says what follows
 `approve` shows the effective risk and says whether the person will be asked again.
@@ -115,13 +130,19 @@ open `intent` gate is reported as pending, and a project with nothing to check e
 ### Outcome: A high-risk result is accepted when there is something to decide
 By default, when the effective risk is `high` and a row is unchecked, or the latest
 acceptance answered `fix`, archive requires a person's accepting answer recorded by
-`accept` after a passing verify run. The answer is tied to the merged intent and spec:
-running the checks again leaves it current, and editing the intent or the spec makes
-it stale. By default no acceptance is asked below `high`, nor at `high` when every row
-is checked; `risk-policy` lets a project ask for one more or less often.
+`accept` after a passing verify run. The answer is tied to what it was made on (see
+`lasting-decisions`): running the checks again leaves it current, and editing the
+change's intent or spec makes it stale. By default no acceptance is asked below
+`high`, nor at `high` when every row is checked; `risk-policy` lets a project ask for
+one more or less often.
 *My call:* the old criterion, "A high-risk change is reviewed", asked a review of
 every high-risk change; `decision-prompts` limited it to changes with something
 unchecked, and `decision-words` renamed the review to an acceptance.
+
+### Outcome: Every acceptance is kept
+Each recorded acceptance is kept with its answer, its reason and who gave it, beside a
+numbered copy of the report and the verify runs it was given on. Work with an unchecked
+row is never recorded as a plain `accept`.
 
 ### Outcome: Archive publishes only verified work
 `archive` of an intent-driven change publishes only on a passing verify run of the
@@ -132,6 +153,11 @@ change folder to the archive and appends one ledger line. It asks for no approva
 its own.
 *My call:* the old criterion, "Archive runs the checks itself", always ran them;
 `check-reuse` lets archive reuse a run of the same state, which this outcome allows.
+
+### Outcome: Archiving twice changes nothing
+`archive` of a change ID that already has a ledger line exits `0` and writes nothing.
+The ledger line is the last thing an archive writes, and an existing line is never
+rewritten.
 
 ### Outcome: The ledger records what the agent did
 The ledger line of an intent-driven change has `v` 3 and `type` `archive`, and records
@@ -158,10 +184,6 @@ before this capability appear with their old scores.
 `new` writes `flow: 2` and templates in the intent-driven format. `instructions`
 describes the intent, delta and spec formats, and `status` names the next step and
 whose it is for an intent-driven change.
-
-### Outcome: Changes of the earlier workflow are unaffected
-A change without `flow: 2` keeps its digests, gates, commands, report and `v` 2
-ledger line as `governed-workflow` describes them.
 
 ### Outcome: The walkthrough shows a person changing the outcome
 The repository holds a runnable shift-handover example whose walkthrough takes a
@@ -194,13 +216,17 @@ dependency is added.
 Checks run in a shell from the project root with the permissions of whoever runs
 `verify` or `archive`. There is no sandbox. The documentation says so.
 
-### Constraint: The earlier workflow stays until it is removed
-The earlier workflow's code, commands and formats are removed by a later change, not
-by this capability.
-
 ### Constraint: Old records stay readable
 Archived changes, canonical intents in the old format and ledger lines with `v` 1 or
 2 are read as before.
+
+### Constraint: Git is optional for a name
+The default name is read with `git config user.name`. Without git, or without a name
+there, the command asks for one.
+
+### Constraint: Not safe against interruption or concurrent use
+No command locks the project, and an archive that is killed between its writes is not
+recovered. The documentation says so and says what to check by hand if it happens.
 
 ### Constraint: Example data stays separate
 The handover example runs in its own folder with its own configuration and ledger.
@@ -210,7 +236,7 @@ Nothing from it is written to this repository's own ledger.
 
 Dials, earned autonomy, or any rule that lets the record of past changes remove a
 person's decision. A sandbox for checks. A second agent that verifies the work inside
-the product. Removing the earlier workflow. What later capabilities add to this
+the product. What later capabilities add to this
 workflow and describe themselves: loops and their budget (`loops`), coverage of
 changed items (`change-coverage`), scenario classes and baselines
 (`scenario-classes`), check evidence (`check-evidence`), reuse of a verify run

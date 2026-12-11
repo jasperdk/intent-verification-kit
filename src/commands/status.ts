@@ -2,11 +2,9 @@ import { afterAcceptance, type AfterAcceptance, afterAcceptanceLine, latestAccep
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ledgerFile } from '../archive/publish.js';
-import { type GateStatus, gateStatus, latestReview } from '../change/approvals.js';
 import { effectiveRisk, mergedCapabilities } from '../change/capabilities.js';
 import { type ClassedItem, classifyItems, countClasses } from '../change/classes.js';
 import { describeUncovered, uncoveredItems } from '../change/coverage.js';
-import { changeDigests } from '../change/digest.js';
 import { acceptanceAsked, FLOW2_STEPS, flowGates, type Gate2, latestRun, reviewNeeded, reviewRows } from '../change/gates.js';
 import { acceptanceRule, riskPolicy } from '../risk-policy.js';
 import { changeHashes } from '../change/hashes.js';
@@ -16,23 +14,14 @@ import {
   capabilityFilesIn,
   type Change,
   changesDir,
+  EarlierChangeError,
   loadChange,
   readIfExists,
-  type Step,
-  STEPS,
 } from '../change/load.js';
-import { formatScore, parseReport, scoreRows } from '../fidelity/report.js';
 import { findEntry, readLedgerFile } from '../ledger.js';
 import type { Risk } from '../intent/types.js';
 import { asText, type CommandResult, loopNoProgressRounds, requireProjectRoot, usageGuard, UsageError } from '../project.js';
-import {
-  type Next,
-  nextStep,
-  nextStepVerified,
-  type StatusInput,
-  type StatusReport,
-  type VerifiedInput,
-} from '../status.js';
+import { type Next, nextStepVerified, type VerifiedInput } from '../status.js';
 import { readEvents } from '../loop/record.js';
 import { noProgress, roundsText } from '../loop/progress.js';
 import { loopState } from '../loop/state.js';
@@ -49,15 +38,8 @@ export interface StatusOptions {
   json?: boolean;
 }
 
+/** What `status` has read about a change. */
 interface ChangeStatus {
-  change: Change;
-  input: StatusInput;
-  progress: string[];
-  next: Next;
-}
-
-/** What `status` has read about a `flow: 2` change. */
-interface VerifiedStatus {
   change: Change;
   input: VerifiedInput;
   effectiveRisk: Risk;
@@ -109,20 +91,6 @@ export function intentFilesOf(change: Change): string[] {
   });
 }
 
-function readReport(change: Change): StatusReport | null {
-  const text = readIfExists(join(change.dir, 'fidelity.md'));
-  if (text === null) return null;
-  const report = parseReport(text);
-  const scores = scoreRows(report.rows);
-  return {
-    implementation: report.implementation,
-    rows: report.rows.length,
-    notAddressed: report.rows.filter((row) => row.status === 'not addressed').length,
-    completeness: scores.completeness,
-    correctness: scores.correctness,
-  };
-}
-
 /** The `- ` lines of `progress.md`, or `null` when the change has none. */
 function readProgress(change: Change): string[] | null {
   const text = readIfExists(join(change.dir, 'progress.md'));
@@ -134,7 +102,7 @@ function readProgress(change: Change): string[] | null {
 }
 
 /**
- * What `status` and `loop` read about a `flow: 2` change, the loop of its `loop.yaml`
+ * What `status` and `loop` read about a change, the loop of its `loop.yaml`
  * included: both find the next step from this, so they cannot disagree.
  */
 export function verifiedInputOf(change: Change): VerifiedInput {
@@ -182,7 +150,7 @@ function acceptedFilesLine(a: AfterAcceptance): string {
   return `${line}: ${named}${more}`;
 }
 
-function verifiedStatusOf(change: Change): VerifiedStatus {
+function statusOf(change: Change): ChangeStatus {
   const input = verifiedInputOf(change);
   const risk = effectiveRisk(change);
   return {
@@ -198,25 +166,6 @@ function verifiedStatusOf(change: Change): VerifiedStatus {
   };
 }
 
-function statusOf(root: string, id: string, loaded?: Change): ChangeStatus | VerifiedStatus {
-  const change = loaded ?? loadChange(root, id);
-  if (change.flow === 2) return verifiedStatusOf(change);
-  const digests = changeDigests(change);
-  const gates = Object.fromEntries(STEPS.map((step) => [step, gateStatus(change, digests, step)])) as Record<
-    Step,
-    GateStatus
-  >;
-  const input: StatusInput = {
-    id,
-    validationErrors: validateFiles(root, intentFilesOf(change)).errors,
-    gates,
-    review: latestReview(change),
-    report: readReport(change),
-  };
-  // Without `flow: 2` the task list is part of the approved plan, so the count is always shown.
-  return { change, input, progress: readProgress(change) ?? [], next: nextStep(input) };
-}
-
 /** A next step as `status --json` and `loop --json` print it. */
 export function nextJson(next: Next) {
   return {
@@ -228,50 +177,12 @@ export function nextJson(next: Next) {
   };
 }
 
-function toJson({ change, input, progress, next }: ChangeStatus) {
-  const gates = Object.fromEntries(
-    STEPS.map((step) => {
-      const gate = input.gates[step];
-      return [step, gate.ok ? { open: true } : { open: false, reason: gate.reason }];
-    }),
-  );
-  const review = input.review;
-  return {
-    change: change.id,
-    risk: change.risk,
-    gates,
-    review: review
-      ? {
-          n: review.n,
-          decision: review.decision,
-          ...(review.reason !== undefined ? { reason: review.reason } : {}),
-          by: review.by,
-          at: review.at,
-          overall: review.overall,
-        }
-      : null,
-    report: input.report
-      ? {
-          implementation: input.report.implementation,
-          rows: input.report.rows,
-          notAddressed: input.report.notAddressed,
-          completeness: input.report.completeness,
-          correctness: input.report.correctness,
-        }
-      : null,
-    progress,
-    next: nextJson(next),
-  };
-}
-
-const isVerified = (status: ChangeStatus | VerifiedStatus): status is VerifiedStatus => status.change.flow === 2;
-
 function gate2Json(gate: Gate2) {
   const { open, ...rest } = gate;
   return { open, ...rest };
 }
 
-function verifiedJson({ change, input, progress, classes, acceptedFiles, red, next }: VerifiedStatus) {
+function toJson({ change, input, progress, classes, acceptedFiles, red, next }: ChangeStatus) {
   const run = input.lastRun;
   const decision = input.decision;
   const runs = readRuns(change.dir);
@@ -367,7 +278,7 @@ function redLine(red: RedStatus): string | null {
   );
 }
 
-function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, classes, acceptedFiles, red, next }: VerifiedStatus): string {
+function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes, acceptedFiles, red, next }: ChangeStatus): string {
   const effective = risk === change.risk ? '' : `, effective ${risk}`;
   const lines = [`${change.id} (risk ${change.risk}${effective}, flow 2)`];
   for (const step of FLOW2_STEPS) {
@@ -393,45 +304,16 @@ function verifiedHuman({ change, input, effectiveRisk: risk, progress, accept, c
   return lines.join('\n');
 }
 
-/** One line of the list for a change whose change.yaml cannot be read: the implementer fixes it. */
+/** One line of the list for a change whose change.yaml cannot be used: the owner's step, with why. */
 function unreadable(id: string, error: UsageError) {
+  const earlier = error instanceof EarlierChangeError;
   // change.yaml is approved, and rule 2 keeps the implementer out of it: the repair is the owner's.
   const next: Next = {
-    command: `repair openintend/changes/${id}/change.yaml, then ivk approve ${id}`,
+    command: earlier ? error.wayOn : `repair openintend/changes/${id}/change.yaml, then ivk approve ${id}`,
     who: 'owner',
     note: error.reason,
   };
-  return { id, risk: null, next };
-}
-
-function toHuman({ change, input, progress, next }: ChangeStatus): string {
-  const lines = [`${change.id} (risk ${change.risk})`];
-  for (const step of STEPS) {
-    const gate = input.gates[step];
-    lines.push(gate.ok ? `  ${step}: open` : `  ${step}: closed (${gate.reason})`);
-  }
-
-  const review = input.review;
-  if (review) {
-    const overall = review.overall === null ? 'N/A' : String(review.overall);
-    const reason = review.reason ? `: ${review.reason}` : '';
-    lines.push(`Review ${review.n}: ${review.decision} by ${review.by} at ${review.at} (overall ${overall})${reason}`);
-  } else {
-    lines.push('Review: none');
-  }
-
-  const report = input.report;
-  lines.push(
-    report
-      ? `Report: ${report.rows} row(s), ${report.notAddressed} not addressed; ` +
-          `completeness ${report.completeness}, correctness ${formatScore(report.correctness)}`
-      : 'Report: none',
-  );
-  lines.push(`Tasks done: ${progress.length}`);
-  lines.push(`Next (${next.who}): ${next.command}`);
-  if (next.then) lines.push(`Then (${next.then.who}): ${next.then.command}`);
-  if (next.note) lines.push(`Note: ${next.note}`);
-  return lines.join('\n');
+  return { id, risk: null, state: earlier ? 'earlier workflow' : 'unreadable', next };
 }
 
 /**
@@ -448,7 +330,7 @@ export function runStatus(opts: StatusOptions): CommandResult {
     });
 
     if (opts.change === undefined) {
-      // A change whose change.yaml cannot be read is listed as such; it does not hide
+      // A change whose change.yaml cannot be read, or of the earlier workflow, is listed as such; it does not hide
       // the others. Any other broken project file still stops the list.
       const all = openChangeIds(root).map((id) => {
         let change: Change;
@@ -458,19 +340,15 @@ export function runStatus(opts: StatusOptions): CommandResult {
           if (cause instanceof UsageError) return unreadable(id, cause);
           throw cause;
         }
-        const s = statusOf(root, id, change);
-        return { id, risk: s.change.risk as Risk | null, next: s.next };
+        const s = statusOf(change);
+        return { id, risk: s.change.risk, state: s.change.risk, next: s.next };
       });
       return print(
         { changes: all.map((s) => ({ change: s.id, risk: s.risk, next: nextJson(s.next) })) },
         all.length === 0
           ? 'No open changes.'
           : all
-              .map((s) =>
-                s.risk === null
-                  ? `${s.id}  unreadable  ${s.next.who}: ${s.next.command} (${s.next.note})`
-                  : `${s.id}  ${s.risk}  ${s.next.who}: ${s.next.command}`,
-              )
+              .map((s) => `${s.id}  ${s.state}  ${s.next.who}: ${s.next.command}${s.risk === null ? ` (${s.next.note})` : ''}`)
               .join('\n'),
       );
     }
@@ -484,8 +362,7 @@ export function runStatus(opts: StatusOptions): CommandResult {
       }
     }
     // Not open and not in the ledger: loadChange reports it as unknown (exit 2).
-    const status = statusOf(root, id);
-    if (isVerified(status)) return print(verifiedJson(status), verifiedHuman(status));
+    const status = statusOf(loadChange(root, id));
     return print(toJson(status), toHuman(status));
   });
 }

@@ -2,8 +2,8 @@ import { chmodSync, existsSync, mkdirSync, symlinkSync, writeFileSync } from 'no
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { runArchive } from '../../src/commands/archive.js';
-import { changeFiles, project, snapshot, STANDARD_OK } from '../helpers/project.js';
-import { makeReady } from '../helpers/workflow.js';
+import { flow2Files, INTENT_OK, project, snapshot, SPEC_OK } from '../helpers/project.js';
+import { makeVerified, passingRunner } from '../helpers/workflow.js';
 
 const NOW = new Date('2026-11-26T10:00:00Z');
 const isRoot = process.getuid?.() === 0;
@@ -11,16 +11,17 @@ const isRoot = process.getuid?.() === 0;
 /** A change that writes "zed" and a new capability "abc", which sorts first. */
 function ready(): string {
   const root = project({
-    ...changeFiles('c1', { capability: 'zed' }),
-    'openintend/changes/c1/intents/abc/intent.md': STANDARD_OK,
+    ...flow2Files('c1', { capability: 'zed' }),
+    'openintend/changes/c1/intents/abc/intent.md': INTENT_OK,
+    'openintend/changes/c1/specs/abc/spec.md': SPEC_OK,
   });
-  makeReady(root, 'c1');
+  makeVerified(root, 'c1');
   return root;
 }
 
 function refused(root: string, pattern: RegExp) {
   const before = snapshot(root);
-  const r = runArchive({ cwd: root, change: 'c1', now: NOW });
+  const r = runArchive({ cwd: root, change: 'c1', now: NOW, runner: passingRunner });
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toMatch(pattern);
   expect(snapshot(root)).toEqual(before);
@@ -50,7 +51,7 @@ test('a link to a folder works as the archive folder', () => {
   const root = ready();
   mkdirSync(join(root, 'elsewhere'));
   symlinkSync(join(root, 'elsewhere'), join(root, 'openintend/changes/archive'));
-  expect(runArchive({ cwd: root, change: 'c1', now: NOW }).exitCode).toBe(0);
+  expect(runArchive({ cwd: root, change: 'c1', now: NOW, runner: passingRunner }).exitCode).toBe(0);
   expect(existsSync(join(root, 'elsewhere/2026-11-26-c1/change.yaml'))).toBe(true);
 });
 

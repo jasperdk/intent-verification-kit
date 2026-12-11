@@ -9,9 +9,10 @@ import { mergedCapabilities } from '../src/change/capabilities.js';
 import { loadChange } from '../src/change/load.js';
 import { placeCheck } from '../src/verify/selection.js';
 import { REPO } from './helpers/build.js';
+import { openSpecs, specsWith } from './helpers/specs.js';
 
-// This change, and intent-driven-naming, which renames a title one of these specs selects.
-const CHANGES = ['decision-words-specs', 'intent-driven-naming'];
+// This change, and those that rename or remove a title one of these specs selects.
+const CHANGES = ['decision-words-specs', 'intent-driven-naming', 'remove-earlier-workflow'];
 const CAPABILITIES = ['decision-prompts', 'decision-words', 'task-planning'];
 
 /** The spec of each capability: merged with an open change that alters it, canonical once it is archived. */
@@ -40,7 +41,7 @@ function testFiles(dir = join(REPO, 'tests')): string[] {
 
 const QUOTED = `\\s*(?:'((?:[^'\\\\]|\\\\.)*)'|"((?:[^"\\\\]|\\\\.)*)"|\`((?:[^\`\\\\]|\\\\.)*)\`)`;
 const TITLE = new RegExp(`^\\s*(?:test|it|describe)(?:\\.(?:skipIf|runIf)\\([^\\n]*?\\)|\\.(?!each\\b)\\w+)*\\(${QUOTED}`, 'gm');
-const TABLE_TITLE = new RegExp(`^\\s*(?:test|it|describe)\\.each\\(([\\s\\S]*?)\\)\\(${QUOTED}`, 'gm');
+const TABLE_TITLE = new RegExp(`^\\s*(?:test|it|describe)\\.each(?:<[\\s\\S]*?>)?\\(([\\s\\S]*?)\\)\\(${QUOTED}`, 'gm');
 
 const unquote = (match: RegExpMatchArray, from = 1) => (match[from] ?? match[from + 1] ?? match[from + 2]).replace(/\\(.)/g, '$1');
 const LITERAL = new RegExp(QUOTED.replace('\\s*', ''), 'g');
@@ -50,19 +51,31 @@ function titlesOf(file: string): string[] {
   return [...readFileSync(join(REPO, file), 'utf8').matchAll(TITLE)].map((match) => unquote(match));
 }
 
+const DESCRIBE = /^\s*describe\(\s*(['"`])(.*?)\1/gm;
+
+/** The titles as vitest matches them inside a group: the group's title, a space and the test's. */
+function groupedTitlesOf(file: string): string[] {
+  const groups = [...readFileSync(join(REPO, file), 'utf8').matchAll(DESCRIBE)].map((match) => match[2]);
+  return groups.flatMap((group) => titlesOf(file).map((title) => `${group} ${title}`));
+}
+
 interface TableTitle {
   /** The title with its placeholders. */
   title: string;
-  /** The strings written in the table, when it is written in place. */
+  /** The strings written in the table. */
   rows: string[];
 }
 
 /** The titles of the tests a file makes from a table, `test.each(rows)('%s title', …)`. */
 function tableTitlesOf(file: string): TableTitle[] {
-  return [...readFileSync(join(REPO, file), 'utf8').matchAll(TABLE_TITLE)].map((match) => ({
-    title: unquote(match, 2),
-    rows: [...match[1].matchAll(LITERAL)].map((row) => unquote(row)),
-  }));
+  const text = readFileSync(join(REPO, file), 'utf8');
+  return [...text.matchAll(TABLE_TITLE)].map((match) => {
+    // A table given by name is written further up, `const name = [ … ];`, with each title on a line of its own.
+    const name = /^\w+$/.exec(match[1].trim())?.[0];
+    const table = name === undefined ? match[1] : (new RegExp(`^const ${name}\\b[\\s\\S]*?^\\];`, 'm').exec(text)?.[0] ?? '');
+    const literals = name === undefined ? LITERAL : new RegExp(`^${QUOTED}`, 'gm');
+    return { title: unquote(match, 2), rows: [...table.matchAll(literals)].map((row) => unquote(row)) };
+  });
 }
 
 const PLACEHOLDER = /%[sdijfoO#%]|\$\w+/g;
@@ -70,12 +83,12 @@ const PLACEHOLDER = /%[sdijfoO#%]|\$\w+/g;
 /**
  * Whether a literal alternative names a test made from a table: it is part of the
  * title's text, or it runs from the text before a placeholder, through a row value in
- * its place, into the text after it (reaching into each side that has text). The rows
- * Or it is part of a string written in the table.
+ * its place, into the text after it (reaching into each side that has text). Or it
+ * matches a string written in the table.
  */
 function namesTableTitle(alternative: string, { title, rows }: TableTitle): boolean {
+  if (rows.some((row) => new RegExp(alternative).test(row))) return true;
   if (/[\\^$.*+?()[\]{}|]/.test(alternative)) return false;
-  if (rows.some((row) => row.includes(alternative))) return true;
   const parts = title.split(PLACEHOLDER);
   if (parts.length === 1) return false;
   if (parts.some((part) => part.includes(alternative))) return true;
@@ -128,7 +141,7 @@ function selectingNothing(spec: string, files: string[]): string[] {
       continue;
     }
     if (placed.pattern === undefined) continue;
-    const titles = selected.flatMap(titlesOf);
+    const titles = selected.flatMap((file) => [...titlesOf(file), ...groupedTitlesOf(file)]);
     const tables = selected.flatMap(tableTitlesOf);
     for (const alternative of alternatives(placed.pattern)) {
       const matched =
@@ -147,21 +160,20 @@ test('every title selection of the three specs selects a test', () => {
   expect(found).toEqual([]);
 });
 
-// The change product-name rewords specs that select tests by title. Once it is archived,
-// the canonical specs of the same capabilities are read: those in its archived folder.
+// Every spec, not the three alone: as remove-earlier-workflow leaves it while that is open, and the canonical ones.
+// The rename to Intent Verification Kit reworded 26 of them.
 test('every title selection of the specs the rename touches selects a test', () => {
-  const id = 'product-name';
-  const touched = (): string[] => {
-    const archive = join(REPO, 'openintend/changes/archive');
-    const folder = readdirSync(archive).find((name) => /^\d{4}-\d{2}-\d{2}-/.test(name) && name.slice(11) === id)!;
-    return [...new Set(['intents', 'specs'].flatMap((kind) => readdirSync(join(archive, folder, kind))))].sort();
-  };
-  const texts = existsSync(join(REPO, 'openintend/changes', id))
-    ? mergedCapabilities(loadChange(REPO, id)).map((merged) => [merged.capability, merged.spec.text ?? ''] as const)
-    : touched().map((name) => [name, readFileSync(join(REPO, 'openintend/intents', name, 'spec.md'), 'utf8')] as const);
-  expect(texts).toHaveLength(26);
+  const texts = specsWith('remove-earlier-workflow');
+  expect(texts.size).toBeGreaterThanOrEqual(26);
   const files = testFiles();
-  expect(texts.flatMap(([capability, spec]) => selectingNothing(spec, files).map((line) => `${capability}: ${line}`))).toEqual([]);
+  // A selection an open change already corrects waits for its archive, as `ivk verify` calls it: pending.
+  const open = openSpecs();
+  const corrected = (capability: string, line: string) =>
+    open.some(([name, spec]) => name === capability && !selectingNothing(spec, files).includes(line));
+  const found = [...texts].flatMap(([capability, spec]) =>
+    selectingNothing(spec, files).filter((line) => !corrected(capability, line)).map((line) => `${capability}: ${line}`),
+  );
+  expect(found).toEqual([]);
 });
 
 test('a title selection is read alternative by alternative', () => {
@@ -187,7 +199,7 @@ test('a test made from a table is named by its title with a row in place of the 
   expect(namesTableTitle('fix without a reason', { title: 'refused: %s', rows: ['other'] })).toBe(false);
 });
 
-/** Words of the second decision before the rename, as a title would use them. `fidelity --review`, of the earlier workflow, keeps its word. */
+/** Words of the second decision before the rename, as a title would use them. */
 const OLD = /\breview(?:s|ed|ing)?\b|accept-deviation|\bcorrect(?:s|ed|ion)?\b|\breopen(?:s|ed)?\b/i;
 
 test('the accept tests are in accept.test.ts and use the new words', () => {
@@ -199,10 +211,8 @@ test('the accept tests are in accept.test.ts and use the new words', () => {
     expect(acceptTitles.some((title) => new RegExp(`\\b${word}\\b`).test(title)), word).toBe(true);
   }
 
-  // review.test.ts holds only the tests of the old name, and does not run accept.
-  const review = 'tests/commands/review.test.ts';
-  expect(readFileSync(join(REPO, review), 'utf8')).not.toContain('runAccept');
-  expect(titlesOf(review).filter((title) => !title.startsWith('the old word'))).toEqual([]);
+  // The old name is no command any more: nothing tests it.
+  expect(existsSync(join(REPO, 'tests/commands/review.test.ts'))).toBe(false);
 
   // The titles of the second decision of an intent-driven change use the new words.
   const flow2 = [
@@ -211,5 +221,5 @@ test('the accept tests are in accept.test.ts and use the new words', () => {
     ...titlesOf('tests/commands/status.test.ts').filter((title) => title.startsWith('flow 2')),
     ...titlesOf('tests/task-planning.test.ts'),
   ];
-  expect(flow2.filter((title) => OLD.test(title.replace('fidelity --review', 'fidelity')))).toEqual([]);
+  expect(flow2.filter((title) => OLD.test(title))).toEqual([]);
 });

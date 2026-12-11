@@ -63,7 +63,7 @@
     {
       "type": "object",
       "additionalProperties": false,
-      "description": "A flow 2 change archived.",
+      "description": "Archived.",
       "required": [
         "change",
         "archived",
@@ -109,39 +109,7 @@
     {
       "type": "object",
       "additionalProperties": false,
-      "description": "A change without flow 2 archived.",
-      "required": [
-        "change",
-        "archived",
-        "capabilities",
-        "event"
-      ],
-      "properties": {
-        "change": {
-          "type": "string"
-        },
-        "archived": {
-          "const": true
-        },
-        "capabilities": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "event": {
-          "type": "object",
-          "description": "The ledger line written: see schemas/ledger-line.schema.json."
-        },
-        "events": {
-          "$ref": "#/$defs/events"
-        }
-      }
-    },
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "description": "Refused; with flow 2, the verify run made, if any.",
+      "description": "Refused; with the verify run made, if any.",
       "required": [
         "change",
         "archived",

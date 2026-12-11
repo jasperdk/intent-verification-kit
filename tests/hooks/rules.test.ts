@@ -2,8 +2,8 @@ import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { checkCommand, checkWrite } from '../../src/hooks/rules.js';
 import { OWNER_COMMANDS } from '../../src/process-rules.js';
-import { approveAs } from '../helpers/cli.js';
-import { changeFiles, project } from '../helpers/project.js';
+import { approveIntentAs } from '../helpers/cli.js';
+import { flow2Files, project } from '../helpers/project.js';
 
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
@@ -55,8 +55,8 @@ test.each([
 });
 
 test('a write to the ledger or an approved file is refused; other files are allowed', () => {
-  const root = project(changeFiles('demo'));
-  approveAs(root, 'demo', ['intent']);
+  const root = project(flow2Files('demo'));
+  approveIntentAs(root, 'demo');
   expect(checkWrite(root, join(root, 'openintend/ledger.jsonl'), '')).toMatch(/Rule 4/);
   expect(checkWrite(root, 'openintend/changes/demo/intents/cap/intent.md', 'x')).toMatch(/Rule 2/);
   expect(checkWrite(root, 'src/x.ts', 'x')).toBeNull();

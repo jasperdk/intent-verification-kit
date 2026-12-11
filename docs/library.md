@@ -44,16 +44,13 @@ Type declarations ship with it (`dist/index.d.ts`).
 | `validateIntentFile(file: IntentFile, risk: Risk, check?: IntentCheck): Issue[]` | The issues `ivk validate` reports for that intent at that risk. |
 | `parseSpec(markdown: string): SpecFile` | Parse a spec (`spec.md`). Never throws. |
 | `validateSpec(spec: SpecFile, intent: IntentFile, risk: Risk): Issue[]` | The issues of a spec against its intent. |
-| `parseDelta(markdown: string): Delta` | Parse a delta (`delta.md`) of the earlier workflow. Never throws. |
-| `checkDelta(delta: Delta, canonical: IntentDoc \| null): Issue[]` | The issues of such a delta against the canonical intent it changes; `null` when there is none. |
+| `parseDelta(markdown: string, kind: DeltaKind): Delta` | Parse a delta (`delta.md`) of an intent (`kind` is `'intent'`) or of a spec (`'spec'`). Never throws. |
+| `checkDelta(delta: Delta, canonicalText: string \| null, kind: DeltaKind): Issue[]` | The issues `ivk validate` reports for that delta against the text of the canonical `intent.md` or `spec.md` it changes; `null` when the capability has none. |
 | `loadChange(root: string, id: string): Change` | Read the open change `id` of the project at `root`. Throws an `Error` whose message names the file for a missing change or a broken `change.yaml`. |
 
-`parseDelta` and `checkDelta` read only the delta format of the
-[earlier workflow](earlier-workflow.md) (operations on `Criteria` and `Constraints`). A
-delta of a `flow: 2` change, such as one with `## ADDED Outcomes`, gets
-`delta-unknown-operation`: check those with `ivk validate --json`. The parser
-that turns an old-format canonical intent into the `IntentDoc` that `checkDelta` takes
-is not exported.
+Both delta functions need the `kind`: a delta of an intent and one of a spec have
+different operations. They judge the delta alone; `ivk validate` also checks the merged
+file. A change of the [earlier workflow](earlier-workflow.md) makes `loadChange` throw.
 
 The library gives the same answers as the CLI: `validate` calls these functions.
 In a project whose `config.yaml` has a [risk policy](workflow.md#the-risk-policy)
@@ -66,20 +63,18 @@ newly requires into warnings.
 `loadChange` reads files; the others read nothing and write nothing.
 
 Exported types: `IntentFile`, `IntentCheck`, `RiskPolicy`, `ClassPolicy`, `AcceptanceRule`, `SpecFile`, `SpecCriterion`, `SpecScenario`,
-`ConstraintCheck`, `Check`, `Baseline`, `Delta`, `DeltaItem`, `DeltaOperation`,
-`DeltaScenario`, `ItemOperation`, `ReplaceOperation`, `ItemAction`, `ItemTarget`,
-`Change`, `Approval`, `Decision`, `Decision2`, `Answer`, `RecordedAnswer`,
-`ReviewRecord`, `Step`, `Issue`, `Risk`, `IntentDoc`, `Criterion`, `Scenario`,
-`Constraint`, `Element`, `ElementName`, `Heading`, `Range`, `Section`, `SectionDoc` and
-`SItem`.
+`ConstraintCheck`, `Check`, `Baseline`, `ReplayMark`, `Delta`, `DeltaKind`, `DeltaItem`,
+`DeltaOperation`, `DeltaScenario`, `ItemAction`, `Change`, `Approval`, `Decision2`,
+`Answer`, `RecordedAnswer`, `Issue`, `Risk`, `Heading`, `Range`, `Section`, `SectionDoc`
+and `SItem`.
 
 An `Issue` is `{ level: 'error' | 'warning', code, message, line?, hint? }`; the codes
 are those of [validate](commands/validate.md). A `Risk` is `'low'`, `'standard'` or
 `'high'`.
 
-Nothing the library exports records an approval, an acceptance, a review or a
-verdict, or writes a `change.yaml`: those stay with the owner's commands. The old
-intent format's parsers, the gates, the verify runner, the loop and the archive are not
+Nothing the library exports records an approval, an acceptance or a
+verdict, or writes a `change.yaml`: those stay with the owner's commands. The
+parser of the old intent format, the gates, the verify runner, the loop and the archive are not
 exported.
 
 ## The schemas
@@ -108,7 +103,7 @@ to a format or to a `--json` output changes its schema in the same pull request.
 | `schemas/capability.schema.json` | `openintend/intents/<capability>/capability.yaml` |
 | `schemas/verify.schema.json` | `openintend/changes/<id>/verify.yaml` |
 | `schemas/loop.schema.json` | `openintend/changes/<id>/loop.yaml` |
-| `schemas/ledger-line.schema.json` | One line of `openintend/ledger.jsonl`: an unversioned line written by hand, an archive line of the earlier workflow (`v: 2`), an archive line (`v: 3`, `type: archive`) or a verdict (`type: verdict`) |
+| `schemas/ledger-line.schema.json` | One line of `openintend/ledger.jsonl`: an unversioned line written by hand, an archive line of the [earlier workflow](earlier-workflow.md) (`v: 2`), an archive line (`v: 3`, `type: archive`) or a verdict (`type: verdict`) |
 
 The formats themselves are described in [file-formats.md](file-formats.md).
 

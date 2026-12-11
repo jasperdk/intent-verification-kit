@@ -25,7 +25,7 @@ another name of it, and the folder in your project is still `openintend/`.
 - [Running a change as a loop](docs/loops.md): connect an agent, and the limits of the loop.
 - [Hooks](docs/hooks.md): keep an agent to the process, and the limits of the hooks.
 - [CI](docs/ci.md), [Development](docs/development.md): what CI runs, the guard workflow, tests, task issues and the evals.
-- [Earlier workflow](docs/earlier-workflow.md), [Not built yet](docs/not-built-yet.md): changes opened under the original rules, and planned features.
+- [Earlier workflow](docs/earlier-workflow.md), [Not built yet](docs/not-built-yet.md): how to read what the workflow before this one recorded, and planned features.
 
 [docs/README.md](docs/README.md) lists every page. See also the
 [handover walkthrough](examples/handover/README.md) and the [evals](evals/README.md).
@@ -64,7 +64,7 @@ ivk status shift-handover
 
 ## The workflow in brief
 
-Every change `ivk new` starts (`flow: 2`) follows the intent-driven workflow. The workflow was called "intent-first" before; the archive, the ledger and dated documents still use that name.
+Every change follows the intent-driven workflow. The workflow was called "intent-first" before; the archive, the ledger and dated documents still use that name.
 
 A person makes three decisions on a change, in this order: **approve** the intent,
 before any work is built; **accept** the verified result, before it is archived (only
@@ -103,7 +103,7 @@ sequenceDiagram
   `ivk loop` to decide whether to start another round.
 - **Before archive**, a high-risk change needs your acceptance if a row is unchecked or your last answer was
   `fix`. A project can tune this, and the intent sections each risk class requires, with its [risk
-  policy](docs/workflow.md#the-risk-policy). You can accept, request a fix, or reopen the intent. `archive` can
+  policy](docs/workflow.md#the-risk-policy). You can accept, request a fix, or send the intent back to be revised. `archive` can
   reuse a passing run if the checked files still match. Otherwise it runs the checks again.
 - **Closing a change.** The closing pull request ends with `ivk archive <change>`, so one merge finishes the
   change, unless an acceptance is asked or the intent gate is closed. `ivk archive <change> --undo` comes before a
@@ -122,11 +122,11 @@ Who writes which files, when a design or a task list is worth writing, the risk 
 |---|---|---|
 | Intent Specification | An intent file (`intent.md`) and a spec (`spec.md`) | Split in two: the person writes and approves the intent; the agent derives the spec from it, and nobody approves the spec. |
 | Intent, Domain Context, Constraints, Ethical Considerations; Out of Scope (Intent Verification Kit's own) | The same headings in `intent.md` | Used as the framework uses them; Out of Scope is not an element of the framework. |
-| Success Criteria, Validation | The intent's Outcomes; the spec's criteria, scenarios and `CHECK:` lines | The headings Success Criteria and Validation are used only by the old format of the earlier workflow. |
+| Success Criteria, Validation | The intent's Outcomes; the spec's criteria, scenarios and `CHECK:` lines | The headings Success Criteria and Validation are used only by an [older intent format](docs/earlier-workflow.md#old-format-intents). |
 | Human Gate | A gate, asked with `ivk gate <change> <step>` | A step stays closed until a person's recorded decision opens it. |
-| Autonomy Boundary | The owner-only steps `approve`, `accept`, `verdict` and `fidelity --review`, and the zones of `force_high` | See [Zones: the Autonomy Boundary](docs/workflow.md#zones-the-autonomy-boundary). |
+| Autonomy Boundary | The owner-only steps `approve`, `accept` and `verdict`, and the zones of `force_high` | See [Zones: the Autonomy Boundary](docs/workflow.md#zones-the-autonomy-boundary). |
 | Risk Dial; Red, Amber and Green | Not built | A Risk Dial is not a risk class: `low`, `standard` and `high` decide what an intent must hold and whether an acceptance can be asked, and do not move with the verdicts. Red, Amber and Green are not built. |
-| Intent Fidelity | The fidelity report (`fidelity.md`) and the owner's verdict (`met`, `partly`, `missed`) | Not a percentage here: the verdict is a word. The overall score of an earlier-workflow fidelity report is computed from the report's rows, not measured in use. |
+| Intent Fidelity | The fidelity report (`fidelity.md`) and the owner's verdict (`met`, `partly`, `missed`) | Not a percentage here: the verdict is a word. The score on the ledger's [oldest lines](docs/earlier-workflow.md#old-ledger-lines) is computed from a report's rows, not measured in use. |
 | Intent Hierarchy, Intent Promotion, Maturity Model, Human Layer and AI Layer | Not built | Intent Verification Kit has none of these. |
 
 "IDD" and "intent-driven development" also name unrelated things: intent-driven.dev; intent-driven-development.com and
@@ -162,9 +162,8 @@ the exit code is the answer. Every option is on its command's page; what they sh
 | [`hook`](docs/commands/hook.md) | Answer a harness's hook (run by the harness) | a harness |
 | [`guard`](docs/commands/guard.md) | Report every way a branch breaks a process rule | anyone, CI |
 | [`override`](docs/commands/override.md) | Write the owner's own edit of an approved file a hook refuses | a person |
-| [`fidelity`](docs/earlier-workflow.md) | Prepare and review the fidelity report; belongs to the earlier workflow | anyone; `--review` a person |
 
-The commands a person runs, `approve`, `accept`, `verdict` and `fidelity --review`, commit what they recorded and
+The commands a person runs, `approve`, `accept` and `verdict`, commit what they recorded and
 open a pull request for it: see [An owner step opens its own pull request](docs/commands.md#an-owner-step-opens-its-own-pull-request). `publish:` in `config.yaml` sets another route than `github`: `none`, or a `command` of your own,
 run with your permissions and reported by the guard when changed ([details and a GitLab recipe](docs/file-formats.md#publishing-owner-steps)). A project can replace the templates, in
 `openintend/templates/`, and add rules, in `openintend/instructions/`: see [Project guidance](docs/commands/instructions.md#project-guidance).

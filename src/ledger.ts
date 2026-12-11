@@ -189,31 +189,10 @@ export function findEntry(entries: LedgerEntry[], id: string): LedgerEntry | und
   return entries.find((entry) => entry.id === id && (entry.kind === 'legacy' || entry.kind === 'event'));
 }
 
-export function formatEvent(event: LedgerEvent): string {
-  const ordered: LedgerEvent = {
-    v: 2,
-    id: event.id,
-    date: event.date,
-    risk: event.risk,
-    implementer: event.implementer,
-    performers: event.performers,
-    completeness: event.completeness,
-    correctness: event.correctness,
-    consistency: event.consistency,
-    alignment: event.alignment,
-    overall: event.overall,
-    decision: event.decision,
-    revisions: event.revisions,
-    ...prevOf(event),
-  };
-  return JSON.stringify(ordered);
-}
-
 const prevOf = (event: { prev?: string | null }) => (event.prev === undefined ? {} : { prev: event.prev });
 
-/** Any ledger line, with the fixed key order of its type. */
-export function formatLine(event: LedgerLine): string {
-  if (event.v === 2) return formatEvent(event);
+/** A ledger line, with the fixed key order of its type. Lines with `v` 2 are read, and written no more. */
+export function formatLine(event: ArchiveEvent3 | VerdictEvent): string {
   if (event.type === 'verdict') {
     const ordered: VerdictEvent = {
       v: 3,
@@ -283,7 +262,7 @@ function prevAfter(text: string): string | null {
  * Append one line, chained to the line before it, atomically: the file is replaced by
  * its old bytes, unchanged, and the new line.
  */
-export function appendLine(file: string, event: LedgerLine): void {
+export function appendLine(file: string, event: ArchiveEvent3 | VerdictEvent): void {
   const existing = existsSync(file) ? readFileSync(file, 'utf8') : '';
   const separator = existing !== '' && !existing.endsWith('\n') ? '\n' : '';
   writeAtomic(file, `${existing}${separator}${formatLine({ ...event, prev: prevAfter(existing) })}\n`);
@@ -314,11 +293,6 @@ export function rechain(base: string, added: string): string {
       return out;
     })
     .join('\n');
-}
-
-/** Append one `v` 2 event; see `appendLine`. */
-export function appendEvent(file: string, event: LedgerEvent): void {
-  appendLine(file, event);
 }
 
 /** One archived change as `ledger` shows it. Counts are `null` on lines before `v` 3. */

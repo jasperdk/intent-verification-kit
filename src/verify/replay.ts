@@ -11,7 +11,7 @@ import { parse } from 'yaml';
 import { type Before, BEFORE, readBeforeFile } from '../archive/undo.js';
 import { type CanonicalText, mergedCapabilities } from '../change/capabilities.js';
 import { changeHashes } from '../change/hashes.js';
-import { type Change, changesDir, isBound, isChangeId, loadArchived, loadChange } from '../change/load.js';
+import { type Change, changesDir, EarlierChangeError, isBound, isChangeId, loadArchived, loadChange } from '../change/load.js';
 import { validateFiles } from '../commands/validate.js';
 import { agentNext } from '../hints.js';
 import type { Issue } from '../intent/types.js';
@@ -352,10 +352,24 @@ export function replaySince(root: string, ref: string, runner: Runner): ChangeRe
     return null;
   };
 
+  /** The change of a place, or null for one of the earlier workflow, open or archived: it has no red run to replay. */
+  const loadPlace = (place: Place): Change | null => {
+    if (place.archived !== null) {
+      const change = loadArchived(root, place.id, place.archived);
+      return change.flow === 2 ? change : null;
+    }
+    try {
+      return loadChange(root, place.id);
+    } catch (cause) {
+      if (cause instanceof EarlierChangeError) return null;
+      throw cause;
+    }
+  };
+
   const out: ChangeReplay[] = [];
   for (const place of all) {
-    const change = place.archived === null ? loadChange(root, place.id) : loadArchived(root, place.id, place.archived);
-    if (change.flow !== 2) continue;
+    const change = loadPlace(place);
+    if (change === null) continue;
     const known = redAtBase(place.id);
     const onBase = (run: RedRun) => known.some((other) => isDeepStrictEqual(other, run));
     const adds = readRedRuns(change.dir).some((run) => !onBase(run));

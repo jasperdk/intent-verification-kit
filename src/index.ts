@@ -16,15 +16,15 @@ export type { AcceptanceRule, ClassPolicy, RiskPolicy } from './risk-policy.js';
 export { parseSpec, validateSpec } from './intent/spec-file.js';
 export type { Baseline, Check, ConstraintCheck, ReplayMark, SpecCriterion, SpecFile, SpecScenario } from './intent/spec-file.js';
 
-// Deltas of the earlier workflow: parse and check against the canonical intent they
-// change. A flow 2 delta is read by `intent/section-delta.ts`, which is not exported.
-export { checkDelta, parseDelta } from './intent/delta.js';
-export type { Delta, DeltaItem, DeltaOperation, DeltaScenario, ItemAction, ItemOperation, ItemTarget, ReplaceOperation } from './intent/delta.js';
+// Deltas: parse and check one of an intent or of a spec against the canonical file it changes.
+export { checkDelta, parseDelta } from './library-deltas.js';
+export type { DeltaKind } from './library-deltas.js';
+export type { SectionDelta as Delta, SectionOperation as DeltaOperation, DeltaItem, DeltaScenario, ItemAction } from './intent/section-delta.js';
 
 // Reading an open change.
 export { loadChange } from './change/load.js';
-export type { Answer, Approval, Change, Decision, Decision2, RecordedAnswer, ReviewRecord, Step } from './change/load.js';
+export type { Answer, Approval, Change, Decision2, RecordedAnswer } from './change/load.js';
 
 // Shared types.
 export type { Section, SectionDoc, SItem } from './intent/sections.js';
-export type { Constraint, Criterion, Element, ElementName, Heading, IntentDoc, Issue, Range, Risk, Scenario } from './intent/types.js';
+export type { Heading, Issue, Range, Risk } from './intent/types.js';

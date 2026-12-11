@@ -17,12 +17,11 @@ import { agentNext, ownerNext } from '../hints.js';
  * The rules are the ones the project's agent instructions list as never broken
  * (`RuleOptions.rules` names that file in the messages):
  *   - a shell command that adds the label `owner-step` with `gh` (rule 1);
- *   - a shell command that runs `ivk approve`, `accept`, `fidelity --review`,
- *     `verdict`, `override` or `review` (the old name of `accept`) (rule 1);
+ *   - a shell command that runs `ivk approve`, `accept`, `verdict` or `override`, or one
+ *     of two commands only older versions have, `fidelity --review` and `review` (rule 1);
  *   - an edit of the ledger, a canonical intent or the archive (rule 4), of a change's
  *     `loop.yaml` (rule 4), or of the approved files of a change that has an approval
- *     (rule 2): change.yaml and intents/**, and for a change without `flow: 2` also
- *     design.md and tasks.md. Once another archive moved an item the approval was bound
+ *     (rule 2): change.yaml and intents/**. Once another archive moved an item the approval was bound
  *     to, intents/** may be edited: the gate is closed and a person approves again;
  *   - an edit that changes the `approvals:` or `reviews:` of an open change's
  *     `change.yaml`, whether or not the change has an approval yet (rule 1);
@@ -53,10 +52,16 @@ function ownerOnly(command: string, args: string[], rules: string): string | nul
     `repository owner and needs an interactive terminal. ${STOP} Name the command the owner needs to run. ` +
     ownerNext(called);
   if (command === 'approve') return refuse('an approval', 'approve');
+  // Gone from this version, but an older one may still be installed and run them.
+  const older = (what: string, cmd: string) =>
+    `Refused by Rule 1 in ${rules}: never record ${what}. "ivk ${cmd}" is a command of older versions, and ` +
+    `what it records belongs to the repository owner. ${STOP} ` +
+    ownerNext(`ivk accept ${args.find((a) => !a.startsWith('-')) ?? '<change>'}, when ivk status names it`);
   if (command === 'fidelity' && args.some((a) => a === '--review' || a.startsWith('--review='))) {
-    return refuse('a review', 'fidelity --review');
+    return older('a review', 'fidelity --review');
   }
-  if (command === 'accept' || command === 'review') return refuse('an acceptance', command);
+  if (command === 'review') return older('an acceptance', 'review');
+  if (command === 'accept') return refuse('an acceptance', 'accept');
   if (command === 'verdict') return refuse('a verdict', 'verdict');
   if (command === 'override') {
     return (
@@ -203,27 +208,11 @@ export function approved(text: string, yaml: Yaml | null = YAML): boolean {
 }
 
 /**
- * True when change.yaml text says `flow: 2`. Without the `yaml` package (`null`), or
- * when the text does not parse, it answers false: the change then counts as old-flow,
- * which protects more files.
- */
-export function isFlow2(text: string, yaml: Yaml | null = YAML): boolean {
-  if (!yaml) return false;
-  try {
-    const doc = yaml.parseDocument(text);
-    if (doc.errors.length > 0 || !yaml.isMap(doc.contents)) return false;
-    return (doc.toJS() as Record<string, unknown>).flow === 2;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Whether the agent may correct the intents of a `flow: 2` change: another archive gave
+ * Whether the agent may correct the intents of a change: another archive gave
  * an item its latest approval was bound to another canonical text. Only what was approved
  * decides that, never the files as they are, so an edit cannot make it true. A change the
  * person sent back with `revise-intent` was closed by that answer. Anything that cannot
- * be read answers no.
+ * be read answers no, a change of the earlier workflow included.
  */
 function movedItem(root: string, id: string): boolean {
   try {
@@ -231,7 +220,7 @@ function movedItem(root: string, id: string): boolean {
     const approval = change.approvals
       .filter((a) => a.step === 'intent')
       .reduce<(typeof change.approvals)[number] | undefined>((best, a) => (!best || a.seq > best.seq ? a : best), undefined);
-    if (change.flow !== 2 || !approval) return false;
+    if (!approval) return false;
     if (change.decisions.some((d) => answerOf(d.decision) === 'revise-intent' && d.seq >= approval.seq)) return false;
     return (movedUnderApproval(change, approval) ?? []).length > 0;
   } catch {
@@ -245,7 +234,6 @@ export function protectedFiles(root: string, id: string): RegExp | null {
   if (!existsSync(path)) return null;
   const text = readFileSync(path, 'utf8');
   if (!approved(text)) return null;
-  if (!isFlow2(text)) return /^(change\.yaml|design\.md|tasks\.md|intents\/.+)$/;
   return movedItem(root, id) ? /^change\.yaml$/ : /^(change\.yaml|intents\/.+)$/;
 }
 
@@ -366,8 +354,8 @@ function checkRecords(root: string, path: string, after: string | null | undefin
   const refusal =
     `Refused by Rule 1 in ${rules}: never write approvals or reviews into a change.yaml by hand` +
     (after === undefined ? `, and it cannot be told what this edit leaves in ${path}` : ` (${path})`) +
-    '. Only the repository owner records an approval, an acceptance or a review, with "ivk approve", ' +
-    `"ivk accept" or "ivk fidelity --review". ${STOP} Name the command the owner needs to run.`;
+    '. Only the repository owner records an approval or an acceptance, with "ivk approve" ' +
+    `or "ivk accept". ${STOP} Name the command the owner needs to run.`;
   if (after === undefined) return refusal;
   const abs = join(root, path);
   const before = existsSync(abs) ? readFileSync(abs, 'utf8') : '';

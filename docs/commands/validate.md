@@ -74,8 +74,8 @@ gives the fix of each code.
 | `constraint-without-check` | error | A Constraint Checks item without a `CHECK:` line | add a `- CHECK:` line with one command in backticks, or `none (<reason>)` |
 | `check-malformed` | error | A `CHECK:` line that is neither one command in backticks nor `none (reason)` | write the line as `CHECK:` followed by one command in backticks, or `none (<reason>)` |
 | `scenario-check-none` | error | `none` in a scenario | give the scenario a command in backticks: `none` is allowed only for a constraint |
-| `baseline-without-reason` | error | A `BASELINE:` line with no reason (`flow: 2` changes only; in a `delta.md` the line is the delta's) | write the reason after `BASELINE:` |
-| `baseline-repeated` | error | A second `BASELINE:` line in one item (`flow: 2` changes only; in a `delta.md` the line is the delta's) | keep one `BASELINE:` line in the item |
+| `baseline-without-reason` | error | A `BASELINE:` line with no reason (in a `delta.md` the line is the delta's) | write the reason after `BASELINE:` |
+| `baseline-repeated` | error | A second `BASELINE:` line in one item (in a `delta.md` the line is the delta's) | keep one `BASELINE:` line in the item |
 | `baseline-misplaced` | error | A `BASELINE:` line outside a scenario and a constraint check entry | move the `BASELINE:` line into a scenario or a constraint check entry, or remove it |
 | `baseline-on-regression` | error | A `BASELINE:` line on an item that is otherwise the same as in the canonical spec, and not the canonical item's own line | remove the `BASELINE:` line: the item is as in the canonical spec, so it counts as a regression |
 | `replay-malformed` | error | A `REPLAY:` line that is not `none (<reason>)` | write the line as `REPLAY: none (<reason>)`, or remove it |
@@ -104,16 +104,13 @@ gives the fix of each code.
 | `guidance-unknown-file` | error | A file in `openintend/templates/` that is not `intent.md`, `delta.md`, `spec.md`, `design.md` or `tasks.md`, or in `openintend/instructions/` that is not `<artefact>.md`; also anything there that is not a file | rename the file to an artefact the folder accepts, or remove it |
 | `template-unreadable` | error | A project template for `intent`, `delta` or `spec` with a section its parser does not know or a heading it cannot place; the message is the parser's | rename or move the heading the message names so the parser can place it, or remove it |
 | `reserved-capability-name` | error | A capability path, in a change (`intents/`, `specs/` or `capabilities:`, reported against `change.yaml`) or under `openintend/intents`, has a segment named `intent.md`, `delta.md`, `spec.md` or `capability.yaml` | rename the capability so that no segment is `intent.md`, `delta.md`, `spec.md` or `capability.yaml` |
-| `old-format` | warning | A canonical intent in the old format; the next change to it must supply a complete `intent.md` and `spec.md` | nothing now; the next change to the capability supplies a complete `intent.md` and `spec.md` |
+| `old-format` | warning | A canonical intent in the [old format](../earlier-workflow.md#old-format-intents). It is named and not judged; the next change to it must supply a complete `intent.md` and `spec.md` | nothing now; the next change to the capability supplies a complete `intent.md` and `spec.md` |
 | `delta-against-old-format` | error | A delta for a capability whose canonical intent is old-format | write a complete `intent.md` and `spec.md` instead of a delta: the canonical intent is old-format |
 | `old-format-needs-complete-files` | error | A change touches an old-format capability without a complete `intent.md` and `spec.md` | supply a complete `intent.md` and `spec.md` for the capability |
-| `wrong-format-for-flow` | error | An old-format intent in a `flow: 2` change; an intent in the intent-driven format, a spec or a spec delta in a change without `flow: 2`; a canonical spec beside an old-format intent | write the file in the format of the change's flow: intent-driven, with a spec, for `flow: 2`; the earlier format otherwise |
-| `red-unknown` | error | `red:` in a `flow: 2` change's `change.yaml` holds a value other than `required` (reported against `change.yaml`) | set `red:` to `required`, or leave the key out |
-| `no-criterion-items` | error | Old format: Success Criteria has text but no `### Criterion:` | add a `### Criterion:` under `## Success Criteria` |
-| `no-constraint-items` | error | Old format: Constraints has text but no `### Constraint:` | add a `### Constraint:` under `## Constraints` |
+| `wrong-format-for-flow` | error | An old-format intent in a change, or a canonical spec beside an old-format intent | write the intent in the intent-driven format, with a spec beside it |
+| `earlier-workflow` | error | An open change of the [earlier workflow](../earlier-workflow.md), which is removed: `flow` in its `change.yaml` is missing or `1`. Reported once, against its `change.yaml`; none of its other files is checked | keep what is needed of the text, remove the folder of the change, and start an intent-driven change with ivk new |
+| `no-change-yaml` | error | A folder under `openintend/changes/` with intents or specs and no `change.yaml` | start the change with ivk new, or remove the folder |
+| `red-unknown` | error | `red:` in a `change.yaml` holds a value other than `required` (reported against `change.yaml`) | set `red:` to `required`, or leave the key out |
 | `hook-missing` | warning | An Intent Verification Kit hook the project installed is missing (on the file it lives in) | run `ivk hooks install` |
 | `hook-out-of-date` | warning | An installed Intent Verification Kit hook is out of date | run `ivk hooks install` |
 | `hooks-disabled` | warning | The hooks are turned off by `disableAllHooks` | take `disableAllHooks` out of the settings file, so the hooks run again |
-
-Old-format intents and changes without `flow: 2` also get the codes listed under
-[the earlier workflow](../earlier-workflow.md).

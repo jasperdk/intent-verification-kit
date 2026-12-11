@@ -9,9 +9,9 @@ import { runGuard } from '../../src/commands/guard.js';
 import { runVerify } from '../../src/commands/verify.js';
 import { guard } from '../../src/guard/guard.js';
 import { C1, commitAll, deltaProject, git } from '../close-in-one-pr/fixture.js';
-import { approveAs, approveIntentAs } from '../helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, SPEC_UNCHECKED, write } from '../helpers/project.js';
-import { decideAs, fillReport, makeVerified, passingRunner, reviewAs } from '../helpers/workflow.js';
+import { approveIntentAs } from '../helpers/cli.js';
+import { flow2Files, INTENT_OK, project, SPEC_UNCHECKED, write } from '../helpers/project.js';
+import { decideAs, makeVerified, passingRunner } from '../helpers/workflow.js';
 
 // Some of these tests run git several times: on a busy machine that takes longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
@@ -91,18 +91,6 @@ const added: Case[] = [
       const base = baseOf(head);
       decideAs(head, ID, 'accept-with-gaps');
       return { base, head, finding: `${archive(head)}/change.yaml: reviews changed` };
-    },
-  ],
-  [
-    'a review and approvals of the earlier workflow',
-    () => {
-      const head = project(changeFiles(ID));
-      approveAs(head, ID, ['intent', 'design', 'tasks']);
-      const base = baseOf(head);
-      fillReport(head, ID);
-      reviewAs(head, ID);
-      approveAs(head, ID, ['archive']);
-      return { base, head, finding: `${archive(head)}/reviews/` };
     },
   ],
 ];

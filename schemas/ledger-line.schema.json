@@ -35,7 +35,7 @@
       }
     },
     "archive2": {
-      "description": "An archived change without flow 2.",
+      "description": "An archived change of the earlier workflow. Read, and written no more.",
       "type": "object",
       "additionalProperties": false,
       "required": ["v", "id", "date", "risk", "implementer", "performers", "completeness", "correctness", "consistency", "alignment", "overall", "decision", "revisions"],
@@ -57,7 +57,7 @@
       }
     },
     "archive3": {
-      "description": "An archived flow 2 change. Keys added later are absent on earlier lines; absent is unknown, never 0.",
+      "description": "An archived change. Keys added later are absent on earlier lines; absent is unknown, never 0.",
       "type": "object",
       "additionalProperties": false,
       "required": ["v", "type", "id", "date", "risk", "implementer", "performers", "outcomes", "criteria", "checks", "unchecked", "assumptions", "verify_runs", "failed_runs", "review", "corrects"],

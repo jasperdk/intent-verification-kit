@@ -78,28 +78,6 @@ Serves: Splitting the work still works, Changes that have a task list keep worki
 - THEN `status` shows `Tasks done: 1` and the archived folder holds both files
 - CHECK: `npx vitest run tests/task-planning.test.ts -t "is verified and archived with its task list and progress file moved along"`
 
-### Criterion: A governed change reads as before
-Serves: Governed changes are unaffected
-For a change without `flow: 2`, `status` SHALL print `Tasks done: <n>` whether or not `progress.md` exists, with `progress` a list in `--json`, and the step digests, the `design` and `tasks` gates and the plan approval SHALL be computed as before: its `design.md` and `tasks.md` stay approved files.
-
-#### Scenario: Status of a governed change without a progress file
-- GIVEN a change without `flow: 2` and without `progress.md`
-- WHEN `status` runs
-- THEN it prints `Tasks done: 0` and `--json` has `progress` `[]`
-- CHECK: `npx vitest run tests/commands/status.test.ts -t "without flow 2, a change with no progress.md still shows tasks done"`
-
-#### Scenario: Digests and the tasks gate
-- GIVEN a change without `flow: 2` with pinned step digests and an approved plan
-- WHEN the digests are computed, the task list is edited, and progress is recorded
-- THEN the digests are byte-identical to the pinned ones, editing `tasks.md` closes the `tasks` gate, and `progress.md` closes none
-- CHECK: `npx vitest run tests/change/load.test.ts tests/change/approvals.test.ts tests/commands/status.test.ts -t "byte-identical to before|progress.md does not affect any gate|human output shows gates, review, scores and tasks done|--json has gates, review, report, progress and next"`
-
-#### Scenario: Editing a governed design closes its gate
-- GIVEN a change without `flow: 2` with an approved plan
-- WHEN its `design.md` is edited
-- THEN the `intent` gate stays open and the `design` and `tasks` gates are stale
-- CHECK: `npx vitest run tests/change/approvals.test.ts -t "editing an artefact makes its approval and later ones stale"`
-
 ### Criterion: The documentation says a task list is optional
 Serves: The documentation presents tasks as a choice
 The documentation (`README.md` and the pages under `docs/`), `instructions tasks`, `CLAUDE.md` and the walkthrough SHALL say that a task list is optional for an intent-driven change and when one is worth writing (several pull requests, or workers that run in parallel), and SHALL NOT say that `new` writes one or that tasks are a step every change goes through.
@@ -189,7 +167,8 @@ An intent-driven change that has a `design.md` SHALL be verified and archived as
 ## Constraint Checks
 
 ### Constraint: Nothing about approval changes
-- CHECK: `npx vitest run tests/change/gates.test.ts tests/change/hashes.test.ts tests/change/approvals.test.ts tests/change/load.test.ts`
+- CHECK: `npx vitest run tests/change/gates.test.ts tests/change/hashes.test.ts tests/change/load.test.ts`
+- BASELINE: the approval of an intent-driven change is computed this way today; only the tests of the removed digests left the check
 
 ### Constraint: No new runtime dependency
 - CHECK: `npx vitest run tests/invariants/dependencies.test.ts`
@@ -201,9 +180,6 @@ The intent says `status` says nothing about tasks done when there is no progress
 
 ### Assumption: An empty progress file still counts
 A `progress.md` that exists but has no `- ` line shows `Tasks done: 0`. The file is the sign that the change was split into tasks; none of them is done yet.
-
-### Assumption: Governed status always shows the count
-For a change without `flow: 2` the `Tasks done:` line and the `progress` list are shown even without a `progress.md`, because the intent requires its commands to be exactly as they were.
 
 ### Assumption: New has no option for a task list
 The intent says a new change holds no task list. `new` gets no `--tasks` option: the agent that splits the work creates `tasks.md` from the template `instructions tasks` prints.

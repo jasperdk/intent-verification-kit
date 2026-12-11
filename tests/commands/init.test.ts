@@ -345,16 +345,15 @@ const BEFORE_INIT: Record<string, [string, string]> = {
   approve: ['[change] [step]', '--all | --no-pr'],
   verify: ['[change]', '--json | --results <path>'],
   accept: ['<change>', '--no-pr'],
-  review: ['<change>', ''],
   verdict: ['<change> [verdict]', '--no-pr'],
   loop: ['<change>', '--json'],
   block: ['<change>', '--reason <text> | --item <name> | --lift'],
   ledger: ['', '--json | --check'],
-  fidelity: ['<change>', '--review | --no-pr'],
   archive: ['<change>', '--json | --fresh'],
 };
 
-// Every command but init is registered with the arguments and options it had.
+// Every command but init is registered with the arguments and options it had. Two are gone
+// with the earlier workflow: `fidelity` and the old name `review`.
 test('existing commands are unchanged', () => {
   const registered: Record<string, [string, string]> = {};
   for (const command of buildProgram().commands) {

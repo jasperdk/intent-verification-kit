@@ -2,8 +2,7 @@
 
 The owner's way through an edit a hook refuses, such as a correction to an approved
 intent file. `<file>` is relative to the change folder and must be an approved file of
-that change (`change.yaml` or a file under `intents/`; for a change without `flow: 2`
-also `design.md` or `tasks.md`). `--from` names a file holding the new text: the agent
+that change (`change.yaml` or a file under `intents/`). `--from` names a file holding the new text: the agent
 writes its proposal there, outside the change, and the owner runs:
 
 ```sh

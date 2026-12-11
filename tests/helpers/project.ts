@@ -2,12 +2,13 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpa
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-export const LOW_OK = '# T\n## Intent\nwhy\n## Constraints\n### Constraint: A\nx\n';
+/** A `standard`-valid intent in the old format: criterion `C` with scenario `S`, constraint `A`. */
 export const STANDARD_OK =
   '# T\n## Intent\nwhy\n## Domain Context\nd\n## Success Criteria\n' +
   '### Criterion: C\nIt SHALL work.\n#### Scenario: S\nWHEN a THEN b\n' +
   '## Validation\nv\n## Constraints\n### Constraint: A\nx\n';
 
+export const LOW_OK = '# T\n## Intent\nwhy\n## Constraints\n### Constraint: A\nx\n';
 export const HIGH_OK = `${STANDARD_OK}## Ethical Considerations\nNobody is harmed.\n`;
 
 /** A `standard`-valid intent in the intent-driven format: outcome `O`, constraint `A`. */
@@ -42,18 +43,19 @@ export function project(
   return root;
 }
 
-/** Files for an open change with one capability. */
-export function changeFiles(
-  id: string,
-  options: { risk?: string; capability?: string; intent?: string; extra?: string } = {},
-): Record<string, string> {
-  const { risk = 'standard', capability = 'cap', intent = STANDARD_OK, extra = '' } = options;
-  const dir = `openintend/changes/${id}`;
+/**
+ * Files for a change of the earlier workflow, as one still on disk: no `flow: 2`, an
+ * old-format intent, a design and a task list, and its approvals as they were recorded.
+ * Written as text: no command and no helper makes such a change any more.
+ */
+export function earlierFiles(id: string, folder = id): Record<string, string> {
+  const dir = `openintend/changes/${folder}`;
+  const approvals = ['intent', 'design', 'tasks'].map(
+    (step, i) => `  - seq: ${i + 1}\n    step: ${step}\n    by: A Reviewer\n    at: 2026-11-01T10:00:00.000Z\n    digest: ${'a1'.repeat(32)}\n`,
+  );
   return {
-    [`${dir}/change.yaml`]:
-      `id: ${id}\nrisk: ${risk}\nimplementer: agent:test\n` +
-      `performers:\n  intent: human\n  design: agent:test\n  tasks: agent:test\n  implement: agent:test\n${extra}`,
-    [`${dir}/intents/${capability}/intent.md`]: intent,
+    [`${dir}/change.yaml`]: `id: ${id}\nrisk: standard\nimplementer: agent:test\napprovals:\n${approvals.join('')}`,
+    [`${dir}/intents/cap/intent.md`]: STANDARD_OK,
     [`${dir}/design.md`]: '# Design\nd\n',
     [`${dir}/tasks.md`]: '# Tasks\n1. do it\n',
   };

@@ -7,8 +7,8 @@ import { runVerify } from '../../src/commands/verify.js';
 import { readLedger } from '../../src/ledger.js';
 import type { CheckResult, CheckStatus, Runner } from '../../src/verify/run.js';
 import { approveIntentAs } from '../helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
-import { makeReady, makeVerified, passingRunner } from '../helpers/workflow.js';
+import { flow2Files, INTENT_OK, project, snapshot, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
+import { makeVerified, passingRunner } from '../helpers/workflow.js';
 
 const NOW = new Date('2026-12-02T09:00:00Z');
 const C = 'openintend/changes/c1';
@@ -187,15 +187,3 @@ test('archive --fresh refuses on a failing check although an earlier run passed'
   expect(record(root)).not.toHaveProperty('published');
 });
 
-// Unaffected.
-
-test('a change without flow: 2 archives as before: no run, no checked state, no run keys', () => {
-  const root = project(changeFiles('c1'));
-  makeReady(root, 'c1');
-  const { calls, runner } = fake();
-  expect(archive(root, runner).exitCode).toBe(0);
-  expect(calls).toEqual([]);
-  expect(existsSync(join(root, DEST, 'verify.yaml'))).toBe(false);
-  expect(ledger(root)[0].data).not.toHaveProperty('run');
-  expect(ledger(root)[0].data).not.toHaveProperty('run_by');
-});

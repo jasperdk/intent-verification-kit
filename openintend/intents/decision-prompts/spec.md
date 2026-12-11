@@ -4,12 +4,12 @@
 
 ### Criterion: Each prompt shows a summary of what is decided
 Serves: The summary is in the prompt, The decision is tied to what was shown
-Before it asks anything, `approve` SHALL show for every capability whose intent the change holds: whether it is new or changes the canonical intent, the first paragraph of its Intent element, every outcome and constraint with its statement (marked `[new]` or `[changed]` against a canonical intent), what the change removes, and the path to the full text. `accept` SHALL show the verify run, the counts, every `unchecked` row with the reason the spec gives, the assumptions the change adds or modifies and the path to `fidelity.md`. `verdict` SHALL show the ledger facts, the outcomes in the archived change's folder and the path to it. Each summary SHALL be built from the merged files the decision is bound to, and a decision SHALL be refused when what was shown changed before it was recorded.
+Before it asks anything, `approve` SHALL show for every capability whose intent the change holds: whether it is new or changes the canonical intent, and the path to the full text; for a new one the first paragraph of its Intent element and every outcome and constraint with its statement; for an existing one, with `approve <change>`, what the change adds, alters and removes. `accept` SHALL show the verify run, the counts, every `unchecked` row with the reason the spec gives, the assumptions the change adds or modifies and the path to `fidelity.md`. `verdict` SHALL show the ledger facts, the outcomes in the archived change's folder and the path to it. Each summary SHALL be built from the merged files the decision is bound to, and a decision SHALL be refused when what was shown changed before it was recorded.
 
 #### Scenario: The approval summary
 - GIVEN a change with a new capability, a change that modifies a canonical intent, and a change that holds a delta
 - WHEN the approval prompt is shown
-- THEN it holds the purpose, each outcome and constraint with its statement, the `[new]` and `[changed]` marks, the removed items and the path, before the name is asked
+- THEN before the name is asked it holds the path, for the new capability the purpose and each outcome and constraint with its statement, and for an existing one the new, changed and removed items with their marks and not the unchanged ones
 - CHECK: `npx vitest run tests/commands/approve.test.ts -t "the summary is in the prompt: purpose, outcomes and constraints in full|a change to a canonical intent marks what is new and changed and names what is removed|a delta is summarised as the intent it results in|approve lists change.yaml and the intent files"`
 
 #### Scenario: The acceptance summary
@@ -134,16 +134,6 @@ Every intent-driven change SHALL need a recorded approval of its intent before i
 - THEN each exits `2` and no file changes
 - CHECK: `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/verdict.test.ts -t "flow 2: without a terminal it exits 2 and writes nothing|without a terminal: exit 2|refuses input that is not a terminal|piped input through the binary"`
 
-### Criterion: The earlier workflow keeps its prompts
-Serves: The earlier workflow is unchanged
-For a change without `flow: 2`, the step digests, gates and records SHALL stay as before, and `approve` SHALL keep its questions and its `[y/N]` and typed-ID confirmations, the typed ID included when the archive of a `high` change is approved with `approve`. `fidelity --review` SHALL change only as the criteria *The earlier-workflow review asks no scores*, *Recorded findings let the person accept* and *The earlier-workflow close is one owner command* say: no scores, and an accepting decision also approves the archive, with no typed ID.
-
-#### Scenario: Approvals of a governed change
-- GIVEN changes without `flow: 2`
-- WHEN their plan and archive are approved with `approve`, and their step digests are computed and they are archived
-- THEN the prompts, answers, digests and records are as before
-- CHECK: `npx vitest run tests/commands/approve.test.ts tests/change/load.test.ts tests/archive/verified.test.ts -t "no step:|the archive of a high-risk change needs the change ID typed|other approvals accept y|a named step|Enter accepts the git name|the step digests of a change without flow: 2 are byte-identical to before|a change without flow: 2 archives as before"`
-
 ### Criterion: The documentation states the rule and the prompts
 Serves: A person is asked only when there is a real choice, The summary is in the prompt
 The documentation (`README.md` and the pages under `docs/`) SHALL state when an acceptance is asked and describe the three prompts; the walkthrough's README SHALL be replayable with the prompts as they are; the invariant list SHALL quote sentences the documentation holds.
@@ -154,41 +144,9 @@ The documentation (`README.md` and the pages under `docs/`) SHALL state when an 
 - THEN the replay passes with numbered answers and every quoted sentence is in the README or a page under `docs/`
 - CHECK: `npx vitest run tests/walkthrough.test.ts tests/invariants/list.test.ts tests/invariants/harness.test.ts`
 
-### Criterion: The earlier-workflow review asks no scores
-Serves: A plain accept asks for nothing more, No ratings, The formats of the records are unchanged
-`openintend fidelity <change> --review` SHALL ask the person's name and a decision from a numbered list, and SHALL NOT ask for a consistency or alignment score or a "Why". For `accept` it SHALL ask nothing more. For `accept-deviation`, `correct` and `reopen` it SHALL offer one reason per row not `met`, with `Write my own` last. The review record and the ledger line SHALL keep their keys, with `consistency` and `alignment` written as `null`.
-
-#### Scenario: A plain accept
-- GIVEN an earlier-workflow change whose rows are all `met`
-- WHEN the person runs `fidelity --review`, gives a name and picks accept
-- THEN no score or "Why" is asked, and the review is recorded as `accept` with `consistency` and `alignment` `null`
-- CHECK: `npx vitest run tests/commands/fidelity.test.ts -t "review: a plain accept asks no score and no reason"`
-
-#### Scenario: A reason only when it is not a plain accept
-- GIVEN an earlier-workflow change with a row `partial`
-- WHEN the person picks `accept-deviation`
-- THEN the prompt offers a reason naming that row and `Write my own`, and records the text picked
-- CHECK: `npx vitest run tests/commands/fidelity.test.ts -t "review: accept-deviation offers the rows not met as reasons"`
-
-### Criterion: Recorded findings let the person accept
-Serves: Known findings do not block an accept, An accept that relied on findings says so
-When every row of the report that is not `met` has evidence that says "see Findings" or "see finding <label>", and the report has a non-empty section "Findings for later changes", the review SHALL offer accept with no reason asked, and SHALL record it as `accept-deviation` with a reason worded by the tool that names each such row. When a row not `met` has no such pointer, accept SHALL be refused as now.
-
-#### Scenario: Every row not met is a finding
-- GIVEN an earlier-workflow change with one `partial` row whose evidence says "see Findings", and a findings section with one entry
-- WHEN the person picks accept
-- THEN no reason is asked, and `change.yaml` and the review record `accept-deviation` with a reason naming that row as recorded as a finding for later changes
-- CHECK: `npx vitest run tests/commands/fidelity.test.ts tests/fidelity/review.test.ts -t "findings: accept on recorded findings is recorded as accept-deviation naming the rows"`
-
-#### Scenario: A row no finding covers
-- GIVEN the same change with a second `partial` row whose evidence does not point to the findings
-- WHEN the person picks accept
-- THEN accept is refused as today and `accept-deviation` with a reason is named
-- CHECK: `npx vitest run tests/fidelity/review.test.ts -t "findings: a row not met without a finding still refuses accept"`
-
 ### Criterion: Approve all asks about each change
 Serves: Every pending approval in one sitting, Each intent is still approved on its own
-`openintend approve --all` SHALL list every open change with `flow: 2` whose `intent` gate is closed, skip with a reason each whose intent does not validate, list as skipped with its `openintend approve <change>` command each change without `flow: 2` that has a step to approve and each change whose loop stopped, ask about none of those, ask the name once, then for each change show its ID, risk, purpose, outcome and constraint names and the path to its full text, and offer the numbered choices `1` approve and `2` skip, as *A decision is a numbered choice* requires. After the last answer it SHALL record an approval for each change answered `1`. After three invalid answers to any change, or when input ends, or when a change shown was edited before the approvals are recorded, it SHALL record nothing for any change and exit `1`.
+`ivk approve --all` SHALL list every open change with `flow: 2` whose `intent` gate is closed, skip with a reason each whose intent does not validate, list as skipped with its `ivk approve <change>` command each change whose loop stopped, list as skipped with the message of the removed workflow each change without `flow: 2`, ask about none of those, ask the name once, then for each change show its ID, risk, purpose, outcome and constraint names and the path to its full text, and offer the numbered choices `1` approve and `2` skip, as *A decision is a numbered choice* requires. After the last answer it SHALL record an approval for each change answered `1`. After three invalid answers to any change, or when input ends, or when a change shown was edited before the approvals are recorded, it SHALL record nothing for any change and exit `1`.
 
 #### Scenario: Two changes, one approved
 - GIVEN two open changes with pending intent approvals
@@ -196,11 +154,11 @@ Serves: Every pending approval in one sitting, Each intent is still approved on 
 - THEN only the first has an approval, and the output names both outcomes
 - CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: records only the changes answered 1"`
 
-#### Scenario: An earlier-workflow change is left to approve
-- GIVEN an open change with `flow: 2` waiting for approval, and a `high` change without `flow: 2` whose archive is waiting for approval
+#### Scenario: An old change is skipped with the message
+- GIVEN an open change with `flow: 2` waiting for approval, and an open change without `flow: 2`
 - WHEN the person runs `approve --all`
-- THEN only the first is asked about, and the second is listed as skipped with `openintend approve <change>`, its archive approval not recorded
-- CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: a change without flow 2 is skipped with its approve command"`
+- THEN only the first is asked about, and the second is listed as skipped with the message that the earlier workflow is removed and how to go on, and nothing is recorded for it
+- CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: a change without flow 2 is skipped with the removal message"`
 
 #### Scenario: No default answer
 - GIVEN two open changes with pending approvals, the first answered `1`
@@ -213,22 +171,6 @@ Serves: Every pending approval in one sitting, Each intent is still approved on 
 - WHEN the approvals would be recorded
 - THEN nothing is recorded, the edited change is named and it exits `1`
 - CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: a change edited during the prompt records nothing"`
-
-### Criterion: The earlier-workflow close is one owner command
-Serves: An earlier-workflow change closes with one owner command, The earlier workflow is unchanged
-For a change without `flow: 2` whose plan is approved, `fidelity <change> --review` SHALL, when the decision is `accept` or `accept-deviation`, also record the archive approval in the same run, so that `openintend archive <change>` is the next step. For `correct` and `reopen` it SHALL record no archive approval.
-
-#### Scenario: Accept then archive
-- GIVEN an earlier-workflow change with its plan approved and a prepared report
-- WHEN the person accepts in `fidelity --review`
-- THEN the `fidelity` and `archive` gates are open and `status` names `openintend archive` as the implementer's next step
-- CHECK: `npx vitest run tests/commands/fidelity.test.ts -t "close: an accept also approves the archive"`
-
-#### Scenario: Correct records no archive approval
-- GIVEN the same change
-- WHEN the person picks `correct`
-- THEN the `archive` gate stays closed
-- CHECK: `npx vitest run tests/commands/fidelity.test.ts -t "close: correct approves no archive"`
 
 ### Criterion: Only a person at a terminal decides
 Serves: Agents still never record a decision
@@ -248,7 +190,7 @@ Serves: Agents still never record a decision
 
 ### Criterion: An owner step opens its own pull request
 Serves: An owner step opens its own pull request, Only what the step wrote is committed, The checkout is left as it was once the pull request is open
-After `approve`, `approve --all`, `accept`, `verdict` or `fidelity --review` records a decision in a git repository with a remote `origin` and a logged-in `gh`, the command SHALL fetch `origin`, create the branch `owner-step/<change>-<step>` (`owner-step/approve-all` for `--all`, with `-2`, `-3` … added when the name exists) from the tip of the default branch named by `origin/HEAD`, commit on it the step's record laid onto the tip's version of each file the step writes, and, for an approval of an intent-first change whose folder is absent from the tip, that change's approved files as they were shown, and nothing else, with the subject `change: <step> <change>` (`change: approve <n> intents` for `--all`, the changes listed in the body), push it, open a pull request against the default branch with the label `owner-step`, and print the pull request's link. Once it is open, each file the step wrote in the checkout that still holds exactly what the step wrote SHALL be put back as it was before the step (the files of a change new to the default branch that git does not track SHALL be removed instead, as the criterion on publishing such a change says), and each file it created removed; a file changed since SHALL be left as it is and named with the command that restores it; the owner's current branch, `HEAD`, index and every other file SHALL be as before. `approve --all` SHALL make one commit and one pull request for every approval it recorded, and none when it recorded none. No command SHALL merge the pull request.
+After `approve`, `approve --all`, `accept` or `verdict` records a decision in a git repository with a remote `origin` and a logged-in `gh`, the command SHALL fetch `origin`, create the branch `owner-step/<change>-<step>` (`owner-step/approve-all` for `--all`, with `-2`, `-3` … added when the name exists) from the tip of the default branch named by `origin/HEAD`, commit on it the step's record laid onto the tip's version of each file the step writes, and, for an approval of an intent-driven change whose folder is absent from the tip, that change's approved files as they were shown, and nothing else, with the subject `change: <step> <change>` (`change: approve <n> intents` for `--all`, the changes listed in the body), push it, open a pull request against the default branch with the label `owner-step`, and print the pull request's link. Once it is open, each file the step wrote in the checkout that still holds exactly what the step wrote SHALL be put back as it was before the step (the files of a change new to the default branch that git does not track SHALL be removed instead, as the criterion on publishing such a change says), and each file it created removed; a file changed since SHALL be left as it is and named with the command that restores it; the owner's current branch, `HEAD`, index and every other file SHALL be as before. `approve --all` SHALL make one commit and one pull request for every approval it recorded, and none when it recorded none. No command SHALL merge the pull request.
 
 #### Scenario: An approval is published
 - GIVEN a change waiting for approval in a clone of a bare repository, and a `gh` stub on `PATH` that records its arguments
@@ -263,10 +205,11 @@ After `approve`, `approve --all`, `accept`, `verdict` or `fidelity --review` rec
 - CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: a written file changed since is not restored"`
 
 #### Scenario: Every owner step publishes
-- GIVEN the same set-up for an acceptance (`accept`), a verdict and an earlier-workflow `fidelity --review`
+- GIVEN the same set-up for an acceptance (`accept`) and a verdict
 - WHEN each records its decision
 - THEN each opens a pull request whose commit holds only that step's record: in `change.yaml` and the acceptance's files under `reviews/`, in the ledger for the verdict
-- CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: accept, verdict and fidelity --review each publish the files they wrote"`
+- CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish: accept and verdict each publish the files they wrote"`
+- BASELINE: an acceptance and a verdict have been published this way since `owner-step-pr`; only the removed review left the check
 
 #### Scenario: Approve all is one pull request
 - GIVEN three changes waiting for approval, answered `1`, `2` and `1`
@@ -348,13 +291,14 @@ No command or option SHALL commit, push or open a pull request except at the end
 
 ### Criterion: The tests of accept say accept
 Serves: The tests use the words of the decision
-The tests of `openintend accept` SHALL be in `tests/commands/accept.test.ts`, with titles that use accept, `accept-with-gaps`, `fix` and `revise-intent` for the second decision of an intent-driven change. `tests/commands/review.test.ts` SHALL hold only tests of the old name `review`. The titles of the tests of that decision in `tests/change/gates.test.ts`, `tests/commands/status.test.ts` and `tests/task-planning.test.ts` SHALL use the same words. `fidelity --review` of the earlier workflow keeps its word.
+The tests of `ivk accept` SHALL be in `tests/commands/accept.test.ts`, with titles that use accept, `accept-with-gaps`, `fix` and `revise-intent` for the second decision of an intent-driven change. No test file SHALL be left for the old name `review`, which is no command any more. The titles of the tests of that decision in `tests/change/gates.test.ts`, `tests/commands/status.test.ts` and `tests/task-planning.test.ts` SHALL use the same words.
 
 #### Scenario: Where the tests are
 - GIVEN the test files of this repository
 - WHEN the titles of the tests of the second decision are read
-- THEN they are in `tests/commands/accept.test.ts` and use the new words, `tests/commands/review.test.ts` holds only tests of the old name, and no title of the second decision in the other three files says review, `accept-deviation`, `correct` or `reopen`
+- THEN they are the tests of the command accept and use the new words, the old name has no tests, and no title of the second decision elsewhere says review, `accept-deviation`, `correct` or `reopen`
 - CHECK: `npx vitest run tests/decision-words-specs.test.ts -t "the accept tests are in accept.test.ts and use the new words"`
+- BASELINE: it is about the test files alone: the file of the old name is deleted with this spec, before any product code
 
 ### Criterion: An acceptance is asked only when a row is unchecked
 Serves: A person is asked only when there is a real choice
@@ -430,7 +374,7 @@ Serves: The record shows whether a person decided
 
 ### Criterion: The approval summary is set out in numbered sections
 Serves: The approval summary reads as sections, Only the layout changes
-For each capability `approve` SHALL show the headings `Purpose`, `Outcomes` and `Constraints` on lines of their own, each followed by its text indented beneath it; each outcome and constraint SHALL be numbered from 1 within its section, with its name and its `[new]` or `[changed]` mark on the numbered line and its whole statement on the lines after it; items SHALL be separated by a blank line; the `Removed:` line and the `Full text:` path SHALL follow the sections. `approve --all` SHALL show the purpose under its heading and the names of the outcomes and constraints numbered under theirs. Joining the wrapped lines of every statement SHALL give the statement as it was shown before this change, word for word, in the same order.
+For each capability `approve` SHALL show the headings of the parts it shows, such as `Purpose`, `Outcomes` and `Constraints`, on lines of their own, each followed by its text indented beneath it; each outcome and constraint shown SHALL be numbered from 1 within its section, with its name and its `[new]`, `[changed]` or `[removed]` mark on the numbered line and its text on the lines after it; items SHALL be separated by a blank line; the `Full text:` paths SHALL follow the sections. `approve --all` SHALL show the purpose under its heading and the names of the outcomes and constraints numbered under theirs. Joining the wrapped lines of every statement or sentence shown SHALL give the text of the file, word for word, in the same order.
 
 #### Scenario: A new capability
 - GIVEN a change whose intent is a new capability with two outcomes and one constraint
@@ -441,8 +385,8 @@ For each capability `approve` SHALL show the headings `Purpose`, `Outcomes` and 
 #### Scenario: A delta to a canonical intent
 - GIVEN a change that holds a delta adding, modifying and removing items of a canonical intent
 - WHEN the approval prompt is shown
-- THEN the `[new]` and `[changed]` marks stand on the numbered lines and the `Removed:` line names the removed items
-- CHECK: `npx vitest run tests/commands/approve.test.ts -t "readable-approve: marks and removed items are kept"`
+- THEN the `[new]`, `[changed]` and `[removed]` marks stand on the numbered lines
+- CHECK: `npx vitest run tests/approval-changes.test.ts -t "marks stand on the numbered lines"`
 
 #### Scenario: Nothing but layout is added
 - GIVEN every outcome and constraint statement of this repository's canonical intents, and a long statement in an approval prompt
@@ -582,6 +526,68 @@ Serves: The README describes the new case
 - THEN the README names the new case and holds the commands as printed
 - CHECK: `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: the README describes a new change and shows the printed commands"`
 
+### Criterion: The prompt shows the differences of an existing capability
+Serves: An approval shows what it changes, Nothing that changes is left out
+For a capability with a canonical intent in the present format, `approve <change>` SHALL compare
+the resulting intent with the canonical one and SHALL show each new outcome and
+constraint whole, and of each changed item and each changed section every sentence that
+differs, whole, marked as before or after, with the unchanged sentence before it. When
+an item or section cannot be compared sentence by sentence, its whole text before and
+after SHALL be shown.
+
+#### Scenario: One sentence of an item changes
+- GIVEN a delta that restates an outcome of five sentences and alters the fourth
+- WHEN the approval prompt is shown
+- THEN it holds the third sentence, the fourth as it was and as it will be, and none of the other three
+- CHECK: `npx vitest run tests/approval-changes.test.ts -t "one sentence of an item changes"`
+
+#### Scenario: A section changes
+- GIVEN a delta that replaces Intent beyond its first paragraph, Domain Context, Out of Scope and Ethical Considerations
+- WHEN the approval prompt is shown
+- THEN every sentence that differs in each of them is shown as it was and as it will be
+- CHECK: `npx vitest run tests/approval-changes.test.ts -t "a section changes"`
+
+#### Scenario: No changed word is missing
+- GIVEN every archived and open change of this repository that alters an existing capability, and generated edits of an intent
+- WHEN the summary of each is made
+- THEN each word the change adds, alters or removes is in the summary
+- CHECK: `npx vitest run tests/approval-changes.test.ts -t "no changed word is missing"`
+
+#### Scenario: Only the layout of an item differs
+- GIVEN a delta that restates one item with other line breaks and one with another comment
+- WHEN the approval prompt is shown
+- THEN it names both items and says that only their layout or a comment differs
+- CHECK: `npx vitest run tests/approval-changes.test.ts -t "only the layout of an item differs"`
+
+#### Scenario: The documentation shows it as it is
+- GIVEN the example of a changed capability on the documentation page of `approve`
+- WHEN the same change is asked about
+- THEN the page holds the prompt line for line
+- CHECK: `npx vitest run tests/approval-changes.test.ts -t "the documentation shows the prompt of a changed capability"`
+
+### Criterion: A removed item is shown with its text and reason
+Serves: What is removed can be read, Nothing that changes is left out
+`approve <change>` SHALL show each outcome and constraint the change removes with its canonical
+text and, when the change is a delta, the reason the delta gives.
+
+#### Scenario: Removed by a delta and by a complete intent
+- GIVEN one change that removes a constraint in a delta and one whose complete intent leaves an outcome out
+- WHEN each approval prompt is shown
+- THEN both show the removed text, and the first also shows the reason
+- CHECK: `npx vitest run tests/approval-changes.test.ts -t "a removed item is shown"`
+
+### Criterion: The unchanged text is counted and located
+Serves: What stays is counted
+For each existing capability `approve <change>` SHALL state how many outcomes, constraints and
+sections are unchanged and the paths that hold their full text, and within a changed item
+or section how many sentences are not shown.
+
+#### Scenario: Counts and paths
+- GIVEN a canonical intent of six outcomes and a delta that restates two of them and alters one of those
+- WHEN the approval prompt is shown
+- THEN it says five outcomes are unchanged, and names the delta and the canonical intent
+- CHECK: `npx vitest run tests/approval-changes.test.ts -t "unchanged text is counted"`
+
 ## Constraint Checks
 
 ### Constraint: No new runtime dependency
@@ -589,6 +595,9 @@ Serves: The README describes the new case
 
 ### Constraint: Every check still tests something
 - CHECK: `npx vitest run tests/decision-words-specs.test.ts -t "every title selection of the three specs selects a test|a title selection is read alternative by alternative|a test made from a table is named by its title"`
+
+### Constraint: The approval covers the same files as before
+- CHECK: `npx vitest run tests/approval-changes.test.ts -t "an edit to text that is not shown"`
 
 ## Assumptions
 
@@ -618,3 +627,11 @@ After an acceptance that answered `revise-intent`, the new approval of the revis
 
 ### Assumption: Fix offers the outcomes too
 For `fix` the offered reasons also name each outcome the change adds or modifies, so that a reason can be picked when no row is unchecked and there is no assumption.
+
+### Assumption: A comment is named, not shown
+The prompt has never shown the text of an HTML comment, and a comment is not a promise. The
+intent says a difference in one is named, so the prompt says in which item or section a
+comment differs, also when its words differ too, and leaves the comment to the file.
+
+### Assumption: The test file of the old name goes with it
+The outcome *The tests use the words of the decision* says `tests/commands/review.test.ts` keeps only the tests of the old name `review`. The command is removed, so the file has no test to keep and is deleted.

@@ -8,7 +8,7 @@ import { runVerify } from '../../src/commands/verify.js';
 import { readEvents } from '../../src/loop/record.js';
 import type { Runner } from '../../src/verify/run.js';
 import { approveIntentAs, cli } from '../helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_UNCHECKED, write } from '../helpers/project.js';
+import { earlierFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_UNCHECKED, write } from '../helpers/project.js';
 import { decideAs, passingRunner } from '../helpers/workflow.js';
 import { withoutHint } from '../helpers/hints.js';
 
@@ -213,7 +213,7 @@ test('status and loop name the same next step', () => {
 });
 
 test('exit 2: an unknown change, a change without flow 2 and a broken loop.yaml', () => {
-  const root = project({ ...flow2Files('x'), ...changeFiles('old') });
+  const root = project({ ...flow2Files('x'), ...earlierFiles('old') });
   const unknown = runLoop({ cwd: root, change: 'nope', now: T(1) });
   expect(unknown.exitCode).toBe(2);
   expect(unknown.stderr).toContain('nope');
@@ -221,7 +221,7 @@ test('exit 2: an unknown change, a change without flow 2 and a broken loop.yaml'
 
   const old = runLoop({ cwd: root, change: 'old', now: T(1) });
   expect(old.exitCode).toBe(2);
-  expect(withoutHint(old.stderr)).toBe('"old" is not an intent-driven change: ivk loop is for changes with flow: 2');
+  expect(withoutHint(old.stderr)).toContain('"old" is a change of the earlier workflow, which is removed');
   expect(existsSync(join(root, 'openintend/changes/old/loop.yaml'))).toBe(false);
 
   write(root, { [`${DIR}/loop.yaml`]: 'events: nope\n' });

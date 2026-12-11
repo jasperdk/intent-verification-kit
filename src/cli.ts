@@ -4,9 +4,7 @@ import type { Risk } from './intent/types.js';
 import { runApprove, runApproveAll } from './commands/approve.js';
 import { runBlock } from './commands/block.js';
 import { runArchive } from './commands/archive.js';
-import { runFidelity } from './commands/fidelity.js';
 import { FLOW2_STEPS } from './change/gates.js';
-import { STEPS } from './change/load.js';
 import { runGate } from './commands/gate.js';
 import { runInit } from './commands/init.js';
 import { runInstructions } from './commands/instructions.js';
@@ -16,7 +14,6 @@ import { runShow } from './commands/show.js';
 import { runStatus } from './commands/status.js';
 import { runValidate } from './commands/validate.js';
 import { runAccept } from './commands/accept.js';
-import { runReview } from './commands/review.js';
 import { runVerify } from './commands/verify.js';
 import { runVerdict } from './commands/verdict.js';
 import { runLedger } from './commands/ledger.js';
@@ -152,7 +149,7 @@ export function buildProgram(): Command {
     .command('gate')
     .description('Say whether a step of a change is open: exit 0 open, 1 closed')
     .argument('<change>', 'the change ID')
-    .argument('<step>', `for an intent-driven change: ${either(FLOW2_STEPS)}; for a change of the earlier workflow: ${either(STEPS)}`)
+    .argument('<step>', `the step: ${either(FLOW2_STEPS)}`)
     .option('--json', 'print the result as JSON')
     .action((change: string, step: string, options: { json?: boolean }) => {
       finish(runGate({ cwd: process.cwd(), change, step, json: options.json }));
@@ -188,10 +185,10 @@ export function buildProgram(): Command {
   program
     .command('approve')
     .description(
-      "Approve a change's intent, before any work is built; a change of the earlier workflow approves its next steps instead (interactive terminal only); opens a pull request labelled owner-step",
+      "Approve a change's intent, before any work is built (interactive terminal only); opens a pull request labelled owner-step",
     )
     .argument('[change]', 'the change ID; leave it out with --all')
-    .argument('[step]', `approve one step only; for an intent-driven change: intent; for a change of the earlier workflow: ${either(STEPS)}`)
+    .argument('[step]', 'the step: intent; it may be left out')
     .option('--all', 'go through every intent-driven change whose intent waits for approval, one after the other')
     .option('--no-pr', 'record the approval and print the commands that publish it, instead of opening a pull request')
     .action(async (change: string | undefined, step: string | undefined, options: { all?: boolean; pr: boolean }) => {
@@ -235,14 +232,6 @@ export function buildProgram(): Command {
       finish(await runAccept({ cwd, change, terminal, defaultName: () => defaultName(cwd), publish: { noPr: !options.pr } }));
     });
 
-  // The old name of `accept`: says so in one line and records nothing. Not listed.
-  program
-    .command('review', { hidden: true })
-    .argument('<change>', 'the change ID')
-    .action((change: string) => {
-      finish(runReview({ cwd: process.cwd(), change }));
-    });
-
   program
     .command('verdict')
     .description('Give your verdict on an archived result in use: met, partly or missed (interactive terminal only)')
@@ -284,29 +273,9 @@ export function buildProgram(): Command {
     });
 
   program
-    .command('fidelity')
-    .description('Prepare the fidelity report, or record your review of it with --review')
-    .argument('<change>', 'the change ID')
-    .option('--review', 'record your decision; an accept also approves the archive (interactive terminal only)')
-    .option('--no-pr', 'with --review: record the decision and print the commands that publish it, instead of opening a pull request')
-    .action(async (change: string, options: { review?: boolean; pr: boolean }) => {
-      const cwd = process.cwd();
-      if (options.review) {
-        const terminal = createTerminal(process.stdin, process.stdout);
-        finish(
-          await runFidelity({
-            cwd, change, review: true, terminal, defaultName: () => defaultName(cwd), publish: { noPr: !options.pr },
-          }),
-        );
-      } else {
-        finish(runFidelity({ cwd, change }));
-      }
-    });
-
-  program
     .command('archive')
     .description(
-      `Publish a change: an intent-driven change once its checks pass and, where "ivk ${FLOW2_STEPS[1]}" is asked, the owner accepted it; a change of the earlier workflow once its archive step is approved. Writes the canonical intents and specs, the archived change and one ledger event`,
+      `Publish a change once its checks pass and, where "ivk ${FLOW2_STEPS[1]}" is asked, the owner accepted it. Writes the canonical intents and specs, the archived change and one ledger event`,
     )
     .argument('<change>', 'the change ID')
     .option('--json', 'print the result as JSON')

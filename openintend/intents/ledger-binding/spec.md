@@ -130,7 +130,9 @@ and without content hashes and never as problems; appending keeps their bytes.
 Serves: Archive and verdict decide as before, Only the CLI writes the ledger
 `archive` and `verdict` SHALL accept, refuse and exit as before whatever the check
 finds, and only append, except that `archive` MAY move a branch's own lines behind the
-default branch's and then changes only their `prev`.
+default branch's and then changes only their `prev`. `archive` SHALL refuse, and leave
+the ledger as it is, where `lasting-decisions` says a branch cannot follow the default
+branch.
 
 #### Scenario: A broken chain
 - GIVEN a ledger whose chain fails the check
@@ -144,6 +146,13 @@ default branch's and then changes only their `prev`.
 - WHEN the change is archived again
 - THEN the default branch's lines are byte for byte as they are there, and of the branch's line only `prev` changed
 - CHECK: `npx vitest run tests/lasting-decisions/follow.test.ts -t "during the merge the ledger line follows the default branch"`
+
+#### Scenario: A branch that cannot follow
+- GIVEN a branch that archived a change, and a default branch that has since published the same capability
+- WHEN the change is archived again during the merge
+- THEN it is refused with `1` and nothing is written
+- CHECK: `npx vitest run tests/lasting-decisions/follow.test.ts -t "when both published one capability it refuses during the merge"`
+- BASELINE: the refusal came with `lasting-decisions`; only this text did not mention it
 
 ## Constraint Checks
 

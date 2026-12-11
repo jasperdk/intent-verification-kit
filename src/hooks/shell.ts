@@ -9,6 +9,7 @@ import { basename } from 'node:path';
 /** A simple command: its words, and the bodies of the here-documents it opens. */
 export type Words = string[] & { heredocs?: string[] };
 
+/** The commands of the CLI, `fidelity` and `review` of older versions included. */
 const COMMANDS = [
   'validate',
   'new',

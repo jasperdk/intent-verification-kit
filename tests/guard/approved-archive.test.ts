@@ -2,7 +2,7 @@
 // decisions cover, whatever the order of the edits. The forged records here are made by
 // the test helpers, in temporary projects.
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
@@ -12,9 +12,9 @@ import { runVerify } from '../../src/commands/verify.js';
 import { guard } from '../../src/guard/guard.js';
 import { lineHash } from '../../src/ledger.js';
 import { C1, C2, CANONICAL, commitAll, deltaProject, git } from '../close-in-one-pr/fixture.js';
-import { approveAs, approveIntentAs } from '../helpers/cli.js';
-import { changeFiles, flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
-import { decideAs, fillReport, makeReady, makeVerified, passingRunner, reviewAs } from '../helpers/workflow.js';
+import { approveIntentAs } from '../helpers/cli.js';
+import { earlierFiles, flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
+import { decideAs, makeVerified, passingRunner } from '../helpers/workflow.js';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -140,12 +140,19 @@ test('a change that was never approved, its forged approval deleted after the ar
 });
 
 test('a change of the earlier workflow whose approved design was edited, its records as on the base', () => {
-  const head = project(changeFiles(ID));
-  makeReady(head, ID);
+  // No command archives such a change any more, so whatever put it in the archive did not decide as archive does.
+  const head = project(earlierFiles(ID));
   const base = baseOf(head);
-  const folder = archive(head);
+  const folder = `${CHANGES}/archive/2026-12-01-${ID}`;
+  mkdirSync(join(head, CHANGES, 'archive'), { recursive: true });
+  renameSync(join(head, DIR), join(head, folder));
   edit(head, `${folder}/design.md`, '# Design', '# Another design');
-  failsBothTimes({ base, head, finding: /-demo: archived, but the owner's approval does not cover it/ });
+  write(head, {
+    [`${CANON}/intent.md`]: text(head, `${folder}/intents/cap/intent.md`),
+    [`${CANON}/capability.yaml`]: 'risk: standard\n',
+    [LEDGER]: `${JSON.stringify({ v: 2, id: ID, date: '2026-12-01', risk: 'standard', decision: 'accept' })}\n`,
+  });
+  failsBothTimes({ base, head, finding: /-demo: cannot be judged \("demo" is a change of the earlier workflow, which is removed: .*so it is not known to be what the owner approved/ });
 });
 
 test('an intent approved again in the same pull request is only the added approval', () => {
@@ -331,18 +338,6 @@ const untouched: Array<[string, string[], () => PullRequest]> = [
       return { base, head };
     },
   ],
-  [
-    'a spec in the archive of a change of the earlier workflow',
-    ['spec.md', 'capability.yaml'],
-    () => {
-      const head = project({ ...changeFiles(ID), ...other });
-      makeReady(head, ID);
-      const base = baseOf(head);
-      const folder = archive(head);
-      write(head, { [`${folder}/specs/other/spec.md`]: 'x\n', [`${OTHER}/spec.md`]: 'x\n', [`${OTHER}/capability.yaml`]: 'risk: low\n' });
-      return { base, head };
-    },
-  ],
 ];
 
 test.each(untouched)('a canonical file edited after the archive, of a capability it does not touch: %s', (_name, names, make) => {
@@ -435,29 +430,8 @@ test.each<[string, () => PullRequest]>([
       return { base, head };
     },
   ],
-  [
-    'a change of the earlier workflow',
-    () => {
-      const head = project(changeFiles(ID));
-      makeReady(head, ID);
-      const base = baseOf(head);
-      archive(head);
-      return { base, head };
-    },
-  ],
 ])('approved work passes as before: %s', (_name, make) => {
   expect(guard(make())).toEqual(CLEAN);
-});
-
-test('approved work passes as before: the earlier workflow reviewed in the same pull request', () => {
-  const head = project(changeFiles(ID));
-  approveAs(head, ID, ['intent', 'design', 'tasks']);
-  const base = baseOf(head);
-  fillReport(head, ID);
-  reviewAs(head, ID);
-  approveAs(head, ID, ['archive']);
-  archive(head);
-  onlyTheRecord({ base, head }, /approvals changed|reviews changed|review records are written only/);
 });
 
 test('approved work passes as before: an archive undone and made again', () => {
