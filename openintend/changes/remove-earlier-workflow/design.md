@@ -107,7 +107,7 @@ here would mean two more complete intents and specs.
 A check whose tests are deleted selects nothing, which does not pass. The build gives a
 spec delta to each capability where the checked statement is gone or changed:
 `change-authoring`, `check-evidence`, `check-reuse`, `decision-prompts`,
-`decision-words`, `guard-hardening`, `naming`, `owner-step-publishing`, `record-hardening`,
+`decision-words`, `documentation`, `guard-hardening`, `naming`, `owner-step-publishing`, `record-hardening`,
 `red-before-green` and `task-planning`.
 
 *My call:* where the statement still holds of a refused change, a test of the same title

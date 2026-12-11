@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { cli } from './helpers/cli.js';
+import { buildProgram } from '../src/cli.js';
 import { REPO, anchors, docPages, links, repoFile, section } from './helpers/docs.js';
 import { specsWith } from './helpers/specs.js';
 
@@ -69,6 +70,19 @@ describe('the README is an overview', () => {
       for (const option of options) expect(text, `${name} ${option} on ${page}`).toContain(option);
     }
   }, 60_000);
+
+  test('every row of the command tables is a command the program has', () => {
+    const program = buildProgram();
+    for (const [path, table] of [['README.md', section(README, '## Commands')], ['docs/commands.md', repoFile('docs/commands.md')]] as const) {
+      const rows = [...table.matchAll(/^\| (\[`[a-z].*?) \|/gm)].flatMap((row) => [...row[1].matchAll(/\[`([a-z]+)(?: ([a-z]+))?`\]/g)]);
+      expect(rows.length, path).toBeGreaterThanOrEqual(program.commands.length);
+      const unknown = rows.filter(([, name, sub]) => {
+        const command = program.commands.find((c) => c.name() === name);
+        return command === undefined || (sub !== undefined && !command.commands.some((c) => c.name() === sub));
+      });
+      expect(unknown.map((row) => row[0]), path).toEqual([]);
+    }
+  });
 
   test('the limits stay in the README and link to the limits of the hooks and of the loop', () => {
     const limits = section(README, '## Limits');

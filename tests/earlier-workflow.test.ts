@@ -249,6 +249,8 @@ describe('the documentation', () => {
     expect(pages().length).toBeGreaterThan(30);
     const EARLIER = [
       /\bfidelity --review\b/,
+      /\bfidelity review\b/,
+      /\boriginal rules\b/,
       /\b(ivk|openintend) (fidelity|review)\b/,
       /\b(without|no) `?flow: 2`?/i,
       /\b(gate|approve) <change> (design|tasks|fidelity)\b/,

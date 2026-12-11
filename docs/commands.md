@@ -75,14 +75,14 @@ host: see [Publishing owner steps](file-formats.md#publishing-owner-steps).
    name is taken, `-2`, `-3` … is added.
 2. It commits on that branch only what the step recorded (and, for a change new to
    the default branch, the files you approved; see below), laid onto the default
-   branch's version of each file it writes: the approval or review entry is added to
+   branch's version of each file it writes: the approval or acceptance entry is added to
    that `change.yaml`, numbered after its last entry; the verdict line is appended to
    that ledger; files the step creates, such as `reviews/<nn>/`, are added. An
    `override` is not a record: the file it wrote, `change.yaml` too, is committed
    exactly as written, and only when the default branch's file is the one you were
    shown (see below). The subject
-   is `change: approve <change>`, `change: accept <change>`, `change: verdict <change>`
-   or `change: fidelity review <change>`. The commit is built in a separate index:
+   is `change: approve <change>`, `change: accept <change>` or
+   `change: verdict <change>`. The commit is built in a separate index:
    your branch, `HEAD`, index and every other file, staged or not, stay as they were.
    Nothing is stashed or reset.
 3. It pushes the branch, opens a pull request against the default branch with the

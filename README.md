@@ -25,7 +25,7 @@ another name of it, and the folder in your project is still `openintend/`.
 - [Running a change as a loop](docs/loops.md): connect an agent, and the limits of the loop.
 - [Hooks](docs/hooks.md): keep an agent to the process, and the limits of the hooks.
 - [CI](docs/ci.md), [Development](docs/development.md): what CI runs, the guard workflow, tests, task issues and the evals.
-- [Earlier workflow](docs/earlier-workflow.md), [Not built yet](docs/not-built-yet.md): changes opened under the original rules, and planned features.
+- [Earlier workflow](docs/earlier-workflow.md), [Not built yet](docs/not-built-yet.md): how to read what the workflow before this one recorded, and planned features.
 
 [docs/README.md](docs/README.md) lists every page. See also the
 [handover walkthrough](examples/handover/README.md) and the [evals](evals/README.md).
@@ -162,7 +162,6 @@ the exit code is the answer. Every option is on its command's page; what they sh
 | [`hook`](docs/commands/hook.md) | Answer a harness's hook (run by the harness) | a harness |
 | [`guard`](docs/commands/guard.md) | Report every way a branch breaks a process rule | anyone, CI |
 | [`override`](docs/commands/override.md) | Write the owner's own edit of an approved file a hook refuses | a person |
-| [`fidelity`](docs/earlier-workflow.md) | Prepare and review the fidelity report; belongs to the earlier workflow | anyone; `--review` a person |
 
 The commands a person runs, `approve`, `accept` and `verdict`, commit what they recorded and
 open a pull request for it: see [An owner step opens its own pull request](docs/commands.md#an-owner-step-opens-its-own-pull-request). `publish:` in `config.yaml` sets another route than `github`: `none`, or a `command` of your own,
