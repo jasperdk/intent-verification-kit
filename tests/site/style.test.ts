@@ -73,6 +73,8 @@ test('the layout follows the width of the screen, and long commands wrap', () =>
   const css = site('public/styles.css');
   expect(css).toMatch(/@media \(min-width:/);
   expect(css).toMatch(/@media \(max-width:/);
+  // A phone with the text at 200% is under 20rem wide: one column there, so no line leaves the screen.
+  expect(css).toMatch(/@media \(max-width:19\.99rem\)\{[^@]*\.lanes\{grid-template-columns:1fr\}/);
   expect(css).toMatch(/pre\{[^}]*white-space:pre-wrap;overflow-wrap:anywhere/);
   expect(css).toContain(':focus-visible{outline:2px');
   expect(css).toContain('@media (prefers-reduced-motion:no-preference)');

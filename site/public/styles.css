@@ -5,7 +5,7 @@
 html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 body{margin:0;background:var(--paper);color:var(--ink);font:1.0625rem/1.6 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
-.wrap{width:min(100% - 2.5rem,70rem);margin-inline:auto}
+.wrap{width:min(100% - min(2.5rem,12.5vw),70rem);margin-inline:auto}
 h1,h2,h3,p,ol,ul,dl,dd,figure,pre{margin:0;padding:0}
 ol,ul{list-style:none}
 h1{font-size:clamp(2.5rem,1.5rem + 4.2vw,4.5rem);line-height:1.03;letter-spacing:-.035em;font-weight:700;text-wrap:balance}
@@ -147,4 +147,23 @@ footer p:last-child{color:var(--muted);margin-left:auto}
 .origin{grid-template-columns:2fr 3fr;gap:4rem}
 }
 @media (max-width:23.5rem){.top{column-gap:.5rem}.brand{font-size:1rem;gap:.4rem}#theme{padding:0 .6rem}.sheet .stamp{float:none;display:inline-block;margin:.5rem 0 .4rem}.sheet li>b,.sheet li>div{padding-inline:.9rem}.sheet li{grid-template-columns:4.9rem 1fr}}
+/* Narrower than 20 text units: a phone with enlarged text. One column, and only a table slides sideways, by itself. */
+@media (max-width:19.99rem){
+body{overflow-wrap:break-word}
+.hero>*,.problem>*,.origin>*,.steps>li>*{min-width:0}
+nav{flex-wrap:wrap}
+code{white-space:normal}
+table,caption{display:block}
+table{overflow-x:auto}
+caption{padding:.5rem .6rem}
+.btn{text-align:center;padding-inline:.5rem}
+.sheet li{grid-template-columns:1fr}
+.sheet li>b{border-right:0;padding-bottom:0}
+.sheet li>div{padding-top:.2rem}
+.lanes{grid-template-columns:1fr}
+.lanes::before{left:0}
+.lanes li.you,.lanes li.agent{grid-column:1;text-align:left;padding:0 0 0 1.5rem}
+.lanes li.you::after,.lanes li.agent::after{left:-10px;right:auto}
+.copybox .term{padding-right:1.2rem;padding-top:3.6rem;min-height:0}
+}
 .missing{padding-block:clamp(4rem,14vw,10rem)}
