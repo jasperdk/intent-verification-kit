@@ -144,7 +144,7 @@ Serves: Tools can read the same evidence
 - CHECK: `npx vitest run tests/archive/reuse.test.ts -t "a run recorded without a checked state is read as before and never reused"`
 
 ### Constraint: Changes without `flow: 2` are unaffected
-- CHECK: `npx vitest run tests/archive/verified.test.ts -t "a change without flow: 2 archives as before"`
+- CHECK: `npx vitest run tests/earlier-workflow.test.ts -t "every command refuses an old change with the same message"`
 
 ### Constraint: No new runtime dependency
 - CHECK: `npx vitest run tests/verify/evidence.test.ts -t "runtime dependencies stay commander and yaml"`

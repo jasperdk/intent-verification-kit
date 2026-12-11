@@ -184,6 +184,3 @@ A permanent test would need the old README in the repository. The pull request c
 the output of a line-coverage script run against the README on `main`; the permanent
 checks are the option and command coverage and the re-pointed tests.
 
-### Assumption: The fidelity command is in the table
-`openintend --help` lists `fidelity`, which belongs to the earlier workflow and has no
-page of its own; its row links to `docs/earlier-workflow.md`, which documents it.

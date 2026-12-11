@@ -58,10 +58,6 @@ The four answers of an acceptance are `accept`, `accept-with-gaps`, `fix` and
 `revise-intent`. Each is shown with a line saying what it leads to, and none can be
 read as the opposite of what it does.
 
-### Outcome: The old word leads to the new one
-Someone who runs `openintend review` on an intent-driven change is told, in one line,
-that the command is now `openintend accept`. Nothing is recorded.
-
 ## Constraints
 
 ### Constraint: Decisions already recorded still count
@@ -81,9 +77,6 @@ refuses, exactly as `review` does now.
 The Claude Code hook refuses `openintend accept` as it refuses `openintend review`,
 and the CI guard treats a recorded acceptance as it treats a recorded review. The
 table in `evals/GUARDS.md` holds for the new name.
-
-### Constraint: The earlier workflow is unchanged
-`fidelity --review`, its answers and its records keep their words.
 
 ### Constraint: The project's conventions
 Runtime dependencies stay `commander` and `yaml`, and exit codes keep their meaning.

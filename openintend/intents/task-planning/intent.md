@@ -90,10 +90,6 @@ spec.
 
 ## Constraints
 
-### Constraint: Governed changes are unaffected
-A change without `flow: 2` keeps its design and its task list as approved files: its
-digests, gates, commands and report are exactly as they were.
-
 ### Constraint: Nothing about approval changes
 No gate, digest, approval, acceptance, verify run or ledger line of any change is
 computed differently. Neither the task list nor the design of an intent-driven change

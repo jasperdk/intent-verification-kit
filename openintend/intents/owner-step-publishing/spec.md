@@ -69,9 +69,10 @@ be those the `github` route would use. The step SHALL leave the written files as
 
 #### Scenario: Every owner step
 - GIVEN projects that publish with a command
-- WHEN the owner runs `approve --all` for two changes, `accept`, `verdict`, `fidelity --review` and `override`
+- WHEN the owner runs `approve --all` for two changes, `accept`, `verdict` and `override`
 - THEN each ran the command once, with its own step name, its changes, its written files and its subject
 - CHECK: `npx vitest run tests/publish-providers.test.ts -t "each owner step names itself and its changes in the payload"`
+- BASELINE: each has named itself this way since `publish-providers`; only the removed review left the check
 
 #### Scenario: A branch name already taken
 - GIVEN the branch `owner-step/c1-intent` exists

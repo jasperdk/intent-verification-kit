@@ -223,11 +223,12 @@ change on the base, SHALL report each difference, and SHALL count as an owner st
 finding only a list that grew with its earlier entries unchanged and a record file that
 was added.
 
-#### Scenario: An approval, an acceptance or a review added on the way
-- GIVEN three pull requests that each archive a change: one adds its approval, one its acceptance, and one the review and approvals of a change in the earlier workflow
+#### Scenario: An approval or an acceptance added on the way
+- GIVEN two pull requests that each archive a change: one adds its approval, one its acceptance
 - WHEN the guard compares each with its base, without and with the label
 - THEN without the label each fails and names the change's archived record, and with it each passes with the same findings as notices
 - CHECK: `npx vitest run tests/guard/archived-approvals.test.ts -t "added and archived"`
+- BASELINE: the guard has judged both this way since `archived-approvals`; a change of the earlier workflow is archived no more, and `approved-archive` says an archive of one is always a finding
 
 #### Scenario: A record altered or removed on the way
 - GIVEN pull requests that archive a change and alter its approval, replace it with one for another intent, remove it, alter its acceptance, or alter or remove a record file

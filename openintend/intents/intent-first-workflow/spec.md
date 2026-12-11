@@ -160,7 +160,7 @@ The `intent` gate SHALL be open only while a person's approval matches `change.y
 
 ### Criterion: The owner's commands need a person
 Serves: Approval is a person's act in every new command, The approval prompt says what follows, No person's act without a terminal
-`approve`, `accept` and `verdict` SHALL refuse without an interactive terminal and write nothing then, and `approve` SHALL show the effective risk and say whether the person will be asked again.
+`approve`, `accept` and `verdict` SHALL refuse without an interactive terminal and write nothing then, and `approve` SHALL show the effective risk and say whether the person will be asked again. An approval and an acceptance SHALL also need a non-empty name and a choice made at that terminal.
 
 #### Scenario: Piped input
 - GIVEN a change awaiting approval, one awaiting acceptance and an archived one
@@ -182,6 +182,13 @@ Serves: Approval is a person's act in every new command, The approval prompt say
 - THEN the package exports none and the tests use only labelled helpers
 - CHECK: `npx vitest run tests/public-interfaces.test.ts tests/invariants/labelled.test.ts tests/commands/approve.test.ts -t "no recording function is exported or reachable|no file records an approval, a decision or a review itself|the published package contains no test helpers"`
 - BASELINE: the commands have worked this way since `intent-first`
+
+#### Scenario: No choice, no record
+- GIVEN an intent-driven change waiting for approval
+- WHEN the person answers with anything but the choice to approve, or the input ends
+- THEN nothing is recorded and the command says so
+- CHECK: `npx vitest run tests/commands/approve.test.ts -t "flow 2: choice 2 records nothing|input that ends before the confirmation records nothing|flow 2: an invalid choice is explained and asked again"`
+- BASELINE: the approval has asked for a numbered choice since `decision-prompts`
 
 ### Criterion: Verify runs every check once
 Serves: Verify runs every check once, An invalid spec runs nothing, A check has a time limit
@@ -353,6 +360,13 @@ Serves: Archive publishes only verified work
 - CHECK: `npx vitest run tests/commands/verify.test.ts tests/change/capabilities.test.ts tests/commands/validate.test.ts -t "a change that only changes the spec of an existing capability still verifies|a spec-only change takes the canonical intent|flow 2: a spec-only change checks the inherited intent"`
 - BASELINE: the commands have worked this way since `intent-first`
 
+#### Scenario: A place that cannot be written
+- GIVEN a folder, a dangling link or a link out of the project where a file would be published
+- WHEN the change is archived
+- THEN the whole archive is refused before any check runs, every refusal is listed, and nothing is written
+- CHECK: `npx vitest run tests/archive/archive.test.ts tests/archive/archive-folder.test.ts -t "a folder in the way of one capability refuses the whole archive|a dangling link at a publish target refuses|openintend/intents linked to a folder outside the project refuses every capability|the archive-folder refusal is listed with the other refusals"`
+- BASELINE: archive has refused these since `governed-walkthrough`
+
 ### Criterion: The ledger records the work and the verdict
 Serves: The ledger records what the agent did, A person records a verdict afterwards, The ledger can be read as a result, Nobody is named in the ledger, Old records stay readable
 Archive SHALL append a `v` 3 line with the counts the intent lists, `verdict` SHALL append a line of its own with no name, and `ledger` SHALL list every archived change with its verdict and the totals, earlier lines included.
@@ -400,10 +414,10 @@ Archive SHALL append a `v` 3 line with the counts the intent lists, `verdict` SH
 - BASELINE: the commands have worked this way since `intent-first`
 
 #### Scenario: Records of before
-- GIVEN old-format canonical intents, earlier answers and verdicts on earlier changes
+- GIVEN old-format canonical intents, earlier answers to an acceptance and a change archived with scores
 - WHEN they are read
-- THEN each reads as before
-- CHECK: `npx vitest run tests/commands/validate.test.ts tests/commands/verify.test.ts tests/change/answers.test.ts tests/commands/verdict.test.ts -t "an old-format canonical intent is validated as before|project: old-format and spec-less capabilities are skipped|an earlier accept-deviation opens the accept gate|a v 2 archived change can be given a verdict"`
+- THEN the old intent is named with one warning and its checks are skipped, the answers count, and a verdict can be given
+- CHECK: `npx vitest run tests/commands/validate.test.ts tests/commands/verify.test.ts tests/change/answers.test.ts tests/commands/verdict.test.ts -t "with one old-format warning|project: old-format and spec-less capabilities are skipped|an earlier accept-deviation opens the accept gate|a v 2 archived change can be given a verdict"`
 - BASELINE: the commands have worked this way since `intent-first`
 
 ### Criterion: A change can name what it corrects
@@ -424,38 +438,6 @@ Serves: A change can name what it corrects
 - CHECK: `npx vitest run tests/commands/new.test.ts tests/archive/verified.test.ts -t "is refused with exit 1 and nothing written|corrects naming a change that is not archived is refused|a verdict line alone does not make a change archived"`
 - BASELINE: the commands have worked this way since `intent-first`
 
-### Criterion: New changes are intent-driven and earlier ones unaffected
-Serves: New changes are intent-driven, Changes of the earlier workflow are unaffected, The earlier workflow stays until it is removed
-`new` SHALL write `flow: 2` and intent-driven templates, `instructions` and `status` SHALL speak of them, and a change without `flow: 2` SHALL keep its digests, gates, commands, report and `v` 2 line.
-
-#### Scenario: A new change
-- GIVEN a project
-- WHEN a change is started
-- THEN it has `flow: 2` and the intent-driven template
-- CHECK: `npx vitest run tests/commands/new.test.ts tests/commands/instructions.test.ts -t "change.yaml has flow 2 right after risk|a new capability gets an intent template|intent describes outcomes and Out of Scope|spec --json has a template with CHECK"`
-- BASELINE: the commands have worked this way since `intent-first`
-
-#### Scenario: Status after approval
-- GIVEN an approved change with no spec
-- WHEN its status is read
-- THEN the next step is the implementer's and names the verify command
-- CHECK: `npx vitest run tests/commands/status.test.ts -t "flow 2, standard: walked from approval to archive"`
-- BASELINE: the commands have worked this way since `intent-first`
-
-#### Scenario: An approval recorded before this capability
-- GIVEN a change without `flow: 2` with a current approval
-- WHEN its gates are computed
-- THEN the approval is still current: the digests are byte for byte those of before
-- CHECK: `npx vitest run tests/change/load.test.ts tests/self.test.ts -t "the step digests of a change without flow: 2 are byte-identical to before|is still current"`
-- BASELINE: the commands have worked this way since `intent-first`
-
-#### Scenario: The earlier workflow end to end
-- GIVEN a change without `flow: 2`
-- WHEN it is approved, reviewed and archived
-- THEN it closes as before, runs no check and gets a `v` 2 line
-- CHECK: `npx vitest run tests/archive/verified.test.ts tests/fidelity/review.test.ts -t "a change without flow: 2 archives as before and runs no check|plan approval, an accepting review and the archive approval are enough to archive"`
-- BASELINE: the commands have worked this way since `intent-first`
-
 ### Criterion: The walkthrough is replayed
 Serves: The walkthrough shows a person changing the outcome, Example data stays separate
 The handover walkthrough SHALL be replayed by a test from `new` to `ledger`, in a folder of its own, with a `partly` verdict and a correcting change.
@@ -474,6 +456,117 @@ The handover walkthrough SHALL be replayed by a test from `new` to `ledger`, in 
 - CHECK: `npx vitest run tests/walkthrough.test.ts -t "the README asks the person for an approval per change|the README walks from new to ledger"`
 - BASELINE: the commands have worked this way since `intent-first`
 
+### Criterion: A name is offered and answers are checked
+Serves: The reviewer's name is offered, not retyped, Answers are checked as they are typed, Git is optional for a name
+Where a decision asks for a name, the question SHALL offer the git user name and need a typed name when there is none. An invalid answer SHALL be explained and asked again, and the third SHALL end the command with nothing recorded.
+
+#### Scenario: Git name present
+- GIVEN a repository whose git user name is "Ada Lovelace", and a change waiting for approval
+- WHEN the person presses Enter at the name question and approves
+- THEN the approval is recorded as by "Ada Lovelace"
+- CHECK: `npx vitest run tests/commands/approve.test.ts tests/git.test.ts -t "Enter accepts the git name|returns the configured name of a repository"`
+- BASELINE: the name has been offered since `streamlined-approval`
+
+#### Scenario: A different name typed
+- GIVEN the same repository
+- WHEN the person types another name
+- THEN the approval is recorded under the typed name
+- CHECK: `npx vitest run tests/commands/approve.test.ts -t "a typed name replaces the default"`
+- BASELINE: the name has been offered since `streamlined-approval`
+
+#### Scenario: No name to offer
+- GIVEN a project without git, or with no or a blank git user name
+- WHEN the person leaves the name empty three times, and then types one on a new run
+- THEN nothing is recorded the first time, and the typed name the second
+- CHECK: `npx vitest run tests/commands/approve.test.ts tests/git.test.ts tests/change/gates.test.ts -t "with no git name a name must be typed|returns null without a name|returns null when git cannot be run|recordIntentApproval refuses an empty name"`
+- BASELINE: a name has been required since the first approval command
+
+#### Scenario: Corrected on the second try
+- GIVEN a question that got an invalid answer
+- WHEN the person is asked again and answers it
+- THEN what is expected was explained once and the valid answer is used
+- CHECK: `npx vitest run tests/prompt.test.ts -t "an invalid answer is explained once and asked again"`
+- BASELINE: questions have been asked again since `streamlined-approval`
+
+#### Scenario: Three invalid answers
+- GIVEN an approval or an acceptance asking for a choice
+- WHEN the person gives three answers that are not on the list
+- THEN the command exits `1` and nothing is recorded
+- CHECK: `npx vitest run tests/prompt.test.ts tests/commands/approve.test.ts tests/commands/accept.test.ts -t "three invalid answers give up|approve --all: three invalid answers record nothing|a decision typed as a word, an empty answer or a number outside the list records nothing"`
+- BASELINE: questions have given up after three answers since `streamlined-approval`
+
+### Criterion: The gate answers by exit code
+Serves: The gate answers by exit code
+`gate <change> <step>` SHALL exit `0` only when that step is open, and otherwise exit `1` and name the step and the reason.
+
+#### Scenario: Closed, then open
+- GIVEN an intent-driven change
+- WHEN its intent gate is asked before the approval, after it and after an edit of the intent
+- THEN it exits `1` with the reason, then `0`, then `1` as stale
+- CHECK: `npx vitest run tests/commands/gate.test.ts tests/change/gates.test.ts -t "flow 2: the intent gate, closed and open|intent: stale after editing an intent file"`
+- BASELINE: the gate has answered this way since `intent-first`
+
+#### Scenario: The other steps
+- GIVEN changes at different points
+- WHEN the accept and the archive gates are asked
+- THEN each exits `0` or `1` by its own reason
+- CHECK: `npx vitest run tests/commands/gate.test.ts -t "flow 2: accept below high risk is open|flow 2: accept at high risk without an approval|flow 2: the archive gate reads the last recorded verify run"`
+- BASELINE: the gate has answered this way since `intent-first`
+
+### Criterion: Every acceptance is kept
+Serves: Every acceptance is kept
+Each acceptance SHALL be kept with its answer, its reason and who gave it, beside a numbered copy of the report and the verify runs it was given on, and work with an unchecked row SHALL NOT be recorded as a plain `accept`.
+
+#### Scenario: An acceptance with gaps
+- GIVEN a verified high-risk change with an unchecked row
+- WHEN the person accepts with gaps and a reason
+- THEN the answer, the reason and the name are recorded, a numbered copy of the report and the runs is kept, and a plain accept was not offered
+- CHECK: `npx vitest run tests/commands/accept.test.ts -t "accept-with-gaps opens the accept gate, keeps a snapshot|the decision is three numbered choices"`
+- BASELINE: acceptances have been kept with a copy since `intent-first`
+
+#### Scenario: A second acceptance
+- GIVEN a change answered `fix` and then accepted
+- WHEN its record is read
+- THEN both answers are there with their numbers, and the record refuses a plain accept of an unchecked row
+- CHECK: `npx vitest run tests/change/gates.test.ts tests/change/answers.test.ts -t "recordDecision stores the hashes and the run|recordDecision refuses what accept refuses|an earlier record is never rewritten"`
+- BASELINE: acceptances have been numbered since `intent-first`
+
+### Criterion: Archiving twice changes nothing
+Serves: Archiving twice changes nothing
+`archive` of a change ID that already has a ledger line SHALL exit `0` and write nothing, SHALL write the ledger line last, and SHALL never rewrite an earlier line.
+
+#### Scenario: A second archive
+- GIVEN an archived intent-driven change
+- WHEN it is archived again
+- THEN the command says it is already archived, exits `0`, and no file differs
+- CHECK: `npx vitest run tests/archive/verified.test.ts tests/archive/archive.test.ts -t "a second archive is a no-op|archiving again exits 0 and writes nothing"`
+- BASELINE: a second archive has written nothing since `governed-walkthrough`
+
+#### Scenario: Earlier lines
+- GIVEN a ledger with a line written before any version was recorded
+- WHEN a change is archived and the earlier ID is archived again
+- THEN the earlier line is byte for byte as it was, and its ID counts as archived
+- CHECK: `npx vitest run tests/archive/archive.test.ts -t "existing ledger lines are untouched"`
+- BASELINE: earlier lines have been left alone since `governed-walkthrough`
+
+### Criterion: New changes are intent-driven
+Serves: New changes are intent-driven
+`new` SHALL write `flow: 2` and templates in the intent-driven format, and `instructions` and `status` SHALL speak of them.
+
+#### Scenario: A new change
+- GIVEN a project
+- WHEN a change is started
+- THEN it has `flow: 2` and the intent-driven template
+- CHECK: `npx vitest run tests/commands/new.test.ts tests/commands/instructions.test.ts -t "change.yaml has flow 2 right after risk|a new capability gets an intent template|intent describes outcomes and Out of Scope|spec --json has a template with CHECK"`
+- BASELINE: the commands have worked this way since `intent-first`
+
+#### Scenario: Status after approval
+- GIVEN an approved change with no spec
+- WHEN its status is read
+- THEN the next step is the implementer's and names the verify command
+- CHECK: `npx vitest run tests/commands/status.test.ts -t "flow 2, standard: walked from approval to archive"`
+- BASELINE: the commands have worked this way since `intent-first`
+
 ## Constraint Checks
 
 ### Constraint: Plain files and existing dependencies
@@ -484,6 +577,10 @@ The handover walkthrough SHALL be replayed by a test from `new` to `ledger`, in 
 - CHECK: `npx vitest run tests/verify/run.test.ts tests/commands/verify.test.ts -t "shellRunner: pass, fail|through the built binary, with the real runner"`
 - CHECK: `npx vitest run tests/own-intents.test.ts -t "documentation: checks run with the permissions"`
 - BASELINE: the commands have worked this way since `intent-first`
+
+### Constraint: Not safe against interruption or concurrent use
+- CHECK: `npx vitest run tests/own-intents.test.ts -t "documentation: an archive is not safe against interruption"`
+- BASELINE: the documentation has stated this limit and the checks by hand since `governed-walkthrough`
 
 ## Assumptions
 

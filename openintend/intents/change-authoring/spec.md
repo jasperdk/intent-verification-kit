@@ -109,13 +109,6 @@ Serves: Status says where a change stands and what is next
 - CHECK: `npx vitest run tests/commands/status.test.ts -t "an intent with validation errors: fix them first|a delta that does not fit: fix it first|flow 2: validation errors come first"`
 - BASELINE: the authoring commands have worked this way since `deltas-and-authoring`
 
-#### Scenario: A change of the earlier workflow
-- GIVEN a change without `flow: 2` whose plan is not approved, approved, accepted or reopened
-- WHEN its status is read
-- THEN the next step is the plan approval, the implementation, the archive, or a revision with the reason shown
-- CHECK: `npx vitest run tests/commands/status.test.ts -t "no approvals: the owner approves the plan|plan approved, no report|work accepted: the owner approves the archive|intent reopened: shows the reason"`
-- BASELINE: the authoring commands have worked this way since `deltas-and-authoring`
-
 #### Scenario: Never the wrong hands
 - GIVEN every state a change can be in
 - WHEN the next step is worked out
@@ -138,7 +131,7 @@ Serves: Status lists open changes
 - GIVEN two open changes at different points
 - WHEN the changes are listed
 - THEN both are there, sorted by ID, each with its risk and next step
-- CHECK: `npx vitest run tests/commands/status.test.ts -t "the list form with two open changes, sorted by ID|the list form with one open change|the list form shows both flows"`
+- CHECK: `npx vitest run tests/commands/status.test.ts -t "the list form with two open changes, sorted by ID|the list form with one open change"`
 - BASELINE: the authoring commands have worked this way since `deltas-and-authoring`
 
 #### Scenario: No open change
@@ -220,7 +213,7 @@ Serves: Agents can read every answer
 - GIVEN an open change
 - WHEN its status is read as JSON
 - THEN the document parses and holds the gates and the next step with its command and whose it is
-- CHECK: `npx vitest run tests/commands/status.test.ts -t "json has gates, review, report, progress and next|flow 2: --json has change, risk, flow, gates|the built binary prints status as JSON"`
+- CHECK: `npx vitest run tests/commands/status.test.ts -t "flow 2: --json has change, risk, flow, gates|the built binary prints status as JSON"`
 - BASELINE: the authoring commands have worked this way since `deltas-and-authoring`
 
 #### Scenario: Instructions and outlines as JSON
@@ -264,5 +257,3 @@ Serves: Agents can read every answer
 ### Assumption: Existing tests, declared as baselines
 Every item describes behaviour the code already has, so every one is a baseline. The statements no test showed are checked by `tests/own-intents.test.ts`, which this change adds; no product code changes.
 
-### Assumption: Status of a change of the earlier workflow
-The outcome leaves the lines that depend on the kind of change to the capabilities that own them. The next steps of a change without `flow: 2` are kept as one scenario here, because no other spec lists them.

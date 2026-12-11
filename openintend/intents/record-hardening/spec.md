@@ -74,7 +74,7 @@ record holds either all of its old content or all of the new.
 
 ### Criterion: verify --list prints the check list
 Serves: The checks of a change can be listed without running them, Listing has no effect
-`openintend verify <change> --list` SHALL print each distinct check command of the
+`ivk verify <change> --list` SHALL print each distinct check command of the
 change's merged spec, in the order `verify` runs them, with the scenarios and
 constraints it serves, and run nothing; with `--json` it SHALL print the same list as
 JSON. It SHALL write no file, record no run and leave the loop untouched.
@@ -97,29 +97,29 @@ JSON. It SHALL write no file, record no run and leave the loop untouched.
 - THEN every file of the project is as it was
 - CHECK: `npx vitest run tests/verify/list.test.ts -t "verify --list writes no file, records no run and leaves the loop untouched"`
 
-#### Scenario: No checks, the earlier workflow, wrong usage
-- GIVEN a change whose spec has no command, a change of the earlier workflow, and --list without a change or with --results
+#### Scenario: No checks, wrong usage
+- GIVEN a change whose spec has no command, and --list without a change or with --results
 - WHEN verify --list runs
-- THEN it says there are no checks, refuses the earlier change with exit 1 as verify does, and exits 2 on wrong usage
-- CHECK: `npx vitest run tests/verify/list.test.ts -t "a change without checks, a change without flow 2, and wrong usage"`
+- THEN it says there are no checks, and exits 2 on wrong usage
+- CHECK: `npx vitest run tests/verify/list.test.ts -t "a change without checks, and wrong usage"`
+- BASELINE: both are answered this way today; only the case of the earlier workflow left the test
 
 ### Criterion: Help names the steps the code knows
 Serves: Help text describes the commands as they are
-The help of `gate` and `approve` SHALL name the steps of each workflow from the steps
-the code knows, the help of `archive` SHALL say what opens it in each workflow, and
-the package description, also shown by `openintend --help`, SHALL describe intents,
-approval, checks and the ledger.
+The help of `gate` and `approve` SHALL name the steps from the steps the code knows, the
+help of `archive` SHALL say what opens it, and the package description, also shown by
+`ivk --help`, SHALL describe intents, approval, checks and the ledger.
 
 #### Scenario: gate and approve
-- GIVEN the built CLI
-- WHEN gate --help and approve --help are read
-- THEN the steps named for each workflow are the steps the code knows
-- CHECK: `npx vitest run tests/help.test.ts -t "gate help names the steps|approve help"`
+- GIVEN the program
+- WHEN the help of gate and of approve is read
+- THEN gate names the three steps the code knows, and approve the intent alone
+- CHECK: `npx vitest run tests/help.test.ts -t "gate help names the steps|approve help names the intent"`
 
 #### Scenario: archive and the package
-- GIVEN the built CLI and package.json
-- WHEN archive --help and --help are read
-- THEN archive names the intent-first and earlier conditions, and the description names the workflow
+- GIVEN the program and the package description
+- WHEN the help of archive and of the program is read
+- THEN archive names the passing checks and the acceptance where one is asked, and the description names the workflow
 - CHECK: `npx vitest run tests/help.test.ts -t "archive help names what opens it|the package description"`
 
 ## Constraint Checks

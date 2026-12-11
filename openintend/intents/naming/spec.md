@@ -30,23 +30,21 @@ A check SHALL fail, naming the file and the line, when "IDD" appears in current 
 
 ### Criterion: The CLI says intent-driven
 Serves: The workflow is named after the method, Behaviour does not change
-Every message and help text that said "intent-first" SHALL say "intent-driven" instead, with nothing else in it and no exit code changed: `"<id>" is not an intent-driven change` from `accept`, `review`, `verify`, `loop`, `block` and `approve --all`, and the help of `new`, `gate`, `approve` and `archive`.
+Every message and help text that said "intent-first" SHALL say "intent-driven" instead: the message for a change of the earlier workflow, the help of `new` and `approve`, and every other command's output.
 
-#### Scenario: The refusals of commands for flow 2
+#### Scenario: The refusal of an old change
 - GIVEN a change without `flow: 2`
-- WHEN `accept`, `review`, `verify`, `loop`, `block` and `verify --list` are run on it, and `approve --all` meets it
-- THEN each prints its line as before with "intent-driven change" where it said "intent-first change", and exits as before
-- CHECK: `npx vitest run tests/commands/accept.test.ts tests/commands/verify.test.ts -t "an old-flow change: refused, pointing at fidelity --review|an old-flow change is refused"`
-- CHECK: `npx vitest run tests/commands/review.test.ts -t "the old word on an earlier-workflow change still points at fidelity --review"`
-- CHECK: `npx vitest run tests/commands/loop.test.ts tests/commands/block.test.ts -t "exit 2: an unknown change, a change without flow 2 and a broken loop.yaml|wrong usage is exit 2 and records nothing"`
-- CHECK: `npx vitest run tests/verify/list.test.ts -t "verify --list: a change without checks, a change without flow 2, and wrong usage"`
-- CHECK: `npx vitest run tests/commands/approve.test.ts -t "approve --all: a change without flow 2 is skipped with its approve command"`
+- WHEN a command is run on it
+- THEN the message tells the owner to start an intent-driven change
+- CHECK: `npx vitest run tests/earlier-workflow.test.ts -t "every command refuses an old change with the same message"`
 
 #### Scenario: The help
-- GIVEN the help of `gate`, `approve` and `archive`
+- GIVEN the help of `new` and `approve`
 - WHEN it is printed
-- THEN it names the steps "for an intent-driven change" and says archive publishes "an intent-driven change once its checks pass"
-- CHECK: `npx vitest run tests/help.test.ts`
+- THEN it speaks of an intent-driven change, and nowhere of "intent-first"
+- CHECK: `npx vitest run tests/help.test.ts -t "new and approve help speak of an intent-driven change"`
+- CHECK: `npx vitest run tests/naming.test.ts -t "current text uses neither the old workflow name nor IDD"`
+- BASELINE: the help has said intent-driven since `intent-driven-naming`
 
 ### Criterion: The old workflow name is gone from current text
 Serves: The workflow is named after the method, A check keeps the old name from coming back
@@ -157,7 +155,8 @@ The deltas of this change SHALL reword the intents of `decision-prompts`, `decis
 - CHECK: `npx vitest run tests/naming.test.ts -t "the identifiers keep their exact text"`
 
 ### Constraint: Every approval still holds
-- CHECK: `npx vitest run tests/change/hashes.test.ts tests/change/gates.test.ts tests/change/approvals.test.ts`
+- CHECK: `npx vitest run tests/change/hashes.test.ts tests/change/gates.test.ts`
+- BASELINE: the pinned hashes are older than this change, which only drops the tests of the removed digests from the check
 
 ## Assumptions
 
