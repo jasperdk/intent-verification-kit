@@ -383,6 +383,15 @@ const unreadable: Case[] = [
     },
   ],
   [
+    'a change.yaml that is a folder',
+    () => {
+      const pr = archivedWork();
+      rmSync(join(pr.head, pr.folder, 'change.yaml'));
+      write(pr.head, { [`${pr.folder}/change.yaml/x`]: 'x\n' });
+      return { ...pr, finding: /-demo: cannot be judged \(/ };
+    },
+  ],
+  [
     'a link in the archive folder',
     () => {
       const pr = archivedWork();

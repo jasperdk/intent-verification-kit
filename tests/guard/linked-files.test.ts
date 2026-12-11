@@ -1,6 +1,6 @@
 // The change approved-archive (#408, #395): a protected file that is a link is compared by
 // the content it leads to.
-import { cpSync, mkdirSync, mkdtempSync, realpathSync, symlinkSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, test } from 'vitest';
@@ -71,4 +71,33 @@ test('a link back into a folder it is in ends there, and an edit behind it is st
   const said = guard({ base, head }).violations.join('\n');
   expect(said).toContain('tools/up: in the zone');
   expect(said).toContain('a/lib/real.sh: in the zone');
+});
+
+// Rule C: the canonical files and the archive, where a link or a folder stands in for a file.
+const INTENTS = 'openintend/intents';
+const ARCHIVE = 'openintend/changes/archive';
+
+test.each<[string, string, string]>([
+  ['a canonical intent', `${INTENTS}/new/intent.md`, '../../../lib/real.sh'],
+  ['a capability folder', `${INTENTS}/new`, '../../lib'],
+  ['an archived change', `${ARCHIVE}/2026-01-01-made-up`, '../../../lib'],
+])('without an archive, a link added as %s is changed outside an archive, and so is its target edited later', (_name, path, target) => {
+  const head = linked('', {});
+  const before = baseOf(head);
+  mkdirSync(dirname(join(head, path)), { recursive: true });
+  symlinkSync(target, join(head, path));
+  const finding = [expect.stringContaining(`${path}: changed outside an archive`)];
+  expect(guard({ base: before, head, allowOwnerStep: true }).violations).toEqual(finding);
+  const after = baseOf(head);
+  expect(guard({ base: after, head }).violations).toEqual([]);
+  write(head, { 'lib/real.sh': 'echo something else\n' });
+  expect(guard({ base: after, head, allowOwnerStep: true }).violations).toEqual(finding);
+});
+
+test('a folder where a file is expected is a finding, not a crash', () => {
+  const head = project({ 'openintend/ledger.jsonl': '{"v":2,"id":"older"}\n' });
+  const base = baseOf(head);
+  rmSync(join(head, 'openintend/ledger.jsonl'));
+  write(head, { 'openintend/ledger.jsonl/x': 'x\n' });
+  expect(guard({ base, head, allowOwnerStep: true }).violations.join('\n')).toContain('openintend/ledger.jsonl: earlier lines were changed');
 });

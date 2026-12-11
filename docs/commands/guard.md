@@ -46,7 +46,7 @@ folder that is not a project exits `2`. The findings:
 - **K.** a change was archived that the owner's decisions do not cover, or a canonical file
   is not what the archive gives: see [below](#what-is-archived-is-what-was-approved).
 
-A file of **F**, **I** or **J** that is a link is compared by the content it leads to inside
+A file of **C**, **F**, **I** or **J** that is a link is compared by the content it leads to inside
 the project: the file, or every file under a folder. A link that leads out of the project,
 to nothing, or into `node_modules` or `.git` is compared by where it points.
 

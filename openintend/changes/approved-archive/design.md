@@ -53,6 +53,13 @@ Anything that throws while an archived change is judged becomes a finding that q
 - `src/guard/zones.ts`: linked folders.
 - `src/change/load.ts`, `src/change/binding.ts`: a change can name another project to look up git history in, because the bench has none.
 
+## Where two parts of the guard each assumed the other
+
+The review of #409 found that rule C and the bench decide differently what an archive writes. A search for more of that class gave two faults fixed here, both in what rule C already promises:
+
+- Rule C listed plain files only, so a canonical intent, a capability folder or an archived change that is a link was never compared, with or without an archive in the pull request. A link now counts, with the content it leads to.
+- A folder where the guard reads a file stopped it with an error instead of a finding. It now reads as a missing file.
+
 ## Alternatives
 
 - **Compare the archived files with the base's.** Simple, but it misses a change that was never approved, and it would fail an intent the owner approved again in the same pull request.

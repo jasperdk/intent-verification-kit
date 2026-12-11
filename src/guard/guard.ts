@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
@@ -65,7 +65,7 @@ const INTENTS = 'openintend/intents';
 const LEDGER = 'openintend/ledger.jsonl';
 const CONFIG = 'openintend/config.yaml';
 
-/** Every file under root/rel with its content, keyed by project-relative path. */
+/** Every file and link under root/rel with its content, keyed by project-relative path: a link with what it leads to. */
 function files(root: string, rel: string): Map<string, string> {
   const out = new Map<string, string>();
   const walk = (path: string) => {
@@ -75,6 +75,7 @@ function files(root: string, rel: string): Map<string, string> {
       const child = `${path}/${entry.name}`;
       if (entry.isDirectory()) walk(child);
       else if (entry.isFile()) out.set(child, readFileSync(join(root, child), 'utf8'));
+      else if (entry.isSymbolicLink()) out.set(child, fingerprint(root, child) ?? '');
     }
   };
   walk(rel);
@@ -89,7 +90,8 @@ function changed(before: Map<string, string>, after: Map<string, string>): strin
 
 function read(root: string, path: string): string {
   const abs = join(root, path);
-  return existsSync(abs) ? readFileSync(abs, 'utf8') : '';
+  // A folder there is no file: what the file held is then missing, which is a finding and no crash.
+  return existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs, 'utf8') : '';
 }
 
 /** The open changes of a project. A folder that is a symbolic link counts: the CLI reads it like any other. */
