@@ -408,7 +408,7 @@ test('flow 2: a change to a canonical intent marks what is new and changed and n
   expect(r.shown).toContain('  Unchanged: 1 constraint, 2 sections\n');
 });
 
-test('flow 2: a delta is summarised as what it changes in the intent it results in', async () => {
+test('flow 2: a delta is summarised as the intent it results in', async () => {
   const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': INTENT_OK });
   write(root, { 'openintend/changes/c1/intents/cap/delta.md': '# Delta: cap\n## ADDED Outcomes\n### Outcome: N\nA new thing.\n' });
   rmSync(join(root, 'openintend/changes/c1/intents/cap/intent.md'));

@@ -84,7 +84,7 @@ test('a section changes: every sentence that differs, in each section', () => {
   expect(text).toContain('  Purpose [changed]\n    Same: Why it exists.\n    Was:  A second paragraph.\n    Now:  Another second paragraph.\n');
   expect(text).toContain('  Domain Context [changed]\n    Same: - **Note:** a text.\n    Was:  - **Shift:** a day\n    Now:  - **Shift:** a night\n');
   expect(text).toContain('  Out of Scope [changed]\n    Same: Nothing else.\n    New:  No printing.\n');
-  expect(text).toContain('  Ethical Considerations [changed]\n    Was:  Nobody is harmed.\n    Now:  Somebody may be harmed.\n    (1 more sentence unchanged)\n');
+  expect(text).toContain('  Ethical Considerations [changed]\n    Was:  Nobody is harmed.\n    Now:  Somebody may be harmed.\n    (1 sentence unchanged)\n');
   expect(text).not.toContain('P is true');
 });
 
