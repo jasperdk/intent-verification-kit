@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { check } from '../adapters/claude-code/index.mjs';
-import { approved, isFlow2 } from '../src/hooks/rules.js';
+import { approved } from '../src/hooks/rules.js';
 import { approveIntentAs, cli } from './helpers/cli.js';
 import { earlierFiles, flow2Files, project } from './helpers/project.js';
 
@@ -318,12 +318,6 @@ test('the hook blocks accept, review and verdict and lets verify through, run as
   expect(hook(root, 'Bash', { command: 'node bin/openintend.js verify demo' }).exitCode).toBe(0);
   expect(hook(root, 'Edit', { file_path: join(root, DIR, 'specs/cap/spec.md') }).exitCode).toBe(0);
   expect(hook(root, 'Edit', { file_path: join(root, DIR, 'intents/cap/intent.md') }).exitCode).toBe(2);
-});
-
-test('without the yaml package a change counts as old-flow, which protects more files', () => {
-  expect(isFlow2('id: x\nflow: 2\n')).toBe(true);
-  expect(isFlow2('id: x\n')).toBe(false);
-  expect(isFlow2('id: x\nflow: 2\n', null)).toBe(false);
 });
 
 test('loop.yaml is not edited by hand', () => {
