@@ -42,8 +42,7 @@ export const deltaProject = (...changes: Array<Record<string, string>>) =>
 
 /** Run git in a folder as a test user. */
 export function git(cwd: string, ...args: string[]): string {
-  // No background maintenance: it makes and removes files under .git while a test reads them.
-  return execFileSync('git', ['-c', 'maintenance.auto=false', '-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], {
+  return execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], {
     cwd,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
