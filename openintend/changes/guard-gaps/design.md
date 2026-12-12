@@ -2,6 +2,10 @@
 
 Written on the code of `remove-earlier-workflow` (#419), which the change is built on.
 
+## Build this after `untrusted-pull-requests`
+
+**The part that lets the guard judge a fork waits for `untrusted-pull-requests` (#429).** Today a fork's pull request fails, which is safe; opened to forks first, the guard would pass things that change still has to close. The simplest is to build all of `guard-gaps` after it. That change also adds a trigger to the guard workflow, for a pull request pointed at another branch: the new text below starts from that one and keeps the trigger.
+
 ## Two build pull requests
 
 The guard that judges a pull request is the base branch's, and it accepts a changed guard workflow only when the text is exactly one it knows. A test also requires this repository's workflow to be what `hooks install` writes. One pull request cannot pass both, as #401 and #410 showed.
