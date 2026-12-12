@@ -21,8 +21,8 @@ when it is not empty, so every approval recorded before this change stays curren
 One name each, used the same way in the code, the messages and the docs:
 
 - **`currentRisk(root, capability)`**, new: the risk in the canonical `capability.yaml`, or the
-  project default when none is stored. It leaves out the change's risk. `from` is compared with
-  it, by `risk-statement-raises` and `risk-statement-moved` and by the intent gate.
+  project default when none is stored. It leaves out the change's risk. `risk-statement-moved` and
+  the intent gate compare `from` with it; `risk-statement-raises` compares `to` with `from`.
 - **`storedRisk`** (today's function, unchanged): `currentRisk` raised by the change's risk. It
   is what the change is held to: validation and the effective risk keep using it, so the change
   itself gets no easier.
