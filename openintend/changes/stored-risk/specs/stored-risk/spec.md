@@ -99,4 +99,4 @@ Serves: Agents propose it
 The intent says a risk statement is an entry in `change.yaml`. A list of `capability`, `from`, `to` and `reason` keeps each statement whole and in order, as the owner reads it.
 
 ### Assumption: A capability named in a statement is touched
-"The change itself gets no easier" and "verified as usual" both need it: its checks run, and its stored risk counts towards the effective risk.
+"The change itself gets no easier" and "verified as usual" both need it: its checks run, and its stored risk as it is now, without this change's risk, counts towards the effective risk.

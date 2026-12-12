@@ -12,13 +12,14 @@ risk_statements:
     reason: "Text only; the tests check every page."
 ```
 
-`from` is the stored risk the owner saw, `to` the risk the archive stores, and `reason`
+`from` is the capability's `currentRisk` as the owner saw it, `to` the risk the archive stores, and `reason`
 the owner reads it with. All four keys are required. The approval hash takes the list only
 when it is not empty, so every approval recorded before this change stays current.
 
 ## Three risks of a capability
 
-One name each, used the same way in the code, the messages and the docs:
+One name each, used the same way in the code, the messages and the docs. Where the intent says
+"stored risk" of a capability as it is, it means `currentRisk`:
 
 - **`currentRisk(root, capability)`**, new: the risk in the canonical `capability.yaml`, or the
   project default when none is stored. It leaves out the change's risk. `risk-statement-moved` and
@@ -45,7 +46,7 @@ moved, and `archivedRisk` is `standard`.
   `validate` runs over every open change, so an error would block unrelated pull requests.
 - The intent gate closes with `stored risk moved: <capability> is <currentRisk>, the approval saw <from>`.
   `archive` refuses a statement for a capability that has no canonical intent.
-- A capability named in a statement is touched: its checks run and its stored risk counts
+- A capability named in a statement is touched: its checks run and its `currentRisk` counts
   towards the effective risk.
 
 ## What the owner sees
