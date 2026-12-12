@@ -6,7 +6,7 @@ Every scenario below rebuilds one finding of the owner's security check in a tem
 
 ### Criterion: The rules of the base branch's tip apply
 Serves: Today's rules count
-The guard SHALL judge the files a pull request changes by the zones, owner-event commands, publish route, risk policy, default risk, replay settings and installed hooks of the base branch's tip as well as those of the commit the branch started from. Where the two differ, the stricter one counts.
+The guard SHALL judge the files a pull request changes by the zones, owner-event commands, publish route, risk policy, default risk, replay settings and installed hooks of the base branch's tip as well as those of the commit the branch started from. Where the two differ, the stricter one counts. A setting in the project's config (zones, risk policy, default risk, replay settings, owner-event commands, publish route) counts as weakened only when the pull request changed it, meaning its head differs from the start; only then is it compared with the stricter of the start and the tip.
 
 #### Scenario: A branch from before the rules
 - GIVEN a default branch that added a zone, a publish command and the hooks after an older commit
@@ -15,7 +15,7 @@ The guard SHALL judge the files a pull request changes by the zones, owner-event
 - CHECK: `npx vitest run tests/untrusted/today-rules.test.ts -t "a branch from before the rules is judged by them"`
 
 #### Scenario: A branch that is only behind
-- GIVEN the same default branch, and a pull request cut from the older commit that changes none of those files
+- GIVEN the same default branch, which also raised the default risk, made the risk policy stricter and turned the replay requirement on, and a pull request cut from the older commit that changes none of those files and not the config
 - WHEN the guard judges it
 - THEN it reports nothing
 - BASELINE: a branch that is behind and touches nothing protected passed before
@@ -231,7 +231,7 @@ The pages of the guard, the hooks and CI SHALL name the new findings and which o
 ## Assumptions
 
 ### Assumption: Stricter of the start and the tip
-The intent says today's rules count. Taking only the tip would let a pull request undo a zone the tip removed by mistake, and taking only the start is today's gap. The stricter of the two needs no new label and adds no finding to history.
+The intent says today's rules count. Taking only the tip would let a pull request undo a zone the tip removed by mistake, and taking only the start is today's gap. The stricter of the two needs no new label and adds no finding to history. It applies to what the pull request itself changes: a config the branch left as it started is no weakening, however much stricter the tip has become since.
 
 ### Assumption: Only links new on the pull request fail
 A link out of the project that the base already had is not the pull request's doing. It stays compared by where it points, as today, so an old project is not stuck.
