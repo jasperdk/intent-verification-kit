@@ -27,11 +27,14 @@ when it is not empty, so every approval recorded before this change stays curren
 
 ## Checks
 
-- `validate`, on `change.yaml`: `risk-statement-invalid` (not a list of the four keys, a class
-  that is not one, an empty reason, a capability named twice), `risk-statement-unknown` (no
-  canonical intent), `risk-statement-raises` (`to` above `from`), `risk-statement-moved`
-  (`from` is not the stored risk now).
+- `validate`, on `change.yaml`, errors: `risk-statement-invalid` (not a list of the four keys, a
+  class that is not one, an empty reason, a capability named twice) and `risk-statement-raises`
+  (`to` above `from`). These are wrong in the file itself.
+- `validate` warnings: `risk-statement-moved` (`from` is not the stored risk now) and
+  `risk-statement-unknown` (no canonical intent). Another change's archive can cause either, and
+  `validate` runs over every open change, so an error would block unrelated pull requests.
 - The intent gate closes with `stored risk moved: <capability> is <now>, the approval saw <from>`.
+  `archive` refuses a statement for a capability that has no canonical intent.
 - A capability named in a statement is touched: its checks run and its stored risk counts
   towards the effective risk.
 

@@ -24,11 +24,23 @@ On archive, a capability named in a risk statement SHALL be stored at the statem
 - THEN it reports an error on the change
 - CHECK: `npx vitest run tests/stored-risk.test.ts -t "a statement may not raise"`
 
-#### Scenario: A malformed or unknown statement
-- GIVEN statements with a missing key, a class that is not one, an empty reason, a capability named twice, or a capability with no canonical intent
+#### Scenario: A malformed statement
+- GIVEN statements with a missing key, a class that is not one, an empty reason, or a capability named twice
 - WHEN the project is validated
 - THEN each is an error on the change, and no command throws
 - CHECK: `npx vitest run tests/stored-risk.test.ts -t "malformed statements are reported"`
+
+#### Scenario: A statement another archive overtook
+- GIVEN an open change whose statement names a capability another archive since raised, or one that no longer has a canonical intent
+- WHEN the project is validated
+- THEN each is a warning, and `validate` exits `0`
+- CHECK: `npx vitest run tests/stored-risk.test.ts -t "a statement another archive overtook is a warning"`
+
+#### Scenario: Archived without a canonical intent
+- GIVEN a change whose statement names a capability with no canonical intent
+- WHEN it is archived
+- THEN the archive is refused and names the capability
+- CHECK: `npx vitest run tests/stored-risk.test.ts -t "archive refuses a statement for a capability that does not exist"`
 
 ### Criterion: A change of risk statements only
 Serves: One approval can lower many
