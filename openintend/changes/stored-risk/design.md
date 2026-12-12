@@ -16,24 +16,34 @@ risk_statements:
 the owner reads it with. All four keys are required. The approval hash takes the list only
 when it is not empty, so every approval recorded before this change stays current.
 
-## Two risks of a capability
+## Three risks of a capability
 
-- `storedRisk` (today's function) stays the risk a capability is held to now, raised by the
-  change: validation and the effective risk keep using it, so the change itself gets no easier.
-- `archivedRisk` is what `archive` writes: the statement's `to` where there is one, otherwise
-  `storedRisk`. `archive` and the guard's rule K (`src/guard/approved.ts`) both write it, so the
-  guard compares the canonical `capability.yaml` with what the approved statements give, and
-  the owner's label does not cover a difference.
+One name each, used the same way in the code, the messages and the docs:
+
+- **`currentRisk(root, capability)`**, new: the risk in the canonical `capability.yaml`, or the
+  project default when none is stored. It leaves out the change's risk. `from` is compared with
+  it, by `risk-statement-raises` and `risk-statement-moved` and by the intent gate.
+- **`storedRisk`** (today's function, unchanged): `currentRisk` raised by the change's risk. It
+  is what the change is held to: validation and the effective risk keep using it, so the change
+  itself gets no easier.
+- **`archivedRisk`**, new: what `archive` writes. The statement's `to` where there is one,
+  otherwise `storedRisk`. `archive` and the guard's rule K (`src/guard/approved.ts`) both write
+  it, so the guard compares the canonical `capability.yaml` with what the approved statements
+  give, and the owner's label does not cover a difference.
+
+Example: `evals` has `currentRisk` `standard`; a high-risk change holds `from: standard, to:
+standard`. `storedRisk` is `high`, so the change is checked at `high`, the statement is not
+moved, and `archivedRisk` is `standard`.
 
 ## Checks
 
 - `validate`, on `change.yaml`, errors: `risk-statement-invalid` (not a list of the four keys, a
   class that is not one, an empty reason, a capability named twice) and `risk-statement-raises`
-  (`to` above `from`). These are wrong in the file itself.
-- `validate` warnings: `risk-statement-moved` (`from` is not the stored risk now) and
+  (`to` above `from`, whatever the change's risk). These are wrong in the file itself.
+- `validate` warnings: `risk-statement-moved` (`from` is not `currentRisk`) and
   `risk-statement-unknown` (no canonical intent). Another change's archive can cause either, and
   `validate` runs over every open change, so an error would block unrelated pull requests.
-- The intent gate closes with `stored risk moved: <capability> is <now>, the approval saw <from>`.
+- The intent gate closes with `stored risk moved: <capability> is <currentRisk>, the approval saw <from>`.
   `archive` refuses a statement for a capability that has no canonical intent.
 - A capability named in a statement is touched: its checks run and its stored risk counts
   towards the effective risk.
