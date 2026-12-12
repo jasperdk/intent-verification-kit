@@ -186,6 +186,7 @@ A change with no intent, no spec and no named capability SHALL be an error in `v
 ### Constraint: Nothing gets weaker
 - CHECK: `npx vitest run tests/hooks tests/claude-hook.test.ts tests/ci-guard.test.ts`
 - BASELINE: the hook's refusals and the guard's findings exist already; these suites keep them as they are
+- REPLAY: none (the build edits these suites where they spell out the earlier default hook command or the rules file a refusal names, so on the code at red they expect what only the new code writes)
 
 ### Constraint: The README stays an overview
 - CHECK: `npx vitest run tests/docs.test.ts -t "the README is no longer than 250 lines"`
