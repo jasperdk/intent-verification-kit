@@ -6,4 +6,4 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-11"
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-12T11:59:02.225Z, digest: fce3ceabb8f551caecd83eaf3c3791fd51064dcb43911b5c4c43c6e057da984c, base: bfa8483f844dbcceb926742051e2863aec67a90a846eae13cf266af8f98e49bb, bound: { 'decision-prompts: Constraint "Only the layout changes"': 2d0a2771739d40cba7b49999750df29ed783bfcf740e8321c13481b608291e3a, 'intent-format: Outcome "Stored risk never falls"': f939a0a3ccebc3b00da79e328cbbb58a5db0c6e609cca11a1db159c0b63556b9, 'invariant-tests: Outcome "Nothing unverified is published"': 038b27b83121b4e28bc48cae26db2374eb0234e5c6ded8e13c12e36d3059a82a, 'invariant-tests: Constraint "Tests only"': dd33d02e855e4141c0b3552b39b245ee13b1c637a163c8d8c792edbecf08a962, stored-risk: null } } ]
