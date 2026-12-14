@@ -68,5 +68,18 @@ That is all it reads. It does not follow scripts, aliases, variables, functions 
 that change how a program starts, a command piped into a shell, or another harness: the
 guard in CI is the check that binds.
 
+**A package runner's command line** (`npx`, `bunx`, `npm exec`, `npm x`, `pnpm dlx`,
+`yarn dlx`, `bun x`) is read as the runner reads it: its options, with or without a
+separate value, before and after its own word, then the program. So options before and
+after the runner's word hide nothing. Where the runner takes a package, a package address
+counts as the CLI: a repository (`owner/name`, also with `#branch`, of any name), a git or
+web address, a path to a folder or package file, or a name followed by an address
+(`name@github:owner/name`), also as the value of `--package`. Then the first word after
+the address, or after the CLI's name, is the command. Elsewhere `yarn`, `pnpm` and `bun`
+run the project's own scripts and files, and an address there is none. The text of `-c`
+or `--call` given to the runner before the program is checked as a command, like the text
+of `bash -c`. Runners other than these, such as `deno` or `corepack`, are not read; the
+owner's commands still refuse to run without a terminal.
+
 `ivk new`, `archive`, `loop`, `block` and `hooks install` write protected files
 themselves and pass.

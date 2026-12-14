@@ -64,7 +64,7 @@ test('everything that is installed names only ivk', () => {
     expect(statSync(join(root, path)).isFile(), path).toBe(true);
     expect(readFileSync(join(root, path), 'utf8'), path).not.toMatch(/openintend/i);
   }
-  expect(readFileSync(join(root, '.github/workflows/ivk-guard.yml'), 'utf8')).toContain('--head .ivk-pr');
+  expect(readFileSync(join(root, '.github/workflows/ivk-guard.yml'), 'utf8')).toContain('path: .ivk-pr');
   expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toMatch(/<!-- ivk:begin [^\n]*-->[\s\S]*<!-- ivk:end -->/);
 
   // Each is current.

@@ -3,7 +3,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import * as YAML from 'yaml';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, prePushPath, readHookFiles, WORKFLOW, weakened } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
-import { addsOwnerStepLabel, cliCall, commandWords, SHELLS, simpleCommands, type Words } from './shell.js';
+import { addsOwnerStepLabel, cliCall, commandWords, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
 import { movedUnderApproval } from '../change/binding.js';
 import { answerOf, loadChange } from '../change/load.js';
 import { agentNext, ownerNext } from '../hints.js';
@@ -196,6 +196,8 @@ function textsRun(words: Words, program: string[]): string[] {
     });
   }
   if (name === 'eval') texts.push(program.slice(1).join(' '));
+  // A package runner's `-c` or `--call` text (guard-gaps).
+  texts.push(...runnerTexts(words));
   // `watch` runs its words with `sh -c`, so `watch '<command>'` is a command line, also behind
   // another wrapper (`sudo watch …`): look among the words that came off before the program.
   const before = words.slice(0, Math.max(0, words.length - program.length));
