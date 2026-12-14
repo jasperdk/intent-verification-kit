@@ -22,10 +22,24 @@ npx ivk hooks status
 `install` writes the Claude Code hooks and the CI guard workflow; with `--pre-push` it also
 writes a git pre-push hook in this clone. `status` says whether each one is there and current.
 
-Commit `.claude/settings.json` and the workflow. Then make the `guard` check a
-required check for the default branch in the hosting service's branch protection: a
-workflow that is not required can fail and still be merged, and none of what follows
-holds without it.
+Commit `.claude/settings.json` and the workflow. Then, in the hosting service's branch
+protection for the default branch:
+
+- make the `guard` check a required check: a workflow that is not required can fail and
+  still be merged, and none of what follows holds without it;
+- turn on "Require branches to be up to date before merging", so that what is merged is
+  what the guard judged;
+- and make `.github/workflows/**` a zone under `force_high`: another workflow can name a
+  job `guard` too, and only a zone makes adding one a finding.
+
+The workflow runs on `pull_request_target` for `opened`, `edited`, `synchronize`,
+`reopened`, `labeled` and `unlabeled`. GitHub reports a pull request pointed at another
+branch as `edited`, so the guard judges it again against the new target.
+
+**Updating the workflow.** The base branch's guard accepts a changed guard workflow only
+when it knows the text. A version that changes the text is installed in two steps: update
+the tool and merge, then run `ivk hooks install` and merge. The other way round, the guard
+reports the new workflow as changed.
 
 **What binds.** The tool-call hook is an early warning: it stops an agent before a
 broken rule reaches a commit, and it sees only the agent's tool calls. The guard in CI
@@ -98,3 +112,9 @@ from the README's install steps reaches only your own machine, not CI.
   and CI does not depend on it.
 - **The hooks bound an agent that cooperates with its harness.** They are not a
   security boundary, and an approval is still a record, not proof that a person acted.
+- **The label covers what is pushed after it.** The guard decides when it runs, so a
+  commit pushed after the owner added `owner-step` is covered too. Its notices name each
+  added record, who it says made it and the approved files changed beside it: read them
+  before merging.
+- **Look-alike letters are shown as they are.** A prompt marks hidden characters, not a
+  letter of another script that looks like a Latin one.

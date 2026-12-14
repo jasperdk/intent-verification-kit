@@ -69,5 +69,6 @@ change's gates only `intent` counts: its spec, `design.md` and `tasks.md` may ch
 request that carries the owner's own approval, acceptance or verdict has the label
 `owner-step`, which turns only the findings an owner step causes into notices. The guard
 workflow runs on `pull_request_target`, from the base branch: the pull request is
-judged by the base branch's guard and CLI build, not its own. The owner step that recorded it
+judged by the base branch's guard and CLI build, not its own. It also runs when a pull
+request is `edited`, which is how GitHub reports a new target branch. The owner step that recorded it
 adds the label when it opens the pull request; only the owner adds it otherwise.

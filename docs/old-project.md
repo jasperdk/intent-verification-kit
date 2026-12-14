@@ -4,7 +4,10 @@ Intent Verification Kit was called OpenIntend. A project made by a version of th
 keeps its files in `openintend/`; this version keeps them in `ivk/` and reads no other
 folder. In a project with `openintend/` and no `ivk/`, every command but `ivk hook` and
 `ivk guard` exits `2`, writes nothing and says how to move. Where a folder has both, every
-command exits `2` and says that one of them has to go.
+command exits `2` and says that one of them has to go: compare each with the default
+branch, and keep the one that matches it. The guard fails every pull request whose head
+holds both names, also a folder named `ivk/` that holds no project: rename such a folder
+before you move.
 
 ## Moving a project
 

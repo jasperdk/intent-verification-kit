@@ -24,14 +24,21 @@ fails.
 The tool-call hook refuses:
 
 - `ivk approve` (`--all` included), `accept`, `verdict` and `override`, and two commands
-  only [older versions](../earlier-workflow.md#commands-that-are-gone) have, by any route
-  and under every name the command has had (`npx` and other package runners, also with a
-  version such as `ivk@latest`, `node bin/ivk.js`, inside `bash -c` or a here-document),
-  and `gh` commands that add
-  the label `owner-step`;
+  only [older versions](../earlier-workflow.md#commands-that-are-gone) have, under every
+  name the command has had: through `npx` and the other package runners (also with a
+  version such as `ivk@latest`), as `node bin/ivk.js`, behind `sudo`, `env`, `exec`,
+  `time`, `nohup`, `command`, `xargs`, `timeout`, `nice`, `ionice`, `stdbuf`, `setsid`,
+  `doas` or `watch` with their options, as the text of `bash -c` (and the other shells),
+  `env -S`, `eval` or `script`, in a here-document or a here-string given to a shell, and
+  inside `$(…)` or backticks within double quotes. Text in single quotes and the body of a
+  here-document given to another program are data and pass;
+- `gh` commands that add the label `owner-step`: `create` (or `new`) and `edit` with a label
+  option, also after `-R`/`--repo`, and `gh api` with a `labels` field (also attached to
+  `-f`/`-F`) or with `--input` to an issue's labels;
 - edits of the ledger, canonical intents and specs, the archive, the `loop.yaml` of a
   change, and the approved files of a change that has an approval (`change.yaml` and
-  `intents/`), checked at the path given and at its real destination, under either name of
+  `intents/`), checked at the path given and at its real destination, in other capitals
+  too (a disk that ignores them takes them for the same file), under either name of
   the project folder (`ivk/`, and the folder under the product's earlier name in [an old
   project](../old-project.md)). While another archive has moved an
   item the latest approval of a change was bound to, the files under its `intents/`
@@ -43,11 +50,17 @@ The tool-call hook refuses:
   whose result cannot be told is refused;
 - an edit or write of `.claude/settings.json`, `.claude/settings.local.json`, the guard
   workflow (also under its name after the move, `.github/workflows/ivk-guard.yml`) or the pre-push hook whose result removes or changes an installed hook
-  (its command prefix included) or turns hooks off. Other edits of the same files, such as an agent's permissions, pass;
+  (its command prefix included) or turns hooks off, and one that writes a guard workflow
+  under one name while the other name is there. Other edits of the same files, such as an agent's permissions, pass;
 - a shell command that removes, moves, overwrites or edits in place one of those
   files or a folder holding one (`rm`, `mv`, `cp`, `tee`, `sed -i`, a `>` redirection,
-  `git rm`, `git checkout` of the path, and others), `git push --no-verify`, and
-  setting `core.hooksPath`.
+  `git rm`, `git checkout` of the path, and others), also in other capitals,
+  `git push --no-verify`, and setting `core.hooksPath` (with `git config`, `-c`,
+  `--config-env` or the `GIT_CONFIG_*` variables).
+
+That is all it reads. It does not follow scripts, aliases, variables, functions or settings
+that change how a program starts, a command piped into a shell, or another harness: the
+guard in CI is the check that binds.
 
 `ivk new`, `archive`, `loop`, `block` and `hooks install` write protected files
 themselves and pass.
