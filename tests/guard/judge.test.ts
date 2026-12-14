@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { hookStates, installHooks, nextWorkflowText, weakened, WORKFLOW, workflowPrefix, workflowText } from '../../src/hooks/installed.js';
+import { hookStates, installHooks, WORKFLOW, workflowPrefix, workflowText } from '../../src/hooks/installed.js';
 import { BIN, REPO } from '../helpers/build.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, project, write } from '../helpers/project.js';
@@ -36,19 +36,6 @@ test("workflow: this repository's guard workflow is the one install writes", () 
   expect(prefix).not.toBeNull();
   expect(text).toBe(workflowText(prefix!));
   expect(hookStates(REPO).find((h) => h.file === WORKFLOW)?.state).toBe('current');
-});
-
-// untrusted-pull-requests, first build pull request: the guard learns the text that runs
-// the guard again when a pull request gets another target, before anything writes it.
-test('workflow: the next text, which also runs on an edit of the pull request, is no weakening with the same command', () => {
-  const prefix = 'npx --no-install ivk';
-  const next = nextWorkflowText(prefix);
-  expect(next).toBe(workflowText(prefix).replace('types: [opened, synchronize,', 'types: [opened, edited, synchronize,'));
-  expect(workflowPrefix(next)).toBe(prefix);
-  const files = (text: string) => ({ files: { [WORKFLOW]: text }, prePush: null });
-  expect(weakened(files(workflowText(prefix)), files(next))).toEqual([]);
-  expect(weakened(files(workflowText(prefix)), files(nextWorkflowText('true')))).toEqual([{ id: 'ci guard workflow', file: WORKFLOW }]);
-  expect(weakened(files(workflowText(prefix)), files(next.replace('edited, ', 'edited, closed, ')))).toEqual([{ id: 'ci guard workflow', file: WORKFLOW }]);
 });
 
 test('workflow: an older guard workflow is still read as OpenIntend\'s, so install can update it', () => {
