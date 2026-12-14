@@ -1,19 +1,20 @@
 # Design: first-run
 
-How the build keeps the approved intent of `first-run`. No product code yet: this is the
-plan the spec and the red run follow. Paths say `openintend/`; after `full-rename` they are
-under `ivk/`, and the build uses whatever name `main` has then.
+How the build keeps the approved intent of `first-run`. The project folder is `ivk/`.
 
 ## Order and overlap
 
-Built after `full-rename`, `untrusted-pull-requests` and `guard-gaps`, which all touch
-`src/hooks/`. This change touches `src/hooks/installed.ts` (the default command, the pre-push
+Built in one pull request, in two parts. Part 1 is everything outside `src/hooks/`: the README
+and `approve` text, the label made by the owner step, the route without GitHub, the `init` note,
+the rules file a refusal names (in the adapter), the instructions block and the empty change.
+Part 2 waits for `guard-gaps` to be on `main`: the launcher, the pre-push text, `hooks status`
+and the hook's refusal of an agent that creates the label. All tests and the red run come first,
+before either part. This change touches `src/hooks/installed.ts` (the default command, the pre-push
 text, the accepted old text), `src/hooks/rules.ts` and `src/hooks/shell.ts` (the label
 creation refused to an agent) and `adapters/claude-code/` (the launcher, the rules file, the
 `init` note). Each of them is merged in first, and their tests run with this one's.
 
-`stored-risk` adds risk statements. Whichever of the two is built second adds "no risk
-statement" to the test for an empty change.
+`stored-risk` is built, so "empty" includes "no risk statement".
 
 ## 1. A missing tool stops the agent; no hook asks a registry
 
@@ -57,7 +58,10 @@ project that depends on `ivk` gets it there.
 and `hooks install` replaces it. The guard and the hook accept exactly that replacement,
 from the old default text to the new one, as they accepted the renamed workflow text (#401).
 Any other edit of the entry, or of the launcher once installed, is a weakened hook as today.
-An entry with a project's own `--command` is left as it is.
+An entry with a project's own `--command` is left as it is, unless it runs the CLI by an
+earlier name: a pre-push hook or an agent hook whose command runs `openintend` or
+`bin/openintend.js` reads `out of date`, and `install` writes it with the present name, as
+`movedCommand` already gives. Until now such a hook read `current` and every push failed.
 
 ## 2. Hooks say when they work only here
 
@@ -92,8 +96,9 @@ sentence where it first names `ivk approve`.
 In `OwnerStep.publish`, after the push and before `gh pr create`, the step asks
 `gh label list --search owner-step --json name`. When no label has exactly that name, it runs
 `gh label create owner-step --description "An owner's decision, published by ivk" --color 0E8A16`.
-When that fails, as without the right to create labels, it prints the exact command, then the
-`gh pr create` command, as it prints the remaining commands today. It runs only in a run that
+When that fails, as without the right to create labels, it does not call `gh pr create`: it
+prints the exact command that creates the label, then the `gh pr create` command, as it prints
+the remaining commands today. It runs only in a run that
 recorded a person's answer, as every other publishing step.
 
 The hook refuses an agent's `gh label create owner-step` and `gh api` calls that create it, in
@@ -121,7 +126,7 @@ it says only that the decision counts in the folder.
 "Claude Code reads CLAUDE.md, not AGENTS.md. Create CLAUDE.md with this line:" and `@AGENTS.md`.
 
 A refusal names the first of these that exists: `AGENTS.md` with the instructions block, then
-`CLAUDE.md`. When neither exists it names "the rules `ivk init` writes into AGENTS.md". In this
+`CLAUDE.md`. When neither exists it names `the rules that "ivk init" writes into AGENTS.md`. In this
 repository that is `CLAUDE.md`, as today.
 
 ## 7. An agent knows how to start
@@ -146,7 +151,8 @@ and stop when it is ready for my approval.
 ## 8. An empty change does not look ready
 
 A change is empty when `touchedCapabilities` is empty (no folder under `intents/` or `specs/`,
-no `capabilities:`) and it has no risk statement.
+no `capabilities:`) and `risk_statements:` holds no entry. A risk statement for a capability that
+does not exist still makes it not empty: `validate` already warns about that one.
 
 - `validate` reports the error `change-empty` on its `change.yaml`, with the fix: add an intent
   with `ivk new` or write one from `ivk instructions intent`.

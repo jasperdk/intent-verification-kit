@@ -52,6 +52,12 @@ Serves: Hooks say when they work only here
 - THEN there is no such note, and the JSON says it is not local only
 - CHECK: `npx vitest run tests/first-run/local-only.test.ts -t "a project that brings the tool gets no note"`
 
+#### Scenario: A hook that runs a removed command
+- GIVEN a pre-push hook and agent hooks whose command runs the CLI by a name it no longer has
+- WHEN the person reads the hooks' status
+- THEN each is out of date, so that installing again replaces it, and the same hooks with the present name are current
+- CHECK: `npx vitest run tests/first-run/local-only.test.ts -t "a hook that runs a removed command is out of date"`
+
 ### Criterion: Approve says what happens next
 Serves: After approving, you know what comes next
 `approve` and `approve --all` SHALL say, before the name is asked, what happens after the approval on the project's route, and SHALL say after publishing on GitHub to merge the pull request and pull, after which the agent can start. The README SHALL say the same where it first names `approve`.
@@ -95,6 +101,7 @@ When the repository has no label `owner-step`, a publishing owner step SHALL cre
 - WHEN the owner approves
 - THEN no label is created
 - CHECK: `npx vitest run tests/first-run/label.test.ts -t "an existing label is left alone"`
+- BASELINE: no owner step creates a label today; the check guards that one that exists is not created again
 
 #### Scenario: An agent cannot make it
 - GIVEN an agent's shell command that creates the label, directly or through the API
@@ -152,7 +159,7 @@ The instructions block SHALL say, before how to work on a change, that a request
 
 ### Criterion: An empty change is reported
 Serves: An empty change does not look ready
-A change with no intent, no spec and no named capability SHALL be an error in `validate`; `status` SHALL name writing an intent as the next step and not an approval; `approve` SHALL refuse it with exit 1 and ask nothing, and `approve --all` SHALL list it as skipped. A change with any one of them SHALL be judged as before. The next step `init` prints SHALL include a capability.
+A change with no intent, no spec, no named capability and no risk statement SHALL be an error in `validate`; `status` SHALL name writing an intent as the next step and not an approval; `approve` SHALL refuse it with exit 1 and ask nothing, and `approve --all` SHALL list it as skipped. A change with any one of them SHALL be judged as before. The next step `init` prints SHALL include a capability.
 
 #### Scenario: A change with nothing in it
 - GIVEN a change with only its `change.yaml`
@@ -167,10 +174,11 @@ A change with no intent, no spec and no named capability SHALL be an error in `v
 - CHECK: `npx vitest run tests/first-run/empty.test.ts -t "approve all skips an empty change"`
 
 #### Scenario: Changes that are not empty
-- GIVEN a change of only a spec of an existing capability, and one that only names a capability
+- GIVEN a change of only a spec of an existing capability, one that only names a capability, and one that holds only a risk statement
 - WHEN the person validates them and reads their status
 - THEN neither is reported as empty, and each is judged as before
 - CHECK: `npx vitest run tests/first-run/empty.test.ts -t "a change of only a spec or a named capability is not empty"`
+- BASELINE: nothing reports a change as empty today; the check guards that these three stay valid
 
 #### Scenario: init names a capability
 - GIVEN a folder made a project by init
@@ -197,8 +205,11 @@ A change with no intent, no spec and no named capability SHALL be an error in `v
 ### Assumption: Missing means neither in the project nor on the path
 The intent says where the CLI is missing. The launcher looks in the project's own packages, then on the machine's path. A CLI anywhere else, such as in another project, counts as missing.
 
-### Assumption: Empty is checked without risk statements until they exist
-Risk statements come with `stored-risk`. Until it is built they cannot be in a change, so the check leaves them out; whichever of the two is built second adds them, as the intent requires.
+### Assumption: A hook that runs a removed name is out of date
+The intent asks the hooks to say when they do not work for others. A hook whose command runs the CLI by a name it no longer has does not work for anyone, yet `hooks status` called it current, so every push failed until `hooks install` ran again (found by another session after the rename). Such a hook is out of date, and `hooks install` writes it with the present name.
+
+### Assumption: Risk statements make a change not empty
+`stored-risk` lets a change hold only risk statements, and the owner approves them. Such a change is not empty, whether or not the capabilities it names exist.
 
 ### Assumption: Only the approval says what comes next
 The intent names `approve`. `accept` and `verdict` are left as they are: neither starts the agent.
