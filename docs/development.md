@@ -85,6 +85,18 @@ tasks:
 Rules for people and agents working on Intent Verification Kit itself are in
 [CLAUDE.md](../CLAUDE.md).
 
+## Releasing
+
+`npm publish` runs `scripts/prepublish.mjs` first (`prepublishOnly` in `package.json`), so a
+publish from an unbuilt or changed clone cannot ship an empty or stale `dist/`. It stops the
+publish with exit `1` when the clone has uncommitted changes, builds `dist/` from scratch,
+packs the package and checks that the packed files hold the CLI, the types, the adapters,
+the schemas, the README and the licence and nothing from `src/` or `tests/`, then runs the
+packed `ivk --version`, `init`, `new` and `validate` in a new project outside the
+repository. Run it by hand with `node scripts/prepublish.mjs`. It runs for `npm publish` in
+the clone's folder, not for `npm publish <file>.tgz`, which publishes a packed file as it
+is. What a release brings is in [Release notes](release-notes.md).
+
 ## The landing page
 
 The page at intentverification.dev is in `site/`, as static files that are no part of the
