@@ -408,6 +408,18 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
     }
   }
 
+  // L. An open change that holds the owner's approval or acceptance on record, current or not,
+  // does not disappear unseen: dropping it is the owner's decision, which the label covers.
+  for (const id of baseOpen.filter((c) => !headOpen.includes(c) && !archived.has(c))) {
+    const held = ['approvals', 'reviews'].some((key) => (list(base, id, key) ?? [1]).length > 0) || files(base, `${CHANGES}/${id}/reviews`).size > 0;
+    if (!held) continue;
+    byOwner(
+      `${CHANGES}/${id}: an open change that holds the owner's approval or acceptance is dropped: this pull request neither keeps ` +
+        'it open nor archives it. Only the owner drops such a change, with the label owner-step on the pull request. ' +
+        `${agentNext(`put ${CHANGES}/${id} back as it is on the base branch, or archive it with ivk archive ${id}`)} ${OWNER_LABEL}`,
+    );
+  }
+
   // K. What was archived is what the owner decided on: a record that was forged and taken out again leaves no difference for B.
   const listed = new Map(inOrder.map((one) => [one.id, one.folder]));
   for (const [id, folder] of archived) if (!listed.has(id)) listed.set(id, folder.slice(ARCHIVE.length + 1));
@@ -451,6 +463,20 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
           putBack(path, 'only ivk loop and ivk block write it'),
       );
     }
+  }
+
+  // D, for an archive: the loop record in the archive starts with every event the base holds for the change.
+  for (const [id, folder] of archived) {
+    const was = loopEvents(base, `${CHANGES}/${id}/loop.yaml`);
+    if (was === null || was.length === 0) continue;
+    const path = `${folder}/loop.yaml`;
+    const now = loopEvents(head, path);
+    if (now !== null && now.length >= was.length && was.every((event, i) => now[i] === event)) continue;
+    found.push(
+      `${path}: the loop record in the archive does not hold every event the base branch has for "${id}", as it was. ` +
+        'The loop record is written only by "ivk loop" and "ivk block", and "ivk archive" moves it as it is. ' +
+        agentNext(`take the archive back with ivk archive ${id} --undo, put ${CHANGES}/${id}/loop.yaml back as it is on the base branch, and archive again`),
+    );
   }
 
   // C. The ledger, canonical intents and the archive change only through `ivk archive`.
