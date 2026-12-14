@@ -113,8 +113,7 @@ Serves: Nothing unverified is published
 Across generated sequences that open and archive more than one change on the same
 capability, the ledger text after each step SHALL start with the ledger text before
 it, SHALL gain exactly one line per successful archive and none otherwise, and each
-capability's stored risk SHALL never be lower than it was unless the archived change
-held an approved risk statement for it, which sets it to the stated risk.
+capability's stored risk SHALL never be lower than it was.
 
 #### Scenario: Two changes on one capability at generated risks
 - GIVEN a capability archived at a generated risk and a second change on it at another generated risk
@@ -126,12 +125,6 @@ held an approved risk statement for it, which sets it to the stated risk.
 - GIVEN any generated step other than a successful archive
 - WHEN the ledger is read after it
 - THEN it is unchanged
-- CHECK: `npx vitest run tests/invariants/ledger-risk.test.ts`
-
-#### Scenario: A second change with a generated risk statement
-- GIVEN a capability archived at a generated risk and a second change on it with an approved statement to a generated lower or equal risk
-- WHEN the second change is archived
-- THEN the stored risk is the stated one, and without the statement it would have been the higher of the two
 - CHECK: `npx vitest run tests/invariants/ledger-risk.test.ts`
 
 ### Criterion: Parsers never throw
@@ -247,8 +240,7 @@ listed in.
 ## Constraint Checks
 
 ### Constraint: Tests only
-- CHECK: `npx vitest run tests/invariant-tests-scope.test.ts -t "nothing outside the tests uses the invariant tests"`
-- BASELINE: nothing under src/, bin/ or scripts/ has used the invariant tests since generated-invariant-tests wrote them
+- CHECK: none (it is a property of this change's pull requests, not of the code: each pull request's file list shows that nothing under src/, bin/ or scripts/ changed, and a command comparing against a branch would mean nothing once the spec is canonical)
 
 ### Constraint: No new runtime dependency
 - CHECK: `npx vitest run tests/invariants/dependencies.test.ts`

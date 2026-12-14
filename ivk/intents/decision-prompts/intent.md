@@ -314,14 +314,12 @@ nothing.
 
 ### Constraint: Only the layout changes
 Every word of a summary is still taken from the intent, the spec or the ledger, and
-nothing an agent writes for the prompt is shown. The one exception is a stored risk that
-would move or is named in a risk statement: its classes and the stated reason are shown,
-also by `approve --all` (`stored-risk`). The tool adds only headings, item
+nothing an agent writes for the prompt is shown. The tool adds only headings, item
 numbers, marks, counts, indentation and blank lines. No sentence it shows is cut short
 or reworded, and the items appear in the order of the intent. For an existing
 capability `approve <change>` leaves out only text that stays as it is, and counts it. A
-new capability and `approve --all` are otherwise shown as before. The choices, their
-numbers and what is recorded are unchanged.
+new capability and `approve --all` are shown as before. The choices, their numbers and
+what is recorded are unchanged.
 
 ### Constraint: A resize does not void a decision, an edit still does
 A decision is recorded only if the files it was made on are unchanged since the

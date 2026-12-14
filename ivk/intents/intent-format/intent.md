@@ -53,9 +53,9 @@ Headings inside fenced code blocks are not treated as structure.
 uses the project default when none is stored, and lets `--risk` override both.
 
 ### Outcome: Stored risk never falls
-For an existing capability, archive stores the higher of its risk (or the project default
-if none was stored) and the change's, unless an approved risk statement says otherwise
-(`stored-risk`).
+When a change replaces an existing capability, the risk stored for it is the higher
+of the risk it already had (or the project default if none was stored) and the
+change's risk.
 
 ### Outcome: A delta is applied to the canonical intent
 Applying a delta adds new items after the existing ones, replaces a
