@@ -84,8 +84,11 @@ process.on('exit', () => rmSync(work, { recursive: true, force: true }));
   const shown = ivk('--version');
   if (shown !== version) refuse(`the packed "ivk --version" prints ${shown}, package.json says ${version}.`);
   ivk('init');
-  ivk('new', 'release-check');
   ivk('validate');
+  // With a capability, as init suggests: a change without one changes nothing and fails validate.
+  // Its unfilled intent template fails validate too, so status reads it instead.
+  ivk('new', 'release-check', '--capability', 'release-check');
+  ivk('status', 'release-check');
 
-  process.stdout.write(`Release check passed: ivk ${version}, ${files.length} files; init, new and validate work in a new project.\n`);
+  process.stdout.write(`Release check passed: ivk ${version}, ${files.length} files; init, validate, new and status work in a new project.\n`);
 }
