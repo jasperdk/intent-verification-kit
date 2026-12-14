@@ -1,0 +1,197 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { MOVE, PROJECT_FOLDER } from '../project.js';
+import { MOVED_WORKFLOW, movedCommand, movedWorkflowText, WORKFLOW, workflowPrefix } from '../hooks/installed.js';
+import { adapters } from '../hooks/harness.js';
+import { agentNext } from '../hints.js';
+
+/**
+ * The one move of the project folder the guard accepts (`full-rename`): from `openintend/`
+ * to `ivk/`, with the capability `openintend` as `ivk` and the guard workflow under its new
+ * name. Where the base and the head disagree about the folder, the head is not judged from
+ * its checkout. A copy of the head commit is made from git's objects, with the folder, the
+ * capability and the workflow under the names the base has, and every rule of the guard
+ * runs on that copy as it always does. The copy is made only for a plain move of plain
+ * files; anything else is a finding the label does not cover.
+ */
+
+/** Which name a project folder has in a tree, if any. */
+export type FolderName = typeof MOVE.from | typeof MOVE.to;
+
+export interface Repository {
+  /** Runs git in the head's repository; throws on failure. */
+  git: (...args: string[]) => string;
+  /** The project's folder inside the repository, `''` at its top, with a trailing `/` otherwise. */
+  prefix: string;
+}
+
+interface Entry {
+  mode: string;
+  type: string;
+  sha: string;
+  path: string;
+}
+
+/** Every entry of a tree under the project, with paths relative to the project. */
+function entries({ git, prefix }: Repository, commit: string): Entry[] {
+  const out = git('ls-tree', '-r', '-t', '-z', '--full-tree', commit, '--', prefix === '' ? '.' : prefix);
+  return out
+    .split('\0')
+    .filter((line) => line !== '')
+    .map((line) => {
+      const tab = line.indexOf('\t');
+      const [mode, type, sha] = line.slice(0, tab).split(' ');
+      return { mode, type, sha, path: line.slice(tab + 1).slice(prefix.length) };
+    })
+    .filter((e) => e.path !== '');
+}
+
+/** The project folder a commit holds the project in: the name whose `config.yaml` is there, or null. */
+export function folderIn(repo: Repository, commit: string): FolderName | null {
+  for (const name of [MOVE.from, MOVE.to]) {
+    try {
+      repo.git('cat-file', '-e', `${commit}:${repo.prefix}${name}/config.yaml`);
+      return name;
+    } catch {}
+  }
+  return null;
+}
+
+/** A name with case and Unicode form made one, as a Mac or Windows takes it. */
+const fold = (name: string) => name.normalize('NFC').toUpperCase().toLowerCase();
+
+/** Whether the head is a branch from before the move: the one finding, else null. */
+export function behindTheMove(tipFolder: FolderName | null, baseFolder: FolderName | null, headFolder: FolderName | null): string | null {
+  if (tipFolder !== MOVE.to || headFolder !== MOVE.from || baseFolder !== MOVE.from) return null;
+  return (
+    `${MOVE.from}/: the default branch has moved the project folder to ${MOVE.to}/, and this branch started before that. ` +
+    agentNext('merge the default branch, then run the guard again')
+  );
+}
+
+/**
+ * What keeps a move from being judged as one: a finding per broken condition, `[]` for a
+ * plain move of plain files. `baseFolder` is the name at the commit the branch started
+ * from, `tipFolder` at the tip of the base branch.
+ */
+export function moveProblems(repo: Repository, tipFolder: FolderName | null, baseFolder: FolderName, headFolder: FolderName): string[] {
+  const found: string[] = [];
+  const say = (path: string, what: string, next: string) => found.push(`${path}: ${what}. ${agentNext(next)}`);
+  if (baseFolder !== MOVE.from || headFolder !== MOVE.to) {
+    say(`${headFolder}/`, `moves the project folder back, or to another name; the guard judges a move only from ${MOVE.from}/ to ${MOVE.to}/`, `keep the project folder ${baseFolder}/`);
+    return found;
+  }
+  if (tipFolder !== MOVE.from) {
+    say(`${MOVE.to}/`, `the default branch has the project folder under ${tipFolder ?? 'no'} name now, so this move cannot be judged from where the branch started`, 'merge the default branch, then run the guard again');
+  }
+  const head = entries(repo, 'HEAD');
+  for (const e of head) {
+    const top = e.path.split('/')[0];
+    if (e.path === MOVE.to && e.type !== 'tree') say(e.path, e.mode === '120000' ? 'is a link, not a folder' : 'is no plain folder', `make ${MOVE.to} the moved folder itself`);
+    if (top === MOVE.to && e.path !== MOVE.to) {
+      if (e.mode === '120000') say(e.path, 'is a link; the moved folder holds plain files only', 'put the file itself there');
+      else if (e.mode === '160000') say(e.path, 'is a submodule; the moved folder holds plain files only', 'take the submodule out');
+    }
+    if (!e.path.includes('/') && top !== MOVE.to) {
+      if (top === MOVE.from) say(e.path, `is left beside the moved folder ${MOVE.to}/`, `move all of ${MOVE.from}/ to ${MOVE.to}/`);
+      else if (fold(top) === fold(MOVE.from) || fold(top) === fold(MOVE.to)) say(e.path, 'is another name for the project folder, in other capitals', 'take it out');
+    }
+  }
+  const workflow = head.find((e) => e.path === MOVED_WORKFLOW);
+  if (workflow && workflow.mode !== '100644') say(MOVED_WORKFLOW, workflow.mode === '120000' ? 'is a link' : 'is no plain file', 'write the guard workflow with ivk hooks install');
+  if (head.some((e) => e.path === WORKFLOW) && workflow) say(WORKFLOW, `is left beside ${MOVED_WORKFLOW}`, 'keep one guard workflow');
+  const changed = repo.git('status', '--porcelain', '--untracked-files=all', '--', `${repo.prefix}${MOVE.to}`, `${repo.prefix}${MOVED_WORKFLOW}`);
+  if (changed !== '') say(`${MOVE.to}/`, 'differs from what is committed', 'commit the move, or put the files back as they are committed');
+  return found;
+}
+
+/** The project path a path of the head has in the copy: under the names the base has. */
+function inCopy(path: string, renameCapability: boolean): string {
+  let p = path;
+  if (p === MOVE.to || p.startsWith(`${MOVE.to}/`)) p = MOVE.from + p.slice(MOVE.to.length);
+  const capability = `${MOVE.from}/intents/${MOVE.capability.to}`;
+  if (renameCapability && (p === capability || p.startsWith(`${capability}/`))) p = `${MOVE.from}/intents/${MOVE.capability.from}` + p.slice(capability.length);
+  if (p === MOVED_WORKFLOW) p = WORKFLOW;
+  return p;
+}
+
+/**
+ * A copy of the head commit's project, from git's objects, under the names the base has.
+ * The project folder is then named as the code reads it: the copy is what the rules judge.
+ * A hook file whose only difference from the base is the CLI's new name gets the base's
+ * text, so that the rule for hooks sees no change. Returns the copy and how to name a path
+ * of it as the pull request has it.
+ */
+export function copyForJudging(repo: Repository, base: string): { root: string; named: (text: string) => string } {
+  const root = join(realpathSync(mkdtempSync(join(tmpdir(), 'ivk-moved-'))), 'head');
+  const head = entries(repo, 'HEAD');
+  const renameCapability =
+    head.some((e) => e.path.startsWith(`${MOVE.to}/intents/${MOVE.capability.to}/`)) &&
+    !head.some((e) => e.path.startsWith(`${MOVE.to}/intents/${MOVE.capability.from}/`)) &&
+    existsSync(join(base, MOVE.from, 'intents', MOVE.capability.from)) &&
+    !existsSync(join(base, MOVE.from, 'intents', MOVE.capability.to));
+  const blobs = head.filter((e) => e.type === 'blob' && e.mode !== '120000');
+  const contents = catFiles(repo, blobs.map((e) => e.sha));
+  mkdirSync(root, { recursive: true });
+  for (const e of head) {
+    const target = join(root, inCopy(e.path, renameCapability));
+    if (e.type === 'tree' || e.mode === '160000') mkdirSync(target, { recursive: true });
+    else if (e.mode === '120000') {
+      mkdirSync(dirname(target), { recursive: true });
+      symlinkSync(repo.git('cat-file', 'blob', e.sha), target);
+    } else {
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, contents.get(e.sha)!, { mode: e.mode === '100755' ? 0o755 : 0o644 });
+    }
+  }
+  sameHooks(base, root);
+  // The code reads the folder under its own name: give the copy and the base that name.
+  const named = (text: string) => {
+    let t = text.split(`${MOVE.from}/`).join(`${MOVE.to}/`);
+    if (renameCapability) t = t.split(`${MOVE.to}/intents/${MOVE.capability.from}/`).join(`${MOVE.to}/intents/${MOVE.capability.to}/`);
+    return t.split(WORKFLOW).join(MOVED_WORKFLOW);
+  };
+  return { root, named: PROJECT_FOLDER === MOVE.from ? named : (text) => text };
+}
+
+/** The contents of blobs by id, read in one call. */
+function catFiles(repo: Repository, shas: string[]): Map<string, Buffer> {
+  const out = new Map<string, Buffer>();
+  if (shas.length === 0) return out;
+  const r = spawnSync('git', ['cat-file', '--batch'], { cwd: repo.git('rev-parse', '--show-toplevel'), input: [...new Set(shas)].join('\n') + '\n', maxBuffer: 1 << 30 });
+  if (r.status !== 0) throw new Error(`git cat-file failed: ${r.stderr.toString()}`);
+  const buf = r.stdout;
+  let at = 0;
+  while (at < buf.length) {
+    const nl = buf.indexOf(10, at);
+    const [sha, , size] = buf.subarray(at, nl).toString().split(' ');
+    const start = nl + 1;
+    out.set(sha, buf.subarray(start, start + Number(size)));
+    at = start + Number(size) + 1;
+  }
+  return out;
+}
+
+/** In the copy, put back the base's text of a hook file that differs only by the CLI's new name. */
+function sameHooks(base: string, copy: string): void {
+  const read = (root: string, path: string) => {
+    try {
+      return readFileSync(join(root, path), 'utf8');
+    } catch {
+      return null;
+    }
+  };
+  const was = read(base, WORKFLOW);
+  const now = read(copy, WORKFLOW);
+  const prefix = was === null ? null : workflowPrefix(was);
+  if (was !== null && now !== null && prefix !== null && now === movedWorkflowText(prefix)) writeFileSync(join(copy, WORKFLOW), was);
+  for (const path of adapters().flatMap((a) => a.files)) {
+    const before = read(base, path);
+    const after = read(copy, path);
+    if (before === null || after === null || before === after) continue;
+    const renamed = before.replace(/"command": "([^"]*?) (hook [a-z-]+ [a-z-]+)"/g, (_m, prefix: string, tail: string) => `"command": "${movedCommand(prefix)} ${tail}"`);
+    if (renamed === after) writeFileSync(join(copy, path), before);
+  }
+}

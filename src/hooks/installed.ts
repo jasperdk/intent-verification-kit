@@ -15,6 +15,9 @@ export type { HookState } from './harness.js';
  */
 
 export const WORKFLOW = '.github/workflows/openintend-guard.yml';
+/** The guard workflow and the pull request's folder after the move (`full-rename`). */
+export const MOVED_WORKFLOW = '.github/workflows/ivk-guard.yml';
+const MOVED_PR_FOLDER = '.ivk-pr';
 export const DEFAULT_COMMAND = 'npx --no-install ivk';
 export const WORKFLOW_ID = 'ci guard workflow';
 export const PRE_PUSH_ID = 'git pre-push';
@@ -32,7 +35,6 @@ export interface HookReport {
   state: HookState;
 }
 
-const GUARD_TAIL = 'guard "origin/$BASE_REF" --head .openintend-pr';
 const PRE_PUSH_MARK = '# Written by "ivk hooks install"';
 /** The mark before the rename: a hook with it is the tool's own, and out of date. */
 const EARLIER_PRE_PUSH_MARK = '# Written by "openintend hooks install"';
@@ -47,12 +49,29 @@ export const PR_FOLDER = '.openintend-pr';
  * out into PR_FOLDER without credentials and only read, by `guard --head`.
  */
 export function workflowText(prefix: string): string {
+  return workflowTextFor(prefix, PR_FOLDER);
+}
+
+/**
+ * The guard workflow as the version after the move writes it: under `MOVED_WORKFLOW`, with
+ * the pull request in `.ivk-pr` and the command under its new name.
+ */
+export function movedWorkflowText(prefix: string): string {
+  return workflowTextFor(movedCommand(prefix), MOVED_PR_FOLDER);
+}
+
+/** A hook's command prefix with the CLI under its name after the move. */
+export function movedCommand(prefix: string): string {
+  return prefix.replace(/\bbin\/openintend\.js\b/g, 'bin/ivk.js').replace(/(^|[\s/])openintend$/, '$1ivk');
+}
+
+function workflowTextFor(prefix: string, prFolder: string): string {
   return `name: Guard
 
 # Written by "ivk hooks install": the Intent Verification Kit guard fails a pull request that
 # breaks a process rule. It runs from the base branch (pull_request_target): this
 # workflow, the guard and the CLI build that judge a pull request are the base branch's,
-# and the pull request is checked out into ${PR_FOLDER} only to be read, never run. The
+# and the pull request is checked out into ${prFolder} only to be read, never run. The
 # label owner-step, which only the owner adds, turns the findings an owner step causes
 # into notices; every other finding still fails. Make this check required on the base
 # branch. Update it with "ivk hooks install", not by hand.
@@ -80,7 +99,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: \${{ github.event.pull_request.head.sha }}
-          path: ${PR_FOLDER}
+          path: ${prFolder}
           fetch-depth: 0 # the guard compares with the base branch
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -92,7 +111,7 @@ jobs:
         env:
           BASE_REF: \${{ github.base_ref }}
           GUARD_ALLOW_OWNER_STEP: \${{ contains(github.event.pull_request.labels.*.name, 'owner-step') && '1' || '0' }}
-        run: ${prefix} ${GUARD_TAIL}
+        run: ${prefix} guard "origin/$BASE_REF" --head ${prFolder}
 `;
 }
 
@@ -111,7 +130,7 @@ exec ${prefix} guard ${base}
  * `hooks install` updates it.
  */
 export function workflowPrefix(text: string): string | null {
-  const m = /^\s*run: (.+) guard "origin\/\$BASE_REF"(?: --head \.openintend-pr)?\s*$/m.exec(text);
+  const m = /^\s*run: (.+) guard "origin\/\$BASE_REF"(?: --head \.(?:openintend|ivk)-pr)?\s*$/m.exec(text);
   return m ? m[1] : null;
 }
 
@@ -124,7 +143,7 @@ export function prePushParts(text: string): { prefix: string; base: string } | n
 
 /** Every project file that wires a hook: each adapter's, and the guard workflow. */
 export function hookConfigFiles(): string[] {
-  return [...adapters().flatMap((a) => a.files), WORKFLOW];
+  return [...adapters().flatMap((a) => a.files), WORKFLOW, MOVED_WORKFLOW];
 }
 
 /** Folders that hold a hook file, which the hooks protect from removal. */
@@ -144,7 +163,7 @@ function own(
 
 /** Every hook as these files hold them, in the order `hooks status` lists them. */
 function seen(files: HookFiles): SeenHook[] {
-  const workflow = files.files[WORKFLOW] ?? null;
+  const workflow = files.files[WORKFLOW] ?? files.files[MOVED_WORKFLOW] ?? null;
   const prePush = files.prePush;
   return [
     ...adapters().flatMap((a) => a.seen(files.files)),

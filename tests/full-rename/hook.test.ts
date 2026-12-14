@@ -1,13 +1,13 @@
 // full-rename: the tool-call hook protects the project folder under both names, so that
 // neither name is unprotected before, during or after the move.
-import { renameSync } from 'node:fs';
+import { renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { installHooks } from '../../src/hooks/installed.js';
 import { checkWrite } from '../../src/hooks/rules.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, write } from '../helpers/project.js';
-import { movedWorkflowText, NEW, NEW_WORKFLOW, OLD } from './fixture.js';
+import { movedWorkflowText, NEW, NEW_WORKFLOW, OLD, OLD_WORKFLOW } from './fixture.js';
 
 /** A project with a binding intent, an archived change and an approved open change; moved when `moved`. */
 function prepared(moved: boolean): string {
@@ -16,6 +16,7 @@ function prepared(moved: boolean): string {
   installHooks(root, {});
   if (moved) {
     renameSync(join(root, OLD), join(root, NEW));
+    rmSync(join(root, OLD_WORKFLOW));
     write(root, { [NEW_WORKFLOW]: movedWorkflowText('npx --no-install ivk') });
   }
   return root;

@@ -7,7 +7,16 @@ import { unknownKey } from './nearest.js';
 import { replayRequiredOf, replaySetupOf, testPathsOf } from './verify/replay-config.js';
 import { shellWords, type TestRunner, VITEST } from './verify/selection.js';
 
-export const CONFIG_PATH = join('openintend', 'config.yaml');
+/**
+ * The project folder, and the name it has before or after the move of `full-rename`.
+ * The code reads and writes `PROJECT_FOLDER`; the guard and the hook also know the other.
+ */
+export const PROJECT_FOLDER = 'openintend';
+export const OTHER_PROJECT_FOLDER = 'ivk';
+/** The one move the guard accepts, and the capability that changes its name with it. */
+export const MOVE = { from: 'openintend', to: 'ivk', capability: { from: 'openintend', to: 'ivk' } } as const;
+
+export const CONFIG_PATH = join(PROJECT_FOLDER, 'config.yaml');
 export const RISKS: readonly Risk[] = ['low', 'standard', 'high'];
 
 /**

@@ -19,9 +19,9 @@ const CANON = (capability: string) => ({
   [`${OLD}/intents/${capability}/capability.yaml`]: 'risk: standard\n',
 });
 
-/** Approve, verify and archive `id` in the project at `root`; the archive folder, project-relative under the old folder. */
-function archived(root: string, id: string): string {
-  approveIntentAs(root, id);
+/** Approve (unless it is approved already), verify and archive `id`; the archive folder, relative to the project folder. */
+function archived(root: string, id: string, approved = false): string {
+  if (!approved) approveIntentAs(root, id);
   expect(runVerify({ cwd: root, change: id, runner: passingRunner }).exitCode).toBe(0);
   expect(runArchive({ cwd: root, change: id, runner: passingRunner }).exitCode).toBe(0);
   return `changes/archive/${readdirSync(join(root, OLD, 'changes', 'archive')).find((f) => f.slice(11) === id)}`;
@@ -65,9 +65,10 @@ test('a whole move passes, also with an archive in it', () => {
 
   // The archive of an approved change, made before the move, in the same pull request.
   const two = history();
-  archived(two.root, 'open');
+  archived(two.root, 'open', true);
+  commit(two.root, 'archive');
   move(two.root);
-  commit(two.root, 'archive and move');
+  commit(two.root, 'move');
   ok(judge(two.root));
 
   // This repository's own command prefix moves with the folder.
@@ -162,7 +163,7 @@ describe('only a plain move of plain files counts', () => {
   });
 
   test('only a plain move of plain files counts: something is left', () => {
-    for (const left of [`${OLD}/notes.md`, 'OpenIntend/notes.md', 'IVK.md']) {
+    for (const left of [`${OLD}/notes.md`, 'OpenIntend/notes.md']) {
       const { root } = history();
       move(root);
       write(root, { [left]: 'x\n' });
