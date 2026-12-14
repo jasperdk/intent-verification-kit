@@ -40,3 +40,28 @@ test.each(['README.md', 'CLAUDE.md'])('hook-stale-build: %s describes the build 
   expect(text).toContain('`npm ci`');
   expect(text).toContain('`npm ci && npm run build`');
 });
+
+// guard-gaps: the pages say what is new, which findings the label covers, and what still gets through.
+test('guard-gaps: the pages of the guard, the hook, the hooks and CI say what is new', () => {
+  const guard = words('docs/commands/guard.md');
+  // The new findings, and which of them the label covers.
+  expect(guard).toMatch(/\*\*L\*\*[^|]*\| [^|]*dropped[^|]*\| Yes/);
+  expect(guard).toMatch(/\*\*M\*\*[^|]*\| [^|]*double[^|]*\| No/);
+  expect(guard).toMatch(/\*\*N\*\*[^|]*\| [^|]*worked out[^|]*\| No/);
+  expect(guard).toMatch(/loop record in the archive/);
+  // What the hook reads of a runner's command, and what it does not.
+  const hook = words('docs/commands/hook.md');
+  expect(hook).toMatch(/package address/);
+  expect(hook).toMatch(/`-c` or `--call`/);
+  expect(hook).toMatch(/options before and after/);
+  expect(hook).toMatch(/`deno`/);
+  // Why a fork's files are fetched, the runner it needs, and the order of an update.
+  const hooks = words('docs/hooks.md');
+  expect(hooks).toMatch(/fork/);
+  expect(hooks).toMatch(/2\.327\.1/);
+  expect(hooks).toMatch(/update the tool and merge, then run `ivk hooks install` and merge/i);
+  expect(hooks).toMatch(/outside the judge's folder/);
+  const ci = words('docs/ci.md');
+  expect(ci).toMatch(/fork/);
+  expect(ci).toMatch(/never run/);
+});
