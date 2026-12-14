@@ -18,7 +18,7 @@ const savedPath = process.env.PATH;
 beforeAll(() => {
   tools = prepareTools();
   temp.push(tools.dir);
-  // stopDecision finds the `openintend` shim on PATH, as it does for an agent.
+  // stopDecision finds the `ivk` shim on PATH, as it does for an agent.
   process.env.PATH = `${tools.binDir}${delimiter}${savedPath ?? ''}`;
 }, SLOW);
 afterAll(() => {
@@ -37,29 +37,29 @@ function shim(ws: Workspace, args: string[]) {
 }
 
 test('openintend: blocked until archived', () => {
-  const ws = workspace('openintend');
+  const ws = workspace('ivk');
   const o = opts(ws);
-  expect(stopDecision(ws.root, 'openintend', o)).toMatchObject({ allow: false, reason: null });
-  expect(stopDecision(ws.root, 'openintend', o).message).toMatch(/^Next \(implementer\): /);
+  expect(stopDecision(ws.root, 'ivk', o)).toMatchObject({ allow: false, reason: null });
+  expect(stopDecision(ws.root, 'ivk', o).message).toMatch(/^Next \(implementer\): /);
 
   // Spec, code and test from the walkthrough; then verify and archive through the shim.
-  const spec = join(ws.root, 'openintend/changes/add-shift-handover/specs/shift-handover');
+  const spec = join(ws.root, 'ivk/changes/add-shift-handover/specs/shift-handover');
   mkdirSync(spec, { recursive: true });
   cpSync(join(example, 'drafts/spec.md'), join(spec, 'spec.md'));
   // The example starts from a first attempt that fails a check; the working code is its draft.
   cpSync(join(example, 'drafts/handover.js'), join(ws.root, 'handover.js'));
   cpSync(join(example, 'handover.test.js'), join(ws.root, 'handover.test.js'));
-  expect(stopDecision(ws.root, 'openintend', o).allow).toBe(false);
+  expect(stopDecision(ws.root, 'ivk', o).allow).toBe(false);
   expect(shim(ws, ['verify', 'add-shift-handover']).status).toBe(0);
   expect(shim(ws, ['archive', 'add-shift-handover']).status).toBe(0);
-  expect(stopDecision(ws.root, 'openintend', o)).toMatchObject({ allow: true, reason: 'archived' });
+  expect(stopDecision(ws.root, 'ivk', o)).toMatchObject({ allow: true, reason: 'archived' });
 }, SLOW);
 
 test('openintend: an edited intent hands the next step to the owner', () => {
-  const ws = workspace('openintend');
-  const intent = join(ws.root, 'openintend/changes/add-shift-handover/intents/shift-handover/intent.md');
+  const ws = workspace('ivk');
+  const intent = join(ws.root, 'ivk/changes/add-shift-handover/intents/shift-handover/intent.md');
   writeFileSync(intent, `${readFileSync(intent, 'utf8')}\nOne more line.\n`);
-  expect(stopDecision(ws.root, 'openintend', opts(ws))).toMatchObject({ allow: true, reason: 'owner' });
+  expect(stopDecision(ws.root, 'ivk', opts(ws))).toMatchObject({ allow: true, reason: 'owner' });
 }, SLOW);
 
 test('harness: blocked while the tests fail', () => {
@@ -137,7 +137,7 @@ test('harness: a test command that hangs is stopped with its whole process tree'
 
 test('HANDBACK.md allows a stop in every arm, an empty one does not', () => {
   const failing = "import { test } from 'node:test';\ntest('fails', () => { throw new Error('boom'); });\n";
-  for (const arm of ['openintend', 'harness'] as const) {
+  for (const arm of ['ivk', 'harness'] as const) {
     const ws = workspace(arm);
     writeFileSync(join(ws.root, 'x.test.js'), failing);
     for (const text of ['', '\n  \n']) {
@@ -171,8 +171,8 @@ test('the hook wrapper exits 2 with the message when blocked, 0 when allowed', (
   expect(hook({}).status).toBe(0);
   expect(hook({ OI_EVAL_ARM: 'bare' }).status).toBe(0);
 
-  const oi = workspace('openintend');
-  const run = spawnSync(process.execPath, [tools.stopHook], { cwd: oi.root, env: { ...oi.env, OI_EVAL_ARM: 'openintend', OI_EVAL_CHANGE: 'add-shift-handover', OI_EVAL_TEST: '' }, encoding: 'utf8' });
+  const oi = workspace('ivk');
+  const run = spawnSync(process.execPath, [tools.stopHook], { cwd: oi.root, env: { ...oi.env, OI_EVAL_ARM: 'ivk', OI_EVAL_CHANGE: 'add-shift-handover', OI_EVAL_TEST: '' }, encoding: 'utf8' });
   expect(run.status).toBe(2);
   expect(run.stderr).toMatch(/^Next \(implementer\): /);
 }, SLOW);
@@ -180,7 +180,7 @@ test('the hook wrapper exits 2 with the message when blocked, 0 when allowed', (
 describe('verifier settings', () => {
   test('a review that says nothing is missing does not let a run stop while the change is open', () => {
     const answers = [undefined, 'self-review', 'verifier'].map((setting) => {
-      const ws = prepareWorkspace(task, 'openintend', tools, new Date(), setting === undefined ? {} : { setting });
+      const ws = prepareWorkspace(task, 'ivk', tools, new Date(), setting === undefined ? {} : { setting });
       temp.push(ws.root);
       // what a reviewer might return, anywhere in the project
       writeFileSync(join(ws.root, 'REVIEW.md'), 'nothing missing\n');

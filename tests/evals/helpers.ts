@@ -65,6 +65,6 @@ export function record(
       ...over.scores,
     },
     usage: { inputTokens: 100, outputTokens: 50, costUsd: over.cost === undefined ? 0.5 : over.cost, turns: 4, wallMs: 2000 },
-    personSteps: arm === 'openintend' ? 1 : 0,
+    personSteps: arm === 'ivk' ? 1 : 0,
   };
 }

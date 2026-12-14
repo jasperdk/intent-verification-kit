@@ -11,17 +11,17 @@ anything, it collects every reason it cannot go ahead:
 - nothing that is not a regular file, such as a folder or a link to nothing, stands
   where it will write a capability's `intent.md` (only when the change supplies that
   capability's intent), `spec.md` or `capability.yaml`;
-- the capability's folder under `openintend/intents/`, and each folder above it, is
+- the capability's folder under `ivk/intents/`, and each folder above it, is
   missing or a folder (a link to a folder counts); a file or a link to nothing there
   is refused;
 - archive writes only inside the project: an existing publish target, the
-  capability's folder or any folder from `openintend/` down to it that resolves to a
+  capability's folder or any folder from `ivk/` down to it that resolves to a
   path outside the project is refused as `<capability>: <path> is a link to a path
   outside the project; archive writes only inside it`. Links that stay inside the
   project keep working, and a project reached through a linked path is not refused;
 - it can write each target: an existing one must be writable, and for a missing one
   the nearest existing folder must be;
-- `openintend/changes` can be written, `openintend/changes/archive` is missing or is a
+- `ivk/changes` can be written, `ivk/changes/archive` is missing or is a
   folder (a link to one counts) that can be written, and nothing, not even a link to
   nothing, stands at the archive folder for today;
 - the `intent` gate is open, and so is the `accept` gate at `high` effective risk
@@ -69,12 +69,12 @@ nothing. Otherwise it:
    `spec.md`, and `capability.yaml` with the risk it is stored with;
 2. writes the number of the run it publishes on as `published:` in `verify.yaml`, and
    moves the change folder, with its `verify.yaml`, to
-   `openintend/changes/archive/YYYY-MM-DD-<change>/` (the archived folder keeps the
+   `ivk/changes/archive/YYYY-MM-DD-<change>/` (the archived folder keeps the
    deltas, not the merged text), with `before.yaml` beside it: the canonical
    `intent.md`, `spec.md` and `capability.yaml` of each capability as they were before
    (`null` for a file that was not there), and `verify.yaml` as it was before
    `published:` was set, for `--undo`;
-3. appends one `v` 3 archive line to `openintend/ledger.jsonl`, with that run as `run`
+3. appends one `v` 3 archive line to `ivk/ledger.jsonl`, with that run as `run`
    and who made it as `run_by`, `removed`: how many criteria, scenarios and
    constraint checks of the canonical specs the change removed (a removal is shown,
    never refused and never asks for an acceptance), and `red` and `red_to_baseline`
@@ -173,10 +173,10 @@ default branch, and run the same command again, while the merge is open or after
 committed:
 
 ```
-$ git merge origin/main        # stops on openintend/ledger.jsonl
+$ git merge origin/main        # stops on ivk/ledger.jsonl
 $ ivk archive shift-handover
 shift-handover: already archived; its ledger line now follows the default branch's
-$ git add -A openintend && git commit --no-edit
+$ git add -A ivk && git commit --no-edit
 ```
 
 It writes only the ledger: the default branch's lines as they are there, then the branch's own,
@@ -196,7 +196,7 @@ on the new text, in this order, which the refusal prints:
    it, on a new branch from that commit when the merge was pushed, so that no history is
    rewritten.
 2. Take the archive back with `ivk archive <change> --undo`, and commit with
-   `git add -A openintend`.
+   `git add -A ivk`.
 3. Run `git merge origin/main`, then `ivk verify <change>` and
    `ivk archive <change>`.
 
@@ -212,7 +212,7 @@ it says to merge it first. `--json` adds `"followed": true` when the line was mo
 default branch yet, so a pull request that archived can still take a review fix, or
 start over when it cannot [follow the default branch](#following-the-default-branch-after-an-archive). It puts back every canonical file from `before.yaml`
 (removing those that were not there), moves the archive folder back to
-`openintend/changes/<change>/` without `before.yaml`, restores `verify.yaml` without
+`ivk/changes/<change>/` without `before.yaml`, restores `verify.yaml` without
 `published:` (a run `archive` made itself stays), and removes the change's ledger
 line. The canonical files and the ledger are then as they were before the archive.
 Anyone may run it; nothing is asked or recorded about a person.
@@ -224,7 +224,7 @@ It exits `1`, says why and writes nothing when:
   first (only the last line is ever removed, so the lines before it, and any chain
   between them, are untouched);
 - its archive folder has no `before.yaml` (archived before `--undo` existed);
-- `openintend/changes/<change>/` exists;
+- `ivk/changes/<change>/` exists;
 - the default branch cannot be read: it is the branch the local `origin/HEAD` names
   (`git remote set-head origin --auto` sets it), and nothing is fetched, so fetch
   first;
@@ -237,12 +237,12 @@ To change something after archiving, or to start over on a newer default branch:
 
 ```
 $ ivk archive shift-handover --undo
-shift-handover: archive taken back; the change is open again in openintend/changes/shift-handover, the canonical files of shift-handover and the ledger are as they were before it
-$ git add -A openintend && git commit -m "take back the archive of shift-handover" && git merge origin/main
+shift-handover: archive taken back; the change is open again in ivk/changes/shift-handover, the canonical files of shift-handover and the ledger are as they were before it
+$ git add -A ivk && git commit -m "take back the archive of shift-handover" && git merge origin/main
 $ ivk verify shift-handover && ivk archive shift-handover
 ```
 
-Stage with `git add -A openintend`, not `git commit -a`: the reopened change folder is
+Stage with `git add -A ivk`, not `git commit -a`: the reopened change folder is
 new to git (the archive committed it under `changes/archive/`), and a commit of tracked
 files only would leave it out, so a pushed branch would lose the approved change. The
 merge has no conflict on the ledger or the canonical files, because the branch's

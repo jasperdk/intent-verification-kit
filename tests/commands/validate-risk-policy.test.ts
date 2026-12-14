@@ -9,7 +9,7 @@ import { flow2Files, INTENT_OK, project, SPEC_OK, write } from '../helpers/proje
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
 
-const C = 'openintend/changes/c1';
+const C = 'ivk/changes/c1';
 const INTENT_FILE = `${C}/intents/cap/intent.md`;
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 const SECURITY = 'risk:\n  high:\n    sections: [Intent, Domain Context, Outcomes, Constraints, Out of Scope, Ethical Considerations, Security]\n';
@@ -87,9 +87,9 @@ test('project section: a delta replaces it', () => {
     {
       ...change,
       [`${C}/intents/cap/delta.md`]: '# Delta: cap\n\n## REPLACED Security\n\nNew rule.\n',
-      'openintend/intents/cap/intent.md': `${HIGH_INTENT}## Security\nOld rule.\n`,
-      'openintend/intents/cap/spec.md': SPEC_OK,
-      'openintend/intents/cap/capability.yaml': 'risk: high\n',
+      'ivk/intents/cap/intent.md': `${HIGH_INTENT}## Security\nOld rule.\n`,
+      'ivk/intents/cap/spec.md': SPEC_OK,
+      'ivk/intents/cap/capability.yaml': 'risk: high\n',
     },
     config(SECURITY),
   );
@@ -99,9 +99,9 @@ test('project section: a delta replaces it', () => {
     {
       ...change,
       [`${C}/intents/cap/delta.md`]: '# Delta: cap\n\n## REPLACED Security\n\nNew rule.\n',
-      'openintend/intents/cap/intent.md': HIGH_INTENT,
-      'openintend/intents/cap/spec.md': SPEC_OK,
-      'openintend/intents/cap/capability.yaml': 'risk: high\n',
+      'ivk/intents/cap/intent.md': HIGH_INTENT,
+      'ivk/intents/cap/spec.md': SPEC_OK,
+      'ivk/intents/cap/capability.yaml': 'risk: high\n',
     },
   );
   expect(codes(reportOf(plain, `${C}/intents/cap/delta.md`)).some((c) => c.startsWith('error'))).toBe(true);
@@ -111,19 +111,19 @@ test('settled intents: what the policy newly requires is a warning for an approv
   const root = project(
     {
       ...flow2Files('c1', { risk: 'high', intent: HIGH_INTENT }),
-      'openintend/intents/old/intent.md': HIGH_INTENT,
-      'openintend/intents/old/spec.md': SPEC_OK.replace('# Spec: cap', '# Spec: old'),
-      'openintend/intents/old/capability.yaml': 'risk: high\n',
+      'ivk/intents/old/intent.md': HIGH_INTENT,
+      'ivk/intents/old/spec.md': SPEC_OK.replace('# Spec: cap', '# Spec: old'),
+      'ivk/intents/old/capability.yaml': 'risk: high\n',
     },
     config(SECURITY),
   );
-  expect(codes(reportOf(root, 'openintend/intents/old/intent.md'))).toEqual(['warning missing-element']);
+  expect(codes(reportOf(root, 'ivk/intents/old/intent.md'))).toEqual(['warning missing-element']);
   expect(codes(reportOf(root, INTENT_FILE))).toEqual(['error missing-element']);
   approveIntentAs(root, 'c1');
   expect(codes(reportOf(root, INTENT_FILE))).toEqual(['warning missing-element']);
   // A section today's rules require keeps its level.
-  write(root, { 'openintend/intents/old/intent.md': HIGH_INTENT.replace('## Out of Scope\nNothing else.\n', '') });
-  expect(codes(reportOf(root, 'openintend/intents/old/intent.md'))).toEqual([
+  write(root, { 'ivk/intents/old/intent.md': HIGH_INTENT.replace('## Out of Scope\nNothing else.\n', '') });
+  expect(codes(reportOf(root, 'ivk/intents/old/intent.md'))).toEqual([
     'error missing-element',
     'warning missing-element',
   ]);
@@ -135,10 +135,10 @@ test('policy check: validate reports a risk value it cannot use, with its line',
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(1);
   expect(r.stdout).toContain(
-    'openintend/config.yaml:4 error risk-policy-invalid risk: "medium" is not a risk class: use low, standard or high',
+    'ivk/config.yaml:4 error risk-policy-invalid risk: "medium" is not a risk class: use low, standard or high',
   );
   expect(r.stdout).toContain(
-    'openintend/config.yaml:6 error risk-policy-invalid risk.high.acceptance "sometimes" is not never, when-unchecked or always',
+    'ivk/config.yaml:6 error risk-policy-invalid risk.high.acceptance "sometimes" is not never, when-unchecked or always',
   );
   expect(r.stdout).not.toContain('config-unknown-key');
   // A good policy is no issue.

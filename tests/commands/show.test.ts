@@ -6,7 +6,7 @@ import { runShow } from '../../src/commands/show.js';
 import { flow2Files, INTENT_OK, project, snapshot, SPEC_OK } from '../helpers/project.js';
 
 const COMPLETE = readFileSync(new URL('../fixtures/complete.md', import.meta.url), 'utf8');
-const CANONICAL = { 'openintend/intents/reports/intent.md': COMPLETE };
+const CANONICAL = { 'ivk/intents/reports/intent.md': COMPLETE };
 
 const lines = (text: string) => text.split('\n');
 
@@ -30,7 +30,7 @@ describe('show prints the outline of a capability or a change', () => {
     const intent =
       '# T\n## Success Criteria\n### Criterion: A\nIt SHALL a.\n### Criterion: B\nIt SHALL b.\n' +
       '#### Scenario: Meant for A\nWHEN a THEN b\n';
-    const r = runShow({ cwd: project({ 'openintend/intents/t/intent.md': intent }), name: 't' });
+    const r = runShow({ cwd: project({ 'ivk/intents/t/intent.md': intent }), name: 't' });
     expect(lines(r.stdout)).toEqual(['t', '  Criterion: A', '  Criterion: B', '    Scenario: Meant for A']);
   });
 
@@ -46,11 +46,11 @@ describe('show prints the outline of a capability or a change', () => {
   /** A change on `reports`: one criterion added, one modified, and the constraint gone. */
   const deltas = () =>
     project({
-      'openintend/intents/reports/intent.md': INTENT_OK,
-      'openintend/intents/reports/spec.md': SPEC_OK,
-      'openintend/changes/x/change.yaml': 'id: x\nflow: 2\nrisk: standard\nimplementer: agent:test\n',
-      'openintend/changes/x/intents/reports/delta.md': '# Delta: reports\n## REMOVED Constraints\n### Constraint: A\nNot needed any more.\n',
-      'openintend/changes/x/specs/reports/delta.md':
+      'ivk/intents/reports/intent.md': INTENT_OK,
+      'ivk/intents/reports/spec.md': SPEC_OK,
+      'ivk/changes/x/change.yaml': 'id: x\nflow: 2\nrisk: standard\nimplementer: agent:test\n',
+      'ivk/changes/x/intents/reports/delta.md': '# Delta: reports\n## REMOVED Constraints\n### Constraint: A\nNot needed any more.\n',
+      'ivk/changes/x/specs/reports/delta.md':
         '# Spec delta: reports\n## MODIFIED Criteria\n### Criterion: C\nServes: O\nIt SHALL work twice.\n#### Scenario: S\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: `check-s`\n' +
         '## ADDED Criteria\n### Criterion: Third\nServes: O\nIt SHALL do a third thing.\n#### Scenario: Asked\n- WHEN asked\n- THEN done\n- CHECK: `check-t`\n' +
         '## REMOVED Constraint Checks\n### Constraint: A\nIts constraint is gone.\n',
@@ -116,11 +116,11 @@ describe('show prints the outline of a capability or a change', () => {
 
 describe('show for the intent-driven format', () => {
   const NEW_CANONICAL = {
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
   };
   const flow2Delta = (id: string, intentDelta: string, specDelta?: string) => {
-    const dir = `openintend/changes/${id}`;
+    const dir = `ivk/changes/${id}`;
     return {
       [`${dir}/change.yaml`]: `id: ${id}\nflow: 2\nrisk: standard\nimplementer: agent:test\n`,
       [`${dir}/intents/cap/delta.md`]: intentDelta,
@@ -199,7 +199,7 @@ describe('show for the intent-driven format', () => {
     const bad = '# Delta: cap\n\n## REMOVED Outcomes\n\n### Outcome: Missing\nGone.\n';
     const r = runShow({ cwd: project({ ...NEW_CANONICAL, ...flow2Delta('x', bad) }), name: 'x' });
     expect(r.exitCode).toBe(0);
-    expect(r.stdout).toContain('openintend/changes/x/intents/cap/delta.md');
+    expect(r.stdout).toContain('ivk/changes/x/intents/cap/delta.md');
     expect(r.stdout).toContain('delta-item-missing');
     const out = lines(r.stdout);
     expect(out).toContain('  Outcome: O');
@@ -244,8 +244,8 @@ describe('show for the intent-driven format', () => {
     expect(value.kind).toBe('change');
     expect(value.capabilities[0]).toMatchObject({
       capability: 'cap',
-      intent: { source: 'file', file: 'openintend/changes/x/intents/cap/intent.md', issues: [] },
-      spec: { source: 'file', file: 'openintend/changes/x/specs/cap/spec.md', issues: [] },
+      intent: { source: 'file', file: 'ivk/changes/x/intents/cap/intent.md', issues: [] },
+      spec: { source: 'file', file: 'ivk/changes/x/specs/cap/spec.md', issues: [] },
     });
     expect(value.capabilities[0].items[0]).toEqual({ marker: '+', kind: 'outcome', name: 'O', serves: [], scenarios: [] });
   });

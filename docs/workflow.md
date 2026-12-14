@@ -53,7 +53,7 @@ higher than the change's.
 ### The risk policy
 
 The table above is the default **risk policy**. A project can tune it per class with a
-`risk:` map in `openintend/config.yaml`. For each class, `low`, `standard` or `high`,
+`risk:` map in `ivk/config.yaml`. For each class, `low`, `standard` or `high`,
 it can set two fields:
 
 - `sections`: the intent sections an intent of that class must have, present and not
@@ -164,7 +164,7 @@ The [guard](commands/guard.md) enforces the zones on every pull request:
   finding names the path and the zone:
 
   ```
-  src/auth/session.ts: in the zone "src/auth/**" (force_high in openintend/config.yaml), and no change at high risk with an approved intent covers this pull request. Do this work in a change with "flow: 2" and "risk: high"; raising a change's risk to high is an edit of its change.yaml that the owner approves.
+  src/auth/session.ts: in the zone "src/auth/**" (force_high in ivk/config.yaml), and no change at high risk with an approved intent covers this pull request. Do this work in a change with "flow: 2" and "risk: high"; raising a change's risk to high is an edit of its change.yaml that the owner approves.
   ```
 
   To resolve it, do the work in a `high` change: start one with
@@ -172,7 +172,7 @@ The [guard](commands/guard.md) enforces the zones on every pull request:
   which closes its intent gate until the owner runs `ivk approve <id>` again.
 - **The zones cannot be shrunk unnoticed.** Removing a zone, narrowing it
   (`src/**` to `src/api/**`), or removing `force_high` is a finding:
-  `openintend/config.yaml: the zone "src/**" was removed or narrowed.` Adding a zone
+  `ivk/config.yaml: the zone "src/**" was removed or narrowed.` Adding a zone
   or widening one is not. Whether a new pattern covers an old one is decided from the
   two patterns; where the guard cannot show it, it reports.
 

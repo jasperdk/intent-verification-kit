@@ -90,7 +90,7 @@ export function runArchive(opts: ArchiveOptions): CommandResult {
       return out(
         0,
         { change: opts.change, undone: true, capabilities },
-        `${opts.change}: archive taken back; the change is open again in openintend/changes/${opts.change}, ` +
+        `${opts.change}: archive taken back; the change is open again in ivk/changes/${opts.change}, ` +
           `the canonical files of ${capabilities.join(', ')} and the ledger are as they were before it`,
       );
     }

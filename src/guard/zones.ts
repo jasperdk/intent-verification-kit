@@ -4,7 +4,7 @@ import { asText, CONFIG_PATH, readYaml } from '../project.js';
 import { leadsTo, SKIPPED } from './fingerprint.js';
 
 /**
- * Zones: the path patterns listed under `force_high` in `openintend/config.yaml`. A
+ * Zones: the path patterns listed under `force_high` in `ivk/config.yaml`. A
  * pull request that touches a file in a zone needs a change at `high` risk behind it
  * (see `guard.ts`). Everything here follows from paths and patterns alone.
  *
@@ -50,7 +50,7 @@ export function zonesOf(value: unknown): Zones {
 /** The zones of the project at `root`. A config that does not read gives no zones and says why. */
 export function zonesIn(root: string): Zones {
   try {
-    return zonesOf(readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml').force_high);
+    return zonesOf(readYaml(join(root, CONFIG_PATH), 'ivk/config.yaml').force_high);
   } catch (cause) {
     return { patterns: [], issues: [cause instanceof Error ? cause.message : String(cause)] };
   }

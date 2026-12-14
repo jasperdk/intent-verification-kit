@@ -12,7 +12,7 @@ import { earlierFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_UNCHECKED,
 import { decideAs, passingRunner } from '../helpers/workflow.js';
 import { withoutHint } from '../helpers/hints.js';
 
-const DIR = 'openintend/changes/x';
+const DIR = 'ivk/changes/x';
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 const failingRunner: Runner = (command) => ({ command, status: 'failed', exitCode: 1, durationMs: 1, tail: 'boom' });
 
@@ -222,7 +222,7 @@ test('exit 2: an unknown change, a change without flow 2 and a broken loop.yaml'
   const old = runLoop({ cwd: root, change: 'old', now: T(1) });
   expect(old.exitCode).toBe(2);
   expect(withoutHint(old.stderr)).toContain('"old" is a change of the earlier workflow, which is removed');
-  expect(existsSync(join(root, 'openintend/changes/old/loop.yaml'))).toBe(false);
+  expect(existsSync(join(root, 'ivk/changes/old/loop.yaml'))).toBe(false);
 
   write(root, { [`${DIR}/loop.yaml`]: 'events: nope\n' });
   const before = snapshot(root);

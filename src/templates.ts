@@ -107,7 +107,7 @@ ${extra}`;
 
 /** The empty heading of a project section the risk policy requires, as `new` writes it. */
 function projectSectionBlock(name: string): string {
-  return `\n## ${name}\n\n<!--\nRequired by this project's risk policy (risk: in openintend/config.yaml).\n-->\n`;
+  return `\n## ${name}\n\n<!--\nRequired by this project's risk policy (risk: in ivk/config.yaml).\n-->\n`;
 }
 
 /**
@@ -279,7 +279,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
     purpose:
       'An intent file says what a person asked for: what must be true once the work is done. A ' +
       'person approves it once, by hash, and the agent derives the spec from it. It lives at ' +
-      'openintend/changes/<id>/intents/<capability>/intent.md for a capability that has no ' +
+      'ivk/changes/<id>/intents/<capability>/intent.md for a capability that has no ' +
       'canonical intent yet, or whose canonical intent is in the old format.',
     contains: [
       'Intent: why the capability exists, the problem, and what success looks like for the people it serves.',
@@ -312,9 +312,9 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
   delta: {
     purpose:
       'A delta names only what a change alters in a capability whose canonical intent is in the ' +
-      'intent-driven format. It lives at openintend/changes/<id>/intents/<capability>/delta.md, ' +
+      'intent-driven format. It lives at ivk/changes/<id>/intents/<capability>/delta.md, ' +
       'instead of an intent.md, and is applied to the canonical intent when the change is archived. ' +
-      'A spec delta works the same way at openintend/changes/<id>/specs/<capability>/delta.md.',
+      'A spec delta works the same way at ivk/changes/<id>/specs/<capability>/delta.md.',
     contains: [
       'A title "# Delta: <capability>" ("# Spec delta: <capability>" for a spec delta).',
       'One section per operation that is needed, holding the items it applies to.',
@@ -347,7 +347,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'A spec says how the agent will show that an approved intent is met: criteria that serve its ' +
       'outcomes and constraints, scenarios, and the commands that check them. The agent writes it ' +
       'after the intent is approved; it is not approved itself. It lives at ' +
-      'openintend/changes/<id>/specs/<capability>/spec.md, and "ivk verify" runs its checks.',
+      'ivk/changes/<id>/specs/<capability>/spec.md, and "ivk verify" runs its checks.',
     contains: [
       'A title "# Spec: <capability>".',
       'Criteria: one "### Criterion: <name>" per behaviour, saying SHALL or MUST, with a ' +
@@ -521,7 +521,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'the merge first, and only then take the archive back.',
       'Before a review fix on a branch that archived, run ' +
         '"ivk archive <change> --undo": the change is open again and the canonical files and the ledger ' +
-        'are as they were. Commit everything it changed with "git add -A openintend" (the reopened change ' +
+        'are as they were. Commit everything it changed with "git add -A ivk" (the reopened change ' +
         'folder is new to git, so "git commit -a" would leave it out), fix, run ' +
         '"ivk verify <change>", and archive again. Undo refuses a ' +
         'merged archive. Never edit the ledger, a canonical file or the archive by hand.',

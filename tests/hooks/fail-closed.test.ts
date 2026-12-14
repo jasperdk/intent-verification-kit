@@ -60,8 +60,8 @@ test('cannot read: a readable call the rules allow still passes', () => {
 /** A project whose change.yaml is a folder: reading it throws while the rules decide. */
 function brokenProject(): string {
   const root = project(flow2Files('demo'));
-  rmSync(join(root, 'openintend/changes/demo/change.yaml'));
-  mkdirSync(join(root, 'openintend/changes/demo/change.yaml'));
+  rmSync(join(root, 'ivk/changes/demo/change.yaml'));
+  mkdirSync(join(root, 'ivk/changes/demo/change.yaml'));
   return root;
 }
 
@@ -69,7 +69,7 @@ test('fails while deciding: the adapter, runHook and the binary refuse, saying t
   const root = brokenProject();
   const input = JSON.stringify({
     tool_name: 'Edit',
-    tool_input: { file_path: join(root, 'openintend/changes/demo/intents/cap/intent.md'), old_string: 'a', new_string: 'b' },
+    tool_input: { file_path: join(root, 'ivk/changes/demo/intents/cap/intent.md'), old_string: 'a', new_string: 'b' },
   });
   const viaAdapter = preToolUse(input, root);
   expect(viaAdapter.exitCode).toBe(2);

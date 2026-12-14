@@ -2,7 +2,7 @@
 // This repository's CI guard: a thin wrapper over `ivk guard` (after `npm run build`).
 //
 // The guard lives in the package (src/guard/). The CI guard workflow runs
-// `node bin/openintend.js guard`; this file keeps `node scripts/ci-guard.mjs <base-ref>`
+// `node bin/ivk.js guard`; this file keeps `node scripts/ci-guard.mjs <base-ref>`
 // working, and exports `guard` for the evals, which import it from here.
 //
 // Usage: node scripts/ci-guard.mjs <base-ref> [--head <dir>]
@@ -25,7 +25,7 @@ async function main(argv) {
     return 2;
   }
   const { buildProgram } = await import(new URL('../dist/cli.js', import.meta.url).href);
-  await buildProgram().parseAsync(['node', 'openintend', 'guard', ...argv]);
+  await buildProgram().parseAsync(['node', 'ivk', 'guard', ...argv]);
   return process.exitCode ?? 0;
 }
 

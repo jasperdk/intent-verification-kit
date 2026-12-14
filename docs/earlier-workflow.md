@@ -17,8 +17,8 @@ and writes nothing:
 
 ```
 $ ivk status old-change
-"old-change" is a change of the earlier workflow, which is removed: openintend/changes/old-change/change.yaml has no "flow: 2"
-Next (owner): keep what you need of its text, remove openintend/changes/old-change, and start an intent-driven change: ivk new old-change, or another ID. An agent stops here and says so.
+"old-change" is a change of the earlier workflow, which is removed: ivk/changes/old-change/change.yaml has no "flow: 2"
+Next (owner): keep what you need of its text, remove ivk/changes/old-change, and start an intent-driven change: ivk new old-change, or another ID. An agent stops here and says so.
 ```
 
 `ivk status` without a change and `ivk approve --all` name it with that message and go on

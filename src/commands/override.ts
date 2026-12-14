@@ -81,8 +81,8 @@ export async function runOverride(opts: OverrideOptions): Promise<CommandResult>
     const file = normalize(opts.file).split('\\').join('/');
     if (isAbsolute(opts.file) || file.startsWith('..')) {
       throw new UsageError(
-        `"${opts.file}" is not a file of the change: give a path inside openintend/changes/${change.id}/`,
-        ownerNext(`ivk override ${change.id} <file> --from ${opts.from}, with <file> relative to openintend/changes/${change.id}/`),
+        `"${opts.file}" is not a file of the change: give a path inside ivk/changes/${change.id}/`,
+        ownerNext(`ivk override ${change.id} <file> --from ${opts.from}, with <file> relative to ivk/changes/${change.id}/`),
       );
     }
     if (file === 'loop.yaml') {
@@ -114,7 +114,7 @@ export async function runOverride(opts: OverrideOptions): Promise<CommandResult>
     }
 
     const step = new OwnerStep(root, opts.publish);
-    const path = `openintend/changes/${change.id}/${file}`;
+    const path = `ivk/changes/${change.id}/${file}`;
     const wait = step.waitFor([path], `ivk override ${change.id} ${file} --from ${opts.from}`);
     if (wait) return refuse(`${change.id}: ${wait}`, waitHint(again));
 

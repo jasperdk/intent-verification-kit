@@ -119,7 +119,7 @@ export function isChangeId(id: string): boolean {
 }
 
 export function changesDir(root: string): string {
-  return join(root, 'openintend', 'changes');
+  return join(root, 'ivk', 'changes');
 }
 
 /**
@@ -131,9 +131,9 @@ export class EarlierChangeError extends UsageError {
   /** How to go on, without whose step it is: `hint` says the same as the owner's step. */
   readonly wayOn: string;
   constructor(id: string) {
-    const wayOn = `keep what you need of its text, remove openintend/changes/${id}, and start an intent-driven change: ivk new ${id}, or another ID`;
+    const wayOn = `keep what you need of its text, remove ivk/changes/${id}, and start an intent-driven change: ivk new ${id}, or another ID`;
     super(
-      `"${id}" is a change of the earlier workflow, which is removed: openintend/changes/${id}/change.yaml has no "flow: 2"`,
+      `"${id}" is a change of the earlier workflow, which is removed: ivk/changes/${id}/change.yaml has no "flow: 2"`,
       ownerNext(wayOn),
     );
     this.wayOn = wayOn;
@@ -153,7 +153,7 @@ export function loadArchived(root: string, id: string, folder: string): Change {
 }
 
 function loadFrom(root: string, id: string, folder: string): Change {
-  const label = `openintend/changes/${folder}/change.yaml`;
+  const label = `ivk/changes/${folder}/change.yaml`;
   const dir = join(changesDir(root), folder);
   const file = join(dir, 'change.yaml');
   if (!isChangeId(id) || !existsSync(file)) {
@@ -323,7 +323,7 @@ export const CAPABILITY_FILES = ['intent.md', 'delta.md'] as const;
 
 /**
  * File names Intent Verification Kit reads or writes in a capability folder, in a change or under
- * `openintend/intents`. No segment of a capability path may be one of them: a
+ * `ivk/intents`. No segment of a capability path may be one of them: a
  * capability `a/intent.md` would need a folder where `a` has its file.
  */
 export const RESERVED_CAPABILITY_NAMES = ['intent.md', 'delta.md', 'spec.md', 'capability.yaml'] as const;
@@ -403,5 +403,5 @@ export function capabilityFilesIn(folder: string): Array<(typeof CAPABILITY_FILE
 }
 
 export function canonicalDir(root: string, capability: string): string {
-  return join(root, 'openintend', 'intents', ...capability.split('/'));
+  return join(root, 'ivk', 'intents', ...capability.split('/'));
 }

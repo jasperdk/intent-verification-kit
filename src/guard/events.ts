@@ -9,7 +9,7 @@ export const OWNER_EVENTS: readonly EventName[] = ['approved', 'accepted'];
 export function ownerEventCommands(root: string): { commands: Map<EventName, string[]>; error?: string } {
   const commands = new Map<EventName, string[]>(OWNER_EVENTS.map((event) => [event, []]));
   try {
-    const config = readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml');
+    const config = readYaml(join(root, CONFIG_PATH), 'ivk/config.yaml');
     eventMapOf(config);
     for (const event of OWNER_EVENTS) commands.set(event, eventCommandsOf(config, event));
     return { commands };

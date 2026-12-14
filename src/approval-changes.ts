@@ -134,7 +134,7 @@ export function changeSummary(root: string, m: MergedCapability, width: number):
     ...(section > 0 ? [count(section, 'section')] : []),
   ];
   // A delta does not hold what it does not restate; the canonical intent does.
-  const where = source === 'delta' && stays.length > 0 ? `, in openintend/intents/${m.capability}/intent.md` : '';
+  const where = source === 'delta' && stays.length > 0 ? `, in ivk/intents/${m.capability}/intent.md` : '';
   lines.push(`  Unchanged: ${stays.join(', ') || 'nothing'}${where}`, `  Full text: ${file}`, '');
   return wrapLines(lines, width);
 }

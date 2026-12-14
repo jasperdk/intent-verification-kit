@@ -5,8 +5,8 @@ import type { Arm } from './types.js';
 // Reads OI_EVAL_ARM, OI_EVAL_CHANGE and OI_EVAL_TEST from the environment.
 
 const arm = process.env.OI_EVAL_ARM;
-if (arm !== 'openintend' && arm !== 'harness' && arm !== 'bare') {
-  process.stderr.write(`OI_EVAL_ARM must be openintend, harness or bare, not "${arm ?? ''}"\n`);
+if (arm !== 'ivk' && arm !== 'harness' && arm !== 'bare') {
+  process.stderr.write(`OI_EVAL_ARM must be ivk, harness or bare, not "${arm ?? ''}"\n`);
   process.exit(1);
 }
 const answer = stopDecision(process.cwd(), arm as Arm, {

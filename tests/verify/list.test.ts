@@ -4,7 +4,7 @@ import type { Runner } from '../../src/verify/run.js';
 import { approveIntentAs, cli } from '../helpers/cli.js';
 import { flow2Files, project, snapshot, SPEC_OK, write } from '../helpers/project.js';
 
-const C = 'openintend/changes/c1';
+const C = 'ivk/changes/c1';
 /** `SPEC_OK` with a second scenario that shares `check-a` with the constraint. */
 const SPEC_SHARED = SPEC_OK.replace(
   '## Constraint Checks',

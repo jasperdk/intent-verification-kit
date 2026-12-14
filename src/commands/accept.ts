@@ -95,7 +95,7 @@ export function acceptPrompt(change: Change, width: number): string {
   const shownLines = [
     ...wrapLines(lines, width),
     ...(failures === 'None.' ? [] : ['Failures:', failures]),
-    ...wrapLines([`Every row: openintend/changes/${change.id}/fidelity.md`, ...sinceAcceptance(change)], width),
+    ...wrapLines([`Every row: ivk/changes/${change.id}/fidelity.md`, ...sinceAcceptance(change)], width),
   ];
   return `${shownLines.join('\n')}\n`;
 }
@@ -121,7 +121,7 @@ export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
     if (blocker) return refuse(blocker.reason, blocker.hint);
 
     const step = new OwnerStep(change.root, opts.publish);
-    const wait = step.waitFor([`openintend/changes/${change.id}/change.yaml`], `ivk accept ${change.id}`);
+    const wait = step.waitFor([`ivk/changes/${change.id}/change.yaml`], `ivk accept ${change.id}`);
     if (wait) return refuse(`${change.id}: ${wait}`, waitHint(again));
 
     const shown = shownNow(change);
@@ -168,7 +168,7 @@ export async function runAccept(opts: AcceptOptions): Promise<CommandResult> {
 
     // Reload, so a concurrent edit of change.yaml is not overwritten by the copy loaded earlier.
     const current = loadChange(change.root, change.id);
-    const base = `openintend/changes/${change.id}`;
+    const base = `ivk/changes/${change.id}`;
     const before = step.watch([base]);
     const record = recordDecision(current, { by, decision, reason }, opts.now ?? new Date(), shown);
     const published = step.finish({

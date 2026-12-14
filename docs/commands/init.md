@@ -3,20 +3,20 @@
 Makes the current folder an Intent Verification Kit project, or brings one up to date. It creates
 what is missing of:
 
-- `openintend/config.yaml`, with `version: 1` and `default_risk: <class>`
+- `ivk/config.yaml`, with `version: 1` and `default_risk: <class>`
   (`--risk`, default `standard`);
-- an empty `openintend/ledger.jsonl`;
-- the folders `openintend/intents/` and `openintend/changes/`;
+- an empty `ivk/ledger.jsonl`;
+- the folders `ivk/intents/` and `ivk/changes/`;
 - the instructions block in `AGENTS.md`, creating the file when there is none.
 
 The instructions block is Intent Verification Kit's text for the agents of the project, between two
 marker lines:
 
 ```
-<!-- openintend:begin (written by "ivk init", which replaces the text between these markers: edit outside them) -->
+<!-- ivk:begin (written by "ivk init", which replaces the text between these markers: edit outside them) -->
 ## Intent Verification Kit
 ...
-<!-- openintend:end -->
+<!-- ivk:end -->
 ```
 
 It states the four rules that are never broken (no approval, acceptance, review or
@@ -34,14 +34,15 @@ what check the rules, and the block says so.
 Run again, `init` creates only what is missing and replaces its block only when the
 text of this version differs. It never overwrites `config.yaml` (with `--risk` it
 says the option was not applied), the ledger, an intent or a change, and never
-changes text outside its markers. In an `AGENTS.md` without markers it appends the
-block after the existing text. When nothing needs doing it says so.
+changes text outside its markers. A block between the markers of a version before the
+rename ([an old project](../old-project.md)) is replaced in place. In an `AGENTS.md` without
+markers it appends the block after the existing text. When nothing needs doing it says so.
 
 It never edits `.gitattributes` or `CLAUDE.md`, and it installs no hooks. Instead it
 prints:
 
-- when no line of `.gitattributes` keeps `openintend/**` at `lf` line endings, the
-  line `openintend/** text eol=lf` and why: approvals are hashes of file bytes, so a
+- when no line of `.gitattributes` keeps `ivk/**` at `lf` line endings, the
+  line `ivk/** text eol=lf` and why: approvals are hashes of file bytes, so a
   checkout that converts line endings reads every approval as stale;
 - when a `CLAUDE.md` exists that does not mention `AGENTS.md`, the line `@AGENTS.md`
   to add to it, since Claude Code reads `CLAUDE.md`. This note comes from the
@@ -54,14 +55,14 @@ prints:
 
 ```
 $ ivk init
-Created openintend/config.yaml (default risk: standard)
-Created openintend/ledger.jsonl
-Created openintend/intents/
-Created openintend/changes/
+Created ivk/config.yaml (default risk: standard)
+Created ivk/ledger.jsonl
+Created ivk/intents/
+Created ivk/changes/
 Created AGENTS.md (Intent Verification Kit instructions block)
 
-.gitattributes has no line that keeps openintend/** at lf line endings. ...
-    openintend/** text eol=lf
+.gitattributes has no line that keeps ivk/** at lf line endings. ...
+    ivk/** text eol=lf
 
 Next:
 - Open a first change: ivk new <id>
@@ -79,5 +80,5 @@ current folder is inside another project (it names that project's folder: run `i
 there); `2` for a `--risk` other than `low`, `standard` or `high`, a file it cannot
 read (`Cannot read <path>: <reason>`), an adapter's `init.json` it cannot parse, an `AGENTS.md` whose markers are damaged (one
 marker without the other, a marker twice, or the end before the begin), or an
-`openintend/config.yaml` that is not a file. Every problem is found before anything is
+`ivk/config.yaml` that is not a file. Every problem is found before anything is
 written, so a run that exits `2` writes nothing.

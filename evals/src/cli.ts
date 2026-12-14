@@ -16,7 +16,7 @@ import { checkSettingArms, settingFor, SETTINGS } from './settings.js';
 import { checkTask, listTasks, pilotTasks, selectTasks } from './task.js';
 import type { Adapter, Arm, Task } from './types.js';
 
-const ARMS: Arm[] = ['openintend', 'harness', 'bare'];
+const ARMS: Arm[] = ['ivk', 'harness', 'bare'];
 
 interface RunFlags {
   out: string;

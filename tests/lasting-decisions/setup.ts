@@ -35,9 +35,9 @@ export const SPEC =
   '### Constraint: X\n- CHECK: `check-x`\n';
 
 export const canonicalOf = (capability: string) => ({
-  [`openintend/intents/${capability}/intent.md`]: INTENT,
-  [`openintend/intents/${capability}/spec.md`]: SPEC.replace('# Spec: cap', `# Spec: ${capability}`),
-  [`openintend/intents/${capability}/capability.yaml`]: 'risk: high\n',
+  [`ivk/intents/${capability}/intent.md`]: INTENT,
+  [`ivk/intents/${capability}/spec.md`]: SPEC.replace('# Spec: cap', `# Spec: ${capability}`),
+  [`ivk/intents/${capability}/capability.yaml`]: 'risk: high\n',
 });
 
 /** The files of a `flow: 2` change on one capability, from the bodies of its two deltas. */
@@ -46,7 +46,7 @@ export function deltaChange(
   deltas: { intent?: string; spec?: string; capability?: string; risk?: string },
 ): Record<string, string> {
   const { intent, spec, capability = 'cap', risk = 'high' } = deltas;
-  const dir = `openintend/changes/${id}`;
+  const dir = `ivk/changes/${id}`;
   return {
     [`${dir}/change.yaml`]:
       `id: ${id}\nflow: 2\nrisk: ${risk}\nimplementer: agent:test\nperformers:\n  intent: human\n  spec: agent:test\n  implement: agent:test\n`,
@@ -82,9 +82,9 @@ export const projectWith = (...changes: Array<Record<string, string>>) => projec
 
 export const NOW = new Date('2026-12-10T10:00:00Z');
 export const read = (root: string, path: string) => readFileSync(join(root, path), 'utf8');
-export const INTENT_FILE = 'openintend/intents/cap/intent.md';
-export const SPEC_FILE = 'openintend/intents/cap/spec.md';
-export const LEDGER = 'openintend/ledger.jsonl';
+export const INTENT_FILE = 'ivk/intents/cap/intent.md';
+export const SPEC_FILE = 'ivk/intents/cap/spec.md';
+export const LEDGER = 'ivk/ledger.jsonl';
 
 export const verify = (root: string, change: string) => {
   const r = runVerify({ cwd: root, change, runner: passingRunner });
@@ -135,4 +135,4 @@ export function onMain(root: string, act: () => void, message = 'meanwhile on ma
   git(root, 'fetch', '-q', 'origin');
 }
 
-export const snapshotOf = (root: string) => snapshot(join(root, 'openintend'));
+export const snapshotOf = (root: string) => snapshot(join(root, 'ivk'));

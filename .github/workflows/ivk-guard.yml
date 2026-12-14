@@ -3,7 +3,7 @@ name: Guard
 # Written by "ivk hooks install": the Intent Verification Kit guard fails a pull request that
 # breaks a process rule. It runs from the base branch (pull_request_target): this
 # workflow, the guard and the CLI build that judge a pull request are the base branch's,
-# and the pull request is checked out into .openintend-pr only to be read, never run. The
+# and the pull request is checked out into .ivk-pr only to be read, never run. The
 # label owner-step, which only the owner adds, turns the findings an owner step causes
 # into notices; every other finding still fails. Make this check required on the base
 # branch. Update it with "ivk hooks install", not by hand.
@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-          path: .openintend-pr
+          path: .ivk-pr
           fetch-depth: 0 # the guard compares with the base branch
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -43,4 +43,4 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
           GUARD_ALLOW_OWNER_STEP: ${{ contains(github.event.pull_request.labels.*.name, 'owner-step') && '1' || '0' }}
-        run: npm run build --silent && node bin/openintend.js guard "origin/$BASE_REF" --head .openintend-pr
+        run: npm run build --silent && node bin/ivk.js guard "origin/$BASE_REF" --head .ivk-pr

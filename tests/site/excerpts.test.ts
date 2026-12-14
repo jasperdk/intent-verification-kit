@@ -19,7 +19,7 @@ const ID = 'shift-handover';
 async function replay(command: string): Promise<Excerpts> {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'site-handover-')));
   cpSync(join(REPO, 'examples/handover'), dir, { recursive: true });
-  const change = join(dir, 'openintend/changes', ID);
+  const change = join(dir, 'ivk/changes', ID);
   const copy = (from: string, to: string) => cpSync(join(dir, 'drafts', from), to);
   const kept: Excerpts = {};
   const keep = (key: string, line: string, exit: number | null, printed: string, lines?: number) => {
@@ -57,7 +57,7 @@ async function replay(command: string): Promise<Excerpts> {
   const terminal = fakeTerminal(['2', 'Cancelled tasks should have been listed.', '1']);
   const verdict = await runVerdict({ cwd: dir, change: ID, verdict: 'partly', terminal });
   keep('verdict', `${command} verdict ${ID} partly`, verdict.exitCode, verdict.stdout + verdict.stderr);
-  keep('ledger', '', 0, readFileSync(join(dir, 'openintend/ledger.jsonl'), 'utf8').trim().split('\n')[1]);
+  keep('ledger', '', 0, readFileSync(join(dir, 'ivk/ledger.jsonl'), 'utf8').trim().split('\n')[1]);
   return kept;
 }
 

@@ -13,8 +13,7 @@
     "./schemas/*": "./schemas/*"
   },
   "bin": {
-    "ivk": "bin/ivk.js",
-    "openintend": "bin/openintend.js"
+    "ivk": "bin/ivk.js"
   },
   "files": [
     "adapters",

@@ -22,11 +22,11 @@ const RUN = {
 };
 
 test('no verify.yaml means no runs', () => {
-  expect(readRuns(join(project(), 'openintend/changes/c1'))).toEqual([]);
+  expect(readRuns(join(project(), 'ivk/changes/c1'))).toEqual([]);
 });
 
 test('appendRun numbers runs and keeps the earlier ones', () => {
-  const dir = join(project({ 'openintend/changes/c1/x': '' }), 'openintend/changes/c1');
+  const dir = join(project({ 'ivk/changes/c1/x': '' }), 'ivk/changes/c1');
   expect(appendRun(dir, RUN)).toEqual({ n: 1, ...RUN });
   expect(appendRun(dir, { ...RUN, ok: false, passed: 1, failed: 1 }).n).toBe(2);
   const runs = readRuns(dir);
@@ -35,17 +35,17 @@ test('appendRun numbers runs and keeps the earlier ones', () => {
 });
 
 test('a broken verify.yaml is a UsageError naming the file', () => {
-  const root = project({ 'openintend/changes/c1/verify.yaml': 'runs: [\n' });
-  expect(() => readRuns(join(root, 'openintend/changes/c1'))).toThrow(UsageError);
-  expect(() => readRuns(join(root, 'openintend/changes/c1'))).toThrow('openintend/changes/c1/verify.yaml');
-  write(root, { 'openintend/changes/c1/verify.yaml': 'runs:\n  - n: one\n' });
-  expect(() => readRuns(join(root, 'openintend/changes/c1'))).toThrow('a run needs n, a whole number above zero');
-  write(root, { 'openintend/changes/c1/verify.yaml': 'runs: 3\n' });
-  expect(() => readRuns(join(root, 'openintend/changes/c1'))).toThrow('runs: must be a list of verify runs');
-  expect(() => appendRun(join(root, 'openintend/changes/c1'), RUN)).toThrow(UsageError);
+  const root = project({ 'ivk/changes/c1/verify.yaml': 'runs: [\n' });
+  expect(() => readRuns(join(root, 'ivk/changes/c1'))).toThrow(UsageError);
+  expect(() => readRuns(join(root, 'ivk/changes/c1'))).toThrow('ivk/changes/c1/verify.yaml');
+  write(root, { 'ivk/changes/c1/verify.yaml': 'runs:\n  - n: one\n' });
+  expect(() => readRuns(join(root, 'ivk/changes/c1'))).toThrow('a run needs n, a whole number above zero');
+  write(root, { 'ivk/changes/c1/verify.yaml': 'runs: 3\n' });
+  expect(() => readRuns(join(root, 'ivk/changes/c1'))).toThrow('runs: must be a list of verify runs');
+  expect(() => appendRun(join(root, 'ivk/changes/c1'), RUN)).toThrow(UsageError);
 });
 
-const C1 = 'openintend/changes/c1';
+const C1 = 'ivk/changes/c1';
 const yamlOf = (runs: unknown[], extra = '') => stringify({ runs }) + extra;
 const readWith = (runs: unknown[], extra = '') => {
   const root = project({ [`${C1}/verify.yaml`]: yamlOf(runs, extra) });
@@ -56,7 +56,7 @@ const RESULT = { command: 'npx vitest run a.test.ts', status: 'passed', exit_cod
 test('strict reading: a run whose ok disagrees with its counts is refused, naming the run', () => {
   const read = readWith([{ n: 1, ...RUN }, { n: 2, ...RUN, passed: 1, failed: 1 }]);
   expect(read).toThrow(UsageError);
-  expect(read).toThrow(/openintend\/changes\/c1\/verify\.yaml: run 2: ok is true but 1 of 2 checks failed/);
+  expect(read).toThrow(/ivk\/changes\/c1\/verify\.yaml: run 2: ok is true but 1 of 2 checks failed/);
   expect(readWith([{ n: 1, ...RUN, ok: false }])).toThrow(/run 1: ok is false but every one of 2 checks passed/);
   expect(readWith([{ n: 1, ...RUN, checks: 0, passed: 0, ok: true }])).toThrow(/run 1: ok is true but no check ran/);
   expect(readWith([{ n: 1, ...RUN, passed: 3 }])).toThrow(/run 1: passed and failed must add up to checks/);

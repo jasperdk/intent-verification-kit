@@ -160,10 +160,10 @@ export function readLedger(text: string): LedgerEntry[] {
     try {
       data = JSON.parse(raw);
     } catch {
-      throw new UsageError(`openintend/ledger.jsonl line ${line} is not valid JSON`, fileHint('openintend/ledger.jsonl', `line ${line} must be valid JSON`));
+      throw new UsageError(`ivk/ledger.jsonl line ${line} is not valid JSON`, fileHint('ivk/ledger.jsonl', `line ${line} must be valid JSON`));
     }
     if (data === null || typeof data !== 'object' || Array.isArray(data)) {
-      throw new UsageError(`openintend/ledger.jsonl line ${line} is not a JSON object`, fileHint('openintend/ledger.jsonl', `line ${line} must be a JSON object`));
+      throw new UsageError(`ivk/ledger.jsonl line ${line} is not a JSON object`, fileHint('ivk/ledger.jsonl', `line ${line} must be a JSON object`));
     }
     const record = data as Record<string, unknown>;
     entries.push({ kind: kindOf(record), id: asText(record.id ?? record.change ?? ''), line, raw, data: record });

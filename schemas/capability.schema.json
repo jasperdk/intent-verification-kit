@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/capability.schema.json",
-  "title": "openintend/intents/<capability>/capability.yaml",
+  "title": "ivk/intents/<capability>/capability.yaml",
   "description": "A canonical capability's stored risk, written by archive.",
   "type": "object",
   "additionalProperties": false,

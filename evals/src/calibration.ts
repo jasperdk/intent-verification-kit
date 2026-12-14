@@ -1,12 +1,13 @@
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { Refusal } from '../../src/change/approvals.js';
+import { EARLIER_FOLDER } from '../../src/earlier-names.js';
 import { UsageError } from '../../src/project.js';
-import { readJson, readManifest, readRecords, requireReal } from './run.js';
+import { armFolder, readJson, readManifest, readRecords, requireReal } from './run.js';
 import { mulberry32 } from './stats.js';
 import type { Arm, Kind, RunRecord, Task } from './types.js';
 
-const ARMS: Arm[] = ['openintend', 'harness', 'bare'];
+const ARMS: Arm[] = ['ivk', 'harness', 'bare'];
 const KINDS: Kind[] = ['plain', 'silent', 'constraint', 'regression', 'conflict'];
 const RATINGS = ['met', 'partly', 'missed'];
 
@@ -21,14 +22,15 @@ export interface Agreement { rated: number; agree: number; disagreements: { k: n
 
 /**
  * What names an arm or the harness, removed in every arm so absence says nothing:
- * `AGENTS.md`, `CLAUDE.md` and `.claude` at any depth; at the root `openintend/`,
+ * `AGENTS.md`, `CLAUDE.md` and `.claude` at any depth; at the root `ivk/`,
  * `.oi-eval*` and `docs/requirements.md`.
  */
 function stripped(rel: string): boolean {
   const parts = rel.split('/');
   const [top] = parts;
   if (parts.some((p) => p === 'AGENTS.md' || p === 'CLAUDE.md' || p === '.claude')) return true;
-  return top === 'openintend' || top.startsWith('.oi-eval') || rel === 'docs/requirements.md';
+  // A workspace of earlier results has the project folder under its earlier name.
+  return top === 'ivk' || top === EARLIER_FOLDER || top.startsWith('.oi-eval') || rel === 'docs/requirements.md';
 }
 
 /** The runs a person can judge: first runs, except those that ended in error and those of a smoke task. */
@@ -79,16 +81,18 @@ export function sample(results: string, tasks: Task[], n = 20, seed = 1): void {
   }
   const order = shuffle(drawn, next);
 
+  // The first run of a record, also of earlier results under the arm's earlier name.
+  const runOf = (record: RunRecord) => join(armFolder(results, record.task, record.arm), '1');
   // Everything that will be copied must exist before anything is written: a failure leaves no partial sample.
   for (const { record } of order) {
-    const from = join(results, `runs/${record.task}/${record.arm}/1`, 'workspace');
-    if (!existsSync(from)) throw new UsageError(`cannot sample runs/${record.task}/${record.arm}/1: ${from} is missing`);
+    const from = join(runOf(record), 'workspace');
+    if (!existsSync(from)) throw new UsageError(`cannot sample ${relative(results, runOf(record))}: ${from} is missing`);
   }
   const base = calibrationDir(results);
   const key: Record<string, KeyEntry> = {};
   order.forEach(({ record, task }, i) => {
     const k = i + 1;
-    const run = `runs/${record.task}/${record.arm}/1`;
+    const run = relative(results, runOf(record)).split('\\').join('/');
     const from = join(results, run, 'workspace');
     const to = join(base, String(k));
     cpSync(from, to, { recursive: true, filter: (src) => !stripped(src.slice(from.length + 1).split('\\').join('/')) });

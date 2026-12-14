@@ -12,7 +12,7 @@ import { flow2Files, INTENT_OK, project } from '../helpers/project.js';
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
 
-const C = 'openintend/changes/c1';
+const C = 'ivk/changes/c1';
 const NOW = new Date('2026-12-09T10:00:00.000Z');
 
 /** How a fake command ends; `report` is what it writes to the report path (a string as is, an object as JSON). */

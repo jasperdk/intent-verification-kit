@@ -21,7 +21,7 @@ import { C1, commitAll, deltaProject, git } from './close-in-one-pr/fixture.js';
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
 
-const CONFIG = 'openintend/config.yaml';
+const CONFIG = 'ivk/config.yaml';
 const NOW = new Date('2026-12-09T10:00:00.000Z');
 const failingRunner: Runner = (command) => ({ command, status: 'failed', exitCode: 1, durationMs: 1, tail: 'no' });
 
@@ -190,7 +190,7 @@ test('the archived payload carries the ledger line', () => {
   const root = project(flow2Files('c1'), configWith('  archived: cat > payload.json\n'));
   makeVerified(root, 'c1');
   expect(runArchive({ cwd: root, change: 'c1', runner: passingRunner, now: NOW }).exitCode).toBe(0);
-  const ledger = read(root, 'openintend/ledger.jsonl').trim().split('\n').at(-1)!;
+  const ledger = read(root, 'ivk/ledger.jsonl').trim().split('\n').at(-1)!;
   const payload = json(root, 'payload.json');
   expect(payload).toMatchObject({ version: 1, event: 'archived', change: 'c1', risk: 'standard', at: NOW.toISOString() });
   expect(payload.ledger).toEqual(JSON.parse(ledger));
@@ -427,8 +427,8 @@ test('only the owner-step label waives an owner-event finding', () => {
   const head = project({}, '');
   for (const [path, text] of Object.entries(files)) write(head, { [path]: text });
   write(head, {
-    'openintend/changes/c1/change.yaml': read(base, 'openintend/changes/c1/change.yaml'),
-    'openintend/changes/c1/design.md': '# Design\nchanged\n',
+    'ivk/changes/c1/change.yaml': read(base, 'ivk/changes/c1/change.yaml'),
+    'ivk/changes/c1/design.md': '# Design\nchanged\n',
     [CONFIG]: `version: 1\n${zone}on:\n  approved: curl x\n`,
   });
   const without = findings(base, head);
@@ -471,18 +471,18 @@ test("an event command runs in the step's environment", () => {
 
 test("an event command sees the step's records", () => {
   const root = approvedProject(
-    '  verified: cp openintend/changes/c1/verify.yaml seen-verify.yaml && cp openintend/changes/c1/fidelity.md seen-fidelity.md\n' +
-      '  blocked: cp openintend/changes/c1/loop.yaml seen-loop.yaml\n' +
-      '  archived: cp openintend/ledger.jsonl seen-ledger.jsonl && ls openintend/changes/archive > seen-archive.txt\n',
+    '  verified: cp ivk/changes/c1/verify.yaml seen-verify.yaml && cp ivk/changes/c1/fidelity.md seen-fidelity.md\n' +
+      '  blocked: cp ivk/changes/c1/loop.yaml seen-loop.yaml\n' +
+      '  archived: cp ivk/ledger.jsonl seen-ledger.jsonl && ls ivk/changes/archive > seen-archive.txt\n',
   );
   expect(verify(root).exitCode).toBe(0);
-  expect(read(root, 'seen-verify.yaml')).toBe(read(root, 'openintend/changes/c1/verify.yaml'));
-  expect(read(root, 'seen-fidelity.md')).toBe(read(root, 'openintend/changes/c1/fidelity.md'));
+  expect(read(root, 'seen-verify.yaml')).toBe(read(root, 'ivk/changes/c1/verify.yaml'));
+  expect(read(root, 'seen-fidelity.md')).toBe(read(root, 'ivk/changes/c1/fidelity.md'));
   expect(block(root).exitCode).toBe(0);
   expect(read(root, 'seen-loop.yaml')).toContain('the intent is silent on retries');
   runBlock({ cwd: root, change: 'c1', lift: true });
   expect(runArchive({ cwd: root, change: 'c1', runner: passingRunner, now: NOW }).exitCode).toBe(0);
-  expect(read(root, 'seen-ledger.jsonl')).toBe(read(root, 'openintend/ledger.jsonl'));
+  expect(read(root, 'seen-ledger.jsonl')).toBe(read(root, 'ivk/ledger.jsonl'));
   expect(read(root, 'seen-ledger.jsonl')).toContain('"c1"');
   expect(read(root, 'seen-archive.txt')).toContain('c1');
 });

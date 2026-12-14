@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { ledgerFile } from './archive/publish.js';
 import { canonicalDir, readBytesIfExists } from './change/load.js';
+import { MOVE } from './earlier-names.js';
 import { lineHash, readLedgerFile } from './ledger.js';
 
 export interface LedgerProblem {
@@ -66,24 +68,26 @@ export function checkLedger(root: string): LedgerCheck {
   for (const entry of entries) {
     const content = entry.data.content;
     if (entry.kind !== 'event' || content === null || typeof content !== 'object' || Array.isArray(content)) continue;
-    for (const [capability, hashes] of Object.entries(content as Record<string, unknown>)) {
+    for (const [named, hashes] of Object.entries(content as Record<string, unknown>)) {
+      // The capability that changed its name with the move (full-rename) is read under its new name.
+      const capability = named === MOVE.capability.from && !existsSync(canonicalDir(root, named)) ? MOVE.capability.to : named;
       const h = (hashes ?? {}) as Record<string, unknown>;
       latest.delete(capability);
       latest.set(capability, { line: entry.line, intent: h.intent ?? null, spec: h.spec ?? null });
     }
   }
-  const intentsDir = resolve(root, 'openintend', 'intents');
+  const intentsDir = resolve(root, 'ivk', 'intents');
   const capabilities: string[] = [];
   for (const [capability, published] of latest) {
     const dir = resolve(canonicalDir(root, capability));
     const inside = relative(intentsDir, dir);
     if (capability === '' || inside === '' || inside.startsWith('..') || inside.startsWith(sep) || resolve(intentsDir, inside) !== dir) {
-      problems.push({ line: published.line, kind: 'content', capability, message: `"${capability}" is not a capability under openintend/intents` });
+      problems.push({ line: published.line, kind: 'content', capability, message: `"${capability}" is not a capability under ivk/intents` });
       continue;
     }
     capabilities.push(capability);
     for (const name of ['intent', 'spec'] as const) {
-      const file = `openintend/intents/${inside.split(sep).join('/')}/${name}.md`;
+      const file = `ivk/intents/${inside.split(sep).join('/')}/${name}.md`;
       const bytes = readBytesIfExists(join(dir, `${name}.md`));
       const expected = published[name];
       let message: string | undefined;

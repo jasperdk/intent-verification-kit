@@ -41,11 +41,11 @@ test("validate shows the agent's hint under an issue in a spec", () => {
 test("an issue in an approved intent is the owner's", () => {
   const root = project(flow2Files('c1'));
   approveIntentAs(root, 'c1');
-  write(root, { 'openintend/changes/c1/intents/cap/intent.md': '# T\n## Intent\nwhy\n' });
+  write(root, { 'ivk/changes/c1/intents/cap/intent.md': '# T\n## Intent\nwhy\n' });
   const r = runValidate({ cwd: root });
   const hint = after(r.stdout, 'missing-element');
   expect(hint).toMatch(/^ {2}Next \(owner\): /);
-  expect(hint).toContain('openintend/changes/c1/intents/cap/intent.md');
+  expect(hint).toContain('ivk/changes/c1/intents/cap/intent.md');
   expect(hint).toContain('ivk approve c1');
   expect(hint).toMatch(/An agent stops here and says so\.$/);
 });
@@ -125,9 +125,9 @@ test('each hook refusal carries a hint', () => {
     checkCommand('ivk approve demo'),
     checkCommand('ivk override demo intents/cap/intent.md --from /tmp/x'),
     checkCommand('gh pr edit 1 --add-label owner-step'),
-    checkWrite(root, 'openintend/ledger.jsonl', ''),
-    checkWrite(root, 'openintend/changes/demo/loop.yaml', ''),
-    checkWrite(root, 'openintend/changes/demo/intents/cap/intent.md', 'x'),
+    checkWrite(root, 'ivk/ledger.jsonl', ''),
+    checkWrite(root, 'ivk/changes/demo/loop.yaml', ''),
+    checkWrite(root, 'ivk/changes/demo/intents/cap/intent.md', 'x'),
     checkWrite(root, '.claude/settings.json', null),
   ];
   for (const [i, refusal] of refusals.entries()) {
@@ -148,12 +148,12 @@ test('each guard finding carries a hint', () => {
   const base = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-base-')));
   cpSync(head, base, { recursive: true });
 
-  write(head, { 'openintend/changes/open/intents/other/intent.md': `${INTENT_OK}changed\n` });
+  write(head, { 'ivk/changes/open/intents/other/intent.md': `${INTENT_OK}changed\n` });
   approveIntentAs(head, 'open');
-  const ledger = join(head, 'openintend/ledger.jsonl');
+  const ledger = join(head, 'ivk/ledger.jsonl');
   writeFileSync(ledger, `${readFileSync(ledger, 'utf8')}{"v":2,"id":"made-up"}\n`);
-  writeFileSync(join(head, 'openintend/intents/cap/intent.md'), 'edited\n');
-  write(head, { 'openintend/changes/archive/2026-01-01-made-up/notes.md': 'by hand\n' });
+  writeFileSync(join(head, 'ivk/intents/cap/intent.md'), 'edited\n');
+  write(head, { 'ivk/changes/archive/2026-01-01-made-up/notes.md': 'by hand\n' });
 
   const { violations } = guard({ base, head });
   expect(violations.length).toBeGreaterThanOrEqual(4);

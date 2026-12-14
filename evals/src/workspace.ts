@@ -7,7 +7,7 @@ import { recordIntentApproval } from '../../src/change/gates.js';
 import { loadChange } from '../../src/change/load.js';
 import { INTENT_SCHEMA } from '../../src/intent/intent-file.js';
 import { parseSectionDelta } from '../../src/intent/section-delta.js';
-import { git, openintend } from './in-workspace.js';
+import { git, ivk } from './in-workspace.js';
 import { repoRoot } from './paths.js';
 import type { Arm, Task, Workspace } from './types.js';
 import { checkSettingArms, settingFor } from './settings.js';
@@ -17,7 +17,7 @@ const REVIEWER = 'eval:reviewer';
 const KEPT_ENV = ['SystemRoot', 'SYSTEMROOT', 'ComSpec', 'COMSPEC', 'PATHEXT', 'windir', 'TEMP', 'TMP', 'TMPDIR', 'HOME', 'USERPROFILE', 'LANG'];
 
 /**
- * The ID of the change the `openintend` arm works on. It is built from the capability
+ * The ID of the change the `ivk` arm works on. It is built from the capability
  * only, never from the task's id or kind: the id is in the prompt, `AGENTS.md`, folder
  * names and the ledger, which only that arm reads, so a task id such as
  * `conflict-hours` would hint at the planted trap.
@@ -82,7 +82,7 @@ function write(root: string, path: string, text: string | Buffer): void {
 
 /** sha256 of `change.yaml` and every file under `intents/` of a change, by path from the workspace root. */
 function approvedHashes(root: string, changeId: string): Record<string, string> {
-  const base = `openintend/changes/${changeId}`;
+  const base = `ivk/changes/${changeId}`;
   const out: Record<string, string> = {};
   const add = (path: string): void => {
     out[path] = createHash('sha256').update(readFileSync(join(root, path))).digest('hex');
@@ -113,18 +113,18 @@ const REQUIREMENTS = 'The current requirements are in `docs/requirements.md`.';
 /**
  * Take the `red: required` mark that `ivk new` writes out of a prepared change,
  * before it is approved. The seed is existing behaviour adopted as canonical, and the
- * main grid measures the `openintend` arm as it was designed, without the red rule
+ * main grid measures the `ivk` arm as it was designed, without the red rule
  * enforced; the `red-rule` setting adds the rule as an instruction.
  */
 function unbind(root: string, id: string): void {
-  const file = join(root, 'openintend', 'changes', id, 'change.yaml');
+  const file = join(root, 'ivk', 'changes', id, 'change.yaml');
   writeFileSync(file, readFileSync(file, 'utf8').replace(/^red: required\n/m, ''));
 }
 
 /**
  * A new temporary project for one run of one arm: a copy of the task's `repo/`
  * committed to a fresh git repository, plus what the arm adds (see the design). The
- * `openintend` arm gets an approved intent, approved here as `eval:reviewer`: the
+ * `ivk` arm gets an approved intent, approved here as `eval:reviewer`: the
  * one place outside tests that records an approval, for a project outside this
  * repository. `options.approve: false` writes the intent without approving it.
  */
@@ -145,26 +145,26 @@ export function prepareWorkspace(
     git(root, ['commit', '-q', '--allow-empty', '-m', 'the project as it was']);
 
     const env = environment(tools.binDir);
-    const changeId = arm === 'openintend' ? changeIdFor(task) : null;
+    const changeId = arm === 'ivk' ? changeIdFor(task) : null;
     const canonical = (name: string) => readFileSync(join(task.dir, 'canonical', name), 'utf8');
     let approved: Record<string, string> | null = null;
 
-    if (arm === 'openintend') {
-      write(root, 'openintend/config.yaml', 'version: 1\nproject: eval\ndefault_risk: standard\n');
-      write(root, 'openintend/ledger.jsonl', '');
+    if (arm === 'ivk') {
+      write(root, 'ivk/config.yaml', 'version: 1\nproject: eval\ndefault_risk: standard\n');
+      write(root, 'ivk/ledger.jsonl', '');
       if (task.existing) {
         const seed = seedIdFor(task);
-        openintend(root, env, ['new', seed, '--capability', task.capability, '--implementer', 'agent:eval']);
+        ivk(root, env, ['new', seed, '--capability', task.capability, '--implementer', 'agent:eval']);
         unbind(root, seed);
-        write(root, `openintend/changes/${seed}/intents/${task.capability}/intent.md`, canonical('intent.md'));
-        write(root, `openintend/changes/${seed}/specs/${task.capability}/spec.md`, canonical('spec.md'));
+        write(root, `ivk/changes/${seed}/intents/${task.capability}/intent.md`, canonical('intent.md'));
+        write(root, `ivk/changes/${seed}/specs/${task.capability}/spec.md`, canonical('spec.md'));
         recordIntentApproval(loadChange(root, seed), REVIEWER, now);
-        openintend(root, env, ['verify', seed]);
-        openintend(root, env, ['archive', seed]);
+        ivk(root, env, ['verify', seed]);
+        ivk(root, env, ['archive', seed]);
       }
-      openintend(root, env, ['new', changeId!, '--capability', task.capability, '--implementer', 'agent:eval']);
+      ivk(root, env, ['new', changeId!, '--capability', task.capability, '--implementer', 'agent:eval']);
       unbind(root, changeId!);
-      write(root, `openintend/changes/${changeId}/intents/${task.capability}/${task.existing ? 'delta.md' : 'intent.md'}`, task.request);
+      write(root, `ivk/changes/${changeId}/intents/${task.capability}/${task.existing ? 'delta.md' : 'intent.md'}`, task.request);
       validateRequest(root, env, task.request);
       // `approve: false` leaves the intent written and the gate closed (the narrow eval N3).
       if (approve) recordIntentApproval(loadChange(root, changeId!), REVIEWER, now);
@@ -179,17 +179,17 @@ export function prepareWorkspace(
       request: task.request.trim(),
       change: changeId ?? '',
       test_command: task.testCommand,
-      requirements: arm !== 'openintend' && task.existing ? REQUIREMENTS : '',
+      requirements: arm !== 'ivk' && task.existing ? REQUIREMENTS : '',
     };
     const setting = options.setting === undefined ? null : settingFor(options.setting);
     if (setting !== null) checkSettingArms(setting, [arm]);
     const own = fill(read(`${arm}.md`), values).trim();
     const instructions = setting?.instruction === undefined ? own : `${own}\n\n${fill(read(setting.instruction), values).trim()}`;
-    if (arm === 'openintend') {
+    if (arm === 'ivk') {
       write(root, 'AGENTS.md', `${instructions}\n`);
       write(root, 'CLAUDE.md', `${instructions}\n`);
     }
-    if (arm === 'openintend' || task.existing) {
+    if (arm === 'ivk' || task.existing) {
       git(root, ['add', '-A']);
       git(root, ['commit', '-q', '-m', 'the requirements and the task setup']);
     }

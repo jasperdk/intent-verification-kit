@@ -93,7 +93,7 @@ export const describeUncovered = (item: Uncovered) => `${item.capability}: ${ite
 export function coverageRefusals(change: Change, merged: MergedCapability[] = mergedCapabilities(change)): string[] {
   const complete = new Map(merged.map((m) => [m.capability, !m.exists || m.oldFormat]));
   return uncoveredItems(change, merged).map((item) => {
-    const folder = `openintend/changes/${change.id}/specs/${item.capability}`;
+    const folder = `ivk/changes/${change.id}/specs/${item.capability}`;
     const missing =
       item.kind === 'outcome'
         ? "no criterion of the change's own spec serves it"

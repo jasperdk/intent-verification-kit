@@ -9,7 +9,7 @@ ships the checks, and one command puts them in a project:
 |---|---|---|
 | `claude-code pre-tool-use` | `.claude/settings.json`, `PreToolUse` | Before each shell command (`Bash`, `PowerShell`) and file edit of a Claude Code agent: refuses one that breaks a rule, and tells the agent why |
 | `claude-code stop` | `.claude/settings.json`, `Stop` | When the agent tries to end its session: keeps it working while `ivk loop` says continue (only when `IVK_CHANGE` names a change) |
-| `ci guard workflow` | `.github/workflows/openintend-guard.yml` | On every pull request: runs the base branch's `ivk guard` on the pull request and fails it on a finding |
+| `ci guard workflow` | `.github/workflows/ivk-guard.yml` | On every pull request: runs the base branch's `ivk guard` on the pull request and fails it on a finding |
 | `git pre-push` (optional) | the clone's `.git/hooks/pre-push` | Before every push: runs `ivk guard` |
 
 First [install the CLI in the project](#install-the-cli-in-a-project), so that the hooks and CI find it. Then:

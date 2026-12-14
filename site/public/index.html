@@ -125,7 +125,7 @@ shift-handover: run 1 is a red run; 2 of 2 items did what their class says</pre>
       <p>The agent does not decide that it is finished. It asks, and the exit code answers: <code>1</code> means keep working, <code>0</code> means it may stop.</p>
       <p>Rounds have a budget. When the intent leaves a question too important to guess, the agent runs <code>ivk block</code> and hands it back to you.</p></div>
       <div class="ex"><pre class="term" role="group" aria-label="Terminal"><i>$</i> ivk verify shift-handover
-shift-handover: run 2, 1 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
+shift-handover: run 2, 1 of 2 checks passed; wrote ivk/changes/shift-handover/fidelity.md
 `node --test --test-name-pattern="open tasks" handover.test.js`: failed (exit 1)
 <em>…</em>
 
@@ -137,7 +137,7 @@ shift-handover: continue (round 1 of 20). Next (implementer): ivk verify shift-h
 shift-handover: blocked. Next (owner): read the block, then ivk approve shift-handover or ivk block shift-handover --lift</pre>
       <p>You approve the intent again as it was. The agent records its assumption and corrects the code.</p>
       <pre class="term" role="group" aria-label="Terminal, after the code is corrected"><i>$</i> ivk verify shift-handover
-shift-handover: run 3, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
+shift-handover: run 3, 2 of 2 checks passed; wrote ivk/changes/shift-handover/fidelity.md
 
 <i>$</i> ivk archive shift-handover
 shift-handover: archived 1 capability(ies) (shift-handover); verify run 3 passed earlier and no file has changed since, so no check was run again; one ledger line written
@@ -152,8 +152,8 @@ shift-handover: stop (archived)
       <p>The verdict blocks nothing. It is the measurement, and a correction can link back to it.</p></div>
       <div class="ex"><pre class="term" role="group" aria-label="Terminal"><i>$</i> ivk verdict shift-handover partly
 shift-handover: verdict partly recorded
-Written: openintend/ledger.jsonl</pre>
-      <pre class="file" role="group" aria-label="The line added to the ledger">{"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-11","verdict":"partly","note":"Cancelled tasks should have been listed.","prev":"6dcc45dd50db477d0503f8d2a4fb86e51b6f4d3a722f51189fa0d4d71e4625dc"}</pre></div>
+Written: ivk/ledger.jsonl</pre>
+      <pre class="file" role="group" aria-label="The line added to the ledger">{"v":3,"type":"verdict","id":"shift-handover","date":"2026-12-14","verdict":"partly","note":"Cancelled tasks should have been listed.","prev":"5009bd5602521186478774b8e47b0c40e866a1d8201014ad3d0bff9795b8607c"}</pre></div>
     </li>
   </ol>
 </section>
@@ -213,12 +213,12 @@ ivk init
 ivk new shift-handover --capability shift-handover
 ivk status shift-handover</pre></div>
   </div>
-  <p class="after"><code>init</code> creates the <code>openintend/</code> folder and writes your agent’s instructions in <code>AGENTS.md</code>. <a href="https://github.com/jasperdk/intent-verification-kit/blob/main/docs/README.md">Read the documentation</a></p>
+  <p class="after"><code>init</code> creates the <code>ivk/</code> folder and writes your agent’s instructions in <code>AGENTS.md</code>. <a href="https://github.com/jasperdk/intent-verification-kit/blob/main/docs/README.md">Read the documentation</a></p>
 </section>
 
 <section class="wrap origin" aria-labelledby="origin-h">
   <h2 id="origin-h">Built with itself</h2>
-  <div><p>Intent Verification Kit is a tool for intent-driven development, and its own repository uses it. Its <a href="https://github.com/jasperdk/intent-verification-kit/blob/main/openintend/ledger.jsonl">ledger</a> and every <a href="https://github.com/jasperdk/intent-verification-kit/tree/main/openintend/changes/archive">archived change</a> are there to read.</p>
+  <div><p>Intent Verification Kit is a tool for intent-driven development, and its own repository uses it. Its <a href="https://github.com/jasperdk/intent-verification-kit/blob/main/ivk/ledger.jsonl">ledger</a> and every <a href="https://github.com/jasperdk/intent-verification-kit/tree/main/ivk/changes/archive">archived change</a> are there to read.</p>
   <p>The approach comes from <a href="https://intentdrivendevelopment.org">Intent-Driven Development</a>. Two things differ: the person’s intent and the agent’s spec are separate files, and the result is judged with a word from a person, not a percentage.</p></div>
 </section>
 </main>

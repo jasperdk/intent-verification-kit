@@ -11,7 +11,7 @@ import { earlierFiles, flow2Files, project, snapshot } from '../helpers/project.
 import { passingRunner } from '../helpers/workflow.js';
 import { withoutHint } from '../helpers/hints.js';
 
-const DIR = 'openintend/changes/x';
+const DIR = 'ivk/changes/x';
 const LIFT_OR_APPROVE = 'read the block, then ivk approve x or ivk block x --lift';
 
 /** Instants in order: `T(1)` is before `T(2)`. */

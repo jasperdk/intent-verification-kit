@@ -7,7 +7,7 @@ import { archivedOutcomes } from '../summary.js';
 import { wrapLines } from '../wrap.js';
 import { failure, ownerNext, refused, terminalHint, waitHint } from '../hints.js';
 
-const LEDGER = 'openintend/ledger.jsonl';
+const LEDGER = 'ivk/ledger.jsonl';
 
 export interface VerdictOptions {
   cwd: string;

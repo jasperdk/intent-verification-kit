@@ -13,7 +13,7 @@ import { flow2Files, INTENT_OK, project, write } from '../helpers/project.js';
 import { makeVerified, passingRunner } from '../helpers/workflow.js';
 import { C1, C2, commitAll, deltaProject } from './fixture.js';
 
-const CANON = 'openintend/intents/cap/intent.md';
+const CANON = 'ivk/intents/cap/intent.md';
 const intentGate = (root: string, id = 'c1') => {
   const change = loadChange(root, id);
   return flowGates(change, changeHashes(change), []).intent;

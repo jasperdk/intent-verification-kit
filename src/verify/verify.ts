@@ -76,13 +76,13 @@ const refused = (refusal: string, hint: string): Verification => ({ ok: false, i
 
 /** What to do after a refusal for a missing or uncovering spec. */
 export const specsHint = (id: string) =>
-  agentNext(`write what is named above under openintend/changes/${id}/specs/, then run ivk verify ${id} again`);
+  agentNext(`write what is named above under ivk/changes/${id}/specs/, then run ivk verify ${id} again`);
 
 /** Why a change cannot be verified before anything is read for validation: a missing spec, an uncovered change. */
 export function refusalOf(change: Change, merged: ReturnType<typeof mergedCapabilities>): string | undefined {
   const missing = merged
     .filter((m) => m.intent.source !== 'none' && m.spec.source === 'none')
-    .map((m) => `${m.capability} has an intent but no spec: write openintend/changes/${change.id}/specs/${m.capability}/spec.md`);
+    .map((m) => `${m.capability} has an intent but no spec: write ivk/changes/${change.id}/specs/${m.capability}/spec.md`);
   // A changed outcome or constraint is checked by the change's own spec, never by the canonical one alone.
   const refusals = [...missing, ...coverageRefusals(change, merged)];
   return refusals.length > 0 ? refusals.join('\n') : undefined;
@@ -146,7 +146,7 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
     };
   }
   // Before any check runs: the commit and the tree the red is recorded against.
-  const head = headOf(change.root, `openintend/changes/${change.id}/verify.yaml`);
+  const head = headOf(change.root, `ivk/changes/${change.id}/verify.yaml`);
   const results = runChangeChecks(
     [...new Set(items.flatMap((item) => item.commands))],
     change.root,

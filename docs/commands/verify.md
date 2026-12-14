@@ -15,7 +15,7 @@
 The CLI checks the files before it runs any commands.
 
 1. A capability with an intent but no spec is refused (`<capability> has an intent but
-   no spec: write openintend/changes/<id>/specs/<capability>/spec.md`), exit `1`.
+   no spec: write ivk/changes/<id>/specs/<capability>/spec.md`), exit `1`.
    So is an outcome or a constraint that the change adds or modifies and that the
    change's own spec does not cover, one line per item: `<capability>: outcome
    "<name>" is changed by <id> but no criterion of the change's own spec serves it`
@@ -56,7 +56,7 @@ It then writes `fidelity.md` and appends the run to `verify.yaml`; see
 
 ```
 $ ivk verify shift-handover
-shift-handover: run 1, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
+shift-handover: run 1, 2 of 2 checks passed; wrote ivk/changes/shift-handover/fidelity.md
 ```
 
 For a change with `red: required` it also exits `1` while a new item is not
@@ -203,7 +203,7 @@ replay passed on the present intent, spec, test side and replay settings, and co
 the latest red of every item but those marked `REPLAY: none`. Product code may change
 after it: a replay takes that from the red commit.
 
-**Setting it up.** In `openintend/config.yaml`:
+**Setting it up.** In `ivk/config.yaml`:
 
 ```yaml
 verify:
@@ -215,7 +215,7 @@ verify:
 The [patterns](../workflow.md#zones-the-autonomy-boundary) are those of `force_high`, relative to the project root.
 Name everything the tests read that is not product code: fixtures and helpers too. The
 temporary checkout holds no ignored file, so link installed dependencies or build there
-with `replay_setup`; `IVK_CHECKOUT` (also set under its earlier name, `OPENINTEND_CHECKOUT`) is the path of the checkout the replay was
+with `replay_setup`; `IVK_CHECKOUT` is the path of the checkout the replay was
 started in, and the command has the time limit of a check.
 
 **Keeping a red replayable.** The red commit has to stay in the history: after a red run,
@@ -275,7 +275,7 @@ A spec without a command prints `<id>: no checks`. `--json` prints `{ "change",
 ## Read a project-wide result
 
 With no change ID, `verify` looks for drift from the canonical specs in
-`openintend/intents/`. It runs each distinct command once with the same time
+`ivk/intents/`. It runs each distinct command once with the same time
 limit as a change check. It prints the results without writing files. CI runs
 this check on pull requests and on `main`.
 

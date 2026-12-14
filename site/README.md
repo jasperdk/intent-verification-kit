@@ -76,8 +76,8 @@ may not read the page never sees the `noindex`. Two things have to be true first
 - The repository is public. Until then the links to it and the install steps fail for
   visitors.
 - The tool installs the command `ivk`: the rename (the change `product-name`) is on
-  `main`. Until then the install steps give a visitor only `openintend`, and the next
-  command on the page fails. A test refuses an announced page before that.
+  `main`. Until then the install steps give a visitor only the command's earlier name,
+  and the next command on the page fails. A test refuses an announced page before that.
 
 Then:
 

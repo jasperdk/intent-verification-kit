@@ -19,13 +19,13 @@ const CAPABILITIES = ['decision-prompts', 'decision-words', 'task-planning'];
 function specs(): Map<string, string> {
   const found = new Map<string, string>();
   for (const change of CHANGES) {
-    if (!existsSync(join(REPO, 'openintend/changes', change))) continue;
+    if (!existsSync(join(REPO, 'ivk/changes', change))) continue;
     for (const merged of mergedCapabilities(loadChange(REPO, change))) {
       if (CAPABILITIES.includes(merged.capability) && merged.spec.text !== null) found.set(merged.capability, merged.spec.text);
     }
   }
   for (const capability of CAPABILITIES) {
-    if (!found.has(capability)) found.set(capability, readFileSync(join(REPO, 'openintend/intents', capability, 'spec.md'), 'utf8'));
+    if (!found.has(capability)) found.set(capability, readFileSync(join(REPO, 'ivk/intents', capability, 'spec.md'), 'utf8'));
   }
   return found;
 }

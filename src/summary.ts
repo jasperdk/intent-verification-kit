@@ -96,7 +96,7 @@ export function intentBrief(change: Change, width: number): string[] {
   const lines: string[] = [];
   const policy = riskPolicy(change.root);
   for (const m of changedIntents(change)) {
-    const file = m.intent.file ?? `openintend/changes/${change.id}/intents/${m.capability}/`;
+    const file = m.intent.file ?? `ivk/changes/${change.id}/intents/${m.capability}/`;
     if (m.intent.text === null) {
       lines.push(`  ${m.capability}: the intent cannot be put together: see ${file}`);
       continue;
@@ -162,7 +162,7 @@ export function intentSummary(change: Change, width: number): string[] {
     for (const s of projectSectionsOf(m.intent.text, policy)) {
       lines.push(`  ${s.name}`, `    ${flat(s.text) || '(none stated)'}`, '');
     }
-    lines.push(`  Full text: ${m.intent.file ?? `openintend/changes/${change.id}/intents/${m.capability}/`}`, '');
+    lines.push(`  Full text: ${m.intent.file ?? `ivk/changes/${change.id}/intents/${m.capability}/`}`, '');
   }
   return wrapLines(lines, width);
 }
@@ -219,7 +219,7 @@ export function assumptions(change: Change): Assumption[] {
 
 /** What an archived change set out to do: the outcomes (or, in the earlier format, criteria) in its archive folder. */
 export function archivedOutcomes(root: string, id: string, date: string): { folder: string; outcomes: Array<{ name: string; statement: string }> } {
-  const folder = `openintend/changes/archive/${date}-${id}`;
+  const folder = `ivk/changes/archive/${date}-${id}`;
   const intents = join(changesDir(root), 'archive', `${date}-${id}`, 'intents');
   const outcomes: Array<{ name: string; statement: string }> = [];
   const add = (items: Array<{ name: string; body: string }>) =>

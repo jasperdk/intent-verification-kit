@@ -27,7 +27,7 @@ const OLD_CANONICAL =
 
 function project(files: Record<string, string>, config = 'version: 1\ndefault_risk: standard\n') {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-')));
-  const all = { 'openintend/config.yaml': config, ...files };
+  const all = { 'ivk/config.yaml': config, ...files };
   for (const [path, content] of Object.entries(all)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), content);
@@ -42,7 +42,7 @@ test('findProjectRoot walks up to the folder holding openintend/config.yaml', ()
 });
 
 test('clean project exits 0', () => {
-  const root = project({ 'openintend/intents/a/intent.md': INTENT_OK });
+  const root = project({ 'ivk/intents/a/intent.md': INTENT_OK });
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toContain('1 file(s), 0 error(s), 0 warning(s)');
@@ -50,27 +50,27 @@ test('clean project exits 0', () => {
 });
 
 test('errors exit 1 and name the file', () => {
-  const root = project({ 'openintend/intents/a/intent.md': NO_CONTEXT });
+  const root = project({ 'ivk/intents/a/intent.md': NO_CONTEXT });
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(1);
-  expect(r.stdout).toContain('openintend/intents/a/intent.md');
+  expect(r.stdout).toContain('ivk/intents/a/intent.md');
   expect(r.stdout).toContain('missing-element');
 });
 
 test('issue lines carry path, line, level and code', () => {
   const root = project({
-    'openintend/intents/a/intent.md': `${INTENT_OK}#### Scenario: S\n`,
+    'ivk/intents/a/intent.md': `${INTENT_OK}#### Scenario: S\n`,
   });
   const r = runValidate({ cwd: root });
   expect(r.stdout.split('\n')[0]).toMatch(
-    /^openintend\/intents\/a\/intent\.md:12 error scenario-in-intent /,
+    /^ivk\/intents\/a\/intent\.md:12 error scenario-in-intent /,
   );
 });
 
 test('warnings alone exit 0', () => {
   const root = project({
-    'openintend/intents/a/intent.md': INTENT_OK,
-    'openintend/intents/a/spec.md': SPEC_OK.replace('It SHALL work.', 'It works.'),
+    'ivk/intents/a/intent.md': INTENT_OK,
+    'ivk/intents/a/spec.md': SPEC_OK.replace('It SHALL work.', 'It works.'),
   });
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(0);
@@ -80,23 +80,23 @@ test('warnings alone exit 0', () => {
 
 test('risk comes from change.yaml', () => {
   const root = project({
-    'openintend/changes/c/change.yaml': 'id: c\nflow: 2\nrisk: low\n',
-    'openintend/changes/c/intents/a/intent.md': LOW_OK,
+    'ivk/changes/c/change.yaml': 'id: c\nflow: 2\nrisk: low\n',
+    'ivk/changes/c/intents/a/intent.md': LOW_OK,
   });
   expect(runValidate({ cwd: root }).exitCode).toBe(0);
 });
 
 test('--risk overrides change.yaml', () => {
   const root = project({
-    'openintend/changes/c/change.yaml': 'id: c\nflow: 2\nrisk: low\n',
-    'openintend/changes/c/intents/a/intent.md': LOW_OK,
+    'ivk/changes/c/change.yaml': 'id: c\nflow: 2\nrisk: low\n',
+    'ivk/changes/c/intents/a/intent.md': LOW_OK,
   });
   expect(runValidate({ cwd: root, risk: 'high' }).exitCode).toBe(1);
 });
 
 test('default risk comes from config.yaml', () => {
   const root = project(
-    { 'openintend/intents/a/intent.md': LOW_OK },
+    { 'ivk/intents/a/intent.md': LOW_OK },
     'version: 1\ndefault_risk: low\n',
   );
   expect(runValidate({ cwd: root }).exitCode).toBe(0);
@@ -104,8 +104,8 @@ test('default risk comes from config.yaml', () => {
 
 test('archive folder is skipped', () => {
   const root = project({
-    'openintend/intents/a/intent.md': INTENT_OK,
-    'openintend/changes/archive/2026-01-01-old/intents/a/intent.md': NO_CONTEXT,
+    'ivk/intents/a/intent.md': INTENT_OK,
+    'ivk/changes/archive/2026-01-01-old/intents/a/intent.md': NO_CONTEXT,
   });
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(0);
@@ -114,15 +114,15 @@ test('archive folder is skipped', () => {
 
 test('json shape is stable and files are sorted', () => {
   const root = project({
-    'openintend/intents/b/intent.md': INTENT_OK,
-    'openintend/intents/a/intent.md': NO_CONTEXT,
+    'ivk/intents/b/intent.md': INTENT_OK,
+    'ivk/intents/a/intent.md': NO_CONTEXT,
   });
   const r = runValidate({ cwd: root, json: true });
   const out = JSON.parse(r.stdout);
   expect(Object.keys(out)).toEqual(['files', 'errors', 'warnings']);
   expect(out.files.map((f: { path: string }) => f.path)).toEqual([
-    'openintend/intents/a/intent.md',
-    'openintend/intents/b/intent.md',
+    'ivk/intents/a/intent.md',
+    'ivk/intents/b/intent.md',
   ]);
   expect(out.files[0].risk).toBe('standard');
   expect(out.files[0].issues[0]).toMatchObject({ level: 'error', code: 'missing-element' });
@@ -132,10 +132,10 @@ test('json shape is stable and files are sorted', () => {
 
 test('a single path can be validated from a subfolder', () => {
   const root = project({
-    'openintend/intents/a/intent.md': INTENT_OK,
-    'openintend/intents/b/intent.md': NO_CONTEXT,
+    'ivk/intents/a/intent.md': INTENT_OK,
+    'ivk/intents/b/intent.md': NO_CONTEXT,
   });
-  const r = runValidate({ cwd: join(root, 'openintend/intents'), path: 'a/intent.md' });
+  const r = runValidate({ cwd: join(root, 'ivk/intents'), path: 'a/intent.md' });
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toContain('1 file(s)');
 });
@@ -150,26 +150,26 @@ test('outside a project exits 2', () => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'not-a-project-')));
   const r = runValidate({ cwd: dir });
   expect(r.exitCode).toBe(2);
-  expect(withoutHint(r.stderr)).toBe('No Intent Verification Kit project found (looked for openintend/config.yaml)');
+  expect(withoutHint(r.stderr)).toBe('No Intent Verification Kit project found (looked for ivk/config.yaml)');
   expect(r.stdout).toBe('');
 });
 
 test('missing path exits 2', () => {
-  const root = project({ 'openintend/intents/a/intent.md': INTENT_OK });
+  const root = project({ 'ivk/intents/a/intent.md': INTENT_OK });
   const r = runValidate({ cwd: root, path: 'nope.md' });
   expect(r.exitCode).toBe(2);
   expect(r.stderr).toContain('nope.md');
 });
 
 test('invalid --risk exits 2', () => {
-  const root = project({ 'openintend/intents/a/intent.md': INTENT_OK });
+  const root = project({ 'ivk/intents/a/intent.md': INTENT_OK });
   const r = runValidate({ cwd: root, risk: 'extreme' as never });
   expect(r.exitCode).toBe(2);
   expect(r.stderr).toContain('extreme');
 });
 
 test('unreadable config exits 2 without a stack trace', () => {
-  const root = project({ 'openintend/intents/a/intent.md': INTENT_OK }, 'default_risk: [oops\n');
+  const root = project({ 'ivk/intents/a/intent.md': INTENT_OK }, 'default_risk: [oops\n');
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(2);
   expect(withoutHint(r.stderr).split('\n')).toHaveLength(1);
@@ -177,8 +177,8 @@ test('unreadable config exits 2 without a stack trace', () => {
 
 test('invalid risk in change.yaml exits 2 and names the file', () => {
   const root = project({
-    'openintend/changes/c/change.yaml': 'id: c\nflow: 2\nrisk: severe\n',
-    'openintend/changes/c/intents/a/intent.md': LOW_OK,
+    'ivk/changes/c/change.yaml': 'id: c\nflow: 2\nrisk: severe\n',
+    'ivk/changes/c/intents/a/intent.md': LOW_OK,
   });
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(2);
@@ -187,8 +187,8 @@ test('invalid risk in change.yaml exits 2 and names the file', () => {
 
 test('a canonical capability is validated at its stored risk', () => {
   const root = project({
-    'openintend/intents/a/intent.md': LOW_OK,
-    'openintend/intents/a/capability.yaml': 'risk: low\n',
+    'ivk/intents/a/intent.md': LOW_OK,
+    'ivk/intents/a/capability.yaml': 'risk: low\n',
   });
   expect(runValidate({ cwd: root }).exitCode).toBe(0);
   expect(JSON.parse(runValidate({ cwd: root, json: true }).stdout).files[0].risk).toBe('low');
@@ -196,31 +196,31 @@ test('a canonical capability is validated at its stored risk', () => {
 });
 
 test('a canonical capability without stored risk uses the project default', () => {
-  const root = project({ 'openintend/intents/a/intent.md': LOW_OK });
+  const root = project({ 'ivk/intents/a/intent.md': LOW_OK });
   expect(JSON.parse(runValidate({ cwd: root, json: true }).stdout).files[0].risk).toBe('standard');
 });
 
 test('stored risk that is not a risk class exits 2 and names the file', () => {
   const root = project({
-    'openintend/intents/a/intent.md': LOW_OK,
-    'openintend/intents/a/capability.yaml': 'risk: severe\n',
+    'ivk/intents/a/intent.md': LOW_OK,
+    'ivk/intents/a/capability.yaml': 'risk: severe\n',
   });
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(2);
-  expect(r.stderr).toContain('openintend/intents/a/capability.yaml');
+  expect(r.stderr).toContain('ivk/intents/a/capability.yaml');
 });
 
 // --- delta.md --------------------------------------------------------------
 
-const DELTA_DIR = 'openintend/changes/x/intents/cap';
+const DELTA_DIR = 'ivk/changes/x/intents/cap';
 const ADD_B = '# Delta: cap\n\n## ADDED Constraints\n\n### Constraint: B\ny\n';
 
 /** Canonical `cap` at standard risk, and a change `x` holding the given files. */
 function deltaProject(files: Record<string, string>, changeRisk = 'standard', canonicalRisk = 'standard') {
   return project({
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/capability.yaml': `risk: ${canonicalRisk}\n`,
-    'openintend/changes/x/change.yaml': `id: x\nflow: 2\nrisk: ${changeRisk}\n`,
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/capability.yaml': `risk: ${canonicalRisk}\n`,
+    'ivk/changes/x/change.yaml': `id: x\nflow: 2\nrisk: ${changeRisk}\n`,
     ...files,
   });
 }
@@ -242,7 +242,7 @@ test('delta issues are reported against the delta file with their line', () => {
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(1);
   const line = r.stdout.split('\n').find((l) => l.includes('delta-item-missing'));
-  expect(line).toMatch(/^openintend\/changes\/x\/intents\/cap\/delta\.md:3 error delta-item-missing /);
+  expect(line).toMatch(/^ivk\/changes\/x\/intents\/cap\/delta\.md:3 error delta-item-missing /);
   expect(line).toContain('"Nope"');
 });
 
@@ -277,7 +277,7 @@ test('a delta that removes the only outcome is reported for the merged intent', 
     expect(issue.line).toBeUndefined();
     expect(issue.message).toMatch(/ \(in the merged intent\)$/);
   }
-  expect(r.stdout).toMatch(/^openintend\/changes\/x\/intents\/cap\/delta\.md error /m);
+  expect(r.stdout).toMatch(/^ivk\/changes\/x\/intents\/cap\/delta\.md error /m);
 });
 
 test('the merged intent is not validated while the delta has errors', () => {
@@ -291,19 +291,19 @@ test('intent.md and delta.md together are reported', () => {
   const root = deltaProject({ [`${DELTA_DIR}/intent.md`]: INTENT_OK, [`${DELTA_DIR}/delta.md`]: ADD_B });
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(1);
-  expect(r.stdout).toMatch(/^openintend\/changes\/x\/intents\/cap\/delta\.md error intent-and-delta /m);
+  expect(r.stdout).toMatch(/^ivk\/changes\/x\/intents\/cap\/delta\.md error intent-and-delta /m);
 });
 
 test('a delta for a capability that does not exist is reported', () => {
-  const root = deltaProject({ 'openintend/changes/x/intents/ghost/delta.md': ADD_B.replace('cap', 'ghost') });
+  const root = deltaProject({ 'ivk/changes/x/intents/ghost/delta.md': ADD_B.replace('cap', 'ghost') });
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(1);
-  expect(r.stdout).toMatch(/^openintend\/changes\/x\/intents\/ghost\/delta\.md(:\d+)? error delta-for-new-capability /m);
+  expect(r.stdout).toMatch(/^ivk\/changes\/x\/intents\/ghost\/delta\.md(:\d+)? error delta-for-new-capability /m);
 });
 
 test('a delta.md under the canonical intents is ignored', () => {
-  const root = deltaProject({ 'openintend/intents/cap/delta.md': '# Delta: cap\n## Nonsense\n' });
-  expect(json(root).files.map((f: { path: string }) => f.path)).toEqual(['openintend/intents/cap/intent.md']);
+  const root = deltaProject({ 'ivk/intents/cap/delta.md': '# Delta: cap\n## Nonsense\n' });
+  expect(json(root).files.map((f: { path: string }) => f.path)).toEqual(['ivk/intents/cap/intent.md']);
 });
 
 test('a delta.md or its folder can be validated by path', () => {
@@ -326,7 +326,7 @@ test('a nested capability named delta.md is validated as a complete file and rep
   expect(files.map((f: { path: string }) => f.path)).toEqual([
     `${DELTA_DIR}/delta.md/intent.md`,
     `${DELTA_DIR}/intent.md`,
-    'openintend/intents/cap/intent.md',
+    'ivk/intents/cap/intent.md',
   ]);
   expect(files[0].issues).toEqual([
     { level: 'error', code: RESERVED_CODE, message: reservedMessage('cap/delta.md', 'delta.md'), hint: expect.stringMatching(/^Next \(agent\): rename the capability/) },
@@ -336,14 +336,14 @@ test('a nested capability named delta.md is validated as a complete file and rep
 
 test('capability zed and a nested zed/capability.yaml in one change: an error before archive', () => {
   const root = project({
-    'openintend/changes/c1/change.yaml': 'id: c1\nflow: 2\nrisk: standard\n',
-    'openintend/changes/c1/intents/zed/intent.md': INTENT_OK,
-    'openintend/changes/c1/intents/zed/capability.yaml/intent.md': INTENT_OK,
+    'ivk/changes/c1/change.yaml': 'id: c1\nflow: 2\nrisk: standard\n',
+    'ivk/changes/c1/intents/zed/intent.md': INTENT_OK,
+    'ivk/changes/c1/intents/zed/capability.yaml/intent.md': INTENT_OK,
   });
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(1);
   expect(r.stdout.split('\n')).toEqual([
-    `openintend/changes/c1/intents/zed/capability.yaml/intent.md error ${RESERVED_CODE} ${reservedMessage('zed/capability.yaml', 'capability.yaml')}`,
+    `ivk/changes/c1/intents/zed/capability.yaml/intent.md error ${RESERVED_CODE} ${reservedMessage('zed/capability.yaml', 'capability.yaml')}`,
     `  ${agentNext(ISSUE_FIXES[RESERVED_CODE])}`,
     '2 file(s), 1 error(s), 0 warning(s)',
   ]);
@@ -351,21 +351,21 @@ test('capability zed and a nested zed/capability.yaml in one change: an error be
 
 test('a reserved name in another case is an error', () => {
   const root = project({
-    'openintend/changes/c1/change.yaml': 'id: c1\nflow: 2\nrisk: standard\n',
-    'openintend/changes/c1/intents/zed/intent.md': INTENT_OK,
-    'openintend/changes/c1/intents/zed/Spec.MD/intent.md': INTENT_OK,
+    'ivk/changes/c1/change.yaml': 'id: c1\nflow: 2\nrisk: standard\n',
+    'ivk/changes/c1/intents/zed/intent.md': INTENT_OK,
+    'ivk/changes/c1/intents/zed/Spec.MD/intent.md': INTENT_OK,
   });
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(1);
   expect(r.stdout).toContain(
-    `openintend/changes/c1/intents/zed/Spec.MD/intent.md error ${RESERVED_CODE} ${reservedMessage('zed/Spec.MD', 'Spec.MD')}`,
+    `ivk/changes/c1/intents/zed/Spec.MD/intent.md error ${RESERVED_CODE} ${reservedMessage('zed/Spec.MD', 'Spec.MD')}`,
   );
 });
 
 test.each(['intent.md', 'delta.md', 'spec.md', 'capability.yaml'])(
   'a canonical capability with a segment named %s is an error',
   (name) => {
-    const root = project({ [`openintend/intents/${name}/x/intent.md`]: INTENT_OK });
+    const root = project({ [`ivk/intents/${name}/x/intent.md`]: INTENT_OK });
     const r = runValidate({ cwd: root, json: true });
     expect(r.exitCode).toBe(1);
     const errors = JSON.parse(r.stdout).files[0].issues.filter((i: { level: string }) => i.level === 'error');
@@ -382,7 +382,7 @@ test.each(['intent.md', 'delta.md', 'spec.md', 'capability.yaml'])(
 
 // --- flow 2: intents in the intent-driven format and specs ---------------------------------
 
-const F2 = 'openintend/changes/f';
+const F2 = 'ivk/changes/f';
 const issueLines = (root: string) => runValidate({ cwd: root }).stdout.split('\n');
 const codesOf = (root: string, path: string): string[] =>
   json(root)
@@ -420,8 +420,8 @@ test('flow 2: spec issues are reported against the spec with their line', () => 
 
 test('flow 2: the intent is validated at the higher of change and stored risk', () => {
   const root = helperProject({
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/capability.yaml': 'risk: high\n',
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/capability.yaml': 'risk: high\n',
     ...flow2Files('f', { risk: 'low', intent: INTENT_OK, spec: null }),
   });
   const report = json(root).files.find((f: { path: string }) => f.path === `${F2}/intents/cap/intent.md`);
@@ -431,9 +431,9 @@ test('flow 2: the intent is validated at the higher of change and stored risk', 
 
 test('flow 2: an intent delta is validated merged, at the stored risk', () => {
   const root = helperProject({
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
-    'openintend/intents/cap/capability.yaml': 'risk: high\n',
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/capability.yaml': 'risk: high\n',
     [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: low\n',
     [`${F2}/intents/cap/delta.md`]: '# Delta: cap\n\n## ADDED Constraints\n\n### Constraint: B\ny\n',
   });
@@ -446,8 +446,8 @@ test('flow 2: an intent delta is validated merged, at the stored risk', () => {
 
 test('flow 2: delta issues are reported against the delta with their line', () => {
   const root = helperProject({
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
     [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: standard\n',
     [`${F2}/intents/cap/delta.md`]: '# Delta: cap\n\n## MODIFIED Outcomes\n\n### Outcome: Nope\nx\n',
   });
@@ -458,8 +458,8 @@ test('flow 2: delta issues are reported against the delta with their line', () =
 
 test('flow 2: a spec delta that leaves an outcome unserved is reported for the merged spec', () => {
   const root = helperProject({
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
     [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: standard\ncapabilities: [cap]\n',
     [`${F2}/specs/cap/delta.md`]: '# Spec delta: cap\n\n## REMOVED Criteria\n\n### Criterion: C\nGone.\n',
   });
@@ -473,8 +473,8 @@ test('flow 2: a spec delta that leaves an outcome unserved is reported for the m
 
 test('flow 2: an intent-only delta is checked against the inherited canonical spec', () => {
   const root = helperProject({
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
     [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: standard\n',
     [`${F2}/intents/cap/delta.md`]: '# Delta: cap\n\n## ADDED Outcomes\n\n### Outcome: P\nAnother thing is true.\n',
   });
@@ -489,8 +489,8 @@ test('flow 2: an intent-only delta is checked against the inherited canonical sp
 
 test('flow 2: a complete intent is checked against the inherited canonical spec', () => {
   const root = helperProject({
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
     ...flow2Files('f', { intent: INTENT_OK.replace('### Outcome: O', '### Outcome: Q'), spec: null }),
   });
   expect(runValidate({ cwd: root }).exitCode).toBe(1);
@@ -501,8 +501,8 @@ test('flow 2: a complete intent is checked against the inherited canonical spec'
 
 test('flow 2: an intent-only delta that keeps the canonical spec valid passes', () => {
   const root = helperProject({
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
     [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: standard\n',
     [`${F2}/intents/cap/delta.md`]: '# Delta: cap\n\n## REPLACED Domain Context\n\nnew words\n',
   });
@@ -513,9 +513,9 @@ test('flow 2: an intent-only delta that keeps the canonical spec valid passes', 
 
 test('flow 2: a spec-only change checks the inherited intent at the effective risk', () => {
   const root = helperProject({
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
-    'openintend/intents/cap/capability.yaml': 'risk: standard\n',
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/capability.yaml': 'risk: standard\n',
     [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: high\ncapabilities: [cap]\n',
     [`${F2}/specs/cap/spec.md`]: SPEC_OK,
   });
@@ -531,9 +531,9 @@ test('flow 2: a spec-only change checks the inherited intent at the effective ri
 
 test('flow 2: a capability touched only through capabilities: is checked at the effective risk on change.yaml', () => {
   const root = helperProject({
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
-    'openintend/intents/cap/capability.yaml': 'risk: standard\n',
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/capability.yaml': 'risk: standard\n',
     [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: high\ncapabilities: [cap]\n',
   });
   expect(runValidate({ cwd: root }).exitCode).toBe(1);
@@ -546,7 +546,7 @@ test('flow 2: a capability touched only through capabilities: is checked at the 
 });
 
 test('flow 2: a replacement intent for an old-format capability without a spec keeps the migration error', () => {
-  const root = helperProject({ 'openintend/intents/cap/intent.md': OLD_CANONICAL, ...flow2Files('f', { spec: null }) });
+  const root = helperProject({ 'ivk/intents/cap/intent.md': OLD_CANONICAL, ...flow2Files('f', { spec: null }) });
   expect(runValidate({ cwd: root }).exitCode).toBe(1);
   expect(codesOf(root, `${F2}/intents/cap/intent.md`)).toEqual(['old-format-needs-complete-files']);
 });
@@ -560,7 +560,7 @@ test('flow 2: change.yaml issues are reported only when change.yaml is in scope'
 
 test('flow 2: validating a change folder includes its change.yaml', () => {
   const root = helperProject({ [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: standard\ncapabilities: [ghost]\n' });
-  for (const path of [F2, 'openintend/changes', 'openintend']) {
+  for (const path of [F2, 'ivk/changes', 'ivk']) {
     const r = runValidate({ cwd: root, path, json: true });
     expect(r.exitCode).toBe(1);
     expect(JSON.parse(r.stdout).files.map((f: { path: string }) => f.path)).toEqual([`${F2}/change.yaml`]);
@@ -571,15 +571,15 @@ test('a canonical intent with a spec beside it is checked by the intent-driven r
   const intent = '# T\n## Intent\nwhy\n- GIVEN a\n## Constraints\n### Constraint: A\nx\n';
   const spec = '# Spec: cap\n## Constraint Checks\n### Constraint: A\n- CHECK: `check-a`\n';
   const root = helperProject({
-    'openintend/intents/cap/intent.md': intent,
-    'openintend/intents/cap/spec.md': spec,
-    'openintend/intents/cap/capability.yaml': 'risk: low\n',
+    'ivk/intents/cap/intent.md': intent,
+    'ivk/intents/cap/spec.md': spec,
+    'ivk/intents/cap/capability.yaml': 'risk: low\n',
   });
   expect(runValidate({ cwd: root }).exitCode).toBe(1);
   expect(issueLines(root)).toContainEqual(
-    expect.stringMatching(/^openintend\/intents\/cap\/intent\.md:4 error scenario-in-intent /),
+    expect.stringMatching(/^ivk\/intents\/cap\/intent\.md:4 error scenario-in-intent /),
   );
-  write(root, { 'openintend/intents/cap/intent.md': intent.replace('- GIVEN a\n', '') });
+  write(root, { 'ivk/intents/cap/intent.md': intent.replace('- GIVEN a\n', '') });
   const r = runValidate({ cwd: root });
   expect(r.stdout).not.toMatch(/ (error|warning) /);
   expect(r.exitCode).toBe(0);
@@ -587,7 +587,7 @@ test('a canonical intent with a spec beside it is checked by the intent-driven r
 
 test('flow 2: a delta against an old-format canonical intent is refused', () => {
   const root = helperProject({
-    'openintend/intents/cap/intent.md': OLD_CANONICAL,
+    'ivk/intents/cap/intent.md': OLD_CANONICAL,
     [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: standard\n',
     [`${F2}/intents/cap/delta.md`]: '# Delta: cap\n\n## ADDED Constraints\n\n### Constraint: B\ny\n',
   });
@@ -597,7 +597,7 @@ test('flow 2: a delta against an old-format canonical intent is refused', () => 
 
 test('flow 2: a spec-only change on an old-format capability needs a complete intent', () => {
   const root = helperProject({
-    'openintend/intents/cap/intent.md': OLD_CANONICAL,
+    'ivk/intents/cap/intent.md': OLD_CANONICAL,
     [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: standard\ncapabilities: [cap]\n',
     [`${F2}/specs/cap/spec.md`]: SPEC_OK,
   });
@@ -606,7 +606,7 @@ test('flow 2: a spec-only change on an old-format capability needs a complete in
 });
 
 test('flow 2: a complete intent may replace an old-format canonical intent', () => {
-  const root = helperProject({ 'openintend/intents/cap/intent.md': OLD_CANONICAL, ...flow2Files('f') });
+  const root = helperProject({ 'ivk/intents/cap/intent.md': OLD_CANONICAL, ...flow2Files('f') });
   const r = runValidate({ cwd: root, json: true });
   expect(r.exitCode).toBe(0);
   const out = JSON.parse(r.stdout);
@@ -630,7 +630,7 @@ test('flow 2: a capability listed in change.yaml with no intent anywhere is repo
 
 test('flow 2: an old-format capability listed in change.yaml with no file is reported against change.yaml', () => {
   const root = helperProject({
-    'openintend/intents/cap/intent.md': OLD_CANONICAL,
+    'ivk/intents/cap/intent.md': OLD_CANONICAL,
     [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: standard\ncapabilities: [cap]\n',
   });
   expect(runValidate({ cwd: root }).exitCode).toBe(1);
@@ -646,34 +646,34 @@ test('flow 2: an old-format intent in the change is the wrong format for the flo
 });
 
 test('an old-format canonical intent is validated as before, with one old-format warning', () => {
-  const root = project({ 'openintend/intents/a/intent.md': OLD_CANONICAL });
+  const root = project({ 'ivk/intents/a/intent.md': OLD_CANONICAL });
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toContain('0 error(s), 1 warning(s)');
   expect(r.stdout).toContain(
-    'openintend/intents/a/intent.md:1 warning old-format This intent is in the old format; the next change to it must supply a complete intent.md and spec.md.',
+    'ivk/intents/a/intent.md:1 warning old-format This intent is in the old format; the next change to it must supply a complete intent.md and spec.md.',
   );
 });
 
 test('a new-format canonical intent and its spec are validated at the stored risk', () => {
   const root = helperProject({
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK.replace('Serves: O', 'Serves: Nope'),
-    'openintend/intents/cap/capability.yaml': 'risk: low\n',
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK.replace('Serves: O', 'Serves: Nope'),
+    'ivk/intents/cap/capability.yaml': 'risk: low\n',
   });
   const out = json(root);
   expect(out.files.map((f: { path: string; risk: string }) => [f.path, f.risk])).toEqual([
-    ['openintend/intents/cap/intent.md', 'low'],
-    ['openintend/intents/cap/spec.md', 'low'],
+    ['ivk/intents/cap/intent.md', 'low'],
+    ['ivk/intents/cap/spec.md', 'low'],
   ]);
-  expect(issueLines(root)).toContainEqual(expect.stringMatching(/^openintend\/intents\/cap\/spec\.md:4 error unknown-serves /));
+  expect(issueLines(root)).toContainEqual(expect.stringMatching(/^ivk\/intents\/cap\/spec\.md:4 error unknown-serves /));
 });
 
 test('a canonical spec without a new-format intent beside it is reported', () => {
-  const none = helperProject({ 'openintend/intents/cap/spec.md': SPEC_OK });
-  expect(codesOf(none, 'openintend/intents/cap/spec.md')).toEqual(['spec-without-intent']);
-  const old = helperProject({ 'openintend/intents/cap/intent.md': OLD_CANONICAL, 'openintend/intents/cap/spec.md': SPEC_OK });
-  expect(codesOf(old, 'openintend/intents/cap/spec.md')).toEqual(['wrong-format-for-flow']);
+  const none = helperProject({ 'ivk/intents/cap/spec.md': SPEC_OK });
+  expect(codesOf(none, 'ivk/intents/cap/spec.md')).toEqual(['spec-without-intent']);
+  const old = helperProject({ 'ivk/intents/cap/intent.md': OLD_CANONICAL, 'ivk/intents/cap/spec.md': SPEC_OK });
+  expect(codesOf(old, 'ivk/intents/cap/spec.md')).toEqual(['wrong-format-for-flow']);
 });
 
 test('a spec, a spec delta or a specs folder can be validated by path', () => {
@@ -710,7 +710,7 @@ test('flow 2: a file in a capability folder discovery does not list exits 2 nami
 
 test('flow 2: a capability under capabilities: with a reserved segment is an error on change.yaml', () => {
   const root = helperProject(flow2Files('f', { extra: 'capabilities: [cap/spec.md]\n' }));
-  const report = json(root).files.find((f: { path: string }) => f.path === 'openintend/changes/f/change.yaml');
+  const report = json(root).files.find((f: { path: string }) => f.path === 'ivk/changes/f/change.yaml');
   expect(report.issues).toContainEqual({
     level: 'error',
     code: 'reserved-capability-name',
@@ -722,9 +722,9 @@ test('flow 2: a capability under capabilities: with a reserved segment is an err
 test('flow 2: a spec of a capability with a reserved segment is an error', () => {
   const root = helperProject({
     ...flow2Files('f'),
-    'openintend/changes/f/specs/cap/intent.md/spec.md': SPEC_OK,
+    'ivk/changes/f/specs/cap/intent.md/spec.md': SPEC_OK,
   });
-  expect(codesOf(root, 'openintend/changes/f/specs/cap/intent.md/spec.md')).toContain('reserved-capability-name');
+  expect(codesOf(root, 'ivk/changes/f/specs/cap/intent.md/spec.md')).toContain('reserved-capability-name');
 });
 
 // Hooks (process-hooks): warnings once a project has installed a hook.
@@ -760,8 +760,8 @@ test('hook: a removed workflow and disabled hooks are warnings too', () => {
 
 test('then-names-code is a warning', () => {
   const root = project({
-    'openintend/changes/c/change.yaml': 'name: c\nrisk: standard\nflow: 2\n',
-    'openintend/changes/c/intents/a/intent.md': `# A
+    'ivk/changes/c/change.yaml': 'name: c\nrisk: standard\nflow: 2\n',
+    'ivk/changes/c/intents/a/intent.md': `# A
 
 ## Intent
 Why.
@@ -779,7 +779,7 @@ It works.
 ### Constraint: Quiet
 No noise.
 `,
-    'openintend/changes/c/specs/a/spec.md': `# Spec: a
+    'ivk/changes/c/specs/a/spec.md': `# Spec: a
 
 ## Criteria
 
@@ -796,12 +796,12 @@ It SHALL work.
   });
   const r = runValidate({ cwd: root });
   expect(r.exitCode, r.stdout).toBe(0);
-  expect(r.stdout).toMatch(/openintend\/changes\/c\/specs\/a\/spec\.md:12 warning then-names-code .*src\/works\.ts/);
+  expect(r.stdout).toMatch(/ivk\/changes\/c\/specs\/a\/spec\.md:12 warning then-names-code .*src\/works\.ts/);
 });
 
 // --- BASELINE lines (scenario-classes) --------------------------------------
 
-const BASE_C = 'openintend/changes/c1';
+const BASE_C = 'ivk/changes/c1';
 const issuesOf = (root: string, suffix: string) =>
   (JSON.parse(runValidate({ cwd: root, json: true }).stdout).files as Array<{ path: string; issues: Array<{ code: string; line?: number; level: string }> }>)
     .find((f) => f.path.endsWith(suffix))!
@@ -843,8 +843,8 @@ test('a baseline on an unchanged item is an error at its line in the delta', () 
     '#### Scenario: S\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: `check-s`\n- BASELINE: it always did\n'; // 11
   const root = helperProject({
     ...files,
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
     [`${BASE_C}/specs/cap/delta.md`]: delta,
   });
   expect(runValidate({ cwd: root }).exitCode).toBe(1);
@@ -856,13 +856,13 @@ test('a baseline on an unchanged item is an error at its line in the delta', () 
 
 test('a change without flow 2 ignores BASELINE lines', () => {
   const intent = OLD_CANONICAL.replace('WHEN a THEN b\n', 'WHEN a THEN b\n- BASELINE:\n');
-  const root = helperProject({ ...earlierFiles('old'), 'openintend/changes/old/intents/cap/intent.md': intent });
+  const root = helperProject({ ...earlierFiles('old'), 'ivk/changes/old/intents/cap/intent.md': intent });
   expect(runValidate({ cwd: root }).stdout).not.toContain('baseline');
 });
 
-const CONFIG = 'openintend/config.yaml';
+const CONFIG = 'ivk/config.yaml';
 const zoned = (forceHigh: string, files: Record<string, string> = {}) =>
-  project({ 'openintend/intents/a/intent.md': INTENT_OK, ...files }, `version: 1\ndefault_risk: standard\n${forceHigh}`);
+  project({ 'ivk/intents/a/intent.md': INTENT_OK, ...files }, `version: 1\ndefault_risk: standard\n${forceHigh}`);
 const configIssues = (root: string) => {
   const r = runValidate({ cwd: root, json: true });
   const files = JSON.parse(r.stdout).files as { path: string; issues: { level: string; code: string; message: string }[] }[];
@@ -906,7 +906,7 @@ test.each([
 
 test('force_high: validating one path does not report the config', () => {
   const root = zoned('force_high: "src/**"\n');
-  expect(runValidate({ cwd: root, path: 'openintend/intents/a/intent.md' }).exitCode).toBe(0);
+  expect(runValidate({ cwd: root, path: 'ivk/intents/a/intent.md' }).exitCode).toBe(0);
 });
 
 test('an unknown red value is an error', () => {
@@ -917,7 +917,7 @@ test('an unknown red value is an error', () => {
   expect(runValidate({ cwd: helperProject(flow2Files('f', { extra: 'red: required\n' })) }).exitCode).toBe(0);
 });
 
-const configured = (config: string) => project({ 'openintend/intents/a/intent.md': INTENT_OK }, `version: 1\n${config}`);
+const configured = (config: string) => project({ 'ivk/intents/a/intent.md': INTENT_OK }, `version: 1\n${config}`);
 const readerMessage = (read: () => unknown): string => {
   try {
     read();
@@ -960,15 +960,15 @@ test.each([
   expect(errors.map((e) => e.message)).toContain(readerMessage(() => reader(root)));
   expect(errors.every((e) => e.line === line)).toBe(true);
   // The intent files are still checked.
-  expect(files.map((f) => f.path)).toContain('openintend/intents/a/intent.md');
+  expect(files.map((f) => f.path)).toContain('ivk/intents/a/intent.md');
 });
 
 test('config: a bad default_risk stops the project-wide run after the config report', () => {
   const root = helperProject({
     ...flow2Files('c1', { intent: INTENT_OK, spec: SPEC_OK }),
-    'openintend/config.yaml': 'version: 1\ndefault_risk: hgh\nmax_round: 3\n',
+    'ivk/config.yaml': 'version: 1\ndefault_risk: hgh\nmax_round: 3\n',
   });
-  write(root, { 'openintend/changes/c1/change.yaml': 'id: c1\nflow: 2\n' });
+  write(root, { 'ivk/changes/c1/change.yaml': 'id: c1\nflow: 2\n' });
   for (const risk of [undefined, 'low' as const]) {
     const human = runValidate({ cwd: root, risk });
     expect(human.exitCode).toBe(1);
@@ -978,7 +978,7 @@ test('config: a bad default_risk stops the project-wide run after the config rep
       '1 file(s), 1 error(s), 1 warning(s), intent files not checked: fix default_risk first',
     ]);
     expect(human.stdout).toContain(
-      `${CONFIG}:2 error config-invalid-value Invalid risk "hgh" in openintend/config.yaml: use low, standard or high`,
+      `${CONFIG}:2 error config-invalid-value Invalid risk "hgh" in ivk/config.yaml: use low, standard or high`,
     );
     const json = runValidate({ cwd: root, risk, json: true });
     expect(json.exitCode).toBe(1);
@@ -990,12 +990,12 @@ test('config: a bad default_risk stops the project-wide run after the config rep
 });
 
 test('config: version and project describe the project; another version is a warning', () => {
-  const ok = runValidate({ cwd: project({ 'openintend/intents/a/intent.md': INTENT_OK }, 'version: 1\nproject: any text, here\n') });
+  const ok = runValidate({ cwd: project({ 'ivk/intents/a/intent.md': INTENT_OK }, 'version: 1\nproject: any text, here\n') });
   expect(ok.exitCode).toBe(0);
   expect(ok.stdout).not.toContain(CONFIG);
   const text = runValidate({ cwd: project({}, 'project: "Any [text]"\n') });
   expect(text.stdout).not.toContain(CONFIG);
-  const r = runValidate({ cwd: project({ 'openintend/intents/a/intent.md': INTENT_OK }, 'version: 2\nproject: p\n'), json: true });
+  const r = runValidate({ cwd: project({ 'ivk/intents/a/intent.md': INTENT_OK }, 'version: 2\nproject: p\n'), json: true });
   expect(r.exitCode).toBe(0);
   const issues = (JSON.parse(r.stdout).files as { path: string; issues: { line?: number; level: string; code: string }[] }[]).find(
     (f) => f.path === CONFIG,
@@ -1006,14 +1006,14 @@ test('config: version and project describe the project; another version is a war
 test('config: only a project-wide validate reports the config', () => {
   const files = flow2Files('c1', { intent: INTENT_OK, spec: SPEC_OK });
   const plain = helperProject(files);
-  const unknown = helperProject({ ...files, 'openintend/config.yaml': 'version: 1\ndefault_risk: standard\nmax_round: 3\n' });
-  const path = 'openintend/changes/c1/intents';
+  const unknown = helperProject({ ...files, 'ivk/config.yaml': 'version: 1\ndefault_risk: standard\nmax_round: 3\n' });
+  const path = 'ivk/changes/c1/intents';
   expect(runValidate({ cwd: unknown, path })).toEqual(runValidate({ cwd: plain, path }));
   expect(runStatus({ cwd: unknown })).toEqual(runStatus({ cwd: plain }));
   expect(runGate({ cwd: unknown, change: 'c1', step: 'intent' })).toEqual(runGate({ cwd: plain, change: 'c1', step: 'intent' }));
-  const badRisk = helperProject({ ...files, 'openintend/config.yaml': 'version: 1\ndefault_risk: hgh\n' });
-  write(badRisk, { 'openintend/changes/c1/change.yaml': 'id: c1\nflow: 2\n' });
+  const badRisk = helperProject({ ...files, 'ivk/config.yaml': 'version: 1\ndefault_risk: hgh\n' });
+  write(badRisk, { 'ivk/changes/c1/change.yaml': 'id: c1\nflow: 2\n' });
   const r = runValidate({ cwd: badRisk, path });
   expect(r.exitCode).toBe(2);
-  expect(withoutHint(r.stderr)).toBe('Invalid risk "hgh" in openintend/config.yaml: use low, standard or high');
+  expect(withoutHint(r.stderr)).toBe('Invalid risk "hgh" in ivk/config.yaml: use low, standard or high');
 });

@@ -10,7 +10,7 @@ import { flow2Files, project } from './helpers/project.js';
 import { makeVerified, passingRunner } from './helpers/workflow.js';
 
 const NOW = new Date('2026-12-02T09:00:00Z');
-const LEDGER = 'openintend/ledger.jsonl';
+const LEDGER = 'ivk/ledger.jsonl';
 const sha = (text: string) => createHash('sha256').update(text).digest('hex');
 const read = (root: string, path: string) => readFileSync(join(root, path), 'utf8');
 const rawLines = (root: string) => read(root, LEDGER).split('\n').filter((l) => l.trim() !== '');
@@ -66,7 +66,7 @@ test('archive writes content hashes of the canonical files it published, and pre
   const lines = rawLines(root);
   const line = JSON.parse(lines[1]);
   expect(line.content).toEqual({
-    cap: { intent: sha(read(root, 'openintend/intents/cap/intent.md')), spec: sha(read(root, 'openintend/intents/cap/spec.md')) },
+    cap: { intent: sha(read(root, 'ivk/intents/cap/intent.md')), spec: sha(read(root, 'ivk/intents/cap/spec.md')) },
   });
   expect(line.prev).toBe(sha(OLD));
   expect(Object.keys(line).slice(-2)).toEqual(['content', 'prev']);

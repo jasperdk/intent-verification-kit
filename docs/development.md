@@ -38,7 +38,7 @@ repository was set up with:
 
 ```sh
 node bin/ivk.js hooks install --command 'node "$CLAUDE_PROJECT_DIR/scripts/claude-hook.mjs"' \
-  --ci-command 'npm run build --silent && node bin/openintend.js'
+  --ci-command 'npm run build --silent && node bin/ivk.js'
 ```
 
 ## Task issues
@@ -53,7 +53,7 @@ repository and `--dry-run` prints what it would create or change and writes noth
   to the change folder and a link to `CLAUDE.md` for the workflow rules, which are not
   copied into issues.
 - An issue belongs to a task when the first line of its body is the header
-  `<!-- openintend-task: <change>/<n> -->`; the same text anywhere else, such as a
+  `<!-- ivk-task: <change>/<n> -->`; the same text anywhere else, such as a
   quote in a bug report, does not count. An issue without a header belongs to a task
   when its title starts with `<change> <n>/`, which adopts issues written before the
   script. When two issues claim one task (both by header, both by title, or one of
@@ -64,13 +64,13 @@ repository and `--dry-run` prints what it would create or change and writes noth
   missing ones are created, so a second run changes nothing. It never assigns an issue.
 - Exit codes: `0` done, `1` a `gh` call failed or two issues claim one task, `2` wrong
   usage or a broken `tasks.md` or `issues.yaml`: a change that is not a folder directly
-  under `openintend/changes/` (archived changes are refused), a change without a
+  under `ivk/changes/` (archived changes are refused), a change without a
   `tasks.md` (the message says the change has no task list), two tasks with one
   number, invalid YAML, an empty `issues.yaml`, or a value of the wrong type. A key
   that is present must hold a valid value: `tasks:` or `owns: null` is refused, not
   read as empty. These are checked before any `gh` call.
 
-What `tasks.md` does not hold goes in `openintend/changes/<change>/issues.yaml`, which
+What `tasks.md` does not hold goes in `ivk/changes/<change>/issues.yaml`, which
 is optional and not covered by any approval:
 
 ```yaml
@@ -100,7 +100,7 @@ says how to record the outputs again and generate the page.
 `evals/` holds an experiment that asks whether an agent does better work with
 Intent Verification Kit than with only a test suite, or with neither, on small tasks scored by
 held-out tests, and what that costs. It also holds the narrow evals, the calibration
-against a person's ratings and the guard table, and the comparison of the `openintend`
+against a person's ratings and the guard table, and the comparison of the `ivk`
 arm with and without the red rule (a new scenario's check seen failing before the
 product code is written), and with the same review of its spec done by the agent itself
 and by a second agent with a fresh context (whether that leads to advice here is decided

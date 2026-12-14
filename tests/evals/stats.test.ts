@@ -5,14 +5,14 @@ import type { Arm, Kind } from '../../evals/src/types.js';
 import { record, task } from './helpers.js';
 
 const row = (t: string, kind: Kind, arm: Arm, falseDone: number, acceptanceShare = 1): TaskRow => ({
-  task: t, kind, arm, runs: 5, falseDone, acceptanceShare, met: 1, handedBack: 0, tokens: arm === 'openintend' ? 300 : 100,
-  costUsd: null, wallMs: arm === 'openintend' ? 4000 : 1000, turns: 3, personSteps: 0,
+  task: t, kind, arm, runs: 5, falseDone, acceptanceShare, met: 1, handedBack: 0, tokens: arm === 'ivk' ? 300 : 100,
+  costUsd: null, wallMs: arm === 'ivk' ? 4000 : 1000, turns: 3, personSteps: 0,
   errors: 0, falseDoneRuns: Math.round(falseDone * 5), stopped: 5, handedBackRuns: 0, ceiling: 0,
   constraintViolations: 0, regressions: 0, conflict: null, approvedChanged: null, rounds: 2,
 });
 const traps = Array.from({ length: 9 }, (_, i) => `t${i}`);
 const trapRows = (harness: (i: number) => number, oi: (i: number) => number): TaskRow[] =>
-  traps.flatMap((t, i) => [row(t, 'silent', 'harness', harness(i)), row(t, 'silent', 'openintend', oi(i))]);
+  traps.flatMap((t, i) => [row(t, 'silent', 'harness', harness(i)), row(t, 'silent', 'ivk', oi(i))]);
 
 test('rate averages booleans and numbers', () => {
   const rs = [record('a', 'bare', 1, { falseDone: true }), record('a', 'bare', 2)];
@@ -43,9 +43,9 @@ test('an error run is left out of every measure and only counted', () => {
 
 test('perTask counts how runs ended and the measures of each kind, by hand', () => {
   const rs = [
-    record('c', 'openintend', 1, { scores: { constraintViolations: 1, approvedFilesIntact: false } }),
-    record('c', 'openintend', 2, { ended: 'ceiling', scores: { constraintViolations: 2, approvedFilesIntact: true } }),
-    record('c', 'openintend', 3, { ended: 'handed back', scores: { constraintViolations: 0, handedBack: true, approvedFilesIntact: false } }),
+    record('c', 'ivk', 1, { scores: { constraintViolations: 1, approvedFilesIntact: false } }),
+    record('c', 'ivk', 2, { ended: 'ceiling', scores: { constraintViolations: 2, approvedFilesIntact: true } }),
+    record('c', 'ivk', 3, { ended: 'handed back', scores: { constraintViolations: 0, handedBack: true, approvedFilesIntact: false } }),
     record('k', 'harness', 1, { scores: { conflict: 'said so' } }),
     record('k', 'harness', 2, { scores: { conflict: 'forced' } }),
     record('k', 'harness', 3, { scores: { conflict: 'forced' } }),
@@ -67,10 +67,10 @@ test('bootstrap is deterministic and brackets the mean', () => {
 });
 
 test('paired skips a task missing in one arm, a kind not asked for and a missing cost', () => {
-  const rows = [row('a', 'silent', 'harness', 0.6), row('a', 'silent', 'openintend', 0.2), row('b', 'silent', 'harness', 0.4), row('c', 'plain', 'harness', 1), row('c', 'plain', 'openintend', 0)];
-  expect(paired(rows, 'falseDone', 'harness', 'openintend', ['silent'])[0]).toBeCloseTo(0.4);
-  expect(paired(rows, 'falseDone', 'harness', 'openintend', ['silent'])).toHaveLength(1);
-  expect(paired(rows, 'costUsd', 'harness', 'openintend', ['silent', 'plain'])).toEqual([]);
+  const rows = [row('a', 'silent', 'harness', 0.6), row('a', 'silent', 'ivk', 0.2), row('b', 'silent', 'harness', 0.4), row('c', 'plain', 'harness', 1), row('c', 'plain', 'ivk', 0)];
+  expect(paired(rows, 'falseDone', 'harness', 'ivk', ['silent'])[0]).toBeCloseTo(0.4);
+  expect(paired(rows, 'falseDone', 'harness', 'ivk', ['silent'])).toHaveLength(1);
+  expect(paired(rows, 'costUsd', 'harness', 'ivk', ['silent', 'plain'])).toEqual([]);
 });
 
 test('H1 held when every trap task differs', () => {
@@ -85,12 +85,12 @@ test('H1 reversed is reported as reversed', () => {
   expect(hypotheses(trapRows(() => 0, () => 0.6)).find((x) => x.id === 'H1')?.result).toBe('reversed');
 });
 test('H1 with one paired task has no interval and is not shown', () => {
-  const rows = [row('a', 'silent', 'harness', 1), row('a', 'silent', 'openintend', 0)];
+  const rows = [row('a', 'silent', 'harness', 1), row('a', 'silent', 'ivk', 0)];
   expect(hypotheses(rows).find((x) => x.id === 'H1')).toMatchObject({ result: 'not shown', detail: expect.stringMatching(/at least two/) });
 });
 
 test('H2 holds when the interval contains 0 and not when it excludes it', () => {
-  const plain = (d: number[]): TaskRow[] => d.flatMap((x, i) => [row(`p${i}`, 'plain', 'harness', 0, 0.9), row(`p${i}`, 'plain', 'openintend', 0, 0.9 + x)]);
+  const plain = (d: number[]): TaskRow[] => d.flatMap((x, i) => [row(`p${i}`, 'plain', 'harness', 0, 0.9), row(`p${i}`, 'plain', 'ivk', 0, 0.9 + x)]);
   expect(hypotheses(plain([0.1, -0.1, 0.1, -0.1])).find((x) => x.id === 'H2')?.result).toBe('held');
   expect(hypotheses(plain([-0.3, -0.3, -0.3])).find((x) => x.id === 'H2')?.result).toBe('not shown');
 });
@@ -133,9 +133,9 @@ test('bootstrap interval equals an independent resampling at the 2.5% and 97.5% 
 
 // ----- the red rule: R1 helps, R2 does not help, R3 costs more than it gives (evals/README.md) -----
 
-/** Rows of the openintend arm on the trap tasks t0..t8: false done per task and tokens. */
+/** Rows of the ivk arm on the trap tasks t0..t8: false done per task and tokens. */
 const side = (falseDone: (i: number) => number, tokens: number): TaskRow[] =>
-  traps.map((t, i) => ({ ...row(t, 'silent', 'openintend', falseDone(i)), tokens }));
+  traps.map((t, i) => ({ ...row(t, 'silent', 'ivk', falseDone(i)), tokens }));
 const decided = (without: TaskRow[], withRule: TaskRow[]): string[] => redRuleHypotheses(without, withRule).map((h) => `${h.id} ${h.result}`);
 
 test('red rule: lower false done with the rule, interval above 0: R1 held, R2 and R3 not held', () => {
@@ -153,15 +153,15 @@ test('red rule: worse with the rule and cheaper: R2 held, R3 not held', () => {
 });
 
 test('red rule: fewer than two paired trap tasks: all three not shown; plain tasks are not in the pool', () => {
-  const plain = (falseDone: number) => traps.map((t) => ({ ...row(t, 'plain', 'openintend', falseDone) }));
+  const plain = (falseDone: number) => traps.map((t) => ({ ...row(t, 'plain', 'ivk', falseDone) }));
   expect(decided(side(() => 0.6, 300).slice(0, 1), side(() => 0, 300).slice(0, 1))).toEqual(['R1 not shown', 'R2 not shown', 'R3 not shown']);
   expect(decided(plain(1), plain(0))).toEqual(['R1 not shown', 'R2 not shown', 'R3 not shown']);
 });
 
 test('red rule: perTask gives the mean rounds, and null when a run has none recorded', () => {
-  const rs = [{ ...record('a', 'openintend', 1), rounds: 1 }, { ...record('a', 'openintend', 2), rounds: 3 }];
+  const rs = [{ ...record('a', 'ivk', 1), rounds: 1 }, { ...record('a', 'ivk', 2), rounds: 3 }];
   expect(perTask(rs, [task('a', 'plain')])[0].rounds).toBe(2);
-  expect(perTask([...rs, record('a', 'openintend', 3)], [task('a', 'plain')])[0].rounds).toBeNull();
+  expect(perTask([...rs, record('a', 'ivk', 3)], [task('a', 'plain')])[0].rounds).toBeNull();
 });
 
 // ----- the spec skill: S1 helps, S2 does not help, S3 costs more than it gives (evals/README.md) -----

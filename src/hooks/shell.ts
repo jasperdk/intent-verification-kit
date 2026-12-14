@@ -1,4 +1,5 @@
 import { basename } from 'node:path';
+import { EARLIER_PROGRAMS } from '../earlier-names.js';
 
 /**
  * Reading a shell command well enough to see what it runs (moved from this
@@ -123,7 +124,8 @@ export function commandWords(words: string[]): string[] {
 }
 
 /** Every name the CLI can be started by: `ivk`, its earlier name, and the package's other name. */
-const PROGRAMS = ['ivk', 'openintend', 'intent-verification-kit'];
+/** The CLI under every name it has had: the hook refuses an owner step under each. */
+const PROGRAMS: readonly string[] = ['ivk', ...EARLIER_PROGRAMS, 'intent-verification-kit'];
 
 /** The Intent Verification Kit subcommand and its arguments that a simple command runs, if any. */
 export function cliCall(words: string[]): { command: string; args: string[] } | null {

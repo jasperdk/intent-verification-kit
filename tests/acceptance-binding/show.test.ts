@@ -11,10 +11,10 @@ import { write } from '../helpers/project.js';
 import { accepted, archive, C } from './setup.js';
 
 const ledgerLine = (root: string) =>
-  JSON.parse(readFileSync(join(root, 'openintend/ledger.jsonl'), 'utf8').trimEnd().split('\n').at(-1)!);
+  JSON.parse(readFileSync(join(root, 'ivk/ledger.jsonl'), 'utf8').trimEnd().split('\n').at(-1)!);
 const archivedFidelity = (root: string) => {
-  const folder = readdirSync(join(root, 'openintend/changes/archive'))[0];
-  return readFileSync(join(root, 'openintend/changes/archive', folder, 'fidelity.md'), 'utf8');
+  const folder = readdirSync(join(root, 'ivk/changes/archive'))[0];
+  return readFileSync(join(root, 'ivk/changes/archive', folder, 'fidelity.md'), 'utf8');
 };
 /** Change one file, add one, remove one. */
 const changeFiles = (root: string) => {

@@ -11,7 +11,7 @@ import { archived, canonicalOf, commitAll, deltaChange, gatesOf, H, INTENT, INTE
 // Each test makes projects, some with git and a remote.
 vi.setConfig({ testTimeout: 60_000 });
 
-const DELTA = 'openintend/changes/h/intents/cap/delta.md';
+const DELTA = 'ivk/changes/h/intents/cap/delta.md';
 const refusal = (root: string, path = DELTA) => checkWrite(root, join(root, path), 'x');
 const move = (root: string, from: string, to: string) => write(root, { [INTENT_FILE]: read(root, INTENT_FILE).replace(from, to) });
 /** Make the approval look like one recorded before approvals held their named items. */
@@ -31,7 +31,7 @@ test('once a moved item closed the gate the agent may correct the intents, again
   // The delta is no longer what was approved; the moved item is still why the gate is closed.
   expect(gatesOf(root, 'h').intent).toEqual({ open: false, reason: 'stale' });
   expect(refusal(root)).toBeNull();
-  expect(refusal(root, 'openintend/changes/h/intents/cap2/intent.md')).toBeNull();
+  expect(refusal(root, 'ivk/changes/h/intents/cap2/intent.md')).toBeNull();
 });
 
 test('change.yaml stays protected, the gate stays closed, and an approval closes the door again', () => {
@@ -39,7 +39,7 @@ test('change.yaml stays protected, the gate stays closed, and an approval closes
   approveIntentAs(root, 'h');
   archived(root, 'm');
   expect(refusal(root)).toBeNull();
-  expect(refusal(root, 'openintend/changes/h/change.yaml')).toMatch(/Rule 2/);
+  expect(refusal(root, 'ivk/changes/h/change.yaml')).toMatch(/Rule 2/);
   write(root, { [DELTA]: `${read(root, DELTA)}\n` });
   expect(gatesOf(root, 'h').intent.open).toBe(false);
   approveIntentAs(root, 'h');
@@ -74,7 +74,7 @@ test('an agent cannot open the door with an edit: only what was approved counts'
   forget(root);
   expect(refusal(root)).toMatch(/Rule 2/);
   // A capability the approved change did not have opens nothing either.
-  write(root, { 'openintend/changes/h/intents/cap2/intent.md': INTENT });
+  write(root, { 'ivk/changes/h/intents/cap2/intent.md': INTENT });
   expect(refusal(root)).toMatch(/Rule 2/);
   // The named item itself does.
   move(root, 'Something is true.', 'Something is always true.');
@@ -122,7 +122,7 @@ test('an older approval opens the door only when the history it was made on is t
 });
 
 test('a change with a complete intent may be corrected when its canonical intent moved', () => {
-  const dir = 'openintend/changes/h';
+  const dir = 'ivk/changes/h';
   const { [`${dir}/intents/cap/delta.md`]: _i, [`${dir}/specs/cap/delta.md`]: _s, ...rest } = H;
   const root = project({ ...canonicalOf('cap'), ...rest, [`${dir}/intents/cap/intent.md`]: INTENT, [`${dir}/specs/cap/spec.md`]: SPEC });
   approveIntentAs(root, 'h');
@@ -137,7 +137,7 @@ test('a change whose files cannot be read keeps its intents protected', () => {
   approveIntentAs(root, 'h');
   move(root, 'Something is true.', 'Something is always true.');
   expect(refusal(root)).toBeNull();
-  const yaml = 'openintend/changes/h/change.yaml';
+  const yaml = 'ivk/changes/h/change.yaml';
   const text = read(root, yaml);
   write(root, { [yaml]: `${text}loop: 7\n` });
   expect(refusal(root)).toMatch(/Rule 2/);

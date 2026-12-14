@@ -13,8 +13,8 @@ import { flow2Files, INTENT_OK, project, SPEC_UNCHECKED, write } from '../helper
 import { decideAs, makeVerified, passingRunner } from '../helpers/workflow.js';
 
 const ID = 'demo';
-const DIR = `openintend/changes/${ID}`;
-const LEDGER = 'openintend/ledger.jsonl';
+const DIR = `ivk/changes/${ID}`;
+const LEDGER = 'ivk/ledger.jsonl';
 
 /** The base of a pull request: a copy of the project as it is now. */
 function baseOf(head: string): string {

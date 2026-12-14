@@ -8,12 +8,12 @@ import { type Artefact, ARTEFACTS } from './templates.js';
 
 /*
  * A project's own guidance: templates that replace the built-in ones and instructions
- * added after the built-in rules, in two folders of Markdown under `openintend/`. The
+ * added after the built-in rules, in two folders of Markdown under `ivk/`. The
  * built-in text stays in `templates.ts`; this module only reads the project's files.
  */
 
-export const TEMPLATES_DIR = 'openintend/templates';
-export const INSTRUCTIONS_DIR = 'openintend/instructions';
+export const TEMPLATES_DIR = 'ivk/templates';
+export const INSTRUCTIONS_DIR = 'ivk/instructions';
 
 /** The artefacts a project template may replace. `fidelity` is written by the tool from verify runs. */
 export const TEMPLATE_ARTEFACTS = ['intent', 'delta', 'spec', 'design', 'tasks'] as const;
@@ -43,12 +43,12 @@ function projectFile(root: string, dir: string, artefact: string): ProjectText |
   return isFile(file) ? { path, text: readFileSync(file, 'utf8') } : null;
 }
 
-/** `openintend/templates/<artefact>.md`, or `null` when the project has none for it. */
+/** `ivk/templates/<artefact>.md`, or `null` when the project has none for it. */
 export function projectTemplate(root: string, artefact: Artefact): ProjectText | null {
   return isTemplateArtefact(artefact) ? projectFile(root, TEMPLATES_DIR, artefact) : null;
 }
 
-/** `openintend/instructions/<artefact>.md`, or `null` when the project has none for it. */
+/** `ivk/instructions/<artefact>.md`, or `null` when the project has none for it. */
 export function projectInstructions(root: string, artefact: Artefact): ProjectText | null {
   return projectFile(root, INSTRUCTIONS_DIR, artefact);
 }

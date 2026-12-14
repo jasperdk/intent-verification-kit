@@ -309,7 +309,7 @@ function unreadable(id: string, error: UsageError) {
   const earlier = error instanceof EarlierChangeError;
   // change.yaml is approved, and rule 2 keeps the implementer out of it: the repair is the owner's.
   const next: Next = {
-    command: earlier ? error.wayOn : `repair openintend/changes/${id}/change.yaml, then ivk approve ${id}`,
+    command: earlier ? error.wayOn : `repair ivk/changes/${id}/change.yaml, then ivk approve ${id}`,
     who: 'owner',
     note: error.reason,
   };

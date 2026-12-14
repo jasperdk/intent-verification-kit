@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/change.schema.json",
-  "title": "openintend/changes/<id>/change.yaml",
+  "title": "ivk/changes/<id>/change.yaml",
   "description": "A change: its risk and flow, who works on it, and the approvals and acceptances the owner recorded. approvals and reviews are written only by the owner's commands.",
   "type": "object",
   "additionalProperties": false,

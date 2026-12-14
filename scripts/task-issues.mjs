@@ -4,9 +4,9 @@
 // Usage: node scripts/task-issues.mjs <change> [--repo <owner/name>] [--dry-run]
 //
 // Run it from the project root. Titles and task text come from
-// openintend/changes/<change>/tasks.md (sections "## <n>. <title>"). Dependencies,
+// ivk/changes/<change>/tasks.md (sections "## <n>. <title>"). Dependencies,
 // owned files, a note and labels come from the optional
-// openintend/changes/<change>/issues.yaml, which no approval covers:
+// ivk/changes/<change>/issues.yaml, which no approval covers:
 //
 //   labels: [enhancement]          # added when an issue is created; never removed
 //   tasks:
@@ -16,7 +16,7 @@
 //       note: Free text shown under the task.
 //
 // An issue belongs to a task when the first line of its body is the header
-// "<!-- openintend-task: <change>/<n> -->" or, for an issue without a header
+// "<!-- ivk-task: <change>/<n> -->" or, for an issue without a header
 // (written by hand before this script), when its title starts with
 // "<change> <n>/<total>: ". Two issues claiming one task, by either route, stop the
 // run before any write. Open issues are updated when their title or body differs;
@@ -119,13 +119,13 @@ export function parseMeta(text, tasks, file = 'issues.yaml') {
   return { labels, meta };
 }
 
-export const marker = (change, n) => `<!-- openintend-task: ${change}/${n} -->`;
+export const marker = (change, n) => `<!-- ivk-task: ${change}/${n} -->`;
 export const issueTitle = (change, task, total) => `${change} ${task.number}/${total}: ${task.title}`;
 
 /** The body of a task's issue. `numbers` maps task numbers to issue numbers found so far. */
 export function issueBody({ change, repo, task, total, meta = {}, numbers }) {
   const base = `https://github.com/${repo}`;
-  const dir = `openintend/changes/${change}`;
+  const dir = `ivk/changes/${change}`;
   const lines = [
     marker(change, task.number),
     `Task ${task.number} of ${total} of the Intent Verification Kit change [\`${change}\`](${base}/tree/HEAD/${dir}).`,
@@ -154,10 +154,10 @@ export function issueBody({ change, repo, task, total, meta = {}, numbers }) {
   return `${lines.join('\n')}\n`;
 }
 
-/** The task an issue's header names: its first line, `<!-- openintend-task: <change>/<n> -->`. */
+/** The task an issue's header names: its first line, `<!-- ivk-task: <change>/<n> -->`. */
 export function headerOf(body) {
   const first = String(body ?? '').split(/\r?\n/, 1)[0].trim();
-  const m = /^<!-- openintend-task: (\S+)\/(\d+) -->$/.exec(first);
+  const m = /^<!-- ivk-task: (\S+)\/(\d+) -->$/.exec(first);
   return m ? { change: m[1], number: Number(m[2]) } : null;
 }
 
@@ -258,17 +258,17 @@ function gh(argv, input) {
 
 export function main(argv, root = process.cwd(), log = console.log) {
   const opts = args(argv);
-  const dir = join(root, 'openintend', 'changes', opts.change);
+  const dir = join(root, 'ivk', 'changes', opts.change);
   if (!/^[A-Za-z0-9][\w.-]*$/.test(opts.change) || opts.change === 'archive') {
-    throw new UsageError(`"${opts.change}" is not an open change: name a folder directly under openintend/changes/, not archive/`);
+    throw new UsageError(`"${opts.change}" is not an open change: name a folder directly under ivk/changes/, not archive/`);
   }
   if (!existsSync(dir)) {
-    throw new UsageError(`no open change "${opts.change}" under openintend/changes/`);
+    throw new UsageError(`no open change "${opts.change}" under ivk/changes/`);
   }
   if (!existsSync(join(dir, 'tasks.md'))) {
     throw new UsageError(
       `change "${opts.change}" has no tasks.md: a task list is optional, and task issues are made from one. ` +
-        `To split the work, write openintend/changes/${opts.change}/tasks.md ("ivk instructions tasks" prints the template).`,
+        `To split the work, write ivk/changes/${opts.change}/tasks.md ("ivk instructions tasks" prints the template).`,
     );
   }
   const tasks = parseTasks(readFileSync(join(dir, 'tasks.md'), 'utf8'));
@@ -280,7 +280,7 @@ export function main(argv, root = process.cwd(), log = console.log) {
   }
   const metaPath = join(dir, 'issues.yaml');
   const metaText = existsSync(metaPath) ? readFileSync(metaPath, 'utf8') : null;
-  const { labels, meta } = parseMeta(metaText, tasks, `openintend/changes/${opts.change}/issues.yaml`);
+  const { labels, meta } = parseMeta(metaText, tasks, `ivk/changes/${opts.change}/issues.yaml`);
 
   const repo = opts.repo ?? JSON.parse(gh(['repo', 'view', '--json', 'nameWithOwner'])).nameWithOwner;
   // Read every page before creating anything: an issue past the first page still counts.

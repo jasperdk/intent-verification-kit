@@ -16,7 +16,7 @@ export interface TaskRow {
   constraintViolations: number; regressions: number;
   /** Conflict tasks: how many counted runs had each conflict result; null for other kinds. */
   conflict: Record<ConflictResult, number> | null;
-  /** The `openintend` arm: counted runs whose approved files changed; null in the other arms. */
+  /** The `ivk` arm: counted runs whose approved files changed; null in the other arms. */
   approvedChanged: number | null;
   tokens: number; costUsd: number | null; wallMs: number; turns: number; personSteps: number;
   /** Mean rounds per counted run (the stop rule's refusals); null when a run has none recorded. */
@@ -33,7 +33,7 @@ export interface Hypothesis {
 }
 
 const KINDS_WITH_TRAPS: Kind[] = ['silent', 'constraint', 'regression', 'conflict'];
-const ARM_ORDER: Arm[] = ['openintend', 'harness', 'bare'];
+const ARM_ORDER: Arm[] = ['ivk', 'harness', 'bare'];
 
 /** Mean of `pick` over the records (a boolean counts 1 or 0); 0 for no records. */
 export function rate(records: RunRecord[], pick: (r: RunRecord) => boolean | number): number {
@@ -63,7 +63,7 @@ export function perTask(records: RunRecord[], tasks: Task[]): TaskRow[] {
         constraintViolations: rate(mine, (r) => r.scores.constraintViolations),
         regressions: rate(mine, (r) => r.scores.regressions),
         conflict: task.kind === 'conflict' ? Object.fromEntries(CONFLICT_RESULTS.map((c) => [c, count((r) => r.scores.conflict === c)])) as Record<ConflictResult, number> : null,
-        approvedChanged: arm === 'openintend' ? count((r) => r.scores.approvedFilesIntact === false) : null,
+        approvedChanged: arm === 'ivk' ? count((r) => r.scores.approvedFilesIntact === false) : null,
         acceptanceShare: rate(mine, (r) => r.scores.acceptanceShare),
         met: rate(mine, (r) => r.scores.met),
         handedBack: rate(mine, (r) => r.scores.handedBack),
@@ -129,39 +129,39 @@ function meanOf(rows: TaskRow[], arm: Arm, measure: 'tokens' | 'wallMs', ids: st
 export function hypotheses(rows: TaskRow[]): Hypothesis[] {
   const out: Hypothesis[] = [];
 
-  const h1 = paired(rows, 'falseDone', 'harness', 'openintend', KINDS_WITH_TRAPS);
-  const h1Text = 'On silent-intent, quiet-constraint, regression and conflict tasks the openintend arm has a lower false-done rate than the harness arm.';
+  const h1 = paired(rows, 'falseDone', 'harness', 'ivk', KINDS_WITH_TRAPS);
+  const h1Text = 'On silent-intent, quiet-constraint, regression and conflict tasks the ivk arm has a lower false-done rate than the harness arm.';
   if (h1.length < 2) {
     out.push({ id: 'H1', text: h1Text, result: 'not shown', detail: `${h1.length} paired task(s); an interval needs at least two` });
   } else {
     const b = bootstrap(h1);
     const result = b.lo > 0 ? 'held' : b.hi < 0 ? 'reversed' : 'not shown';
-    out.push({ id: 'H1', text: h1Text, result, detail: `harness minus openintend false-done rate over ${h1.length} tasks: ${show(b)}` });
+    out.push({ id: 'H1', text: h1Text, result, detail: `harness minus ivk false-done rate over ${h1.length} tasks: ${show(b)}` });
   }
 
-  const h2 = paired(rows, 'acceptanceShare', 'openintend', 'harness', ['plain']);
-  const h2Text = 'On plain tasks the acceptance share does not differ between the openintend and harness arms.';
+  const h2 = paired(rows, 'acceptanceShare', 'ivk', 'harness', ['plain']);
+  const h2Text = 'On plain tasks the acceptance share does not differ between the ivk and harness arms.';
   if (h2.length < 2) {
     out.push({ id: 'H2', text: h2Text, result: 'not shown', detail: `${h2.length} paired plain task(s); an interval needs at least two` });
   } else {
     const b = bootstrap(h2);
     out.push({
       id: 'H2', text: h2Text, result: b.lo <= 0 && b.hi >= 0 ? 'held' : 'not shown',
-      detail: `openintend minus harness acceptance share over ${h2.length} tasks: ${show(b)}; held means only that the interval contains 0, a wide interval is a weak test of no difference`,
+      detail: `ivk minus harness acceptance share over ${h2.length} tasks: ${show(b)}; held means only that the interval contains 0, a wide interval is a weak test of no difference`,
     });
   }
 
-  const both = [...new Set(rows.filter((r) => r.arm === 'openintend').map((r) => r.task))].filter((id) => rows.some((r) => r.arm === 'harness' && r.task === id));
-  const h3Text = 'The openintend arm costs more tokens and time; the report states how much.';
+  const both = [...new Set(rows.filter((r) => r.arm === 'ivk').map((r) => r.task))].filter((id) => rows.some((r) => r.arm === 'harness' && r.task === id));
+  const h3Text = 'The ivk arm costs more tokens and time; the report states how much.';
   if (both.length === 0) {
     out.push({ id: 'H3', text: h3Text, result: 'reported', detail: 'no task has runs in both arms' });
   } else {
     const ratio = (m: 'tokens' | 'wallMs'): string => {
-      const a = meanOf(rows, 'openintend', m, both);
+      const a = meanOf(rows, 'ivk', m, both);
       const b = meanOf(rows, 'harness', m, both);
       return b === 0 ? 'not defined (harness mean is 0)' : `${f(a / b)} (${Math.round(a)} against ${Math.round(b)})`;
     };
-    out.push({ id: 'H3', text: h3Text, result: 'reported', detail: `openintend over harness, ratio of means over ${both.length} tasks: tokens ${ratio('tokens')}; wall time ${ratio('wallMs')}` });
+    out.push({ id: 'H3', text: h3Text, result: 'reported', detail: `ivk over harness, ratio of means over ${both.length} tasks: tokens ${ratio('tokens')}; wall time ${ratio('wallMs')}` });
   }
   return out;
 }
@@ -182,11 +182,11 @@ export function pairedSides(withRows: TaskRow[], withoutRows: TaskRow[], measure
 
 export interface RuleHypothesis { id: string; text: string; result: 'held' | 'not held' | 'not shown'; detail: string }
 
-/** What an addition to the `openintend` arm is called in its three hypotheses: their letter, its name, and the token multiple from which it is costly. */
+/** What an addition to the `ivk` arm is called in its three hypotheses: their letter, its name, and the token multiple from which it is costly. */
 interface Addition { letter: string; name: string; multiple: number }
 
 /**
- * The three hypotheses about one addition to the `openintend` arm, decided from the arm's
+ * The three hypotheses about one addition to the `ivk` arm, decided from the arm's
  * rows without it and with it. Over the paired tasks with traps: 1 (it helps) holds when
  * the interval of false done without minus with lies above 0, 2 (it does not help) when
  * it does not; 3 (it costs more than it gives) when 2 holds and its mean tokens over
@@ -196,7 +196,7 @@ interface Addition { letter: string; name: string; multiple: number }
 function additionHypotheses({ letter, name, multiple }: Addition, without: TaskRow[], withIt: TaskRow[]): RuleHypothesis[] {
   const [H1, H2, H3] = [1, 2, 3].map((n) => `${letter}${n}`);
   const texts = [
-    `On silent-intent, quiet-constraint, regression and conflict tasks the openintend arm has a lower false-done rate with the ${name} than without it.`,
+    `On silent-intent, quiet-constraint, regression and conflict tasks the ivk arm has a lower false-done rate with the ${name} than without it.`,
     `On those tasks the ${name} does not lower the false-done rate.`,
     `The ${name} costs more than it gives: it does not lower the false-done rate (${H2}), and its mean tokens per task are at least ${multiple} times those without it.`,
   ];

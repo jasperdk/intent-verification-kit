@@ -22,7 +22,7 @@ const OWN_RECORDS = new Set(['change.yaml', 'verify.yaml', 'fidelity.md', 'loop.
  */
 export function checkedFiles(root: string, id: string): Map<string, string> | null {
   const files = new Map<string, string>();
-  const own = `openintend/changes/${id}`;
+  const own = `ivk/changes/${id}`;
   const walk = (rel: string): void => {
     const names = readdirSync(rel === '' ? root : join(root, rel)).sort();
     for (const name of names) {

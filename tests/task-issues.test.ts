@@ -12,7 +12,7 @@ vi.setConfig({ testTimeout: 30_000 });
 
 const SCRIPT = join(import.meta.dirname, '..', 'scripts', 'task-issues.mjs');
 const REPO = 'acme/widgets';
-const DIR = 'openintend/changes/demo';
+const DIR = 'ivk/changes/demo';
 
 interface FakeIssue {
   number: number;
@@ -135,11 +135,11 @@ test('the body links to CLAUDE.md and does not copy its rules', () => {
     meta: { depends_on: [1], owns: ['README.md'] },
     numbers: new Map([[1, 7]]),
   });
-  expect(body).toContain('<!-- openintend-task: demo/2 -->');
+  expect(body).toContain('<!-- ivk-task: demo/2 -->');
   expect(body).toContain(`https://github.com/${REPO}/blob/HEAD/CLAUDE.md`);
   expect(body).toContain('#7');
   expect(body).toContain('- `README.md`');
-  expect(body).toContain('edit `openintend/changes/demo/issues.yaml`');
+  expect(body).toContain('edit `ivk/changes/demo/issues.yaml`');
   expect(body).not.toMatch(/edit `tasks\.md`/);
   for (const rule of ['Test-first', 'Do not edit', 'gate demo tasks', 'progress.md', 'against `main`']) {
     expect(body).not.toContain(rule);
@@ -188,7 +188,7 @@ test('issue numbers are looked up, not computed', () => {
   expect(run(root, gh.env, 'demo').exitCode).toBe(0);
   const issues = gh.state().issues;
   expect(issues.find((i) => i.number === 3)?.body).toBe('x');
-  expect(issues.find((i) => i.number === 31)?.body).toContain('<!-- openintend-task: demo/1 -->');
+  expect(issues.find((i) => i.number === 31)?.body).toContain('<!-- ivk-task: demo/1 -->');
   const two = issues.find((i) => i.title === 'demo 2/2: Use the parser');
   expect(two?.number).toBe(40);
   expect(two?.body).toContain('Depends on: #31');
@@ -255,7 +255,7 @@ test('a pull request is never taken for a task issue', () => {
   expect(gh.state().calls.some(([g, v, n]) => g === 'issue' && v === 'edit' && n === '9999')).toBe(false);
 });
 
-const header = (n: number) => `<!-- openintend-task: demo/${n} -->`;
+const header = (n: number) => `<!-- ivk-task: demo/${n} -->`;
 const writesOf = (calls: string[][]) => calls.filter(([g]) => g === 'issue');
 
 test('a marker quoted in another issue does not claim the task', () => {
@@ -271,7 +271,7 @@ test('a marker quoted in another issue does not claim the task', () => {
   expect(run(root, gh.env, 'demo').exitCode).toBe(0);
   const issues = gh.state().issues;
   expect(issues.find((i) => i.number === 50)).toEqual({ number: 50, title: 'Bug in a generated issue', body: quoted, state: 'OPEN', labels: [] });
-  expect(issues.find((i) => i.number === 1)?.body).toMatch(/^<!-- openintend-task: demo\/1 -->\nTask 1 of 2/);
+  expect(issues.find((i) => i.number === 1)?.body).toMatch(/^<!-- ivk-task: demo\/1 -->\nTask 1 of 2/);
 });
 
 test('a quoted marker alone does not stand in for a missing issue', () => {
@@ -425,9 +425,9 @@ test.each([
   ['a null note', { [`${DIR}/issues.yaml`]: 'tasks:\n  2:\n    note:\n' }, ['demo'], /note must be text/],
   ['an empty issues.yaml', { [`${DIR}/issues.yaml`]: '# nothing yet\n' }, ['demo'], /issues\.yaml is empty/],
   ['labels with an empty name', { [`${DIR}/issues.yaml`]: 'labels: [""]\n' }, ['demo'], /labels must be a list of names/],
-  ['an archived change', { 'openintend/changes/archive/2026-11-21-demo/tasks.md': TASKS }, ['archive/2026-11-21-demo'], /not an open change/],
-  ['the archive folder', { 'openintend/changes/archive/tasks.md': TASKS }, ['archive'], /not an open change/],
-  ['a path outside the changes folder', { 'openintend/tasks.md': TASKS }, ['../'], /not an open change/],
+  ['an archived change', { 'ivk/changes/archive/2026-11-21-demo/tasks.md': TASKS }, ['archive/2026-11-21-demo'], /not an open change/],
+  ['the archive folder', { 'ivk/changes/archive/tasks.md': TASKS }, ['archive'], /not an open change/],
+  ['a path outside the changes folder', { 'ivk/tasks.md': TASKS }, ['../'], /not an open change/],
   ['a nested path', { [`${DIR}/sub/tasks.md`]: TASKS }, ['demo/sub'], /not an open change/],
 ])('%s exits 2 without calling gh', (_name, files, args, message) => {
   const root = demo(files as Record<string, string>);

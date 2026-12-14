@@ -6,8 +6,7 @@ import { defineConfig } from 'vitest/config';
 // one inside the invariant-tests check, writes a JSON report there, from which
 // `ivk verify --results` answers the canonical checks. Unset (locally), nothing
 // is added.
-// The earlier name is still read.
-const results = process.env.IVK_TEST_RESULTS ?? process.env.OPENINTEND_TEST_RESULTS;
+const results = process.env.IVK_TEST_RESULTS;
 
 // No background maintenance in any git repository a test makes: tests/helpers/gitconfig
 // says why. The file also reaches the repository a push goes to, which the variables do

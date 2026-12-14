@@ -2,7 +2,7 @@
 
 Other tools can use Intent Verification Kit from code, not only through the CLI: the package
 exports the functions that parse and validate intents, specs and deltas and that read
-a change, and it ships a JSON Schema for each file format under `openintend/` and for
+a change, and it ships a JSON Schema for each file format under `ivk/` and for
 the `--json` output of each command.
 
 ## What is public
@@ -27,7 +27,7 @@ makes it.
 import { loadChange, parseIntentFile, validateIntentFile } from 'ivk';
 import { readFileSync } from 'node:fs';
 
-const file = parseIntentFile(readFileSync('openintend/changes/c/intents/cap/intent.md', 'utf8'));
+const file = parseIntentFile(readFileSync('ivk/changes/c/intents/cap/intent.md', 'utf8'));
 for (const issue of validateIntentFile(file, 'standard')) {
   console.log(issue.line, issue.level, issue.code, issue.message);
 }
@@ -83,7 +83,7 @@ Each schema is JSON Schema draft 2020-12, with an `$id` and a `title`, and stand
 alone: it needs no other schema. A program reaches one through the package:
 
 ```js
-const url = import.meta.resolve('openintend/schemas/config.schema.json');
+const url = import.meta.resolve('ivk/schemas/config.schema.json');
 const { default: schema } = await import(url, { with: { type: 'json' } });
 ```
 
@@ -98,12 +98,12 @@ to a format or to a `--json` output changes its schema in the same pull request.
 
 | Schema | Describes |
 |---|---|
-| `schemas/config.schema.json` | `openintend/config.yaml`; its keys are exactly those of [Config keys](file-formats.md#config-keys) |
-| `schemas/change.schema.json` | `openintend/changes/<id>/change.yaml`, archived ones included |
-| `schemas/capability.schema.json` | `openintend/intents/<capability>/capability.yaml` |
-| `schemas/verify.schema.json` | `openintend/changes/<id>/verify.yaml` |
-| `schemas/loop.schema.json` | `openintend/changes/<id>/loop.yaml` |
-| `schemas/ledger-line.schema.json` | One line of `openintend/ledger.jsonl`: an unversioned line written by hand, an archive line of the [earlier workflow](earlier-workflow.md) (`v: 2`), an archive line (`v: 3`, `type: archive`) or a verdict (`type: verdict`) |
+| `schemas/config.schema.json` | `ivk/config.yaml`; its keys are exactly those of [Config keys](file-formats.md#config-keys) |
+| `schemas/change.schema.json` | `ivk/changes/<id>/change.yaml`, archived ones included |
+| `schemas/capability.schema.json` | `ivk/intents/<capability>/capability.yaml` |
+| `schemas/verify.schema.json` | `ivk/changes/<id>/verify.yaml` |
+| `schemas/loop.schema.json` | `ivk/changes/<id>/loop.yaml` |
+| `schemas/ledger-line.schema.json` | One line of `ivk/ledger.jsonl`: an unversioned line written by hand, an archive line of the [earlier workflow](earlier-workflow.md) (`v: 2`), an archive line (`v: 3`, `type: archive`) or a verdict (`type: verdict`) |
 
 The formats themselves are described in [file-formats.md](file-formats.md).
 

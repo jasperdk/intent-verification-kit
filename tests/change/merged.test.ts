@@ -7,8 +7,8 @@ test('storedRisk never falls below the canonical risk', () => {
   const change = loadChange(
     project({
       ...flow2Files('c1', { risk: 'low' }),
-      'openintend/intents/cap/intent.md': INTENT_OK,
-      'openintend/intents/cap/capability.yaml': 'risk: high\n',
+      'ivk/intents/cap/intent.md': INTENT_OK,
+      'ivk/intents/cap/capability.yaml': 'risk: high\n',
     }),
     'c1',
   );

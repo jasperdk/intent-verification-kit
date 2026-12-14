@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BLOCK_END, instructionsBlock } from '../process-rules.js';
+import { EARLIER_BLOCK_BEGIN, EARLIER_BLOCK_END } from '../earlier-names.js';
+import { BLOCK_BEGIN_MARK, BLOCK_END, instructionsBlock } from '../process-rules.js';
 import { type CommandResult, CONFIG_PATH, findProjectRoot, RISKS, usageGuard, UsageError } from '../project.js';
 import { agentNext, refused } from '../hints.js';
 
@@ -29,9 +30,11 @@ interface Step extends PlannedFile {
 }
 
 const AGENTS = 'AGENTS.md';
-const BEGIN_LINE = /^<!-- openintend:begin\b.*$/gm;
-const END_LINE = new RegExp(`^${BLOCK_END.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[ \\t\\r]*$`, 'gm');
-const LF_LINE = 'openintend/** text eol=lf';
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** The markers of the block, also as an earlier version wrote them: init replaces such a block in place. */
+const BEGIN_LINE = new RegExp(`^(?:${escaped(BLOCK_BEGIN_MARK)}|${escaped(EARLIER_BLOCK_BEGIN)})\\b.*$`, 'gm');
+const END_LINE = new RegExp(`^(?:${escaped(BLOCK_END)}|${escaped(EARLIER_BLOCK_END)})[ \\t\\r]*$`, 'gm');
+const LF_LINE = 'ivk/** text eol=lf';
 /** The package's `adapters/` folder: two levels up from both src/commands/ and dist/commands/. */
 const ADAPTERS = fileURLToPath(new URL('../../adapters', import.meta.url));
 
@@ -118,10 +121,10 @@ function agentsStep(root: string): Step | null {
   };
 }
 
-/** Whether a line of .gitattributes keeps openintend/** at lf line endings. */
+/** Whether a line of .gitattributes keeps ivk/** at lf line endings. */
 function keepsLf(line: string): boolean {
   const words = line.trim().split(/\s+/);
-  return ['openintend/**', 'openintend/**/*', '*', '**'].includes(words[0]) && words.slice(1).includes('eol=lf');
+  return ['ivk/**', 'ivk/**/*', '*', '**'].includes(words[0]) && words.slice(1).includes('eol=lf');
 }
 
 interface Plan {
@@ -146,8 +149,8 @@ function planInit(opts: InitOptions): Plan {
     const risk = opts.risk ?? 'standard';
     steps.push({ path: CONFIG_PATH, action: 'create', content: `version: 1\ndefault_risk: ${risk}\n`, says: `default risk: ${risk}` });
   }
-  if (!exists('openintend/ledger.jsonl')) steps.push({ path: 'openintend/ledger.jsonl', action: 'create', content: '', says: '' });
-  for (const dir of ['openintend/intents', 'openintend/changes']) {
+  if (!exists('ivk/ledger.jsonl')) steps.push({ path: 'ivk/ledger.jsonl', action: 'create', content: '', says: '' });
+  for (const dir of ['ivk/intents', 'ivk/changes']) {
     if (!exists(dir)) steps.push({ path: `${dir}/`, action: 'create', says: '' });
   }
   const agents = agentsStep(root);
@@ -161,7 +164,7 @@ function planInit(opts: InitOptions): Plan {
   const attributes = exists('.gitattributes') ? readText(root, '.gitattributes') : '';
   if (!attributes.split('\n').some(keepsLf)) {
     notes.push(
-      `.gitattributes has no line that keeps openintend/** at lf line endings. Approvals are hashes ` +
+      `.gitattributes has no line that keeps ivk/** at lf line endings. Approvals are hashes ` +
         'of file bytes, so a checkout that converts line endings (core.autocrlf on Windows) reads every ' +
         `approval as stale. Add this line to .gitattributes:\n    ${LF_LINE}`,
     );

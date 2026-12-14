@@ -14,7 +14,7 @@ import { earlierFiles, flow2Files, INTENT_OK, project, SPEC_OK, write, SPEC_UNCH
 import { decideAs, makeVerified, passingRunner } from './helpers/workflow.js';
 
 const ID = 'demo';
-const DIR = `openintend/changes/${ID}`;
+const DIR = `ivk/changes/${ID}`;
 
 /** The base of a pull request: a copy of the project as it is now. */
 function baseOf(head: string): string {
@@ -106,32 +106,32 @@ test('hand edits to the ledger, canonical intents and the archive are refused', 
   expect(runArchive({ cwd: head, change: ID, runner: passingRunner }).exitCode).toBe(0);
   const base = baseOf(head);
 
-  const ledger = join(head, 'openintend/ledger.jsonl');
+  const ledger = join(head, 'ivk/ledger.jsonl');
   writeFileSync(ledger, `${readFileSync(ledger, 'utf8')}{"v":2,"id":"made-up"}\n`);
-  const intent = join(head, 'openintend/intents/cap/intent.md');
+  const intent = join(head, 'ivk/intents/cap/intent.md');
   writeFileSync(intent, `${readFileSync(intent, 'utf8')}\nedited\n`);
-  write(head, { 'openintend/intents/other/intent.md': '# T\n' });
+  write(head, { 'ivk/intents/other/intent.md': '# T\n' });
   const archived = cli(head, ['status', ID]).stdout; // archived on <date>
   expect(archived).toContain('archived');
   const date = /\d{4}-\d{2}-\d{2}/.exec(archived)![0];
-  rmSync(join(head, `openintend/changes/archive/${date}-${ID}/design.md`));
+  rmSync(join(head, `ivk/changes/archive/${date}-${ID}/design.md`));
 
   const text = run(base, head).join('\n');
-  expect(text).toContain('openintend/ledger.jsonl: line for "made-up"');
-  expect(text).toContain('openintend/intents/cap/intent.md: changed outside an archive');
-  expect(text).toContain('openintend/intents/other/intent.md: changed outside an archive');
-  expect(text).toContain(`openintend/changes/archive/${date}-${ID}/design.md: changed outside an archive`);
+  expect(text).toContain('ivk/ledger.jsonl: line for "made-up"');
+  expect(text).toContain('ivk/intents/cap/intent.md: changed outside an archive');
+  expect(text).toContain('ivk/intents/other/intent.md: changed outside an archive');
+  expect(text).toContain(`ivk/changes/archive/${date}-${ID}/design.md: changed outside an archive`);
 }, 30_000);
 
 test('rewriting earlier ledger lines is refused even alongside an archive', () => {
   const head = project(flow2Files(ID));
   makeVerified(head, ID);
-  write(head, { 'openintend/ledger.jsonl': '{"v":2,"id":"older"}\n' });
+  write(head, { 'ivk/ledger.jsonl': '{"v":2,"id":"older"}\n' });
   const base = baseOf(head);
   expect(runArchive({ cwd: head, change: ID, runner: passingRunner }).exitCode).toBe(0);
-  const ledger = join(head, 'openintend/ledger.jsonl');
+  const ledger = join(head, 'ivk/ledger.jsonl');
   writeFileSync(ledger, readFileSync(ledger, 'utf8').replace('"older"', '"renamed"'));
-  expect(run(base, head).join('\n')).toContain('openintend/ledger.jsonl: earlier lines were changed');
+  expect(run(base, head).join('\n')).toContain('ivk/ledger.jsonl: earlier lines were changed');
 }, 30_000);
 
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
@@ -219,18 +219,18 @@ test('a real archive of a flow 2 change passes', () => {
   makeVerified(head, ID);
   const base = baseOf(head);
   expect(runArchive({ cwd: head, change: ID, runner: passingRunner }).exitCode).toBe(0);
-  expect(read(head, 'openintend/intents/cap/spec.md')).toBe(SPEC_OK);
+  expect(read(head, 'ivk/intents/cap/spec.md')).toBe(SPEC_OK);
   expect(run(base, head)).toEqual([]);
 });
 
 test('hand edits to a canonical spec are refused', () => {
   const head = archivedFlow2();
   const base = baseOf(head);
-  append(head, 'openintend/intents/cap/spec.md', '\nedited\n');
-  write(head, { 'openintend/intents/other/spec.md': SPEC_OK });
+  append(head, 'ivk/intents/cap/spec.md', '\nedited\n');
+  write(head, { 'ivk/intents/other/spec.md': SPEC_OK });
   const text = run(base, head).join('\n');
-  expect(text).toContain('openintend/intents/cap/spec.md: changed outside an archive');
-  expect(text).toContain('openintend/intents/other/spec.md: changed outside an archive');
+  expect(text).toContain('ivk/intents/cap/spec.md: changed outside an archive');
+  expect(text).toContain('ivk/intents/other/spec.md: changed outside an archive');
 });
 
 test('a verdict line is refused, and allowed as a notice with the owner-step label', () => {
@@ -238,12 +238,12 @@ test('a verdict line is refused, and allowed as a notice with the owner-step lab
   const base = baseOf(head);
   append(
     head,
-    'openintend/ledger.jsonl',
+    'ivk/ledger.jsonl',
     `${JSON.stringify({ v: 3, type: 'verdict', id: ID, date: '2026-12-04', verdict: 'met', note: '' })}\n`,
   );
   const violations = run(base, head);
   expect(violations).toHaveLength(1);
-  expect(violations[0]).toContain(`openintend/ledger.jsonl: a verdict on "${ID}" was added`);
+  expect(violations[0]).toContain(`ivk/ledger.jsonl: a verdict on "${ID}" was added`);
   const owner = guard({ base, head, allowOwnerStep: true });
   expect(owner.violations).toEqual([]);
   expect(owner.notices).toEqual(violations);
@@ -256,7 +256,7 @@ test('a verdict line is refused even alongside the archive of the same change', 
   expect(runArchive({ cwd: head, change: ID, runner: passingRunner }).exitCode).toBe(0);
   append(
     head,
-    'openintend/ledger.jsonl',
+    'ivk/ledger.jsonl',
     `${JSON.stringify({ v: 3, type: 'verdict', id: ID, date: '2026-12-04', verdict: 'met', note: '' })}\n`,
   );
   const violations = run(base, head);
@@ -338,7 +338,7 @@ test('an archived loop.yaml is not a finding', () => {
   // Once archived it is in the archive, where every hand edit is a finding already.
   const later = baseOf(head);
   const archived = cli(head, ['status', ID]).stdout.match(/archived on (\S+)/)?.[1];
-  const file = `openintend/changes/archive/${archived}-${ID}/loop.yaml`;
+  const file = `ivk/changes/archive/${archived}-${ID}/loop.yaml`;
   writeFileSync(join(head, file), read(head, file).replace('A and B conflict', 'nothing much'));
   expect(run(later, head)).toEqual([expect.stringContaining('changed outside an archive')]);
 }, 30_000);

@@ -28,7 +28,7 @@ export type NewLoopEvent = LoopEvent extends infer E ? (E extends LoopEvent ? Om
 
 const FILE = 'loop.yaml';
 const STOP_REASONS: readonly string[] = ['archived', 'owner', 'budget', 'blocked', 'no-progress'];
-const labelOf = (changeDir: string) => `openintend/changes/${basename(changeDir)}/${FILE}`;
+const labelOf = (changeDir: string) => `ivk/changes/${basename(changeDir)}/${FILE}`;
 
 const isCount = (value: unknown): boolean => typeof value === 'number' && Number.isInteger(value) && value > 0;
 

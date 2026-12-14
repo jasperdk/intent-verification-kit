@@ -336,7 +336,7 @@ function landsOn(root: string, file: string): Set<string> {
   );
 }
 
-const CHANGE_YAML = /^(?:openintend|ivk)\/changes\/(?!archive\/)[^/]+\/change\.yaml$/;
+const CHANGE_YAML = new RegExp(`^(?:${MOVE.from}|${MOVE.to})/changes/(?!archive/)[^/]+/change\\.yaml$`);
 
 /**
  * Whether the rules judge an edit of this file by the text it leaves: a file that wires

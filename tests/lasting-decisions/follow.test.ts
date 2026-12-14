@@ -57,11 +57,11 @@ const ledgerOk = (root: string) => expect(runLedger({ cwd: root, check: true }))
 const FOLLOWED = "h: already archived; its ledger line now follows the default branch's";
 /** Refused, and not one file changed. */
 function refused(root: string, change = 'h'): string {
-  const was = snapshot(join(root, 'openintend'));
+  const was = snapshot(join(root, 'ivk'));
   const r = archive(root, change);
   expect(r.stdout).toBe('');
   expect(r.exitCode).toBe(1);
-  expect(snapshot(join(root, 'openintend'))).toEqual(was);
+  expect(snapshot(join(root, 'ivk'))).toEqual(was);
   return r.stderr;
 }
 /** The order the refusal prints, in the order it prints it. */
@@ -85,7 +85,7 @@ function printsTheOrder(stderr: string): void {
 
 test('during the merge the ledger line follows the default branch and the archive stands', () => {
   const root = merging('far');
-  const was = snapshot(join(root, 'openintend'));
+  const was = snapshot(join(root, 'ivk'));
   const r = runArchive({
     cwd: root,
     change: 'h',
@@ -96,14 +96,14 @@ test('during the merge the ledger line follows the default branch and the archiv
   });
   expect(r).toMatchObject({ exitCode: 0, stdout: FOLLOWED, stderr: '' });
   const { 'ledger.jsonl': _was, ...rest } = was;
-  const { 'ledger.jsonl': ledger, ...now } = snapshot(join(root, 'openintend'));
+  const { 'ledger.jsonl': ledger, ...now } = snapshot(join(root, 'ivk'));
   expect(now).toEqual(rest);
   expect(ids(root)).toEqual(['far', 'h']);
   ledgerOk(root);
   // The default branch's lines are byte for byte what they are there; of the branch's line only prev changed.
-  const theirs = `${git(root, 'show', 'origin/main:openintend/ledger.jsonl')}\n`;
+  const theirs = `${git(root, 'show', 'origin/main:ivk/ledger.jsonl')}\n`;
   expect(ledger.startsWith(theirs)).toBe(true);
-  const mine = JSON.parse(git(root, 'show', 'HEAD:openintend/ledger.jsonl')) as Record<string, unknown>;
+  const mine = JSON.parse(git(root, 'show', 'HEAD:ivk/ledger.jsonl')) as Record<string, unknown>;
   const { prev, ...line } = JSON.parse(ledger.slice(theirs.length)) as Record<string, unknown>;
   const { prev: before, ...own } = mine;
   expect(line).toEqual(own);
@@ -112,8 +112,8 @@ test('during the merge the ledger line follows the default branch and the archiv
   // Both changes are published and the guard accepts the branch.
   commitAll(root, 'merge main');
   expect(read(root, INTENT_FILE)).toContain('### Outcome: N');
-  expect(read(root, 'openintend/intents/cap2/intent.md')).toContain('From far');
-  expect(existsSync(join(root, 'openintend/changes/h'))).toBe(false);
+  expect(read(root, 'ivk/intents/cap2/intent.md')).toContain('From far');
+  expect(existsSync(join(root, 'ivk/changes/h'))).toBe(false);
   expect(runGuard({ cwd: root, base: 'origin/main', env: {} })).toMatchObject({ exitCode: 0 });
   // Asked again it has nothing to do.
   expect(archive(root, 'h')).toMatchObject({ exitCode: 0, stdout: 'h: already archived; nothing written' });
@@ -206,7 +206,7 @@ test('when both published one capability it refuses during the merge, and the pr
 
 test("when both published one capability it refuses after a merge that kept the branch's files, and the printed order works", () => {
   const root = merging('u');
-  git(root, 'checkout', 'HEAD', '--', 'openintend/ledger.jsonl', 'openintend/intents');
+  git(root, 'checkout', 'HEAD', '--', 'ivk/ledger.jsonl', 'ivk/intents');
   commitAll(root, 'merge main, keeping our files');
   // The branch's own ledger is in order and its canonical files are what it published: only main's are gone.
   expect(read(root, INTENT_FILE)).not.toContain('### Constraint: B');
@@ -218,7 +218,7 @@ test("when both published one capability it refuses after a merge that kept the 
 test("when both published one capability it refuses with both lines kept and the branch's files, so main's text is not lost", () => {
   const root = merging('u');
   const lines = read(root, LEDGER).split('\n').filter((l) => l.startsWith('{'));
-  git(root, 'checkout', 'HEAD', '--', 'openintend/intents');
+  git(root, 'checkout', 'HEAD', '--', 'ivk/intents');
   writeFileSync(join(root, LEDGER), `${lines.join('\n')}\n`);
   commitAll(root, 'merge main');
   const stderr = refused(root);
@@ -294,7 +294,7 @@ test('an archive whose ledger is in order is left alone, as before', () => {
   onMain(root, () => archived(root, 'far'));
   const was = snapshot(root);
   expect(archive(root, 'h')).toMatchObject(nothing);
-  expect(snapshot(join(root, 'openintend'))).toEqual(Object.fromEntries(Object.entries(was).filter(([p]) => p.startsWith('openintend/')).map(([p, t]) => [p.slice(11), t])));
+  expect(snapshot(join(root, 'ivk'))).toEqual(Object.fromEntries(Object.entries(was).filter(([p]) => p.startsWith('ivk/')).map(([p, t]) => [p.slice('ivk/'.length), t])));
   // On the default branch itself.
   git(root, 'checkout', '-q', 'main');
   expect(archive(root, 'far')).toMatchObject({ exitCode: 0, stdout: 'far: already archived; nothing written' });
