@@ -65,7 +65,7 @@ replay:
 
 On pull requests a second workflow, `.github/workflows/ivk-guard.yml` (written
 by `ivk hooks install`), builds the base branch and runs its `node
-bin/ivk.js guard "origin/$BASE_REF" --head .ivk-pr` (see
+bin/ivk.js guard "origin/$BASE_REF" --head "$RUNNER_TEMP/ivk-pr"` (see
 [`ivk guard`](commands/guard.md)), which fails a pull request that closes an
 open gate, changes a change's approvals or acceptances, archives what those do not cover, adds a verdict line to the ledger, removes or alters an event in the
 [`loop.yaml`](file-formats.md#loopyaml) of an open change (appending events, as `ivk loop`
@@ -76,5 +76,7 @@ request that carries the owner's own approval, acceptance or verdict has the lab
 `owner-step`, which turns only the findings an owner step causes into notices. The guard
 workflow runs on `pull_request_target`, from the base branch: the pull request is
 judged by the base branch's guard and CLI build, not its own. It also runs when a pull
-request is `edited`, which is how GitHub reports a new target branch. The owner step that recorded it
+request is `edited`, which is how GitHub reports a new target branch. A pull request from a fork is
+fetched too, after the base branch's packages are installed, and moved outside the judge's
+folder: it is read, never run (see [A pull request from a fork](hooks.md)). The owner step that recorded it
 adds the label when it opens the pull request; only the owner adds it otherwise.

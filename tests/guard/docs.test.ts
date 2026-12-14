@@ -45,9 +45,9 @@ test.each(['README.md', 'CLAUDE.md'])('hook-stale-build: %s describes the build 
 test('guard-gaps: the pages of the guard, the hook, the hooks and CI say what is new', () => {
   const guard = words('docs/commands/guard.md');
   // The new findings, and which of them the label covers.
-  expect(guard).toMatch(/\*\*L\*\*[^|]*\| [^|]*dropped[^|]*\| Yes/);
-  expect(guard).toMatch(/\*\*M\*\*[^|]*\| [^|]*double[^|]*\| No/);
-  expect(guard).toMatch(/\*\*N\*\*[^|]*\| [^|]*worked out[^|]*\| No/);
+  expect(guard).toMatch(/\*\*L\.\*\*[^*]*dropped[^*]*the label covers it/);
+  expect(guard).toMatch(/\*\*M\.\*\*[^*]*double[^*]*the label does not cover it/);
+  expect(guard).toMatch(/\*\*N\.\*\*[^*]*worked out[^*]*the label does not cover it/);
   expect(guard).toMatch(/loop record in the archive/);
   // What the hook reads of a runner's command, and what it does not.
   const hook = words('docs/commands/hook.md');

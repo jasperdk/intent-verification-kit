@@ -41,6 +41,18 @@ when it knows the text. A version that changes the text is installed in two step
 the tool and merge, then run `ivk hooks install` and merge. The other way round, the guard
 reports the new workflow as changed.
 
+**A pull request from a fork.** The guard workflow fetches the pull request also when it
+comes from a fork (`allow-unsafe-pr-checkout: true`, on that step only), and only after the
+base branch's packages are installed, so no file of a stranger is there while they are. It
+then moves the pull request's folder out of the judge's folder, to `$RUNNER_TEMP/ivk-pr`,
+outside the judge's folder, and the guard only reads it there. A stranger's files are safe
+to fetch here: the guard, its packages and its build come from the base branch; the job may
+only read the repository, keeps no credentials and names no secret; and the one program
+started in the fetched folder is `git`, which takes no hooks or commands from a repository.
+What stays a risk is a mistake in the guard's own parsers, the same ones it runs on every
+other pull request. The workflow uses version 7 of `actions/checkout` and
+`actions/setup-node`; a project with its own runners needs runner 2.327.1 or later.
+
 **What binds.** The tool-call hook is an early warning: it stops an agent before a
 broken rule reaches a commit, and it sees only the agent's tool calls. The guard in CI
 is the check that binds: it compares what a pull request would merge with its base,

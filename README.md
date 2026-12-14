@@ -223,7 +223,7 @@ file that imports nothing else from it.
 - **The guard binds only as a required check, and the label covers what is pushed after it.** Make `guard`
   required, turn on "Require branches to be up to date", and make `.github/workflows/**` a zone: see
   [Hooks](docs/hooks.md). A notice the label turns a finding into names who each added record says made it; read
-  it before merging.
+  it before merging. The guard judges a pull request from a fork; no real one has been seen yet.
 
 ## Contributing
 
