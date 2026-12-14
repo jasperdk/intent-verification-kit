@@ -43,4 +43,4 @@ risk_statements:
     from: "high"
     to: "standard"
     reason: "A report in ivk ledger; it changes no gate and asks nobody anything."
-approvals: []
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-14T19:49:03.402Z, digest: d7313fb8f5e84b583ae05351836e292224c7083e9916530da97363d9878d3569, base: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945 } ]
