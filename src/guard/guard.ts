@@ -421,7 +421,10 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
   // Today's rules for decisions too: a change approved on the tip since the branch started keeps the
   // approved files the tip has. A branch that leaves them as they started, or makes them the tip's, passes.
   if (tip !== undefined) {
-    for (const id of openChanges(tip).filter((c) => (list(tip, c, 'approvals') ?? []).length > 0)) {
+    // Only an approval the tip got after the branch started: an edit of a change approved at the start
+    // is rule A's, which the label covers for an owner step such as an override.
+    const approvedSince = (c: string) => (list(tip, c, 'approvals') ?? []).length > (list(base, c, 'approvals') ?? []).length;
+    for (const id of openChanges(tip).filter(approvedSince)) {
       const approvedFiles = (root: string) => JSON.stringify([...files(root, `${CHANGES}/${id}/intents`)].sort(), null) + rest(root, id);
       const [start, now, there] = [approvedFiles(base), approvedFiles(head), approvedFiles(tip)];
       if (now === start || now === there) continue;

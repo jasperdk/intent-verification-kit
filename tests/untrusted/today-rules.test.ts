@@ -75,6 +75,18 @@ test('a branch that is only behind passes', () => {
   const r = judge(root);
   expect(r.out).toContain('Workflow guard: ok');
   expect(r.exitCode).toBe(0);
+
+  // An owner's override of an approved file, behind main: the label covers it as it always did.
+  const override = repository({ ...FILES, ...flow2Files('kept') }, CONFIG, { hooks: false, prepare: (r2) => approveIntentAs(r2, 'kept') });
+  git(override, 'switch', '-q', 'main');
+  write(override, { 'docs/notes.md': 'merged meanwhile\n' });
+  commit(override, 'another pull request');
+  git(override, 'switch', '-q', 'work');
+  write(override, { 'ivk/changes/kept/intents/cap/intent.md': INTENT_OK.replace('Something is true', 'Something the owner decided') });
+  commit(override, 'override');
+  const labelled = judge(override, { label: true });
+  expect(labelled.out).toContain('Workflow guard: ok');
+  expect(labelled.exitCode).toBe(0);
 });
 
 test('the stricter of the start and the tip counts', () => {
