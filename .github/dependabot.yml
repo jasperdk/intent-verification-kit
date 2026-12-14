@@ -1,0 +1,15 @@
+# Version updates for the npm dependencies: one grouped pull request a week.
+# Security updates come from Dependabot alerts (a repository setting), not from this file.
+#
+# The actions the workflows use are left out on purpose: an update of them would edit the
+# guard workflow, which only "ivk hooks install" writes, and the guard fails such a pull request.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      npm:
+        patterns: ["*"]
