@@ -1,0 +1,269 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 8fcc905a16876f18540720c217598070e12b1e3e
+    clean: true
+    at: 2026-12-14T10:57:37.499Z
+    by: verify
+    intent: aa559693226df26abdc101044174a5afef84457041508801992f69714d159872
+    spec: 6a0a8d468d9b1c514b3b9041910f2647067d50fb604835cc6f70d585486d4c0a
+    checks: 19
+    passed: 4
+    failed: 15
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/stored-risk.test.ts -t "a prompt without a move of
+          a stored risk is as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 625
+        tests: 1
+      - command: npx vitest run tests/stored-risk.test.ts -t "the prompts show every
+          move of a stored risk"
+        status: failed
+        exit_code: 1
+        duration_ms: 674
+        tests: 1
+      - command: npx vitest run tests/change/merged.test.ts -t "storedRisk never falls
+          below the canonical risk"
+        status: passed
+        exit_code: 0
+        duration_ms: 607
+        tests: 1
+      - command: npx vitest run tests/stored-risk.test.ts -t "a statement lowers the
+          stored risk"
+        status: failed
+        exit_code: 1
+        duration_ms: 678
+        tests: 1
+      - command: npx vitest run tests/invariants/ledger-risk.test.ts
+        status: failed
+        exit_code: 1
+        duration_ms: 2554
+        tests: 1
+      - command: npx vitest run tests/invariant-tests-scope.test.ts -t "nothing outside
+          the tests uses the invariant tests"
+        status: passed
+        exit_code: 0
+        duration_ms: 573
+        tests: 1
+      - command: npx vitest run tests/stored-risk.test.ts -t "a statement keeps a risk
+          the change would raise"
+        status: failed
+        exit_code: 1
+        duration_ms: 730
+        tests: 1
+      - command: npx vitest run tests/stored-risk.test.ts -t "a statement may not raise"
+        status: failed
+        exit_code: 1
+        duration_ms: 663
+        tests: 1
+      - command: npx vitest run tests/stored-risk.test.ts -t "malformed statements are
+          reported"
+        status: failed
+        exit_code: 1
+        duration_ms: 693
+        tests: 1
+      - command: npx vitest run tests/stored-risk.test.ts -t "a statement another
+          archive overtook is a warning"
+        status: failed
+        exit_code: 1
+        duration_ms: 654
+        tests: 1
+      - command: npx vitest run tests/stored-risk.test.ts -t "archive refuses a
+          statement for a capability that does not exist"
+        status: failed
+        exit_code: 1
+        duration_ms: 679
+        tests: 1
+      - command: npx vitest run tests/stored-risk.test.ts -t "a change of statements
+          only is validated, verified and archived"
+        status: failed
+        exit_code: 1
+        duration_ms: 702
+        tests: 1
+      - command: npx vitest run tests/stored-risk.test.ts -t "a change of statements
+          only asks for an acceptance only as today"
+        status: failed
+        exit_code: 1
+        duration_ms: 645
+        tests: 1
+      - command: npx vitest run tests/stored-risk.test.ts -t "the instructions propose a
+          statement"
+        status: failed
+        exit_code: 1
+        duration_ms: 635
+        tests: 1
+      - command: npx vitest run tests/stored-risk.test.ts -t "editing a statement closes
+          the intent gate"
+        status: failed
+        exit_code: 1
+        duration_ms: 636
+        tests: 1
+      - command: npx vitest run tests/guard/approved-archive.test.ts -t "a stored risk
+          lower than the approved statements give is a finding the label does
+          not cover"
+        status: failed
+        exit_code: 1
+        duration_ms: 658
+        tests: 1
+      - command: npx vitest run tests/stored-risk.test.ts -t "a stored risk that moved
+          after the approval closes the gate"
+        status: failed
+        exit_code: 1
+        duration_ms: 641
+        tests: 1
+      - command: npx vitest run tests/stored-risk.test.ts -t "the change is held to the
+          stored risk from before it"
+        status: failed
+        exit_code: 1
+        duration_ms: 634
+        tests: 1
+      - command: npx vitest run tests/stored-risk.test.ts -t "without statements the
+          approval hash and the archive are as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 682
+        tests: 1
+    items:
+      - capability: decision-prompts
+        kind: scenario
+        criterion: A summary shows a stored risk that moves
+        name: A change without statements and without a rise
+        class: baseline
+        hash: 4de04a8ea1ae42e18958b04a2c683fd6751d8484c6d690636f55672bb1630447
+        red: true
+      - capability: decision-prompts
+        kind: scenario
+        criterion: A summary shows a stored risk that moves
+        name: A change with a statement
+        class: new
+        hash: b6f764b55af4a68efb2768058b8a653ea9f55449489e90ce6f8d7d6dca35198e
+        red: true
+      - capability: intent-format
+        kind: scenario
+        criterion: A capability is checked at its own risk
+        name: A new capability keeps the change's risk
+        class: baseline
+        hash: 58483370dec5f126aefccb2044dba673802b00902dc853d37aa3bb3143f7a308
+        red: true
+      - capability: intent-format
+        kind: scenario
+        criterion: A capability is checked at its own risk
+        name: An approved statement lowers it
+        class: new
+        hash: 11fee9a49ecee677c57384b7f4cec64d5e9e668e44ec558851d744f145e4284e
+        red: true
+      - capability: invariant-tests
+        kind: scenario
+        criterion: The ledger only grows and stored risk never falls
+        name: A second change with a generated risk statement
+        class: new
+        hash: f56061848daf9e342336737b74b8b4eab7b8247f11a32833dfbc8bf246a65040
+        red: true
+      - capability: invariant-tests
+        kind: constraint
+        criterion: null
+        name: Tests only
+        class: baseline
+        hash: f5b03861326c09283e9f99153ba3eecdc87a5232723c72f998872fb08fab677c
+        red: true
+      - capability: stored-risk
+        kind: scenario
+        criterion: A risk statement sets the archived risk
+        name: Lowered
+        class: new
+        hash: f1d13ef568e168f3c4b55d4b3bc32a8dcf540facc7b9af59613f7e2c13ad46ae
+        red: true
+      - capability: stored-risk
+        kind: scenario
+        criterion: A risk statement sets the archived risk
+        name: Kept where the change would raise it
+        class: new
+        hash: 8e5e8fd71f63c74db517f810a2f35b1e6f518d7f4e577bf2dd03cca76ea9d223
+        red: true
+      - capability: stored-risk
+        kind: scenario
+        criterion: A risk statement sets the archived risk
+        name: A statement that would raise
+        class: new
+        hash: 8b6b4929d61895294607c5459cbb0664dfc9e7390ff8806c72852422f906d114
+        red: true
+      - capability: stored-risk
+        kind: scenario
+        criterion: A risk statement sets the archived risk
+        name: A malformed statement
+        class: new
+        hash: fb293250ac48b7d52151d29e0b7a6e682abdc5e655359e367b200af4b1dbde22
+        red: true
+      - capability: stored-risk
+        kind: scenario
+        criterion: A risk statement sets the archived risk
+        name: A statement another archive overtook
+        class: new
+        hash: e5bdbc20353ce57ed73f2775e906528e7c6bdce942e8121a77f51b51db25c0a7
+        red: true
+      - capability: stored-risk
+        kind: scenario
+        criterion: A risk statement sets the archived risk
+        name: Archived without a canonical intent
+        class: new
+        hash: fee451e7edb51a51355813ec32016bfc0594ed8ff7c297482c8b9b6b6e43699a
+        red: true
+      - capability: stored-risk
+        kind: scenario
+        criterion: A change of risk statements only
+        name: Three capabilities lowered at once
+        class: new
+        hash: fef0c50ab6303f0f802f0fee39657e2f435d5c6e3c461c76733cac305647832f
+        red: true
+      - capability: stored-risk
+        kind: scenario
+        criterion: A change of risk statements only
+        name: Asked as today
+        class: new
+        hash: 5409b67308be1992c1d47eeac28143af8daa07e4cb40a99f3e0794061f66b2b5
+        red: true
+      - capability: stored-risk
+        kind: scenario
+        criterion: The prompts show every move
+        name: A lowering and a rise
+        class: new
+        hash: ec5c892fdbaa5b90cf41fb878d3169d2abddad94d377e7b91858decf5d2a8d84
+        red: true
+      - capability: stored-risk
+        kind: scenario
+        criterion: Agents are told to propose a statement
+        name: The instructions
+        class: new
+        hash: fce84e27ea64af4fe6fc46cbe4e34c78ca9f80c4f6c57306ae291c2881f00149
+        red: true
+      - capability: stored-risk
+        kind: constraint
+        criterion: null
+        name: Only the owner's approval lowers a risk
+        class: new
+        hash: 4a0aee4f8d93b006bddaed6e8657c1fd2068f612ace7d2b39d6d644889b50e65
+        red: true
+      - capability: stored-risk
+        kind: constraint
+        criterion: null
+        name: The owner decides on the risk they saw
+        class: new
+        hash: ffe8c39bc0eb6aaf2577d77ed5d3ccfad6d38f5bf5f20cded0252523f292283a
+        red: true
+      - capability: stored-risk
+        kind: constraint
+        criterion: null
+        name: The change itself gets no easier
+        class: new
+        hash: 84b4603f94aea40e9051f51ee0830885d4f3e61728351cdf1b4308b2c9068413
+        red: true
+      - capability: stored-risk
+        kind: constraint
+        criterion: null
+        name: No new routine step
+        class: baseline
+        hash: 1d8675d750af8af15b5298c12660d021b410d75fb2d790c4a0603d78a381ec9d
+        red: true
