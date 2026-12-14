@@ -64,7 +64,7 @@ function check(change: Change, now: Date): Checked {
   const { root, id } = change;
   const refusals: string[] = [];
   const capabilities = touchedCapabilities(change);
-  if (capabilities.length === 0 && change.riskStatements.length === 0) refusals.push('the change touches no capability');
+  if (capabilities.length === 0 && (change.riskStatements ?? []).length === 0) refusals.push('the change touches no capability');
   for (const issue of riskStatementIssues(root, change.riskStatementsValue)) {
     if (issue.level === 'error' || issue.code === 'risk-statement-unknown') refusals.push(`${issue.code}: ${issue.message}`);
   }

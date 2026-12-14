@@ -44,7 +44,8 @@ a person's choice: a change whose checks do not all pass is not archived, whatev
 anyone answers.
 
 A capability keeps the risk it was archived with in `capability.yaml`. Archiving a
-later change never lowers it by itself: the stored risk becomes the higher of the two. A
+later change never lowers it: the stored risk becomes the higher of the two. Only an
+approved [risk statement](#lowering-a-stored-risk) sets it lower. A
 change's **effective risk** is the higher of its own risk and the stored risk of every
 capability it touches; it decides the elements `validate` requires, whether an acceptance
 is asked, and the `risk` in the ledger. `approve` and `status` show it when it is

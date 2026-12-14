@@ -16,6 +16,6 @@ export function storedRisk(change: Pick<Change, 'root' | 'risk'>, capability: st
  * change states for it, otherwise `storedRisk`.
  */
 export function archivedRisk(change: Pick<Change, 'root' | 'risk' | 'riskStatements'>, capability: string, exists: boolean): Risk {
-  const statement = exists ? statementFor(change.riskStatements, capability) : undefined;
+  const statement = exists ? statementFor(change.riskStatements ?? [], capability) : undefined;
   return statement?.to ?? storedRisk(change, capability, exists);
 }

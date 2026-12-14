@@ -52,7 +52,7 @@ function intentGate(change: Change, hashes: Hashes): Gate2 {
   }
   if (approval.digest !== hashes.approval) return { open: false, reason: 'stale' };
   // The owner decided on the stored risk they saw: a statement whose `from` moved needs them again.
-  const movedRisk = movedStatements(change.root, change.riskStatements);
+  const movedRisk = movedStatements(change.root, change.riskStatements ?? []);
   if (movedRisk.length > 0) return { open: false, reason: `stored risk moved: ${movedRisk.join('; ')}` };
   if (approval.base !== hashes.base) {
     // A delta is bound to its named items only: an unrelated archive leaves it open.

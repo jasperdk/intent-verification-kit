@@ -91,8 +91,8 @@ export interface Change {
   corrects: string[];
   /** Capabilities the change touches beyond its `intents/` and `specs/`, from `capabilities:`. */
   capabilities: string[];
-  /** The well-formed risk statements, from `risk_statements:` (stored-risk). */
-  riskStatements: RiskStatement[];
+  /** The well-formed risk statements, from `risk_statements:` (stored-risk); absent reads as none. */
+  riskStatements?: RiskStatement[];
   /** `risk_statements:` as written, for the approval hash and `validate`; `undefined` when absent. */
   riskStatementsValue: unknown;
   /** The entries of `reviews:`; empty for a change of the earlier workflow, whose reviews are not read. */

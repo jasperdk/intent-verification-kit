@@ -50,7 +50,7 @@ export function touchedCapabilities(change: Change): string[] {
     ...capabilitiesUnder(join(change.dir, 'intents')),
     ...capabilitiesUnder(join(change.dir, 'specs'), ['spec.md', 'delta.md']),
     ...change.capabilities,
-    ...change.riskStatements.map((s) => s.capability).filter((capability) => isCanonical(change.root, capability)),
+    ...(change.riskStatements ?? []).map((s) => s.capability).filter((capability) => isCanonical(change.root, capability)),
   ]);
 }
 

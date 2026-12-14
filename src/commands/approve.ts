@@ -65,7 +65,7 @@ function coveredIntent(change: Change): string[] {
     ...(effective !== change.risk ? [`effective risk "${effective}"`] : []),
     ...(change.corrects.length > 0 ? [`corrects ${change.corrects.join(', ')}`] : []),
     ...(change.capabilities.length > 0 ? [`capabilities ${change.capabilities.join(', ')}`] : []),
-    ...(change.riskStatements.length > 0 ? [`risk statements for ${change.riskStatements.map((s) => s.capability).join(', ')}`] : []),
+    ...((change.riskStatements ?? []).length > 0 ? [`risk statements for ${(change.riskStatements ?? []).map((s) => s.capability).join(', ')}`] : []),
   ];
   return [
     `${base}/change.yaml (${facts.join(', ')})`,
@@ -81,9 +81,9 @@ function coveredIntent(change: Change): string[] {
  * Nothing when nothing moves, so such a prompt is as before (stored-risk).
  */
 function storedRiskLines(change: Change): string[] {
-  const stated = change.riskStatements.map((s) => `  ${s.capability}: ${s.from} -> ${s.to}. Stated: ${s.reason}`);
+  const stated = (change.riskStatements ?? []).map((s) => `  ${s.capability}: ${s.from} -> ${s.to}. Stated: ${s.reason}`);
   const raised = touchedCapabilities(change).flatMap((capability) => {
-    if (statementFor(change.riskStatements, capability) || !isCanonical(change.root, capability)) return [];
+    if (statementFor(change.riskStatements ?? [], capability) || !isCanonical(change.root, capability)) return [];
     const now = currentRisk(change.root, capability);
     const after = storedRisk(change, capability, true);
     return now === after ? [] : [`  ${capability}: ${now} -> ${after}, raised by this change's risk`];
