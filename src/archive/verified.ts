@@ -6,7 +6,7 @@ import { effectiveRisk, type MergedCapability, mergedCapabilities, touchedCapabi
 import { acceptanceAsked, acceptingDecision, flowGates, latestRun } from '../change/gates.js';
 import { changeHashes, type Hashes } from '../change/hashes.js';
 import { canonicalDir, capabilitiesUnder, type Change, readBytesIfExists, readIfExists, reservedNameMessage } from '../change/load.js';
-import { storedRisk } from '../change/merged.js';
+import { archivedRisk, storedRisk } from '../change/merged.js';
 import type { Risk } from '../intent/types.js';
 import { type AcceptingAnswer, type ArchiveEvent3, appendLine, findEntry, type PublishedContent, readLedgerFile } from '../ledger.js';
 import { readEvents } from '../loop/record.js';
@@ -23,6 +23,7 @@ import { replayOwed } from '../verify/replay-owed.js';
 import { archiveTarget, blockedTargets, destinationRefusals, isPerformer } from './preflight.js';
 import { ledgerFile } from './publish.js';
 import { readBefore, writeBefore } from './undo.js';
+import { riskStatementIssues } from '../change/risk-statements.js';
 
 export interface VerifiedArchive {
   refusals: string[];
@@ -45,6 +46,8 @@ interface Checked {
   intents: Set<string>;
   /** The risk each capability is stored with, for those whose stored risk can be read. */
   stored: Map<string, Risk>;
+  /** The risk `archive` writes for each of them: a risk statement's, otherwise the stored risk. */
+  archived: Map<string, Risk>;
   /** The effective risk; `null` when a stored risk cannot be read and the known risk is below `high`. */
   risk: Risk | null;
   performers: Record<string, string>;
@@ -61,7 +64,10 @@ function check(change: Change, now: Date): Checked {
   const { root, id } = change;
   const refusals: string[] = [];
   const capabilities = touchedCapabilities(change);
-  if (capabilities.length === 0) refusals.push('the change touches no capability');
+  if (capabilities.length === 0 && change.riskStatements.length === 0) refusals.push('the change touches no capability');
+  for (const issue of riskStatementIssues(root, change.riskStatementsValue)) {
+    if (issue.level === 'error' || issue.code === 'risk-statement-unknown') refusals.push(`${issue.code}: ${issue.message}`);
+  }
 
   for (const capability of capabilities) {
     const reserved = reservedNameMessage(capability);
@@ -90,6 +96,7 @@ function check(change: Change, now: Date): Checked {
   // 1. Publish targets. 1a. The effective risk, without reading a blocked path.
   const intents = new Set(capabilitiesUnder(join(change.dir, 'intents')));
   const stored = new Map<string, Risk>();
+  const archived = new Map<string, Risk>();
   const riskUnreadable: string[] = [];
   let known: Risk = change.risk;
   for (const m of merged) {
@@ -102,6 +109,7 @@ function check(change: Change, now: Date): Checked {
     }
     const risk = storedRisk(change, m.capability, m.exists);
     stored.set(m.capability, risk);
+    archived.set(m.capability, archivedRisk(change, m.capability, m.exists));
     known = higherRisk(known, risk);
   }
   // Risk only rises: a known `high` holds whatever a blocked file says.
@@ -146,9 +154,9 @@ function check(change: Change, now: Date): Checked {
 
   const changeYaml = readBytesIfExists(join(change.dir, 'change.yaml'))?.toString('base64') ?? null;
   const fingerprint = createHash('sha256')
-    .update(JSON.stringify([changeYaml, hashes, risk, [...stored], merged.map((m) => [m.intent.text, m.spec.text])]))
+    .update(JSON.stringify([changeYaml, hashes, risk, [...stored], [...archived], merged.map((m) => [m.intent.text, m.spec.text])]))
     .digest('hex');
-  return { refusals, merged, intents, stored, risk, performers, hashes, fingerprint };
+  return { refusals, merged, intents, stored, archived, risk, performers, hashes, fingerprint };
 }
 
 /**
@@ -258,7 +266,7 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
     mkdirSync(dir, { recursive: true });
     if (after.intents.has(m.capability)) writeFileSync(join(dir, 'intent.md'), m.intent.text ?? '');
     writeFileSync(join(dir, 'spec.md'), m.spec.text ?? '');
-    writeFileSync(join(dir, 'capability.yaml'), `risk: ${after.stored.get(m.capability)}\n`);
+    writeFileSync(join(dir, 'capability.yaml'), `risk: ${after.archived.get(m.capability)}\n`);
   }
   event.content = publishedContent(change.root, after.merged.map((m) => m.capability));
   recordPublished(change.dir, run.n);

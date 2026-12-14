@@ -1,5 +1,7 @@
 import { join } from 'node:path';
-import { effectiveRisk } from '../change/capabilities.js';
+import { effectiveRisk, touchedCapabilities } from '../change/capabilities.js';
+import { storedRisk } from '../change/merged.js';
+import { currentRisk, isCanonical, statementFor } from '../change/risk-statements.js';
 import { changedWhileAsked, flowGates, recordIntentApproval } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
 import { Refusal } from '../change/approvals.js';
@@ -63,6 +65,7 @@ function coveredIntent(change: Change): string[] {
     ...(effective !== change.risk ? [`effective risk "${effective}"`] : []),
     ...(change.corrects.length > 0 ? [`corrects ${change.corrects.join(', ')}`] : []),
     ...(change.capabilities.length > 0 ? [`capabilities ${change.capabilities.join(', ')}`] : []),
+    ...(change.riskStatements.length > 0 ? [`risk statements for ${change.riskStatements.map((s) => s.capability).join(', ')}`] : []),
   ];
   return [
     `${base}/change.yaml (${facts.join(', ')})`,
@@ -70,6 +73,23 @@ function coveredIntent(change: Change): string[] {
       capabilityFilesIn(join(change.dir, 'intents', ...c.split('/'))).map((name) => `${base}/intents/${c}/${name}`),
     ),
   ];
+}
+
+/**
+ * Every move of a stored risk the change makes, for both prompts: each risk statement with
+ * its classes and stated reason, then each existing capability the change's risk raises.
+ * Nothing when nothing moves, so such a prompt is as before (stored-risk).
+ */
+function storedRiskLines(change: Change): string[] {
+  const stated = change.riskStatements.map((s) => `  ${s.capability}: ${s.from} -> ${s.to}. Stated: ${s.reason}`);
+  const raised = touchedCapabilities(change).flatMap((capability) => {
+    if (statementFor(change.riskStatements, capability) || !isCanonical(change.root, capability)) return [];
+    const now = currentRisk(change.root, capability);
+    const after = storedRisk(change, capability, true);
+    return now === after ? [] : [`  ${capability}: ${now} -> ${after}, raised by this change's risk`];
+  });
+  const lines = [...stated, ...raised];
+  return lines.length === 0 ? [] : ['Stored risk:', ...lines, ''];
 }
 
 /** The sentence that tells the person what else they will be asked, at the change's effective risk. */
@@ -136,6 +156,7 @@ export function intentPrompt(change: Change, regrant: boolean, width: number): s
     `Approving the intent of "${change.id}" (${risk}).`,
     '',
     ...intentSummary(change, width),
+    ...storedRiskLines(change),
     'This approval covers:',
     ...coveredIntent(change).map((item) => `  - ${item}`),
     ...loopLines(change, regrant),
@@ -153,6 +174,7 @@ export function briefPrompt(change: Change, n: number, total: number, width: num
     '',
     ...wrapLines([`[${n}/${total}] "${change.id}" (${risk})`], width),
     ...intentBrief(change, width),
+    ...wrapLines(storedRiskLines(change), width),
     ...wrapLines(sinceApproval(change), width),
     '',
   ].join('\n');

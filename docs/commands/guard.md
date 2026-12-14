@@ -85,7 +85,8 @@ without running any check:
    [earlier workflow](../earlier-workflow.md) has no gate any more: an archive of one is always
    a finding.
 3. The canonical `intent.md`, `spec.md` and `capability.yaml` of its capabilities have to be
-   exactly what the archives give, as plain files. Every other file under
+   exactly what the archives give, as plain files. For `capability.yaml` that is the risk an
+   approved [risk statement](../workflow.md#lowering-a-stored-risk) states, where there is one. Every other file under
    `ivk/intents/` has to be as it is on the base.
 
 ```text

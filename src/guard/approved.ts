@@ -5,7 +5,7 @@ import { mergedCapabilities } from '../change/capabilities.js';
 import { flowGates } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
 import { canonicalDir, capabilitiesUnder, type Change, changesDir, loadChange, readBytesIfExists } from '../change/load.js';
-import { storedRisk } from '../change/merged.js';
+import { archivedRisk } from '../change/merged.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { CONFIG_PATH, UsageError } from '../project.js';
 import { fingerprint } from './fingerprint.js';
@@ -125,7 +125,7 @@ function publishOnBench(change: Change): string[] {
       files: {
         ...(intents.has(m.capability) ? { 'intent.md': m.intent.text ?? '' } : {}),
         'spec.md': m.spec.text ?? '',
-        'capability.yaml': `risk: ${storedRisk(change, m.capability, m.exists)}\n`,
+        'capability.yaml': `risk: ${archivedRisk(change, m.capability, m.exists)}\n`,
       },
     });
   }

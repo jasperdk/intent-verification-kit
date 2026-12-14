@@ -482,7 +482,7 @@ test('a stored risk lower than the approved statements give is a finding the lab
   archive(head);
   // The honest archive stores what the owner approved, and the guard has nothing to say.
   expect(text(head, `${CANON}/capability.yaml`)).toBe('risk: standard\n');
-  expect(guard({ base, head, allowOwnerStep: true }).violations).toEqual([]);
+  expect(guard({ base, head, allowOwnerStep: true }).violations.join('\n')).toBe('');
   write(head, { [`${CANON}/capability.yaml`]: 'risk: low\n' });
   failsBothTimes({ base, head, finding: `${CANON}/capability.yaml: differs from what the archive` });
 });

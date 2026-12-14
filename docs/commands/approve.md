@@ -98,9 +98,20 @@ a section, an outcome or a constraint twice. The approval still covers the whole
 
 ### What the approval covers
 
+When the change moves a stored risk, the summary ends with a `Stored risk:` section, in
+`approve` and in `approve --all`: each [risk statement](../workflow.md#lowering-a-stored-risk)
+with its two classes and its reason, then each capability the change's own risk raises.
+A change that moves none shows no such section.
+
+```text
+Stored risk:
+  documentation: high -> standard. Stated: Text only; the tests check every page.
+  ci: standard -> high, raised by this change's risk
+```
+
 After the summary it lists what the approval covers, `change.yaml` (ID, risk, the
-effective risk when a touched capability is stored higher, `corrects` and
-`capabilities`) and each file under `intents/`, then says what you will be asked next:
+effective risk when a touched capability is stored higher, `corrects`,
+`capabilities` and the capabilities of its risk statements) and each file under `intents/`, then says what you will be asked next:
 
 - where the effective risk's acceptance rule in the [risk policy](../workflow.md#the-risk-policy) is `never` (by default
   `low` and `standard`): *You will not be asked again: the change is archived when its

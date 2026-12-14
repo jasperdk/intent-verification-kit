@@ -1,14 +1,21 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Risk } from '../intent/types.js';
-import { asRisk, defaultRisk, higherRisk, readYaml } from '../project.js';
-import { canonicalDir, type Change } from './load.js';
+import { higherRisk } from '../project.js';
+import type { Change } from './load.js';
+import { currentRisk, statementFor } from './risk-statements.js';
 
-/** The risk a capability will be stored with: never lower than it has now. */
+/**
+ * The risk a change is held to for a capability: its `currentRisk` raised by the change's
+ * risk, or the change's risk for a new capability. A risk statement does not lower it.
+ */
 export function storedRisk(change: Pick<Change, 'root' | 'risk'>, capability: string, exists: boolean): Risk {
-  if (!exists) return change.risk;
-  const label = `ivk/intents/${capability}/capability.yaml`;
-  const file = join(canonicalDir(change.root, capability), 'capability.yaml');
-  const current = existsSync(file) ? readYaml(file, label).risk : undefined;
-  return higherRisk(current === undefined ? defaultRisk(change.root) : asRisk(current, label), change.risk);
+  return exists ? higherRisk(currentRisk(change.root, capability), change.risk) : change.risk;
+}
+
+/**
+ * The risk `archive` writes for a capability: what an approved risk statement of the
+ * change states for it, otherwise `storedRisk`.
+ */
+export function archivedRisk(change: Pick<Change, 'root' | 'risk' | 'riskStatements'>, capability: string, exists: boolean): Risk {
+  const statement = exists ? statementFor(change.riskStatements, capability) : undefined;
+  return statement?.to ?? storedRisk(change, capability, exists);
 }
