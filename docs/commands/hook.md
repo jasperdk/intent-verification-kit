@@ -30,7 +30,8 @@ The tool-call hook refuses:
   the label `owner-step`;
 - edits of the ledger, canonical intents and specs, the archive, the `loop.yaml` of a
   change, and the approved files of a change that has an approval (`change.yaml` and
-  `intents/`), checked at the path given and at its real destination. While another archive has moved an
+  `intents/`), checked at the path given and at its real destination, under either name of
+  the project folder (`openintend/`, and `ivk/` after the move of `full-rename`). While another archive has moved an
   item the latest approval of a change was bound to, the files under its `intents/`
   may be edited, so the agent can correct them before a person approves again; what was
   approved decides that, never the files as they are now, and `change.yaml` stays refused;
@@ -39,7 +40,7 @@ The tool-call hook refuses:
   written with an approval included), judged by the text the edit leaves; an edit
   whose result cannot be told is refused;
 - an edit or write of `.claude/settings.json`, `.claude/settings.local.json`, the guard
-  workflow or the pre-push hook whose result removes or changes an installed hook
+  workflow (also under its name after the move, `.github/workflows/ivk-guard.yml`) or the pre-push hook whose result removes or changes an installed hook
   (its command prefix included) or turns hooks off. Other edits of the same files, such as an agent's permissions, pass;
 - a shell command that removes, moves, overwrites or edits in place one of those
   files or a folder holding one (`rm`, `mv`, `cp`, `tee`, `sed -i`, a `>` redirection,

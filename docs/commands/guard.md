@@ -99,6 +99,32 @@ approval or acceptance added in the pull request opens the gate, and that added 
 what the label covers (finding **B**). Archiving work the owner approved, unchanged, reports
 nothing.
 
+## A move of the project folder
+
+The project folder moves once, from `openintend/` to `ivk/` (the change `full-rename`). A
+pull request whose base has the old folder and whose head has the new one is judged by
+every rule above as if nothing had moved. The guard does not read the head's checkout for
+that: it makes a copy of the head commit from git's objects, with the folder, the
+capability `openintend` (named `ivk` after the move) and the guard workflow under the names
+the base has, and judges the copy. A finding names the path as the pull request has it.
+
+The guard workflow is then `.github/workflows/ivk-guard.yml`, with the pull request in
+`.ivk-pr`, and a hook's command may name the CLI as `ivk` where it said `openintend`. Any
+other difference in a hook file is finding **E**.
+
+It makes the copy only for a plain move of plain files. Each of these fails, with or
+without the label, and says what to do:
+
+- the tip of the base branch no longer has the old folder: merge the default branch;
+- the new folder is a link, or holds a link or a submodule;
+- something is left under the old name, or a name differs from either only in capitals;
+- the checkout of the new folder differs from what is committed;
+- the guard workflow is no plain file, or is left under its old name as well;
+- the folder moves back, or to another name.
+
+A branch that started before the move and is judged after it fails with one line: merge the
+default branch.
+
 ## A gate the archive closed
 
 When the pull request archives a change and that moves an item another open change names, the

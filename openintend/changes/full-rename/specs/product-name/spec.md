@@ -96,6 +96,12 @@ When the base branch has the project under the old name and the pull request und
 - THEN it reports the edited file, and the other capability as deleted and added, with and without the label
 - CHECK: `npx vitest run tests/full-rename/guard.test.ts -t "only the one capability may have a new name, and only unchanged"`
 
+#### Scenario: Only a plain move counts
+- GIVEN a move whose new folder is a link, one with a link or a submodule inside it, one where something under the old name or a name in other capitals is left, one judged after the base branch's tip already has the new folder, one whose committed files differ from what is checked out, and one whose guard workflow is a link
+- WHEN the guard judges each
+- THEN each fails, with and without the label, and says which condition is not met
+- CHECK: `npx vitest run tests/full-rename/guard.test.ts -t "only a plain move of plain files counts"`
+
 #### Scenario: Half a move, and back
 - GIVEN a pull request that leaves part of the old folder, one that moves the folder back, and one that moves it to a third name
 - WHEN the guard judges them
