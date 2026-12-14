@@ -21,10 +21,9 @@ be an agent's quiet way to drop a check.
 ## Outcomes
 
 ### Outcome: A project names its harnesses
-The project's `ivk/config.yaml` can list the chosen harnesses by adapter name, and
-`ivk hooks install --harness <name>` (repeatable) adds a name to it. `validate` reports a
-name the package has no adapter for. *My call (recommended):* the choice lives in
-`config.yaml`, not on each machine, so a teammate and CI see the same one.
+A project lists its chosen harnesses by adapter name in its `ivk/config.yaml`, so a teammate
+and CI see the same choice. `validate` reports a name the package has no adapter for.
+*My call (recommended):* `config.yaml` is the only place; no command option names a harness.
 
 ### Outcome: Only chosen harnesses are acted on
 `hooks install`, `hooks status`, `skills install`, `skills status`, the notes `init` prints
