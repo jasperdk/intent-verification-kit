@@ -80,7 +80,7 @@ The guard SHALL report an open change of the base that holds a recorded approval
 
 ### Criterion: A double of a protected path is a finding
 Serves: No protected path has a double
-The guard SHALL fail, with or without the label, when a pull request adds a path that differs from a protected path, or from a folder on the way to one, only in upper and lower case or in Unicode form. Only a folder or file name that is not on the base SHALL make a path a double. The finding SHALL say which two paths are meant. Protected are everything under `openintend/`, the zones, and the files that wire the hooks.
+The guard SHALL fail, with or without the label, when a pull request adds a path that differs from a protected path, or from a folder on the way to one, only in upper and lower case or in Unicode form. Only a folder or file name that is not on the base SHALL make a path a double. The finding SHALL say which two paths are meant. Protected are everything under `ivk/`, the zones, and the files that wire the hooks.
 
 #### Scenario: Doubles in each protected place
 - GIVEN a project with zones, hooks and canonical intents

@@ -6,11 +6,13 @@ import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { hookConfigFiles, readHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
 import { riskPolicy, weakerPolicy } from '../risk-policy.js';
 import { agentNext, ownerNext } from '../hints.js';
+import { PROJECT_FOLDER } from '../project.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
 import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
 import { notApproved } from './approved.js';
 import { fingerprint } from './fingerprint.js';
 import { closedByArchive } from './moved.js';
+import { doubles, pathsIn } from './doubles.js';
 import { changedSettings, publishSettings } from './publish.js';
 import { readRiskStatements } from '../change/risk-statements.js';
 
@@ -408,6 +410,29 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
     }
   }
 
+  // L. An open change that holds the owner's approval or acceptance on record, current or not,
+  // does not disappear unseen: dropping it is the owner's decision, which the label covers.
+  for (const id of baseOpen.filter((c) => !headOpen.includes(c) && !archived.has(c))) {
+    const held = ['approvals', 'reviews'].some((key) => (list(base, id, key) ?? [1]).length > 0) || files(base, `${CHANGES}/${id}/reviews`).size > 0;
+    if (!held) continue;
+    byOwner(
+      `${CHANGES}/${id}: an open change that holds the owner's approval or acceptance is dropped: this pull request neither keeps ` +
+        'it open nor archives it. Only the owner drops such a change, with the label owner-step on the pull request. ' +
+        `${agentNext(`put ${CHANGES}/${id} back as it is on the base branch, or archive it with ivk archive ${id}`)} ${OWNER_LABEL}`,
+    );
+  }
+
+  // The archive lines this pull request added, by change ID: rule N works out their facts again.
+  const newLines = new Map<string, Record<string, unknown>>();
+  for (const line of (after.startsWith(before) ? after.slice(before.length) : '').split('\n').filter((l) => l.trim())) {
+    try {
+      const data = JSON.parse(line) as Record<string, unknown>;
+      if (data !== null && typeof data === 'object' && data.type === 'archive' && typeof data.id === 'string') newLines.set(data.id, data);
+    } catch {
+      // A line that does not read is rule C's.
+    }
+  }
+
   // K. What was archived is what the owner decided on: a record that was forged and taken out again leaves no difference for B.
   const listed = new Map(inOrder.map((one) => [one.id, one.folder]));
   for (const [id, folder] of archived) if (!listed.has(id)) listed.set(id, folder.slice(ARCHIVE.length + 1));
@@ -415,7 +440,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
     tip !== undefined &&
     (weakerPolicy(riskPolicy(tip), riskPolicy(base)).length > 0 || (RANK[defaultsOf(tip)?.risk ?? 'standard'] ?? 1) > (RANK[defaultsOf(base)?.risk ?? 'standard'] ?? 1));
   found.push(
-    ...notApproved({ base, head, archived: [...listed].map(([id, folder]) => ({ id, folder })), foreign, config: tipStricter ? tip : undefined }),
+    ...notApproved({ base, head, archived: [...listed].map(([id, folder]) => ({ id, folder })), foreign, config: tipStricter ? tip : undefined, lines: newLines }),
   );
 
   // Today's rules for decisions too: a change approved on the tip since the branch started keeps the
@@ -451,6 +476,20 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
           putBack(path, 'only ivk loop and ivk block write it'),
       );
     }
+  }
+
+  // D, for an archive: the loop record in the archive starts with every event the base holds for the change.
+  for (const [id, folder] of archived) {
+    const was = loopEvents(base, `${CHANGES}/${id}/loop.yaml`);
+    if (was === null || was.length === 0) continue;
+    const path = `${folder}/loop.yaml`;
+    const now = loopEvents(head, path);
+    if (now !== null && now.length >= was.length && was.every((event, i) => now[i] === event)) continue;
+    found.push(
+      `${path}: the loop record in the archive does not hold every event the base branch has for "${id}", as it was. ` +
+        'The loop record is written only by "ivk loop" and "ivk block", and "ivk archive" moves it as it is. ' +
+        agentNext(`take the archive back with ivk archive ${id} --undo, put ${CHANGES}/${id}/loop.yaml back as it is on the base branch, and archive again`),
+    );
   }
 
   // C. The ledger, canonical intents and the archive change only through `ivk archive`.
@@ -559,6 +598,18 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
         );
       }
     }
+  }
+
+  // M. A path added under a name that differs from a protected one only in upper and lower
+  // case or in Unicode form: a Mac or Windows takes the two for one, the rules do not.
+  const hookFiles = new Set(hookConfigFiles());
+  const isProtected = (path: string) => path === PROJECT_FOLDER || path.startsWith(`${PROJECT_FOLDER}/`) || hookFiles.has(path) || inZone(zones, path) !== undefined;
+  for (const { path, of } of doubles(pathsIn(base), pathsIn(head), isProtected)) {
+    found.push(
+      `${path}: a double of ${of}, which it differs from only in upper and lower case or in Unicode form. A Mac or ` +
+        'Windows takes the two for one file, and only one of them would be judged. ' +
+        agentNext(`give ${path} the name of the path it doubles, or another name`),
+    );
   }
 
   // G. A zone is removed or narrowed only by the owner.

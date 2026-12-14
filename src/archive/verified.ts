@@ -215,23 +215,55 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
     };
   }
 
+  const { event, accepted } = lineFacts(change, after, run, now);
+
+  // What is replaced, kept for `archive --undo`; read before anything is written.
+  const replaced = readBefore(change, after.merged.map((m) => m.capability));
+  for (const m of after.merged) {
+    const dir = canonicalDir(change.root, m.capability);
+    mkdirSync(dir, { recursive: true });
+    if (after.intents.has(m.capability)) writeFileSync(join(dir, 'intent.md'), m.intent.text ?? '');
+    writeFileSync(join(dir, 'spec.md'), m.spec.text ?? '');
+    writeFileSync(join(dir, 'capability.yaml'), `risk: ${after.archived.get(m.capability)}\n`);
+  }
+  event.content = publishedContent(change.root, after.merged.map((m) => m.capability));
+  recordPublished(change.dir, run.n);
+  if (accepted) {
+    const report = join(change.dir, 'fidelity.md');
+    writeFileSync(report, withAfterAcceptance(readIfExists(report) ?? `# Fidelity: ${change.id}\n`, accepted));
+  }
+  const target = archiveTarget(change.root, change.id, now);
+  mkdirSync(dirname(target), { recursive: true });
+  renameSync(change.dir, target);
+  writeBefore(target, replaced);
+  appendLine(ledgerFile(change.root), event);
+  return { refusals: [], event, capabilities, run, reused: reusable !== undefined, ...(accepted ? { acceptance: accepted } : {}) };
+}
+
+/**
+ * The facts of an archive's ledger line, but its content hashes, which are worked out once
+ * the canonical files are written: from the change as `archive` finds it before it
+ * publishes, and the run it publishes on. The guard works them out again with this function
+ * (rule N). Read before the folder moves.
+ */
+function lineFacts(change: Change, after: Checked, run: VerifyRun, now: Date): { event: ArchiveEvent3; accepted?: AfterAcceptance } {
   const runs = readRuns(change.dir);
   const red = redStatus(change, after.merged);
-  // Read before the folder moves. Only counted: a block or a spent budget is no gate.
+  // Only counted: a block or a spent budget is no gate.
   const loop = readEvents(change.dir);
   const counts = countChanged(after.merged);
   // An acceptance is on the ledger line (key `review`) only when a person's decision opened the gate.
   const decision = acceptingDecision(change, after.hashes);
   // The published state, compared before anything is written: whether files changed after the acceptance.
   // Only where the risk policy may ask for one: an acceptance left from an earlier policy does not count.
-  const asked = acceptanceAsked(change, after.risk);
+  const asked = acceptanceAsked(change, after.risk ?? undefined);
   const accepted = asked && decision ? afterAcceptance(change, decision) : undefined;
   const event: ArchiveEvent3 = {
     v: 3,
     type: 'archive',
     id: change.id,
     date: now.toISOString().slice(0, 10),
-    risk: after.risk,
+    risk: after.risk!,
     implementer: change.implementer,
     performers: after.performers,
     ...counts,
@@ -258,32 +290,26 @@ export function archiveVerified(change: Change, now: Date, runner: Runner, fresh
     red: red.seen,
     red_to_baseline: red.turnedBaseline,
   };
+  return { event, ...(accepted ? { accepted } : {}) };
+}
 
-  // What is replaced, kept for `archive --undo`; read before anything is written.
-  const replaced = readBefore(change, after.merged.map((m) => m.capability));
-  for (const m of after.merged) {
-    const dir = canonicalDir(change.root, m.capability);
-    mkdirSync(dir, { recursive: true });
-    if (after.intents.has(m.capability)) writeFileSync(join(dir, 'intent.md'), m.intent.text ?? '');
-    writeFileSync(join(dir, 'spec.md'), m.spec.text ?? '');
-    writeFileSync(join(dir, 'capability.yaml'), `risk: ${after.archived.get(m.capability)}\n`);
-  }
-  event.content = publishedContent(change.root, after.merged.map((m) => m.capability));
-  recordPublished(change.dir, run.n);
-  if (accepted) {
-    const report = join(change.dir, 'fidelity.md');
-    writeFileSync(report, withAfterAcceptance(readIfExists(report) ?? `# Fidelity: ${change.id}\n`, accepted));
-  }
-  const target = archiveTarget(change.root, change.id, now);
-  mkdirSync(dirname(target), { recursive: true });
-  renameSync(change.dir, target);
-  writeBefore(target, replaced);
-  appendLine(ledgerFile(change.root), event);
-  return { refusals: [], event, capabilities, run, reused: reusable !== undefined, ...(accepted ? { acceptance: accepted } : {}) };
+/**
+ * The facts of the ledger line `archive` writes for a change, worked out again from its
+ * archived folder, put back as an open change of a project that holds the canonical files as
+ * they were before it (the guard's bench): `date` is the archive folder's, and `run` the run
+ * its `verify.yaml` says it was published on. Without content hashes; null for a fact that
+ * cannot be told, with the reason.
+ */
+export function factsOnBench(change: Change, date: string, published: number | null): { facts: ArchiveEvent3 } | { reason: string } {
+  const after = check(change, new Date(`${date}T12:00:00.000Z`));
+  if (after.risk === null) return { reason: 'the risk of a capability it touches cannot be read' };
+  const run = readRuns(change.dir).find((r) => r.n === published);
+  if (run === undefined) return { reason: 'its verify.yaml names no run it was published on' };
+  return { facts: lineFacts(change, after, run, new Date(`${date}T12:00:00.000Z`)).event };
 }
 
 /** The content hashes of each capability's canonical files as they stand now. */
-function publishedContent(root: string, capabilities: string[]): Record<string, PublishedContent> {
+export function publishedContent(root: string, capabilities: string[]): Record<string, PublishedContent> {
   const hash = (bytes: Buffer | null) => (bytes === null ? null : createHash('sha256').update(bytes).digest('hex'));
   const content: Record<string, PublishedContent> = {};
   for (const capability of capabilities) {

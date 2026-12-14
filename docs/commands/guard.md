@@ -14,7 +14,9 @@ folder that is not a project exits `2`. The findings:
   change the pull request archives: see [below](#the-records-of-an-archived-change);
 - **C.** the ledger, a canonical intent or spec, or the archive changed other than by
   `ivk archive`, or a verdict line was added;
-- **D.** an event in the `loop.yaml` of an open change was removed or altered;
+- **D.** an event in the `loop.yaml` of an open change was removed or altered, or the loop
+  record in the archive of a change the pull request archives does not start with every
+  event the base has for it, unaltered (also when the record is gone);
 - **E.** an installed hook (the two Claude Code entries or the guard workflow) was
   removed, changed or turned off, including a change of only its command prefix (a
   hook whose command became `true hook claude-code pre-tool-use` checks nothing).
@@ -44,7 +46,22 @@ folder that is not a project exits `2`. The findings:
   (`ivk/config.yaml: how owner steps are published changed: publish.via "command" -> "none". …`);
   a changed `config.yaml` that cannot be read is reported when the base sets a route;
 - **K.** a change was archived that the owner's decisions do not cover, or a canonical file
-  is not what the archive gives: see [below](#what-is-archived-is-what-was-approved).
+  is not what the archive gives: see [below](#what-is-archived-is-what-was-approved);
+- **L.** an open change that holds the owner's approval or acceptance on the base, current
+  or gone stale, is dropped: the pull request neither keeps it open nor archives it (deleting
+  its folder or its `change.yaml`, or moving it to another name). Dropping such a change is the
+  owner's decision, so the label covers it: the owner adds it;
+- **M.** a path the pull request adds is a double of a protected one: it differs from a path
+  under `ivk/`, a zone path or a hook file, or from a folder on the way to one, only in upper
+  and lower case or in Unicode form, or lies in a zone only once folded. Only a folder or file
+  name that is new on the pull request makes a double, so a project that already holds one
+  is not stuck. The finding names both paths, and the label does not cover it;
+- **N.** a fact of a new archive line in the ledger differs from what is worked out again
+  from the archive and the base, with the code `ivk archive` uses, or is missing. The finding
+  names each fact with the value in the line and the value worked out, and the label does
+  not cover it. Left alone are whether files changed after an acceptance and which (they are
+  read on the agent's machine), the link to the line before (`ledger --check` follows the
+  chain) and keys this version does not know.
 
 A file of **C**, **F**, **I** or **J** that is a link is compared by the content it leads to inside
 the project: the file, or every file under a folder. A link that leads out of the project,

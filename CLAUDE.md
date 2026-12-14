@@ -39,8 +39,9 @@ canonical check from the reports (see `docs/ci.md`). On pull requests its `repla
 runs `node bin/ivk.js verify --replay --since "origin/$BASE_REF"`: commit the spec
 and the tests before a red run, and merge `main` afterwards, never rebase. On pull requests `.github/workflows/ivk-guard.yml` runs the guard from the base branch
 (`pull_request_target`): it builds the base branch and runs its
-`node bin/ivk.js guard "origin/$BASE_REF" --head .ivk-pr` on the pull
-request's checkout, which is read and never run, so a pull request cannot change its
+`node bin/ivk.js guard "origin/$BASE_REF" --head "$RUNNER_TEMP/ivk-pr"` on the pull
+request's checkout (also a fork's, fetched after the install and moved outside the
+judge's folder), which is read and never run, so a pull request cannot change its
 own judge. Locally run `node bin/ivk.js guard origin/main` (also
 `node scripts/ci-guard.mjs origin/main`). The guard
 fails when the pull request closes an open gate, changes `approvals:` or `reviews:` (also
@@ -48,7 +49,10 @@ of a change it archives),
 adds a verdict line to the ledger, removes or alters an event in a change's
 `loop.yaml`, touches the ledger, a canonical intent or spec,
 or the archive other than through `ivk archive`, archives what the owner's approval
-or acceptance does not cover (judged again from the base branch), or removes, changes or turns
+or acceptance does not cover (judged again from the base branch), writes an archive line
+whose facts differ from what the archive gives, adds a path that differs from a protected
+one only in case or Unicode form, drops an open change that holds an approval or acceptance
+(the label covers that), or removes, changes or turns
 off an installed hook (the Claude Code entries or the guard workflow). Of a change's gates
 only `intent` counts; its `specs/`, `design.md` and `tasks.md` may change.
 Run it locally before opening a pull request. The label `owner-step` turns only the
