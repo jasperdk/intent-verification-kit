@@ -1,6 +1,6 @@
 # Fidelity: untrusted-pull-requests
 
-Verified: run 6 at 2026-12-14T13:09:47.081Z, 33 of 33 checks passed
+Verified: run 8 at 2026-12-14T13:21:48.991Z, 34 of 34 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -13,8 +13,9 @@ Removed: none
 | untrusted-pull-requests | outcome | A notice says what the label covered | A notice names what the label covered | passed | yes |  |  |
 | untrusted-pull-requests | outcome | Weaker defaults are visible | Weaker defaults are findings the label covers, The documentation says what binds and what to set | passed | yes |  |  |
 | untrusted-pull-requests | outcome | The hook sees through common disguises | The hook reads the common disguises | passed | yes |  |  |
-| untrusted-pull-requests | criterion | The rules of the base branch's tip apply | A branch from before the rules, A branch that is only behind, The tip is the less strict one | passed | yes |  |  |
+| untrusted-pull-requests | criterion | The rules of the base branch's tip apply | A branch from before the rules, A change the tip approved, A branch that is only behind, The tip is the less strict one | passed | yes |  |  |
 | untrusted-pull-requests | scenario | A branch from before the rules | `npx vitest run tests/untrusted/today-rules.test.ts -t "a branch from before the rules is judged by them"` | passed | yes | new | run 2 |
+| untrusted-pull-requests | scenario | A change the tip approved | `npx vitest run tests/untrusted/today-rules.test.ts -t "a change the tip approved cannot be changed from an old start"` | passed | yes | new | run 7 |
 | untrusted-pull-requests | scenario | A branch that is only behind | `npx vitest run tests/untrusted/today-rules.test.ts -t "a branch that is only behind passes"` | passed | yes | baseline | baseline |
 | untrusted-pull-requests | scenario | The tip is the less strict one | `npx vitest run tests/untrusted/today-rules.test.ts -t "the stricter of the start and the tip counts"` | passed | yes | baseline | baseline |
 | untrusted-pull-requests | criterion | What the guard cannot read is a finding | Links out, at every level, Two steps to another intent, The guard workflow as a link, Submodules, A package folder in a zone, Two paths that land on one, Two project folders, and no favourite, Links that stay | passed | yes |  |  |
@@ -31,8 +32,8 @@ Removed: none
 | untrusted-pull-requests | scenario | Judged against the new target | `npx vitest run tests/untrusted/retarget.test.ts -t "the same commit fails against the default branch"` | passed | yes | baseline | baseline |
 | untrusted-pull-requests | scenario | The update in two steps | `npx vitest run tests/untrusted/retarget.test.ts -t "the workflow from before is updated in place and passes the guard"` | passed | yes | new | run 2 |
 | untrusted-pull-requests | criterion | Prompts show what text hides | Codes in an intent, Codes in what an acceptance and a verdict show, A comment in a new capability, Text in other scripts and plain text | passed | yes |  |  |
-| untrusted-pull-requests | scenario | Codes in an intent | `npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an intent are shown as marks"` | passed | yes | new | run 2 |
-| untrusted-pull-requests | scenario | Codes in what an acceptance and a verdict show | `npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an acceptance and a verdict are shown as marks"` | passed | yes | new | run 2 |
+| untrusted-pull-requests | scenario | Codes in an intent | `npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an intent are shown as marks"` | passed | yes | new | run 7 |
+| untrusted-pull-requests | scenario | Codes in what an acceptance and a verdict show | `npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an acceptance and a verdict are shown as marks"` | passed | yes | new | run 7 |
 | untrusted-pull-requests | scenario | A comment in a new capability | `npx vitest run tests/untrusted/prompt-marks.test.ts -t "a comment in a new capability is named"` | passed | yes | new | run 2 |
 | untrusted-pull-requests | scenario | Text in other scripts and plain text | `npx vitest run tests/untrusted/prompt-marks.test.ts -t "ordinary text is shown as before"` | passed | yes | baseline | baseline |
 | untrusted-pull-requests | criterion | Every line of the guard is the guard's | A command with line breaks, and a file name | passed | yes |  |  |
@@ -44,8 +45,8 @@ Removed: none
 | untrusted-pull-requests | scenario | Raised, or the same | `npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a stronger or equal default is no finding"` | passed | yes | baseline | baseline |
 | untrusted-pull-requests | criterion | The hook reads the common disguises | Other capitals, Common programs and quoted text, The label and git's hooks folder, A second guard workflow, A path that only looks like the project's, What still passes, The page | passed | yes |  |  |
 | untrusted-pull-requests | scenario | Other capitals | `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a protected file in other capitals is refused"` | passed | yes | new | run 2 |
-| untrusted-pull-requests | scenario | Common programs and quoted text | `npx vitest run tests/untrusted/hook-disguises.test.ts -t "an owner-only command behind a common program is refused"` | passed | yes | new | run 2 |
-| untrusted-pull-requests | scenario | The label and git's hooks folder | `npx vitest run tests/untrusted/hook-disguises.test.ts -t "other ways to add the label or move the hooks are refused"` | passed | yes | new | run 2 |
+| untrusted-pull-requests | scenario | Common programs and quoted text | `npx vitest run tests/untrusted/hook-disguises.test.ts -t "an owner-only command behind a common program is refused"` | passed | yes | new | run 7 |
+| untrusted-pull-requests | scenario | The label and git's hooks folder | `npx vitest run tests/untrusted/hook-disguises.test.ts -t "other ways to add the label or move the hooks are refused"` | passed | yes | new | run 7 |
 | untrusted-pull-requests | scenario | A second guard workflow | `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a second guard workflow is refused"` | passed | yes | new | run 2 |
 | untrusted-pull-requests | scenario | A path that only looks like the project's | `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a path that only looks like the project's is allowed"` | passed | yes | new | run 2 |
 | untrusted-pull-requests | scenario | What still passes | `npx vitest run tests/untrusted/hook-disguises.test.ts -t "ordinary commands still pass"` | passed | yes | baseline | baseline |
@@ -86,39 +87,40 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/untrusted/today-rules.test.ts -t "a branch from before the rules is judged by them"` | passed | 0 | 1478 ms | 1 |
-| `npx vitest run tests/untrusted/today-rules.test.ts -t "a branch that is only behind passes"` | passed | 0 | 1008 ms | 1 |
-| `npx vitest run tests/untrusted/today-rules.test.ts -t "the stricter of the start and the tip counts"` | passed | 0 | 881 ms | 1 |
-| `npx vitest run tests/untrusted/unseen.test.ts -t "a link out of the project is reported at every level"` | passed | 0 | 5182 ms | 1 |
-| `npx vitest run tests/untrusted/unseen.test.ts -t "a link that reads one text in CI and another in a clone is reported"` | passed | 0 | 1088 ms | 1 |
-| `npx vitest run tests/untrusted/unseen.test.ts -t "the guard workflow may not be a link"` | passed | 0 | 1116 ms | 1 |
-| `npx vitest run tests/untrusted/unseen.test.ts -t "a submodule in the project folder fails and one in a zone is a changed file"` | passed | 0 | 2651 ms | 1 |
-| `npx vitest run tests/untrusted/unseen.test.ts -t "a committed package file in a zone counts and an installed one does not"` | passed | 0 | 1107 ms | 1 |
-| `npx vitest run tests/untrusted/unseen.test.ts -t "two head paths that land on one path in the copy are a finding"` | passed | 0 | 758 ms | 1 |
-| `npx vitest run tests/untrusted/unseen.test.ts -t "two project folders are named without a favourite"` | passed | 0 | 796 ms | 1 |
-| `npx vitest run tests/untrusted/unseen.test.ts -t "links inside the project are judged as before"` | passed | 0 | 1223 ms | 1 |
-| `npx vitest run tests/untrusted/retarget.test.ts -t "the guard workflow runs again on a new target"` | passed | 0 | 614 ms | 1 |
-| `npx vitest run tests/untrusted/retarget.test.ts -t "the same commit fails against the default branch"` | passed | 0 | 964 ms | 1 |
-| `npx vitest run tests/untrusted/retarget.test.ts -t "the workflow from before is updated in place and passes the guard"` | passed | 0 | 840 ms | 1 |
-| `npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an intent are shown as marks"` | passed | 0 | 687 ms | 1 |
-| `npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an acceptance and a verdict are shown as marks"` | passed | 0 | 761 ms | 1 |
-| `npx vitest run tests/untrusted/prompt-marks.test.ts -t "a comment in a new capability is named"` | passed | 0 | 676 ms | 1 |
-| `npx vitest run tests/untrusted/prompt-marks.test.ts -t "ordinary text is shown as before"` | passed | 0 | 763 ms | 1 |
-| `npx vitest run tests/untrusted/guard-output.test.ts -t "text from a pull request stays inside its finding"` | passed | 0 | 1218 ms | 1 |
-| `npx vitest run tests/untrusted/label-notice.test.ts -t "a notice names the added record and the files changed beside it"` | passed | 0 | 897 ms | 1 |
-| `npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a weaker default is a finding the label covers"` | passed | 0 | 647 ms | 1 |
-| `npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a stronger or equal default is no finding"` | passed | 0 | 629 ms | 1 |
-| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a protected file in other capitals is refused"` | passed | 0 | 705 ms | 1 |
-| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "an owner-only command behind a common program is refused"` | passed | 0 | 610 ms | 1 |
-| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "other ways to add the label or move the hooks are refused"` | passed | 0 | 607 ms | 1 |
-| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a second guard workflow is refused"` | passed | 0 | 637 ms | 1 |
-| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a path that only looks like the project's is allowed"` | passed | 0 | 730 ms | 1 |
-| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "ordinary commands still pass"` | passed | 0 | 652 ms | 1 |
-| `npx vitest run tests/untrusted/docs.test.ts -t "the hook's page promises what it reads and no more"` | passed | 0 | 603 ms | 1 |
-| `npx vitest run tests/untrusted/history.test.ts -t "no pull request merged before gets a new finding"` | passed | 0 | 23485 ms | 1 |
-| `npx vitest run tests/untrusted/forks.test.ts -t "a workflow that fetches a fork's files also judges a new target"` | passed | 0 | 798 ms | 1 |
-| `npx vitest run tests/untrusted/docs.test.ts -t "the pages name the new findings and the settings"` | passed | 0 | 634 ms | 1 |
-| `npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts tests/hooks/rules.test.ts tests/guard/owner-step.test.ts tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts tests/guard/linked-files.test.ts tests/guard/judge.test.ts` | passed | 0 | 4164 ms | 314 |
+| `npx vitest run tests/untrusted/today-rules.test.ts -t "a branch from before the rules is judged by them"` | passed | 0 | 1575 ms | 1 |
+| `npx vitest run tests/untrusted/today-rules.test.ts -t "a change the tip approved cannot be changed from an old start"` | passed | 0 | 1407 ms | 1 |
+| `npx vitest run tests/untrusted/today-rules.test.ts -t "a branch that is only behind passes"` | passed | 0 | 930 ms | 1 |
+| `npx vitest run tests/untrusted/today-rules.test.ts -t "the stricter of the start and the tip counts"` | passed | 0 | 901 ms | 1 |
+| `npx vitest run tests/untrusted/unseen.test.ts -t "a link out of the project is reported at every level"` | passed | 0 | 5461 ms | 1 |
+| `npx vitest run tests/untrusted/unseen.test.ts -t "a link that reads one text in CI and another in a clone is reported"` | passed | 0 | 1002 ms | 1 |
+| `npx vitest run tests/untrusted/unseen.test.ts -t "the guard workflow may not be a link"` | passed | 0 | 1067 ms | 1 |
+| `npx vitest run tests/untrusted/unseen.test.ts -t "a submodule in the project folder fails and one in a zone is a changed file"` | passed | 0 | 2435 ms | 1 |
+| `npx vitest run tests/untrusted/unseen.test.ts -t "a committed package file in a zone counts and an installed one does not"` | passed | 0 | 1148 ms | 1 |
+| `npx vitest run tests/untrusted/unseen.test.ts -t "two head paths that land on one path in the copy are a finding"` | passed | 0 | 786 ms | 1 |
+| `npx vitest run tests/untrusted/unseen.test.ts -t "two project folders are named without a favourite"` | passed | 0 | 915 ms | 1 |
+| `npx vitest run tests/untrusted/unseen.test.ts -t "links inside the project are judged as before"` | passed | 0 | 1355 ms | 1 |
+| `npx vitest run tests/untrusted/retarget.test.ts -t "the guard workflow runs again on a new target"` | passed | 0 | 677 ms | 1 |
+| `npx vitest run tests/untrusted/retarget.test.ts -t "the same commit fails against the default branch"` | passed | 0 | 1108 ms | 1 |
+| `npx vitest run tests/untrusted/retarget.test.ts -t "the workflow from before is updated in place and passes the guard"` | passed | 0 | 1202 ms | 1 |
+| `npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an intent are shown as marks"` | passed | 0 | 746 ms | 1 |
+| `npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an acceptance and a verdict are shown as marks"` | passed | 0 | 774 ms | 1 |
+| `npx vitest run tests/untrusted/prompt-marks.test.ts -t "a comment in a new capability is named"` | passed | 0 | 673 ms | 1 |
+| `npx vitest run tests/untrusted/prompt-marks.test.ts -t "ordinary text is shown as before"` | passed | 0 | 731 ms | 1 |
+| `npx vitest run tests/untrusted/guard-output.test.ts -t "text from a pull request stays inside its finding"` | passed | 0 | 1266 ms | 1 |
+| `npx vitest run tests/untrusted/label-notice.test.ts -t "a notice names the added record and the files changed beside it"` | passed | 0 | 894 ms | 1 |
+| `npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a weaker default is a finding the label covers"` | passed | 0 | 693 ms | 1 |
+| `npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a stronger or equal default is no finding"` | passed | 0 | 649 ms | 1 |
+| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a protected file in other capitals is refused"` | passed | 0 | 666 ms | 1 |
+| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "an owner-only command behind a common program is refused"` | passed | 0 | 614 ms | 1 |
+| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "other ways to add the label or move the hooks are refused"` | passed | 0 | 621 ms | 1 |
+| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a second guard workflow is refused"` | passed | 0 | 703 ms | 1 |
+| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a path that only looks like the project's is allowed"` | passed | 0 | 718 ms | 1 |
+| `npx vitest run tests/untrusted/hook-disguises.test.ts -t "ordinary commands still pass"` | passed | 0 | 608 ms | 1 |
+| `npx vitest run tests/untrusted/docs.test.ts -t "the hook's page promises what it reads and no more"` | passed | 0 | 628 ms | 1 |
+| `npx vitest run tests/untrusted/history.test.ts -t "no pull request merged before gets a new finding"` | passed | 0 | 23162 ms | 1 |
+| `npx vitest run tests/untrusted/forks.test.ts -t "a workflow that fetches a fork's files also judges a new target"` | passed | 0 | 782 ms | 1 |
+| `npx vitest run tests/untrusted/docs.test.ts -t "the pages name the new findings and the settings"` | passed | 0 | 666 ms | 1 |
+| `npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts tests/hooks/rules.test.ts tests/guard/owner-step.test.ts tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts tests/guard/linked-files.test.ts tests/guard/judge.test.ts` | passed | 0 | 4428 ms | 314 |
 
 ## Dropped checks
 

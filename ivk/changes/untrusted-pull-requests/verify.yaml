@@ -2165,3 +2165,221 @@ runs:
         class: baseline
         hash: 7251447ec272e400e3b5482df4eacdaa75f08bdb9f214dc5a888ae05b840637c
         red: true
+  - n: 8
+    at: 2026-12-14T13:21:48.991Z
+    by: verify
+    intent: e171ed8ee89ec38bdc92522503c3fb5ffcb806c847dd6959aa5a2bc6e152dbdd
+    spec: c3ffc697f99c7de8928fed373cbe3549221392059f283be5f265f2f6547e9f2a
+    state: c7db4dd6daab52b7993d00bc338fd2da56d4234ab4741ae9ba6fb75bf16d04ed
+    checks: 34
+    passed: 34
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/untrusted/today-rules.test.ts -t "a branch from
+          before the rules is judged by them"
+        status: passed
+        exit_code: 0
+        duration_ms: 1575
+        tests: 1
+      - command: npx vitest run tests/untrusted/today-rules.test.ts -t "a change the tip
+          approved cannot be changed from an old start"
+        status: passed
+        exit_code: 0
+        duration_ms: 1407
+        tests: 1
+      - command: npx vitest run tests/untrusted/today-rules.test.ts -t "a branch that is
+          only behind passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 930
+        tests: 1
+      - command: npx vitest run tests/untrusted/today-rules.test.ts -t "the stricter of
+          the start and the tip counts"
+        status: passed
+        exit_code: 0
+        duration_ms: 901
+        tests: 1
+      - command: npx vitest run tests/untrusted/unseen.test.ts -t "a link out of the
+          project is reported at every level"
+        status: passed
+        exit_code: 0
+        duration_ms: 5461
+        tests: 1
+      - command: npx vitest run tests/untrusted/unseen.test.ts -t "a link that reads one
+          text in CI and another in a clone is reported"
+        status: passed
+        exit_code: 0
+        duration_ms: 1002
+        tests: 1
+      - command: npx vitest run tests/untrusted/unseen.test.ts -t "the guard workflow
+          may not be a link"
+        status: passed
+        exit_code: 0
+        duration_ms: 1067
+        tests: 1
+      - command: npx vitest run tests/untrusted/unseen.test.ts -t "a submodule in the
+          project folder fails and one in a zone is a changed file"
+        status: passed
+        exit_code: 0
+        duration_ms: 2435
+        tests: 1
+      - command: npx vitest run tests/untrusted/unseen.test.ts -t "a committed package
+          file in a zone counts and an installed one does not"
+        status: passed
+        exit_code: 0
+        duration_ms: 1148
+        tests: 1
+      - command: npx vitest run tests/untrusted/unseen.test.ts -t "two head paths that
+          land on one path in the copy are a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 786
+        tests: 1
+      - command: npx vitest run tests/untrusted/unseen.test.ts -t "two project folders
+          are named without a favourite"
+        status: passed
+        exit_code: 0
+        duration_ms: 915
+        tests: 1
+      - command: npx vitest run tests/untrusted/unseen.test.ts -t "links inside the
+          project are judged as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 1355
+        tests: 1
+      - command: npx vitest run tests/untrusted/retarget.test.ts -t "the guard workflow
+          runs again on a new target"
+        status: passed
+        exit_code: 0
+        duration_ms: 677
+        tests: 1
+      - command: npx vitest run tests/untrusted/retarget.test.ts -t "the same commit
+          fails against the default branch"
+        status: passed
+        exit_code: 0
+        duration_ms: 1108
+        tests: 1
+      - command: npx vitest run tests/untrusted/retarget.test.ts -t "the workflow from
+          before is updated in place and passes the guard"
+        status: passed
+        exit_code: 0
+        duration_ms: 1202
+        tests: 1
+      - command: npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an
+          intent are shown as marks"
+        status: passed
+        exit_code: 0
+        duration_ms: 746
+        tests: 1
+      - command: npx vitest run tests/untrusted/prompt-marks.test.ts -t "codes in an
+          acceptance and a verdict are shown as marks"
+        status: passed
+        exit_code: 0
+        duration_ms: 774
+        tests: 1
+      - command: npx vitest run tests/untrusted/prompt-marks.test.ts -t "a comment in a
+          new capability is named"
+        status: passed
+        exit_code: 0
+        duration_ms: 673
+        tests: 1
+      - command: npx vitest run tests/untrusted/prompt-marks.test.ts -t "ordinary text
+          is shown as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 731
+        tests: 1
+      - command: npx vitest run tests/untrusted/guard-output.test.ts -t "text from a
+          pull request stays inside its finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 1266
+        tests: 1
+      - command: npx vitest run tests/untrusted/label-notice.test.ts -t "a notice names
+          the added record and the files changed beside it"
+        status: passed
+        exit_code: 0
+        duration_ms: 894
+        tests: 1
+      - command: npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a weaker
+          default is a finding the label covers"
+        status: passed
+        exit_code: 0
+        duration_ms: 693
+        tests: 1
+      - command: npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a stronger
+          or equal default is no finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 649
+        tests: 1
+      - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "a protected
+          file in other capitals is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 666
+        tests: 1
+      - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "an owner-only
+          command behind a common program is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 614
+        tests: 1
+      - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "other ways to
+          add the label or move the hooks are refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 621
+        tests: 1
+      - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "a second
+          guard workflow is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 703
+        tests: 1
+      - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "a path that
+          only looks like the project's is allowed"
+        status: passed
+        exit_code: 0
+        duration_ms: 718
+        tests: 1
+      - command: npx vitest run tests/untrusted/hook-disguises.test.ts -t "ordinary
+          commands still pass"
+        status: passed
+        exit_code: 0
+        duration_ms: 608
+        tests: 1
+      - command: npx vitest run tests/untrusted/docs.test.ts -t "the hook's page
+          promises what it reads and no more"
+        status: passed
+        exit_code: 0
+        duration_ms: 628
+        tests: 1
+      - command: npx vitest run tests/untrusted/history.test.ts -t "no pull request
+          merged before gets a new finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 23162
+        tests: 1
+      - command: npx vitest run tests/untrusted/forks.test.ts -t "a workflow that
+          fetches a fork's files also judges a new target"
+        status: passed
+        exit_code: 0
+        duration_ms: 782
+        tests: 1
+      - command: npx vitest run tests/untrusted/docs.test.ts -t "the pages name the new
+          findings and the settings"
+        status: passed
+        exit_code: 0
+        duration_ms: 666
+        tests: 1
+      - command: npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts
+          tests/hooks/rules.test.ts tests/guard/owner-step.test.ts
+          tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts
+          tests/guard/linked-files.test.ts tests/guard/judge.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 4428
+        tests: 314
