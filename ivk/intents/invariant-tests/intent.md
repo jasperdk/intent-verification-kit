@@ -52,8 +52,7 @@ gate is closed.
 For generated sequences, an archive succeeds only when the latest verify run passed
 on exactly the intent and spec that were approved and, at high risk, reviewed. A
 refused archive leaves the project's files as they were. The ledger only ever gains
-lines, one per archived change, and a capability's stored risk goes down only when the
-approved change states it.
+lines, one per archived change, and a capability's stored risk never goes down.
 
 ### Outcome: Parsers survive any text
 For generated text, including text that is nearly a valid intent, spec, delta or
@@ -73,8 +72,8 @@ evidence.
 ## Constraints
 
 ### Constraint: Tests only
-Nothing under `src/`, `bin/` or `scripts/` uses these tests. *My call:* I recommend
-a rule a check can show, because an unchecked one costs an acceptance at high risk.
+No file under `src/`, `bin/` or `scripts/` changes, and no command, option, exit code
+or file format. A defect the tests find is reported and fixed in a change of its own.
 
 ### Constraint: No new runtime dependency
 Runtime dependencies stay `commander` and `yaml`. At most one development dependency
