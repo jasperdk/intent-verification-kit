@@ -17,6 +17,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { isAbsolute, resolve } from 'node:path';
 import { checkCommand, checkWrite, needsText } from '../../dist/hooks/rules.js';
+import { BLOCK_BEGIN_MARK } from '../../dist/process-rules.js';
 
 export const name = 'claude-code';
 export const SETTINGS = '.claude/settings.json';
@@ -30,8 +31,24 @@ export const MATCHER = [...SHELL_TOOLS, ...EDIT_TOOLS].join('|');
 export const files = [SETTINGS, LOCAL_SETTINGS];
 export const dirs = ['.claude'];
 
-/** Claude Code reads the project's rules from CLAUDE.md; refusals name it. */
-const RULES = { rules: 'CLAUDE.md' };
+/**
+ * The file a refusal names for the numbered rules: AGENTS.md when it holds the block
+ * `ivk init` writes, else CLAUDE.md when the project has one, else the block itself,
+ * which `ivk init` would write. A refusal never names a file that is not there (first-run).
+ * @param {string} root
+ */
+function rulesOf(root) {
+  const text = (/** @type {string} */ name) => {
+    try {
+      return readFileSync(resolve(root, name), 'utf8');
+    } catch {
+      return null;
+    }
+  };
+  if (text('AGENTS.md')?.includes(BLOCK_BEGIN_MARK)) return { rules: 'AGENTS.md' };
+  if (existsSync(resolve(root, 'CLAUDE.md'))) return { rules: 'CLAUDE.md' };
+  return { rules: 'the rules that "ivk init" writes into AGENTS.md' };
+}
 const PRE_TOOL_USE = 'claude-code pre-tool-use';
 const STOP = 'claude-code stop';
 const PRE_TOOL_USE_TAIL = 'hook claude-code pre-tool-use';
@@ -118,13 +135,13 @@ export function check(input, root) {
   if (!isObject(args)) return unreadable(`the ${tool} call has no input`);
   if (SHELL_TOOLS.includes(tool)) {
     if (typeof args.command !== 'string') return unreadable(`the ${tool} call has no command`);
-    return checkCommand(args.command, RULES);
+    return checkCommand(args.command, rulesOf(root));
   }
   const file = args.file_path ?? args.notebook_path;
   if (typeof file !== 'string') return unreadable(`the ${tool} call names no file`);
   const abs = isAbsolute(file) ? file : resolve(root, file);
   // A file the rules judge by its text (hook configuration, a change.yaml) is compared by what the call leaves in it.
-  return checkWrite(root, file, needsText(root, file) ? after(tool, args, abs) : undefined, RULES);
+  return checkWrite(root, file, needsText(root, file) ? after(tool, args, abs) : undefined, rulesOf(root));
 }
 
 /** @param {string} text */

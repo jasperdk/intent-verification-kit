@@ -54,6 +54,21 @@ export function touchedCapabilities(change: Change): string[] {
   ]);
 }
 
+/** What an empty change lacks, for messages (first-run). */
+export const EMPTY_WHAT = 'it has no intent, no spec, no named capability and no risk statement';
+
+/**
+ * Whether a change changes nothing: no capability under `intents/` or `specs/`, none
+ * under `capabilities:`, and no risk statement (first-run). Any one of them is enough.
+ */
+export function isEmptyChange(change: Change): boolean {
+  const statements = change.riskStatementsValue;
+  return touchedCapabilities(change).length === 0 && !(Array.isArray(statements) && statements.length > 0);
+}
+
+/** Why an empty change is reported, as one sentence. */
+export const emptyReason = (id: string) => `${id} changes nothing: ${EMPTY_WHAT}.`;
+
 /**
  * Every folder under `ivk/intents` that holds an `intent.md` file, sorted. No
  * `ivk/intents` folder means none; a folder that cannot be listed is a broken

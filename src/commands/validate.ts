@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
-import { effectiveRisk, type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
+import { effectiveRisk, emptyReason, isEmptyChange, type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
 import { baselineIssues, canonicalSpecOf, deltaBaselineIssues, plainIssue } from '../change/classes.js';
 import { type Change, EarlierChangeError, loadChange, RED_REQUIRED, readIfExists, reservedSegment } from '../change/load.js';
 import { storedRisk } from '../change/merged.js';
@@ -376,6 +376,8 @@ export function validateFiles(
     const { change, capabilities } = changes.get(id)!;
     const tooLong = tooLongIssue(change);
     const manifestIssues = (): Issue[] => [
+      // A change that changes nothing would otherwise look ready for approval (first-run).
+      ...(isEmptyChange(change) ? [{ level: 'error' as const, code: 'change-empty', message: emptyReason(id), line: 1 }] : []),
       ...riskStatementIssues(root, change.riskStatementsValue),
       ...(change.red !== null && change.red !== RED_REQUIRED
         ? [

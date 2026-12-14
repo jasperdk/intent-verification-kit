@@ -40,6 +40,9 @@ export interface PublishOptions {
 }
 
 export const LABEL = 'owner-step';
+/** What the label is, as the owner step creates it when the repository lacks it (first-run). */
+const LABEL_DESCRIPTION = "An owner's decision, published by ivk";
+const LABEL_COLOR = '0E8A16';
 
 /** What the body of an owner step's pull request says about its files. */
 export const WROTE_ONLY = 'This pull request holds only the files that step wrote.';
@@ -143,6 +146,8 @@ const toPosix = (path: string) => path.split(sep).join('/');
 export class OwnerStep {
   private readonly mode: Mode;
   private readonly env: NodeJS.ProcessEnv;
+  /** How the last `finish` published: the pull request it opened, the command that ran, or null. */
+  published: { kind: 'pull request'; url: string } | { kind: 'command'; command: string } | null = null;
 
   /**
    * Reads where the project is and whether publishing can run: a git repository with a
@@ -199,6 +204,22 @@ export class OwnerStep {
   /** Whether the step will commit, push and open a pull request. */
   get publishing(): boolean {
     return this.mode.kind === 'publish';
+  }
+
+  /** What happens after an approval on this route, said before the person is asked (first-run). */
+  get afterApproval(): string {
+    if (this.mode.kind === 'publish') return 'After you approve, a pull request opens. Merge it and pull: then the agent can start.';
+    if (this.mode.kind === 'command') return `After you approve, "${this.mode.command}" publishes it.`;
+    return 'After you approve, the decision counts in this project folder.';
+  }
+
+  /** What comes next once an approval was published, or nothing when it was not (first-run). */
+  get nextAfterApproval(): string[] {
+    if (this.published?.kind === 'pull request') {
+      return [`Next: merge ${this.published.url}, then git pull. Then the agent can start.`];
+    }
+    if (this.published?.kind === 'command') return ['When what it published reaches your checkout, the agent can start.'];
+    return [];
   }
 
   private repoPath(path: string): string {
@@ -268,10 +289,14 @@ export class OwnerStep {
     if (this.mode.kind === 'print') {
       const base = this.defaultBranch();
       const opening = this.opening(this.knownTip(base), written, input);
+      // The decision counts in this folder already: commit it here, or open a pull request (first-run).
       return [
         listed,
         ...leftLine(opening),
-        `Not published: ${this.mode.why}. To publish it:`,
+        `Not published: ${this.mode.why}.`,
+        'The decision already counts in this project folder: the agent can start here. To commit it:',
+        ...this.localCommands(opening.named, input),
+        'For a pull request on GitHub instead:',
         ...this.commands(branch, opening.named, { ...input, body: opening.body }, base),
       ];
     }
@@ -302,7 +327,10 @@ export class OwnerStep {
     };
     const result = shellRunner(mode.command, this.root, mode.timeoutMs, undefined, `${JSON.stringify(payload)}\n`);
     const output = result.tail === '' ? [] : [indentTail(result.tail)];
-    if (result.status === 'passed') return [...leftLine(opening), `Published by "${mode.command}" (exit 0).`, ...output];
+    if (result.status === 'passed') {
+      this.published = { kind: 'command', command: mode.command };
+      return [...leftLine(opening), `Published by "${mode.command}" (exit 0).`, ...output];
+    }
     return [
       ...leftLine(opening),
       `Not published: "${mode.command}" ${howEnded(result, mode.timeoutMs)}`,
@@ -343,6 +371,37 @@ export class OwnerStep {
   private defaultBranch(): string {
     const head = this.git(['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']);
     return head.ok ? head.stdout.trim().replace(/^origin\//, '') : 'main';
+  }
+
+  /** The commands that commit the files on the current branch, and only them. */
+  private localCommands(files: string[], input: FinishInput): string[] {
+    // The subject alone: a commit on the person's own branch needs no pull request body.
+    return [shell(['git', 'add', '--', ...files]), shell(['git', 'commit', '-m', input.subject, '--', ...files])].map(
+      (line) => `  ${line}`,
+    );
+  }
+
+  /** The command that creates the label, as the owner step would run it. */
+  private labelCommand(): string {
+    return shell(['gh', 'label', 'create', LABEL, '--description', LABEL_DESCRIPTION, '--color', LABEL_COLOR]);
+  }
+
+  /**
+   * Make sure the repository has the label before a pull request asks for it: `gh pr
+   * create` refuses an unknown label. Null when it is there or was created; otherwise why
+   * not. A list that cannot be read is no reason to stop: the pull request then says.
+   */
+  private ensureLabel(top: string): string | null {
+    const listed = run('gh', ['label', 'list', '--search', LABEL, '--json', 'name', '--limit', '100'], top, this.env);
+    if (!listed.ok) return null;
+    try {
+      const names = (JSON.parse(listed.stdout || '[]') as Array<{ name?: unknown }>).map((l) => l.name);
+      if (names.includes(LABEL)) return null;
+    } catch {
+      return null;
+    }
+    const made = run('gh', ['label', 'create', LABEL, '--description', LABEL_DESCRIPTION, '--color', LABEL_COLOR], top, this.env);
+    return made.ok ? null : made.stderr.split('\n')[0] || 'it exited without a message';
   }
 
   /** The commands that publish the files by hand, with every value filled in. */
@@ -459,6 +518,16 @@ export class OwnerStep {
       ];
     }
     done.push(`Pushed ${branch} to origin.`);
+    const top = this.mode.kind === 'publish' ? this.mode.top : this.root;
+    const noLabel = this.ensureLabel(top);
+    if (noLabel !== null) {
+      return [
+        ...done,
+        `The label ${LABEL} is missing and "gh label create" failed: ${noLabel}. The written files stay as they are. To finish:`,
+        `  ${this.labelCommand()}`,
+        ...this.commands(branch, files, { ...input, body }, base, 'pr'),
+      ];
+    }
     const pr = run(
       'gh',
       ['pr', 'create', '--base', base, '--head', branch, '--title', input.subject, '--body', body, '--label', LABEL],
@@ -473,6 +542,7 @@ export class OwnerStep {
       ];
     }
     const url = pr.stdout.trim().split('\n').pop() ?? '';
+    this.published = { kind: 'pull request', url };
     return [
       ...done,
       `Opened the pull request ${url} (label ${LABEL}). Merging it is yours.`,

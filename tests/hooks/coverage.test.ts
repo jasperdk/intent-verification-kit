@@ -86,7 +86,8 @@ test('change.yaml: approvals and reviews written by hand are refused, before any
     tool(root, 'NotebookEdit', { notebook_path: file, new_source: APPROVAL }),
   ];
   for (const [i, refusal] of refusals.entries()) {
-    expect(refusal, `call ${i}`).toMatch(/Refused by Rule 1 in CLAUDE.md/);
+    // The project has neither AGENTS.md nor CLAUDE.md: the refusal names no file that is not there (first-run).
+    expect(refusal, `call ${i}`).toMatch(/Refused by Rule 1 in the rules that "ivk init" writes into AGENTS\.md/);
     expect(refusal, `call ${i}`).toMatch(/approvals or reviews/);
   }
   expect(tool(root, 'Edit', { file_path: file, old_string: 'risk: standard', new_string: 'risk: high' })).toBeNull();

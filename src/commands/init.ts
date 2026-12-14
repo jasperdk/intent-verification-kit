@@ -43,6 +43,8 @@ interface InstructionFileNote {
   file: string;
   note: string;
   line: string;
+  /** What to print when the file does not exist at all; absent when nothing needs saying. */
+  missing?: string;
 }
 
 /**
@@ -70,7 +72,10 @@ function instructionFileNotes(dir: string): InstructionFileNote[] {
         agentNext(`give ${label} the strings "file", "note" and "line"`),
       );
     }
-    notes.push({ file: d.file, note: d.note, line: d.line });
+    if (d.missing !== undefined && typeof d.missing !== 'string') {
+      throw new UsageError(`Cannot read ${label}: "missing" must be a string`, agentNext(`make "missing" in ${label} a string`));
+    }
+    notes.push({ file: d.file, note: d.note, line: d.line, ...(typeof d.missing === 'string' ? { missing: d.missing } : {}) });
   }
   return notes;
 }
@@ -159,6 +164,9 @@ function planInit(opts: InitOptions): Plan {
   for (const adapter of instructionFileNotes(opts.adaptersDir ?? ADAPTERS)) {
     if (exists(adapter.file) && !readText(root, adapter.file).includes(AGENTS)) {
       notes.push(`${adapter.note}\n    ${adapter.line}`);
+    } else if (!exists(adapter.file) && adapter.missing) {
+      // The harness reads only its own file: without it, AGENTS.md is never read (first-run).
+      notes.push(`${adapter.missing}\n    ${adapter.line}`);
     }
   }
   const attributes = exists('.gitattributes') ? readText(root, '.gitattributes') : '';
@@ -187,7 +195,7 @@ function carryOut(plan: Plan): void {
 
 function nextSteps(opts: InitOptions): string[] {
   return [
-    'Open a first change: ivk new <id>',
+    'Open a first change: ivk new <id> --capability <name>',
     opts.hooksCommand
       ? `Install the hooks that check the rules: ${opts.hooksCommand}`
       : 'Hooks that check the rules are not in this version of Intent Verification Kit; until they are, the rules ' +

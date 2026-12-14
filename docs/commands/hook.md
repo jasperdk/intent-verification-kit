@@ -15,6 +15,9 @@ answers with the harness's own exit codes. For `claude-code`:
   lets exactly `npm run build`, `npm ci` and `npm ci && npm run build` through and
   refuses every other call (see [Development](../development.md)); meanwhile the owner makes the change in
   their own shell or with [`ivk override`](override.md).
+- A refusal names the file that holds the numbered rules, and only a file that exists:
+  `AGENTS.md` when it holds the block `ivk init` writes, otherwise `CLAUDE.md` when the
+  project has one, otherwise "the rules that `ivk init` writes into AGENTS.md".
 - `stop`: exit `0` without `IVK_CHANGE`; otherwise runs `ivk loop` for
   that change and turns its continue (`1`) into `2` with the loop's line on stderr.
 

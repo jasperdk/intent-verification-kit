@@ -303,7 +303,10 @@ test('a delta for a capability that does not exist is reported', () => {
 
 test('a delta.md under the canonical intents is ignored', () => {
   const root = deltaProject({ 'ivk/intents/cap/delta.md': '# Delta: cap\n## Nonsense\n' });
-  expect(json(root).files.map((f: { path: string }) => f.path)).toEqual(['ivk/intents/cap/intent.md']);
+  // Only the canonical intent.md is read; the change of this fixture holds nothing, which is reported apart (first-run).
+  const paths = json(root).files.map((f: { path: string }) => f.path);
+  expect(paths).toContain('ivk/intents/cap/intent.md');
+  expect(paths.filter((path: string) => path.endsWith('delta.md'))).toEqual([]);
 });
 
 test('a delta.md or its folder can be validated by path', () => {

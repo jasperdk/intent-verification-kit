@@ -14,6 +14,7 @@ import type { Runner } from '../../src/verify/run.js';
 import { REPO } from '../helpers/build.js';
 import { approveIntentAs, cli, fakeTerminal, words } from '../helpers/cli.js';
 import { earlierFiles, flow2Files, INTENT_OK, project, snapshot, write } from '../helpers/project.js';
+import { repo } from '../helpers/remote.js';
 import { passingRunner } from '../helpers/workflow.js';
 import { withoutHint } from '../helpers/hints.js';
 
@@ -749,8 +750,10 @@ const HANDOVER_INTENT =
 test('readable-approve: the README shows the approve prompts as they are', async () => {
   const readme = readFileSync(join(REPO, 'docs/commands/approve.md'), 'utf8');
   const files = flow2Files('shift-handover', { capability: 'handover', intent: HANDOVER_INTENT });
+  // In a repository on GitHub, as most readers are: the prompt says what follows there (first-run).
+  const onGithub = repo(files);
   const one = fakeTerminal(['', '2']);
-  await runApprove({ cwd: project(files), change: 'shift-handover', terminal: one, defaultName: () => 'A. Reviewer' });
+  await runApprove({ cwd: onGithub.root, change: 'shift-handover', terminal: one, defaultName: () => 'A. Reviewer', publish: { env: onGithub.env } });
   const prompt = one.output().slice(0, one.output().indexOf('Your name'));
   expect(prompt).toContain('  Outcomes\n    1. The next shift knows what is left\n');
   expect(readme).toContain(`\`\`\`\n${prompt}Your name [A. Reviewer]:\n`);

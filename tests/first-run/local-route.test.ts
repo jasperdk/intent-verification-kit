@@ -27,7 +27,7 @@ test('without a remote the decision counts in the folder', async () => {
   expect(result.out).toContain('The decision already counts in this project folder: the agent can start here. To commit it:');
   const here = between(result.stdout, 'To commit it:', 'For a pull request on GitHub instead:');
   expect(here[0]).toBe('git add -- ivk/changes/c1/change.yaml');
-  expect(here[1]).toMatch(/^git commit -m 'change: approve c1' -m .+ -- ivk\/changes\/c1\/change\.yaml$/);
+  expect(here).toEqual(['git add -- ivk/changes/c1/change.yaml', "git commit -m 'change: approve c1' -- ivk/changes/c1/change.yaml"]);
   expect(result.stdout.split('For a pull request on GitHub instead:')[1]).toContain('git switch -c owner-step/c1-intent');
   expect(runGate({ cwd: r.root, change: 'c1', step: 'intent' }).exitCode).toBe(0);
 });
@@ -38,7 +38,7 @@ test('the local commit holds only the named files', async () => {
   writeFileSync(join(r.clone, 'README.md'), 'staged meanwhile\n');
   r.git(r.clone, 'add', 'README.md');
   const here = between(result.stdout, 'To commit it:', 'For a pull request on GitHub instead:');
-  for (const line of here) execFileSync('sh', ['-c', line], { cwd: r.clone, env: r.env });
+  for (const line of here) execFileSync('/bin/sh', ['-c', line], { cwd: r.clone, env: r.env });
   expect(r.git(r.clone, 'show', '--name-only', '--format=', 'HEAD').split('\n')).toEqual(['ivk/changes/c1/change.yaml']);
   expect(r.git(r.clone, 'diff', '--cached', '--name-only')).toBe('README.md');
 });

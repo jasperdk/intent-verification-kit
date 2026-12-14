@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { effectiveRisk, touchedCapabilities } from '../change/capabilities.js';
+import { effectiveRisk, EMPTY_WHAT, emptyReason, isEmptyChange, touchedCapabilities } from '../change/capabilities.js';
 import { storedRisk } from '../change/merged.js';
 import { currentRisk, isCanonical, statementFor } from '../change/risk-statements.js';
 import { changedWhileAsked, flowGates, recordIntentApproval } from '../change/gates.js';
@@ -18,9 +18,12 @@ import { validateFiles } from './validate.js';
 import { readEvents } from '../loop/record.js';
 import { describeNoProgress } from '../loop/progress.js';
 import { loopState } from '../loop/state.js';
-import { nextStepVerified } from '../status.js';
+import { EMPTY_STEP, nextStepVerified } from '../status.js';
 import { intentFilesOf, openChangeIds, runLine, verifiedInputOf } from './status.js';
-import { failure, ownerNext, refused, terminalHint, waitHint } from '../hints.js';
+import { agentNext, failure, ownerNext, refused, terminalHint, waitHint } from '../hints.js';
+
+/** What comes after the refusal of a change that changes nothing. */
+const emptyNext = (id: string) => agentNext(`${EMPTY_STEP} for ${id}, then ivk validate`);
 
 export interface ApproveOptions {
   cwd: string;
@@ -201,6 +204,8 @@ async function approveIntent(
   if (regrant && !loopStopped(change)) {
     return { exitCode: 0, stdout: `${change.id}: nothing to approve`, stderr: '' };
   }
+  // A change that changes nothing would be approved for nothing (first-run).
+  if (isEmptyChange(change)) return refuse(`${emptyReason(change.id)} Nothing is approved.`, emptyNext(change.id));
 
   const step = new OwnerStep(change.root, opts.publish);
   const wait = step.waitFor([changeYaml(change.id)], `ivk approve ${change.id}`);
@@ -211,6 +216,8 @@ async function approveIntent(
   const width = terminal.width();
   const prompt = intentPrompt(change, regrant, width);
   terminal.write(prompt);
+  // What follows the approval on this project's route, before anything is asked (first-run).
+  terminal.write(`${wrapLines([step.afterApproval], width).join('\n')}\n`);
 
   const name = await askName(terminal, opts.defaultName?.() ?? null);
   const again = ownerNext(`ivk approve ${change.id} again, when the intent should be approved`);
@@ -245,7 +252,7 @@ async function approveIntent(
   const fired = fireEvent(change.root, 'approved', { change: change.id, risk: current.risk, at: approval.at }, { steps: ['intent'], by: approval.by });
   return {
     exitCode: 0,
-    stdout: [`${change.id} intent: approved by ${approval.by} at ${approval.at}`, ...published].join('\n'),
+    stdout: [`${change.id} intent: approved by ${approval.by} at ${approval.at}`, ...published, ...step.nextAfterApproval].join('\n'),
     stderr: withWarnings('', fired),
   };
 }
@@ -264,6 +271,7 @@ function skipReason(root: string, id: string, step: OwnerStep): string | null | 
   if (flowGates(change, changeHashes(change), []).intent.open) {
     return loopStopped(change) ? `its loop stopped: "${command}" asks about it` : undefined;
   }
+  if (isEmptyChange(change)) return `it changes nothing: ${EMPTY_WHAT}`;
   const { reports, errors } = validateFiles(root, intentFilesOf(change));
   if (errors > 0) {
     const first = reports.flatMap((r) => r.issues.filter((i) => i.level === 'error').map((i) => `${r.path}: ${i.message}`))[0];
@@ -298,7 +306,10 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
   // before recording, so a resize while the person answers is not an edit.
   const width = terminal.width();
   terminal.write(
-    wrapLines([`${asked.length} intent(s) wait for your approval. Each is asked about on its own.`, ...skipLines, ''], width).join('\n'),
+    wrapLines(
+      [`${asked.length} intent(s) wait for your approval. Each is asked about on its own.`, ...skipLines, step.afterApproval, ''],
+      width,
+    ).join('\n'),
   );
   const name = await askName(terminal, opts.defaultName?.() ?? null);
   if (name === null) {
@@ -374,7 +385,11 @@ async function approveAll(root: string, opts: ApproveAllOptions, refuse: (messag
   const fired: Fired[] = approvals.map((a) =>
     fireEvent(root, 'approved', { change: a.change.id, risk: a.change.risk, at: a.at }, { steps: ['intent'], by: a.by }),
   );
-  return { exitCode: 0, stdout: [...lines, ...skipped.map((l) => l.trim()), ...published].join('\n'), stderr: withWarnings('', fired) };
+  return {
+    exitCode: 0,
+    stdout: [...lines, ...skipped.map((l) => l.trim()), ...published, ...step.nextAfterApproval].join('\n'),
+    stderr: withWarnings('', fired),
+  };
 }
 
 /**

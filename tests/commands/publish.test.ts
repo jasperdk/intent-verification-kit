@@ -301,7 +301,10 @@ test('publish: without a remote, without gh, or with --no-pr the commands are pr
     const result = await approve(r, ['', '1'], 'c1', { noPr });
     expect(result.exitCode, name).toBe(0);
     expect(loadChange(r.root, 'c1').approvals, name).toHaveLength(1);
-    expect(result.stdout, name).toContain(`Not published: ${why}. To publish it:`);
+    expect(result.stdout, name).toContain(`Not published: ${why}.`);
+    // The decision counts in the folder already; the commands for a pull request follow (first-run).
+    expect(result.stdout, name).toContain('The decision already counts in this project folder: the agent can start here.');
+    expect(result.stdout, name).toContain('For a pull request on GitHub instead:');
     expect(result.stdout, name).toContain(from);
     expect(result.stdout, name).toContain('  git add -- ivk/changes/c1/change.yaml');
     expect(result.stdout, name).toContain("  git commit -m 'change: approve c1' -m ");
@@ -316,7 +319,7 @@ test('publish: without a remote, without gh, or with --no-pr the commands are pr
   // gh installed but not logged in.
   const r = repo(flow2Files('c1'));
   const result = await approve({ ...r, env: { ...r.env, GH_AUTH_EXIT: '1' } });
-  expect(result.stdout).toContain('Not published: gh is not logged in ("gh auth login"). To publish it:');
+  expect(result.stdout).toContain('Not published: gh is not logged in ("gh auth login").');
 });
 
 test('publish: a failed push says what was done and prints the rest', async () => {
