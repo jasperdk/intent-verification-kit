@@ -4,6 +4,8 @@ Written on `main` at 1f479893, before `full-rename` is built. The change is buil
 
 ## Two build pull requests
 
+Step 1 is built: `nextWorkflowText` in `src/hooks/installed.ts`, with its test in `tests/guard/judge.test.ts`.
+
 The base branch's guard accepts a changed guard workflow only when the text is one it knows, and a test requires this repository's workflow to be what `hooks install` writes. One pull request cannot do both (as #401 and #410 showed, and as `guard-gaps` and `full-rename` plan too).
 
 1. **The guard learns the workflow text.** One function in `src/hooks/installed.ts` gives the new text: today's text after `full-rename`, with `edited` added to `types`. `weakened` accepts it beside the present one, with the same command. Nothing writes it yet. Its own test in `tests/guard/judge.test.ts`; no spec item and no red run. The pull request also adds a line to this change's `design.md`, so that the change covers the zones it edits.
