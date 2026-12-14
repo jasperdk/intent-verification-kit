@@ -136,7 +136,8 @@ under that name.
 
 ## A gate the archive closed
 
-When the pull request archives a change and that moves an item another open change names, the
+When the pull request archives a change and that moves an item another open change names, or a
+stored risk one of its [risk statements](../workflow.md#lowering-a-stored-risk) names, the
 other change's intent gate closes, which is right, and the pull request is not failed for it.
 The guard prints a notice and passes:
 
