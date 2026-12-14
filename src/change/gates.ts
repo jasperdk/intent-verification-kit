@@ -26,6 +26,7 @@ import {
   saveChange,
 } from './load.js';
 import { agentNext, ownerNext } from '../hints.js';
+import { movedStatements } from './risk-statements.js';
 
 /** The gated steps of a `flow: 2` change. */
 export const FLOW2_STEPS = ['intent', 'accept', 'archive'] as const;
@@ -56,8 +57,14 @@ function intentGate(change: Change, hashes: Hashes): Gate2 {
     if (moved === null) return { open: false, reason: 'canonical changed' };
     if (moved.length > 0) return { open: false, reason: `canonical changed: ${moved.join('; ')}` };
   }
+  // The owner decided on the stored risk they saw: a statement whose `from` moved needs them again.
+  const movedRisk = movedStatements(change.root, change.riskStatements ?? []);
+  if (movedRisk.length > 0) return { open: false, reason: `${STORED_RISK_MOVED}: ${movedRisk.join('; ')}` };
   return { open: true, by: approval.by, at: approval.at };
 }
+
+/** The start of the intent gate's reason when a stored risk a risk statement names moved. */
+export const STORED_RISK_MOVED = 'stored risk moved';
 
 /** Whether the `intent` gate of a change is open now, read from its files alone. */
 export function intentApproved(change: Change): boolean {

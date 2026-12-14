@@ -18,6 +18,13 @@ const LENGTH_RULE =
   'approve. Say each thing once, move how the change is built to design.md, or split the change. Never move a ' +
   'decision the owner is making out of those parts, and never cut the words of a person without asking.';
 
+/** The rule on risk statements, the same for an intent and a delta (stored-risk). */
+const RISK_STATEMENT_RULE =
+  'When a high-risk change only rewords a capability stored at a lower risk, propose a risk statement in ' +
+  'change.yaml that keeps that risk, so the change does not raise it for good: "risk_statements:", a list of ' +
+  'entries with "capability", "from" (the risk stored now), "to" (no higher than "from") and a "reason". The ' +
+  "owner's approval covers it; the owner may also lower a risk this way.";
+
 /** A YAML double-quoted scalar: JSON strings are valid YAML, so no value can add a key. */
 const quote = (value: string) => JSON.stringify(value);
 
@@ -302,6 +309,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
         'afterwards closes the intent gate.',
       'Run "ivk validate" until it reports no errors.',
       LENGTH_RULE,
+      RISK_STATEMENT_RULE,
       'An outcome must be checkable in the closing pull request, the one that completes the build: a ' +
         'check or a person can see it hold before the merge. What only shows once the work is merged or in ' +
         'use, such as adoption or fewer incidents, belongs to the verdict or to a later change.',
@@ -340,6 +348,7 @@ const GUIDANCE: Record<Artefact, Omit<Instructions, 'artefact' | 'template'>> = 
       'Run "ivk validate": it checks the delta and the merged file at the higher of the ' +
         "change's risk and the capability's stored risk.",
       LENGTH_RULE,
+      RISK_STATEMENT_RULE,
     ],
   },
   spec: {

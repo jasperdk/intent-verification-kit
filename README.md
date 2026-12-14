@@ -103,7 +103,8 @@ sequenceDiagram
   `ivk loop` to decide whether to start another round.
 - **Before archive**, a high-risk change needs your acceptance if a row is unchecked or your last answer was
   `fix`. A project can tune this, and the intent sections each risk class requires, with its [risk
-  policy](docs/workflow.md#the-risk-policy). You can accept, request a fix, or send the intent back to be revised. `archive` can
+  policy](docs/workflow.md#the-risk-policy). A capability's stored risk only rises, unless an approved change lowers it with a
+  [risk statement](docs/workflow.md#lowering-a-stored-risk). You can accept, request a fix, or send the intent back to be revised. `archive` can
   reuse a passing run if the checked files still match. Otherwise it runs the checks again.
 - **Closing a change.** The closing pull request ends with `ivk archive <change>`, so one merge finishes the
   change, unless an acceptance is asked or the intent gate is closed. `ivk archive <change> --undo` comes before a

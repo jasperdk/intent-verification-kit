@@ -2,7 +2,10 @@ import { lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { mergedCapabilities } from '../change/capabilities.js';
 import { readDigestContent } from '../change/digest.js';
-import { canonicalDir, capabilitiesUnder, loadArchived, readIfExists } from '../change/load.js';
+import { canonicalDir, capabilitiesUnder, changesDir, loadArchived, loadChange, readIfExists } from '../change/load.js';
+import { STORED_RISK_MOVED } from '../change/gates.js';
+import { movedStatements } from '../change/risk-statements.js';
+import { touchedCapabilities } from '../change/capabilities.js';
 
 /**
  * The one closed gate the guard lets through: the intent gate of an open change that
@@ -54,7 +57,9 @@ export interface ClosedGate {
  * What archiving closed the gate and which items moved, or `null` when the gate was
  * closed by anything else, or when that cannot be told.
  */
-export function closedByArchive({ base, head, id, reason, archived, foreign }: ClosedGate): { by: string[]; moved: string } | null {
+export function closedByArchive(gate: ClosedGate): { by: string[]; moved: string } | null {
+  if (gate.reason.startsWith(STORED_RISK_MOVED)) return movedRiskByArchive(gate);
+  const { base, head, id, reason, archived, foreign } = gate;
   if (archived.length === 0 || !reason.startsWith('canonical changed')) return null;
   const folder = (root: string, ...parts: string[]) => join(root, 'ivk', 'changes', ...parts);
   try {
@@ -94,6 +99,37 @@ export function closedByArchive({ base, head, id, reason, archived, foreign }: C
     return { by, moved };
   } catch {
     // Whatever cannot be read is judged as before: the closed gate is a finding.
+    return null;
+  }
+}
+
+/**
+ * A gate closed because a stored risk that the change's risk statements name moved
+ * (stored-risk): let through only when no file of the change differs, and each moved
+ * capability was touched by an archive of this pull request and by nothing else. Rule K
+ * checks the value the archive wrote.
+ */
+function movedRiskByArchive({ base, head, id, reason, archived, foreign }: ClosedGate): { by: string[]; moved: string } | null {
+  if (archived.length === 0) return null;
+  const folder = (root: string, ...parts: string[]) => join(changesDir(root), ...parts);
+  try {
+    if (!sameTree(folder(base, id), folder(head, id))) return null;
+    const change = loadChange(head, id);
+    const moved = (change.riskStatements ?? []).filter((s) => movedStatements(head, [s]).length > 0).map((s) => s.capability);
+    if (moved.length === 0) return null;
+    if (foreign.some((path) => moved.some((capability) => path.startsWith(`ivk/intents/${capability}/`)))) return null;
+    const by = archived
+      .filter((one) => {
+        const done = loadArchived(head, one.id, one.folder);
+        return done.flow === 2 && touchedCapabilities(done).some((capability) => moved.includes(capability));
+      })
+      .map((one) => one.id);
+    const reached = new Set(
+      archived.flatMap((one) => (by.includes(one.id) ? touchedCapabilities(loadArchived(head, one.id, one.folder)) : [])),
+    );
+    if (by.length === 0 || moved.some((capability) => !reached.has(capability))) return null;
+    return { by, moved: reason };
+  } catch {
     return null;
   }
 }

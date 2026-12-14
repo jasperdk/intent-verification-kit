@@ -288,6 +288,11 @@ implementer: agent:claude     # "human" or "agent:<name>", never a person's name
 created: 2026-12-01
 corrects: [shift-handover-old] # optional: archived changes this change corrects
 capabilities: [reports]       # optional: capabilities touched beyond intents/ and specs/
+risk_statements:              # optional: stored risks this change sets (approved with it)
+  - capability: reports
+    from: high
+    to: standard
+    reason: "Text only; the tests check every page."
 performers:                   # optional; who did each step
   intent: human
   spec: agent:claude
@@ -322,6 +327,16 @@ reviews: []                   # acceptances, written by `ivk accept`
   `revise-intent`, or one of the earlier words `accept-deviation`, `correct` and
   `reopen`, read as before. Anything else is a broken project file: every command that reads the change
   exits `2`.
+- `risk_statements` is a list of [risk statements](workflow.md#lowering-a-stored-risk),
+  each with `capability` (a capability with a canonical intent), `from` (its stored risk
+  now), `to` (`low`, `standard` or `high`, no higher than `from`) and a `reason` that is
+  not empty, one per capability. `archive` stores each named capability at `to`. The
+  approval covers the list; without it, or with an empty list, a change hashes as before.
+  `validate` reports a malformed list or entry (`risk-statement-invalid`) and a `to`
+  above `from` (`risk-statement-raises`) as errors, and a `from` that is no longer the
+  stored risk (`risk-statement-moved`) or a capability with no canonical intent
+  (`risk-statement-unknown`) as warnings, because another change's archive can cause them.
+  A change may hold only risk statements.
 - A change may hold only `specs/` and no `intents/`: the agent derives the spec again
   from an unchanged intent, for instance to correct an assumption. It still takes one
   approval, which covers `change.yaml`, and its `change.yaml` lists the capabilities it

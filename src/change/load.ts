@@ -5,6 +5,7 @@ import type { Risk } from '../intent/types.js';
 import { writeAtomic } from '../atomic.js';
 import { asRisk, asText, defaultRisk, findProjectRoot, UsageError } from '../project.js';
 import { agentNext, fileHint, ownerNext } from '../hints.js';
+import { readRiskStatements, type RiskStatement } from './risk-statements.js';
 
 /** The answers of an acceptance, as written since decision-words. */
 export const ANSWERS = ['accept', 'accept-with-gaps', 'fix', 'revise-intent'] as const;
@@ -90,6 +91,10 @@ export interface Change {
   corrects: string[];
   /** Capabilities the change touches beyond its `intents/` and `specs/`, from `capabilities:`. */
   capabilities: string[];
+  /** The well-formed risk statements, from `risk_statements:` (stored-risk); absent reads as none. */
+  riskStatements?: RiskStatement[];
+  /** `risk_statements:` as written, for the approval hash and `validate`; `undefined` when absent. */
+  riskStatementsValue: unknown;
   /** The entries of `reviews:`; empty for a change of the earlier workflow, whose reviews are not read. */
   decisions: Decision2[];
   /** The round budget of the change's loop, from `loop.max_rounds`; null when the key is absent. */
@@ -212,6 +217,8 @@ export function changeFrom(root: string, id: string, dir: string, label: string,
     // An archived change of the earlier workflow never used these keys: whatever they hold is left alone.
     corrects: flow === 2 ? readList(data.corrects, 'corrects', label, isChangeId) : [],
     capabilities: flow === 2 ? readList(data.capabilities, 'capabilities', label, isCapabilityPath) : [],
+    riskStatements: flow === 2 ? readRiskStatements(data.risk_statements) : [],
+    riskStatementsValue: flow === 2 ? data.risk_statements : undefined,
     decisions: flow === 2 ? readDecisions(data.reviews, label) : [],
     maxRounds: flow === 2 ? readMaxRounds(data.loop, label) : null,
     red: flow === 2 && data.red !== undefined && data.red !== null ? asText(data.red) : null,

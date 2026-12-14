@@ -44,11 +44,33 @@ a person's choice: a change whose checks do not all pass is not archived, whatev
 anyone answers.
 
 A capability keeps the risk it was archived with in `capability.yaml`. Archiving a
-later change never lowers it: the stored risk becomes the higher of the two. A
+later change never lowers it: the stored risk becomes the higher of the two. Only an
+approved [risk statement](#lowering-a-stored-risk) sets it lower. A
 change's **effective risk** is the higher of its own risk and the stored risk of every
 capability it touches; it decides the elements `validate` requires, whether an acceptance
 is asked, and the `risk` in the ledger. `approve` and `status` show it when it is
 higher than the change's.
+
+### Lowering a stored risk
+
+Only an approved change lowers a stored risk, with a **risk statement** in its
+`change.yaml` ([format](file-formats.md#changeyaml)): the capability, the risk it is
+stored at now (`from`), the risk it gets (`to`, no higher than `from`) and a reason.
+
+- A statement can lower a risk, or keep it where a high-risk change would raise it, as
+  when a change only rewords a capability. The agent proposes one in that case.
+- The owner's approval covers it: `approve` and `approve --all` show each statement with
+  its reason, and each stored risk the change raises. Editing a statement closes the gate.
+- The owner decides on the risk they saw. When another archive moves `from` before this
+  change is archived, the intent gate closes (`stored risk moved: …`) until the owner
+  approves again.
+- The change itself gets no easier: it is held to the stored risk from before it. The
+  lower risk counts from the next change on.
+- A change may hold nothing but risk statements, with no intent or spec of its own. The
+  capabilities it names are verified as usual, and an acceptance is asked only when the
+  risk policy asks for one.
+- The guard writes what the approved statements give, as `archive` does, so a stored risk
+  lower than that is a finding the label `owner-step` does not cover.
 
 ### The risk policy
 

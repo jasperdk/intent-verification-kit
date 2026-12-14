@@ -85,7 +85,8 @@ without running any check:
    [earlier workflow](../earlier-workflow.md) has no gate any more: an archive of one is always
    a finding.
 3. The canonical `intent.md`, `spec.md` and `capability.yaml` of its capabilities have to be
-   exactly what the archives give, as plain files. Every other file under
+   exactly what the archives give, as plain files. For `capability.yaml` that is the risk an
+   approved [risk statement](../workflow.md#lowering-a-stored-risk) states, where there is one. Every other file under
    `ivk/intents/` has to be as it is on the base.
 
 ```text
@@ -135,7 +136,8 @@ under that name.
 
 ## A gate the archive closed
 
-When the pull request archives a change and that moves an item another open change names, the
+When the pull request archives a change and that moves an item another open change names, or a
+stored risk one of its [risk statements](../workflow.md#lowering-a-stored-risk) names, the
 other change's intent gate closes, which is right, and the pull request is not failed for it.
 The guard prints a notice and passes:
 
