@@ -1,0 +1,696 @@
+runs:
+  - n: 1
+    at: 2026-12-14T20:29:21.606Z
+    by: verify
+    intent: a33f28bddf6a28a0fec155bd1ca2eb384c910fcb6d54275b7ed6213452c12369
+    spec: 6bce77efba87b6d3a5537158d38e4e9317473e114f676fed4f466634be5f1bd8
+    state: 8099efc4c7010b49bcd961884c479d6cbf0029ce7f99bbc3bcbac20b494f3eca
+    checks: 14
+    passed: 2
+    failed: 12
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a delta that takes
+          over an archive's rewording keeps its approval"
+        status: failed
+        exit_code: 1
+        duration_ms: 2832
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a complete intent
+          that takes over an archive's rewording keeps its approval"
+        status: failed
+        exit_code: 1
+        duration_ms: 2691
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "the edits of two
+          archives in a row are carried"
+        status: failed
+        exit_code: 1
+        duration_ms: 2709
+        tests: 1
+      - command: npx vitest run tests/carried-edits/merge.test.ts -t "an edit with an
+          unchanged word on each side is carried beside the change's own words"
+        status: failed
+        exit_code: 1
+        duration_ms: 1161
+        tests: 0
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a word of the
+          change's own beside a carried edit closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 1899
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a changed fact of
+          change.yaml closes the gate beside a carried edit"
+        status: failed
+        exit_code: 1
+        duration_ms: 2003
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "an edit carried in
+          other whitespace or only in part closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 2210
+        tests: 1
+      - command: npx vitest run tests/carried-edits/merge.test.ts -t "an edit that
+          touches the change's own words is not carried"
+        status: failed
+        exit_code: 1
+        duration_ms: 1099
+        tests: 0
+      - command: npx vitest run tests/carried-edits/shown.test.ts -t "status and gate
+          name each carried edit and its archive"
+        status: failed
+        exit_code: 1
+        duration_ms: 1936
+        tests: 1
+      - command: npx vitest run tests/carried-edits/shown.test.ts -t "approve names the
+          carried edits it does not ask about"
+        status: failed
+        exit_code: 1
+        duration_ms: 3730
+        tests: 1
+      - command: npx vitest run tests/carried-edits/shown.test.ts -t "the archive line
+          records the carried edits"
+        status: failed
+        exit_code: 1
+        duration_ms: 2292
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "an edit that no
+          archive made is not carried, whatever the change says"
+        status: failed
+        exit_code: 1
+        duration_ms: 1737
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "an archive that is
+          not on the default branch is not counted"
+        status: failed
+        exit_code: 1
+        duration_ms: 1793
+        tests: 1
+      - command: npx vitest run tests/carried-edits/guard.test.ts -t "the guard lets a
+          carried edit through and finds one only the pull request's own archive
+          made"
+        status: failed
+        exit_code: 1
+        duration_ms: 4793
+        tests: 1
+  - n: 2
+    kind: red
+    commit: e360b11f7a9c230527b821eb9dff4a159d7916b0
+    clean: false
+    at: 2026-12-14T20:29:57.650Z
+    by: verify
+    intent: a33f28bddf6a28a0fec155bd1ca2eb384c910fcb6d54275b7ed6213452c12369
+    spec: 6bce77efba87b6d3a5537158d38e4e9317473e114f676fed4f466634be5f1bd8
+    checks: 14
+    passed: 2
+    failed: 12
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a delta that takes
+          over an archive's rewording keeps its approval"
+        status: failed
+        exit_code: 1
+        duration_ms: 2542
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a complete intent
+          that takes over an archive's rewording keeps its approval"
+        status: failed
+        exit_code: 1
+        duration_ms: 2011
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "the edits of two
+          archives in a row are carried"
+        status: failed
+        exit_code: 1
+        duration_ms: 2150
+        tests: 1
+      - command: npx vitest run tests/carried-edits/merge.test.ts -t "an edit with an
+          unchanged word on each side is carried beside the change's own words"
+        status: failed
+        exit_code: 1
+        duration_ms: 1019
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a word of the
+          change's own beside a carried edit closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 1700
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a changed fact of
+          change.yaml closes the gate beside a carried edit"
+        status: failed
+        exit_code: 1
+        duration_ms: 1803
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "an edit carried in
+          other whitespace or only in part closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 1925
+        tests: 1
+      - command: npx vitest run tests/carried-edits/merge.test.ts -t "an edit that
+          touches the change's own words is not carried"
+        status: failed
+        exit_code: 1
+        duration_ms: 994
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/carried-edits/shown.test.ts -t "status and gate
+          name each carried edit and its archive"
+        status: failed
+        exit_code: 1
+        duration_ms: 1752
+        tests: 1
+      - command: npx vitest run tests/carried-edits/shown.test.ts -t "approve names the
+          carried edits it does not ask about"
+        status: failed
+        exit_code: 1
+        duration_ms: 3195
+        tests: 1
+      - command: npx vitest run tests/carried-edits/shown.test.ts -t "the archive line
+          records the carried edits"
+        status: failed
+        exit_code: 1
+        duration_ms: 2038
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "an edit that no
+          archive made is not carried, whatever the change says"
+        status: failed
+        exit_code: 1
+        duration_ms: 1985
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "an archive that is
+          not on the default branch is not counted"
+        status: failed
+        exit_code: 1
+        duration_ms: 1675
+        tests: 1
+      - command: npx vitest run tests/carried-edits/guard.test.ts -t "the guard lets a
+          carried edit through and finds one only the pull request's own archive
+          made"
+        status: failed
+        exit_code: 1
+        duration_ms: 4328
+        tests: 1
+    items:
+      - capability: carried-edits
+        kind: scenario
+        criterion: A change that only carries another archive's edit keeps its approval
+        name: A delta takes over the archive's rewording
+        class: new
+        hash: bf2f586f36297066282f364359fd28eeee91bc3f6c2f26caf71d2a95a2d8f64a
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: A change that only carries another archive's edit keeps its approval
+        name: A complete intent takes over the archive's rewording
+        class: new
+        hash: 6966c13469663fdac5c2353a65e8175010b6cc3df2a5126340960f7bf8273d6f
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: A change that only carries another archive's edit keeps its approval
+        name: Two archives one after the other
+        class: new
+        hash: 03de373a1ebdb3c5729bdc9593d9ef244add29d0f6cff5cf1916a07e8f1ce2a1
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: A change that only carries another archive's edit keeps its approval
+        name: The merge of the texts
+        class: new
+        hash: 3c2090de5eaf77b2623d8fdc6fc054bdcc840db637998abc833f3fc9091c5840
+        red: false
+      - capability: carried-edits
+        kind: scenario
+        criterion: Any other difference closes the gate as today
+        name: A word of the change's own beside a carried edit
+        class: baseline
+        hash: a95d34dab7e7e6fa0a8c2484e36a7ed29d7bee0546dbb2ec9313e4cf1071ba9a
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: Any other difference closes the gate as today
+        name: A fact of change.yaml
+        class: new
+        hash: 9d5d3444f0ab4bd78d742368a7317f0f9f67fbb66627144d5136ee28685e0670
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: Any other difference closes the gate as today
+        name: An edit that is not carried exactly
+        class: baseline
+        hash: 1b0800893561a61c421fb271f04b85d4077958cb47c854b52e39535824745a08
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: Any other difference closes the gate as today
+        name: An edit next to the change's own words
+        class: new
+        hash: 6bf7c6587e5b8c565a623b0bf3e884de820321a25e5decff059e92f19ca2dfde
+        red: false
+      - capability: carried-edits
+        kind: scenario
+        criterion: The carried edits are named
+        name: status and gate
+        class: new
+        hash: 79f0290bcad680563b665d60c6fbf72427e2bc615b5dad075f63649b817527dc
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: The carried edits are named
+        name: approve
+        class: new
+        hash: ed177feaa6712cdc69fa5e7c637912799f72a8d14fef7e6ea3477cc0364ed020
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: The carried edits are named
+        name: The archive line
+        class: new
+        hash: 3df02909de42e87d7ec29266f03339b7d30a5887ba54149a8bd76cb01ddb2270
+        red: true
+      - capability: carried-edits
+        kind: constraint
+        criterion: null
+        name: The tool decides, not the agent
+        class: new
+        hash: 23d74fbe51881870ae2b89b0df34f013f6e70aad055ebfc46bf8b680f4d1a6e0
+        red: true
+      - capability: carried-edits
+        kind: constraint
+        criterion: null
+        name: Only the owner's own edits
+        class: new
+        hash: 383573252f639824b7a1d757eefc4e93d093b6d545258a09adad1bffe6a27b03
+        red: true
+      - capability: carried-edits
+        kind: constraint
+        criterion: null
+        name: The guard judges the same way
+        class: new
+        hash: 72ac99a5280683c5fbb531a1e435071123621ced814703c0844041aab2480620
+        red: true
+  - n: 3
+    kind: red
+    commit: e360b11f7a9c230527b821eb9dff4a159d7916b0
+    clean: false
+    at: 2026-12-14T20:30:30.810Z
+    by: verify
+    intent: a33f28bddf6a28a0fec155bd1ca2eb384c910fcb6d54275b7ed6213452c12369
+    spec: 6bce77efba87b6d3a5537158d38e4e9317473e114f676fed4f466634be5f1bd8
+    checks: 14
+    passed: 2
+    failed: 12
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a delta that takes
+          over an archive's rewording keeps its approval"
+        status: failed
+        exit_code: 1
+        duration_ms: 1829
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a complete intent
+          that takes over an archive's rewording keeps its approval"
+        status: failed
+        exit_code: 1
+        duration_ms: 1975
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "the edits of two
+          archives in a row are carried"
+        status: failed
+        exit_code: 1
+        duration_ms: 2193
+        tests: 1
+      - command: npx vitest run tests/carried-edits/merge.test.ts -t "an edit with an
+          unchanged word on each side is carried beside the change's own words"
+        status: failed
+        exit_code: 1
+        duration_ms: 1047
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a word of the
+          change's own beside a carried edit closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 1914
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a changed fact of
+          change.yaml closes the gate beside a carried edit"
+        status: failed
+        exit_code: 1
+        duration_ms: 1727
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "an edit carried in
+          other whitespace or only in part closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 2178
+        tests: 1
+      - command: npx vitest run tests/carried-edits/merge.test.ts -t "an edit that
+          touches the change's own words is not carried"
+        status: failed
+        exit_code: 1
+        duration_ms: 987
+        tests: 0
+        not_red: load failure
+      - command: npx vitest run tests/carried-edits/shown.test.ts -t "status and gate
+          name each carried edit and its archive"
+        status: failed
+        exit_code: 1
+        duration_ms: 1975
+        tests: 1
+      - command: npx vitest run tests/carried-edits/shown.test.ts -t "approve names the
+          carried edits it does not ask about"
+        status: failed
+        exit_code: 1
+        duration_ms: 3122
+        tests: 1
+      - command: npx vitest run tests/carried-edits/shown.test.ts -t "the archive line
+          records the carried edits"
+        status: failed
+        exit_code: 1
+        duration_ms: 1854
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "an edit that no
+          archive made is not carried, whatever the change says"
+        status: failed
+        exit_code: 1
+        duration_ms: 1828
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "an archive that is
+          not on the default branch is not counted"
+        status: failed
+        exit_code: 1
+        duration_ms: 1821
+        tests: 1
+      - command: npx vitest run tests/carried-edits/guard.test.ts -t "the guard lets a
+          carried edit through and finds one only the pull request's own archive
+          made"
+        status: failed
+        exit_code: 1
+        duration_ms: 4202
+        tests: 1
+    items:
+      - capability: carried-edits
+        kind: scenario
+        criterion: A change that only carries another archive's edit keeps its approval
+        name: A delta takes over the archive's rewording
+        class: new
+        hash: bf2f586f36297066282f364359fd28eeee91bc3f6c2f26caf71d2a95a2d8f64a
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: A change that only carries another archive's edit keeps its approval
+        name: A complete intent takes over the archive's rewording
+        class: new
+        hash: 6966c13469663fdac5c2353a65e8175010b6cc3df2a5126340960f7bf8273d6f
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: A change that only carries another archive's edit keeps its approval
+        name: Two archives one after the other
+        class: new
+        hash: 03de373a1ebdb3c5729bdc9593d9ef244add29d0f6cff5cf1916a07e8f1ce2a1
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: A change that only carries another archive's edit keeps its approval
+        name: The merge of the texts
+        class: new
+        hash: 3c2090de5eaf77b2623d8fdc6fc054bdcc840db637998abc833f3fc9091c5840
+        red: false
+      - capability: carried-edits
+        kind: scenario
+        criterion: Any other difference closes the gate as today
+        name: A word of the change's own beside a carried edit
+        class: baseline
+        hash: a95d34dab7e7e6fa0a8c2484e36a7ed29d7bee0546dbb2ec9313e4cf1071ba9a
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: Any other difference closes the gate as today
+        name: A fact of change.yaml
+        class: new
+        hash: 9d5d3444f0ab4bd78d742368a7317f0f9f67fbb66627144d5136ee28685e0670
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: Any other difference closes the gate as today
+        name: An edit that is not carried exactly
+        class: baseline
+        hash: 1b0800893561a61c421fb271f04b85d4077958cb47c854b52e39535824745a08
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: Any other difference closes the gate as today
+        name: An edit next to the change's own words
+        class: new
+        hash: 6bf7c6587e5b8c565a623b0bf3e884de820321a25e5decff059e92f19ca2dfde
+        red: false
+      - capability: carried-edits
+        kind: scenario
+        criterion: The carried edits are named
+        name: status and gate
+        class: new
+        hash: 79f0290bcad680563b665d60c6fbf72427e2bc615b5dad075f63649b817527dc
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: The carried edits are named
+        name: approve
+        class: new
+        hash: ed177feaa6712cdc69fa5e7c637912799f72a8d14fef7e6ea3477cc0364ed020
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: The carried edits are named
+        name: The archive line
+        class: new
+        hash: 3df02909de42e87d7ec29266f03339b7d30a5887ba54149a8bd76cb01ddb2270
+        red: true
+      - capability: carried-edits
+        kind: constraint
+        criterion: null
+        name: The tool decides, not the agent
+        class: new
+        hash: 23d74fbe51881870ae2b89b0df34f013f6e70aad055ebfc46bf8b680f4d1a6e0
+        red: true
+      - capability: carried-edits
+        kind: constraint
+        criterion: null
+        name: Only the owner's own edits
+        class: new
+        hash: 383573252f639824b7a1d757eefc4e93d093b6d545258a09adad1bffe6a27b03
+        red: true
+      - capability: carried-edits
+        kind: constraint
+        criterion: null
+        name: The guard judges the same way
+        class: new
+        hash: 72ac99a5280683c5fbb531a1e435071123621ced814703c0844041aab2480620
+        red: true
+  - n: 4
+    kind: red
+    commit: b506439bca548c74cbfd588d4d42f933dab346e1
+    clean: false
+    at: 2026-12-14T20:31:07.463Z
+    by: verify
+    intent: a33f28bddf6a28a0fec155bd1ca2eb384c910fcb6d54275b7ed6213452c12369
+    spec: 6bce77efba87b6d3a5537158d38e4e9317473e114f676fed4f466634be5f1bd8
+    checks: 14
+    passed: 2
+    failed: 12
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a delta that takes
+          over an archive's rewording keeps its approval"
+        status: failed
+        exit_code: 1
+        duration_ms: 3540
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a complete intent
+          that takes over an archive's rewording keeps its approval"
+        status: failed
+        exit_code: 1
+        duration_ms: 2039
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "the edits of two
+          archives in a row are carried"
+        status: failed
+        exit_code: 1
+        duration_ms: 2612
+        tests: 1
+      - command: npx vitest run tests/carried-edits/merge.test.ts -t "an edit with an
+          unchanged word on each side is carried beside the change's own words"
+        status: failed
+        exit_code: 1
+        duration_ms: 1281
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a word of the
+          change's own beside a carried edit closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 2243
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a changed fact of
+          change.yaml closes the gate beside a carried edit"
+        status: failed
+        exit_code: 1
+        duration_ms: 2185
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "an edit carried in
+          other whitespace or only in part closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 1875
+        tests: 1
+      - command: npx vitest run tests/carried-edits/merge.test.ts -t "an edit that
+          touches the change's own words is not carried"
+        status: failed
+        exit_code: 1
+        duration_ms: 957
+        tests: 1
+      - command: npx vitest run tests/carried-edits/shown.test.ts -t "status and gate
+          name each carried edit and its archive"
+        status: failed
+        exit_code: 1
+        duration_ms: 1809
+        tests: 1
+      - command: npx vitest run tests/carried-edits/shown.test.ts -t "approve names the
+          carried edits it does not ask about"
+        status: failed
+        exit_code: 1
+        duration_ms: 3309
+        tests: 1
+      - command: npx vitest run tests/carried-edits/shown.test.ts -t "the archive line
+          records the carried edits"
+        status: failed
+        exit_code: 1
+        duration_ms: 1894
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "an edit that no
+          archive made is not carried, whatever the change says"
+        status: failed
+        exit_code: 1
+        duration_ms: 2468
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "an archive that is
+          not on the default branch is not counted"
+        status: failed
+        exit_code: 1
+        duration_ms: 1856
+        tests: 1
+      - command: npx vitest run tests/carried-edits/guard.test.ts -t "the guard lets a
+          carried edit through and finds one only the pull request's own archive
+          made"
+        status: failed
+        exit_code: 1
+        duration_ms: 4163
+        tests: 1
+    items:
+      - capability: carried-edits
+        kind: scenario
+        criterion: A change that only carries another archive's edit keeps its approval
+        name: A delta takes over the archive's rewording
+        class: new
+        hash: bf2f586f36297066282f364359fd28eeee91bc3f6c2f26caf71d2a95a2d8f64a
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: A change that only carries another archive's edit keeps its approval
+        name: A complete intent takes over the archive's rewording
+        class: new
+        hash: 6966c13469663fdac5c2353a65e8175010b6cc3df2a5126340960f7bf8273d6f
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: A change that only carries another archive's edit keeps its approval
+        name: Two archives one after the other
+        class: new
+        hash: 03de373a1ebdb3c5729bdc9593d9ef244add29d0f6cff5cf1916a07e8f1ce2a1
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: A change that only carries another archive's edit keeps its approval
+        name: The merge of the texts
+        class: new
+        hash: 3c2090de5eaf77b2623d8fdc6fc054bdcc840db637998abc833f3fc9091c5840
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: Any other difference closes the gate as today
+        name: A word of the change's own beside a carried edit
+        class: baseline
+        hash: a95d34dab7e7e6fa0a8c2484e36a7ed29d7bee0546dbb2ec9313e4cf1071ba9a
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: Any other difference closes the gate as today
+        name: A fact of change.yaml
+        class: new
+        hash: 9d5d3444f0ab4bd78d742368a7317f0f9f67fbb66627144d5136ee28685e0670
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: Any other difference closes the gate as today
+        name: An edit that is not carried exactly
+        class: baseline
+        hash: 1b0800893561a61c421fb271f04b85d4077958cb47c854b52e39535824745a08
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: Any other difference closes the gate as today
+        name: An edit next to the change's own words
+        class: new
+        hash: 6bf7c6587e5b8c565a623b0bf3e884de820321a25e5decff059e92f19ca2dfde
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: The carried edits are named
+        name: status and gate
+        class: new
+        hash: 79f0290bcad680563b665d60c6fbf72427e2bc615b5dad075f63649b817527dc
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: The carried edits are named
+        name: approve
+        class: new
+        hash: ed177feaa6712cdc69fa5e7c637912799f72a8d14fef7e6ea3477cc0364ed020
+        red: true
+      - capability: carried-edits
+        kind: scenario
+        criterion: The carried edits are named
+        name: The archive line
+        class: new
+        hash: 3df02909de42e87d7ec29266f03339b7d30a5887ba54149a8bd76cb01ddb2270
+        red: true
+      - capability: carried-edits
+        kind: constraint
+        criterion: null
+        name: The tool decides, not the agent
+        class: new
+        hash: 23d74fbe51881870ae2b89b0df34f013f6e70aad055ebfc46bf8b680f4d1a6e0
+        red: true
+      - capability: carried-edits
+        kind: constraint
+        criterion: null
+        name: Only the owner's own edits
+        class: new
+        hash: 383573252f639824b7a1d757eefc4e93d093b6d545258a09adad1bffe6a27b03
+        red: true
+      - capability: carried-edits
+        kind: constraint
+        criterion: null
+        name: The guard judges the same way
+        class: new
+        hash: 72ac99a5280683c5fbb531a1e435071123621ced814703c0844041aab2480620
+        red: true
