@@ -186,6 +186,91 @@ const PROGRAMS: readonly string[] = ['ivk', ...EARLIER_PROGRAMS, 'intent-verific
 
 /** The Intent Verification Kit subcommand and its arguments that a simple command runs, if any. */
 export function cliCall(words: string[]): { command: string; args: string[] } | null {
+  // What was found before guard-gaps stays found; a runner's options, addresses and unknown options come beside it.
+  return namedCall(words) ?? runnerCall(commandWords(words));
+}
+
+/** A runner's options that take a separate value (guard-gaps). */
+const WITH_VALUE = ['-p', '--package', '-c', '--call', '--filter', '-C', '--dir', '--prefix', '-w', '--workspace'];
+/** A runner's own word before the program. */
+const RUNNER_WORDS = ['exec', 'dlx', 'x'];
+
+interface RunnerLine {
+  /** The runner's program name, its own word, and whether it takes a package there. */
+  runner: string;
+  takesPackage: boolean;
+  /** The values of `-p` and `--package`, and of `-c` and `--call`. */
+  packages: string[];
+  texts: string[];
+  /** The words from the program on. */
+  rest: string[];
+}
+
+/** A package runner's command line, read in order: its options, its own word, more options, the program. Null for no runner. */
+function runnerLine(w: string[]): RunnerLine | null {
+  const runner = basename(w[0] ?? '');
+  if (!RUNNERS.includes(runner)) return null;
+  const packages: string[] = [];
+  const texts: string[] = [];
+  let i = 1;
+  const options = () => {
+    while (i < w.length && w[i].startsWith('-') && w[i] !== '--') {
+      const [key, attached] = w[i].includes('=') ? [w[i].slice(0, w[i].indexOf('=')), w[i].slice(w[i].indexOf('=') + 1)] : [w[i], undefined];
+      const value = attached ?? (WITH_VALUE.includes(key) ? w[i + 1] : undefined);
+      if (value !== undefined && (key === '-p' || key === '--package')) packages.push(value);
+      if (value !== undefined && (key === '-c' || key === '--call')) texts.push(value);
+      i += attached === undefined && WITH_VALUE.includes(key) ? 2 : 1;
+    }
+  };
+  options();
+  let word = '';
+  if (RUNNER_WORDS.includes(w[i] ?? '')) {
+    word = w[i];
+    i++;
+    options();
+  }
+  if (w[i] === '--') i++;
+  const takesPackage =
+    runner === 'npx' || runner === 'bunx' || (runner === 'npm' && (word === 'exec' || word === 'x')) || ((runner === 'pnpm' || runner === 'yarn') && word === 'dlx') || (runner === 'bun' && word === 'x');
+  return { runner, takesPackage, packages, texts, rest: w.slice(i) };
+}
+
+/**
+ * Whether a word a runner takes as a package is an address rather than a name: a git or web
+ * address, `<name>@<address>`, a path, or `<owner>/<repository>` without a leading `@`.
+ */
+function isAddress(word: string): boolean {
+  if (word.includes(':')) return true;
+  if (/^(\.{1,2}\/|\/|~)/.test(word)) return true;
+  return /^[^@/\s][^/\s]*\/[^/\s]+$/.test(word);
+}
+
+const namesCli = (word: string) => PROGRAMS.includes(basename(word.replace(/\\/g, '/')).replace(/(?<=.)@.*$/, '').replace(/\.js$/, ''));
+
+/** The CLI's command through a package runner, read as the runner reads its line (guard-gaps). */
+function runnerCall(w: string[]): { command: string; args: string[] } | null {
+  const line = runnerLine(w);
+  if (line === null || line.rest.length === 0) return null;
+  const [program, ...after] = line.rest;
+  // A package given by an address: only the first word after it, or after the CLI's name, is the command.
+  if (line.takesPackage && isAddress(program)) {
+    const words = after.length > 0 && namesCli(after[0]) ? after.slice(1) : after;
+    return words.length > 0 && COMMANDS.includes(words[0]) ? { command: words[0], args: words.slice(1) } : null;
+  }
+  // The CLI's name later on the line, after options this reading does not know, followed by one of its commands.
+  for (let i = 0; i + 1 < line.rest.length; i++) {
+    if (namesCli(line.rest[i]) && COMMANDS.includes(line.rest[i + 1])) return { command: line.rest[i + 1], args: line.rest.slice(i + 2) };
+  }
+  return null;
+}
+
+/** The text a package runner's `-c` or `--call` gives before the program: checked like the text of `bash -c`. */
+export function runnerTexts(words: string[]): string[] {
+  return runnerLine(commandWords(words))?.texts ?? [];
+}
+
+/** The CLI's command as it was found before guard-gaps: the program's own name, after a runner's options. */
+function namedCall(words: string[]): { command: string; args: string[] } | null {
   const w = commandWords(words);
   const skipOptions = () => {
     while (w.length > 0 && w[0].startsWith('-')) w.shift();
