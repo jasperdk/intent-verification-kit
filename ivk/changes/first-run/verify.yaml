@@ -1,0 +1,380 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 3da8d0f972a80e1555168ace584ac83db123f389
+    clean: true
+    at: 2026-12-14T14:04:17.801Z
+    by: verify
+    intent: fea3f746d2e87c66526aa330958dd9aae9cc1b9967f152f3cc6b63741bb4dba9
+    spec: defa06b255e7f9c00d47a904ce559d628ed6790c15876a5fb5a0c39d714fcd4b
+    checks: 28
+    passed: 4
+    failed: 24
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/first-run/launcher.test.ts -t "a missing tool
+          refuses an edit and a command"
+        status: failed
+        exit_code: 1
+        duration_ms: 831
+        tests: 1
+      - command: npx vitest run tests/first-run/launcher.test.ts -t "only npm ci passes
+          while the tool is missing"
+        status: failed
+        exit_code: 1
+        duration_ms: 777
+        tests: 1
+      - command: npx vitest run tests/first-run/launcher.test.ts -t "the stop hook lets
+          the agent stop when the tool is missing"
+        status: failed
+        exit_code: 1
+        duration_ms: 789
+        tests: 1
+      - command: npx vitest run tests/first-run/launcher.test.ts -t "an installed tool
+          answers through the launcher"
+        status: failed
+        exit_code: 1
+        duration_ms: 813
+        tests: 1
+      - command: npx vitest run tests/first-run/launcher.test.ts -t "the earlier command
+          is out of date and its replacement is no finding"
+        status: failed
+        exit_code: 1
+        duration_ms: 627
+        tests: 1
+      - command: npx vitest run tests/first-run/local-only.test.ts -t "hooks name a tool
+          that is only on this machine"
+        status: failed
+        exit_code: 1
+        duration_ms: 637
+        tests: 1
+      - command: npx vitest run tests/first-run/local-only.test.ts -t "a project that
+          brings the tool gets no note"
+        status: failed
+        exit_code: 1
+        duration_ms: 657
+        tests: 1
+      - command: npx vitest run tests/first-run/local-only.test.ts -t "a hook that runs
+          a removed command is out of date"
+        status: failed
+        exit_code: 1
+        duration_ms: 661
+        tests: 1
+      - command: npx vitest run tests/first-run/approve-next.test.ts -t "approve says
+          what comes next on github"
+        status: failed
+        exit_code: 1
+        duration_ms: 1055
+        tests: 1
+      - command: npx vitest run tests/first-run/approve-next.test.ts -t "approve says
+          what comes next on the other routes"
+        status: failed
+        exit_code: 1
+        duration_ms: 727
+        tests: 1
+      - command: npx vitest run tests/first-run/docs.test.ts -t "the readme says what
+          follows an approval"
+        status: failed
+        exit_code: 1
+        duration_ms: 623
+        tests: 1
+      - command: npx vitest run tests/first-run/label.test.ts -t "a missing label is
+          created by the owner step"
+        status: failed
+        exit_code: 1
+        duration_ms: 1056
+        tests: 1
+      - command: npx vitest run tests/first-run/label.test.ts -t "a label that cannot be
+          created is printed"
+        status: failed
+        exit_code: 1
+        duration_ms: 1058
+        tests: 1
+      - command: npx vitest run tests/first-run/label.test.ts -t "an existing label is
+          left alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 1058
+        tests: 1
+      - command: npx vitest run tests/first-run/label.test.ts -t "the hook refuses an
+          agent that creates the label"
+        status: failed
+        exit_code: 1
+        duration_ms: 646
+        tests: 1
+      - command: npx vitest run tests/first-run/local-route.test.ts -t "without a remote
+          the decision counts in the folder"
+        status: failed
+        exit_code: 1
+        duration_ms: 740
+        tests: 1
+      - command: npx vitest run tests/first-run/local-route.test.ts -t "the local commit
+          holds only the named files"
+        status: failed
+        exit_code: 1
+        duration_ms: 732
+        tests: 1
+      - command: npx vitest run tests/first-run/rules-file.test.ts -t "init points
+          claude code to agents.md without a claude.md"
+        status: failed
+        exit_code: 1
+        duration_ms: 619
+        tests: 1
+      - command: npx vitest run tests/first-run/rules-file.test.ts -t "a refusal names a
+          rules file that exists"
+        status: failed
+        exit_code: 1
+        duration_ms: 647
+        tests: 1
+      - command: npx vitest run tests/first-run/start.test.ts -t "the instructions say
+          how to start a change"
+        status: failed
+        exit_code: 1
+        duration_ms: 620
+        tests: 1
+      - command: npx vitest run tests/first-run/start.test.ts -t "the readme has one
+          prompt to paste"
+        status: failed
+        exit_code: 1
+        duration_ms: 626
+        tests: 1
+      - command: npx vitest run tests/first-run/empty.test.ts -t "an empty change is
+          reported, not offered for approval"
+        status: failed
+        exit_code: 1
+        duration_ms: 650
+        tests: 1
+      - command: npx vitest run tests/first-run/empty.test.ts -t "approve all skips an
+          empty change"
+        status: failed
+        exit_code: 1
+        duration_ms: 645
+        tests: 1
+      - command: npx vitest run tests/first-run/empty.test.ts -t "a change of only a
+          spec or a named capability is not empty"
+        status: passed
+        exit_code: 0
+        duration_ms: 662
+        tests: 1
+      - command: npx vitest run tests/first-run/empty.test.ts -t "init suggests a change
+          with a capability"
+        status: failed
+        exit_code: 1
+        duration_ms: 626
+        tests: 1
+      - command: npx vitest run tests/first-run/launcher.test.ts -t "no local hook asks
+          a registry"
+        status: failed
+        exit_code: 1
+        duration_ms: 822
+        tests: 1
+      - command: npx vitest run tests/hooks tests/claude-hook.test.ts
+          tests/ci-guard.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 5920
+        tests: 317
+      - command: npx vitest run tests/docs.test.ts -t "the README is no longer than 250
+          lines"
+        status: passed
+        exit_code: 0
+        duration_ms: 739
+        tests: 1
+    items:
+      - capability: first-run
+        kind: scenario
+        criterion: A missing tool refuses the agent's call
+        name: An edit where the tool is missing
+        class: new
+        hash: d16ba356c6c0210c4ceaa207b99b2c6c28bcb3a408e2dd844369e66e5d0d5d5d
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: A missing tool refuses the agent's call
+        name: Installing passes
+        class: new
+        hash: 950e34c9f1c841e0e582ed7849d1c25151bc6a5fadbf213ea23a6373d87b35f2
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: A missing tool refuses the agent's call
+        name: The agent may stop
+        class: new
+        hash: bc68cb01972bedb3ef57b861b3986246e8d75214c3f71b88be16086d45893c21
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: A missing tool refuses the agent's call
+        name: The tool installed in the project or on the machine
+        class: new
+        hash: 7213c6db924ce3d92bf85442f8bdfac66e08d3065d8ea4c919e9e53ea11cef24
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: A missing tool refuses the agent's call
+        name: Older installs are brought up to date
+        class: new
+        hash: f06b9e11d6f6641c9567abf4fee4461b195b22b9c0a5b6ce1c15e663b717da5a
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: Hooks that work only here say so
+        name: A project that does not bring the tool
+        class: new
+        hash: 4cb8121d750b462569a255a9c757a02451b1436dffe0c0438796c54c1d50115e
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: Hooks that work only here say so
+        name: A project that brings it
+        class: new
+        hash: 9a9e73a70f17158d2ba349a7e048a8dd44e82e785199da191263eaf1905ce164
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: Hooks that work only here say so
+        name: A hook that runs a removed command
+        class: new
+        hash: 21b9b4297d2c6b8ac012c768af2812dcd6b322d4a93f74edb9d6209ff16f67fb
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: Approve says what happens next
+        name: Before and after on GitHub
+        class: new
+        hash: 912383ee786cbe74fc0b2dce5b4d4d31a5a6ecef21597d4e1723c1d3bafb52b1
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: Approve says what happens next
+        name: Other routes
+        class: new
+        hash: 8d1ac55257fb6a83d35a4be10fada7bbe1d8988ff2ebd36eaf3ef1386a2b7722
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: Approve says what happens next
+        name: The README
+        class: new
+        hash: ad6bc110eaf723109e057637e7546a9ef9d7152669d3b9baeb2c959c20da6970
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: The label is made by the owner's step
+        name: A repository without the label
+        class: new
+        hash: d8dfa4722e5997425591d3a262ff37ce9121ed351342b539f85ea2dc402b9ed7
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: The label is made by the owner's step
+        name: A label that cannot be created
+        class: new
+        hash: 3695cc164a09b1db5a7bf066985e924414d6a5ee806afb28d27b9ca887624a91
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: The label is made by the owner's step
+        name: A repository with the label
+        class: baseline
+        hash: 447529969d0de9ab85a4844837061e20e70cc045e9344f7fda6aa46bf2f9ade5
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: The label is made by the owner's step
+        name: An agent cannot make it
+        class: new
+        hash: c603c472b827d4d80b949c2d44806422efe94ee271560db601c31a01d07d3e0d
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: The decision counts without GitHub
+        name: No remote
+        class: new
+        hash: 2d9ea17da582647de6468fceadb0a670245fe7257612b43ddd46e550b5ba62ce
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: The decision counts without GitHub
+        name: The printed commit holds only the step's files
+        class: new
+        hash: da2613dafd7421d8e1c90c8538f042f5ebda450506a883c672e6f6e55c078028
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: Claude Code is pointed to the rules
+        name: No CLAUDE.md
+        class: new
+        hash: f4bd22526ed50f949220ccc59d470ec66146edb0027819fff2fde0d028c70a74
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: Claude Code is pointed to the rules
+        name: The file a refusal names
+        class: new
+        hash: 8fa6f93fe6c2d440a3d7c56bca236c34b68b537c0807e69f4ed5efe9ceeab8a8
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: The instructions say how to start
+        name: The instructions block
+        class: new
+        hash: 1af85f51b7b3e8cff0b6762dc8522dc3ff4852ad780f3655ca2fd3e3177342d1
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: The instructions say how to start
+        name: The prompt
+        class: new
+        hash: 5101bf837764b42926f045d88d9283a3bfe96dde8d5efbb1c8d323f179c66d6a
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: An empty change is reported
+        name: A change with nothing in it
+        class: new
+        hash: be4abb1af8709a5bd07388bb99b71b3dcc09bb2ca7fd4c90ec61e9b1d07b8040
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: An empty change is reported
+        name: Approving everything
+        class: new
+        hash: 089cc0029bebb8fdff9f082a13ddc71990658fb483db45f13d69f961917f9ede
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: An empty change is reported
+        name: Changes that are not empty
+        class: baseline
+        hash: 44478a515d2c0e39b48f35ae6e9a2a4373a2c9001dbbd0f93e4f591133fe6acd
+        red: true
+      - capability: first-run
+        kind: scenario
+        criterion: An empty change is reported
+        name: init names a capability
+        class: new
+        hash: 72f5e85e98e969a6b9013ae797f15d96c8abc5de8e5d6c6cfbef27564c32badd
+        red: true
+      - capability: first-run
+        kind: constraint
+        criterion: null
+        name: No local hook goes online for the tool
+        class: new
+        hash: d7c212e949c80ad5797e484fe9c39ccb1a7124ce0c6ba99df8ccd2ae114534c2
+        red: true
+      - capability: first-run
+        kind: constraint
+        criterion: null
+        name: Nothing gets weaker
+        class: baseline
+        hash: d2628572776d38f587ca438371119f4969a08a42eab755da3cf5716397b3413c
+        red: true
+      - capability: first-run
+        kind: constraint
+        criterion: null
+        name: The README stays an overview
+        class: baseline
+        hash: 610552b94293cb74abca025c5708d49e672964f761ec19cae0740b9332938967
+        red: true
