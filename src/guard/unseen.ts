@@ -1,5 +1,5 @@
 import { lstatSync, readdirSync, readlinkSync } from 'node:fs';
-import { isAbsolute, join, posix } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { EARLIER_FOLDER, EARLIER_WORKFLOW } from '../earlier-names.js';
 import { hookConfigFiles, WORKFLOW } from '../hooks/installed.js';
 import { agentNext } from '../hints.js';
@@ -67,22 +67,28 @@ const linkOf = (root: string, path: string): string | null => {
  * project can land back inside it.
  */
 export function insideTarget(root: string, path: string): string | null {
-  let segments = path.split('/');
+  // One segment at a time, as the disk resolves a path: a link's text goes in front of what is
+  // left, and '..' steps back over a segment only once that segment was checked and is no link.
+  const resolved: string[] = [];
+  const left = path.split('/');
   let hops = 0;
-  for (let i = 0; i < segments.length; ) {
-    const at = segments.slice(0, i + 1).join('/');
-    const points = linkOf(root, at);
+  while (left.length > 0) {
+    const segment = left.shift()!;
+    if (segment === '' || segment === '.') continue;
+    if (segment === '..') {
+      if (resolved.length === 0) return null;
+      resolved.pop();
+      continue;
+    }
+    const points = linkOf(root, [...resolved, segment].join('/'));
     if (points === null) {
-      i++;
+      resolved.push(segment);
       continue;
     }
     if (++hops > 40 || isAbsolute(points) || points.includes('\\')) return null;
-    const joined = posix.normalize(posix.join(posix.dirname(at), points));
-    if (joined === '..' || joined.startsWith('../') || joined.startsWith('/')) return null;
-    segments = [...(joined === '.' ? [] : joined.split('/')), ...segments.slice(i + 1)];
-    i = 0;
+    left.unshift(...points.split('/'));
   }
-  return segments.join('/');
+  return resolved.join('/');
 }
 
 export function unseen({ base, head, tip, folder, tracked }: UnseenOptions): string[] {

@@ -196,9 +196,10 @@ function textsRun(words: Words, program: string[]): string[] {
     });
   }
   if (name === 'eval') texts.push(program.slice(1).join(' '));
-  // `watch` runs its words with `sh -c`, so `watch '<command>'` is a command line.
-  const first = words.find((word) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(word));
-  if (first !== undefined && basename(first) === 'watch') texts.push(program.join(' '));
+  // `watch` runs its words with `sh -c`, so `watch '<command>'` is a command line, also behind
+  // another wrapper (`sudo watch …`): look among the words that came off before the program.
+  const before = words.slice(0, Math.max(0, words.length - program.length));
+  if (before.some((word) => basename(word) === 'watch')) texts.push(program.join(' '));
   // `su [user] -c '<command>'`.
   if (name === 'su') {
     const flag = program.findIndex((a) => a === '-c' || a === '--command');

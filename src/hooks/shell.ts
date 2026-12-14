@@ -166,7 +166,8 @@ export function commandWords(words: string[]): string[] {
     while (w.length > 0 && w[0].startsWith('-')) {
       const option = w.shift()!;
       // `env -S "<text>"`: the text is the command line.
-      const split = wrapper === 'env' ? (/^-[a-zA-Z]*S(.+)?$/.exec(option) ?? /^--split-string(?:=(.+))?$/.exec(option)) : null;
+      // Only flags that take no value may stand before S: `-uSHELL` unsets SHELL.
+      const split = wrapper === 'env' ? (/^-[iv0]*S(.+)?$/.exec(option) ?? /^--split-string(?:=(.+))?$/.exec(option)) : null;
       if (split) {
         const text = split[1] ?? w.shift() ?? '';
         w.unshift(...text.split(/\s+/).filter((word) => word !== ''));

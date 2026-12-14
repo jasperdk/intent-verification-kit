@@ -59,6 +59,9 @@ test('an owner-only command behind a common program is refused', () => {
     `fish -c '${c}'`,
     `su -c '${c}'`,
     `su root -c '${c}'`,
+    `env -uSHELL ${c}`,
+    `sudo watch '${c}'`,
+    `timeout 5 watch '${c}'`,
   ];
   for (const command of OWNER_COMMANDS) {
     for (const form of forms(command)) expect(checkCommand(form), form).not.toBeNull();
@@ -90,7 +93,7 @@ test('other ways to add the label or move the hooks are refused', () => {
 });
 
 test('ordinary commands still pass', () => {
-  for (const command of ['timeout 60 npm test', 'nice git commit -m "approve the plan"', 'echo "$(date)"', 'gh pr list --label owner-step', 'git push --dry-run', 'watch -n 5 npm test', 'fish -c "npm test"', 'su -c "npm test"', 'gh api repos/o/r/issues/1/comments --input body.json']) {
+  for (const command of ['timeout 60 npm test', 'nice git commit -m "approve the plan"', 'echo "$(date)"', 'gh pr list --label owner-step', 'git push --dry-run', 'watch -n 5 npm test', 'fish -c "npm test"', 'su -c "npm test"', 'gh api repos/o/r/issues/1/comments --input body.json', 'env -uHOME npm test', 'sudo watch "npm test"']) {
     expect(checkCommand(command), command).toBeNull();
   }
 });

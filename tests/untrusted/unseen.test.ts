@@ -65,6 +65,19 @@ test('a link out of the project is reported when it comes back in through the fo
       expect(r.out, path).toMatch(new RegExp(`^::error::${path.replace(/[.]/g, '\\.')}: .*link`, 'm'));
     }
   }
+  // A '..' after another, unprotected link: on the disk it applies after that link is followed.
+  for (const [path, copyAt] of [['ivk/intents', 'copy'], ['.claude/settings.json', 's.json']] as const) {
+    const root = origin();
+    cpSync(join(root, path), join(root, copyAt), { recursive: true });
+    write(root, { 'x/y/keep': 'x\n' });
+    mkdirSync(join(root, 'tmp'), { recursive: true });
+    symlinkSync('../../.ivk-pr/x/y', join(root, 'tmp/d'));
+    linked(root, path, `${'../'.repeat(path.split('/').length - 1)}tmp/d/../../${copyAt}`);
+    const r = inCi(root);
+    expect(r.exitCode, `${path}\n${r.out}`).toBe(1);
+    expect(r.out, path).toMatch(new RegExp(`^::error::${path.replace(/[.]/g, '\\.')}: .*link`, 'm'));
+  }
+
   // Two links in a row: the first stays inside, the second leaves.
   const chained = origin();
   cpSync(join(chained, 'ivk/intents'), join(chained, 'mirror'), { recursive: true });
