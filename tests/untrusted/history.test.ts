@@ -1,0 +1,86 @@
+// untrusted-pull-requests, "Honest work passes as before": the new rules, applied to every
+// pull request merged into this repository's default branch, find nothing. Read from git's
+// objects alone, so that it takes seconds; CI's shallow checkout holds less history, and the
+// test then checks what it has.
+import { execFileSync } from 'node:child_process';
+import { expect, test } from 'vitest';
+import { parse } from 'yaml';
+import { inZone, zonesOf } from '../../src/guard/zones.js';
+import { REPO } from '../helpers/build.js';
+
+const git = (...args: string[]) => execFileSync('git', args, { cwd: REPO, encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'ignore'] });
+const tryGit = (...args: string[]) => {
+  try {
+    return git(...args);
+  } catch {
+    return null;
+  }
+};
+const FOLDERS = ['ivk', 'openintend'];
+const HOOKS = ['.claude/settings.json', '.claude/settings.local.json', '.github/workflows/ivk-guard.yml', '.github/workflows/openintend-guard.yml'];
+const inProject = (path: string) => FOLDERS.some((f) => path === f || path.startsWith(`${f}/`));
+/** What a prompt marks: control characters but line breaks and tabs, and invisible or direction characters. */
+const MARKED = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/;
+
+function config(commit: string): Record<string, any> {
+  for (const folder of FOLDERS) {
+    const text = tryGit('show', `${commit}:${folder}/config.yaml`);
+    if (text !== null) {
+      try {
+        return parse(text) ?? {};
+      } catch {
+        return {};
+      }
+    }
+  }
+  return {};
+}
+const RANK: Record<string, number> = { low: 0, standard: 1, high: 2 };
+const defaultRisk = (c: Record<string, any>) => RANK[String(c.default_risk ?? 'standard')] ?? 1;
+const replays = (c: Record<string, any>) => c.verify?.replay_required === true && Array.isArray(c.verify?.test_paths) && c.verify.test_paths.length > 0;
+
+test('no pull request merged before gets a new finding', () => {
+  const found: string[] = [];
+  // Links, submodules and marked characters in any version of the project folder and the hook files.
+  const raw = git('log', 'HEAD', '-m', '--raw', '--no-renames', '--no-abbrev', '--format=@%h', '--root');
+  const texts = new Map<string, string>();
+  for (const line of raw.split('\n')) {
+    const m = /^:\d+ (\d+) \w+ (\w+) \w\t(.*)$/.exec(line);
+    if (!m) continue;
+    const [, mode, sha, path] = m;
+    const watched = inProject(path) || HOOKS.includes(path);
+    if (watched && (mode === '120000' || mode === '160000')) found.push(`${path}: mode ${mode}`);
+    if (mode !== '000000' && inProject(path) && /\.(md|ya?ml|txt)$/.test(path)) texts.set(sha, path);
+  }
+  // All versions in one call: `git cat-file --batch` gives each as a header line and its bytes.
+  const shas = [...texts.keys()];
+  const batch = execFileSync('git', ['cat-file', '--batch'], { cwd: REPO, input: `${shas.join('\n')}\n`, maxBuffer: 1 << 30 });
+  let at = 0;
+  for (const sha of shas) {
+    const end = batch.indexOf(10, at);
+    const size = Number(batch.subarray(at, end).toString().split(' ')[2]);
+    if (MARKED.test(batch.subarray(end + 1, end + 1 + size).toString('utf8'))) found.push(`${texts.get(sha)}: a character a prompt marks`);
+    at = end + 1 + size + 1;
+  }
+
+  // Every merge on the first-parent line, judged by the rules of the tip it was merged into.
+  const merges = git('rev-list', '--merges', '--first-parent', '--parents', 'HEAD').trim().split('\n').filter(Boolean);
+  for (const line of merges) {
+    const [merge, tip, head] = line.split(' ');
+    const start = tryGit('merge-base', tip, head)?.trim();
+    if (!start) continue;
+    const changed = git('diff', '--name-only', '--no-renames', '-z', start, head).split('\0').filter(Boolean);
+    const [before, now, after] = [config(start), config(tip), config(head)];
+    const zones = (c: Record<string, any>) => zonesOf(c.force_high).patterns;
+    const old = [...zones(before), ...zones(after)];
+    const added = zones(now).filter((zone) => !old.includes(zone));
+    for (const path of changed) if (inZone(added, path) && !inZone(old, path)) found.push(`${merge}: ${path} in a zone of the tip only`);
+    for (const key of ['on', 'publish']) if (JSON.stringify(now[key]) !== JSON.stringify(before[key])) found.push(`${merge}: ${key} differs at the tip`);
+    for (const path of HOOKS) if (changed.includes(path) && tryGit('cat-file', '-e', `${start}:${path}`) === null && tryGit('cat-file', '-e', `${tip}:${path}`) !== null) found.push(`${merge}: ${path} new at the tip`);
+    if (defaultRisk(after) < defaultRisk(before) || (replays(before) && !replays(after))) found.push(`${merge}: a weaker default`);
+    const top = (c: string) => (tryGit('ls-tree', '--name-only', c) ?? '').split('\n').filter((name) => FOLDERS.includes(name.toLowerCase()));
+    if (top(head).length > 1) found.push(`${merge}: two project folders`);
+  }
+  if (tryGit('rev-parse', '--is-shallow-repository')?.trim() === 'false') expect(merges.length).toBeGreaterThan(200);
+  expect(found).toEqual([]);
+});

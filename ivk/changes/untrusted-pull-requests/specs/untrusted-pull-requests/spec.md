@@ -25,6 +25,7 @@ The guard SHALL judge the files a pull request changes by the zones, owner-event
 - GIVEN a default branch that removed a zone after the commit a pull request started from
 - WHEN the pull request edits a file of that zone
 - THEN it is reported, as it was before the zone was removed
+- BASELINE: the guard has always read the zones of the commit the branch started from
 - CHECK: `npx vitest run tests/untrusted/today-rules.test.ts -t "the stricter of the start and the tip counts"`
 
 ### Criterion: What the guard cannot read is a finding
@@ -154,6 +155,7 @@ The guard SHALL report a pull request that lowers `default_risk`, or that ends a
 - GIVEN the same project
 - WHEN a pull request raises the default risk, writes the same values in another form, or turns the requirement on
 - THEN nothing is reported
+- BASELINE: the guard never reported these settings
 - CHECK: `npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a stronger or equal default is no finding"`
 
 ### Criterion: The hook reads the common disguises
@@ -162,7 +164,7 @@ The tool-call hook SHALL refuse an edit of a protected file named in other capit
 
 #### Scenario: Other capitals
 - GIVEN a project with the ledger, a canonical intent, an approved change and the hook settings
-- WHEN an agent edits each under a name in other capitals, by an edit and by a shell redirection
+- WHEN an agent edits each under a name in other capitals, and writes the hook settings in other capitals by a shell redirection
 - THEN each is refused, also on a disk that tells the names apart
 - CHECK: `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a protected file in other capitals is refused"`
 
