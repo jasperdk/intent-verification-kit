@@ -1,4 +1,5 @@
 import { createInterface } from 'node:readline';
+import { visible } from './visible.js';
 import { promptWidth } from './wrap.js';
 
 /** A person at a terminal. Streams are injected so the question flow can be tested. */
@@ -40,15 +41,18 @@ export function createTerminal(
 
   return {
     isTTY: input.isTTY === true,
+    // Everything a person reads goes through `visible`: text from a file cannot act on the
+    // terminal or hide from them (untrusted-pull-requests). What is compared before a
+    // decision is recorded is the text before it.
     ask(question) {
       start();
-      output.write(question);
+      output.write(visible(question));
       if (lines.length > 0) return Promise.resolve(lines.shift()!);
       if (ended) return Promise.resolve(null);
       return new Promise((resolve) => waiters.push(resolve));
     },
     write(text) {
-      output.write(text);
+      output.write(visible(text));
     },
     width() {
       return promptWidth(output);

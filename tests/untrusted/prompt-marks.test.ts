@@ -16,7 +16,8 @@ const CODES = `${ESC}[8mhidden${ESC}[28m ${ESC}[2J${ESC}[H\u0007 \u202eturned\u2
 const FALSE_LINE = 'Approving the intent of "demo" (risk low).';
 /** Every character a terminal acts on, other than a line break: none may reach it. */
 const RAW = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/;
-const MARKS = ['‹U+001B›', '‹U+0007›', '‹U+202E›', '‹U+202C›', '‹U+200B›', '‹U+2066›', '‹U+2069›', '‹U+00AD›', '‹U+FEFF›'];
+// U+FEFF counts as white space where a summary joins words, so it may be a space there instead of a mark.
+const MARKS = ['‹U+001B›', '‹U+0007›', '‹U+202E›', '‹U+202C›', '‹U+200B›', '‹U+2066›', '‹U+2069›', '‹U+00AD›'];
 
 const withCodes = INTENT_OK.replace('### Outcome: O\nSomething is true.', `### Outcome: O${ESC}[8m quiet\nSomething is true. ${CODES} ${FALSE_LINE}`);
 
@@ -56,7 +57,8 @@ test('codes in an acceptance and a verdict are shown as marks', async () => {
   await runAccept({ cwd: accepting, change: 'demo', terminal: accept, defaultName: () => 'T', publish: { noPr: true } });
   shown(accept.output());
 
-  const archived = project(flow2Files('demo', { intent: withCodes }));
+  // The codes in an outcome's text only: a name with codes would no longer be the one the spec serves.
+  const archived = project(flow2Files('demo', { intent: INTENT_OK.replace('Something is true.', `Something is true. ${CODES}`) }));
   makeVerified(archived, 'demo');
   expect(runArchive({ cwd: archived, change: 'demo', runner: passingRunner }).exitCode).toBe(0);
   const verdict = fakeTerminal([]);
