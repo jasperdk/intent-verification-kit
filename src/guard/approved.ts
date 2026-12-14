@@ -35,16 +35,18 @@ export interface ArchivedChanges {
   archived: Array<{ id: string; folder: string }>;
   /** The canonical files rule C reports, project-relative: not reported twice. */
   foreign: readonly string[];
+  /** The project whose config the bench takes, when it is not `base`: the tip of the base branch, where it is stricter. */
+  config?: string;
 }
 
 /** Every finding of rule K, for the owner's label to never cover. */
-export function notApproved({ base, head, archived, foreign }: ArchivedChanges): string[] {
+export function notApproved({ base, head, archived, foreign, config }: ArchivedChanges): string[] {
   if (archived.length === 0) return [];
   const found: string[] = [];
   const bench = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-bench-')));
   try {
-    for (const path of [CONFIG_PATH, INTENTS]) {
-      if (existsSync(join(base, path))) cpSync(join(base, path), join(bench, path), { recursive: true });
+    for (const [from, path] of [[config ?? base, CONFIG_PATH], [base, INTENTS]] as const) {
+      if (existsSync(join(from, path))) cpSync(join(from, path), join(bench, path), { recursive: true });
     }
     const touched = new Set<string>();
     let judged = true;

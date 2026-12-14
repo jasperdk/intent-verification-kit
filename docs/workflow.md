@@ -167,7 +167,9 @@ A pattern is a path relative to the project root, with `/` between segments:
   any characters;
 - a pattern also matches every file under a folder it matches: `src/auth` and
   `src/auth/**` are the same zone;
-- matching is case-sensitive, and decided by the path and the patterns alone.
+- matching is case-sensitive, and decided by the path and the patterns alone;
+- a submodule and a committed file in a package folder (`node_modules`) inside a zone count
+  as changed files like any other.
 
 A missing `force_high`, an empty one and `[]` mean no zones. `validate` reports a
 `force_high` that is not a list of patterns, or a pattern that starts with `/`, holds

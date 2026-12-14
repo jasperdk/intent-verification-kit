@@ -19,6 +19,10 @@ import { wrapLines } from './wrap.js';
  */
 
 const key = (name: string) => name.replace(/\s+/g, ' ').trim().toLowerCase();
+/** A comment in Markdown, which `flat` leaves out of what is shown. */
+const COMMENT = /<!--/;
+/** The line that says a part holds a comment that is not shown, under `indent`. */
+const hidden = (indent: string) => `${indent}(it holds a comment that is not shown)`;
 const flat = (text: string) => text.replace(/<!--[\s\S]*?-->/g, ' ').replace(/\s+/g, ' ').trim();
 const firstParagraph = (text: string) => flat(text.trim().split(/\r?\n[ \t]*\r?\n/)[0] ?? '');
 
@@ -29,6 +33,8 @@ export interface IntentItem {
   statement: string;
   /** Against the canonical intent; `''` when unchanged. */
   mark: 'new' | 'changed' | '';
+  /** Whether its text holds a comment, which the prompt does not show. */
+  comment?: boolean;
 }
 
 /** The outcomes and constraints of one merged intent, marked against the canonical intent. */
@@ -40,7 +46,7 @@ export function intentItems(m: MergedCapability): IntentItem[] {
     return now.map((item) => {
       const was = index.get(key(item.name));
       const mark = was === undefined ? 'new' : sameText(was.body, item.body) ? '' : 'changed';
-      return { capability: m.capability, kind, name: item.name, statement: flat(item.body), mark };
+      return { capability: m.capability, kind, name: item.name, statement: flat(item.body), mark, comment: COMMENT.test(item.body) };
     });
   };
   return [...items('outcome', intent.outcomes, old?.outcomes), ...items('constraint', intent.constraints, old?.constraints)];
@@ -151,17 +157,23 @@ export function intentSummary(change: Change, width: number): string[] {
         lines.push(
           `    ${number}${item.name}`,
           `    ${' '.repeat(number.length)}${item.statement}`,
+          ...(item.comment ? [hidden(`    ${' '.repeat(number.length)}`)] : []),
           '',
         );
       });
     };
-    lines.push('  Purpose', `    ${firstParagraph(section(intent.doc, 'Intent')?.body ?? '') || '(none stated)'}`, '');
+    const purpose = section(intent.doc, 'Intent')?.body ?? '';
+    lines.push('  Purpose', `    ${firstParagraph(purpose) || '(none stated)'}`, ...(COMMENT.test(purpose) ? [hidden('    ')] : []), '');
     list('Outcomes', 'outcome');
     list('Constraints', 'constraint');
     // The project sections the risk policy names, with their text.
     for (const s of projectSectionsOf(m.intent.text, policy)) {
-      lines.push(`  ${s.name}`, `    ${flat(s.text) || '(none stated)'}`, '');
+      lines.push(`  ${s.name}`, `    ${flat(s.text) || '(none stated)'}`, ...(COMMENT.test(s.text) ? [hidden('    ')] : []), '');
     }
+    // A comment in a part the summary does not show at all.
+    const shownParts = [purpose, ...intent.outcomes.map((o) => o.body), ...intent.constraints.map((c) => c.body), ...projectSectionsOf(m.intent.text, policy).map((s) => s.text)];
+    const elsewhere = (m.intent.text.match(/<!--/g) ?? []).length > shownParts.reduce((n, part) => n + (part.match(/<!--/g) ?? []).length, 0);
+    if (elsewhere) lines.push('  The intent holds a comment, in a part not shown here, that is not shown.', '');
     lines.push(`  Full text: ${m.intent.file ?? `ivk/changes/${change.id}/intents/${m.capability}/`}`, '');
   }
   return wrapLines(lines, width);

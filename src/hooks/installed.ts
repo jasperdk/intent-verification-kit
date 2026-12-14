@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { EARLIER_PR_FOLDER, EARLIER_PRE_PUSH_MARKS, EARLIER_WORKFLOW, movedCommand } from '../earlier-names.js';
 import { adapters, type HookState, type SeenHook } from './harness.js';
@@ -61,7 +61,7 @@ export function workflowText(prefix: string): string {
 # branch. Update it with "ivk hooks install", not by hand.
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -97,16 +97,6 @@ jobs:
           GUARD_ALLOW_OWNER_STEP: \${{ contains(github.event.pull_request.labels.*.name, 'owner-step') && '1' || '0' }}
         run: ${prefix} guard "origin/$BASE_REF" --head ${prFolder}
 `;
-}
-
-/**
- * The guard workflow the next version writes (untrusted-pull-requests): the same text,
- * run also when a pull request is edited, which is how GitHub reports another target
- * branch. The guard accepts it beside today's text, with the same command, before
- * anything writes it, so that the pull request that writes it can be judged.
- */
-export function nextWorkflowText(prefix: string): string {
-  return workflowText(prefix).replace('types: [opened, synchronize,', 'types: [opened, edited, synchronize,');
 }
 
 /** The git pre-push hook `install --pre-push` writes. */
@@ -172,7 +162,7 @@ function seen(files: HookFiles): SeenHook[] {
     {
       id: WORKFLOW_ID,
       file: WORKFLOW,
-      ...own(files.files[WORKFLOW] ?? null, workflowPrefix, (text) => [workflowText, nextWorkflowText].some((make) => text === make(workflowPrefix(text)!))),
+      ...own(files.files[WORKFLOW] ?? null, workflowPrefix, (text) => text === workflowText(workflowPrefix(text)!)),
     },
     // Each name is compared with what was there under it: a file under one name cannot
     // stand in for a change to the other. Under its earlier name it is never current.
@@ -216,8 +206,9 @@ export function weakened(before: HookFiles, after: HookFiles): Array<{ id: strin
     .map(({ id, file }) => ({ id, file }));
 }
 
+/** A hook file's text; null when it is missing or no file (a folder or a submodule stands in its place). */
 function readOrNull(path: string | null): string | null {
-  return path !== null && existsSync(path) ? readFileSync(path, 'utf8') : null;
+  return path !== null && existsSync(path) && statSync(path).isFile() ? readFileSync(path, 'utf8') : null;
 }
 
 /** The pre-push hook's path as git names it for this project, or null outside a git repository. */

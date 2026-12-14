@@ -14,6 +14,12 @@ The guard SHALL judge the files a pull request changes by the zones, owner-event
 - THEN each is reported as it is for a branch cut from the tip, and the label covers the zone and the command as it does today
 - CHECK: `npx vitest run tests/untrusted/today-rules.test.ts -t "a branch from before the rules is judged by them"`
 
+#### Scenario: A change the tip approved
+- GIVEN a default branch that approved a change after an older commit
+- WHEN a pull request cut from that commit edits the change's intent files or its change file
+- THEN it is reported, with and without the label
+- CHECK: `npx vitest run tests/untrusted/today-rules.test.ts -t "a change the tip approved cannot be changed from an old start"`
+
 #### Scenario: A branch that is only behind
 - GIVEN the same default branch, which also raised the default risk, made the risk policy stricter and turned the replay requirement on, and a pull request cut from the older commit that changes none of those files and not the config
 - WHEN the guard judges it
@@ -25,6 +31,7 @@ The guard SHALL judge the files a pull request changes by the zones, owner-event
 - GIVEN a default branch that removed a zone after the commit a pull request started from
 - WHEN the pull request edits a file of that zone
 - THEN it is reported, as it was before the zone was removed
+- BASELINE: the guard has always read the zones of the commit the branch started from
 - CHECK: `npx vitest run tests/untrusted/today-rules.test.ts -t "the stricter of the start and the tip counts"`
 
 ### Criterion: What the guard cannot read is a finding
@@ -60,6 +67,18 @@ The guard SHALL fail, with or without the label, when the project folder, anythi
 - WHEN a pull request commits a file inside a package folder there, and a project has such a folder installed but not committed
 - THEN the committed file is a zone finding, and the installed one is not
 - CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "a committed package file in a zone counts and an installed one does not"`
+
+#### Scenario: Two paths that land on one
+- GIVEN a head whose project or guard workflow is under both names, so that two of its paths would be judged as one
+- WHEN the guard makes its copy of the head
+- THEN it refuses with a finding that names both paths, and judges nothing from the copy
+- CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "two head paths that land on one path in the copy are a finding"`
+
+#### Scenario: Two project folders, and no favourite
+- GIVEN a project with a folder under each name
+- WHEN the guard judges a pull request, and a command runs there
+- THEN both name the two folders and say to compare each with the default branch, without telling which one to keep
+- CHECK: `npx vitest run tests/untrusted/unseen.test.ts -t "two project folders are named without a favourite"`
 
 #### Scenario: Links that stay
 - GIVEN a change folder that is a link inside the project, a zone file that links to another file of the project, and a link out of the project that the base already had
@@ -154,15 +173,16 @@ The guard SHALL report a pull request that lowers `default_risk`, or that ends a
 - GIVEN the same project
 - WHEN a pull request raises the default risk, writes the same values in another form, or turns the requirement on
 - THEN nothing is reported
+- BASELINE: the guard never reported these settings
 - CHECK: `npx vitest run tests/untrusted/weaker-defaults.test.ts -t "a stronger or equal default is no finding"`
 
 ### Criterion: The hook reads the common disguises
 Serves: The hook sees through common disguises
-The tool-call hook SHALL refuse an edit of a protected file named in other capitals; an owner-only command started through `timeout`, `nice`, `ionice`, `stdbuf`, `setsid`, `script`, `eval`, `env -S`, `doas` or `watch`, or inside `$(…)` or backticks within double quotes, or in a here-string given to a shell; adding the label with `gh` options before the command, the `new` alias, attached field values or `--input`; and setting git's hooks folder through `--config-env` or `GIT_CONFIG_*` variables. Its page SHALL promise no more than it reads.
+The tool-call hook SHALL refuse an edit of a protected file named in other capitals; an owner-only command started through `timeout`, `nice`, `ionice`, `stdbuf`, `setsid`, `script`, `eval`, `env -S`, `doas` or `watch`, or inside `$(…)` or backticks within double quotes, or in a here-string given to a shell; adding the label with `gh` options before the command, the `new` alias, attached field values or `--input`; and setting git's hooks folder through `--config-env` or `GIT_CONFIG_*` variables; and an edit that adds a second guard workflow beside the one there. It SHALL let through a path that only begins like a protected one. Its page SHALL promise no more than it reads.
 
 #### Scenario: Other capitals
 - GIVEN a project with the ledger, a canonical intent, an approved change and the hook settings
-- WHEN an agent edits each under a name in other capitals, by an edit and by a shell redirection
+- WHEN an agent edits each under a name in other capitals, and writes the hook settings in other capitals by a shell redirection
 - THEN each is refused, also on a disk that tells the names apart
 - CHECK: `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a protected file in other capitals is refused"`
 
@@ -177,6 +197,18 @@ The tool-call hook SHALL refuse an edit of a protected file named in other capit
 - WHEN the hook is asked
 - THEN each is refused
 - CHECK: `npx vitest run tests/untrusted/hook-disguises.test.ts -t "other ways to add the label or move the hooks are refused"`
+
+#### Scenario: A second guard workflow
+- GIVEN a project with its guard workflow under either name
+- WHEN an agent writes a guard workflow under the other name
+- THEN it is refused
+- CHECK: `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a second guard workflow is refused"`
+
+#### Scenario: A path that only looks like the project's
+- GIVEN files outside the project folder whose paths end like protected ones, such as a loop record or a ledger in another folder
+- WHEN an agent edits them
+- THEN each edit is let through
+- CHECK: `npx vitest run tests/untrusted/hook-disguises.test.ts -t "a path that only looks like the project's is allowed"`
 
 #### Scenario: What still passes
 - GIVEN `timeout 60 npm test`, `nice git commit -m "approve the plan"`, `echo "$(date)"`, `gh pr list --label owner-step` and `git push --dry-run`
@@ -219,7 +251,7 @@ The pages of the guard, the hooks and CI SHALL name the new findings and which o
 #### Scenario: The pages
 - GIVEN the documentation of the guard, the hooks, CI and the zones
 - WHEN it is read
-- THEN each of these points is on the page it belongs to
+- THEN each of these points is on the page it belongs to, and the guide for an old project says that a folder named `ivk/` that holds no project stops every pull request until it is renamed
 - CHECK: `npx vitest run tests/untrusted/docs.test.ts -t "the pages name the new findings and the settings"`
 
 ## Constraint Checks
@@ -229,6 +261,9 @@ The pages of the guard, the hooks and CI SHALL name the new findings and which o
 - CHECK: `npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts tests/hooks/rules.test.ts tests/guard/owner-step.test.ts tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts tests/guard/linked-files.test.ts tests/guard/judge.test.ts`
 
 ## Assumptions
+
+### Assumption: One project, one guard workflow
+The outcome "Nothing protected is out of sight" names links and submodules. Two names for the project folder or the guard workflow hide a protected file in the same way: where the head holds both, the guard's copy can judge one and merge the other. The intent's purpose, that a green guard means what the owner reads, decides it: a head with both names, or two paths that land on one in the copy, is a finding the label does not cover. The repository's history never held both names.
 
 ### Assumption: Stricter of the start and the tip
 The intent says today's rules count. Taking only the tip would let a pull request undo a zone the tip removed by mistake, and taking only the start is today's gap. The stricter of the two needs no new label and adds no finding to history. It applies to what the pull request itself changes: a config the branch left as it started is no weakening, however much stricter the tip has become since.

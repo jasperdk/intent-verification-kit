@@ -48,7 +48,39 @@ folder that is not a project exits `2`. The findings:
 
 A file of **C**, **F**, **I** or **J** that is a link is compared by the content it leads to inside
 the project: the file, or every file under a folder. A link that leads out of the project,
-to nothing, or into `node_modules` or `.git` is compared by where it points.
+to nothing, or into `node_modules` or `.git` is compared by where it points, when the base
+already had it.
+
+Besides these, the label covers none of the following, and each is reported before
+anything else is judged:
+
+- a link that leads out of the project, new on the pull request, at the project folder,
+  anything in it, a hook file, a zone path or a file an owner's step runs, or at any folder
+  above one of them. A link is judged by its text, as a path inside the project, chained
+  links too: nothing is followed on the disk, where in CI a target that leaves the project
+  could land in the folder the pull request is checked out into;
+- the guard workflow, or a folder above it, as a link of any kind;
+- a submodule in the project folder, or the project folder as a submodule;
+- a project folder or guard workflow under more than one name (`ivk/` and the folder under
+  the product's earlier name of [an old project](../old-project.md), in any capitals), and two
+  paths of the head that would be judged as one.
+
+In a zone, a submodule and a committed file in a package folder (`node_modules`) count as
+changed files, so finding **F** names them; an installed package that is not committed does
+not.
+
+**Today's rules.** The guard also checks out the tip of the base branch when it is not the
+commit the branch started from. The tip's zones, owner-event commands, publish route and
+hooks count beside those of the start. A change approved on the tip since the branch started
+keeps its approved files: a pull request that changes them, and does not make them the tip's,
+fails with or without the label. The risk policy and the defaults below are compared
+with the stricter of the two, but only where the pull request changed them: a branch that is
+only behind gets no finding. Whether an archive needed an acceptance (finding **K**) follows
+the stricter of the two policies.
+
+**Weaker defaults.** Lowering `default_risk` (absent counts as `standard`), or ending the
+replay requirement (`verify.replay_required` true with `verify.test_paths`), is a finding the
+label covers: `ivk/config.yaml: a default is weaker: default_risk high -> standard. …`.
 
 ## The records of an archived change
 
@@ -156,20 +188,26 @@ closed until a person approves it again (see
 ## Exit codes and the owner's label
 
 Exit `0` with `Workflow guard: ok`, `1` with one `error:` line per finding, `2` when the
-base cannot be checked out. In GitHub Actions the lines are `::error::` annotations.
+base cannot be checked out. In GitHub Actions the lines are `::error::` annotations. Each
+finding is one line: text from the pull request in it, such as a file name or a command,
+has its line breaks and control characters shown as marks (`‹U+000A›`), and `%` escaped in
+CI, so that nothing in it can look like a line of the guard or start a workflow command.
 
 With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
 `owner-step`, only the findings an owner step causes are notices:
 
 - an approval, acceptance or review added to a `change.yaml` (its list only grew) and
-  a file added under a change's `reviews/`, also when the pull request archives the change;
-- a verdict line added to the ledger;
+  a file added under a change's `reviews/`, also when the pull request archives the change.
+  The finding names who each added entry says made it and when, and each approved file of
+  the change that differs from the base beside it. The label also covers what is pushed
+  after it was added: read those names before merging;
+- a verdict line added to the ledger; the finding names the verdict and its date;
 - a gate closed in a change where every changed file is one an owner step writes: a
   review (`fidelity.md`, files added under `reviews/`, and a `change.yaml` whose
   approvals and reviews only grew), or one approved file with approvals and reviews
   unchanged, as `ivk override` writes it;
-- the zone findings **F** and **G**, the policy finding **H**, the owner-event finding
-  **I** and the publish finding **J**, which only the owner's label waives.
+- the zone findings **F** and **G**, the policy finding **H**, a weaker default, the
+  owner-event finding **I** and the publish finding **J**, which only the owner's label waives.
 
 Every other finding stays an `error:` and the guard exits `1`. The output ends with a
 line saying how many findings the label covered; without the label, each finding it
