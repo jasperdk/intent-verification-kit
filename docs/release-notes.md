@@ -53,5 +53,5 @@ npm run build
 npm link
 ```
 
-A project of a version from before the rename, called OpenIntend, moves to `ivk/` as
+A project of a version from before the rename moves to `ivk/` as
 [An old project](old-project.md) says.
