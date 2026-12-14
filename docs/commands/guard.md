@@ -59,8 +59,9 @@ anything else is judged:
   above one of them;
 - the guard workflow, or a folder above it, as a link of any kind;
 - a submodule in the project folder, or the project folder as a submodule;
-- a project folder or guard workflow under more than one name (`ivk/` and `openintend/`,
-  in any capitals), and two paths of the head that would be judged as one.
+- a project folder or guard workflow under more than one name (`ivk/` and the folder under
+  the product's earlier name of [an old project](../old-project.md), in any capitals), and two
+  paths of the head that would be judged as one.
 
 In a zone, a submodule and a committed file in a package folder (`node_modules`) count as
 changed files, so finding **F** names them; an installed package that is not committed does
