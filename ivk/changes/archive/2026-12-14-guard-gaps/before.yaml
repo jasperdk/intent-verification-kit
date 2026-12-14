@@ -1,0 +1,570 @@
+# What "ivk archive" replaced, for "ivk archive <change> --undo". Written by the CLI.
+capabilities:
+  - capability: guard-coverage
+    files:
+      intent.md: null
+      spec.md: null
+      capability.yaml: null
+verify.yaml: >
+  runs:
+    - n: 1
+      kind: red
+      commit: 7190621e43f79fa955fe79af1a2c7db0b6dfc005
+      clean: true
+      at: 2026-12-14T13:51:54.627Z
+      by: verify
+      intent: 60261e81dd7ccbccc0bacb14d8ec1967935d9dabb2448cacc30b2a701bfbfed1
+      spec: 7ee973345afcd1c4f2b78bde557d3ba1f8a4a54a541ba6eaafa75cd69a1afaf7
+      checks: 28
+      passed: 11
+      failed: 17
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/fork.test.ts -t "only the checkout of the
+            pull request asks for a fork's files"
+          status: failed
+          exit_code: 1
+          duration_ms: 570
+          tests: 1
+        - command: npx vitest run tests/guard/judge.test.ts -t "this repository's guard
+            workflow is the one install writes"
+          status: passed
+          exit_code: 0
+          duration_ms: 619
+          tests: 1
+        - command: npx vitest run tests/guard/fork.test.ts -t "a commit that is on no
+            branch of the project is judged"
+          status: passed
+          exit_code: 0
+          duration_ms: 1426
+          tests: 1
+        - command: npx vitest run tests/guard/fork.test.ts -t "a workflow from before is
+            out of date and updated in place"
+          status: failed
+          exit_code: 1
+          duration_ms: 598
+          tests: 1
+        - command: npx vitest run tests/guard/fork.test.ts -t "the job installs before it
+            fetches, and gives the pull request nothing to run with"
+          status: failed
+          exit_code: 1
+          duration_ms: 576
+          tests: 1
+        - command: npx vitest run tests/guard/judge.test.ts -t "a branch that replaces its
+            own guard, CLI and workflow is judged by the base build"
+          status: passed
+          exit_code: 0
+          duration_ms: 908
+          tests: 1
+        - command: npx vitest run tests/guard/dropped-change.test.ts -t "an approved
+            change that is deleted is a finding the label covers"
+          status: failed
+          exit_code: 1
+          duration_ms: 611
+          tests: 1
+        - command: npx vitest run tests/guard/dropped-change.test.ts -t "an approval that
+            went stale still makes the deletion visible"
+          status: failed
+          exit_code: 1
+          duration_ms: 609
+          tests: 1
+        - command: npx vitest run tests/guard/dropped-change.test.ts -t "a change moved to
+            another name is reported as dropped"
+          status: failed
+          exit_code: 1
+          duration_ms: 613
+          tests: 1
+        - command: npx vitest run tests/guard/dropped-change.test.ts -t "an unapproved
+            change can be deleted, and an archived one is not dropped"
+          status: passed
+          exit_code: 0
+          duration_ms: 646
+          tests: 1
+        - command: npx vitest run tests/guard/doubles.test.ts -t "a name in other case
+            beside each protected place"
+          status: failed
+          exit_code: 1
+          duration_ms: 631
+          tests: 1
+        - command: npx vitest run tests/guard/doubles.test.ts -t "the same accent in
+            another Unicode form"
+          status: failed
+          exit_code: 1
+          duration_ms: 619
+          tests: 1
+        - command: npx vitest run tests/guard/doubles.test.ts -t "a zone without files is
+            protected by its pattern"
+          status: failed
+          exit_code: 1
+          duration_ms: 592
+          tests: 1
+        - command: npx vitest run tests/guard/doubles.test.ts -t "what is no double of a
+            protected path"
+          status: failed
+          exit_code: 1
+          duration_ms: 616
+          tests: 1
+        - command: npx vitest run tests/guard/archive-line.test.ts -t "an altered fact is
+            named with both values"
+          status: failed
+          exit_code: 1
+          duration_ms: 680
+          tests: 1
+        - command: npx vitest run tests/guard/archive-line.test.ts -t "two archives are
+            worked out in their order"
+          status: failed
+          exit_code: 1
+          duration_ms: 786
+          tests: 1
+        - command: npx vitest run tests/guard/archive-line.test.ts -t "facts of the
+            agent's machine and unknown keys are left alone"
+          status: passed
+          exit_code: 0
+          duration_ms: 671
+          tests: 1
+        - command: npx vitest run tests/guard/archive-line.test.ts -t "every honest
+            archive passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 1436
+          tests: 1
+        - command: npx vitest run tests/guard/archived-loop.test.ts -t "an event that is
+            gone or altered in the archive fails"
+          status: failed
+          exit_code: 1
+          duration_ms: 695
+          tests: 1
+        - command: npx vitest run tests/guard/archived-loop.test.ts -t "a record that
+            grew, or never was, passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 760
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "an owner-only command
+            through a package address is refused"
+          status: failed
+          exit_code: 1
+          duration_ms: 567
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "an address without an
+            owner-only command after it is allowed"
+          status: passed
+          exit_code: 0
+          duration_ms: 569
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "options before and after
+            the runner's word hide nothing"
+          status: failed
+          exit_code: 1
+          duration_ms: 571
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "a command passed as text
+            is read"
+          status: failed
+          exit_code: 1
+          duration_ms: 570
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "text that is no command
+            is allowed"
+          status: passed
+          exit_code: 0
+          duration_ms: 568
+          tests: 1
+        - command: npx vitest run tests/guard/docs.test.ts -t "guard-gaps"
+          status: failed
+          exit_code: 1
+          duration_ms: 555
+          tests: 1
+        - command: npx vitest run tests/guard/approved-archive.test.ts
+            tests/guard/archived-approvals.test.ts tests/lasting-decisions
+          status: passed
+          exit_code: 0
+          duration_ms: 15693
+          tests: 112
+        - command: npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts
+            tests/hooks/rules.test.ts tests/guard/owner-step.test.ts
+            tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts
+            tests/guard/linked-files.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 3629
+          tests: 309
+      items:
+        - capability: guard-coverage
+          kind: scenario
+          criterion: The installed workflow lets the guard judge a fork
+          name: The pull request of a fork is asked for
+          class: new
+          hash: 28c640da8dac65e00b0314a6681a55b2712553895686a65ba396d2b88185391f
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: The installed workflow lets the guard judge a fork
+          name: This repository has the same workflow
+          class: baseline
+          hash: 96597a0b8e691ed5e5be34482c85970785bcf448bc55fbcbbef56ee4b532e57a
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: The installed workflow lets the guard judge a fork
+          name: A commit from a fork breaks a rule
+          class: baseline
+          hash: bb8764155b0b0cc61f8144980afff04c54428085db15eabbf8fe1d41e378e9cc
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: The installed workflow lets the guard judge a fork
+          name: A project with the workflow from before
+          class: new
+          hash: e34ed13476fdc1efff62660fabf88391a014bb06534374c47542bbffa30198af
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: The guard's job runs nothing from the pull request
+          name: The steps of the job
+          class: new
+          hash: d9992525821b88964e41e6fb98eed71766758b0e3cdb83bd6d83230fe4cf9b3d
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: The guard's job runs nothing from the pull request
+          name: A pull request that brings its own programs
+          class: baseline
+          hash: e00b574f98651b702d24e996ac91e7f444775ffb9736268b4852a787d5165436
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: Dropping an approved change is a finding the label covers
+          name: The whole change, and only its main file
+          class: new
+          hash: 08cc68510af4986c3fd9071fe65095ccd48b088f16b39b98ea9dc5f823e6a2e3
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: Dropping an approved change is a finding the label covers
+          name: An approval that is no longer current
+          class: new
+          hash: 2514c1d07ae3b4194027898d778ff8a11bc6a9daaf7524cbd9cd9ff4f6668052
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: Dropping an approved change is a finding the label covers
+          name: Dropped under another name
+          class: new
+          hash: 5272cb92d901bf01c713daf84928e2f93b63f7ba7099ef4124390e2d47a1a518
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: Dropping an approved change is a finding the label covers
+          name: Deletions that are free
+          class: baseline
+          hash: 7c495c4badffe2335d27272f2c918c915b283e33941c16818a0f1c6bdf4857af
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: A double of a protected path is a finding
+          name: Doubles in each protected place
+          class: new
+          hash: 44bb9a79939cf242f4fe06eaafc9fe5dabf54b9002b22a407404b51c8062b6b0
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: A double of a protected path is a finding
+          name: The same letters, stored another way
+          class: new
+          hash: 3dcf90428ff4dfdf213794ff59108dceb8e5b2d9e066e719f754f0695330f1e3
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: A double of a protected path is a finding
+          name: A zone that holds no file yet
+          class: new
+          hash: 4545990bcf774deee776a4411b082480c8b8c0f15141ee2a545ee3dd45e2a371
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: A double of a protected path is a finding
+          name: Names that are no double
+          class: new
+          hash: 312aab7d3a4a580167b24abc93a4a05c044b8a13fbd6a3b93c427c660adc3530
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: An archive's ledger line is worked out again
+          name: One fact altered at a time
+          class: new
+          hash: 1630d84970ac4afa834fdceef9cd2a32bce23993059a15fb81dc0295d9f12e26
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: An archive's ledger line is worked out again
+          name: Several archives in one pull request
+          class: new
+          hash: f511d150b6d93f2dab9f6bb0ec47c3c6bcd8387807735589c9d2abbc2b3d8fbf
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: An archive's ledger line is worked out again
+          name: What the guard cannot know
+          class: baseline
+          hash: b775764954cc93eed4af1b85d8c7be427a67b3578cd6c398141f5d984f25d289
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: An archive's ledger line is worked out again
+          name: Archives as they are made
+          class: baseline
+          hash: 452e7b99cfca6cf7392cdf2405775ddf1a9b010db355668789c46115fe8e6b9a
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: The loop record is compared when its change is archived
+          name: An event gone, altered, or the whole record
+          class: new
+          hash: d239f72bf56ae09b8c1fecc4059b4dc4420cfc4d8fbcd0e4219c6314d106c832
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: The loop record is compared when its change is archived
+          name: A record that only grew
+          class: baseline
+          hash: 94702394ee79bc5b35bc0a253805ccd63bf054d01018db6057025a39591d43d7
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: A package address is read as the CLI
+          name: Every kind of address
+          class: new
+          hash: 6a7f1d9343cbe1da764a943356dc5e872d72e51e9140d8f17f99da91a350bdaa
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: A package address is read as the CLI
+          name: Addresses that are used for something else
+          class: baseline
+          hash: 130a53fec22506a69d8212966f3f1eb01190d1e83cb2fce60125e8f4f18f21b5
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: The runner's options and text are read
+          name: Options in every place
+          class: new
+          hash: bdfd0fde715da469bfb7de40f86a0d9cc02856cc67f34c6d6694135a386797a3
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: The runner's options and text are read
+          name: The command as text
+          class: new
+          hash: a5531104bac42a9eae9978564e6f14647593cbdf04a132df20751b9f4151dedc
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: The runner's options and text are read
+          name: Text that is no command
+          class: baseline
+          hash: ca718ebd7cd662e173fe323e26aa2d46a460c10346f50b433ac25c1eb45e1de6
+          red: true
+        - capability: guard-coverage
+          kind: scenario
+          criterion: The documentation says what is new
+          name: The pages
+          class: new
+          hash: 164c5a0afbe9f14e4f25b646acc9d78357b4759b807c97bdf0271da4f87e93c7
+          red: true
+        - capability: guard-coverage
+          kind: constraint
+          criterion: null
+          name: Honest work passes as before
+          class: baseline
+          hash: 1da211d81e254e4fd126314da86db65e1ef876d911db0e13b8f9bb21832fff72
+          red: true
+        - capability: guard-coverage
+          kind: constraint
+          criterion: null
+          name: Nothing gets weaker
+          class: baseline
+          hash: d1b3902b18bfe43d1d2151bcefccb4df625e48b774047b05da164b3ff04f4f9e
+          red: true
+    - n: 2
+      at: 2026-12-14T14:02:41.263Z
+      by: verify
+      intent: 60261e81dd7ccbccc0bacb14d8ec1967935d9dabb2448cacc30b2a701bfbfed1
+      spec: 7ee973345afcd1c4f2b78bde557d3ba1f8a4a54a541ba6eaafa75cd69a1afaf7
+      state: 6234e247e1f9fe226a9feab2de13a35790364f6a09e0f7c0e3015461145e585e
+      checks: 28
+      passed: 28
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/guard/fork.test.ts -t "only the checkout of the
+            pull request asks for a fork's files"
+          status: passed
+          exit_code: 0
+          duration_ms: 623
+          tests: 1
+        - command: npx vitest run tests/guard/judge.test.ts -t "this repository's guard
+            workflow is the one install writes"
+          status: passed
+          exit_code: 0
+          duration_ms: 636
+          tests: 1
+        - command: npx vitest run tests/guard/fork.test.ts -t "a commit that is on no
+            branch of the project is judged"
+          status: passed
+          exit_code: 0
+          duration_ms: 1517
+          tests: 1
+        - command: npx vitest run tests/guard/fork.test.ts -t "a workflow from before is
+            out of date and updated in place"
+          status: passed
+          exit_code: 0
+          duration_ms: 666
+          tests: 1
+        - command: npx vitest run tests/guard/fork.test.ts -t "the job installs before it
+            fetches, and gives the pull request nothing to run with"
+          status: passed
+          exit_code: 0
+          duration_ms: 611
+          tests: 1
+        - command: npx vitest run tests/guard/judge.test.ts -t "a branch that replaces its
+            own guard, CLI and workflow is judged by the base build"
+          status: passed
+          exit_code: 0
+          duration_ms: 974
+          tests: 1
+        - command: npx vitest run tests/guard/dropped-change.test.ts -t "an approved
+            change that is deleted is a finding the label covers"
+          status: passed
+          exit_code: 0
+          duration_ms: 669
+          tests: 1
+        - command: npx vitest run tests/guard/dropped-change.test.ts -t "an approval that
+            went stale still makes the deletion visible"
+          status: passed
+          exit_code: 0
+          duration_ms: 656
+          tests: 1
+        - command: npx vitest run tests/guard/dropped-change.test.ts -t "a change moved to
+            another name is reported as dropped"
+          status: passed
+          exit_code: 0
+          duration_ms: 656
+          tests: 1
+        - command: npx vitest run tests/guard/dropped-change.test.ts -t "an unapproved
+            change can be deleted, and an archived one is not dropped"
+          status: passed
+          exit_code: 0
+          duration_ms: 697
+          tests: 1
+        - command: npx vitest run tests/guard/doubles.test.ts -t "a name in other case
+            beside each protected place"
+          status: passed
+          exit_code: 0
+          duration_ms: 627
+          tests: 1
+        - command: npx vitest run tests/guard/doubles.test.ts -t "the same accent in
+            another Unicode form"
+          status: passed
+          exit_code: 0
+          duration_ms: 626
+          tests: 1
+        - command: npx vitest run tests/guard/doubles.test.ts -t "a zone without files is
+            protected by its pattern"
+          status: passed
+          exit_code: 0
+          duration_ms: 635
+          tests: 1
+        - command: npx vitest run tests/guard/doubles.test.ts -t "what is no double of a
+            protected path"
+          status: passed
+          exit_code: 0
+          duration_ms: 624
+          tests: 1
+        - command: npx vitest run tests/guard/archive-line.test.ts -t "an altered fact is
+            named with both values"
+          status: passed
+          exit_code: 0
+          duration_ms: 1135
+          tests: 1
+        - command: npx vitest run tests/guard/archive-line.test.ts -t "two archives are
+            worked out in their order"
+          status: passed
+          exit_code: 0
+          duration_ms: 835
+          tests: 1
+        - command: npx vitest run tests/guard/archive-line.test.ts -t "facts of the
+            agent's machine and unknown keys are left alone"
+          status: passed
+          exit_code: 0
+          duration_ms: 716
+          tests: 1
+        - command: npx vitest run tests/guard/archive-line.test.ts -t "every honest
+            archive passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 1514
+          tests: 1
+        - command: npx vitest run tests/guard/archived-loop.test.ts -t "an event that is
+            gone or altered in the archive fails"
+          status: passed
+          exit_code: 0
+          duration_ms: 872
+          tests: 1
+        - command: npx vitest run tests/guard/archived-loop.test.ts -t "a record that
+            grew, or never was, passes"
+          status: passed
+          exit_code: 0
+          duration_ms: 822
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "an owner-only command
+            through a package address is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 613
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "an address without an
+            owner-only command after it is allowed"
+          status: passed
+          exit_code: 0
+          duration_ms: 602
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "options before and after
+            the runner's word hide nothing"
+          status: passed
+          exit_code: 0
+          duration_ms: 600
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "a command passed as text
+            is read"
+          status: passed
+          exit_code: 0
+          duration_ms: 601
+          tests: 1
+        - command: npx vitest run tests/hooks/runners.test.ts -t "text that is no command
+            is allowed"
+          status: passed
+          exit_code: 0
+          duration_ms: 598
+          tests: 1
+        - command: npx vitest run tests/guard/docs.test.ts -t "guard-gaps"
+          status: passed
+          exit_code: 0
+          duration_ms: 577
+          tests: 1
+        - command: npx vitest run tests/guard/approved-archive.test.ts
+            tests/guard/archived-approvals.test.ts tests/lasting-decisions
+          status: passed
+          exit_code: 0
+          duration_ms: 16278
+          tests: 112
+        - command: npx vitest run tests/ci-guard.test.ts tests/claude-hook.test.ts
+            tests/hooks/rules.test.ts tests/guard/owner-step.test.ts
+            tests/guard/zone-findings.test.ts tests/guard/policy-findings.test.ts
+            tests/guard/linked-files.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 3786
+          tests: 309
