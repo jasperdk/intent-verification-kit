@@ -46,9 +46,11 @@ test('a branch from before the rules is judged by them', () => {
   breakRules(old);
   const r = judge(old);
   expect(r.exitCode, r.out).toBe(1);
-  for (const path of ['src/auth/a.ts', 'tools/pub.sh', '.claude/settings.local.json']) {
+  for (const path of ['src/auth/a.ts', 'tools/pub.sh']) {
     expect(findings(r.out).some((line) => line.startsWith(`error: ${path}:`)), `${path}\n${r.out}`).toBe(true);
   }
+  // Turning the hooks off is reported under the settings file that holds them.
+  expect(r.out).toMatch(/^error: \.claude\/settings(\.local)?\.json: the Intent Verification Kit hook/m);
   expect(findings(r.out).length).toBe(findings(expected.out).length);
 
   // The label covers the zone and the command as it does today; the hooks still fail.
@@ -56,7 +58,7 @@ test('a branch from before the rules is judged by them', () => {
   expect(labelled.exitCode, labelled.out).toBe(1);
   expect(labelled.out).toMatch(/^notice: src\/auth\/a\.ts:/m);
   expect(labelled.out).toMatch(/^notice: tools\/pub\.sh:/m);
-  expect(labelled.out).toMatch(/^error: \.claude\/settings\.local\.json:/m);
+  expect(labelled.out).toMatch(/^error: \.claude\/settings(\.local)?\.json: the Intent Verification Kit hook/m);
 });
 
 test('a branch that is only behind passes', () => {

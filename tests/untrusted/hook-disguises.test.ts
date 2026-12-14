@@ -1,10 +1,11 @@
 // untrusted-pull-requests, "The hook sees through common disguises". Every command here is
 // text given to the hook's rules; none is run.
 import { expect, test } from 'vitest';
-import { installHooks } from '../../src/hooks/installed.js';
+import { installHooks, WORKFLOW, workflowText } from '../../src/hooks/installed.js';
+import { EARLIER_WORKFLOW } from '../../src/earlier-names.js';
 import { checkCommand, checkWrite } from '../../src/hooks/rules.js';
 import { approveIntentAs } from '../helpers/cli.js';
-import { flow2Files, INTENT_OK, project } from '../helpers/project.js';
+import { flow2Files, INTENT_OK, project, write } from '../helpers/project.js';
 
 /** An owner-only command, put together so that no test line spells one out. */
 const owner = (rest: string) => ['ivk', rest].join(' ');
@@ -73,5 +74,20 @@ test('other ways to add the label or move the hooks are refused', () => {
 test('ordinary commands still pass', () => {
   for (const command of ['timeout 60 npm test', 'nice git commit -m "approve the plan"', 'echo "$(date)"', 'gh pr list --label owner-step', 'git push --dry-run']) {
     expect(checkCommand(command), command).toBeNull();
+  }
+});
+
+test('a second guard workflow is refused', () => {
+  const root = aProject();
+  expect(checkWrite(root, EARLIER_WORKFLOW, workflowText('npx --no-install ivk'))).not.toBeNull();
+  const other = project({});
+  write(other, { [EARLIER_WORKFLOW]: workflowText('npx --no-install ivk') });
+  expect(checkWrite(other, WORKFLOW, workflowText('npx --no-install ivk'))).not.toBeNull();
+});
+
+test("a path that only looks like the project's is allowed", () => {
+  const root = aProject();
+  for (const file of ['src/changes/x/loop.yaml', 'docs/changes/demo/change.yaml', 'lib/ledger.jsonl', 'examples/ivk/ledger.jsonl']) {
+    expect(checkWrite(root, file, 'x\n'), file).toBeNull();
   }
 });

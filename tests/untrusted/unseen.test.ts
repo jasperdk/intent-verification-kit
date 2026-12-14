@@ -3,6 +3,8 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
+import { twoFoldersMessage } from '../../src/earlier-names.js';
+import { copyForJudging } from '../../src/guard/move.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, SPEC_OK, write } from '../helpers/project.js';
 import { CONFIG, commit, git, inCi, judge, repository, toJudge } from './fixture.js';
@@ -152,4 +154,29 @@ test('links inside the project are judged as before', () => {
   write(root, { 'shared/linked/intents/third/intent.md': INTENT_OK.replace('Something is true', 'Changed') });
   commit(root, 'approved intent behind a link');
   expect(judge(root).out).toMatch(/^error: linked: the "intent" gate was open and is now closed/m);
+});
+
+test('two head paths that land on one path in the copy are a finding', () => {
+  // The guard never gets here for such a head: its check of two names stops it first. The copy refuses on its own too.
+  const root = repository({ 'ivk/notes.md': 'new\n' });
+  write(root, { 'openintend/notes.md': 'old\n', 'openintend/config.yaml': CONFIG });
+  commit(root, 'both names');
+  const repo = { git: (...args: string[]) => git(root, ...args), prefix: '' };
+  expect(() => copyForJudging(repo, root, 'openintend')).toThrow(/ivk\/notes\.md.*openintend\/notes\.md|openintend\/notes\.md.*ivk\/notes\.md/);
+});
+
+test('two project folders are named without a favourite', () => {
+  const root = repository();
+  cpSync(join(root, 'ivk'), join(root, 'openintend'), { recursive: true });
+  commit(root, 'two folders');
+  const r = judge(root);
+  expect(r.exitCode, r.out).toBe(1);
+  const finding = r.out.split('\n').find((line) => line.includes('more than one name')) ?? '';
+  expect(finding).toContain('ivk/');
+  expect(finding).toContain('openintend/');
+  expect(finding).toContain('compare');
+  expect(finding).not.toMatch(/keep the project in one folder, ivk\//);
+  const message = twoFoldersMessage('here');
+  expect(`${message.reason} ${message.hint}`).toContain('compare');
+  expect(message.hint).not.toMatch(/in ivk\//);
 });

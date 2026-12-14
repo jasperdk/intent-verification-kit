@@ -24,4 +24,5 @@ test('the pages name the new findings and the settings', () => {
   expect(page('docs/ci.md')).toContain('edited');
   expect(page('docs/commands/approve.md')).toContain('‹U+');
   expect(page('docs/workflow.md')).toContain('submodule');
+  expect(page('docs/old-project.md')).toContain('a folder named `ivk/` that holds no project');
 });
