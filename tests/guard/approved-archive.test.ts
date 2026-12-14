@@ -466,3 +466,23 @@ test('approved work passes as before: the canonical files of the fixture are wha
   // Guards the fixtures above: without a canonical capability the delta cases would prove nothing.
   expect(text(deltaProject(C1), `${CANON}/intent.md`)).toBe(CANONICAL[`${CANON}/intent.md`]);
 });
+
+// stored-risk (#415): the guard writes what an approved risk statement gives, as archive does.
+test('a stored risk lower than the approved statements give is a finding the label does not cover', () => {
+  const statement = 'risk_statements:\n  - capability: cap\n    from: high\n    to: standard\n    reason: "Text only."\n';
+  const head = project({
+    [`${CANON}/intent.md`]: HIGH_INTENT,
+    [`${CANON}/spec.md`]: SPEC_OK,
+    [`${CANON}/capability.yaml`]: 'risk: high\n',
+    [`${DIR}/change.yaml`]: `id: ${ID}\nflow: 2\nrisk: standard\nimplementer: agent:test\n${statement}`,
+  });
+  approveIntentAs(head, ID);
+  const base = baseOf(head);
+  verify(head);
+  archive(head);
+  // The honest archive stores what the owner approved, and the guard has nothing to say.
+  expect(text(head, `${CANON}/capability.yaml`)).toBe('risk: standard\n');
+  expect(guard({ base, head, allowOwnerStep: true }).violations).toEqual([]);
+  write(head, { [`${CANON}/capability.yaml`]: 'risk: low\n' });
+  failsBothTimes({ base, head, finding: `${CANON}/capability.yaml: differs from what the archive` });
+});
