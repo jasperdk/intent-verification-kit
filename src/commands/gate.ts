@@ -10,6 +10,11 @@ export interface GateOptions {
   change: string;
   step: string;
   json?: boolean;
+  /**
+   * The project whose archives an edit may be carried from, instead of the default branch
+   * (carried-edits): the guard names the base branch's checkout. Not a command-line option.
+   */
+  archives?: string;
 }
 
 const STEP_LIST = `${FLOW2_STEPS.slice(0, -1).join(', ')} or ${FLOW2_STEPS.at(-1)}`;
@@ -61,6 +66,7 @@ export function runGate(opts: GateOptions): CommandResult {
       throw cause;
     }
 
+    if (opts.archives !== undefined) change = { ...change, archives: opts.archives };
     const step = requireStep(opts.step);
     // Only the archive gate reads verify runs, so only it depends on verify.yaml.
     const runs = step === 'archive' ? recordedRuns(change) : [];

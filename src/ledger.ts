@@ -105,6 +105,12 @@ export interface ArchiveEvent3 {
   red?: number;
   red_to_baseline?: number;
   /**
+   * The edits of other archives the change's intent carried, which kept its approval
+   * (carried-edits): one entry per archive, capability and item. Absent when none was
+   * carried, and on lines written before edits could be carried.
+   */
+  carried?: CarriedFrom[];
+  /**
    * The canonical files the change published, per capability: the SHA-256 of
    * `intent.md` (`null` when the capability has none) and of `spec.md` as they stand
    * once `archive` wrote them. Absent on lines written before content was hashed.
@@ -115,6 +121,13 @@ export interface ArchiveEvent3 {
    * Set by `appendLine` on every line it writes; absent on lines written before the chain.
    */
   prev?: string | null;
+}
+
+/** An item of a change's intent that carried another archive's edit. */
+export interface CarriedFrom {
+  from: string;
+  capability: string;
+  item: string;
 }
 
 /** The content hashes of one capability's canonical files. */
@@ -241,6 +254,7 @@ export function formatLine(event: ArchiveEvent3 | VerdictEvent): string {
     ...(event.no_progress_stops === undefined ? {} : { no_progress_stops: event.no_progress_stops }),
     ...(event.red === undefined ? {} : { red: event.red }),
     ...(event.red_to_baseline === undefined ? {} : { red_to_baseline: event.red_to_baseline }),
+    ...(event.carried === undefined ? {} : { carried: event.carried.map(({ from, capability, item }) => ({ from, capability, item })) }),
     ...(event.content === undefined ? {} : { content: event.content }),
     ...prevOf(event),
   };
