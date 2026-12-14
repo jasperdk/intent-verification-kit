@@ -51,17 +51,20 @@ function intentGate(change: Change, hashes: Hashes): Gate2 {
     return { open: false, reason: 'superseded by revise-intent' };
   }
   if (approval.digest !== hashes.approval) return { open: false, reason: 'stale' };
-  // The owner decided on the stored risk they saw: a statement whose `from` moved needs them again.
-  const movedRisk = movedStatements(change.root, change.riskStatements ?? []);
-  if (movedRisk.length > 0) return { open: false, reason: `stored risk moved: ${movedRisk.join('; ')}` };
   if (approval.base !== hashes.base) {
     // A delta is bound to its named items only: an unrelated archive leaves it open.
     const moved = movedSinceApproval(change, approval);
     if (moved === null) return { open: false, reason: 'canonical changed' };
     if (moved.length > 0) return { open: false, reason: `canonical changed: ${moved.join('; ')}` };
   }
+  // The owner decided on the stored risk they saw: a statement whose `from` moved needs them again.
+  const movedRisk = movedStatements(change.root, change.riskStatements ?? []);
+  if (movedRisk.length > 0) return { open: false, reason: `${STORED_RISK_MOVED}: ${movedRisk.join('; ')}` };
   return { open: true, by: approval.by, at: approval.at };
 }
+
+/** The start of the intent gate's reason when a stored risk a risk statement names moved. */
+export const STORED_RISK_MOVED = 'stored risk moved';
 
 /** Whether the `intent` gate of a change is open now, read from its files alone. */
 export function intentApproved(change: Change): boolean {
