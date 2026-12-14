@@ -49,6 +49,16 @@ test('an owner-only command behind a common program is refused', () => {
     `echo "\`${c}\`"`,
     `sh <<< "${c}"`,
     `bash <<< '${c}'`,
+    `watch '${c}'`,
+    `watch -n 5 '${c}'`,
+    `env -iS '${c}'`,
+    `script -qc'${c}' /dev/null`,
+    `ksh -c '${c}'`,
+    `csh -c '${c}'`,
+    `tcsh -c '${c}'`,
+    `fish -c '${c}'`,
+    `su -c '${c}'`,
+    `su root -c '${c}'`,
   ];
   for (const command of OWNER_COMMANDS) {
     for (const form of forms(command)) expect(checkCommand(form), form).not.toBeNull();
@@ -65,6 +75,14 @@ test('other ways to add the label or move the hooks are refused', () => {
     'gh api repos/o/r/issues/1/labels --input labels.json',
     'gh api --method POST repos/o/r/issues/1/labels --input -',
     'git --config-env=core.hooksPath=HOOKS push',
+    'gh api repos/o/r/issues/1/labels --field=labels[]=owner-step',
+    'gh api repos/o/r/issues/1/labels --raw-field=labels[]=owner-step',
+    'gh api repos/o/r/issues/1/labels --field labels[]=owner-step',
+    'gh api -X PATCH repos/o/r/issues/1 --input fields.json',
+    'gh pr edit 1 --add-label OWNER-STEP',
+    'git push --no-veri',
+    'git push --no-verif origin main',
+    `GIT_CONFIG_PARAMETERS="'core.hooksPath'='/tmp'" git push`,
     'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/tmp git push',
   ]) {
     expect(checkCommand(command), command).not.toBeNull();
@@ -72,7 +90,7 @@ test('other ways to add the label or move the hooks are refused', () => {
 });
 
 test('ordinary commands still pass', () => {
-  for (const command of ['timeout 60 npm test', 'nice git commit -m "approve the plan"', 'echo "$(date)"', 'gh pr list --label owner-step', 'git push --dry-run']) {
+  for (const command of ['timeout 60 npm test', 'nice git commit -m "approve the plan"', 'echo "$(date)"', 'gh pr list --label owner-step', 'git push --dry-run', 'watch -n 5 npm test', 'fish -c "npm test"', 'su -c "npm test"', 'gh api repos/o/r/issues/1/comments --input body.json']) {
     expect(checkCommand(command), command).toBeNull();
   }
 });

@@ -2,7 +2,8 @@
 // base branch's tip as well as to those of the commit it started from.
 import { expect, test } from 'vitest';
 import { installHooks } from '../../src/hooks/installed.js';
-import { write } from '../helpers/project.js';
+import { approveIntentAs } from '../helpers/cli.js';
+import { flow2Files, INTENT_OK, write } from '../helpers/project.js';
 import { CONFIG, commit, git, judge, PREFIX, repository } from './fixture.js';
 
 const RULES = 'force_high:\n  - "src/auth/**"\npublish:\n  via: command\n  command: sh tools/pub.sh\n';
@@ -88,4 +89,25 @@ test('the stricter of the start and the tip counts', () => {
   const r = judge(root);
   expect(r.exitCode, r.out).toBe(1);
   expect(r.out).toMatch(/^error: src\/auth\/a\.ts: in the zone/m);
+});
+
+test('a change the tip approved cannot be changed from an old start', () => {
+  const root = repository({ ...FILES, ...flow2Files('later') }, CONFIG, { hooks: false });
+  const old = git(root, 'rev-parse', 'HEAD');
+  git(root, 'switch', '-q', 'main');
+  approveIntentAs(root, 'later');
+  commit(root, 'approve later');
+  for (const [name, edit] of [
+    ['an intent file', { 'ivk/changes/later/intents/cap/intent.md': INTENT_OK.replace('Something is true', 'Something else') }],
+    ['a second capability', { 'ivk/changes/later/intents/second/intent.md': INTENT_OK }],
+  ] as const) {
+    git(root, 'switch', '-q', '-C', 'work', old);
+    write(root, edit);
+    commit(root, name);
+    for (const label of [false, true]) {
+      const r = judge(root, { label });
+      expect(r.exitCode, `${name}, label ${label}\n${r.out}`).toBe(1);
+      expect(r.out, name).toMatch(/^error: ivk\/changes\/later: /m);
+    }
+  }
 });

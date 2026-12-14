@@ -14,6 +14,12 @@ The guard SHALL judge the files a pull request changes by the zones, owner-event
 - THEN each is reported as it is for a branch cut from the tip, and the label covers the zone and the command as it does today
 - CHECK: `npx vitest run tests/untrusted/today-rules.test.ts -t "a branch from before the rules is judged by them"`
 
+#### Scenario: A change the tip approved
+- GIVEN a default branch that approved a change after an older commit
+- WHEN a pull request cut from that commit edits the change's intent files or its change file
+- THEN it is reported, with and without the label
+- CHECK: `npx vitest run tests/untrusted/today-rules.test.ts -t "a change the tip approved cannot be changed from an old start"`
+
 #### Scenario: A branch that is only behind
 - GIVEN the same default branch, which also raised the default risk, made the risk policy stricter and turned the replay requirement on, and a pull request cut from the older commit that changes none of those files and not the config
 - WHEN the guard judges it

@@ -52,6 +52,29 @@ test('a link out of the project is reported at every level', () => {
   }
 });
 
+test('a link out of the project is reported when it comes back in through the folder of the pull request', () => {
+  // In CI the pull request is checked out in .ivk-pr inside the judge's folder: a link that
+  // leaves the project and names that folder lands back inside it on the runner only.
+  for (const path of ['ivk', 'ivk/intents', 'ivk/ledger.jsonl', '.claude/settings.json', 'src']) {
+    const root = origin();
+    cpSync(join(root, path), join(root, 'mirror', path), { recursive: true });
+    linked(root, path, `${'../'.repeat(path.split('/').length)}.ivk-pr/mirror/${path}`);
+    for (const label of [false, true]) {
+      const r = inCi(root, 'work', { label });
+      expect(r.exitCode, `${path}, label ${label}\n${r.out}`).toBe(1);
+      expect(r.out, path).toMatch(new RegExp(`^::error::${path.replace(/[.]/g, '\\.')}: .*link`, 'm'));
+    }
+  }
+  // Two links in a row: the first stays inside, the second leaves.
+  const chained = origin();
+  cpSync(join(chained, 'ivk/intents'), join(chained, 'mirror'), { recursive: true });
+  symlinkSync('../.ivk-pr/mirror', join(chained, 'hop'));
+  linked(chained, 'ivk/intents', '../hop');
+  const r = inCi(chained);
+  expect(r.exitCode, r.out).toBe(1);
+  expect(r.out).toMatch(/^::error::ivk\/intents: .*link/m);
+});
+
 test('a link that reads one text in CI and another in a clone is reported', () => {
   const root = origin();
   // First pull request: a copy of the canonical intents under a folder named like the clone.
@@ -201,4 +224,16 @@ test('a project in a subfolder compares the tracked files of its own folder', ()
   write(app, { 'src/auth/node_modules/jwt/index.js': 'module.exports = 2;\n' });
   commit(top, 'changed package file');
   expect(judge(app).out).toMatch(/^error: src\/auth\/node_modules\/jwt\/index\.js: in the zone/m);
+});
+
+test('a submodule in place of the guard workflow is a finding, not a crash', () => {
+  const sub = repository({ 'x.yml': 'name: x\n' }, CONFIG, { hooks: false });
+  const root = origin();
+  git(root, 'rm', '-q', WORKFLOW);
+  git(root, 'submodule', '--quiet', 'add', sub, WORKFLOW);
+  commit(root, 'the guard workflow as a submodule');
+  const r = inCi(root);
+  expect(r.exitCode, r.out).toBe(1);
+  expect(r.out).toMatch(/ivk-guard\.yml/);
+  expect(r.out).not.toMatch(/EISDIR|^\s+at /m);
 });

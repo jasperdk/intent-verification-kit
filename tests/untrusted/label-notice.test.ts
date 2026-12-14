@@ -28,3 +28,14 @@ test('a notice names the added record and the files changed beside it', () => {
   expect(own).toContain('The Owner');
   expect(own).not.toContain('intents/c1/intent.md');
 });
+
+test('a notice for a verdict line names the verdict and its date', () => {
+  const root = repository();
+  const line = JSON.stringify({ v: 3, type: 'verdict', id: 'gone', date: '2026-12-14', verdict: 'partly', note: 'two rows' });
+  write(root, { 'ivk/ledger.jsonl': `${line}\n` });
+  commit(root, 'a verdict');
+  const r = judge(root, { label: true });
+  const notice = r.out.split('\n').find((l) => l.startsWith('notice: ivk/ledger.jsonl: a verdict')) ?? '';
+  expect(notice, r.out).toContain('"partly"');
+  expect(notice).toContain('2026-12-14');
+});
