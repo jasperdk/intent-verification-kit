@@ -696,6 +696,11 @@ Lines are only ever appended.
 - `corrects` lists the archived changes this change corrects.
 - A verdict line is written by `ivk verdict`. The latest verdict for an ID is
   the one `ivk ledger` uses; earlier ones stay in the file. It records no name.
+- `carried`, written after `red_to_baseline` and only when there is one, lists the edits of
+  other archives the change's intent carried, which kept its approval
+  ([Carried edits](workflow.md#carried-edits)): one `{"from","capability","item"}` per archived
+  change, capability and item, where `item` is `Outcome "<name>"`, `Constraint "<name>"` or
+  `intent.md`. A line without it carried nothing, or was written before edits could be carried.
 - `content`, on an archive line, names what the change published: for each capability,
   the SHA-256 of the canonical `intent.md` (`null` when the capability has none) and
   of `spec.md`, as they stand once `archive` wrote them.
