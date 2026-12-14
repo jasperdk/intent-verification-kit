@@ -56,7 +56,8 @@ if (build.status !== 0) refuse(`npm run build failed:\n${build.stdout}${build.st
 const work = mkdtempSync(join(tmpdir(), 'ivk-release-'));
 process.on('exit', () => rmSync(work, { recursive: true, force: true }));
 {
-  const pack = run('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', work], ROOT, WINDOWS);
+  // npm publish passes its config on as npm_config_*: --dry-run=false keeps a rehearsal's dry run from this pack.
+  const pack = run('npm', ['pack', '--json', '--ignore-scripts', '--dry-run=false', '--pack-destination', work], ROOT, WINDOWS);
   if (pack.status !== 0) refuse(`npm pack failed:\n${pack.stderr}`);
   const [packed] = JSON.parse(pack.stdout);
   const files = packed.files.map((f) => f.path);

@@ -25,8 +25,8 @@ function releaseCopy(): string {
   return dir;
 }
 
-const prepublish = (dir: string) => {
-  const r = spawnSync('node', ['scripts/prepublish.mjs'], { cwd: dir, encoding: 'utf8' });
+const prepublish = (dir: string, env: Record<string, string> = {}) => {
+  const r = spawnSync('node', ['scripts/prepublish.mjs'], { cwd: dir, encoding: 'utf8', env: { ...process.env, ...env } });
   return { exitCode: r.status, out: `${r.stdout}${r.stderr}` };
 };
 
@@ -41,6 +41,13 @@ test('prepublish: from an unbuilt clone it builds dist from scratch and checks t
   expect(r.out).toContain(`ivk ${PKG.version}`);
   expect(r.exitCode).toBe(0);
   expect(existsSync(join(dir, 'dist', 'cli.js'))).toBe(true);
+});
+
+test('prepublish: npm publish --dry-run, whose config reaches the script as npm_config_dry_run, still passes', () => {
+  const dir = releaseCopy();
+  const r = prepublish(dir, { npm_config_dry_run: 'true' });
+  expect(r.out).toContain(`ivk ${PKG.version}`);
+  expect(r.exitCode).toBe(0);
 });
 
 test('prepublish: a stale file in dist is removed before the build', () => {
