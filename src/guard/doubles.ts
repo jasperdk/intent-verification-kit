@@ -1,0 +1,77 @@
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+/**
+ * Rule M of the guard (guard-gaps): a path a pull request adds that differs from a protected
+ * path, or from a folder on the way to one, only in upper and lower case or in Unicode form.
+ * A Mac or Windows takes the two for one file, and the rules, which compare names exactly,
+ * would judge only one of them.
+ *
+ * Only a part of the path that is new, a folder or the file that no entry of exactly that
+ * name on the base has, makes it a double. So a project that already holds two such names is
+ * not stuck: a file added to the rightly named folder is no double. The rule is a function of
+ * lists of paths, so that it is tested on a disk that cannot hold two such names.
+ */
+
+/** A name with case and Unicode form made one, as a Mac or Windows takes it. */
+export const fold = (name: string): string => name.normalize('NFC').toUpperCase().toLowerCase();
+
+/** Every path and every folder on the way to one. */
+function withFolders(paths: readonly string[]): Set<string> {
+  const out = new Set<string>();
+  for (const path of paths) {
+    const parts = path.split('/');
+    for (let i = 1; i <= parts.length; i++) out.add(parts.slice(0, i).join('/'));
+  }
+  return out;
+}
+
+/**
+ * The doubles a pull request adds: each added path, and the path it doubles. A part of it
+ * that is new is a double when it folds to the same as a different entry of the base and
+ * either is protected, or a protected path lies under that entry; or when the path, once
+ * folded, lies in a protected place where the path as written does not.
+ */
+export function doubles(base: readonly string[], head: readonly string[], isProtected: (path: string) => boolean): Array<{ path: string; of: string }> {
+  const before = withFolders(base);
+  const byFold = new Map<string, string[]>();
+  for (const entry of before) byFold.set(fold(entry), [...(byFold.get(fold(entry)) ?? []), entry]);
+  // An entry is protected, or a folder on the way to a protected path.
+  const guarded = new Set([...before].filter(isProtected).flatMap((path) => [...withFolders([path])]));
+  const found: Array<{ path: string; of: string }> = [];
+  for (const path of head) {
+    if (before.has(path)) continue;
+    const parts = path.split('/');
+    for (let i = 1; i <= parts.length; i++) {
+      const part = parts.slice(0, i).join('/');
+      if (before.has(part)) continue;
+      // The first new part decides: the rest lies under it.
+      const twin = (byFold.get(fold(part)) ?? []).find((entry) => entry !== part && (guarded.has(entry) || isProtected(part)));
+      if (twin !== undefined) found.push({ path, of: twin });
+      else if (!isProtected(path) && isProtected(fold(path))) found.push({ path, of: fold(path) });
+      break;
+    }
+  }
+  return found;
+}
+
+/** Every file of a project by its path, the folders of git and of packages left out. */
+export function pathsIn(root: string): string[] {
+  const out: string[] = [];
+  const walk = (rel: string) => {
+    let entries;
+    try {
+      entries = readdirSync(join(root, rel), { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.name === '.git' || entry.name === 'node_modules') continue;
+      const path = rel === '' ? entry.name : `${rel}/${entry.name}`;
+      if (entry.isDirectory()) walk(path);
+      else out.push(path);
+    }
+  };
+  walk('');
+  return out;
+}

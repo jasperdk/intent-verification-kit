@@ -6,11 +6,13 @@ import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { hookConfigFiles, readHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
 import { riskPolicy, weakerPolicy } from '../risk-policy.js';
 import { agentNext, ownerNext } from '../hints.js';
+import { PROJECT_FOLDER } from '../project.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
 import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
 import { notApproved } from './approved.js';
 import { fingerprint } from './fingerprint.js';
 import { closedByArchive } from './moved.js';
+import { doubles, pathsIn } from './doubles.js';
 import { changedSettings, publishSettings } from './publish.js';
 import { readRiskStatements } from '../change/risk-statements.js';
 
@@ -585,6 +587,18 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
         );
       }
     }
+  }
+
+  // M. A path added under a name that differs from a protected one only in upper and lower
+  // case or in Unicode form: a Mac or Windows takes the two for one, the rules do not.
+  const hookFiles = new Set(hookConfigFiles());
+  const isProtected = (path: string) => path === PROJECT_FOLDER || path.startsWith(`${PROJECT_FOLDER}/`) || hookFiles.has(path) || inZone(zones, path) !== undefined;
+  for (const { path, of } of doubles(pathsIn(base), pathsIn(head), isProtected)) {
+    found.push(
+      `${path}: a double of ${of}, which it differs from only in upper and lower case or in Unicode form. A Mac or ` +
+        'Windows takes the two for one file, and only one of them would be judged. ' +
+        agentNext(`give ${path} the name of the path it doubles, or another name`),
+    );
   }
 
   // G. A zone is removed or narrowed only by the owner.
