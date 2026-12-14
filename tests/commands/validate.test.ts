@@ -35,7 +35,7 @@ function project(files: Record<string, string>, config = 'version: 1\ndefault_ri
   return root;
 }
 
-test('findProjectRoot walks up to the folder holding ivk/config.yaml', () => {
+test('findProjectRoot walks up to the folder holding openintend/config.yaml', () => {
   const root = project({ 'src/deep/file.txt': '' });
   expect(findProjectRoot(join(root, 'src/deep'))).toBe(root);
   expect(findProjectRoot(tmpdir())).toBeNull();

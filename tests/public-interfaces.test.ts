@@ -413,12 +413,12 @@ describe('the package', () => {
     for (const name of JSON_COMMANDS) expect(files).toContain(`schemas/json/${name}.schema.json`);
     expect(files).toContain('dist/index.js');
     expect(files).toContain('dist/index.d.ts');
-    expect(files).toContain('bin/openintend.js');
+    expect(files).not.toContain('bin/openintend.js');
   });
 
   test('the bin entry stays', () => {
     // `ivk` was added beside it; the entry a project may already use is as it was.
-    expect(PACKAGE.bin).toEqual({ ivk: 'bin/ivk.js', openintend: 'bin/openintend.js' });
+    expect(PACKAGE.bin).toEqual({ ivk: 'bin/ivk.js' });
   });
 });
 

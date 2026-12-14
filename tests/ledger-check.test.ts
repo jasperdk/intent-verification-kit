@@ -124,7 +124,7 @@ test('a canonical intent recorded as null must not exist', () => {
   expect(check(root).stdout).toContain('ivk/intents/cap/intent.md exists; line 1 published none for cap');
 });
 
-test('a capability key outside ivk/intents is reported and not read', () => {
+test('a capability key outside openintend/intents is reported and not read', () => {
   const content = { '../../x': { intent: null, spec: sha('S\n') } };
   const r = check(project({ [LEDGER]: chain(parsed(archiveLine('a', { content }))) }));
   expect(r.exitCode).toBe(1);

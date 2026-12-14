@@ -178,7 +178,7 @@ test('effective risk is the higher of the change risk and each existing capabili
   expect(effectiveRisk(loadChange(defaulted, 'c1'))).toBe('standard');
 });
 
-test('canonical capabilities are the folders under ivk/intents with an intent.md', () => {
+test('canonical capabilities are the folders under openintend/intents with an intent.md', () => {
   const root = project({
     ...canonical('b', { 'intent.md': INTENT_OK }),
     ...canonical('a/nested', { 'intent.md': INTENT_OK }),
@@ -201,6 +201,6 @@ test.skipIf(process.getuid?.() === 0)('a canonical folder that cannot be listed 
   }
 });
 
-test('ivk/intents that is a file counts as no canonical capabilities', () => {
+test('openintend/intents that is a file counts as no canonical capabilities', () => {
   expect(canonicalCapabilities(project({ 'ivk/intents': 'x' }))).toEqual([]);
 });

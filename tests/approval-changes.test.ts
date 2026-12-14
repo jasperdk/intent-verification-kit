@@ -234,7 +234,7 @@ test('unchanged text is counted, with the files that hold it', () => {
   const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((n) => `### Outcome: ${n}\n${n} is true.\n`).join('\n');
   const base = BASE.replace(/### Outcome: O[\s\S]*(?=## Constraints)/, `${six}\n`);
   const text = summary(changed({ delta: '## MODIFIED Outcomes\n\n### Outcome: a\na is true.\n\n### Outcome: b\nb is false.\n' }, base));
-  expect(text).toContain('\n  Unchanged: 5 outcomes, 3 constraints, 4 sections, in\n  ivk/intents/cap/intent.md\n  Full text: ivk/changes/c/intents/cap/delta.md\n');
+  expect(text).toContain('\n  Unchanged: 5 outcomes, 3 constraints, 4 sections, in ivk/intents/cap/intent.md\n  Full text: ivk/changes/c/intents/cap/delta.md\n');
   // A complete intent holds all of it itself.
   expect(complete(BASE.replace('P is true.', 'P is false.'))).toContain(
     '\n  Unchanged: 1 outcome, 3 constraints, 4 sections\n  Full text: ivk/changes/c/intents/cap/intent.md\n',

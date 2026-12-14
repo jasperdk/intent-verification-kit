@@ -437,7 +437,7 @@ test('a capability folder that links to a folder outside the project is refused'
   expect(snapshot(away)).toEqual({});
 });
 
-test('ivk/intents linked to a folder outside the project refuses every capability', () => {
+test('openintend/intents linked to a folder outside the project refuses every capability', () => {
   const away = outside();
   const root = twoCapabilities();
   symlinkSync(away, join(root, 'ivk/intents'));
@@ -456,7 +456,7 @@ test('openintend itself linked to a folder outside the project is refused', () =
   renameSync(join(root, 'ivk'), join(away, 'ivk'));
   symlinkSync(join(away, 'ivk'), join(root, 'ivk'));
   const before = snapshot(away);
-  refused(root, /zed: openintend is a link to a path outside the project; archive writes only inside it/);
+  refused(root, /zed: ivk is a link to a path outside the project; archive writes only inside it/);
   expect(snapshot(away)).toEqual(before);
 });
 

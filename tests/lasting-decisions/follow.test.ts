@@ -294,7 +294,7 @@ test('an archive whose ledger is in order is left alone, as before', () => {
   onMain(root, () => archived(root, 'far'));
   const was = snapshot(root);
   expect(archive(root, 'h')).toMatchObject(nothing);
-  expect(snapshot(join(root, 'ivk'))).toEqual(Object.fromEntries(Object.entries(was).filter(([p]) => p.startsWith('ivk/')).map(([p, t]) => [p.slice(11), t])));
+  expect(snapshot(join(root, 'ivk'))).toEqual(Object.fromEntries(Object.entries(was).filter(([p]) => p.startsWith('ivk/')).map(([p, t]) => [p.slice('ivk/'.length), t])));
   // On the default branch itself.
   git(root, 'checkout', '-q', 'main');
   expect(archive(root, 'far')).toMatchObject({ exitCode: 0, stdout: 'far: already archived; nothing written' });

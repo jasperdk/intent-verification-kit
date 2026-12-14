@@ -375,7 +375,7 @@ test('a canonical spec.md that links outside the project is refused and the outs
   expect(readFileSync(join(away, 'spec.md'), 'utf8')).toBe('NOT PART OF THIS PROJECT\n');
 });
 
-test('ivk/intents linked outside the project is refused before anything runs', () => {
+test('openintend/intents linked outside the project is refused before anything runs', () => {
   const away = realpathSync(mkdtempSync(join(tmpdir(), 'outside-')));
   const root = project(flow2Files('c1'));
   makeVerified(root, 'c1');
@@ -433,7 +433,7 @@ test('a capability folder that is a file is refused and its risk is not read', (
   refusedBeforeRunning(root, /cap: ivk\/intents\/cap is a file, not a folder/, /accept not checked: the risk stored for cap cannot be read/);
 });
 
-test.skipIf(isRoot)('an unwritable ivk/changes is refused with the old message', () => {
+test.skipIf(isRoot)('an unwritable openintend/changes is refused with the old message', () => {
   const root = project(flow2Files('c1'));
   makeVerified(root, 'c1');
   const dir = join(root, 'ivk/changes');

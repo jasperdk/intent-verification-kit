@@ -28,7 +28,7 @@ function refused(root: string, pattern: RegExp) {
   expect(existsSync(join(root, 'ivk/intents/zed'))).toBe(false);
 }
 
-test('refused before publishing when ivk/changes/archive is a file', () => {
+test('refused before publishing when openintend/changes/archive is a file', () => {
   const root = ready();
   writeFileSync(join(root, 'ivk/changes/archive'), 'x');
   refused(root, /the archive folder ivk\/changes\/archive is a file, not a folder; archive cannot move the change there/);
@@ -41,7 +41,7 @@ test('the archive-folder refusal is listed with the other refusals', () => {
   refused(root, /abc: ivk\/intents\/abc\/intent\.md is a folder[\s\S]*ivk\/changes\/archive is a file/);
 });
 
-test('refused when ivk/changes/archive is a link to nothing', () => {
+test('refused when openintend/changes/archive is a link to nothing', () => {
   const root = ready();
   symlinkSync(join(root, 'missing'), join(root, 'ivk/changes/archive'));
   refused(root, /the archive folder ivk\/changes\/archive is a link to nothing, not a folder/);
@@ -67,7 +67,7 @@ test.skipIf(isRoot)('refused when the archive folder cannot be written', () => {
   }
 });
 
-test.skipIf(isRoot)('refused before publishing when ivk/changes cannot be written and archive is missing', () => {
+test.skipIf(isRoot)('refused before publishing when openintend/changes cannot be written and archive is missing', () => {
   const root = ready();
   const dir = join(root, 'ivk/changes');
   chmodSync(dir, 0o500);
@@ -78,7 +78,7 @@ test.skipIf(isRoot)('refused before publishing when ivk/changes cannot be writte
   }
 });
 
-test.skipIf(isRoot)('refused when ivk/changes cannot be written and archive exists', () => {
+test.skipIf(isRoot)('refused when openintend/changes cannot be written and archive exists', () => {
   const root = ready();
   const dir = join(root, 'ivk/changes');
   mkdirSync(join(dir, 'archive'));
