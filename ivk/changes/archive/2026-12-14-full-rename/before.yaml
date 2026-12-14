@@ -1,0 +1,1713 @@
+# What "ivk archive" replaced, for "ivk archive <change> --undo". Written by the CLI.
+capabilities:
+  - capability: product-name
+    files:
+      intent.md: >
+        # product-name
+
+
+        ## Intent
+
+
+        The product is called OpenIntend, and the name does not say what it
+        does. What the
+
+        tool adds to intent-driven development is verification: an intent a
+        person approved,
+
+        gates that hold until it is approved, checks that `verify` runs against
+        a spec, and a
+
+        record of what was decided. The owner has renamed the product to Intent
+        Verification
+
+        Kit, with the command `ivk`, and has moved the repository to
+
+        github.com/jasperdk/intent-verification-kit, with a website at
+        intentverification.dev.
+
+
+        After this change a person or an agent who reads the README, the help,
+        the CLI's
+
+        messages, the instructions an agent is given, or the hooks a project
+        installs meets
+
+        one name for the product and one command. A project set up with
+        OpenIntend keeps
+
+        working without a migration step: its folder, its approvals, its ledger,
+        its installed
+
+        hooks and the commands in its scripts still work. The record of what was
+        decided under
+
+        the old name stays as it was written.
+
+
+        ## Domain Context
+
+
+        - **Product name:** what the tool is called in prose: "Intent
+        Verification Kit",
+          "OpenIntend" until this change.
+        - **Command:** the name a person or a script types to run the CLI:
+        `ivk`, `openintend`
+          until this change.
+        - **Alias:** a second name for the same command that runs the same
+        program with the
+          same arguments, options, output and exit codes.
+        - **Package name:** the `name` in `package.json`, which a registry and
+        `npx` use.
+
+        - **Project folder:** the `openintend/` folder at the root of every
+        project, with
+          `config.yaml`, the ledger, canonical intents and changes.
+        - **Identifier:** a name that something else points to by its exact
+        text: a file
+          path, a folder, a marker the tool looks for in a file it wrote, an environment
+          variable, a capability ID, a change ID, an eval arm, or a string that goes into a
+          hash.
+        - **Installed hooks and blocks:** what `hooks install`, `init` and
+        `skills install`
+          write into a project: the Claude Code settings entries, the CI guard workflow, the
+          pre-push hook, the instructions block in `AGENTS.md` and the skill file, each
+          recognised by the tool by its text.
+        - **Owner-only commands:** `approve`, `accept` (and `review`),
+        `verdict`,
+          `fidelity --review` and `override`, which the hooks and the guard refuse to an agent.
+        - **Current text:** what people and agents read to use the tool today:
+        `README.md`,
+          the documentation under `docs/` other than `docs/superpowers/`, `CLAUDE.md`, `AGENTS.md`, `package.json`, the CLI's output and help, the
+          `instructions` topics and templates, the text `init`, `hooks install` and
+          `skills install` write, the JSON Schemas in `schemas/`, the evals' documentation and
+          prompts, `examples/`, and comments and names in `src/`, `adapters/` and `scripts/`.
+        - **History:** what records an earlier decision or state:
+        `openintend/ledger.jsonl`,
+          everything under `openintend/changes/archive/`, the approved files of other open
+          changes, and the dated documents under `docs/superpowers/`, `research_notes/`,
+          `reports/` and `evals/results/`.
+        - **Canonical text:** the canonical intents and specs under
+        `openintend/intents/`,
+          changed only by `openintend archive`. Where it names a command as
+          `openintend <command>`, it means that command under either name.
+
+        ## Outcomes
+
+
+        ### Outcome: Current text names the product Intent Verification Kit
+
+        In current text the product is "Intent Verification Kit", written that
+        way, in title
+
+        case. Prose does not abbreviate it; the command `ivk` is written as
+        code. The word
+
+        "OpenIntend" no longer appears in current text, except in the one README
+        sentence that
+
+        gives the earlier name (see the next outcome), inside an identifier, and
+        in the
+
+        pattern of the check that looks for it. The README's title is the new
+        name.
+
+        *My call:* no "IVK" in prose, so the abbreviation is only ever the
+        command.
+
+
+        ### Outcome: The README says what the product was called
+
+        `README.md` says once, near the top, that Intent Verification Kit was
+        called
+
+        OpenIntend before this change, that `openintend` still works as an alias
+        of `ivk`, and
+
+        that the project folder is still `openintend/`. A reader who meets the
+        old name in the
+
+        archive, the ledger, a dated document or an older project can therefore
+        tell what it
+
+        means.
+
+
+        ### Outcome: The command is ivk, and openintend still works
+
+        The installed package provides the command `ivk`. The command
+        `openintend` runs the
+
+        same program: every command, option, output line and exit code is the
+        same under
+
+        either name. Current text, the help and every message that names a
+        command name it
+
+        as `ivk` (for example `Run "ivk hooks install"`), whichever name started
+        the program.
+
+        `node bin/ivk.js` runs the CLI from a clone, and `node
+        bin/openintend.js` still does.
+
+        *Owner decision (2026-12-08):* `ivk` is the documented command and
+        `openintend` stays
+
+        an alias of the same binary.
+
+        *My call:* the alias has no end date. Removing it is a later change that
+        the owner
+
+        approves, announced in the README at least one release before.
+
+        *My call:* the alias prints no deprecation notice, so scripts and tests
+        that read its
+
+        output see no difference.
+
+
+        ### Outcome: The package is named ivk
+
+        The `name` in `package.json` is `ivk`, and its `repository`, `bugs` and
+        `homepage`
+
+        point to the new repository. `homepage` is intentverification.dev once
+        that site
+
+        serves a page, and the repository until then. The README's install
+        instructions use
+
+        the new repository URL.
+
+        *Owner decision (2026-12-08):* the package is `ivk`, or
+        `intent-verification-kit` if
+
+        `ivk` is taken. `ivk` is free on npm today (checked 2026-12-08); if it
+        is taken when the
+
+        package is first published, the name is `intent-verification-kit`, with
+        the command
+
+        unchanged.
+
+
+        ### Outcome: Environment variables have the new prefix, and the old
+        names still work
+
+        `IVK_CHANGE` and `IVK_TEST_RESULTS` do what `OPENINTEND_CHANGE` and
+
+        `OPENINTEND_TEST_RESULTS` do today. The old names are still read. When
+        both the new
+
+        and the old name are set, the new one is used. A replay gives a
+        project's
+
+        `replay_setup` command the starting checkout in `IVK_CHECKOUT`, and
+        still in
+
+        `OPENINTEND_CHECKOUT`, so a command written with the old name works
+        unchanged. Current
+
+        text names the new ones, and this repository's CI sets
+        `IVK_TEST_RESULTS`.
+
+        *Owner decision (2026-12-08):* the `IVK_` prefix, with
+        `OPENINTEND_TEST_RESULTS` and
+
+        `OPENINTEND_CHANGE` still read.
+
+        *My call:* the new name wins when both are set.
+
+        *My call:* `OPENINTEND_CHECKOUT`, which came after that decision,
+        follows the same rule.
+
+
+        ### Outcome: Hooks and blocks written by OpenIntend are still the tool's
+        own
+
+        `hooks install`, `hooks status`, `skills install`, `skills status`,
+        `validate`, `init`
+
+        and the guard recognise every hook, every instructions block and every
+        skill file that
+
+        an earlier version wrote, by the same markers and file paths they
+        recognise today. New
+
+        text they write names the product and the command by the new names. An
+        installed hook,
+
+        block or skill file whose text is from before this change counts as out
+        of date, and
+
+        `ivk hooks install`, `ivk init` or `ivk skills install` updates it in
+        place, as they
+
+        update any that is out of date today. Nothing is reported as
+
+        missing, refused as not the tool's own, or written twice.
+
+        *My call:* old text counts as out of date rather than current, so `hooks
+        status`
+
+        tells a project once that its hooks predate the rename, and one run of
+
+        `ivk hooks install` brings them current.
+
+
+        ### Outcome: A check keeps the old name out of current text
+
+        A check fails when the product name "OpenIntend" appears in current text
+        outside the
+
+        README sentence that gives the earlier name and the check's own pattern,
+        and when
+
+        current text other than that sentence names the command as `openintend
+        <command>`.
+
+        The identifiers above, the old environment variable names where they are
+        read, and
+
+        the alias where it is defined or tested are not the product name. It
+        names the file and the line. Tests, canonical
+
+        text and history are outside what it looks at: tests run the alias on
+        purpose, and
+
+        archiving another change whose approved text still says OpenIntend does
+        not make it
+
+        fail.
+
+
+        ## Constraints
+
+
+        ### Constraint: Every process rule holds under every name
+
+        The tool-call hook and the guard refuse an owner-only command run as
+        `ivk`, `ivk.js`,
+
+        `bin/ivk.js`, through `npx ivk` or the package name, exactly as they
+        refuse it run as
+
+        `openintend`, `openintend.js`, `bin/openintend.js` or `dist/cli.js`
+        today, and with the
+
+        same exit code. No name, path or runner of the CLI lets an agent record
+        an approval,
+
+        an acceptance, a review or a verdict, or override an approved file.
+
+
+        ### Constraint: The project folder and the other identifiers keep their
+        exact text
+
+        The project folder stays `openintend/`, in this repository and in every
+        project, and
+
+        the CLI reads no other folder. The markers `<!-- openintend:begin` and
+
+        `<!-- openintend:end -->`, the CI guard workflow's path
+
+        `.github/workflows/openintend-guard.yml`, the skill's name
+        `openintend-spec`, the
+
+        capability ID `openintend`, the eval arm `openintend`, every change ID
+        and every ledger
+
+        field keep their exact text. Where
+
+        current text names one of them, it names it as it is.
+
+        *Owner decision (2026-12-08):* the folder is not renamed and there is no
+        migration.
+
+        Renaming it would change every path in every ledger line, approval and
+        guard rule, and give every
+
+        project a migration step, for a name that users meet only as a folder.
+
+        *My call:* lowercase `openintend` stays the namespace of what the tool
+        keeps in a
+
+        project (the folder, the markers, the workflow file name, the skill's
+        name); the product
+
+        name and the command are what change.
+
+
+        ### Constraint: Every approval still holds
+
+        What the build of this change alters (code, current text, the names the
+        CLI answers
+
+        to, and every input to a digest other than canonical text) closes no
+        gate. After the
+
+        build, `gate <change> intent` (or `tasks`) gives the same answer as
+        before for every
+
+        open change in this repository and in a project set up before the
+        change, and every
+
+        recorded approval, acceptance and review digest still matches its files.
+        No string the
+
+        code puts into a digest changes.
+
+
+        The one exception is the archive of this change. An approval of a delta
+        is bound to the
+
+        canonical text of the outcomes and constraints that delta names, so
+        archiving this
+
+        change closes, with "canonical changed", the intent gate of an approved
+        open change
+
+        whose delta names one of the outcomes or constraints reworded here. No
+        change that is
+
+        open when this intent is approved does.
+
+
+        ### Constraint: History stays as it was written
+
+        No byte of `openintend/ledger.jsonl`, of anything under
+        `openintend/changes/archive/`,
+
+        of the approved files of another open change, or of the dated documents
+        under
+
+        `docs/superpowers/`, `research_notes/`, `reports/` and `evals/results/`
+        changes. Links
+
+        in the documentation to CI runs of the repository before it moved keep
+        their URLs: those
+
+        runs exist only there.
+
+
+        ### Constraint: Behaviour does not change
+
+        Apart from the names above, no command, option, exit code, file format,
+        gate, record
+
+        or refusal changes. A message changes only where it names the product or
+        the command.
+
+
+        ### Constraint: Every renamed check still selects a test
+
+        When a test title is renamed, every canonical `CHECK:` line whose `-t`
+        pattern
+
+        selected that test still selects it, and a check whose pattern names the
+        old text is
+
+        updated in the same change through a spec delta. No check selects
+        nothing.
+
+
+        ## Out of Scope
+
+
+        - Publishing the package, which is the owner's step. The repository has
+        already moved to
+          github.com/jasperdk/intent-verification-kit; this change only points the README and
+          `package.json` there.
+        - The website at intentverification.dev (planned in another session).
+
+        - The method's name, "intent-driven development", and the workflow's
+        name, which the
+          change `intent-driven-naming` settles. *Owner decision (2026-12-08):* the product name is
+          this separate change, not part of `intent-driven-naming`.
+        - The five capabilities that the change `convert-own-intents` rewrote
+          (`change-authoring`, `governed-workflow`, `intent-first-workflow`, `intent-format`,
+          `openintend`). Their text names neither the product nor the command, apart from a
+          note in `openintend` that quotes the spelling rule it retires.
+        - The canonical intents of `evals`, `project-config` and
+        `public-interfaces`, which say
+          OpenIntend in one element each. They have no Ethical Considerations, which a merged
+          intent at risk `high` needs, and a rename should not write them. *My call:* leave each
+          for the next change to it.
+        - The canonical `invariant-tests`, which says OpenIntend in four places.
+        It holds a
+          constraint from the change that created it ("Tests only") that no check can show, so a
+          change that touches it asks the owner for an acceptance because of that constraint
+          alone. *My call:* leave it for a change that retires the constraint.
+        - Canonical text that names the command as `openintend <command>` and
+        not the product.
+          It stays true through the alias, and a later change that touches it rewords it.
+          *My call:* an intent delta is written only for a capability whose intent names the
+          product (23, the four above aside), and restates only the elements, outcomes and
+          constraints that name it, with "OpenIntend" replaced by "Intent Verification Kit" and
+          `openintend <command>` by `ivk <command>`, so that no restated text mixes the old and
+          the new command. Text that names the command alone is not touched, so the deltas stay
+          few and reword nothing another open change rewords.
+        - Approved text of other open changes that says OpenIntend. It reaches
+        canonical text
+          when those changes are archived, and a later change rewords it.
+        - A project folder under a new name, and a `migrate` command.
+
+
+        ## Ethical Considerations
+
+
+        A rename that reaches only some places, or one that rewrites history to
+        match, can
+
+        mislead whoever audits an earlier decision. Keeping history byte for
+        byte and saying in
+
+        the README what the product was called protects them. A project that
+        adopted the tool
+
+        under its old name must not lose a working hook, an approval or a
+        refusal through the
+
+        rename: a hook that stops recognising itself, or an owner-only command
+        that the hooks
+
+        no longer recognise under its new name, would quietly weaken the rules
+        agents work
+
+        under. Nobody loses access to anything.
+      spec.md: >
+        # Spec: product-name
+
+
+        ## Criteria
+
+
+        ### Criterion: Current text uses the new name
+
+        Serves: Current text names the product Intent Verification Kit, A check
+        keeps the old name out of current text
+
+        A check SHALL fail, naming the file and the line, when "OpenIntend"
+        appears in current text, or the command is named as `openintend
+        <command>` there, outside the one README line that gives the earlier
+        name and the links to CI runs of the repository before it moved. An
+        environment variable SHALL be named by its old name only where the new
+        one is named beside it. The title of `README.md` SHALL be "Intent
+        Verification Kit".
+
+
+        #### Scenario: Current text passes
+
+        - GIVEN `README.md`, `CLAUDE.md`, `AGENTS.md`, the pages under `docs/`
+        outside `docs/superpowers/`, the CLI, its adapters, scripts and schemas,
+        the walkthrough, and the evals' documentation, prompts and tasks
+
+        - WHEN the check reads them
+
+        - THEN it finds nothing, and the README's title is the new name
+
+        - CHECK: `npx vitest run tests/product-name.test.ts -t "names the
+        product and the command by the new names"`
+
+
+        #### Scenario: The old name comes back
+
+        - GIVEN the old product name in a comment, the old command in a page,
+        also broken over two lines, an old variable alone, and a second line
+        with the old name in the README
+
+        - WHEN the check reads them
+
+        - THEN each is reported with its file and line
+
+        - BASELINE: the check is part of its own test file, so it finds the old
+        name before the rename as it does after
+
+        - CHECK: `npx vitest run tests/product-name.test.ts -t "the old name is
+        found with its file and line, also across a line break"`
+
+
+        #### Scenario: What is not the old name
+
+        - GIVEN the project folder, the markers, the skill's name, the eval arm,
+        the alias where it is defined, and an old variable beside the new one
+
+        - WHEN the check reads them
+
+        - THEN it finds nothing
+
+        - BASELINE: the check is part of its own test file, so it allows the
+        same before the rename as after
+
+        - CHECK: `npx vitest run tests/product-name.test.ts -t "identifiers, the
+        alias and the old variables beside the new ones are not the old name"`
+
+
+        #### Scenario: What the check leaves out
+
+        - GIVEN the files the check reads
+
+        - WHEN they are listed
+
+        - THEN none is canonical text, a test or history, so archiving another
+        change whose text has the old name cannot make it fail
+
+        - BASELINE: the list of files is the same before the rename as after
+
+        - CHECK: `npx vitest run tests/product-name.test.ts -t "canonical text,
+        history and tests are not read"`
+
+
+        ### Criterion: The README gives the earlier name once
+
+        Serves: The README says what the product was called
+
+        `README.md` SHALL say once, near the top, that the product was called
+        OpenIntend, that `openintend` still works as another name of `ivk`, and
+        that the project folder is still `openintend/`.
+
+
+        #### Scenario: A reader who knows the old name
+
+        - GIVEN the README
+
+        - WHEN the lines with the old product name are read
+
+        - THEN there is one, in a paragraph near the top that names the alias
+        and the folder
+
+        - CHECK: `npx vitest run tests/product-name.test.ts -t "the README says
+        once what the product was called"`
+
+
+        ### Criterion: One program under two names
+
+        Serves: The command is ivk, and openintend still works, Behaviour does
+        not change
+
+        `ivk` and `openintend` SHALL run the same program: the same arguments
+        give the same output and the same exit code. The help and every message
+        that names a command SHALL name it as `ivk`, whichever name started the
+        program.
+
+
+        #### Scenario: The same answer under both names
+
+        - GIVEN a project with an open change
+
+        - WHEN help, reads, a refusal, a usage error and a dry run are asked for
+        under each name
+
+        - THEN the output and the exit code are the same
+
+        - CHECK: `npx vitest run tests/product-name.test.ts -t "ivk and
+        openintend give the same output and exit code"`
+
+
+        #### Scenario: Messages name ivk
+
+        - GIVEN a change that waits for its approval
+
+        - WHEN either name prints its help, the gate's answer and the loop
+        instructions
+
+        - THEN each names its commands as `ivk`
+
+        - CHECK: `npx vitest run tests/product-name.test.ts -t "help and
+        messages name commands as ivk, whichever name started it"`
+
+
+        #### Scenario: The alias through the tests of the commands
+
+        - GIVEN the tests of the commands whose messages name a command, which
+        start the CLI under its old name
+
+        - WHEN they run
+
+        - THEN each command behaves as before, with its messages naming `ivk`
+
+        - CHECK: `npx vitest run tests/commands/approve.test.ts
+        tests/commands/accept.test.ts tests/commands/block.test.ts
+        tests/commands/fidelity.test.ts tests/commands/gate.test.ts
+        tests/commands/hooks.test.ts tests/commands/init.test.ts
+        tests/commands/instructions.test.ts tests/commands/loop.test.ts
+        tests/commands/status.test.ts tests/commands/validate.test.ts`
+
+
+        ### Criterion: The package has the new name and both commands
+
+        Serves: The package is named ivk, The command is ivk, and openintend
+        still works
+
+        `package.json` SHALL be named `ivk`, SHALL provide the commands `ivk`
+        and `openintend`, and SHALL point to
+        github.com/jasperdk/intent-verification-kit; the README's install
+        instructions SHALL use that address.
+
+
+        #### Scenario: The package file and the install instructions
+
+        - GIVEN the package file, its lock file and the README
+
+        - WHEN they are read
+
+        - THEN the name, the two commands, the addresses of the repository and
+        its issues, the home page, and the clone address are the new ones
+
+        - CHECK: `npx vitest run tests/product-name.test.ts -t "the package is
+        named ivk, provides both commands and points to the repository"`
+
+
+        ### Criterion: The environment variables have the new prefix
+
+        Serves: Environment variables have the new prefix, and the old names
+        still work
+
+        `IVK_CHANGE` and `IVK_TEST_RESULTS` SHALL do what `OPENINTEND_CHANGE`
+        and `OPENINTEND_TEST_RESULTS` did; the old names SHALL still be read,
+        and the new one SHALL win when both are set. A replay SHALL give
+        `replay_setup` the starting checkout in `IVK_CHECKOUT` and in
+        `OPENINTEND_CHECKOUT`. This repository's CI SHALL set
+        `IVK_TEST_RESULTS`.
+
+
+        #### Scenario: The Stop hook
+
+        - GIVEN a change on which the agent has work left and one that waits for
+        its owner
+
+        - WHEN the Stop hook runs with the new variable, the old one, and both
+        naming different changes
+
+        - THEN each name alone works, and with both the new one decides
+
+        - CHECK: `npx vitest run tests/product-name.test.ts -t "IVK_CHANGE names
+        the change of the Stop hook, OPENINTEND_CHANGE still does, and the new
+        one wins"`
+
+
+        #### Scenario: The folder of test reports
+
+        - GIVEN the test configuration
+
+        - WHEN it is read with the new variable, the old one, and both naming
+        different folders
+
+        - THEN reports go to the folder either names alone, and with both to the
+        new one's
+
+        - CHECK: `npx vitest run tests/product-name.test.ts -t "IVK_TEST_RESULTS
+        names the report folder, OPENINTEND_TEST_RESULTS still does, and the new
+        one wins"`
+
+
+        #### Scenario: The starting checkout of a replay
+
+        - GIVEN a setup command written with the old name, and one written with
+        the new
+
+        - WHEN each change is replayed
+
+        - THEN both replays pass, and neither variable is left set
+
+        - CHECK: `npx vitest run tests/verify/replay.test.ts -t "the setup
+        command gets the starting checkout under its new and its old name"`
+
+
+        #### Scenario: CI sets the new name
+
+        - GIVEN the CI workflow
+
+        - WHEN its steps are read
+
+        - THEN the test step and the verify step name one report folder in the
+        new variable
+
+        - CHECK: `npx vitest run tests/ci.test.ts -t "each test runs once in
+        CI"`
+
+
+        ### Criterion: What an earlier version wrote is recognised and updated
+
+        Serves: Hooks and blocks written by OpenIntend are still the tool's own
+
+        A guard workflow, a pre-push hook, an instructions block and a skill
+        file written before the rename SHALL be reported as out of date, never
+        as missing or as another's, and one run of `ivk hooks install`, `ivk
+        init` or `ivk skills install` SHALL bring each to its new text in place,
+        keeping the command the hooks run. The guard SHALL report nothing for
+        that update.
+
+
+        #### Scenario: The guard workflow and the pre-push hook
+
+        - GIVEN a project whose two hooks have the text of the version before
+        the rename
+
+        - WHEN their state is asked for, the project is validated, and the hooks
+        are installed once
+
+        - THEN both were out of date and named with the command to run, and
+        afterwards both are current with the same command as before
+
+        - CHECK: `npx vitest run tests/product-name.test.ts -t "the guard
+        workflow and the pre-push hook are out of date, and one install updates
+        them in place"`
+
+
+        #### Scenario: The instructions block
+
+        - GIVEN agent instructions that hold an old block between text of the
+        project's own
+
+        - WHEN `ivk init` runs twice
+
+        - THEN the block is replaced where it was, once, and the rest is kept
+
+        - CHECK: `npx vitest run tests/product-name.test.ts -t "init replaces
+        the instructions block in place, once"`
+
+
+        #### Scenario: The skill file
+
+        - GIVEN a skill file written before the rename
+
+        - WHEN its state is asked for and the skill is installed
+
+        - THEN it is out of date and then updated, and not left alone as
+        another's
+
+        - CHECK: `npx vitest run tests/product-name.test.ts -t "the skill file
+        is out of date, not foreign, and skills install updates it"`
+
+
+        ### Criterion: The rules hold under every name
+
+        Serves: Every process rule holds under every name
+
+        The tool-call hook SHALL refuse `approve`, `accept`, `review`,
+        `verdict`, `fidelity --review` and `override` under every name and path
+        of the CLI, old and new, also through a package runner and inside
+        another shell, and SHALL let the agent's own commands through.
+
+
+        #### Scenario: Every owner-only command under every name
+
+        - GIVEN each name and path the CLI can be started by
+
+        - WHEN an agent runs each owner-only command, and each command of its
+        own
+
+        - THEN every owner-only command is refused and none of its own is
+
+        - CHECK: `npx vitest run tests/product-name.test.ts -t "an owner-only
+        command is refused"`
+
+
+        #### Scenario: The routes the hook covers
+
+        - GIVEN the shell routes the hook's own tests cover
+
+        - WHEN they are tried under both names
+
+        - THEN each is refused as before
+
+        - CHECK: `npx vitest run tests/claude-hook.test.ts`
+
+
+        ## Constraint Checks
+
+
+        ### Constraint: The project folder and the other identifiers keep their
+        exact text
+
+        - BASELINE: the folder, the markers, the workflow's path and the skill's
+        name are not touched by the rename
+
+        - CHECK: `npx vitest run tests/product-name.test.ts -t "the folder, the
+        markers and the other identifiers keep their exact text"`
+
+
+        ### Constraint: Every approval still holds
+
+        - BASELINE: nothing that goes into a digest changes; the tests hold
+        digests recorded before the rename
+
+        - CHECK: `npx vitest run tests/change/hashes.test.ts`
+
+
+        ### Constraint: History stays as it was written
+
+        - BASELINE: the dated documents are not touched by the rename
+
+        - CHECK: `npx vitest run tests/product-name.test.ts -t "dated documents
+        and the links to earlier CI runs are as they were"`
+
+        - CHECK: `npx vitest run tests/docs.test.ts -t "history is unchanged"`
+
+
+        ### Constraint: Every renamed check still selects a test
+
+        - BASELINE: titles that a check selects are kept, so every selection
+        finds its test before the rename and after
+
+        - CHECK: `npx vitest run tests/decision-words-specs.test.ts -t "every
+        title selection"`
+
+
+        ## Assumptions
+
+
+        ### Assumption: The eval log is history
+
+        `evals/CHANGES.md` is a dated log of the evals' changes, like the
+        transcripts beside it, so the check does not read it. The rename of the
+        prompts is added to it as a new entry.
+
+
+        ### Assumption: This repository's guard workflow keeps the old path of
+        the CLI
+
+        Its command stays `node bin/openintend.js guard`: the guard reads a
+        changed command as a weakened hook, and the owner would have to merge
+        past it. The alias makes the old path as good as the new one.
+
+
+        ### Assumption: Old names in code are allowed beside the new one
+
+        The code that reads an old variable names the new one on the same line,
+        so one rule covers both the code and the documentation that mentions the
+        old name.
+      capability.yaml: |
+        risk: high
+verify.yaml: >
+  runs:
+    - n: 1
+      kind: red
+      commit: 4c835e37e9750febacb8f91d2959303302fabb55
+      clean: true
+      at: 2026-12-14T08:13:22.424Z
+      by: verify
+      intent: 32e49d272ec0419871f0d3539f4482e9d906fb2c827fd333bd57e812954a3170
+      spec: ceb773aa076a171aeac7554bc5f40af9459327d4c1f1b721b8e2943931beb345
+      checks: 24
+      passed: 2
+      failed: 22
+      unchecked: 0
+      ok: false
+      results:
+        - command: npx vitest run tests/full-rename/names.test.ts -t "nothing current has
+            the old name"
+          status: failed
+          exit_code: 1
+          duration_ms: 612
+          tests: 0
+          not_red: no tests
+        - command: npx vitest run tests/full-rename/names.test.ts -t "a returning old name
+            is reported with file and line"
+          status: failed
+          exit_code: 1
+          duration_ms: 437
+          tests: 0
+          not_red: no tests
+        - command: npx vitest run tests/full-rename/names.test.ts -t "the package gives
+            the one command ivk"
+          status: failed
+          exit_code: 1
+          duration_ms: 432
+          tests: 0
+          not_red: no tests
+        - command: npx vitest run tests/full-rename/names.test.ts -t "only the variables
+            with the new name are read and set"
+          status: failed
+          exit_code: 1
+          duration_ms: 432
+          tests: 0
+          not_red: no tests
+        - command: npx vitest run tests/full-rename/folder.test.ts -t "a new project lives
+            in ivk from init to archive"
+          status: failed
+          exit_code: 1
+          duration_ms: 434
+          tests: 0
+          not_red: no tests
+        - command: npx vitest run tests/full-rename/folder.test.ts -t "everything that is
+            installed names only ivk"
+          status: failed
+          exit_code: 1
+          duration_ms: 431
+          tests: 0
+          not_red: no tests
+        - command: npx vitest run tests/full-rename/old-project.test.ts -t "every command
+            stops with the way to move"
+          status: failed
+          exit_code: 1
+          duration_ms: 434
+          tests: 0
+          not_red: no tests
+        - command: npx vitest run tests/full-rename/old-project.test.ts -t "the hook
+            protects the old folder and lets the move be made"
+          status: failed
+          exit_code: 1
+          duration_ms: 433
+          tests: 0
+          not_red: no tests
+        - command: npx vitest run tests/full-rename/old-project.test.ts -t "following the
+            message gives a working project"
+          status: failed
+          exit_code: 1
+          duration_ms: 447
+          tests: 0
+          not_red: no tests
+        - command: npx vitest run tests/full-rename/old-project.test.ts -t "two project
+            folders are refused"
+          status: failed
+          exit_code: 1
+          duration_ms: 433
+          tests: 0
+          not_red: no tests
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "a whole move passes,
+            also with an archive in it"
+          status: failed
+          exit_code: 1
+          duration_ms: 954
+          tests: 1
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "any other change in
+            a moved file is a finding"
+          status: failed
+          exit_code: 1
+          duration_ms: 2476
+          tests: 6
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "only the one
+            capability may have a new name, and only unchanged"
+          status: failed
+          exit_code: 1
+          duration_ms: 954
+          tests: 1
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "only a plain move of
+            plain files counts"
+          status: failed
+          exit_code: 1
+          duration_ms: 2894
+          tests: 7
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "a partial move, a
+            move back and another name fail"
+          status: failed
+          exit_code: 1
+          duration_ms: 939
+          tests: 1
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "a branch from before
+            the move is told what to do"
+          status: failed
+          exit_code: 1
+          duration_ms: 1073
+          tests: 1
+        - command: npx vitest run tests/full-rename/hook.test.ts -t "a protected file is
+            refused under both folder names"
+          status: failed
+          exit_code: 1
+          duration_ms: 653
+          tests: 1
+        - command: npx vitest run tests/product-name.test.ts -t "an owner-only command is
+            refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 662
+          tests: 17
+        - command: npx vitest run tests/full-rename/names.test.ts -t "the README gives the
+            earlier name once and nothing more"
+          status: failed
+          exit_code: 1
+          duration_ms: 436
+          tests: 0
+          not_red: no tests
+        - command: npx vitest run tests/full-rename/decisions.test.ts -t "this
+            repository's history kept every byte"
+          status: failed
+          exit_code: 1
+          duration_ms: 432
+          tests: 0
+          not_red: no tests
+        - command: npx vitest run tests/full-rename/decisions.test.ts -t "gates, bindings
+            and the ledger are the same after the move"
+          status: failed
+          exit_code: 1
+          duration_ms: 436
+          tests: 0
+          not_red: no tests
+        - command: npx vitest run tests/full-rename/decisions.test.ts -t "a move adds no
+            red run to replay"
+          status: failed
+          exit_code: 1
+          duration_ms: 433
+          tests: 0
+          not_red: no tests
+        - command: npx vitest run tests/full-rename/names.test.ts -t "the documentation
+            says how older intents are read"
+          status: failed
+          exit_code: 1
+          duration_ms: 432
+          tests: 0
+          not_red: no tests
+        - command: npx vitest run tests/commands/gate.test.ts
+            tests/commands/status.test.ts tests/commands/validate.test.ts
+            tests/commands/ledger.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 2849
+          tests: 155
+          not_red: passed
+      items:
+        - capability: product-name
+          kind: scenario
+          criterion: Everything current has the new name
+          name: Nothing is left
+          class: new
+          hash: de5f12f7a3f7ef6fd198b78448003406e769eeb1e3fa1d4c2f2301066ead6ed8
+          red: false
+        - capability: product-name
+          kind: scenario
+          criterion: Everything current has the new name
+          name: It comes back
+          class: new
+          hash: 19482598c887ed0eedb6a4904fa7fc4f88e7a01c5ce1857f02dd204d6c7d8d74
+          red: false
+        - capability: product-name
+          kind: scenario
+          criterion: Everything current has the new name
+          name: What the package gives
+          class: new
+          hash: ceb18fcc16d936e96eddca32049e94b185aae89ff12f5c965f457d3e7977b259
+          red: false
+        - capability: product-name
+          kind: scenario
+          criterion: Everything current has the new name
+          name: The variables
+          class: new
+          hash: 8fa7cac1eebb04d4179b09a8d2ac082bd1e491dce146e4027b435b3e826422eb
+          red: false
+        - capability: product-name
+          kind: scenario
+          criterion: A project lives in ivk
+          name: From nothing to an archive
+          class: new
+          hash: e3fe6f2b5c208b6ecc1a5fbf707a752bb30d924375b78f8274820c54d8f6dfaa
+          red: false
+        - capability: product-name
+          kind: scenario
+          criterion: A project lives in ivk
+          name: What is written for agents and CI
+          class: new
+          hash: 0ed01521f3aeafe0320bdb405ddd5824f7635f1104370bb4188d50dc44756633
+          red: false
+        - capability: product-name
+          kind: scenario
+          criterion: An old project gets one clear message
+          name: Every command
+          class: new
+          hash: 7a50d779de016e04eb145177c6b27a4b88d5d673bfe84e461b7988bb5d7635ea
+          red: false
+        - capability: product-name
+          kind: scenario
+          criterion: An old project gets one clear message
+          name: The hook events
+          class: new
+          hash: 4c654b3e82fb1c4a2ddcc039e0d11a2b5bb6f24bf1502549fc317915e3fd32a6
+          red: false
+        - capability: product-name
+          kind: scenario
+          criterion: An old project gets one clear message
+          name: The message works
+          class: new
+          hash: c46cb338e3ccf738614d3a50b84f5ab763f0cf958172a83df0423802c9c89504
+          red: false
+        - capability: product-name
+          kind: scenario
+          criterion: An old project gets one clear message
+          name: Both folders
+          class: new
+          hash: bf6adc5083db55e43c34dc33a2a5c548ee1e0a8687c8b0e73983647a3da09801
+          red: false
+        - capability: product-name
+          kind: scenario
+          criterion: The guard judges the move by its usual rules
+          name: The move alone, and with an archive
+          class: new
+          hash: 7756bf1a7d9aa7dc8e5d62a9291aa75627d427349dab2c9c0302a0304288efd1
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: The guard judges the move by its usual rules
+          name: One more change in a moved file
+          class: new
+          hash: 3c30fff09a799cc2b2a8d8b6a1eeff511ce4d41ac1f3432df82dd036586ad03b
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: The guard judges the move by its usual rules
+          name: A capability with a new name
+          class: new
+          hash: 9631f98c4481d155fe59dde6bca40b4f90ad8a91c59eb25896156ccef677ac49
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: The guard judges the move by its usual rules
+          name: Only a plain move counts
+          class: new
+          hash: d9ce0148113a43ee110fa117d1f845ca4b36b8ad5378c942a2510fd87795a432
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: The guard judges the move by its usual rules
+          name: Half a move, and back
+          class: new
+          hash: 40a4bb012d33665087daf5a896bf12f42eee75dd4dee7a4bdebc148eae855a2a
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: The guard judges the move by its usual rules
+          name: A branch from before the move
+          class: new
+          hash: 82c08043dc21e304205def272476de2e4d67db8365ae18b2b82ca4f5adb7fa24
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: The hook protects both folders
+          name: Each protected file under each name
+          class: new
+          hash: 9eaebf10b854d6955fce8b48e0a96da28085b3e609e638eb1f44148eca898fe6
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: The hook protects both folders
+          name: The owner's commands under old and new names
+          class: baseline
+          hash: 8992ed7d5ce7898805eb147efc4a1d79506d1d9c5f7aea19f5f73eefa59bdf61
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: The README gives the earlier name once
+          name: A reader of older records
+          class: new
+          hash: ca73c9fe5ee8be1f4d1085952691255d91b733165f7ac952f019f2961713b8fd
+          red: false
+        - capability: product-name
+          kind: scenario
+          criterion: Decisions are the same after the move
+          name: This repository
+          class: new
+          hash: e8e67d2529cb53fcb65a7d7a1942a24e71653b21eff3bfb249f728d74522901b
+          red: false
+        - capability: product-name
+          kind: scenario
+          criterion: Decisions are the same after the move
+          name: A project with every kind of decision
+          class: new
+          hash: 004f801ca2f6361bb5394a420683ed8949a0de01a521b77ba4244d87a8947552
+          red: false
+        - capability: product-name
+          kind: scenario
+          criterion: Decisions are the same after the move
+          name: Replay across the move
+          class: new
+          hash: 32f59df0bb3a125a9027e5c8ac214399de2855c2dc2928b50c6180ab1e3be698
+          red: false
+        - capability: product-name
+          kind: constraint
+          criterion: null
+          name: Older intents mean the new names
+          class: new
+          hash: ee35e3debbce287d1df42ef6a2a8c9b21fe145c9077228c4a6224c5ff4831f19
+          red: false
+        - capability: product-name
+          kind: constraint
+          criterion: null
+          name: Nothing else changes
+          class: new
+          hash: 2e7dda58ebcc085fbfd52b3461b85515f066c9ed3776fc03801b50265ffb14e7
+          red: false
+    - n: 2
+      kind: red
+      commit: 85a564fa29c7d1325db4bab6a4f6207e4114a07f
+      clean: true
+      at: 2026-12-14T08:57:00.887Z
+      by: verify
+      intent: 32e49d272ec0419871f0d3539f4482e9d906fb2c827fd333bd57e812954a3170
+      spec: fb3a53ff8a5de7ef9ff182bcd7da72735f19a09d200a2973a2bf7824ee40eaf0
+      checks: 24
+      passed: 2
+      failed: 22
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/full-rename/names.test.ts -t "nothing current has
+            the old name"
+          status: failed
+          exit_code: 1
+          duration_ms: 698
+          tests: 1
+        - command: npx vitest run tests/full-rename/names.test.ts -t "a returning old name
+            is reported with file and line"
+          status: passed
+          exit_code: 0
+          duration_ms: 652
+          tests: 1
+        - command: npx vitest run tests/full-rename/names.test.ts -t "the package gives
+            the one command ivk"
+          status: failed
+          exit_code: 1
+          duration_ms: 654
+          tests: 1
+        - command: npx vitest run tests/full-rename/names.test.ts -t "only the variables
+            with the new name are read and set"
+          status: failed
+          exit_code: 1
+          duration_ms: 644
+          tests: 1
+        - command: npx vitest run tests/full-rename/folder.test.ts -t "a new project lives
+            in ivk from init to archive"
+          status: failed
+          exit_code: 1
+          duration_ms: 914
+          tests: 1
+        - command: npx vitest run tests/full-rename/folder.test.ts -t "everything that is
+            installed names only ivk"
+          status: failed
+          exit_code: 1
+          duration_ms: 1067
+          tests: 1
+        - command: npx vitest run tests/full-rename/old-project.test.ts -t "every command
+            stops with the way to move"
+          status: failed
+          exit_code: 1
+          duration_ms: 691
+          tests: 1
+        - command: npx vitest run tests/full-rename/old-project.test.ts -t "the hook
+            protects the old folder and lets the move be made"
+          status: failed
+          exit_code: 1
+          duration_ms: 686
+          tests: 1
+        - command: npx vitest run tests/full-rename/old-project.test.ts -t "following the
+            message gives a working project"
+          status: failed
+          exit_code: 1
+          duration_ms: 679
+          tests: 1
+        - command: npx vitest run tests/full-rename/old-project.test.ts -t "two project
+            folders are refused"
+          status: failed
+          exit_code: 1
+          duration_ms: 684
+          tests: 1
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "a whole move passes,
+            also with an archive in it"
+          status: failed
+          exit_code: 1
+          duration_ms: 695
+          tests: 1
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "any other change in
+            a moved file is a finding"
+          status: failed
+          exit_code: 1
+          duration_ms: 783
+          tests: 6
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "only the one
+            capability may have a new name, and only unchanged"
+          status: failed
+          exit_code: 1
+          duration_ms: 679
+          tests: 1
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "only a plain move of
+            plain files counts"
+          status: failed
+          exit_code: 1
+          duration_ms: 805
+          tests: 7
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "a partial move, a
+            move back and another name fail"
+          status: failed
+          exit_code: 1
+          duration_ms: 682
+          tests: 1
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "a branch from before
+            the move is told what to do"
+          status: failed
+          exit_code: 1
+          duration_ms: 675
+          tests: 1
+        - command: npx vitest run tests/full-rename/hook.test.ts -t "a protected file is
+            refused under both folder names"
+          status: failed
+          exit_code: 1
+          duration_ms: 642
+          tests: 1
+        - command: npx vitest run tests/product-name.test.ts -t "an owner-only command is
+            refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 652
+          tests: 17
+        - command: npx vitest run tests/full-rename/names.test.ts -t "the README gives the
+            earlier name once and nothing more"
+          status: failed
+          exit_code: 1
+          duration_ms: 649
+          tests: 1
+        - command: npx vitest run tests/full-rename/decisions.test.ts -t "this
+            repository's history kept every byte"
+          status: failed
+          exit_code: 1
+          duration_ms: 697
+          tests: 1
+        - command: npx vitest run tests/full-rename/decisions.test.ts -t "gates, bindings
+            and the ledger are the same after the move"
+          status: failed
+          exit_code: 1
+          duration_ms: 667
+          tests: 1
+        - command: npx vitest run tests/full-rename/decisions.test.ts -t "a move adds no
+            red run to replay"
+          status: failed
+          exit_code: 1
+          duration_ms: 655
+          tests: 1
+        - command: npx vitest run tests/full-rename/names.test.ts -t "the documentation
+            says how older intents are read"
+          status: failed
+          exit_code: 1
+          duration_ms: 627
+          tests: 1
+        - command: npx vitest run tests/commands/gate.test.ts
+            tests/commands/status.test.ts tests/commands/validate.test.ts
+            tests/commands/ledger.test.ts
+          status: failed
+          exit_code: 1
+          duration_ms: 885
+          tests: 155
+      items:
+        - capability: product-name
+          kind: scenario
+          criterion: Everything current has the new name
+          name: Nothing is left
+          class: new
+          hash: de5f12f7a3f7ef6fd198b78448003406e769eeb1e3fa1d4c2f2301066ead6ed8
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: Everything current has the new name
+          name: It comes back
+          class: baseline
+          hash: 19482598c887ed0eedb6a4904fa7fc4f88e7a01c5ce1857f02dd204d6c7d8d74
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: Everything current has the new name
+          name: What the package gives
+          class: new
+          hash: ceb18fcc16d936e96eddca32049e94b185aae89ff12f5c965f457d3e7977b259
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: Everything current has the new name
+          name: The variables
+          class: new
+          hash: 8fa7cac1eebb04d4179b09a8d2ac082bd1e491dce146e4027b435b3e826422eb
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: A project lives in ivk
+          name: From nothing to an archive
+          class: new
+          hash: e3fe6f2b5c208b6ecc1a5fbf707a752bb30d924375b78f8274820c54d8f6dfaa
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: A project lives in ivk
+          name: What is written for agents and CI
+          class: new
+          hash: 0ed01521f3aeafe0320bdb405ddd5824f7635f1104370bb4188d50dc44756633
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: An old project gets one clear message
+          name: Every command
+          class: new
+          hash: 7a50d779de016e04eb145177c6b27a4b88d5d673bfe84e461b7988bb5d7635ea
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: An old project gets one clear message
+          name: The hook events
+          class: new
+          hash: 4c654b3e82fb1c4a2ddcc039e0d11a2b5bb6f24bf1502549fc317915e3fd32a6
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: An old project gets one clear message
+          name: The message works
+          class: new
+          hash: c46cb338e3ccf738614d3a50b84f5ab763f0cf958172a83df0423802c9c89504
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: An old project gets one clear message
+          name: Both folders
+          class: new
+          hash: bf6adc5083db55e43c34dc33a2a5c548ee1e0a8687c8b0e73983647a3da09801
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: The guard judges the move by its usual rules
+          name: The move alone, and with an archive
+          class: new
+          hash: 7756bf1a7d9aa7dc8e5d62a9291aa75627d427349dab2c9c0302a0304288efd1
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: The guard judges the move by its usual rules
+          name: One more change in a moved file
+          class: new
+          hash: 3c30fff09a799cc2b2a8d8b6a1eeff511ce4d41ac1f3432df82dd036586ad03b
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: The guard judges the move by its usual rules
+          name: A capability with a new name
+          class: new
+          hash: 9631f98c4481d155fe59dde6bca40b4f90ad8a91c59eb25896156ccef677ac49
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: The guard judges the move by its usual rules
+          name: Only a plain move counts
+          class: new
+          hash: d9ce0148113a43ee110fa117d1f845ca4b36b8ad5378c942a2510fd87795a432
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: The guard judges the move by its usual rules
+          name: Half a move, and back
+          class: new
+          hash: 40a4bb012d33665087daf5a896bf12f42eee75dd4dee7a4bdebc148eae855a2a
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: The guard judges the move by its usual rules
+          name: A branch from before the move
+          class: new
+          hash: 82c08043dc21e304205def272476de2e4d67db8365ae18b2b82ca4f5adb7fa24
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: The hook protects both folders
+          name: Each protected file under each name
+          class: new
+          hash: 9eaebf10b854d6955fce8b48e0a96da28085b3e609e638eb1f44148eca898fe6
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: The hook protects both folders
+          name: The owner's commands under old and new names
+          class: baseline
+          hash: 8992ed7d5ce7898805eb147efc4a1d79506d1d9c5f7aea19f5f73eefa59bdf61
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: The README gives the earlier name once
+          name: A reader of older records
+          class: new
+          hash: ca73c9fe5ee8be1f4d1085952691255d91b733165f7ac952f019f2961713b8fd
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: Decisions are the same after the move
+          name: This repository
+          class: new
+          hash: e8e67d2529cb53fcb65a7d7a1942a24e71653b21eff3bfb249f728d74522901b
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: Decisions are the same after the move
+          name: A project with every kind of decision
+          class: new
+          hash: 004f801ca2f6361bb5394a420683ed8949a0de01a521b77ba4244d87a8947552
+          red: true
+        - capability: product-name
+          kind: scenario
+          criterion: Decisions are the same after the move
+          name: Replay across the move
+          class: new
+          hash: 32f59df0bb3a125a9027e5c8ac214399de2855c2dc2928b50c6180ab1e3be698
+          red: true
+        - capability: product-name
+          kind: constraint
+          criterion: null
+          name: Older intents mean the new names
+          class: new
+          hash: ee35e3debbce287d1df42ef6a2a8c9b21fe145c9077228c4a6224c5ff4831f19
+          red: true
+        - capability: product-name
+          kind: constraint
+          criterion: null
+          name: Nothing else changes
+          class: new
+          hash: 2e7dda58ebcc085fbfd52b3461b85515f066c9ed3776fc03801b50265ffb14e7
+          red: true
+    - n: 3
+      at: 2026-12-14T09:34:34.730Z
+      by: verify
+      intent: 32e49d272ec0419871f0d3539f4482e9d906fb2c827fd333bd57e812954a3170
+      spec: fb3a53ff8a5de7ef9ff182bcd7da72735f19a09d200a2973a2bf7824ee40eaf0
+      state: 5a689c6856fc8315310e314779cee1e61f986aa59a47031a738a06c5eba62001
+      checks: 24
+      passed: 24
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/full-rename/names.test.ts -t "nothing current has
+            the old name"
+          status: passed
+          exit_code: 0
+          duration_ms: 688
+          tests: 1
+        - command: npx vitest run tests/full-rename/names.test.ts -t "a returning old name
+            is reported with file and line"
+          status: passed
+          exit_code: 0
+          duration_ms: 643
+          tests: 1
+        - command: npx vitest run tests/full-rename/names.test.ts -t "the package gives
+            the one command ivk"
+          status: passed
+          exit_code: 0
+          duration_ms: 615
+          tests: 1
+        - command: npx vitest run tests/full-rename/names.test.ts -t "only the variables
+            with the new name are read and set"
+          status: passed
+          exit_code: 0
+          duration_ms: 2785
+          tests: 1
+        - command: npx vitest run tests/full-rename/folder.test.ts -t "a new project lives
+            in ivk from init to archive"
+          status: passed
+          exit_code: 0
+          duration_ms: 1029
+          tests: 1
+        - command: npx vitest run tests/full-rename/folder.test.ts -t "everything that is
+            installed names only ivk"
+          status: passed
+          exit_code: 0
+          duration_ms: 1387
+          tests: 1
+        - command: npx vitest run tests/full-rename/old-project.test.ts -t "every command
+            stops with the way to move"
+          status: passed
+          exit_code: 0
+          duration_ms: 7710
+          tests: 1
+        - command: npx vitest run tests/full-rename/old-project.test.ts -t "the hook
+            protects the old folder and lets the move be made"
+          status: passed
+          exit_code: 0
+          duration_ms: 1856
+          tests: 1
+        - command: npx vitest run tests/full-rename/old-project.test.ts -t "following the
+            message gives a working project"
+          status: passed
+          exit_code: 0
+          duration_ms: 2844
+          tests: 1
+        - command: npx vitest run tests/full-rename/old-project.test.ts -t "two project
+            folders are refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 1456
+          tests: 1
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "a whole move passes,
+            also with an archive in it"
+          status: passed
+          exit_code: 0
+          duration_ms: 1802
+          tests: 1
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "any other change in
+            a moved file is a finding"
+          status: passed
+          exit_code: 0
+          duration_ms: 2986
+          tests: 6
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "only the one
+            capability may have a new name, and only unchanged"
+          status: passed
+          exit_code: 0
+          duration_ms: 1855
+          tests: 1
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "only a plain move of
+            plain files counts"
+          status: passed
+          exit_code: 0
+          duration_ms: 5196
+          tests: 7
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "a partial move, a
+            move back and another name fail"
+          status: passed
+          exit_code: 0
+          duration_ms: 2037
+          tests: 1
+        - command: npx vitest run tests/full-rename/guard.test.ts -t "a branch from before
+            the move is told what to do"
+          status: passed
+          exit_code: 0
+          duration_ms: 1031
+          tests: 1
+        - command: npx vitest run tests/full-rename/hook.test.ts -t "a protected file is
+            refused under both folder names"
+          status: passed
+          exit_code: 0
+          duration_ms: 712
+          tests: 1
+        - command: npx vitest run tests/product-name.test.ts -t "an owner-only command is
+            refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 605
+          tests: 17
+        - command: npx vitest run tests/full-rename/names.test.ts -t "the README gives the
+            earlier name once and nothing more"
+          status: passed
+          exit_code: 0
+          duration_ms: 618
+          tests: 1
+        - command: npx vitest run tests/full-rename/decisions.test.ts -t "this
+            repository's history kept every byte"
+          status: passed
+          exit_code: 0
+          duration_ms: 796
+          tests: 1
+        - command: npx vitest run tests/full-rename/decisions.test.ts -t "gates, bindings
+            and the ledger are the same after the move"
+          status: passed
+          exit_code: 0
+          duration_ms: 4487
+          tests: 1
+        - command: npx vitest run tests/full-rename/decisions.test.ts -t "a move adds no
+            red run to replay"
+          status: passed
+          exit_code: 0
+          duration_ms: 2249
+          tests: 1
+        - command: npx vitest run tests/full-rename/names.test.ts -t "the documentation
+            says how older intents are read"
+          status: passed
+          exit_code: 0
+          duration_ms: 612
+          tests: 1
+        - command: npx vitest run tests/commands/gate.test.ts
+            tests/commands/status.test.ts tests/commands/validate.test.ts
+            tests/commands/ledger.test.ts
+          status: passed
+          exit_code: 0
+          duration_ms: 2571
+          tests: 155

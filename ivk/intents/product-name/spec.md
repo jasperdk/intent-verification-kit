@@ -2,171 +2,183 @@
 
 ## Criteria
 
-### Criterion: Current text uses the new name
-Serves: Current text names the product Intent Verification Kit, A check keeps the old name out of current text
-A check SHALL fail, naming the file and the line, when "OpenIntend" appears in current text, or the command is named as `openintend <command>` there, outside the one README line that gives the earlier name and the links to CI runs of the repository before it moved. An environment variable SHALL be named by its old name only where the new one is named beside it. The title of `README.md` SHALL be "Intent Verification Kit".
+### Criterion: Everything current has the new name
+Serves: One name for the product and the command, No current use of the old name is left, A check keeps the old name out
+A check SHALL fail, naming the file and the line, when the old name in any capitalisation appears in current text or code outside a short list of allowed places: where the tool recognises the old name, the README's sentence, the guide for an old project, and the addresses of CI runs from before the repository moved.
 
-#### Scenario: Current text passes
-- GIVEN `README.md`, `CLAUDE.md`, `AGENTS.md`, the pages under `docs/` outside `docs/superpowers/`, the CLI, its adapters, scripts and schemas, the walkthrough, and the evals' documentation, prompts and tasks
-- WHEN the check reads them
-- THEN it finds nothing, and the README's title is the new name
-- CHECK: `npx vitest run tests/product-name.test.ts -t "names the product and the command by the new names"`
-
-#### Scenario: The old name comes back
-- GIVEN the old product name in a comment, the old command in a page, also broken over two lines, an old variable alone, and a second line with the old name in the README
-- WHEN the check reads them
-- THEN each is reported with its file and line
-- BASELINE: the check is part of its own test file, so it finds the old name before the rename as it does after
-- CHECK: `npx vitest run tests/product-name.test.ts -t "the old name is found with its file and line, also across a line break"`
-
-#### Scenario: What is not the old name
-- GIVEN the project folder, the markers, the skill's name, the eval arm, the alias where it is defined, and an old variable beside the new one
+#### Scenario: Nothing is left
+- GIVEN the documentation, the agent's instructions, the CLI, its adapters, scripts and schemas, the workflows, the walkthrough, the site, and the evals' documentation, prompts and code
 - WHEN the check reads them
 - THEN it finds nothing
-- BASELINE: the check is part of its own test file, so it allows the same before the rename as after
-- CHECK: `npx vitest run tests/product-name.test.ts -t "identifiers, the alias and the old variables beside the new ones are not the old name"`
+- CHECK: `npx vitest run tests/full-rename/names.test.ts -t "nothing current has the old name"`
 
-#### Scenario: What the check leaves out
-- GIVEN the files the check reads
-- WHEN they are listed
-- THEN none is canonical text, a test or history, so archiving another change whose text has the old name cannot make it fail
-- BASELINE: the list of files is the same before the rename as after
-- CHECK: `npx vitest run tests/product-name.test.ts -t "canonical text, history and tests are not read"`
+#### Scenario: It comes back
+- GIVEN the old name as a word, as a folder, as a variable and as a file name, one in each of several files
+- WHEN the check reads them
+- THEN each is reported with its file and line, and each allowed place is not
+- BASELINE: the check is part of its own test file, so it finds the old name before the move as it does after
+- CHECK: `npx vitest run tests/full-rename/names.test.ts -t "a returning old name is reported with file and line"`
+
+#### Scenario: What the package gives
+- GIVEN the package file
+- WHEN it is read
+- THEN the package is named `ivk`, or `intent-verification-kit` when npm has given that name away, and gives one command, `ivk`
+- CHECK: `npx vitest run tests/full-rename/names.test.ts -t "the package gives the one command ivk"`
+
+#### Scenario: The variables
+- GIVEN the Stop hook, the test configuration and a replay's setup command
+- WHEN each is given its variable under the new name, and then under the old
+- THEN the new one works and the old one does nothing
+- CHECK: `npx vitest run tests/full-rename/names.test.ts -t "only the variables with the new name are read and set"`
+
+### Criterion: A project lives in ivk
+Serves: The project folder is ivk
+The CLI SHALL create, find, read and write a project's files in `ivk/` only.
+
+#### Scenario: From nothing to an archive
+- GIVEN an empty folder
+- WHEN a project is made there and a change is taken to its archive
+- THEN every file lies in `ivk/` and no other folder is made
+- CHECK: `npx vitest run tests/full-rename/folder.test.ts -t "a new project lives in ivk from init to archive"`
+
+#### Scenario: What is written for agents and CI
+- GIVEN a new project
+- WHEN the agent's instructions, the hooks, the guard workflow and the skill are installed
+- THEN each names only `ivk`, and each is current
+- CHECK: `npx vitest run tests/full-rename/folder.test.ts -t "everything that is installed names only ivk"`
+
+### Criterion: An old project gets one clear message
+Serves: An old project is told how to move
+Where there is an `openintend/` folder with a project and no `ivk/` folder, every command but `hook` and `guard` SHALL exit `2`, write nothing, and say what to rename, which line of `.gitattributes` to change and which commands to run afterwards. There the tool-call hook SHALL refuse what it refuses in any project, with the old folder protected, and allow the rest; the Stop hook SHALL let the agent stop and print the message; and the guard SHALL judge a move from the old folder. `ivk hooks install` and `ivk init` SHALL replace what an earlier version installed, the guard workflow under its old name included.
+
+#### Scenario: Every command
+- GIVEN a project of the version before this change
+- WHEN each command but `hook` and `guard` is run in it, also from a subfolder and as JSON
+- THEN each exits `2` with that message and changes no file
+- CHECK: `npx vitest run tests/full-rename/old-project.test.ts -t "every command stops with the way to move"`
+
+#### Scenario: The hook events
+- GIVEN the same project, with hooks that already run the new version and a change the agent works on
+- WHEN an agent edits the ledger, edits an ordinary file, moves the folder, runs an owner-only command and tries to stop
+- THEN the ledger edit and the owner-only command are refused, the ordinary edit and the move are allowed, and the agent may stop and is shown the message
+- CHECK: `npx vitest run tests/full-rename/old-project.test.ts -t "the hook protects the old folder and lets the move be made"`
+
+#### Scenario: The message works
+- GIVEN the same project, with an approved change, a ledger and installed hooks
+- WHEN the steps of the message are done, with the hook asked about each
+- THEN every step is allowed, the project is valid, the approval still holds, the ledger's chain is whole, the hooks are current and the old guard workflow is gone
+- CHECK: `npx vitest run tests/full-rename/old-project.test.ts -t "following the message gives a working project"`
+
+#### Scenario: Both folders
+- GIVEN a project with both folders
+- WHEN a command is run
+- THEN it exits `2` and says that one of them has to go
+- CHECK: `npx vitest run tests/full-rename/old-project.test.ts -t "two project folders are refused"`
+
+### Criterion: The guard judges the move by its usual rules
+Serves: The move is judged like any pull request, No moment without protection
+When the base branch has the project under the old name and the pull request under the new one, the guard SHALL judge every file as if the folder had kept its name, the binding files of the capability `openintend`, now `ivk`, as if that had kept its name too, and the guard workflow under its new name and text as the one that was there. No other capability SHALL be accepted under a new name. It SHALL fail when the old folder is still there as well, and when a pull request moves the folder back.
+
+#### Scenario: The move alone, and with an archive
+- GIVEN an approved high-risk change that moves the folder and gives the capability `openintend` its new name, alone and with that change's archive
+- WHEN the guard judges each
+- THEN it reports nothing
+- CHECK: `npx vitest run tests/full-rename/guard.test.ts -t "a whole move passes, also with an archive in it"`
+
+#### Scenario: One more change in a moved file
+- GIVEN a move in which an archived file, a ledger line, a binding intent, an approved intent or an approval was also edited, or a file left out
+- WHEN the guard judges each
+- THEN it reports that file as it does without a move
+- CHECK: `npx vitest run tests/full-rename/guard.test.ts -t "any other change in a moved file is a finding"`
+
+#### Scenario: A capability with a new name
+- GIVEN a move in which the capability `openintend` has its new name and one of its files was edited, and one in which another capability has a new name
+- WHEN the guard judges each
+- THEN it reports the edited file, and the other capability as deleted and added, with and without the label
+- CHECK: `npx vitest run tests/full-rename/guard.test.ts -t "only the one capability may have a new name, and only unchanged"`
+
+#### Scenario: Only a plain move counts
+- GIVEN a move whose new folder is a link, one with a link or a submodule inside it, one where something under the old name or a name in other capitals is left, one judged after the base branch's tip already has the new folder, one whose committed files differ from what is checked out, and one whose guard workflow is a link
+- WHEN the guard judges each
+- THEN each fails, with and without the label, and says which condition is not met
+- CHECK: `npx vitest run tests/full-rename/guard.test.ts -t "only a plain move of plain files counts"`
+
+#### Scenario: Half a move, and back
+- GIVEN a pull request that leaves part of the old folder, one that moves the folder back, and one that moves it to a third name
+- WHEN the guard judges them
+- THEN each fails, with and without the label
+- CHECK: `npx vitest run tests/full-rename/guard.test.ts -t "a partial move, a move back and another name fail"`
+
+#### Scenario: A branch from before the move
+- GIVEN a pull request cut before the move and judged after it
+- WHEN the guard runs
+- THEN it fails with one line that says to merge the default branch, or to move the folder where the default branch has the old one too
+- CHECK: `npx vitest run tests/full-rename/guard.test.ts -t "a branch from before the move is told what to do"`
+
+### Criterion: The hook protects both folders
+Serves: No moment without protection, Every process rule holds under every name
+The tool-call hook SHALL refuse an agent's edit of a protected file under `ivk/` and under `openintend/` alike.
+
+#### Scenario: Each protected file under each name
+- GIVEN the ledger, a binding intent, an archived file, an approved intent and the hook configuration, under the old folder and file names and the new
+- WHEN an agent edits each
+- THEN every edit is refused with the rule it breaks
+- CHECK: `npx vitest run tests/full-rename/hook.test.ts -t "a protected file is refused under both folder names"`
+
+#### Scenario: The owner's commands under old and new names
+- GIVEN every name and path the CLI has had
+- WHEN an agent runs an owner-only command under each
+- THEN each is refused
+- BASELINE: the names are text to the hook, and it refused them all before
+- CHECK: `npx vitest run tests/product-name.test.ts -t "an owner-only command is refused"`
 
 ### Criterion: The README gives the earlier name once
 Serves: The README says what the product was called
-`README.md` SHALL say once, near the top, that the product was called OpenIntend, that `openintend` still works as another name of `ivk`, and that the project folder is still `openintend/`.
+`README.md` SHALL say once, near the top, that the product was called OpenIntend.
 
-#### Scenario: A reader who knows the old name
+#### Scenario: A reader of older records
 - GIVEN the README
 - WHEN the lines with the old product name are read
-- THEN there is one, in a paragraph near the top that names the alias and the folder
-- CHECK: `npx vitest run tests/product-name.test.ts -t "the README says once what the product was called"`
+- THEN there is one, near the top, and it promises no old command or folder
+- CHECK: `npx vitest run tests/full-rename/names.test.ts -t "the README gives the earlier name once and nothing more"`
 
-### Criterion: One program under two names
-Serves: The command is ivk, and openintend still works, Behaviour does not change
-`ivk` and `openintend` SHALL run the same program: the same arguments give the same output and the same exit code. The help and every message that names a command SHALL name it as `ivk`, whichever name started the program.
+### Criterion: Decisions are the same after the move
+Serves: Every decision survives the move, History keeps every byte
+The move SHALL change no byte of a file in the project folder. What an approval and an acceptance are bound to, the state of every gate and the ledger check SHALL be the same before and after it, and the capability that changes its name SHALL be found in older ledger lines.
 
-#### Scenario: The same answer under both names
-- GIVEN a project with an open change
-- WHEN help, reads, a refusal, a usage error and a dry run are asked for under each name
-- THEN the output and the exit code are the same
-- CHECK: `npx vitest run tests/product-name.test.ts -t "ivk and openintend give the same output and exit code"`
+#### Scenario: This repository
+- GIVEN this repository's project folder at the commit before the move
+- WHEN its files are compared with those at the commit of the move
+- THEN every file is there with the same bytes, and the ledger check passes
+- CHECK: `npx vitest run tests/full-rename/decisions.test.ts -t "this repository's history kept every byte"`
 
-#### Scenario: Messages name ivk
-- GIVEN a change that waits for its approval
-- WHEN either name prints its help, the gate's answer and the loop instructions
-- THEN each names its commands as `ivk`
-- CHECK: `npx vitest run tests/product-name.test.ts -t "help and messages name commands as ivk, whichever name started it"`
+#### Scenario: A project with every kind of decision
+- GIVEN a project with approvals, an acceptance, a verdict and archives made before the move
+- WHEN the folder is moved
+- THEN every gate, binding and ledger result is the same as before
+- CHECK: `npx vitest run tests/full-rename/decisions.test.ts -t "gates, bindings and the ledger are the same after the move"`
 
-#### Scenario: The alias through the tests of the commands
-- GIVEN the tests of the commands whose messages name a command, which start the CLI under its old name
-- WHEN they run
-- THEN each command behaves as before, with its messages naming `ivk`
-- CHECK: `npx vitest run tests/commands/approve.test.ts tests/commands/accept.test.ts tests/commands/block.test.ts tests/commands/fidelity.test.ts tests/commands/gate.test.ts tests/commands/hooks.test.ts tests/commands/init.test.ts tests/commands/instructions.test.ts tests/commands/loop.test.ts tests/commands/status.test.ts tests/commands/validate.test.ts`
-
-### Criterion: The package has the new name and both commands
-Serves: The package is named ivk, The command is ivk, and openintend still works
-`package.json` SHALL be named `ivk`, SHALL provide the commands `ivk` and `openintend`, and SHALL point to github.com/jasperdk/intent-verification-kit; the README's install instructions SHALL use that address.
-
-#### Scenario: The package file and the install instructions
-- GIVEN the package file, its lock file and the README
-- WHEN they are read
-- THEN the name, the two commands, the addresses of the repository and its issues, the home page, and the clone address are the new ones
-- CHECK: `npx vitest run tests/product-name.test.ts -t "the package is named ivk, provides both commands and points to the repository"`
-
-### Criterion: The environment variables have the new prefix
-Serves: Environment variables have the new prefix, and the old names still work
-`IVK_CHANGE` and `IVK_TEST_RESULTS` SHALL do what `OPENINTEND_CHANGE` and `OPENINTEND_TEST_RESULTS` did; the old names SHALL still be read, and the new one SHALL win when both are set. A replay SHALL give `replay_setup` the starting checkout in `IVK_CHECKOUT` and in `OPENINTEND_CHECKOUT`. This repository's CI SHALL set `IVK_TEST_RESULTS`.
-
-#### Scenario: The Stop hook
-- GIVEN a change on which the agent has work left and one that waits for its owner
-- WHEN the Stop hook runs with the new variable, the old one, and both naming different changes
-- THEN each name alone works, and with both the new one decides
-- CHECK: `npx vitest run tests/product-name.test.ts -t "IVK_CHANGE names the change of the Stop hook, OPENINTEND_CHANGE still does, and the new one wins"`
-
-#### Scenario: The folder of test reports
-- GIVEN the test configuration
-- WHEN it is read with the new variable, the old one, and both naming different folders
-- THEN reports go to the folder either names alone, and with both to the new one's
-- CHECK: `npx vitest run tests/product-name.test.ts -t "IVK_TEST_RESULTS names the report folder, OPENINTEND_TEST_RESULTS still does, and the new one wins"`
-
-#### Scenario: The starting checkout of a replay
-- GIVEN a setup command written with the old name, and one written with the new
-- WHEN each change is replayed
-- THEN both replays pass, and neither variable is left set
-- CHECK: `npx vitest run tests/verify/replay.test.ts -t "the setup command gets the starting checkout under its new and its old name"`
-
-#### Scenario: CI sets the new name
-- GIVEN the CI workflow
-- WHEN its steps are read
-- THEN the test step and the verify step name one report folder in the new variable
-- CHECK: `npx vitest run tests/ci.test.ts -t "each test runs once in CI"`
-
-### Criterion: What an earlier version wrote is recognised and updated
-Serves: Hooks and blocks written by OpenIntend are still the tool's own
-A guard workflow, a pre-push hook, an instructions block and a skill file written before the rename SHALL be reported as out of date, never as missing or as another's, and one run of `ivk hooks install`, `ivk init` or `ivk skills install` SHALL bring each to its new text in place, keeping the command the hooks run. The guard SHALL report nothing for that update.
-
-#### Scenario: The guard workflow and the pre-push hook
-- GIVEN a project whose two hooks have the text of the version before the rename
-- WHEN their state is asked for, the project is validated, and the hooks are installed once
-- THEN both were out of date and named with the command to run, and afterwards both are current with the same command as before
-- CHECK: `npx vitest run tests/product-name.test.ts -t "the guard workflow and the pre-push hook are out of date, and one install updates them in place"`
-
-#### Scenario: The instructions block
-- GIVEN agent instructions that hold an old block between text of the project's own
-- WHEN `ivk init` runs twice
-- THEN the block is replaced where it was, once, and the rest is kept
-- CHECK: `npx vitest run tests/product-name.test.ts -t "init replaces the instructions block in place, once"`
-
-#### Scenario: The skill file
-- GIVEN a skill file written before the rename
-- WHEN its state is asked for and the skill is installed
-- THEN it is out of date and then updated, and not left alone as another's
-- CHECK: `npx vitest run tests/product-name.test.ts -t "the skill file is out of date, not foreign, and skills install updates it"`
-
-### Criterion: The rules hold under every name
-Serves: Every process rule holds under every name
-The tool-call hook SHALL refuse `approve`, `accept`, `review`, `verdict`, `fidelity --review` and `override` under every name and path of the CLI, old and new, also through a package runner and inside another shell, and SHALL let the agent's own commands through.
-
-#### Scenario: Every owner-only command under every name
-- GIVEN each name and path the CLI can be started by
-- WHEN an agent runs each owner-only command, and each command of its own
-- THEN every owner-only command is refused and none of its own is
-- CHECK: `npx vitest run tests/product-name.test.ts -t "an owner-only command is refused"`
-
-#### Scenario: The routes the hook covers
-- GIVEN the shell routes the hook's own tests cover
-- WHEN they are tried under both names
-- THEN each is refused as before
-- CHECK: `npx vitest run tests/claude-hook.test.ts`
+#### Scenario: Replay across the move
+- GIVEN a branch that moves the folder and adds no red run
+- WHEN CI replays what the branch adds
+- THEN it finds nothing to replay
+- CHECK: `npx vitest run tests/full-rename/decisions.test.ts -t "a move adds no red run to replay"`
 
 ## Constraint Checks
 
-### Constraint: The project folder and the other identifiers keep their exact text
-- BASELINE: the folder, the markers, the workflow's path and the skill's name are not touched by the rename
-- CHECK: `npx vitest run tests/product-name.test.ts -t "the folder, the markers and the other identifiers keep their exact text"`
+### Constraint: Older intents mean the new names
+- CHECK: `npx vitest run tests/full-rename/names.test.ts -t "the documentation says how older intents are read"`
 
-### Constraint: Every approval still holds
-- BASELINE: nothing that goes into a digest changes; the tests hold digests recorded before the rename
-- CHECK: `npx vitest run tests/change/hashes.test.ts`
-
-### Constraint: History stays as it was written
-- BASELINE: the dated documents are not touched by the rename
-- CHECK: `npx vitest run tests/product-name.test.ts -t "dated documents and the links to earlier CI runs are as they were"`
-- CHECK: `npx vitest run tests/docs.test.ts -t "history is unchanged"`
-
-### Constraint: Every renamed check still selects a test
-- BASELINE: titles that a check selects are kept, so every selection finds its test before the rename and after
-- CHECK: `npx vitest run tests/decision-words-specs.test.ts -t "every title selection"`
+### Constraint: Nothing else changes
+- CHECK: `npx vitest run tests/commands/gate.test.ts tests/commands/status.test.ts tests/commands/validate.test.ts tests/commands/ledger.test.ts`
 
 ## Assumptions
 
-### Assumption: The eval log is history
-`evals/CHANGES.md` is a dated log of the evals' changes, like the transcripts beside it, so the check does not read it. The rename of the prompts is added to it as a new entry.
+### Assumption: Tests may still name the old folder
+Tests of an old project, of the move and of older ledger lines need the old name. The check does not read tests, as before.
 
-### Assumption: This repository's guard workflow keeps the old path of the CLI
-Its command stays `node bin/openintend.js guard`: the guard reads a changed command as a weakened hook, and the owner would have to merge past it. The alias makes the old path as good as the new one.
+### Assumption: A change is red and archived on one side of the move
+A replay runs today's tests on the code at red. Code from before the move reads the old folder, so most of those tests fail on it for the wrong reason. A change that has its red run before the move is therefore archived before it too, and this change has no baseline that depends on the folder.
 
-### Assumption: Old names in code are allowed beside the new one
-The code that reads an old variable names the new one on the same line, so one rule covers both the code and the documentation that mentions the old name.
+### Assumption: Earlier eval results keep the name of their arm
+They are history. The report reads an earlier result with the old arm name as the same arm.
