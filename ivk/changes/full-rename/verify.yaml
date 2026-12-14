@@ -671,3 +671,160 @@ runs:
         class: new
         hash: 2e7dda58ebcc085fbfd52b3461b85515f066c9ed3776fc03801b50265ffb14e7
         red: true
+  - n: 3
+    at: 2026-12-14T09:34:34.730Z
+    by: verify
+    intent: 32e49d272ec0419871f0d3539f4482e9d906fb2c827fd333bd57e812954a3170
+    spec: fb3a53ff8a5de7ef9ff182bcd7da72735f19a09d200a2973a2bf7824ee40eaf0
+    state: 5a689c6856fc8315310e314779cee1e61f986aa59a47031a738a06c5eba62001
+    checks: 24
+    passed: 24
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/full-rename/names.test.ts -t "nothing current has
+          the old name"
+        status: passed
+        exit_code: 0
+        duration_ms: 688
+        tests: 1
+      - command: npx vitest run tests/full-rename/names.test.ts -t "a returning old name
+          is reported with file and line"
+        status: passed
+        exit_code: 0
+        duration_ms: 643
+        tests: 1
+      - command: npx vitest run tests/full-rename/names.test.ts -t "the package gives
+          the one command ivk"
+        status: passed
+        exit_code: 0
+        duration_ms: 615
+        tests: 1
+      - command: npx vitest run tests/full-rename/names.test.ts -t "only the variables
+          with the new name are read and set"
+        status: passed
+        exit_code: 0
+        duration_ms: 2785
+        tests: 1
+      - command: npx vitest run tests/full-rename/folder.test.ts -t "a new project lives
+          in ivk from init to archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 1029
+        tests: 1
+      - command: npx vitest run tests/full-rename/folder.test.ts -t "everything that is
+          installed names only ivk"
+        status: passed
+        exit_code: 0
+        duration_ms: 1387
+        tests: 1
+      - command: npx vitest run tests/full-rename/old-project.test.ts -t "every command
+          stops with the way to move"
+        status: passed
+        exit_code: 0
+        duration_ms: 7710
+        tests: 1
+      - command: npx vitest run tests/full-rename/old-project.test.ts -t "the hook
+          protects the old folder and lets the move be made"
+        status: passed
+        exit_code: 0
+        duration_ms: 1856
+        tests: 1
+      - command: npx vitest run tests/full-rename/old-project.test.ts -t "following the
+          message gives a working project"
+        status: passed
+        exit_code: 0
+        duration_ms: 2844
+        tests: 1
+      - command: npx vitest run tests/full-rename/old-project.test.ts -t "two project
+          folders are refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 1456
+        tests: 1
+      - command: npx vitest run tests/full-rename/guard.test.ts -t "a whole move passes,
+          also with an archive in it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1802
+        tests: 1
+      - command: npx vitest run tests/full-rename/guard.test.ts -t "any other change in
+          a moved file is a finding"
+        status: passed
+        exit_code: 0
+        duration_ms: 2986
+        tests: 6
+      - command: npx vitest run tests/full-rename/guard.test.ts -t "only the one
+          capability may have a new name, and only unchanged"
+        status: passed
+        exit_code: 0
+        duration_ms: 1855
+        tests: 1
+      - command: npx vitest run tests/full-rename/guard.test.ts -t "only a plain move of
+          plain files counts"
+        status: passed
+        exit_code: 0
+        duration_ms: 5196
+        tests: 7
+      - command: npx vitest run tests/full-rename/guard.test.ts -t "a partial move, a
+          move back and another name fail"
+        status: passed
+        exit_code: 0
+        duration_ms: 2037
+        tests: 1
+      - command: npx vitest run tests/full-rename/guard.test.ts -t "a branch from before
+          the move is told what to do"
+        status: passed
+        exit_code: 0
+        duration_ms: 1031
+        tests: 1
+      - command: npx vitest run tests/full-rename/hook.test.ts -t "a protected file is
+          refused under both folder names"
+        status: passed
+        exit_code: 0
+        duration_ms: 712
+        tests: 1
+      - command: npx vitest run tests/product-name.test.ts -t "an owner-only command is
+          refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 605
+        tests: 17
+      - command: npx vitest run tests/full-rename/names.test.ts -t "the README gives the
+          earlier name once and nothing more"
+        status: passed
+        exit_code: 0
+        duration_ms: 618
+        tests: 1
+      - command: npx vitest run tests/full-rename/decisions.test.ts -t "this
+          repository's history kept every byte"
+        status: passed
+        exit_code: 0
+        duration_ms: 796
+        tests: 1
+      - command: npx vitest run tests/full-rename/decisions.test.ts -t "gates, bindings
+          and the ledger are the same after the move"
+        status: passed
+        exit_code: 0
+        duration_ms: 4487
+        tests: 1
+      - command: npx vitest run tests/full-rename/decisions.test.ts -t "a move adds no
+          red run to replay"
+        status: passed
+        exit_code: 0
+        duration_ms: 2249
+        tests: 1
+      - command: npx vitest run tests/full-rename/names.test.ts -t "the documentation
+          says how older intents are read"
+        status: passed
+        exit_code: 0
+        duration_ms: 612
+        tests: 1
+      - command: npx vitest run tests/commands/gate.test.ts
+          tests/commands/status.test.ts tests/commands/validate.test.ts
+          tests/commands/ledger.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 2571
+        tests: 155
