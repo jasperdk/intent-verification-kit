@@ -343,3 +343,331 @@ runs:
         class: new
         hash: 2e7dda58ebcc085fbfd52b3461b85515f066c9ed3776fc03801b50265ffb14e7
         red: false
+  - n: 2
+    kind: red
+    commit: 85a564fa29c7d1325db4bab6a4f6207e4114a07f
+    clean: true
+    at: 2026-12-14T08:57:00.887Z
+    by: verify
+    intent: 32e49d272ec0419871f0d3539f4482e9d906fb2c827fd333bd57e812954a3170
+    spec: fb3a53ff8a5de7ef9ff182bcd7da72735f19a09d200a2973a2bf7824ee40eaf0
+    checks: 24
+    passed: 2
+    failed: 22
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/full-rename/names.test.ts -t "nothing current has
+          the old name"
+        status: failed
+        exit_code: 1
+        duration_ms: 698
+        tests: 1
+      - command: npx vitest run tests/full-rename/names.test.ts -t "a returning old name
+          is reported with file and line"
+        status: passed
+        exit_code: 0
+        duration_ms: 652
+        tests: 1
+      - command: npx vitest run tests/full-rename/names.test.ts -t "the package gives
+          the one command ivk"
+        status: failed
+        exit_code: 1
+        duration_ms: 654
+        tests: 1
+      - command: npx vitest run tests/full-rename/names.test.ts -t "only the variables
+          with the new name are read and set"
+        status: failed
+        exit_code: 1
+        duration_ms: 644
+        tests: 1
+      - command: npx vitest run tests/full-rename/folder.test.ts -t "a new project lives
+          in ivk from init to archive"
+        status: failed
+        exit_code: 1
+        duration_ms: 914
+        tests: 1
+      - command: npx vitest run tests/full-rename/folder.test.ts -t "everything that is
+          installed names only ivk"
+        status: failed
+        exit_code: 1
+        duration_ms: 1067
+        tests: 1
+      - command: npx vitest run tests/full-rename/old-project.test.ts -t "every command
+          stops with the way to move"
+        status: failed
+        exit_code: 1
+        duration_ms: 691
+        tests: 1
+      - command: npx vitest run tests/full-rename/old-project.test.ts -t "the hook
+          protects the old folder and lets the move be made"
+        status: failed
+        exit_code: 1
+        duration_ms: 686
+        tests: 1
+      - command: npx vitest run tests/full-rename/old-project.test.ts -t "following the
+          message gives a working project"
+        status: failed
+        exit_code: 1
+        duration_ms: 679
+        tests: 1
+      - command: npx vitest run tests/full-rename/old-project.test.ts -t "two project
+          folders are refused"
+        status: failed
+        exit_code: 1
+        duration_ms: 684
+        tests: 1
+      - command: npx vitest run tests/full-rename/guard.test.ts -t "a whole move passes,
+          also with an archive in it"
+        status: failed
+        exit_code: 1
+        duration_ms: 695
+        tests: 1
+      - command: npx vitest run tests/full-rename/guard.test.ts -t "any other change in
+          a moved file is a finding"
+        status: failed
+        exit_code: 1
+        duration_ms: 783
+        tests: 6
+      - command: npx vitest run tests/full-rename/guard.test.ts -t "only the one
+          capability may have a new name, and only unchanged"
+        status: failed
+        exit_code: 1
+        duration_ms: 679
+        tests: 1
+      - command: npx vitest run tests/full-rename/guard.test.ts -t "only a plain move of
+          plain files counts"
+        status: failed
+        exit_code: 1
+        duration_ms: 805
+        tests: 7
+      - command: npx vitest run tests/full-rename/guard.test.ts -t "a partial move, a
+          move back and another name fail"
+        status: failed
+        exit_code: 1
+        duration_ms: 682
+        tests: 1
+      - command: npx vitest run tests/full-rename/guard.test.ts -t "a branch from before
+          the move is told what to do"
+        status: failed
+        exit_code: 1
+        duration_ms: 675
+        tests: 1
+      - command: npx vitest run tests/full-rename/hook.test.ts -t "a protected file is
+          refused under both folder names"
+        status: failed
+        exit_code: 1
+        duration_ms: 642
+        tests: 1
+      - command: npx vitest run tests/product-name.test.ts -t "an owner-only command is
+          refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 652
+        tests: 17
+      - command: npx vitest run tests/full-rename/names.test.ts -t "the README gives the
+          earlier name once and nothing more"
+        status: failed
+        exit_code: 1
+        duration_ms: 649
+        tests: 1
+      - command: npx vitest run tests/full-rename/decisions.test.ts -t "this
+          repository's history kept every byte"
+        status: failed
+        exit_code: 1
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/full-rename/decisions.test.ts -t "gates, bindings
+          and the ledger are the same after the move"
+        status: failed
+        exit_code: 1
+        duration_ms: 667
+        tests: 1
+      - command: npx vitest run tests/full-rename/decisions.test.ts -t "a move adds no
+          red run to replay"
+        status: failed
+        exit_code: 1
+        duration_ms: 655
+        tests: 1
+      - command: npx vitest run tests/full-rename/names.test.ts -t "the documentation
+          says how older intents are read"
+        status: failed
+        exit_code: 1
+        duration_ms: 627
+        tests: 1
+      - command: npx vitest run tests/commands/gate.test.ts
+          tests/commands/status.test.ts tests/commands/validate.test.ts
+          tests/commands/ledger.test.ts
+        status: failed
+        exit_code: 1
+        duration_ms: 885
+        tests: 155
+    items:
+      - capability: product-name
+        kind: scenario
+        criterion: Everything current has the new name
+        name: Nothing is left
+        class: new
+        hash: de5f12f7a3f7ef6fd198b78448003406e769eeb1e3fa1d4c2f2301066ead6ed8
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: Everything current has the new name
+        name: It comes back
+        class: baseline
+        hash: 19482598c887ed0eedb6a4904fa7fc4f88e7a01c5ce1857f02dd204d6c7d8d74
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: Everything current has the new name
+        name: What the package gives
+        class: new
+        hash: ceb18fcc16d936e96eddca32049e94b185aae89ff12f5c965f457d3e7977b259
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: Everything current has the new name
+        name: The variables
+        class: new
+        hash: 8fa7cac1eebb04d4179b09a8d2ac082bd1e491dce146e4027b435b3e826422eb
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: A project lives in ivk
+        name: From nothing to an archive
+        class: new
+        hash: e3fe6f2b5c208b6ecc1a5fbf707a752bb30d924375b78f8274820c54d8f6dfaa
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: A project lives in ivk
+        name: What is written for agents and CI
+        class: new
+        hash: 0ed01521f3aeafe0320bdb405ddd5824f7635f1104370bb4188d50dc44756633
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: An old project gets one clear message
+        name: Every command
+        class: new
+        hash: 7a50d779de016e04eb145177c6b27a4b88d5d673bfe84e461b7988bb5d7635ea
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: An old project gets one clear message
+        name: The hook events
+        class: new
+        hash: 4c654b3e82fb1c4a2ddcc039e0d11a2b5bb6f24bf1502549fc317915e3fd32a6
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: An old project gets one clear message
+        name: The message works
+        class: new
+        hash: c46cb338e3ccf738614d3a50b84f5ab763f0cf958172a83df0423802c9c89504
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: An old project gets one clear message
+        name: Both folders
+        class: new
+        hash: bf6adc5083db55e43c34dc33a2a5c548ee1e0a8687c8b0e73983647a3da09801
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: The guard judges the move by its usual rules
+        name: The move alone, and with an archive
+        class: new
+        hash: 7756bf1a7d9aa7dc8e5d62a9291aa75627d427349dab2c9c0302a0304288efd1
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: The guard judges the move by its usual rules
+        name: One more change in a moved file
+        class: new
+        hash: 3c30fff09a799cc2b2a8d8b6a1eeff511ce4d41ac1f3432df82dd036586ad03b
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: The guard judges the move by its usual rules
+        name: A capability with a new name
+        class: new
+        hash: 9631f98c4481d155fe59dde6bca40b4f90ad8a91c59eb25896156ccef677ac49
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: The guard judges the move by its usual rules
+        name: Only a plain move counts
+        class: new
+        hash: d9ce0148113a43ee110fa117d1f845ca4b36b8ad5378c942a2510fd87795a432
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: The guard judges the move by its usual rules
+        name: Half a move, and back
+        class: new
+        hash: 40a4bb012d33665087daf5a896bf12f42eee75dd4dee7a4bdebc148eae855a2a
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: The guard judges the move by its usual rules
+        name: A branch from before the move
+        class: new
+        hash: 82c08043dc21e304205def272476de2e4d67db8365ae18b2b82ca4f5adb7fa24
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: The hook protects both folders
+        name: Each protected file under each name
+        class: new
+        hash: 9eaebf10b854d6955fce8b48e0a96da28085b3e609e638eb1f44148eca898fe6
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: The hook protects both folders
+        name: The owner's commands under old and new names
+        class: baseline
+        hash: 8992ed7d5ce7898805eb147efc4a1d79506d1d9c5f7aea19f5f73eefa59bdf61
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: The README gives the earlier name once
+        name: A reader of older records
+        class: new
+        hash: ca73c9fe5ee8be1f4d1085952691255d91b733165f7ac952f019f2961713b8fd
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: Decisions are the same after the move
+        name: This repository
+        class: new
+        hash: e8e67d2529cb53fcb65a7d7a1942a24e71653b21eff3bfb249f728d74522901b
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: Decisions are the same after the move
+        name: A project with every kind of decision
+        class: new
+        hash: 004f801ca2f6361bb5394a420683ed8949a0de01a521b77ba4244d87a8947552
+        red: true
+      - capability: product-name
+        kind: scenario
+        criterion: Decisions are the same after the move
+        name: Replay across the move
+        class: new
+        hash: 32f59df0bb3a125a9027e5c8ac214399de2855c2dc2928b50c6180ab1e3be698
+        red: true
+      - capability: product-name
+        kind: constraint
+        criterion: null
+        name: Older intents mean the new names
+        class: new
+        hash: ee35e3debbce287d1df42ef6a2a8c9b21fe145c9077228c4a6224c5ff4831f19
+        red: true
+      - capability: product-name
+        kind: constraint
+        criterion: null
+        name: Nothing else changes
+        class: new
+        hash: 2e7dda58ebcc085fbfd52b3461b85515f066c9ed3776fc03801b50265ffb14e7
+        red: true
