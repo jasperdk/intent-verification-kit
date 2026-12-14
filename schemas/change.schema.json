@@ -26,6 +26,21 @@
       "additionalProperties": { "type": "string" }
     },
     "capabilities": { "description": "Flow 2: capabilities the change touches beyond its intents/ and specs/.", "$ref": "#/$defs/capabilities" },
+    "risk_statements": {
+      "description": "Flow 2: the stored risks this change sets, approved with it (stored-risk). to is no higher than from.",
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["capability", "from", "to", "reason"],
+        "properties": {
+          "capability": { "type": "string" },
+          "from": { "enum": ["low", "standard", "high"] },
+          "to": { "enum": ["low", "standard", "high"] },
+          "reason": { "$ref": "#/$defs/text" }
+        }
+      }
+    },
     "corrects": { "description": "Flow 2: archived changes this change corrects.", "type": ["array", "null"], "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" } },
     "approvals": { "type": ["array", "null"], "items": { "anyOf": [{ "$ref": "#/$defs/approval" }, { "$ref": "#/$defs/bootstrapApproval" }] } },
     "reviews": { "type": ["array", "null"], "items": { "anyOf": [{ "$ref": "#/$defs/acceptance" }, { "$ref": "#/$defs/review" }] } }

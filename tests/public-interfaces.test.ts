@@ -450,6 +450,17 @@ describe('schemas and code agree', () => {
     expect(changeFilesText).toContain('accept-with-gaps');
   });
 
+  // stored-risk (#415): the key it added to change.yaml is in the schema too.
+  test('a change.yaml with risk statements matches its schema', () => {
+    const root = project({
+      ...flow2Files('c1'),
+      'ivk/changes/c1/change.yaml':
+        'id: c1\nflow: 2\nrisk: standard\nimplementer: agent:test\n' +
+        'risk_statements:\n  - capability: cap\n    from: high\n    to: standard\n    reason: "Text only."\n',
+    });
+    expect(checkProject(root).change).toBeGreaterThan(0);
+  });
+
   test('a broken file fails its schema', () => {
     const change = { id: 'x', flow: 2, risk: 'extreme', implementer: 'agent:x' };
     expect(validator('change')(change)).not.toBeNull();
