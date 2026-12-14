@@ -282,7 +282,8 @@ function checkProjectPath(root: string, shown: string, rules: string): string | 
   if (path.startsWith(`${PROJECT_FOLDER}/intents/`)) return rule4('a canonical intent', 'only "ivk archive" writes it', archiveWrites);
   if (path.startsWith(`${CHANGES}/archive/`)) return rule4('in the archive', 'only "ivk archive" writes it', archiveWrites);
 
-  const m = path.slice(PROJECT_FOLDER.length + 1).match(/^changes\/([^/]+)\/(.+)$/);
+  // Only a path in the project folder names a change: `src/changes/x/loop.yaml` is no loop record.
+  const m = path.startsWith(`${PROJECT_FOLDER}/`) ? path.slice(PROJECT_FOLDER.length + 1).match(/^changes\/([^/]+)\/(.+)$/) : null;
   if (m && m[2] === 'loop.yaml') {
     return rule4(
       'the record of a loop',
