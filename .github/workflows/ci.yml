@@ -34,10 +34,13 @@ jobs:
       # (vitest.config.ts). The suite leaves out tests/invariants: the invariant-tests check
       # node tests/invariants/support/budget.mjs runs and times them, in the verify step.
       # With the variable set, the test that runs the whole verify from inside the suite is skipped.
+      # The runner has 2 cores and Vitest's default is one worker fewer than the cores, so
+      # without VITEST_MAX_WORKERS the files would run one after another.
       - name: npm test, without the invariant tests
         run: npm test -- --exclude 'tests/invariants/**'
         env:
           IVK_TEST_RESULTS: ${{ runner.temp }}/test-results
+          VITEST_MAX_WORKERS: 2
       - run: node bin/ivk.js validate
       # The ledger's chain and the canonical files agree with each other (README, The ledger).
       # Run here, where the editor of a pull request cannot change the check that runs on main.
