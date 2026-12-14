@@ -2,7 +2,7 @@ import { afterAcceptance, type AfterAcceptance, afterAcceptanceLine, latestAccep
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ledgerFile } from '../archive/publish.js';
-import { effectiveRisk, mergedCapabilities } from '../change/capabilities.js';
+import { effectiveRisk, isEmptyChange, mergedCapabilities } from '../change/capabilities.js';
 import { type ClassedItem, classifyItems, countClasses } from '../change/classes.js';
 import { describeUncovered, uncoveredItems } from '../change/coverage.js';
 import { acceptanceAsked, FLOW2_STEPS, flowGates, type Gate2, latestRun, reviewNeeded, reviewRows } from '../change/gates.js';
@@ -115,6 +115,7 @@ export function verifiedInputOf(change: Change): VerifiedInput {
   return {
     id: change.id,
     validationErrors: validateFiles(change.root, changeFiles(change)).errors,
+    empty: isEmptyChange(change),
     gates: flowGates(change, hashes, runs),
     reviewAsked: acceptanceAsked(change),
     hasSpec:

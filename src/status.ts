@@ -26,6 +26,8 @@ const withNote = (next: Next, note: string | undefined): Next =>
 export interface VerifiedInput {
   id: string;
   validationErrors: number;
+  /** The change changes nothing: no intent, spec, named capability or risk statement (first-run). */
+  empty?: boolean;
   gates: Record<Step2, Gate2>;
   /** The change's effective risk is `high`, so an acceptance may be asked. */
   reviewAsked: boolean;
@@ -80,9 +82,14 @@ export function nextStepVerified(input: VerifiedInput): Next {
   return next;
 }
 
+/** The step of a change that changes nothing. */
+export const EMPTY_STEP = 'write its intent (ivk instructions intent says how)';
+
 function stepOf(input: VerifiedInput): Next {
   const { id, gates, decision, lastRun } = input;
 
+  // A change that changes nothing needs its intent, not an approval (first-run).
+  if (input.empty) return { command: `${EMPTY_STEP}, then ivk validate`, who: 'implementer' };
   if (input.validationErrors > 0) return { command: 'ivk validate', who: 'implementer' };
 
   if (decision && answerOf(decision.decision) === 'revise-intent' && !gates.intent.open) {

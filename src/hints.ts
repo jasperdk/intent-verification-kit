@@ -122,6 +122,7 @@ export const ISSUE_FIXES: Record<string, string> = {
   'wrong-format-for-flow': 'write the intent in the intent-driven format, with a spec beside it',
   'earlier-workflow': 'keep what is needed of the text, remove the folder of the change, and start an intent-driven change with ivk new',
   'no-change-yaml': 'start the change with ivk new, or remove the folder',
+  'change-empty': 'write its intent: ivk instructions intent says how, under intents/<capability>/intent.md of the change',
   'force-high-invalid': 'write `force_high` as a list of path patterns relative to the project, each without a leading `/`, a backslash, an empty segment or a `.` or `..` segment',
   'force-high-no-match': 'correct the pattern so that it matches a file of the project, or take it out of `force_high`',
   'risk-policy-invalid': 'give the `risk:` value the message names one the risk policy allows: a class low, standard or high, with `sections` a list of names and `acceptance` never, when-unchecked or always',

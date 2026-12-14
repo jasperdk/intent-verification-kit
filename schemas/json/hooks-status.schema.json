@@ -2,13 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jasperdk/intent-verification-kit/schemas/json/hooks-status.schema.json",
   "title": "ivk hooks status --json",
-  "description": "Each installed hook and its state. Exit 1 when a hook the project needs is not current.",
+  "description": "Each installed hook and its state, and whether ivk is only on this machine. Exit 1 when a hook the project needs is not current.",
   "oneOf": [
     {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "hooks"
+        "hooks",
+        "localOnly"
       ],
       "properties": {
         "hooks": {
@@ -38,6 +39,10 @@
               }
             }
           }
+        },
+        "localOnly": {
+          "type": "boolean",
+          "description": "Whether ivk is only on this machine: the project's package.json does not list it, so teammates and CI lack it."
         }
       }
     },

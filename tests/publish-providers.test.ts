@@ -72,7 +72,7 @@ test('publish.via none records and prints the commands', async () => {
   const b = await approve(flag, { noPr: true });
   expect(a.exitCode).toBe(0);
   expect(approvalsOf(none.root)).toHaveLength(1);
-  expect(a.stdout).toContain('Not published: publish.via is none in config.yaml. To publish it:');
+  expect(a.stdout).toContain('Not published: publish.via is none in config.yaml.');
   // After the line with the time of the approval the two say the same but for the reason.
   const rest = (stdout: string) => stdout.split('\n').slice(1).join('\n');
   expect(rest(a.stdout)).toBe(rest(b.stdout).replace('--no-pr was given', 'publish.via is none in config.yaml'));
@@ -91,6 +91,8 @@ test('publish.via command runs the publish command and nothing else publishes', 
     `Written: ${CHANGE}`,
     `Published by "${command}" (exit 0).`,
     '    merge request 12',
+    // What follows an approval on this route (first-run).
+    'When what it published reaches your checkout, the agent can start.',
   ]);
   expect(existsSync(join(r.root, 'payload.json'))).toBe(true);
   expect(r.ghCalls()).toEqual([]);
@@ -115,7 +117,7 @@ test('the no-pr option prints the commands whatever the route is', async () => {
   const flagged = cloneWith(commandConfig(RECORD));
   const a = await approve(flagged, { noPr: true });
   expect(a.exitCode).toBe(0);
-  expect(a.stdout).toContain('Not published: --no-pr was given. To publish it:');
+  expect(a.stdout).toContain('Not published: --no-pr was given.');
   expect(payloads(flagged.root)).toEqual([]);
   const plain = cloneWith(commandConfig(RECORD));
   await approve(plain);

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { hookStates, installHooks, type InstallOptions } from '../hooks/installed.js';
 import { type CommandResult, requireProjectRoot, usageGuard } from '../project.js';
 
@@ -5,12 +7,33 @@ export interface HooksInstallOptions extends InstallOptions {
   cwd: string;
 }
 
+/**
+ * Whether the hooks work only on this machine: the project's `package.json` does not list
+ * `ivk` among its packages, so a teammate's clone and CI lack it (first-run).
+ */
+function localOnly(root: string): boolean {
+  try {
+    const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as Record<string, unknown>;
+    return !['dependencies', 'devDependencies', 'optionalDependencies'].some((key) => {
+      const deps = pkg[key];
+      return typeof deps === 'object' && deps !== null && Object.hasOwn(deps, 'ivk');
+    });
+  } catch {
+    return true;
+  }
+}
+
+const LOCAL_ONLY_NOTE =
+  "note: ivk is only on this machine: the project does not bring it, so a teammate's agent is refused until ivk is " +
+  'installed, and the CI guard cannot run. See docs/hooks.md#install-the-cli-in-a-project';
+
 /** `ivk hooks install`: write the hooks; exit `2` when a file was left untouched. */
 export function runHooksInstall(opts: HooksInstallOptions): CommandResult {
   return usageGuard(() => {
     const root = requireProjectRoot(opts.cwd);
     const { lines, refused } = installHooks(root, opts);
-    return { exitCode: refused.length > 0 ? 2 : 0, stdout: lines.join('\n'), stderr: refused.join('\n') };
+    const note = localOnly(root) ? [LOCAL_ONLY_NOTE] : [];
+    return { exitCode: refused.length > 0 ? 2 : 0, stdout: [...lines, ...note].join('\n'), stderr: refused.join('\n') };
   });
 }
 
@@ -29,13 +52,15 @@ export function runHooksStatus(opts: HooksStatusOptions): CommandResult {
     const hooks = hookStates(root);
     const failing = hooks.filter((h) => h.state !== 'current' && !(h.id === 'git pre-push' && h.state === 'missing'));
     const exitCode = failing.length > 0 ? 1 : 0;
-    if (opts.json) return { exitCode, stdout: JSON.stringify({ hooks }, null, 2), stderr: '' };
+    const local = localOnly(root);
+    if (opts.json) return { exitCode, stdout: JSON.stringify({ hooks, localOnly: local }, null, 2), stderr: '' };
     const width = Math.max(...hooks.map((h) => h.id.length));
     const lines = hooks.map((h) => {
       const state = h.id === 'git pre-push' && h.state === 'missing' ? 'not installed (optional)' : h.state;
       return `${h.id.padEnd(width)}  ${state}  (${h.file})`;
     });
     if (failing.length > 0) lines.push('Run "ivk hooks install" to add or update them.');
+    if (local) lines.push(LOCAL_ONLY_NOTE);
     return { exitCode, stdout: lines.join('\n'), stderr: '' };
   });
 }

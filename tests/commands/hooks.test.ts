@@ -30,10 +30,10 @@ test('install: merges into existing settings and keeps what was there, in order'
   expect(settings.hooks.PreToolUse[0]).toEqual(EXISTING.hooks.PreToolUse[0]);
   expect(settings.hooks.PreToolUse[1]).toEqual({
     matcher: CLAUDE_MATCHER,
-    hooks: [{ type: 'command', command: 'npx --no-install ivk hook claude-code pre-tool-use', timeout: 10 }],
+    hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.claude/ivk-hook.mjs" hook claude-code pre-tool-use', timeout: 10 }],
   });
   expect(settings.hooks.Stop).toEqual([
-    { hooks: [{ type: 'command', command: 'npx --no-install ivk hook claude-code stop' }] },
+    { hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.claude/ivk-hook.mjs" hook claude-code stop' }] },
   ]);
   expect(read(root, WORKFLOW)).toContain('npx --no-install ivk guard "origin/$BASE_REF"');
   expect(r.stdout).toContain(`${SETTINGS}: added claude-code pre-tool-use`);
@@ -48,7 +48,8 @@ test('install: run twice changes nothing', () => {
   const r = runHooksInstall({ cwd: root });
   expect(r.exitCode).toBe(0);
   expect([read(root, SETTINGS), read(root, WORKFLOW)]).toEqual(before);
-  for (const line of r.stdout.trim().split('\n')) expect(line).toMatch(/unchanged/);
+  // Every hook line says unchanged; the project does not bring ivk, so the note follows (first-run).
+  for (const line of r.stdout.trim().split('\n').filter((l) => !l.startsWith('note: '))) expect(line).toMatch(/unchanged/);
 });
 
 test('install: keeps the command prefix it finds, and takes a new one when given', () => {
@@ -107,7 +108,9 @@ test('pre-push: written only when asked for, executable, running the guard', () 
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toMatch(/pre-push: added git pre-push/);
   expect(statSync(hook).mode & 0o111).not.toBe(0);
-  expect(readFileSync(hook, 'utf8')).toContain('npx --no-install ivk guard origin/main');
+  // It finds ivk in the project or on the path, never through npx (first-run).
+  expect(readFileSync(hook, 'utf8')).toContain('exec "$ivk" guard origin/main');
+  expect(readFileSync(hook, 'utf8')).not.toContain('npx');
 });
 
 test('pre-push: a pre-push hook that is not OpenIntend\'s is left unchanged', () => {

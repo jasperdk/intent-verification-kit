@@ -53,6 +53,8 @@ This approval covers:
     "standard")
   - ivk/changes/shift-handover/intents/handover/intent.md
 You will not be asked again: the change is archived when its checks pass.
+After you approve, a pull request opens. Merge it and pull: then the agent can
+start.
 Your name [A. Reviewer]:
   1. Approve: the agent may derive the spec and build it
   2. Do not approve: nothing is recorded
@@ -167,6 +169,17 @@ hash the approval recorded. When it cannot be found, the prompt says so and name
 For a change with a round budget the prompt also says
 *The agent may loop for up to 20 rounds.*: the budget is part of what you approve.
 
+Before it asks your name, the prompt says what follows the approval on this project's
+route: *After you approve, a pull request opens. Merge it and pull: then the agent can
+start.* on GitHub, that the decision counts in this project folder when nothing is
+published, or which `publish.command` publishes it. After a pull request is opened the
+output ends with `Next: merge <url>, then git pull. Then the agent can start.`, and after
+a publish command, that the agent can start once what it published reaches your checkout.
+
+A change that changes nothing (no intent, no spec, no capability under `capabilities:` and
+no risk statement) is refused before anything is asked (exit `1`): there is nothing to
+approve. Write its intent first; `ivk validate` reports it as `change-empty`.
+
 When the `intent` gate is already open there is normally nothing to approve: it prints
 `<change>: nothing to approve` and exits `0`. The exception is a stopped
 [loop](loop.md). When the budget is spent with work left, a
@@ -222,6 +235,8 @@ what differs since, with two numbered choices:
 Not asked about:
   old-change: skipped, not an intent-driven change: the archive step is approved
   with "ivk approve old-change"
+After you approve, a pull request opens. Merge it and pull: then the agent can
+start.
 Your name [A. Reviewer]:
 
 [1/2] "shift-handover" (risk standard)

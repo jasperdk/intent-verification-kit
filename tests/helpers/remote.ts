@@ -30,6 +30,9 @@ export function environment(base: string, withGh = true): NodeJS.ProcessEnv {
         '  "auth status") exit "${GH_AUTH_EXIT:-0}" ;;',
         '  "pr list") if [ -f "$GH_PRS" ]; then cat "$GH_PRS"; else echo "[]"; fi ;;',
         '  "pr create") if [ -f "$GH_ON_CREATE" ]; then /bin/sh "$GH_ON_CREATE"; fi; echo "https://github.com/o/r/pull/7" ;;',
+        // The repository has the label owner-step unless a test gives it another list.
+        '  "label list") if [ -f "$GH_LABELS" ]; then cat "$GH_LABELS"; else echo \'[{"name":"owner-step"}]\'; fi ;;',
+        '  "label create") exit "${GH_LABEL_CREATE_EXIT:-0}" ;;',
         'esac',
         '',
       ].join('\n'),
@@ -48,6 +51,7 @@ export function environment(base: string, withGh = true): NodeJS.ProcessEnv {
     GH_LOG: join(base, 'gh.log'),
     GH_PRS: join(base, 'prs.json'),
     GH_ON_CREATE: join(base, 'on-create.sh'),
+    GH_LABELS: join(base, 'labels.json'),
   };
 }
 

@@ -51,7 +51,8 @@ ivk init
 ```
 
 `init` creates the `ivk/` folder and writes the agent's instructions in `AGENTS.md`. If you need a line in
-`.gitattributes` or a reference from an existing `CLAUDE.md`, it prints the text for you to add.
+`.gitattributes` or in `CLAUDE.md`, it prints the text for you to add. For your team and CI, the project has to bring
+`ivk` itself: see [Install the CLI in a project](docs/hooks.md#install-the-cli-in-a-project).
 
 **3. Start your first change.** Give the change a name and identify the part of the system it affects (its
 **capability**). In a terminal, `new` asks for the intent one question at a time. After setup, commands work from any
@@ -60,6 +61,13 @@ subfolder of the project.
 ```sh
 ivk new shift-handover --capability shift-handover
 ivk status shift-handover
+```
+
+Or let your agent start it. Paste this, with the behaviour you want:
+
+```text
+Read AGENTS.md. I want <the behaviour>. Open an ivk change for it, write the intent with me, and stop when it is
+ready for my approval.
 ```
 
 ## The workflow in brief
@@ -94,7 +102,8 @@ sequenceDiagram
     end
 ```
 
-- **Before work starts**, you run `ivk approve <change>` in a terminal. That approval covers the intent and the
+- **Before work starts**, you run `ivk approve <change>` in a terminal. It opens a pull request. Merge it and pull:
+  then the agent can start. That approval covers the intent and the
   change settings that affect the gate.
 - **While building**, the agent first runs `ivk verify <change> --red`, before writing product code: the checks
   of each new scenario must be seen failing ([red before green](docs/intents-and-specs.md#red-before-green)). Then it

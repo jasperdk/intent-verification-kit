@@ -126,7 +126,11 @@ name the same files:
 shift-handover intent: approved by A. Reviewer at 2026-12-07T12:00:00.000Z
 Written: ivk/changes/shift-handover/change.yaml
 Not published, as the approval does not cover them; they stay in your checkout: ivk/changes/shift-handover/design.md
-Not published: --no-pr was given. To publish it:
+Not published: --no-pr was given.
+The decision already counts in this project folder: the agent can start here. To commit it:
+  git add -- ivk/changes/shift-handover/change.yaml ivk/changes/shift-handover/intents/handover/intent.md
+  git commit -m 'change: approve shift-handover' -- ivk/changes/shift-handover/change.yaml ivk/changes/shift-handover/intents/handover/intent.md
+For a pull request on GitHub instead:
   git switch -c owner-step/shift-handover-intent origin/main
   git add -- ivk/changes/shift-handover/change.yaml ivk/changes/shift-handover/intents/handover/intent.md
   git commit -m 'change: approve shift-handover' -m 'This pull request also opens the change `shift-handover`, new to the default branch: it adds its `change.yaml` and the intent files under `intents/`, as the owner approved them.
@@ -150,7 +154,12 @@ their entries the same.
 
 It publishes nothing, leaves the written files as written, says why and prints the
 `git switch`, `git add`, `git commit`, `git push` and `gh pr create … --label
-owner-step` commands with the branch, files, subject and label filled in, when:
+owner-step` commands with the branch, files, subject and label filled in, when what
+follows holds. In the first two cases it says first that the decision already counts in
+the project folder, so the agent can start there, and prints the two commands that commit
+it on your current branch (`git add` and `git commit`, with the subject only), before the
+commands for a pull request, under `For a pull request on GitHub instead:`. Those
+commands are for when:
 
 - `--no-pr` is given, or `publish.via` in `config.yaml` is `none`, for a project that
   does not want pull requests;
@@ -166,6 +175,18 @@ owner-step` commands with the branch, files, subject and label filled in, when:
   request;
 - for `override`, the file it wrote is not the same on the default branch as the one
   the diff was shown against.
+
+**The label.** Before it opens the pull request, the step asks `gh label list` whether the
+repository has the label `owner-step`, and creates it with `gh label create owner-step`
+when it has not: `gh pr create` refuses a label the repository lacks. When it cannot
+create it, as without the right to, it opens nothing and prints that command, then the
+`gh pr create` command. Only a step a person answered does this; the hook refuses an
+agent's command that creates the label.
+
+**What comes next.** `approve` says before it asks what follows on this route: a pull
+request to merge and pull, the folder where the decision already counts, or the
+`publish.command` that publishes it. After it opened a pull request it ends with
+`Next: merge <url>, then git pull. Then the agent can start.`
 
 When the commit would change nothing on the default branch, as when what the step
 wrote is already there, it makes no branch, pushes nothing, opens no pull request and

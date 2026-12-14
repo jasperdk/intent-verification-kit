@@ -26,11 +26,20 @@ Writes the hooks into the project, merged into what is there:
   earlier name`, never current.
 - With `--pre-push`, the pre-push hook git names for the clone, which runs
   `<prefix> guard <base>` from the clone's top folder. `<base>` is `--base`, or `origin/` and the remote's default
-  branch. A pre-push hook that is not Intent Verification Kit's is named and left unchanged.
+  branch. By default it finds `ivk` in the project's `node_modules/.bin`, then on the path, and stops the
+  push when neither has it. A pre-push hook that is not Intent Verification Kit's is named and left unchanged.
+- `.claude/ivk-hook.mjs`, the launcher the Claude Code entries run by default, written whenever an entry
+  runs it. It finds `ivk` in the project's own packages (`node_modules/ivk`), then on the path, and runs
+  `ivk hook claude-code <event>`; it never asks a package registry. Where `ivk` is missing it refuses every
+  command and edit with exit `2` and says what to install; only a shell command that is exactly `npm ci`
+  passes. The stop hook then lets the agent stop and says the same.
 
-`<prefix>` is how the hooks run the CLI: `npx --no-install ivk` by default, or
-the prefix already installed, with the command's earlier name made `ivk`; `--ci-command`
-defaults to it. An entry is recognised by
+`<prefix>` is how the hooks run the CLI. By default the Claude Code entries run the launcher
+(`node "$CLAUDE_PROJECT_DIR/.claude/ivk-hook.mjs"`), the pre-push hook looks `ivk` up as above,
+and the guard workflow runs `npx --no-install ivk` after its `npm ci`. A prefix already installed is
+kept, with two exceptions it replaces: one that runs the command by its earlier name, and the earlier
+default `npx --no-install ivk` of the Claude Code entries and the pre-push hook, which asked a registry
+where `ivk` was missing. `--ci-command` defaults to `--command`. An entry is recognised by
 the last words of its command (`hook claude-code pre-tool-use`, `hook claude-code
 stop`, `guard "origin/$BASE_REF" --head .ivk-pr`), so a project may run the
 CLI however it likes.
@@ -39,20 +48,30 @@ file and what was `added`, `updated` or left `unchanged`; run again, it changes
 nothing. `--dry-run` prints the same lines (`would add`, `would update`) and writes
 nothing. Exit `0`, or `2` when it left a file untouched (the reason is on stderr).
 
+When the project's `package.json` lists `ivk` in none of `dependencies`,
+`devDependencies` and `optionalDependencies`, or there is no `package.json`, it ends with
+a note that `ivk` is only on this machine: a teammate's agent is refused until `ivk` is
+installed, and the CI guard cannot run. The note links to
+[Install the CLI in a project](../hooks.md#install-the-cli-in-a-project); the exit code stays.
+
 ```text
 .claude/settings.json: added claude-code pre-tool-use ({"matcher":"Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit",...})
-.claude/settings.json: added claude-code stop ({"hooks":[{"type":"command","command":"npx --no-install ivk hook claude-code stop"}]})
+.claude/settings.json: added claude-code stop ({"hooks":[{"type":"command","command":"node \"$CLAUDE_PROJECT_DIR/.claude/ivk-hook.mjs\" hook claude-code stop"}]})
+.claude/ivk-hook.mjs: added claude-code launcher
 .github/workflows/ivk-guard.yml: added ci guard workflow (runs "npx --no-install ivk guard")
 ```
 
 ## `ivk hooks status [--json]`
 
 One line per hook, as `current`, `out of date` (it differs from what `install` writes
-for the same prefix), `missing` or `disabled` (`"disableAllHooks": true` in
+for the same prefix, its launcher differs, or its prefix is one `install` replaces: the
+command's earlier name, or the earlier default `npx --no-install ivk`), `missing` or `disabled` (`"disableAllHooks": true` in
 `.claude/settings.json` or `.claude/settings.local.json` turns both Claude Code hooks
 off). A pre-push hook that is not there is `not installed (optional)`. Exit `1` when
 one of the first three is not current, or the pre-push hook is there and not current;
-otherwise `0`. `--json` prints `{ "hooks": [{ "id", "file", "state" }] }`.
+otherwise `0`. It ends with the same note as `install` when `ivk` is only on this
+machine, without changing the exit code. `--json` prints
+`{ "hooks": [{ "id", "file", "state" }], "localOnly": true|false }`.
 
 In a project that has installed at least one hook, `ivk validate` reports the
 same as warnings on the file the hook lives in (`hook-missing`, `hook-out-of-date`,

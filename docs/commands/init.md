@@ -23,7 +23,10 @@ It states the four rules that are never broken (no approval, acceptance, review 
 verdict recorded by an agent; no edit to an approved file of an open change; the gate
 checked before implementing; no hand edit to the ledger, canonical intents, the
 archive or a `loop.yaml`), the commands an agent runs on a change (`gate`, `status`,
-`validate`, `verify`, `loop`, `block`, `archive`), the owner's commands, the
+`validate`, `verify`, `loop`, `block`, `archive`), how to start a change when someone
+asks for new behaviour that no open change covers (open it, write the intent from their
+answers as `ivk instructions elicit` says, validate, and stop for the approval), the
+owner's commands, the
 [loop contract](../loops.md) as `ivk instructions loop`
 prints it, and that `ivk instructions <artefact>` prints how to write each
 file. It names no person and nothing of any one repository. The rules keep the
@@ -45,11 +48,13 @@ prints:
   line `ivk/** text eol=lf` and why: approvals are hashes of file bytes, so a
   checkout that converts line endings reads every approval as stale;
 - when a `CLAUDE.md` exists that does not mention `AGENTS.md`, the line `@AGENTS.md`
-  to add to it, since Claude Code reads `CLAUDE.md`. This note comes from the
-  package's `adapters/claude-code/init.json` (`{ "file", "note", "line" }`): `init`
-  reads the `init.json` of every adapter, so nothing under `src/` names a harness;
+  to add to it, since Claude Code reads `CLAUDE.md`; when there is no `CLAUDE.md`, that
+  Claude Code reads only `CLAUDE.md`, and the line to create it with. These notes come
+  from the package's `adapters/claude-code/init.json` (`{ "file", "note", "line",
+  "missing" }`): `init` reads the `init.json` of every adapter, so nothing under `src/`
+  names a harness;
 - after it has written, the next steps: open a first change with
-  `ivk new <id>`, and install the hooks with `ivk hooks install` when
+  `ivk new <id> --capability <name>`, and install the hooks with `ivk hooks install` when
   this version of Intent Verification Kit has that command (otherwise it says hooks are not in this
   version).
 
@@ -65,7 +70,7 @@ Created AGENTS.md (Intent Verification Kit instructions block)
     ivk/** text eol=lf
 
 Next:
-- Open a first change: ivk new <id>
+- Open a first change: ivk new <id> --capability <name>
 - ...
 ```
 

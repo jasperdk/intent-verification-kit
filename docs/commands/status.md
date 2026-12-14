@@ -41,7 +41,9 @@ names them)` for the rest.
 
 The output is the three gates, the last verify run, the accept line, the loop, the number of `- ` lines in
 `progress.md`, then `Next (<who>): <command>`, sometimes with `Then (<who>): …` and a
-`Note:` line. The `Tasks done:` line is shown only when the change has a
+`Note:` line. For a change that changes nothing (no intent, spec, named capability or risk
+statement) the next step is the implementer's: write its intent, then `ivk validate`; it
+is never an approval. The `Tasks done:` line is shown only when the change has a
 `progress.md`: a change that was never split into tasks says nothing about tasks. The `Loop:` line
 says how many rounds [`loop`](loop.md) has recorded since the
 owner's latest approval or acceptance, `of` the budget when the change has one

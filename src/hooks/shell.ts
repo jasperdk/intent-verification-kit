@@ -305,6 +305,36 @@ const hasLabel = (value: string) => value.split(',').map((v) => v.trim().toLower
  * option (`--label`, `-l`, `--add-label`) or a `labels` field of `gh api`. Text that only
  * mentions the label, such as a pull request body, is not adding it.
  */
+/**
+ * Whether a simple command creates or renames a label to `owner-step` with `gh`: `gh label
+ * create|edit|clone`, or `gh api` on a repository's `labels` with the name as a field.
+ * Only the owner step creates it, so that the label keeps its meaning (first-run).
+ */
+export function createsOwnerStepLabel(words: string[]): boolean {
+  const all = commandWords(words);
+  if (basename(all[0] ?? '') !== 'gh') return false;
+  let at = 1;
+  while (at < all.length && all[at].startsWith('-')) at += ['-R', '--repo', '--hostname'].includes(all[at]) ? 2 : 1;
+  const w = all.slice(at);
+  if (w[0] === 'label' && ['create', 'edit', 'clone'].includes(w[1] ?? '')) {
+    const named = w.slice(2).some((word, i, rest) => {
+      if (i === 0 && !word.startsWith('-')) return hasLabel(word);
+      if (word === '--name' || word === '-n') return hasLabel(rest[i + 1] ?? '');
+      const flag = /^--name=(.+)$/.exec(word);
+      return flag !== null && hasLabel(flag[1]);
+    });
+    return named;
+  }
+  if (w[0] === 'api' && w.some((word) => /\/labels(\/[^/]*)?\/?$/.test(word) && !/\/issues\//.test(word))) {
+    return w.some((word, i) => {
+      const value = ['-f', '-F', '--field', '--raw-field'].includes(word) ? (w[i + 1] ?? '') : word.replace(/^--(?:raw-)?field=/, '');
+      const field = /^(?:new_)?name=(.+)$/.exec(value);
+      return field !== null && hasLabel(field[1]);
+    });
+  }
+  return false;
+}
+
 export function addsOwnerStepLabel(words: string[]): boolean {
   const all = commandWords(words);
   if (basename(all[0] ?? '') !== 'gh') return false;

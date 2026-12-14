@@ -113,7 +113,13 @@ describe('init writes the instructions block', () => {
 
   test('instruction-file notes come from the shipped adapters', () => {
     const shipped = JSON.parse(readFileSync(new URL('../../adapters/claude-code/init.json', import.meta.url), 'utf8'));
-    expect(shipped).toEqual({ file: 'CLAUDE.md', note: expect.stringContaining('CLAUDE.md'), line: '@AGENTS.md' });
+    expect(shipped).toEqual({
+      file: 'CLAUDE.md',
+      note: expect.stringContaining('CLAUDE.md'),
+      line: '@AGENTS.md',
+      // What init says when there is no CLAUDE.md at all (first-run).
+      missing: expect.stringContaining('create CLAUDE.md'),
+    });
     const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
     expect(pkg.files).toContain('adapters');
 

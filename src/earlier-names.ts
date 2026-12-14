@@ -48,6 +48,25 @@ export function movedCommand(prefix: string): string {
 export const runsEarlierName = (prefix: string): boolean => movedCommand(prefix) !== prefix;
 
 /**
+ * The command the agent hooks and the pre-push hook ran the CLI with before first-run.
+ * Where the CLI is missing it asks a package registry, and its failure lets a call
+ * through, so a hook with it is out of date.
+ */
+export const EARLIER_DEFAULT_COMMAND = 'npx --no-install ivk';
+
+/**
+ * Whether a hook's command prefix is one `hooks install` replaces: it runs the CLI under
+ * an earlier name, or by the earlier default command (first-run).
+ */
+export const outdatedPrefix = (prefix: string): boolean => runsEarlierName(prefix) || movedCommand(prefix) === EARLIER_DEFAULT_COMMAND;
+
+/** The prefix `hooks install` writes for an installed one: `fresh` for the earlier default, the present name for an earlier one. */
+export function upgradedPrefix(prefix: string, fresh: string): string {
+  const moved = movedCommand(prefix);
+  return moved === EARLIER_DEFAULT_COMMAND ? fresh : moved;
+}
+
+/**
  * The message every command but `hook` and `guard` gives in a project of a version before
  * the move: what to rename, which line of `.gitattributes` to change and what to run then.
  * `reason` and `hint` of a usage error (exit 2).
