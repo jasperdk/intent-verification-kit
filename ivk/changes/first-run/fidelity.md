@@ -1,6 +1,6 @@
 # Fidelity: first-run
 
-Verified: run 2 at 2026-12-14T14:55:44.603Z, 28 of 28 checks passed
+Verified: run 3 at 2026-12-14T18:23:46.939Z, 28 of 28 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -67,34 +67,34 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/first-run/launcher.test.ts -t "a missing tool refuses an edit and a command"` | passed | 0 | 987 ms | 1 |
-| `npx vitest run tests/first-run/launcher.test.ts -t "only npm ci passes while the tool is missing"` | passed | 0 | 1188 ms | 1 |
-| `npx vitest run tests/first-run/launcher.test.ts -t "the stop hook lets the agent stop when the tool is missing"` | passed | 0 | 770 ms | 1 |
-| `npx vitest run tests/first-run/launcher.test.ts -t "an installed tool answers through the launcher"` | passed | 0 | 1681 ms | 1 |
-| `npx vitest run tests/first-run/launcher.test.ts -t "the earlier command is out of date and its replacement is no finding"` | passed | 0 | 675 ms | 1 |
-| `npx vitest run tests/first-run/local-only.test.ts -t "hooks name a tool that is only on this machine"` | passed | 0 | 785 ms | 1 |
-| `npx vitest run tests/first-run/local-only.test.ts -t "a project that brings the tool gets no note"` | passed | 0 | 740 ms | 1 |
-| `npx vitest run tests/first-run/local-only.test.ts -t "a hook that runs a removed command is out of date"` | passed | 0 | 800 ms | 1 |
-| `npx vitest run tests/first-run/approve-next.test.ts -t "approve says what comes next on github"` | passed | 0 | 1229 ms | 1 |
-| `npx vitest run tests/first-run/approve-next.test.ts -t "approve says what comes next on the other routes"` | passed | 0 | 1455 ms | 1 |
-| `npx vitest run tests/first-run/docs.test.ts -t "the readme says what follows an approval"` | passed | 0 | 707 ms | 1 |
-| `npx vitest run tests/first-run/label.test.ts -t "a missing label is created by the owner step"` | passed | 0 | 1188 ms | 1 |
-| `npx vitest run tests/first-run/label.test.ts -t "a label that cannot be created is printed"` | passed | 0 | 1143 ms | 1 |
-| `npx vitest run tests/first-run/label.test.ts -t "an existing label is left alone"` | passed | 0 | 1130 ms | 1 |
-| `npx vitest run tests/first-run/label.test.ts -t "the hook refuses an agent that creates the label"` | passed | 0 | 703 ms | 1 |
-| `npx vitest run tests/first-run/local-route.test.ts -t "without a remote the decision counts in the folder"` | passed | 0 | 767 ms | 1 |
-| `npx vitest run tests/first-run/local-route.test.ts -t "the local commit holds only the named files"` | passed | 0 | 823 ms | 1 |
-| `npx vitest run tests/first-run/rules-file.test.ts -t "init points claude code to agents.md without a claude.md"` | passed | 0 | 673 ms | 1 |
-| `npx vitest run tests/first-run/rules-file.test.ts -t "a refusal names a rules file that exists"` | passed | 0 | 692 ms | 1 |
-| `npx vitest run tests/first-run/start.test.ts -t "the instructions say how to start a change"` | passed | 0 | 630 ms | 1 |
-| `npx vitest run tests/first-run/start.test.ts -t "the readme has one prompt to paste"` | passed | 0 | 626 ms | 1 |
-| `npx vitest run tests/first-run/empty.test.ts -t "an empty change is reported, not offered for approval"` | passed | 0 | 661 ms | 1 |
-| `npx vitest run tests/first-run/empty.test.ts -t "approve all skips an empty change"` | passed | 0 | 671 ms | 1 |
-| `npx vitest run tests/first-run/empty.test.ts -t "a change of only a spec or a named capability is not empty"` | passed | 0 | 680 ms | 1 |
-| `npx vitest run tests/first-run/empty.test.ts -t "init suggests a change with a capability"` | passed | 0 | 626 ms | 1 |
-| `npx vitest run tests/first-run/launcher.test.ts -t "no local hook asks a registry"` | passed | 0 | 848 ms | 1 |
-| `npx vitest run tests/hooks tests/claude-hook.test.ts tests/ci-guard.test.ts` | passed | 0 | 6245 ms | 322 |
-| `npx vitest run tests/docs.test.ts -t "the README is no longer than 250 lines"` | passed | 0 | 672 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "a missing tool refuses an edit and a command"` | passed | 0 | 1097 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "only npm ci passes while the tool is missing"` | passed | 0 | 1217 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "the stop hook lets the agent stop when the tool is missing"` | passed | 0 | 876 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "an installed tool answers through the launcher"` | passed | 0 | 1597 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "the earlier command is out of date and its replacement is no finding"` | passed | 0 | 652 ms | 1 |
+| `npx vitest run tests/first-run/local-only.test.ts -t "hooks name a tool that is only on this machine"` | passed | 0 | 694 ms | 1 |
+| `npx vitest run tests/first-run/local-only.test.ts -t "a project that brings the tool gets no note"` | passed | 0 | 721 ms | 1 |
+| `npx vitest run tests/first-run/local-only.test.ts -t "a hook that runs a removed command is out of date"` | passed | 0 | 912 ms | 1 |
+| `npx vitest run tests/first-run/approve-next.test.ts -t "approve says what comes next on github"` | passed | 0 | 1194 ms | 1 |
+| `npx vitest run tests/first-run/approve-next.test.ts -t "approve says what comes next on the other routes"` | passed | 0 | 1028 ms | 1 |
+| `npx vitest run tests/first-run/docs.test.ts -t "the readme says what follows an approval"` | passed | 0 | 614 ms | 1 |
+| `npx vitest run tests/first-run/label.test.ts -t "a missing label is created by the owner step"` | passed | 0 | 1092 ms | 1 |
+| `npx vitest run tests/first-run/label.test.ts -t "a label that cannot be created is printed"` | passed | 0 | 1060 ms | 1 |
+| `npx vitest run tests/first-run/label.test.ts -t "an existing label is left alone"` | passed | 0 | 1044 ms | 1 |
+| `npx vitest run tests/first-run/label.test.ts -t "the hook refuses an agent that creates the label"` | passed | 0 | 631 ms | 1 |
+| `npx vitest run tests/first-run/local-route.test.ts -t "without a remote the decision counts in the folder"` | passed | 0 | 738 ms | 1 |
+| `npx vitest run tests/first-run/local-route.test.ts -t "the local commit holds only the named files"` | passed | 0 | 815 ms | 1 |
+| `npx vitest run tests/first-run/rules-file.test.ts -t "init points claude code to agents.md without a claude.md"` | passed | 0 | 688 ms | 1 |
+| `npx vitest run tests/first-run/rules-file.test.ts -t "a refusal names a rules file that exists"` | passed | 0 | 701 ms | 1 |
+| `npx vitest run tests/first-run/start.test.ts -t "the instructions say how to start a change"` | passed | 0 | 619 ms | 1 |
+| `npx vitest run tests/first-run/start.test.ts -t "the readme has one prompt to paste"` | passed | 0 | 603 ms | 1 |
+| `npx vitest run tests/first-run/empty.test.ts -t "an empty change is reported, not offered for approval"` | passed | 0 | 631 ms | 1 |
+| `npx vitest run tests/first-run/empty.test.ts -t "approve all skips an empty change"` | passed | 0 | 637 ms | 1 |
+| `npx vitest run tests/first-run/empty.test.ts -t "a change of only a spec or a named capability is not empty"` | passed | 0 | 667 ms | 1 |
+| `npx vitest run tests/first-run/empty.test.ts -t "init suggests a change with a capability"` | passed | 0 | 621 ms | 1 |
+| `npx vitest run tests/first-run/launcher.test.ts -t "no local hook asks a registry"` | passed | 0 | 830 ms | 1 |
+| `npx vitest run tests/hooks tests/claude-hook.test.ts tests/ci-guard.test.ts` | passed | 0 | 6029 ms | 322 |
+| `npx vitest run tests/docs.test.ts -t "the README is no longer than 250 lines"` | passed | 0 | 635 ms | 1 |
 
 ## Dropped checks
 
