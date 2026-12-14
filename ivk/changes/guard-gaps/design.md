@@ -1,16 +1,22 @@
 # Design: guard-gaps
 
-Written on the code of `remove-earlier-workflow` (#419), which the change is built on.
+Brought up to date on `main` at ff60f8e4, after `full-rename`: the project folder is `ivk/` and the guard workflow is `.github/workflows/ivk-guard.yml`, with the pull request in `.ivk-pr`. Every path below is written for that state.
 
 ## Build this after `untrusted-pull-requests`
 
-**The part that lets the guard judge a fork waits for `untrusted-pull-requests` (#429).** Today a fork's pull request fails, which is safe; opened to forks first, the guard would pass things that change still has to close. The simplest is to build all of `guard-gaps` after it. That change also adds a trigger to the guard workflow, for a pull request pointed at another branch: the new text below starts from that one and keeps the trigger.
+**All of `guard-gaps` is built after `untrusted-pull-requests` (#430) is on `main`, and the part that lets the guard judge a fork must not land before it.** Today a fork's pull request fails, which is safe; opened to forks first, the guard would pass things that change still has to close.
+
+That change sets what this one starts from:
+
+- **The workflow text.** It adds `edited` to the trigger's `types`, so a pull request pointed at another branch is judged again. The new text below is that text with the three changes of the table, and it keeps `edited`.
+- **The start and the tip.** The guard then knows where the branch started (the start) and the tip of the base branch, and judges zones, hooks and the risk policy against both. Here, "the base" is the start: rules L, M and N ask what the pull request adds, drops or archives compared with where it started, as rules A to K do. The protected places of rule M are the zones as that change computes them, start and tip together.
+- **`src/hooks/shell.ts`.** That change makes `commandWords` take off more wrapping programs (`timeout`, `nice` and others) and checks the text of `script`, `env -S` and `eval`. The reading of a runner's command line below is built on its `cliCall` and `commandWords`, and adds beside them, never in their place.
 
 ## Two build pull requests
 
 The guard that judges a pull request is the base branch's, and it accepts a changed guard workflow only when the text is exactly one it knows. A test also requires this repository's workflow to be what `hooks install` writes. One pull request cannot pass both, as #401 and #410 showed.
 
-1. **The guard learns the new workflow text.** One function in `src/hooks/installed.ts` that gives the new text, accepted by `weakened` beside the present one, with the same command. Nothing writes it yet. Its own test, no more.
+1. **The guard learns the new workflow text.** One function in `src/hooks/installed.ts` that gives the new text, accepted by `weakened` beside the present one (the text `untrusted-pull-requests` leaves), with the same command. Nothing writes it yet. Its own test, no more.
 2. **The rest.** First the workflow: the template, `hooks install` in this repository, `ci.yml`; the function of step 1 goes. Then the six gaps, each in commits of its own. Then the archive.
 
 Another project meets the same order: update the tool and merge, then run `ivk hooks install` and merge. The other way round its guard refuses the new workflow. `docs/hooks.md` says so.
@@ -21,6 +27,7 @@ Each pull request touches this change's folder, which covers the zones it edits 
 
 | What | Now | New |
 |---|---|---|
+| The trigger | `pull_request_target`, `types` with `edited` (from `untrusted-pull-requests`) | unchanged |
 | `actions/checkout`, `actions/setup-node` | `v4`, on a Node version GitHub is retiring | `v7` of both. A project with its own runners needs runner 2.327.1 or later; `docs/hooks.md` says so |
 | The checkout of the pull request | refused for a fork | `allow-unsafe-pr-checkout: true`, on this step only, with a comment that says why |
 | When it happens | before `npm ci` | after `npm ci`, so that no file of a stranger is there while packages are installed |
@@ -71,7 +78,7 @@ Nothing that is refused today passes: the present recognition stays, and these c
 
 ## Files
 
-- `src/hooks/installed.ts`, `.github/workflows/openintend-guard.yml` (by `ivk hooks install`), `.github/workflows/ci.yml`
+- `src/hooks/installed.ts`, `.github/workflows/ivk-guard.yml` (by `ivk hooks install`), `.github/workflows/ci.yml`
 - `src/hooks/shell.ts`, `src/hooks/rules.ts`
 - `src/guard/guard.ts`, `src/guard/approved.ts`, a new `src/guard/doubles.ts`
 - `src/archive/verified.ts`: the facts of a line, for both
