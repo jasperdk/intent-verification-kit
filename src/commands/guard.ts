@@ -114,7 +114,8 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
             }),
         );
       const tracked = {
-        base: listed(git('ls-tree', '-r', '-z', sha, '--', repo.prefix === '' ? '.' : repo.prefix), repo.prefix, 2),
+        // `--full-tree`: the pathspec and the names are the repository's, as in `move.ts`, wherever the project is.
+        base: listed(git('ls-tree', '-r', '-z', '--full-tree', sha, '--', repo.prefix === '' ? '.' : repo.prefix), repo.prefix, 2),
         head: listed(git('ls-files', '-s', '-z'), '', 1),
       };
       const hidden = unseen({ base, head, tip, folder: headFolder, tracked: tracked.head });

@@ -181,3 +181,24 @@ test('two project folders are named without a favourite', () => {
   expect(`${message.reason} ${message.hint}`).toContain('compare');
   expect(message.hint).not.toMatch(/in ivk\//);
 });
+
+test('a project in a subfolder compares the tracked files of its own folder', () => {
+  // The repository holds the project in app/; the base commits a package file in a zone.
+  const top = repository({}, CONFIG, { hooks: false });
+  const app = join(top, 'app');
+  cpSync(origin(), app, { recursive: true, filter: (path) => !path.includes('/.git') });
+  write(app, { 'src/auth/node_modules/jwt/index.js': 'module.exports = 1;\n' });
+  git(top, 'add', '-A', '-f');
+  git(top, 'commit', '-q', '-m', 'the project in app/');
+  git(top, 'branch', '-f', 'main');
+  git(top, 'switch', '-q', '-C', 'work');
+
+  write(app, { 'docs/notes.md': 'notes\n' });
+  commit(top, 'untouched package file');
+  const untouched = judge(app);
+  expect(untouched.out).toContain('Workflow guard: ok');
+
+  write(app, { 'src/auth/node_modules/jwt/index.js': 'module.exports = 2;\n' });
+  commit(top, 'changed package file');
+  expect(judge(app).out).toMatch(/^error: src\/auth\/node_modules\/jwt\/index\.js: in the zone/m);
+});

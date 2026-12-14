@@ -16,6 +16,12 @@ const tryGit = (...args: string[]) => {
     return null;
   }
 };
+/**
+ * The default branch this change was built on: the history the constraint speaks of. Merges
+ * after it may hold owner steps the new rules report on purpose, such as a labelled lowering
+ * of a default, so the scan never goes past it.
+ */
+const BUILT_ON = '78a88890f63e687852e7ab01221bced347927c6c';
 const FOLDERS = ['ivk', 'openintend'];
 const HOOKS = ['.claude/settings.json', '.claude/settings.local.json', '.github/workflows/ivk-guard.yml', '.github/workflows/openintend-guard.yml'];
 const inProject = (path: string) => FOLDERS.some((f) => path === f || path.startsWith(`${f}/`));
@@ -41,8 +47,13 @@ const replays = (c: Record<string, any>) => c.verify?.replay_required === true &
 
 test('no pull request merged before gets a new finding', () => {
   const found: string[] = [];
+  const full = tryGit('rev-parse', '--is-shallow-repository')?.trim() === 'false';
+  const present = tryGit('cat-file', '-e', `${BUILT_ON}^{commit}`) !== null;
+  // A full clone has to hold it; a shallow clone or a replay's checkout may not, and then checks nothing.
+  if (full) expect(present, `${BUILT_ON} is not in this clone`).toBe(true);
+  if (!present) return;
   // Links, submodules and marked characters in any version of the project folder and the hook files.
-  const raw = tryGit('log', 'HEAD', '-m', '--raw', '--no-renames', '--no-abbrev', '--format=@%h', '--root') ?? '';
+  const raw = tryGit('log', BUILT_ON, '-m', '--raw', '--no-renames', '--no-abbrev', '--format=@%h', '--root') ?? '';
   const texts = new Map<string, string>();
   for (const line of raw.split('\n')) {
     const m = /^:\d+ (\d+) \w+ (\w+) \w\t(.*)$/.exec(line);
@@ -64,7 +75,7 @@ test('no pull request merged before gets a new finding', () => {
   }
 
   // Every merge on the first-parent line, judged by the rules of the tip it was merged into.
-  const merges = (tryGit('rev-list', '--merges', '--first-parent', '--parents', 'HEAD') ?? '').trim().split('\n').filter(Boolean);
+  const merges = (tryGit('rev-list', '--merges', '--first-parent', '--parents', BUILT_ON) ?? '').trim().split('\n').filter(Boolean);
   for (const line of merges) {
     const [merge, tip, head] = line.split(' ');
     const start = tryGit('merge-base', tip, head)?.trim();
@@ -81,6 +92,6 @@ test('no pull request merged before gets a new finding', () => {
     const top = (c: string) => (tryGit('ls-tree', '--name-only', c) ?? '').split('\n').filter((name) => FOLDERS.includes(name.toLowerCase()));
     if (top(head).length > 1) found.push(`${merge}: two project folders`);
   }
-  if (tryGit('rev-parse', '--is-shallow-repository')?.trim() === 'false') expect(merges.length).toBeGreaterThan(200);
+  if (full) expect(merges.length).toBeGreaterThan(200);
   expect(found).toEqual([]);
 });
