@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { hookStates, installHooks, nextWorkflowText, weakened, WORKFLOW, workflowPrefix, workflowText } from '../../src/hooks/installed.js';
+import { hookStates, installHooks, WORKFLOW, workflowPrefix, workflowText } from '../../src/hooks/installed.js';
 import { BIN, REPO } from '../helpers/build.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, project, write } from '../helpers/project.js';
@@ -18,14 +18,18 @@ test('workflow: runs from the base branch and only reads the pull request', () =
   expect(text).toMatch(/^on:\n {2}pull_request_target:\n/m);
   expect(text).not.toMatch(/^ {2}pull_request:/m);
   // Two checkouts, neither keeping credentials; the pull request into its own folder.
-  expect(text.match(/uses: actions\/checkout@v4/g)).toHaveLength(2);
+  expect(text.match(/uses: actions\/checkout@v7/g)).toHaveLength(2);
   expect(text.match(/persist-credentials: false/g)).toHaveLength(2);
   expect(text).toContain(`path: ${PR}`);
   expect(text).toContain('ref: ${{ github.event.pull_request.head.sha }}');
-  // Nothing runs in the pull request's folder: the only mention of it in a run line is --head.
+  // Nothing runs in the pull request's folder: it is moved out of the judge's folder and only read, by --head (guard-gaps).
   expect(text).not.toContain('working-directory');
   const runs = text.split('\n').filter((line) => /^\s*(- )?run: /.test(line));
-  expect(runs).toEqual(['      - run: npm ci', `        run: npx --no-install ivk guard "origin/$BASE_REF" --head ${PR}`]);
+  expect(runs).toEqual([
+    '      - run: npm ci',
+    `        run: mv ${PR} "$RUNNER_TEMP/ivk-pr"`,
+    '        run: npx --no-install ivk guard "origin/$BASE_REF" --head "$RUNNER_TEMP/ivk-pr"',
+  ]);
   expect(text).toContain('permissions:\n  contents: read\n');
   expect(workflowPrefix(text)).toBe('npx --no-install ivk');
 });
@@ -36,29 +40,6 @@ test("workflow: this repository's guard workflow is the one install writes", () 
   expect(prefix).not.toBeNull();
   expect(text).toBe(workflowText(prefix!));
   expect(hookStates(REPO).find((h) => h.file === WORKFLOW)?.state).toBe('current');
-});
-
-// guard-gaps, first build pull request: the guard learns the text that lets it judge a fork,
-// with the pull request read outside the judge's folder, before anything writes it.
-test('workflow: the next text, which fetches a fork and reads it outside the judge, is no weakening with the same command', () => {
-  const prefix = 'npx --no-install ivk';
-  const next = nextWorkflowText(prefix);
-  expect(workflowPrefix(next)).toBe(prefix);
-  // It keeps the trigger it has, with edited.
-  expect(next).toContain('types: [opened, edited, synchronize, reopened, labeled, unlabeled]');
-  expect(next).toContain(`run: ${prefix} guard "origin/$BASE_REF" --head "$RUNNER_TEMP/ivk-pr"`);
-  // The judge's packages are installed before the pull request is fetched, and it is moved out of the judge's folder before the guard runs.
-  const at = (line: string) => next.indexOf(line);
-  expect(at('run: npm ci')).toBeLessThan(at('allow-unsafe-pr-checkout: true'));
-  expect(at('allow-unsafe-pr-checkout: true')).toBeLessThan(at('run: mv .ivk-pr "$RUNNER_TEMP/ivk-pr"'));
-  expect(at('run: mv .ivk-pr "$RUNNER_TEMP/ivk-pr"')).toBeLessThan(at(`--head "$RUNNER_TEMP/ivk-pr"`));
-  expect(next.match(/allow-unsafe-pr-checkout/g)).toHaveLength(1);
-  expect(next).not.toMatch(/@v4\b|secrets\.|persist-credentials: true/);
-  expect(next).toContain('permissions:\n  contents: read\n');
-  const files = (text: string) => ({ files: { [WORKFLOW]: text }, prePush: null });
-  expect(weakened(files(workflowText(prefix)), files(next))).toEqual([]);
-  expect(weakened(files(workflowText(prefix)), files(nextWorkflowText('true')))).toEqual([{ id: 'ci guard workflow', file: WORKFLOW }]);
-  expect(weakened(files(workflowText(prefix)), files(next.replace('edited, ', '')))).toEqual([{ id: 'ci guard workflow', file: WORKFLOW }]);
 });
 
 test('workflow: an older guard workflow is still read as OpenIntend\'s, so install can update it', () => {
