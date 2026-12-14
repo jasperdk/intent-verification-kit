@@ -16,20 +16,20 @@ const isRoot = process.getuid?.() === 0;
 function setup(name: string): { root: string; restore: () => void } {
   const root = project({
     ...flow2Files('c1', { capability: 'zed' }),
-    'openintend/changes/c1/intents/abc/intent.md': INTENT_OK,
-    'openintend/changes/c1/specs/abc/spec.md': SPEC_OK,
-    'openintend/intents/zed/intent.md': INTENT_OK,
-    'openintend/intents/zed/spec.md': SPEC_OK,
-    'openintend/intents/zed/capability.yaml': 'risk: standard\n',
+    'ivk/changes/c1/intents/abc/intent.md': INTENT_OK,
+    'ivk/changes/c1/specs/abc/spec.md': SPEC_OK,
+    'ivk/intents/zed/intent.md': INTENT_OK,
+    'ivk/intents/zed/spec.md': SPEC_OK,
+    'ivk/intents/zed/capability.yaml': 'risk: standard\n',
   });
   makeVerified(root, 'c1');
-  const file = join(root, 'openintend/intents/zed', name);
+  const file = join(root, 'ivk/intents/zed', name);
   chmodSync(file, 0o000);
   return { root, restore: () => chmodSync(file, 0o644) };
 }
 
 const message = (name: string) =>
-  new RegExp(`^Cannot read openintend/intents/zed/${name.replace('.', '\\.')}: EACCES: permission denied[^\\n]*$`);
+  new RegExp(`^Cannot read ivk/intents/zed/${name.replace('.', '\\.')}: EACCES: permission denied[^\\n]*$`);
 
 test.skipIf(isRoot).each(['intent.md', 'capability.yaml'])('an unreadable canonical %s: archive exits 2 and writes nothing', (name) => {
   const { root, restore } = setup(name);
@@ -37,9 +37,9 @@ test.skipIf(isRoot).each(['intent.md', 'capability.yaml'])('an unreadable canoni
     const r = runArchive({ cwd: root, change: 'c1', now: NOW, runner: passingRunner });
     expect(r).toMatchObject({ exitCode: 2, stdout: '' });
     expect(withoutHint(r.stderr)).toMatch(message(name));
-    expect(existsSync(join(root, 'openintend/intents/abc'))).toBe(false);
-    expect(existsSync(join(root, 'openintend/changes/c1'))).toBe(true);
-    expect(readdirSync(join(root, 'openintend/changes'))).toEqual(['c1']);
+    expect(existsSync(join(root, 'ivk/intents/abc'))).toBe(false);
+    expect(existsSync(join(root, 'ivk/changes/c1'))).toBe(true);
+    expect(readdirSync(join(root, 'ivk/changes'))).toEqual(['c1']);
   } finally {
     restore();
   }
@@ -74,13 +74,13 @@ test.skipIf(isRoot)('the built binary prints no stack trace', () => {
 }, 30_000);
 
 test('validate: a discovered intent.md that is a link to nothing exits 2 naming the file', () => {
-  const root = project({ 'openintend/intents/zed/intent.md': INTENT_OK });
-  const file = join(root, 'openintend/intents/zed/intent.md');
+  const root = project({ 'ivk/intents/zed/intent.md': INTENT_OK });
+  const file = join(root, 'ivk/intents/zed/intent.md');
   rmSync(file);
   symlinkSync(join(root, 'missing.md'), file);
   const before = snapshot(root);
   const r = runValidate({ cwd: root });
   expect(r).toMatchObject({ exitCode: 2, stdout: '' });
-  expect(withoutHint(r.stderr)).toMatch(/^Cannot read openintend\/intents\/zed\/intent\.md: ENOENT[^\n]*$/);
+  expect(withoutHint(r.stderr)).toMatch(/^Cannot read ivk\/intents\/zed\/intent\.md: ENOENT[^\n]*$/);
   expect(snapshot(root)).toEqual(before);
 });

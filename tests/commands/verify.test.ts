@@ -13,7 +13,7 @@ import { earlierFiles, flow2Files, INTENT_OK, project, snapshot, SPEC_OK, STANDA
 import { writeReport } from '../helpers/reports.js';
 import { withoutHint } from '../helpers/hints.js';
 
-const C = 'openintend/changes/c1';
+const C = 'ivk/changes/c1';
 const NOW = new Date('2026-12-01T10:00:00.000Z');
 
 /** A runner that answers from a table and records every call; unknown commands pass. */
@@ -177,8 +177,8 @@ test('a modified outcome that only the canonical spec serves is refused: nothing
   const root = project({
     ...files,
     [`${C}/intents/cap/delta.md`]: '# Delta: cap\n## MODIFIED Outcomes\n### Outcome: O\nSomething else is true.\n',
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
   });
   const before = snapshot(root);
   const { calls, runner } = fake();
@@ -202,8 +202,8 @@ test('a change that only changes the spec of an existing capability still verifi
     [`${C}/specs/cap/delta.md`]:
       '# Spec delta: cap\n## ADDED Criteria\n### Criterion: D\nServes: O\nIt SHALL also work.\n' +
       '#### Scenario: T\n- WHEN d\n- THEN e\n- CHECK: `check-t`\n',
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
   });
   expect(verify(root, fake().runner).exitCode).toBe(0);
 });
@@ -226,8 +226,8 @@ test('a delta runs the checks of the whole merged spec and marks only what it ch
     [`${C}/specs/cap/delta.md`]:
       '# Spec delta: cap\n## ADDED Criteria\n### Criterion: D\nServes: O\nIt SHALL also work.\n' +
       '#### Scenario: T\n- WHEN d\n- THEN e\n- CHECK: `check-t`\n',
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
   });
   const { calls, runner } = fake({ 'check-s': 'failed' });
   const r = verify(root, runner);
@@ -255,7 +255,7 @@ test('verify.timeout_seconds sets the limit; an invalid one is exit 2 and runs n
   verify(root, ok.runner);
   expect(ok.calls[0].timeoutMs).toBe(5000);
   for (const bad of ['0', '-1', 'soon']) {
-    write(root, { 'openintend/config.yaml': `version: 1\nverify:\n  timeout_seconds: ${bad}\n` });
+    write(root, { 'ivk/config.yaml': `version: 1\nverify:\n  timeout_seconds: ${bad}\n` });
     const { calls, runner } = fake();
     const r = verify(root, runner);
     expect(r.exitCode).toBe(2);
@@ -292,8 +292,8 @@ test('the run records the hashes of the files its commands came from, not of fil
 
 const SPEC_2 = SPEC_OK.replace('# Spec: cap', '# Spec: cap2').replace('`check-s`', '`check-s2`');
 const canonical = (capability: string, spec: string | null = SPEC_OK, intent = INTENT_OK): Record<string, string> => ({
-  [`openintend/intents/${capability}/intent.md`]: intent,
-  ...(spec === null ? {} : { [`openintend/intents/${capability}/spec.md`]: spec }),
+  [`ivk/intents/${capability}/intent.md`]: intent,
+  ...(spec === null ? {} : { [`ivk/intents/${capability}/spec.md`]: spec }),
 });
 const verifyAll = (root: string, runner: Runner, json = false) => runVerify({ cwd: root, now: NOW, runner, json });
 

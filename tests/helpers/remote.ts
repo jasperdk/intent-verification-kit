@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { write } from './project.js';
 
 // A project with a remote for the tests of owner steps: a bare repository, a clone of
@@ -11,7 +12,9 @@ import { write } from './project.js';
 const TOOLS = Object.fromEntries(
   ['git', 'cat', 'tr'].map((tool) => [tool, execFileSync('sh', ['-c', `command -v ${tool}`], { encoding: 'utf8' }).trim()]),
 );
-/** The environment git and the `gh` stub run in: no user or system git config, a fixed identity. */
+const GIT_CONFIG = fileURLToPath(new URL('gitconfig', import.meta.url));
+
+/** The environment git and the `gh` stub run in: the tests' git config and no other, a fixed identity. */
 export function environment(base: string, withGh = true): NodeJS.ProcessEnv {
   const bin = join(base, 'bin');
   mkdirSync(bin, { recursive: true });
@@ -37,7 +40,7 @@ export function environment(base: string, withGh = true): NodeJS.ProcessEnv {
     PATH: bin,
     HOME: base,
     GIT_CONFIG_GLOBAL: '/dev/null',
-    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_SYSTEM: GIT_CONFIG,
     GIT_AUTHOR_NAME: 'Test',
     GIT_AUTHOR_EMAIL: 'test@example.invalid',
     GIT_COMMITTER_NAME: 'Test',
@@ -74,7 +77,7 @@ export function repo(files: Record<string, string>, options: { folder?: string; 
   mkdirSync(seed);
   git(seed, 'init', '-q', '-b', 'main');
   const prefixed = Object.fromEntries(
-    Object.entries({ 'openintend/config.yaml': 'version: 1\ndefault_risk: standard\n', 'openintend/ledger.jsonl': '', ...files }).map(
+    Object.entries({ 'ivk/config.yaml': 'version: 1\ndefault_risk: standard\n', 'ivk/ledger.jsonl': '', ...files }).map(
       ([path, text]) => [folder ? `${folder}/${path}` : path, text],
     ),
   );

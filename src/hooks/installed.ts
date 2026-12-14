@@ -1,7 +1,10 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
+import { EARLIER_PR_FOLDER, EARLIER_PRE_PUSH_MARKS, EARLIER_WORKFLOW, movedCommand } from '../earlier-names.js';
 import { adapters, type HookState, type SeenHook } from './harness.js';
+
+export { movedCommand };
 
 export type { HookState } from './harness.js';
 
@@ -14,9 +17,11 @@ export type { HookState } from './harness.js';
  * adds its own settings files and hooks.
  */
 
-export const WORKFLOW = '.github/workflows/openintend-guard.yml';
+export const WORKFLOW = '.github/workflows/ivk-guard.yml';
 export const DEFAULT_COMMAND = 'npx --no-install ivk';
 export const WORKFLOW_ID = 'ci guard workflow';
+/** The guard workflow under its earlier name: a hook of its own, so that neither file can change unseen beside the other. */
+export const EARLIER_WORKFLOW_ID = 'ci guard workflow under its earlier name';
 export const PRE_PUSH_ID = 'git pre-push';
 
 /** The text of each file a hook lives in (project-relative path; null when there is no file), and the pre-push hook. */
@@ -32,13 +37,10 @@ export interface HookReport {
   state: HookState;
 }
 
-const GUARD_TAIL = 'guard "origin/$BASE_REF" --head .openintend-pr';
 const PRE_PUSH_MARK = '# Written by "ivk hooks install"';
-/** The mark before the rename: a hook with it is the tool's own, and out of date. */
-const EARLIER_PRE_PUSH_MARK = '# Written by "openintend hooks install"';
 
 /** The folder the guard workflow checks the pull request out into: read, never run. */
-export const PR_FOLDER = '.openintend-pr';
+export const PR_FOLDER = '.ivk-pr';
 
 /**
  * The CI guard workflow `install` writes. It runs on `pull_request_target`, so the
@@ -47,12 +49,13 @@ export const PR_FOLDER = '.openintend-pr';
  * out into PR_FOLDER without credentials and only read, by `guard --head`.
  */
 export function workflowText(prefix: string): string {
+  const prFolder = PR_FOLDER;
   return `name: Guard
 
 # Written by "ivk hooks install": the Intent Verification Kit guard fails a pull request that
 # breaks a process rule. It runs from the base branch (pull_request_target): this
 # workflow, the guard and the CLI build that judge a pull request are the base branch's,
-# and the pull request is checked out into ${PR_FOLDER} only to be read, never run. The
+# and the pull request is checked out into ${prFolder} only to be read, never run. The
 # label owner-step, which only the owner adds, turns the findings an owner step causes
 # into notices; every other finding still fails. Make this check required on the base
 # branch. Update it with "ivk hooks install", not by hand.
@@ -80,7 +83,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: \${{ github.event.pull_request.head.sha }}
-          path: ${PR_FOLDER}
+          path: ${prFolder}
           fetch-depth: 0 # the guard compares with the base branch
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -92,7 +95,7 @@ jobs:
         env:
           BASE_REF: \${{ github.base_ref }}
           GUARD_ALLOW_OWNER_STEP: \${{ contains(github.event.pull_request.labels.*.name, 'owner-step') && '1' || '0' }}
-        run: ${prefix} ${GUARD_TAIL}
+        run: ${prefix} guard "origin/$BASE_REF" --head ${prFolder}
 `;
 }
 
@@ -111,20 +114,29 @@ exec ${prefix} guard ${base}
  * `hooks install` updates it.
  */
 export function workflowPrefix(text: string): string | null {
-  const m = /^\s*run: (.+) guard "origin\/\$BASE_REF"(?: --head \.openintend-pr)?\s*$/m.exec(text);
+  const m = WORKFLOW_RUN.exec(text);
   return m ? m[1] : null;
+}
+
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** The guard's line in a guard workflow, with the pull request's folder under its name or its earlier name. */
+const WORKFLOW_RUN = new RegExp(`^\\s*run: (.+) guard "origin\\/\\$BASE_REF"(?: --head (?:${escaped(PR_FOLDER)}|${escaped(EARLIER_PR_FOLDER)}))?\\s*$`, 'm');
+
+/** The guard workflow as this version writes it for a hook that ran the CLI under its earlier name. */
+export function movedWorkflowText(prefix: string): string {
+  return workflowText(movedCommand(prefix));
 }
 
 /** The prefix and base of an Intent Verification Kit pre-push hook, or null when the text is not one. */
 export function prePushParts(text: string): { prefix: string; base: string } | null {
-  if (!text.includes(PRE_PUSH_MARK) && !text.includes(EARLIER_PRE_PUSH_MARK)) return null;
+  if (!text.includes(PRE_PUSH_MARK) && !EARLIER_PRE_PUSH_MARKS.some((mark) => text.includes(mark))) return null;
   const m = /^exec (.+) guard (\S+)\s*$/m.exec(text);
   return m ? { prefix: m[1], base: m[2] } : null;
 }
 
 /** Every project file that wires a hook: each adapter's, and the guard workflow. */
 export function hookConfigFiles(): string[] {
-  return [...adapters().flatMap((a) => a.files), WORKFLOW];
+  return [...adapters().flatMap((a) => a.files), WORKFLOW, EARLIER_WORKFLOW];
 }
 
 /** Folders that hold a hook file, which the hooks protect from removal. */
@@ -144,18 +156,20 @@ function own(
 
 /** Every hook as these files hold them, in the order `hooks status` lists them. */
 function seen(files: HookFiles): SeenHook[] {
-  const workflow = files.files[WORKFLOW] ?? null;
   const prePush = files.prePush;
   return [
     ...adapters().flatMap((a) => a.seen(files.files)),
     {
       id: WORKFLOW_ID,
       file: WORKFLOW,
-      ...own(
-        workflow,
-        workflowPrefix,
-        (text) => text === workflowText(workflowPrefix(text)!),
-      ),
+      ...own(files.files[WORKFLOW] ?? null, workflowPrefix, (text) => text === workflowText(workflowPrefix(text)!)),
+    },
+    // Each name is compared with what was there under it: a file under one name cannot
+    // stand in for a change to the other. Under its earlier name it is never current.
+    {
+      id: EARLIER_WORKFLOW_ID,
+      file: EARLIER_WORKFLOW,
+      ...own(files.files[EARLIER_WORKFLOW] ?? null, workflowPrefix, () => false),
     },
     {
       id: PRE_PUSH_ID,
@@ -220,7 +234,8 @@ function prePushShown(root: string): string {
 
 /** The state of every hook in a project. */
 export function hookStates(root: string): HookReport[] {
-  return seen(readHookFiles(root)).map(({ id, file, state }) => ({
+  // The workflow under its earlier name is listed only where it is there.
+  return seen(readHookFiles(root)).filter((h) => h.id !== EARLIER_WORKFLOW_ID || h.state !== 'missing').map(({ id, file, state }) => ({
     id,
     file: id === PRE_PUSH_ID ? prePushShown(root) : file,
     state,
@@ -270,7 +285,7 @@ export function installHooks(root: string, opts: InstallOptions): InstallResult 
 
   // Each harness's own settings.
   for (const harness of adapters()) {
-    const result = harness.install(files.files, { command: opts.command, defaultCommand: DEFAULT_COMMAND });
+    const result = harness.install(files.files, { command: opts.command, defaultCommand: DEFAULT_COMMAND, rename: movedCommand });
     for (const line of result.lines) {
       lines.push(`${line.file}: ${verb(line.action)} ${line.id}${line.action === 'unchanged' || !line.detail ? '' : ` (${line.detail})`}`);
     }
@@ -279,12 +294,20 @@ export function installHooks(root: string, opts: InstallOptions): InstallResult 
     if (!opts.dryRun) for (const [path, text] of Object.entries(result.writes)) writeFile(join(root, path), text);
   }
 
-  // The CI guard workflow.
+  // The CI guard workflow; one under its earlier name that is the tool's own is replaced.
   const workflow = files.files[WORKFLOW] ?? null;
-  const ciPrefix = opts.ciCommand ?? opts.command ?? (workflow ? workflowPrefix(workflow) : null) ?? DEFAULT_COMMAND;
+  const earlier = files.files[EARLIER_WORKFLOW] ?? null;
+  const earlierOwn = earlier !== null && workflowPrefix(earlier) !== null;
+  const found = workflow ?? (earlierOwn ? earlier : null);
+  const foundPrefix = found === null ? null : workflowPrefix(found);
+  const ciPrefix = opts.ciCommand ?? opts.command ?? (foundPrefix === null ? null : movedCommand(foundPrefix)) ?? DEFAULT_COMMAND;
   if (workflow !== null && workflowPrefix(workflow) === null) {
     refused.push(`${WORKFLOW}: exists and is not Intent Verification Kit's guard workflow; left unchanged.`);
   } else {
+    if (earlierOwn) {
+      lines.push(`${EARLIER_WORKFLOW}: ${opts.dryRun ? 'would remove' : 'removed'} the ${WORKFLOW_ID} under its earlier name (now ${WORKFLOW})`);
+      if (!opts.dryRun) rmSync(join(root, EARLIER_WORKFLOW));
+    }
     const text = workflowText(ciPrefix);
     if (workflow === text) lines.push(`${WORKFLOW}: unchanged ${WORKFLOW_ID}`);
     else {
@@ -304,7 +327,7 @@ export function installHooks(root: string, opts: InstallOptions): InstallResult 
       if (files.prePush !== null && parts === null) {
         refused.push(`${where}: a pre-push hook that is not Intent Verification Kit's is there; left unchanged.`);
       } else {
-        const text = prePushText(opts.command ?? parts?.prefix ?? DEFAULT_COMMAND, opts.base ?? parts?.base ?? defaultBase(root));
+        const text = prePushText(opts.command ?? (parts ? movedCommand(parts.prefix) : null) ?? DEFAULT_COMMAND, opts.base ?? parts?.base ?? defaultBase(root));
         if (files.prePush === text) lines.push(`${where}: unchanged ${PRE_PUSH_ID}`);
         else {
           lines.push(`${where}: ${verb(files.prePush === null ? 'added' : 'updated')} ${PRE_PUSH_ID} (runs the guard before every push)`);

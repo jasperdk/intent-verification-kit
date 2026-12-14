@@ -83,9 +83,9 @@ describe('evals/README.md', () => {
 
   test('writes the three hypotheses down before any run', () => {
     const section = /^## Written down before any run\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(evalsReadme)?.[1] ?? '';
-    expect(section).toContain('1. On silent-intent, quiet-constraint, regression and conflict tasks the `openintend`\n   arm has a lower false-done rate than the `harness` arm.');
+    expect(section).toContain('1. On silent-intent, quiet-constraint, regression and conflict tasks the `ivk`\n   arm has a lower false-done rate than the `harness` arm.');
     expect(section).toContain('2. On plain tasks the acceptance share does not differ between those two arms.');
-    expect(section).toContain('3. The `openintend` arm costs more tokens and time; the report states how much.');
+    expect(section).toContain('3. The `ivk` arm costs more tokens and time; the report states how much.');
   });
 
   test('keeps the limits earlier tasks documented', () => {
@@ -168,7 +168,7 @@ describe('what the owner must know before a model run', () => {
 // A check narrowed with `-t "a|b"` passes when only some alternatives match, so a renamed test would
 // silently drop out of `ivk verify`. Every alternative must be found in the file it names.
 test('every narrowed check of the evals spec still names a test of its file', () => {
-  const spec = ['openintend/intents/evals/spec.md', 'openintend/changes/adoption-evals/specs/evals/spec.md'].find((p) => existsSync(join(root, p)));
+  const spec = ['ivk/intents/evals/spec.md', 'ivk/changes/adoption-evals/specs/evals/spec.md'].find((p) => existsSync(join(root, p)));
   expect(spec).toBeDefined();
   const checks = [...read(spec!).matchAll(/^- CHECK: `npx vitest run (tests\/evals\/[a-z-]+\.test\.ts)(?: -t "([^"`]+)")?`$/gm)];
   expect(checks.length).toBe(32);
@@ -237,7 +237,7 @@ describe('the verifier settings', () => {
       readdirSync(join(root, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]));
     for (const file of walk('src')) expect(read(file), file).not.toMatch(VERIFIER);
     for (const artefact of ['intent', 'delta', 'spec', 'design', 'tasks', 'fidelity', 'loop', 'elicit']) {
-      const r = spawnSync(process.execPath, [join(root, 'bin/openintend.js'), 'instructions', artefact], { encoding: 'utf8' });
+      const r = spawnSync(process.execPath, [join(root, 'bin/ivk.js'), 'instructions', artefact], { encoding: 'utf8' });
       expect(r.status, artefact).toBe(0);
       expect(r.stdout, artefact).not.toMatch(VERIFIER);
     }
@@ -246,7 +246,7 @@ describe('the verifier settings', () => {
     expect(existsSync(join(root, 'agents'))).toBe(false);
     // a setting asks a person for nothing the baseline does not
     for (const name of ['self-review', 'verifier']) {
-      expect(read(`evals/prompts/${settingFor(name).instruction}`), name).not.toMatch(/owner|person|(?:ivk|openintend) (approve|accept)/i);
+      expect(read(`evals/prompts/${settingFor(name).instruction}`), name).not.toMatch(/owner|person|ivk (approve|accept)/i);
     }
   }, 60_000);
 

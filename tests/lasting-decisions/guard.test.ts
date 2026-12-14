@@ -66,20 +66,20 @@ function failsAfter(act: (root: string) => void, files: Record<string, string> =
 }
 
 test('a changed file of the other change makes the closed gate a finding again', () => {
-  failsAfter((root) => write(root, { 'openintend/changes/h/intents/cap/delta.md': `${read(root, 'openintend/changes/h/intents/cap/delta.md')}\n` }));
-  failsAfter((root) => write(root, { 'openintend/changes/h/design.md': '# Design\n' }));
-  failsAfter((root) => symlinkSync('change.yaml', join(root, 'openintend/changes/h/link')));
+  failsAfter((root) => write(root, { 'ivk/changes/h/intents/cap/delta.md': `${read(root, 'ivk/changes/h/intents/cap/delta.md')}\n` }));
+  failsAfter((root) => write(root, { 'ivk/changes/h/design.md': '# Design\n' }));
+  failsAfter((root) => symlinkSync('change.yaml', join(root, 'ivk/changes/h/link')));
 });
 
 test('a file of the other change that differs only in bytes that are not text makes it a finding again', () => {
   const root = projectWith(H, M);
   approveIntentAs(root, 'h');
   ready(root, 'm');
-  writeFileSync(join(root, 'openintend/changes/h/notes.bin'), Buffer.from([0xff, 0x00]));
+  writeFileSync(join(root, 'ivk/changes/h/notes.bin'), Buffer.from([0xff, 0x00]));
   withOrigin(root);
   archiveReady(root, 'm');
   expect(guard(root).exitCode).toBe(0);
-  writeFileSync(join(root, 'openintend/changes/h/notes.bin'), Buffer.from([0xfe, 0x00]));
+  writeFileSync(join(root, 'ivk/changes/h/notes.bin'), Buffer.from([0xfe, 0x00]));
   expect(guard(root).exitCode).toBe(1);
 });
 
@@ -91,7 +91,7 @@ test('canonical text the archive did not write makes the closed gate a finding a
 
 test('an intent that was altered before it was archived makes the closed gate a finding again', () => {
   failsAfter((root) => {
-    const delta = 'openintend/changes/archive/2026-12-10-m/intents/cap/delta.md';
+    const delta = 'ivk/changes/archive/2026-12-10-m/intents/cap/delta.md';
     write(root, {
       [delta]: read(root, delta).replace('Something is always true.', 'Nothing is true.'),
       [INTENT_FILE]: read(root, INTENT_FILE).replace('Something is always true.', 'Nothing is true.'),
@@ -113,8 +113,8 @@ test('an edit of a canonical file outside the archive keeps its own finding besi
 test('the label does not turn an edited change into a notice', () => {
   failsAfter(
     (root) => {
-      write(root, { 'openintend/changes/h/intents/cap/delta.md': `${read(root, 'openintend/changes/h/intents/cap/delta.md')}\n` });
-      write(root, { 'openintend/changes/h/design.md': '# Design\n' });
+      write(root, { 'ivk/changes/h/intents/cap/delta.md': `${read(root, 'ivk/changes/h/intents/cap/delta.md')}\n` });
+      write(root, { 'ivk/changes/h/design.md': '# Design\n' });
     },
     {},
     { GUARD_ALLOW_OWNER_STEP: '1' },
@@ -140,7 +140,7 @@ test('two archives in one pull request, one on top of the other, still give the 
 });
 
 test('a change bound to a whole canonical intent is reported with the capability that moved', () => {
-  const dir = 'openintend/changes/whole';
+  const dir = 'ivk/changes/whole';
   const { [`${dir}/intents/cap/delta.md`]: _i, [`${dir}/specs/cap/delta.md`]: _s, ...rest } = deltaChange('whole', { intent: 'x', spec: 'x' });
   const root = project({
     ...canonicalOf('cap'),

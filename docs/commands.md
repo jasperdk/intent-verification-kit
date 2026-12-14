@@ -8,7 +8,9 @@ file that is there but cannot be read, such as a canonical `intent.md` without r
 permission, is a broken project file: the command prints one line,
 `Cannot read <path>: <reason>`, and writes nothing. So is an open change of the
 [earlier workflow](earlier-workflow.md#an-open-change-of-it), which is removed: every
-command given one refuses it with the same message.
+command given one refuses it with the same message. In a project of a version before the
+rename, every command but `hook` and `guard` exits `2`, writes nothing and says how to move
+it ([An old project](old-project.md)).
 
 Every refusal and usage error ends with a fix hint, a line that says what to do next
 and whose step it is:
@@ -95,7 +97,7 @@ host: see [Publishing owner steps](file-formats.md#publishing-owner-steps).
 
 ```text
 shift-handover intent: approved by A. Reviewer at 2026-12-07T12:00:00.000Z
-Written: openintend/changes/shift-handover/change.yaml
+Written: ivk/changes/shift-handover/change.yaml
 Committed 3f2a9c1d0b7e on the branch owner-step/shift-handover-intent, cut from origin/main.
 Pushed owner-step/shift-handover-intent to origin.
 Opened the pull request https://github.com/acme/app/pull/42 (label owner-step). Merging it is yours.
@@ -122,16 +124,16 @@ name the same files:
 
 ```text
 shift-handover intent: approved by A. Reviewer at 2026-12-07T12:00:00.000Z
-Written: openintend/changes/shift-handover/change.yaml
-Not published, as the approval does not cover them; they stay in your checkout: openintend/changes/shift-handover/design.md
+Written: ivk/changes/shift-handover/change.yaml
+Not published, as the approval does not cover them; they stay in your checkout: ivk/changes/shift-handover/design.md
 Not published: --no-pr was given. To publish it:
   git switch -c owner-step/shift-handover-intent origin/main
-  git add -- openintend/changes/shift-handover/change.yaml openintend/changes/shift-handover/intents/handover/intent.md
+  git add -- ivk/changes/shift-handover/change.yaml ivk/changes/shift-handover/intents/handover/intent.md
   git commit -m 'change: approve shift-handover' -m 'This pull request also opens the change `shift-handover`, new to the default branch: it adds its `change.yaml` and the intent files under `intents/`, as the owner approved them.
 
 The owner'\''s approval of the intent of `shift-handover`.
 
-Recorded by `ivk approve shift-handover` from a person'\''s answers at an interactive terminal, and published by it. This pull request holds only the files that step wrote and the files it approved. Merging it is the owner'\''s.' -- openintend/changes/shift-handover/change.yaml openintend/changes/shift-handover/intents/handover/intent.md
+Recorded by `ivk approve shift-handover` from a person'\''s answers at an interactive terminal, and published by it. This pull request holds only the files that step wrote and the files it approved. Merging it is the owner'\''s.' -- ivk/changes/shift-handover/change.yaml ivk/changes/shift-handover/intents/handover/intent.md
   git push -u origin owner-step/shift-handover-intent
   gh pr create --base main --head owner-step/shift-handover-intent --title 'change: approve shift-handover' --body 'This pull request also opens the change `shift-handover`, new to the default branch: it adds its `change.yaml` and the intent files under `intents/`, as the owner approved them.
 
@@ -155,7 +157,7 @@ owner-step` commands with the branch, files, subject and label filled in, when:
 - git has no remote `origin`, `gh` is not installed or not logged in, or `origin/HEAD`
   names no default branch (`git remote set-head origin --auto` sets it);
 - a file the decision was made on is not the same on the default branch (the intent,
-  and for `accept` the spec, `fidelity.md` and `verify.yaml`; and the canonical `openintend/intents/<cap>/`
+  and for `accept` the spec, `fidelity.md` and `verify.yaml`; and the canonical `ivk/intents/<cap>/`
   of every capability the change touches, whose text the approval or acceptance is
   bound to), or a file the step creates already
   exists there: an approval of text that is not on the default branch would not be

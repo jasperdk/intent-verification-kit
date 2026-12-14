@@ -1,0 +1,9 @@
+id: "full-rename"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+red: required
+implementer: "agent:claude"
+created: "2026-12-11"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-12T11:59:02.225Z, digest: 80cecfd1b46aa021f7d8d8ac3857acd22bb09dfac2f83476f0c6086a87dd5dd0, base: 865b0914e7ad8d8a1dde2e53fa8795a7e97cc3eed483736e1aaaad657d252342 } ]

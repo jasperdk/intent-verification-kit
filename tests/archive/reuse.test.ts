@@ -11,8 +11,8 @@ import { flow2Files, INTENT_OK, project, snapshot, SPEC_OK, SPEC_UNCHECKED, writ
 import { makeVerified, passingRunner } from '../helpers/workflow.js';
 
 const NOW = new Date('2026-12-02T09:00:00Z');
-const C = 'openintend/changes/c1';
-const DEST = 'openintend/changes/archive/2026-12-02-c1';
+const C = 'ivk/changes/c1';
+const DEST = 'ivk/changes/archive/2026-12-02-c1';
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 
 /** A runner that records every call; `status` is what every check answers. */
@@ -27,7 +27,7 @@ function fake(status: CheckStatus = 'passed', during?: () => void) {
 }
 
 const read = (root: string, path: string) => readFileSync(join(root, path), 'utf8');
-const ledger = (root: string) => readLedger(read(root, 'openintend/ledger.jsonl'));
+const ledger = (root: string) => readLedger(read(root, 'ivk/ledger.jsonl'));
 const record = (root: string, dir = C) =>
   parse(read(root, `${dir}/verify.yaml`)) as { runs: Array<{ n: number; ok: boolean; by: string; state?: string }>; published?: number };
 const archive = (root: string, runner: Runner, extra: { json?: boolean; fresh?: boolean } = {}) =>
@@ -81,7 +81,7 @@ test('archive reuses a passing run when no file has changed: no check runs', () 
   expect(r.stdout).toBe(
     'c1: archived 1 capability(ies) (cap); verify run 1 passed earlier and no file has changed since, so no check was run again; one ledger line written',
   );
-  expect(read(root, 'openintend/intents/cap/spec.md')).toBe(SPEC_OK);
+  expect(read(root, 'ivk/intents/cap/spec.md')).toBe(SPEC_OK);
   expect(existsSync(join(root, C))).toBe(false);
 });
 
@@ -92,7 +92,7 @@ test('a reused run is the run the record names: verify.yaml and the ledger line'
   expect(rec.runs.map((run) => run.by)).toEqual(['verify']);
   expect(rec.published).toBe(1);
   expect(ledger(root)[0].data).toMatchObject({ run: 1, run_by: 'verify', verify_runs: 1, failed_runs: 0 });
-  expect(read(root, 'openintend/ledger.jsonl')).toMatch(/"corrects":\[\],"run":1,"run_by":"verify","removed":0,"no_progress_stops":0,"red":0,"red_to_baseline":0,"content":\{"cap":\{"intent":"[0-9a-f]{64}","spec":"[0-9a-f]{64}"\}\},"prev":null\}\n$/);
+  expect(read(root, 'ivk/ledger.jsonl')).toMatch(/"corrects":\[\],"run":1,"run_by":"verify","removed":0,"no_progress_stops":0,"red":0,"red_to_baseline":0,"content":\{"cap":\{"intent":"[0-9a-f]{64}","spec":"[0-9a-f]{64}"\}\},"prev":null\}\n$/);
 });
 
 test('archive --json says whether the run was reused', () => {
@@ -162,7 +162,7 @@ test('a failed latest run is not published on: archive runs the checks and refus
   const r = archive(root, fake('failed').runner);
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toMatch(/c1: archive refused; verify run 3 is recorded/);
-  expect(read(root, 'openintend/ledger.jsonl')).toBe('');
+  expect(read(root, 'ivk/ledger.jsonl')).toBe('');
 });
 
 test('a run recorded without a checked state is read as before and never reused', () => {

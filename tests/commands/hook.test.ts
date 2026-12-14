@@ -16,7 +16,7 @@ test('pre-tool-use: a refused call exits 2 with the rule on stderr; an allowed o
   const refused = cli(root, ['hook', 'claude-code', 'pre-tool-use'], input(root, 'Bash', { command: 'ivk approve demo' }));
   expect(refused.exitCode).toBe(2);
   expect(refused.stderr).toMatch(/Rule 1/);
-  const ledger = cli(root, ['hook', 'claude-code', 'pre-tool-use'], input(root, 'Write', { file_path: join(root, 'openintend/ledger.jsonl'), content: '' }));
+  const ledger = cli(root, ['hook', 'claude-code', 'pre-tool-use'], input(root, 'Write', { file_path: join(root, 'ivk/ledger.jsonl'), content: '' }));
   expect(ledger.exitCode).toBe(2);
   const allowed = cli(root, ['hook', 'claude-code', 'pre-tool-use'], input(root, 'Bash', { command: 'ivk verify demo' }));
   expect(allowed.exitCode).toBe(0);

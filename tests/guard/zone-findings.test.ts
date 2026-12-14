@@ -9,8 +9,8 @@ import { flow2Files, INTENT_OK, project, write } from '../helpers/project.js';
 import { makeVerified, passingRunner } from '../helpers/workflow.js';
 
 const ID = 'demo';
-const DIR = `openintend/changes/${ID}`;
-const CONFIG = 'openintend/config.yaml';
+const DIR = `ivk/changes/${ID}`;
+const CONFIG = 'ivk/config.yaml';
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 
 const config = (forceHigh: string) => `version: 1\ndefault_risk: standard\n${forceHigh}`;
@@ -94,7 +94,7 @@ test.each([
   ['a change at high risk without flow: 2', () => {
     const head = zoned(flow2Files(ID, { risk: 'high', intent: HIGH_INTENT }));
     approveIntentAs(head, ID);
-    const yaml = join(head, `openintend/changes/${ID}/change.yaml`);
+    const yaml = join(head, `ivk/changes/${ID}/change.yaml`);
     writeFileSync(yaml, readFileSync(yaml, 'utf8').replace('flow: 2\n', ''));
     return head;
   }, true],
@@ -214,13 +214,13 @@ test('archived before the zones: a change archived with files now in a zone is n
   const head = project(
     {
       'src/guard/a.ts': 'a\n',
-      'openintend/changes/archive/2026-01-01-old/change.yaml': 'id: old\nflow: 2\nrisk: standard\n',
-      'openintend/changes/archive/2026-01-01-old/intents/cap/intent.md': INTENT_OK,
+      'ivk/changes/archive/2026-01-01-old/change.yaml': 'id: old\nflow: 2\nrisk: standard\n',
+      'ivk/changes/archive/2026-01-01-old/intents/cap/intent.md': INTENT_OK,
     },
     config(''),
   );
   const base = baseOf(head);
-  write(head, { [CONFIG]: config(list('src/guard/**', 'openintend/changes/archive/**')) });
+  write(head, { [CONFIG]: config(list('src/guard/**', 'ivk/changes/archive/**')) });
   expect(run(base, head)).toEqual([]);
 });
 

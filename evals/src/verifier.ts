@@ -30,7 +30,7 @@ function n2Of(rows: TaskRow[], side: Side): N2Row[] {
   const file = join(side.results, 'posthoc.json');
   if (!existsSync(file)) return [];
   const post = readJson<Posthoc>(file);
-  const all = side.name === null ? post.n2.filter((r) => r.arm === 'openintend') : (post.settings ?? []).filter((r) => r.setting === side.name);
+  const all = side.name === null ? post.n2.filter((r) => r.arm === 'ivk') : (post.settings ?? []).filter((r) => r.setting === side.name);
   const runs = runsOf(rows, side);
   return all.filter((r) => runs.some((x) => x.task === r.task && x.n === r.n));
 }
@@ -141,7 +141,7 @@ export const VERIFIER_COMPARISONS: Comparison[] = [
     aLabel: 'self-review',
     bLabel: 'baseline',
     difference: 'self-review minus baseline',
-    intro: INTRO('The `openintend` arm as it is (its runs of the main grid) and with the review done by the agent itself before it archives (the setting `self-review`): what one more pass and its tokens give.'),
+    intro: INTRO('The `ivk` arm as it is (its runs of the main grid) and with the review done by the agent itself before it archives (the setting `self-review`): what one more pass and its tokens give.'),
     diffs: DIFFS,
     columns: COLUMNS,
     leaveOut: NOT_OF_SETTING,

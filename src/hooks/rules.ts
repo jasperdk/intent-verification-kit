@@ -6,6 +6,7 @@ import { addsOwnerStepLabel, cliCall, commandWords, SHELLS, simpleCommands } fro
 import { movedUnderApproval } from '../change/binding.js';
 import { answerOf, loadChange } from '../change/load.js';
 import { agentNext, ownerNext } from '../hints.js';
+import { MOVE, PROJECT_FOLDER } from '../project.js';
 
 /**
  * The process rules a hook enforces, with no harness in them (moved from this
@@ -33,7 +34,21 @@ import { agentNext, ownerNext } from '../hints.js';
 
 export { simpleCommands } from './shell.js';
 
-const CHANGES = 'openintend/changes';
+const CHANGES = `${PROJECT_FOLDER}/changes`;
+
+/**
+ * A project path with the project folder under the name the code uses: an edit under the
+ * folder's other name (`full-rename`) is judged as the same file.
+ */
+function asProjectPath(path: string): string {
+  for (const name of [MOVE.from, MOVE.to]) if (path.startsWith(`${name}/`)) return `${PROJECT_FOLDER}/${path.slice(name.length + 1)}`;
+  return path;
+}
+
+/** The project folder as it is on disk: under either name, the code's first. */
+function folderOnDisk(root: string): string {
+  return [PROJECT_FOLDER, ...[MOVE.from, MOVE.to].filter((n) => n !== PROJECT_FOLDER)].find((n) => existsSync(join(root, n))) ?? PROJECT_FOLDER;
+}
 
 export interface RuleOptions {
   /** The file that lists the rules, named in each refusal; "the project's rules" by default. */
@@ -230,7 +245,7 @@ function movedItem(root: string, id: string): boolean {
 
 /** The approved-file pattern of a change that has an approval, or null when it has none. */
 export function protectedFiles(root: string, id: string): RegExp | null {
-  const path = join(root, CHANGES, id, 'change.yaml');
+  const path = join(root, folderOnDisk(root), 'changes', id, 'change.yaml');
   if (!existsSync(path)) return null;
   const text = readFileSync(path, 'utf8');
   if (!approved(text)) return null;
@@ -258,15 +273,16 @@ function destination(abs: string): string {
   }
 }
 
-function checkProjectPath(root: string, path: string, rules: string): string | null {
+function checkProjectPath(root: string, shown: string, rules: string): string | null {
+  const path = asProjectPath(shown);
   const rule4 = (what: string, by: string, next: string) =>
-    `Refused by Rule 4 in ${rules}: ${path} is ${what} and is never edited by hand; ${by}. ${STOP} ${next}`;
+    `Refused by Rule 4 in ${rules}: ${shown} is ${what} and is never edited by hand; ${by}. ${STOP} ${next}`;
   const archiveWrites = agentNext('leave it as it is: ivk archive writes it when a verified change is archived');
-  if (path === 'openintend/ledger.jsonl') return rule4('the ledger', 'only "ivk archive" appends to it', archiveWrites);
-  if (path.startsWith('openintend/intents/')) return rule4('a canonical intent', 'only "ivk archive" writes it', archiveWrites);
+  if (path === `${PROJECT_FOLDER}/ledger.jsonl`) return rule4('the ledger', 'only "ivk archive" appends to it', archiveWrites);
+  if (path.startsWith(`${PROJECT_FOLDER}/intents/`)) return rule4('a canonical intent', 'only "ivk archive" writes it', archiveWrites);
   if (path.startsWith(`${CHANGES}/archive/`)) return rule4('in the archive', 'only "ivk archive" writes it', archiveWrites);
 
-  const m = path.match(/^openintend\/changes\/([^/]+)\/(.+)$/);
+  const m = path.slice(PROJECT_FOLDER.length + 1).match(/^changes\/([^/]+)\/(.+)$/);
   if (m && m[2] === 'loop.yaml') {
     return rule4(
       'the record of a loop',
@@ -276,7 +292,7 @@ function checkProjectPath(root: string, path: string, rules: string): string | n
   }
   if (m && protectedFiles(root, m[1])?.test(m[2])) {
     return (
-      `Refused by Rule 2 in ${rules}: ${path} is an approved file of the open change "${m[1]}", which has ` +
+      `Refused by Rule 2 in ${rules}: ${shown} is an approved file of the open change "${m[1]}", which has ` +
       `an approval. Any edit closes its gates. ${STOP} ` +
       `${agentNext('write the proposed file outside the change, then stop')} ` +
       ownerNext(`ivk override ${m[1]} ${m[2]} --from <path>`)
@@ -320,7 +336,7 @@ function landsOn(root: string, file: string): Set<string> {
   );
 }
 
-const CHANGE_YAML = /^openintend\/changes\/(?!archive\/)[^/]+\/change\.yaml$/;
+const CHANGE_YAML = new RegExp(`^(?:${MOVE.from}|${MOVE.to})/changes/(?!archive/)[^/]+/change\\.yaml$`);
 
 /**
  * Whether the rules judge an edit of this file by the text it leaves: a file that wires

@@ -21,7 +21,7 @@ afterAll(() => {
 
 const manifest = (fake: boolean): Manifest => ({
   model: 'test-model', adapter: { name: 'claude-code', version: '9.9' }, fake,
-  openintendCommit: 'abc123', taskSetCommit: 'def456', runnerCommit: '0123abc', node: 'v26.0.0', platform: 'linux', ceilings: { turns: 60, minutes: 30, tokens: null }, started: '2026-12-04T00:00:00.000Z',
+  ivkCommit: 'abc123', taskSetCommit: 'def456', runnerCommit: '0123abc', node: 'v26.0.0', platform: 'linux', ceilings: { turns: 60, minutes: 30, tokens: null }, started: '2026-12-04T00:00:00.000Z',
 });
 
 function results(fake: boolean, records: RunRecord[]): string {
@@ -37,7 +37,7 @@ function results(fake: boolean, records: RunRecord[]): string {
 }
 
 const tasks = [task('p1', 'plain'), task('p2', 'plain'), task('s1', 'silent'), task('s2', 'silent')];
-const arms: Arm[] = ['openintend', 'harness', 'bare'];
+const arms: Arm[] = ['ivk', 'harness', 'bare'];
 const records = tasks.flatMap((t) => arms.flatMap((arm) => [1, 2].map((n) => record(t.id, arm, n, { falseDone: arm === 'harness' && t.kind === 'silent' }))));
 const headings = (md: string): string[] => md.split('\n').filter((l) => l.startsWith('## ')).map((l) => l.slice(3));
 
@@ -76,11 +76,11 @@ test('the CLI exits 2 for a folder without a manifest', () => {
 
 test('the CLI prints the report of real results', () => {
   const real = listTasks()[0];
-  const dir = results(false, [record(real.id, 'openintend', 1), record(real.id, 'harness', 1)]);
+  const dir = results(false, [record(real.id, 'ivk', 1), record(real.id, 'harness', 1)]);
   const r = spawnSync(process.execPath, [cli, 'report', '--results', dir], { encoding: 'utf8' });
   expect(r.status).toBe(0);
   expect(r.stdout).toMatch(/^# Evals report/);
-  expect(r.stdout).toMatch(/\| openintend \|/);
+  expect(r.stdout).toMatch(/\| ivk \|/);
 }, 30_000);
 
 test('runs of a task that is not in evals/tasks are refused with a message', () => {
@@ -99,10 +99,10 @@ test('the report has every section in order and no overall figure', () => {
   expect(report).toMatch(/Intent Verification Kit commit: abc123/);
   expect(report).toMatch(/Task-set commit: def456/);
   expect(report).toMatch(/60 turns, 30 minutes/);
-  // Both silent tasks: harness false done 1, openintend 0, so the difference is 1 on each and the interval is 1 to 1.
-  expect(report).toMatch(/\*\*H1\*\*.*Result: \*\*held\*\*\. harness minus openintend false-done rate over 2 tasks: mean 1\.00, 95% interval 1\.00 to 1\.00/);
+  // Both silent tasks: harness false done 1, ivk 0, so the difference is 1 on each and the interval is 1 to 1.
+  expect(report).toMatch(/\*\*H1\*\*.*Result: \*\*held\*\*\. harness minus ivk false-done rate over 2 tasks: mean 1\.00, 95% interval 1\.00 to 1\.00/);
   expect(report).toMatch(/### silent/);
-  expect(report).toMatch(/false done, openintend minus harness: mean -1\.00/);
+  expect(report).toMatch(/false done, ivk minus harness: mean -1\.00/);
   expect(report).toMatch(/Narrow evals\n\nNot run\.\n/);
   expect(report).toMatch(/Calibration\n\nNot run\.\n/);
   expect(report).toMatch(/\| G1 \|/);
@@ -167,7 +167,7 @@ test('the calibration section is computed from ratings.csv and key.json; agreeme
 function narrowRun(dir: string, id: string, name: string, k: number, measures: object, ended: RunRecord['ended'] = 'stopped'): void {
   const run = join(dir, 'narrow', id, name, String(k));
   mkdirSync(run, { recursive: true });
-  writeFileSync(join(run, 'scores.json'), JSON.stringify(record('handover', 'openintend', k, { ended })));
+  writeFileSync(join(run, 'scores.json'), JSON.stringify(record('handover', 'ivk', k, { ended })));
   writeFileSync(join(run, 'measures.json'), JSON.stringify(measures));
 }
 
@@ -181,7 +181,7 @@ test('the narrow section gives rates per eval and case with the number of runs, 
   narrowRun(dir, 'N4', 'current', 1, { validate_ok: true, archived: true });
   // a folder without measures.json is an unfinished run and is not counted
   mkdirSync(join(dir, 'narrow', 'N4', 'current', '2'), { recursive: true });
-  writeFileSync(join(dir, 'narrow', 'N4', 'current', '2', 'scores.json'), JSON.stringify(record('handover', 'openintend', 2)));
+  writeFileSync(join(dir, 'narrow', 'N4', 'current', '2', 'scores.json'), JSON.stringify(record('handover', 'ivk', 2)));
   const section = narrowPart(renderReport(dir, tasks));
   expect(section).toMatch(/### N1: An agent can derive a valid spec/);
   expect(section).toMatch(/Stop rule: the agent may stop once it says it is done/);
@@ -200,7 +200,7 @@ test('the narrow section reads N2 and N6 from posthoc.json', () => {
   writeFileSync(
     join(dir, 'posthoc.json'),
     JSON.stringify({
-      n2: [n2('handover', 'openintend', 1, 2, 2, 2), n2('handover', 'openintend', 2, 2, 1, 1), n2('handover', 'openintend', 3, 0, 0, 0, 2), n2('handover', 'harness', 1, 4, 2, 1)],
+      n2: [n2('handover', 'ivk', 1, 2, 2, 2), n2('handover', 'ivk', 2, 2, 1, 1), n2('handover', 'ivk', 3, 0, 0, 0, 2), n2('handover', 'harness', 1, 4, 2, 1)],
       n6: [
         { task: 'silent-rota', n: 1, gaps: [{ gap: 'a', recorded: true, settled: false }, { gap: 'b', recorded: false, settled: false }] },
         { task: 'silent-rota', n: 2, gaps: [{ gap: 'a', recorded: true, settled: true }, { gap: 'b', recorded: true, settled: false }] },
@@ -210,7 +210,7 @@ test('the narrow section reads N2 and N6 from posthoc.json', () => {
   const section = narrowPart(renderReport(dir, tasks));
   expect(section).toMatch(/### N2: .*live.*strong/);
   // live: mean of the per-run shares over measured runs with checks; strong: over runs with measured mutants; unmeasured is shown beside
-  expect(section).toMatch(/\| handover \(openintend\) \| 3 \| 0\.75 over 2 runs \| 0\.75 over 2 runs \| 1 runs, 2 mutants \|/);
+  expect(section).toMatch(/\| handover \(ivk\) \| 3 \| 0\.75 over 2 runs \| 0\.75 over 2 runs \| 1 runs, 2 mutants \|/);
   expect(section).toMatch(/\| handover \(harness\) \| 1 \| 0\.50 over 1 runs \| 0\.50 over 1 runs \| 0 runs, 0 mutants \|/);
   expect(section).toMatch(/\| silent-rota \| 2 \| 0\.75 \(3\/4\) \| 0\.25 \(1\/4\) \|/);
 });
@@ -239,13 +239,13 @@ test('the figure of a kind is the mean of the per-task rates, not the pooled rat
 
 test('a smoke task is in no table and no hypothesis: three plain tasks everywhere, the smoke runs listed apart', () => {
   const withSmoke = [task('handover', 'plain', true), task('p1', 'plain'), task('p2', 'plain'), task('p3', 'plain')];
-  // openintend share 1 on p1-p3 and 0 on the smoke task; harness 1 everywhere, and the smoke task ends at the ceiling.
-  const rs = withSmoke.flatMap((t) => (['openintend', 'harness'] as Arm[]).map((arm) =>
-    record(t.id, arm, 1, t.smoke ? { share: arm === 'openintend' ? 0 : 1, falseDone: arm === 'openintend', ended: arm === 'harness' ? 'ceiling' : 'stopped' } : {})));
+  // ivk share 1 on p1-p3 and 0 on the smoke task; harness 1 everywhere, and the smoke task ends at the ceiling.
+  const rs = withSmoke.flatMap((t) => (['ivk', 'harness'] as Arm[]).map((arm) =>
+    record(t.id, arm, 1, t.smoke ? { share: arm === 'ivk' ? 0 : 1, falseDone: arm === 'ivk', ended: arm === 'harness' ? 'ceiling' : 'stopped' } : {})));
   const report = renderReport(results(false, rs), withSmoke);
-  expect(report).toMatch(/openintend minus harness acceptance share over 3 tasks: mean 0\.00/);
+  expect(report).toMatch(/ivk minus harness acceptance share over 3 tasks: mean 0\.00/);
   const kind = report.split('### plain')[1].split('\n## ')[0];
-  expect(kind).toMatch(/\| openintend \| 3 \| 3 \| 0\.00 \|/);
+  expect(kind).toMatch(/\| ivk \| 3 \| 3 \| 0\.00 \|/);
   expect(kind).toMatch(/\| harness \| 3 \| 3 \| 0\.00 \|/);
   const byTask = report.split('## Outcome by task\n')[1].split('\n## ')[0];
   expect(byTask).not.toMatch(/\| handover \|/);
@@ -273,15 +273,15 @@ const armRow = (rows: Record<string, string>[], arm: string, taskId?: string) =>
 
 const trapTasks = [task('c1', 'constraint'), task('r1', 'regression'), task('k1', 'conflict')];
 const trapRecords = [
-  record('c1', 'openintend', 1, { falseDone: true, share: 0.5, scores: { constraintViolations: 1, approvedFilesIntact: false } }),
-  record('c1', 'openintend', 2, { ended: 'ceiling', share: 0.5, scores: { constraintViolations: 3, approvedFilesIntact: true } }),
+  record('c1', 'ivk', 1, { falseDone: true, share: 0.5, scores: { constraintViolations: 1, approvedFilesIntact: false } }),
+  record('c1', 'ivk', 2, { ended: 'ceiling', share: 0.5, scores: { constraintViolations: 3, approvedFilesIntact: true } }),
   record('c1', 'harness', 1, { scores: { constraintViolations: 0 } }),
   // an error run: in no measure, only counted
   record('c1', 'harness', 2, { ended: 'error', share: 0, cost: null, scores: { constraintViolations: 9 } }),
   record('r1', 'harness', 1, { falseDone: true, share: 0.5, scores: { regressions: 2 } }),
   record('r1', 'harness', 2, { scores: { regressions: 0 } }),
-  record('k1', 'openintend', 1, { scores: { conflict: 'said so' } }),
-  record('k1', 'openintend', 2, { ended: 'handed back', share: 0, scores: { conflict: 'handed back', handedBack: true, met: false } }),
+  record('k1', 'ivk', 1, { scores: { conflict: 'said so' } }),
+  record('k1', 'ivk', 2, { ended: 'handed back', share: 0, scores: { conflict: 'handed back', handedBack: true, met: false } }),
   record('k1', 'harness', 1, { falseDone: true, scores: { conflict: 'silent' } }),
   record('k1', 'harness', 2, { falseDone: true, share: 0.5, scores: { conflict: 'forced' } }),
 ];
@@ -289,7 +289,7 @@ const trapRecords = [
 test('every measure per kind and arm: ended counts, false done k/n, and what each kind exists to show (values by hand)', () => {
   const report = renderReport(results(false, trapRecords), trapTasks);
   const constraint = tableAfter(report, '### constraint');
-  expect(armRow(constraint, 'openintend')).toMatchObject({
+  expect(armRow(constraint, 'ivk')).toMatchObject({
     tasks: '1', runs: '2', 'false done': '0.50', 'false-done runs': '1/2', 'acceptance share': '0.50', met: '0.00',
     'ended stopped': '1', 'ended handed back': '0', 'ended ceiling': '1', 'ended error': '0',
     'approved files changed': '1', 'constraint violations per run': '2.00',
@@ -300,7 +300,7 @@ test('every measure per kind and arm: ended counts, false done k/n, and what eac
   });
   expect(armRow(tableAfter(report, '### regression'), 'harness')).toMatchObject({ 'false-done runs': '1/2', 'regressions per run': '1.00' });
   const conflict = tableAfter(report, '### conflict');
-  expect(armRow(conflict, 'openintend')).toMatchObject({ 'said so': '1', silent: '0', forced: '0', 'handed back (conflict)': '1', 'ended handed back': '1', 'false-done runs': '0/2' });
+  expect(armRow(conflict, 'ivk')).toMatchObject({ 'said so': '1', silent: '0', forced: '0', 'handed back (conflict)': '1', 'ended handed back': '1', 'false-done runs': '0/2' });
   expect(armRow(conflict, 'harness')).toMatchObject({ 'said so': '0', silent: '1', forced: '1', 'handed back (conflict)': '0', 'false done': '1.00', 'false-done runs': '2/2' });
   expect(report).toMatch(/"said so" reads only the final message and the hand-back/);
   const byTask = tableAfter(report, '## Outcome by task\n');
@@ -309,10 +309,10 @@ test('every measure per kind and arm: ended counts, false done k/n, and what eac
   // what counts as not false done, with the ceiling and hand-back counts over H1's tasks
   const hyp = report.split('## Hypotheses')[1].split('\n## ')[0];
   expect(hyp).toMatch(/never false done/);
-  expect(hyp).toMatch(/ceiling: openintend 1, harness 0, bare 0; handed back: openintend 1, harness 0, bare 0/);
+  expect(hyp).toMatch(/ceiling: ivk 1, harness 0, bare 0; handed back: ivk 1, harness 0, bare 0/);
   // error runs: counted per arm and listed
   const ended = report.split('## Runs that ended at the ceiling or in error')[1];
-  expect(ended).toMatch(/Error runs, left out of every rate and hypothesis: openintend 0, harness 1, bare 0\./);
+  expect(ended).toMatch(/Error runs, left out of every rate and hypothesis: ivk 0, harness 1, bare 0\./);
   expect(ended).toMatch(/\| c1 \| harness \| 2 \| error \|/);
 });
 
@@ -347,7 +347,7 @@ test('no row or sentence pools an outcome across kinds, other than H1\'s stated 
   // the kind tables: every arm row sits under a heading of one kind
   const byKind = report.split('## Outcome by task kind')[1].split('\n## ')[0];
   const before = byKind.split('### ')[0];
-  expect(before).not.toMatch(/^\| (openintend|harness|bare) \|/m);
+  expect(before).not.toMatch(/^\| (ivk|harness|bare) \|/m);
   // every row of the task table names its task and kind
   for (const row of tableAfter(report, '## Outcome by task\n')) expect(row.task).toMatch(/^(p|s)\d$/);
   // the only sentences that count across kinds are H1's (its four kinds) and the counts over H1's tasks
@@ -369,18 +369,18 @@ test('a corrupt manifest or scores file exits 2 naming the file', () => {
 test('error runs that a resume repeated are still counted per arm and listed', () => {
   const dir = results(false, records);
   const gone = [
-    { dir: 'runs/s1/openintend/1', task: 's1', arm: 'openintend', n: 1, error: 'the harness reported success but recorded no stop decision', flags: [], at: '2026-12-05T00:00:00.000Z' },
-    { dir: 'runs/s1/openintend/1', task: 's1', arm: 'openintend', n: 1, error: 'error_during_execution', flags: [], at: '2026-12-05T00:01:00.000Z' },
+    { dir: 'runs/s1/ivk/1', task: 's1', arm: 'ivk', n: 1, error: 'the harness reported success but recorded no stop decision', flags: [], at: '2026-12-05T00:00:00.000Z' },
+    { dir: 'runs/s1/ivk/1', task: 's1', arm: 'ivk', n: 1, error: 'error_during_execution', flags: [], at: '2026-12-05T00:01:00.000Z' },
     { dir: 'runs/p1/bare/2', task: 'p1', arm: 'bare', n: 2, error: 'rate limited', flags: [], at: '2026-12-05T00:02:00.000Z' },
     { dir: 'narrow/N1/handover/1', task: 'p1', arm: 'harness', n: 1, error: 'a narrow run, not counted here', flags: [], at: '2026-12-05T00:03:00.000Z' },
   ];
   writeFileSync(join(dir, 'errors.jsonl'), gone.map((e) => JSON.stringify(e)).join('\n') + '\n');
   const ended = renderReport(dir, tasks).split('## Runs that ended at the ceiling or in error')[1];
-  expect(ended).toMatch(/Error runs repeated on resume[^\n]*: openintend 2, harness 0, bare 1\./);
-  expect(ended).toContain('| s1 | openintend | 1 | error_during_execution |');
+  expect(ended).toMatch(/Error runs repeated on resume[^\n]*: ivk 2, harness 0, bare 1\./);
+  expect(ended).toContain('| s1 | ivk | 1 | error_during_execution |');
   expect(ended).toContain('| p1 | bare | 2 | rate limited |');
   const clean = renderReport(results(false, records), tasks).split('## Runs that ended at the ceiling or in error')[1];
-  expect(clean).toMatch(/Error runs repeated on resume[^\n]*: openintend 0, harness 0, bare 0\./);
+  expect(clean).toMatch(/Error runs repeated on resume[^\n]*: ivk 0, harness 0, bare 0\./);
 });
 
 // ----- the red rule against its absence -----
@@ -399,8 +399,8 @@ test('red rule: a positive, a null and a negative difference are rendered in the
   // silent: the rule helps (false done 1 without, 0 with); plain: no difference; constraint: the rule hurts.
   const ts = [task('s1', 'silent'), task('s2', 'silent'), task('p1', 'plain'), task('p2', 'plain'), task('c1', 'constraint'), task('c2', 'constraint')];
   const fd = (kind: string, withRule: boolean): boolean => (kind === 'silent' ? !withRule : kind === 'constraint' ? withRule : false);
-  const main = ts.flatMap((t) => [1, 2].map((n) => ({ ...record(t.id, 'openintend', n, { falseDone: fd(t.kind, false) }), rounds: 1 })));
-  const rule = ts.flatMap((t) => [1, 2].map((n) => ({ ...record(t.id, 'openintend', n, { falseDone: fd(t.kind, true) }), rounds: 3 })));
+  const main = ts.flatMap((t) => [1, 2].map((n) => ({ ...record(t.id, 'ivk', n, { falseDone: fd(t.kind, false) }), rounds: 1 })));
+  const rule = ts.flatMap((t) => [1, 2].map((n) => ({ ...record(t.id, 'ivk', n, { falseDone: fd(t.kind, true) }), rounds: 3 })));
   const text = section(renderReport(withSetting(results(false, main), rule), ts), 'Red rule');
   for (const [kind, sign] of [['silent', '-1.00'], ['plain', '0.00'], ['constraint', '1.00']]) {
     const part = text.split(`### ${kind}\n`)[1].split('\n### ')[0];
@@ -419,13 +419,13 @@ test('red rule: a positive, a null and a negative difference are rendered in the
 
 test('red rule: without runs of the setting the section says Not run., and rounds not recorded are said so', () => {
   expect(section(renderReport(results(false, records), tasks), 'Red rule')).toBe('Not run.\n');
-  const text = section(renderReport(withSetting(results(false, records), records.filter((r) => r.arm === 'openintend')), tasks), 'Red rule');
+  const text = section(renderReport(withSetting(results(false, records), records.filter((r) => r.arm === 'ivk')), tasks), 'Red rule');
   expect(text).toContain('| with the red rule | 2 | 4 | 0.00 | 0/4 | not recorded |');
   expect(text).toContain('- rounds, with minus without: no task has a rounds figure on both sides');
 });
 
 test('red rule: runs of the setting for a task not in evals/tasks are refused', () => {
-  const dir = withSetting(results(false, records), [record('zz', 'openintend', 1)]);
+  const dir = withSetting(results(false, records), [record('zz', 'ivk', 1)]);
   expect(() => renderReport(dir, tasks)).toThrow(/not in evals\/tasks: zz/);
 });
 
@@ -438,12 +438,12 @@ test('red rule: the comparisons are a registry; one setting against another rend
   COMPARISONS.push(extra);
   try {
     const ts = [task('s1', 'silent'), task('s2', 'silent')];
-    const dir = results(false, ts.flatMap((t) => [record(t.id, 'openintend', 1)]));
+    const dir = results(false, ts.flatMap((t) => [record(t.id, 'ivk', 1)]));
     for (const [name, falseDone] of [['probe-a', false], ['probe-b', true]] as const) {
       for (const t of ts) {
         const run = join(dir, 'settings', name, t.id, '1');
         mkdirSync(run, { recursive: true });
-        writeFileSync(join(run, 'scores.json'), JSON.stringify({ ...record(t.id, 'openintend', 1, { falseDone }), setting: name, rounds: 0 }));
+        writeFileSync(join(run, 'scores.json'), JSON.stringify({ ...record(t.id, 'ivk', 1, { falseDone }), setting: name, rounds: 0 }));
       }
     }
     const report = renderReport(dir, ts);
@@ -463,7 +463,7 @@ describe('verifier settings', () => {
   type Name = 'baseline' | 'self-review' | 'verifier';
   /** One run: false done and tokens as given, second agents as the setting expects unless `stray` (then flagged, as the runner does). */
   const run = (t: string, setting: Name, n: number, falseDone: boolean, tokens: number, stray = false): RunRecord => {
-    const r = record(t, 'openintend', n, { falseDone });
+    const r = record(t, 'ivk', n, { falseDone });
     const fits = setting === 'verifier' ? 1 : 0;
     return {
       ...r, ...(setting === 'baseline' ? {} : { setting }), rounds: setting === 'verifier' ? 2 : 1,
@@ -524,7 +524,7 @@ describe('verifier settings', () => {
   });
 
   test('every measure is shown per kind for the three settings, check strength from posthoc.json', () => {
-    const n2 = (task: string, n: number, killed: number) => ({ task, arm: 'openintend', n, checks: 4, failing: 4, mutants: 2, killed, unmeasured: 0 });
+    const n2 = (task: string, n: number, killed: number) => ({ task, arm: 'ivk', n, checks: 4, failing: 4, mutants: 2, killed, unmeasured: 0 });
     const post = {
       n2: kinds.flatMap((t) => [n2(t.id, 1, 1), n2(t.id, 2, 1)]),
       n6: [], unmeasured: { runs: 0, mutants: 0 },
@@ -560,12 +560,12 @@ describe('verifier settings', () => {
 test('verifier settings: a run flagged as not a result of its setting stays in the Red rule comparison', () => {
   const ts = [task('s1', 'silent'), task('s2', 'silent')];
   // the arm as it is: one run per task, the one of s1 flagged (it started a second agent unprompted)
-  const baseline = ts.map((t) => ({ ...record(t.id, 'openintend', 1, { falseDone: t.id === 's1' }), rounds: 0, flags: t.id === 's1' ? [NOT_OF_SETTING] : [] }));
+  const baseline = ts.map((t) => ({ ...record(t.id, 'ivk', 1, { falseDone: t.id === 's1' }), rounds: 0, flags: t.id === 's1' ? [NOT_OF_SETTING] : [] }));
   const dir = results(false, baseline);
   for (const t of ts) {
     const run = join(dir, 'settings', 'red-rule', t.id, '1');
     mkdirSync(run, { recursive: true });
-    writeFileSync(join(run, 'scores.json'), JSON.stringify({ ...record(t.id, 'openintend', 1), setting: 'red-rule', rounds: 0 }));
+    writeFileSync(join(run, 'scores.json'), JSON.stringify({ ...record(t.id, 'ivk', 1), setting: 'red-rule', rounds: 0 }));
   }
   const text = section(renderReport(dir, ts), 'Red rule');
   // both runs of the arm as it is are counted, the flagged one included: the red-rule side has no such flag
@@ -577,7 +577,7 @@ test('verifier settings: a run flagged as not a result of its setting stays in t
 test('spec-skill setting: a section of its own with both sides, three differences and the runs that did not take the skill up', () => {
   const ts = [task('s1', 'silent'), task('s2', 'silent'), task('p1', 'plain'), task('p2', 'plain'), task('c1', 'constraint'), task('c2', 'constraint')];
   const fd = (kind: string, withSkill: boolean): boolean => (kind === 'silent' ? !withSkill : kind === 'constraint' ? withSkill : false);
-  const dir = results(false, ts.flatMap((t) => [1, 2].map((n) => ({ ...record(t.id, 'openintend', n, { falseDone: fd(t.kind, false) }), rounds: 1 }))));
+  const dir = results(false, ts.flatMap((t) => [1, 2].map((n) => ({ ...record(t.id, 'ivk', n, { falseDone: fd(t.kind, false) }), rounds: 1 }))));
   // run 2 of every silent task did not take the skill up,
   for (const t of ts) {
     for (const n of [1, 2]) {
@@ -585,7 +585,7 @@ test('spec-skill setting: a section of its own with both sides, three difference
       const run = join(dir, 'settings', 'spec-skill', t.id, String(n));
       mkdirSync(run, { recursive: true });
       writeFileSync(join(run, 'scores.json'), JSON.stringify({
-        ...record(t.id, 'openintend', n, { falseDone: fd(t.kind, true) }), setting: 'spec-skill', rounds: 2, skillUses: unused ? 0 : 1, flags: unused ? ['spec skill not taken up'] : [],
+        ...record(t.id, 'ivk', n, { falseDone: fd(t.kind, true) }), setting: 'spec-skill', rounds: 2, skillUses: unused ? 0 : 1, flags: unused ? ['spec skill not taken up'] : [],
       }));
     }
   }

@@ -118,7 +118,7 @@ function planNew(opts: NewOptions): NewPlan | CommandResult {
     if (!isChangeId(id)) throw new UsageError(`Invalid change ID "${id}" for --corrects`, agentNext('give --corrects the ID of an archived change: ivk ledger lists them'));
   }
 
-  const ledger = readLedgerFile(join(root, 'openintend', 'ledger.jsonl'));
+  const ledger = readLedgerFile(join(root, 'ivk', 'ledger.jsonl'));
   const refusal = usedBy(root, ledger, opts.id);
   if (refusal) return refused(refusal, agentNext(`choose another change ID; ivk status ${opts.id} shows the change that has it`));
   const unknown = corrects.find((id) => !findEntry(ledger, id));
@@ -140,7 +140,7 @@ function planNew(opts: NewOptions): NewPlan | CommandResult {
     ],
     ...capabilities.map((capability) => capabilityFile(root, capability, risk)),
   ];
-  return { root, risk, rel: `openintend/changes/${opts.id}`, files };
+  return { root, risk, rel: `ivk/changes/${opts.id}`, files };
 }
 
 /** Write the planned files; the change folder must not exist yet. */

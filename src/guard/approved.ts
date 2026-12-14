@@ -24,8 +24,8 @@ import { fingerprint } from './fingerprint.js';
  * the default risk and the stored risks are the base's. No check of a spec is run.
  */
 
-const ARCHIVE = 'openintend/changes/archive';
-const INTENTS = 'openintend/intents';
+const ARCHIVE = 'ivk/changes/archive';
+const INTENTS = 'ivk/intents';
 const CANONICAL = ['intent.md', 'spec.md', 'capability.yaml'] as const;
 
 export interface ArchivedChanges {
@@ -41,7 +41,7 @@ export interface ArchivedChanges {
 export function notApproved({ base, head, archived, foreign }: ArchivedChanges): string[] {
   if (archived.length === 0) return [];
   const found: string[] = [];
-  const bench = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-bench-')));
+  const bench = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-bench-')));
   try {
     for (const path of [CONFIG_PATH, INTENTS]) {
       if (existsSync(join(base, path))) cpSync(join(base, path), join(bench, path), { recursive: true });
@@ -166,7 +166,7 @@ function differences(bench: string, head: string, capabilities: string[], ids: s
   );
 }
 
-/** Every file and link under `openintend/intents` of a project, project-relative. */
+/** Every file and link under `ivk/intents` of a project, project-relative. */
 function canonicalTree(root: string): string[] {
   const found: string[] = [];
   const walk = (path: string) => {
@@ -181,7 +181,7 @@ function canonicalTree(root: string): string[] {
 }
 
 /**
- * The files under `openintend/intents` that changed although no archive writes them. Rule C
+ * The files under `ivk/intents` that changed although no archive writes them. Rule C
  * goes by the names in an archive folder and so lets a file through that only looks like
  * one an archive writes; here the capabilities come from what the archives wrote.
  */

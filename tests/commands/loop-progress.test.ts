@@ -17,7 +17,7 @@ import { approveIntentAs, cli } from '../helpers/cli.js';
 import { flow2Files, project, write } from '../helpers/project.js';
 import { passingRunner } from '../helpers/workflow.js';
 
-const DIR = 'openintend/changes/x';
+const DIR = 'ivk/changes/x';
 /** Instants in order: `T(1)` is before `T(2)`. */
 const T = (n: number) => new Date(`2026-12-04T10:${String(n).padStart(2, '0')}:00.000Z`);
 const budget = (n: number) => ({ extra: `loop:\n  max_rounds: ${n}\n` });
@@ -141,7 +141,7 @@ test('loop.no_progress_rounds sets the number of rounds', () => {
     const b = loop(broken, 1);
     expect(b.exitCode).toBe(2);
     expect(b.stderr).toContain('loop.no_progress_rounds');
-    expect(b.stderr).toContain('openintend/config.yaml');
+    expect(b.stderr).toContain('ivk/config.yaml');
     expect(events(broken)).toEqual([]);
   }
 });
@@ -179,7 +179,7 @@ test('the archive line counts the stops for no progress', () => {
   expect(verify(root, passingRunner).exitCode).toBe(0);
   expect(loop(root, 5).exitCode).toBe(1);
   expect(runArchive({ cwd: root, change: 'x', runner: passingRunner, now: T(6) }).exitCode).toBe(0);
-  const lines = readFileSync(join(root, 'openintend/ledger.jsonl'), 'utf8').trim().split('\n');
+  const lines = readFileSync(join(root, 'ivk/ledger.jsonl'), 'utf8').trim().split('\n');
   const line = JSON.parse(lines.at(-1)!);
   expect(line).toMatchObject({ id: 'x', rounds: 4, no_progress_stops: 1 });
   // Then the red counts of red-before-green; only the chain fields of ledger-binding follow them.
@@ -210,7 +210,7 @@ test('a ledger line without the count shows it as unknown', () => {
     corrects: [],
     removed: 0,
   };
-  const root = project({ 'openintend/ledger.jsonl': `${JSON.stringify(old)}\n` });
+  const root = project({ 'ivk/ledger.jsonl': `${JSON.stringify(old)}\n` });
   expect(runLedger({ cwd: root }).stdout.split('\n')[0]).toMatch(/ {2}removed 0 {2}no-progress stops - {2}red - {2}red to baseline - {2}-$/);
   expect(JSON.parse(runLedger({ cwd: root, json: true }).stdout).rows[0].noProgressStops).toBeNull();
 });

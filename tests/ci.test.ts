@@ -30,7 +30,7 @@ const verifyStep = () => steps().find((s) => s.run?.includes('ivk.js verify'))!;
 
 /** Every distinct CHECK command of the canonical specs. */
 function canonicalChecks(): string[] {
-  const dir = join(REPO, 'openintend/intents');
+  const dir = join(REPO, 'ivk/intents');
   const found = new Set<string>();
   const walk = (at: string) => {
     for (const e of readdirSync(at, { withFileTypes: true })) {
@@ -127,7 +127,7 @@ test.each([
   const line = spec.split('\n').findIndex((l) => l.includes(command)) + 1;
   const problems = openChangeProblems(project(flow2Files(id, { spec })));
   expect(problems).toHaveLength(1);
-  expect(problems[0]).toContain(`change ${id}: openintend/changes/${id}/specs/cap/spec.md:${line} `);
+  expect(problems[0]).toContain(`change ${id}: ivk/changes/${id}/specs/cap/spec.md:${line} `);
   expect(problems[0]).toContain(command);
   expect(problems[0]).toContain('- CHECK: `npx vitest run tests/<file>.test.ts -t "<test title>"`');
 });
@@ -138,10 +138,10 @@ test("an open change's spec delta is read as merged with the canonical spec", ()
   const problems = (check: string) =>
     openChangeProblems(
       project({
-        'openintend/intents/cap/intent.md': INTENT_OK,
-        'openintend/intents/cap/spec.md': canonical,
+        'ivk/intents/cap/intent.md': INTENT_OK,
+        'ivk/intents/cap/spec.md': canonical,
         ...flow2Files('delta', { spec: null }),
-        'openintend/changes/delta/specs/cap/delta.md':
+        'ivk/changes/delta/specs/cap/delta.md':
           `# Delta: cap\n## MODIFIED Constraint Checks\n### Constraint: A\n- CHECK: \`${check}\`\n`,
       }),
     );
@@ -149,7 +149,7 @@ test("an open change's spec delta is read as merged with the canonical spec", ()
   expect(problems(selection)).toEqual([]);
   // A Vitest command CI cannot read as a selection is rejected as well.
   for (const check of ['npm run lint', `${selection} --bail 1`]) {
-    expect(problems(check)).toEqual([expect.stringContaining('change delta: openintend/changes/delta/specs/cap/delta.md:4 ')]);
+    expect(problems(check)).toEqual([expect.stringContaining('change delta: ivk/changes/delta/specs/cap/delta.md:4 ')]);
   }
 });
 

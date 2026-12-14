@@ -44,7 +44,7 @@ test('intent-gate-covers: an approval after the reopen opens the intent gate aga
 test('exit-codes: a change.yaml whose id is a map with a toString key makes status exit 2, not throw', () => {
   const root = project(flow2Files('f', { risk: 'low', intent: INTENT_OK, spec: SPEC_OK }));
   try {
-    write(root, { 'openintend/changes/f/change.yaml': '{\n "id": {\n  "toString": 0\n }\n}' });
+    write(root, { 'ivk/changes/f/change.yaml': '{\n "id": {\n  "toString": 0\n }\n}' });
     expect(runStatus({ cwd: root, change: 'f' }).exitCode).toBe(2);
   } finally {
     rmSync(root, { recursive: true, force: true });

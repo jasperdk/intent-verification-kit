@@ -80,7 +80,7 @@ export type Observe = (done: Done, world: World, project: Project) => void;
 
 export function newProject(risk: model.Risk): Project {
   const root = project(flow2Files(ID, { risk, intent: INTENT, spec: SPEC_UNCHECKED }));
-  return { root, id: ID, dir: join(root, 'openintend/changes', ID), approvedIntent: null, now: countingClock(), edits: 0 };
+  return { root, id: ID, dir: join(root, 'ivk/changes', ID), approvedIntent: null, now: countingClock(), edits: 0 };
 }
 
 /** A capability the change only touches, for the steps in which another change was archived on it. */
@@ -90,22 +90,22 @@ const ELSEWHERE = 'other';
 export function newProjectWithOther(risk: model.Risk): Project {
   const root = project({
     ...flow2Files(ID, { risk, intent: INTENT, spec: SPEC_UNCHECKED, extra: `capabilities: [${ELSEWHERE}]\n` }),
-    [`openintend/intents/${ELSEWHERE}/intent.md`]: INTENT,
-    [`openintend/intents/${ELSEWHERE}/spec.md`]: SPEC_OK,
-    [`openintend/intents/${ELSEWHERE}/capability.yaml`]: 'risk: low\n',
+    [`ivk/intents/${ELSEWHERE}/intent.md`]: INTENT,
+    [`ivk/intents/${ELSEWHERE}/spec.md`]: SPEC_OK,
+    [`ivk/intents/${ELSEWHERE}/capability.yaml`]: 'risk: low\n',
   });
-  return { root, id: ID, dir: join(root, 'openintend/changes', ID), approvedIntent: null, now: countingClock(), edits: 0 };
+  return { root, id: ID, dir: join(root, 'ivk/changes', ID), approvedIntent: null, now: countingClock(), edits: 0 };
 }
 
 /** A second change on the same capability, in the project of the first, with a complete intent and spec. */
 export function openSecond(first: Project, risk: model.Risk): Project {
   const id = 'g';
   write(first.root, flow2Files(id, { risk, intent: INTENT, spec: SPEC_UNCHECKED }));
-  return { ...first, id, dir: join(first.root, 'openintend/changes', id), approvedIntent: null };
+  return { ...first, id, dir: join(first.root, 'ivk/changes', id), approvedIntent: null };
 }
 
-const LEDGER = 'openintend/ledger.jsonl';
-const CANONICAL = `openintend/intents/${CAPABILITY}`;
+const LEDGER = 'ivk/ledger.jsonl';
+const CANONICAL = `ivk/intents/${CAPABILITY}`;
 
 /** The gates of the project's change, as open or closed. */
 export function gatesOf(p: Project): { intent: boolean; review: boolean; archive: boolean } {
@@ -308,7 +308,7 @@ export class OtherArchive extends Step {
     return { text: 'another archive rewords a criterion elsewhere', unchecked: 'another archive leaves a row unchecked elsewhere, in new words', checked: 'another archive gives the row elsewhere a check' }[this.what];
   }
   run(world: World, p: Project): void {
-    const file = join(p.root, `openintend/intents/${ELSEWHERE}/spec.md`);
+    const file = join(p.root, `ivk/intents/${ELSEWHERE}/spec.md`);
     const before = readFileSync(file, 'utf8');
     const n = ++p.edits;
     const row = /- CHECK: (?:`check-a`|none \(.*\))/;
@@ -426,7 +426,7 @@ class Archive extends Step {
       fail(`exit ${result.exitCode}; the rules say ${exit} (${outcome}): ${result.stderr || result.stdout}`);
     }
     const changed = differing(before, after);
-    const own = `openintend/changes/${p.id}/`;
+    const own = `ivk/changes/${p.id}/`;
     if (outcome === 'refused-gate' && changed.length > 0) fail(`refused at a gate, yet changed ${changed.join(', ')}`);
     if (outcome === 'refused-check') {
       const others = changed.filter((path) => path !== `${own}verify.yaml` && path !== `${own}fidelity.md`);
@@ -436,7 +436,7 @@ class Archive extends Step {
     if (outcome === 'archived') {
       // A reused run: no check ran, so no run was recorded; otherwise archive recorded its own.
       const ranBefore = (before[`${own}verify.yaml`] ?? '').split('\n').filter((line) => /^ +- n: /.test(line)).length;
-      const archived = Object.keys(after).find((path) => path.startsWith('openintend/changes/archive/') && path.endsWith(`-${p.id}/verify.yaml`));
+      const archived = Object.keys(after).find((path) => path.startsWith('ivk/changes/archive/') && path.endsWith(`-${p.id}/verify.yaml`));
       const ranAfter = (archived === undefined ? '' : after[archived]).split('\n').filter((line) => /^ +- n: /.test(line)).length;
       if (ranAfter !== ranBefore + (reused ? 0 : 1)) {
         fail(`${ranBefore} run(s) before and ${ranAfter} after; the rules say archive ${reused ? 'reuses the last run' : 'runs the checks'}`);
@@ -459,7 +459,7 @@ class Archive extends Step {
         fail(`the ledger went from ${was.length} to ${now.length} lines, or an earlier line changed`);
       }
       const outside = changed.filter(
-        (path) => !path.startsWith(own) && !path.startsWith(`${CANONICAL}/`) && !path.startsWith('openintend/changes/archive/') && path !== LEDGER,
+        (path) => !path.startsWith(own) && !path.startsWith(`${CANONICAL}/`) && !path.startsWith('ivk/changes/archive/') && path !== LEDGER,
       );
       if (outside.length > 0) fail(`archived, and also changed ${outside.join(', ')}`);
     }

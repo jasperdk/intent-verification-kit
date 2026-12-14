@@ -95,7 +95,7 @@ export type RedReason = (typeof RED_REASONS)[number];
 export const ERROR_REASONS: readonly RedReason[] = ['no failed test', 'not runnable', 'load failure', 'no report'];
 
 const FILE = 'verify.yaml';
-const labelOf = (changeDir: string) => `openintend/changes/${basename(changeDir)}/${FILE}`;
+const labelOf = (changeDir: string) => `ivk/changes/${basename(changeDir)}/${FILE}`;
 
 const STATUSES: readonly string[] = ['passed', 'failed', 'timed out', 'no tests'];
 const isCount = (value: unknown): boolean => typeof value === 'number' && Number.isInteger(value) && value > 0;

@@ -25,7 +25,7 @@ Then copy this folder somewhere outside the repository and work there:
 cp -R examples/handover ~/handover-walkthrough && cd ~/handover-walkthrough
 ```
 
-The copy has its own `openintend/` folder and an empty ledger. Nothing you do here is
+The copy has its own `ivk/` folder and an empty ledger. Nothing you do here is
 written to Intent Verification Kit's own ledger. The application is `handover.js`: it prints a
 handover note from `tasks.json` for the next shift. It starts as a first attempt that
 is not right yet. `drafts/` holds the files the
@@ -75,7 +75,7 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
    It is in `drafts/intent.md`:
 
    ```bash
-   cp drafts/intent.md openintend/changes/shift-handover/intents/shift-handover/intent.md
+   cp drafts/intent.md ivk/changes/shift-handover/intents/shift-handover/intent.md
    ivk validate
    ```
 
@@ -141,8 +141,8 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
    It is in `drafts/spec-first.md`:
 
    ```bash
-   mkdir -p openintend/changes/shift-handover/specs/shift-handover
-   cp drafts/spec-first.md openintend/changes/shift-handover/specs/shift-handover/spec.md
+   mkdir -p ivk/changes/shift-handover/specs/shift-handover
+   cp drafts/spec-first.md ivk/changes/shift-handover/specs/shift-handover/spec.md
    ivk validate
    ```
 
@@ -171,12 +171,12 @@ walkthrough has you or the agent write, so you can copy them instead of typing.
 
    ```
    - Count stock
-   shift-handover: run 2, 1 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
+   shift-handover: run 2, 1 of 2 checks passed; wrote ivk/changes/shift-handover/fidelity.md
    `node --test --test-name-pattern="open tasks" handover.test.js`: failed (exit 1)
    ```
 
    Every `CHECK:` command runs once from the project root. `verify` writes
-   `openintend/changes/shift-handover/fidelity.md`, a row for the outcome, the
+   `ivk/changes/shift-handover/fidelity.md`, a row for the outcome, the
    criterion, its scenario and the constraint, and appends the run to `verify.yaml`.
 
 ## The loop: may the agent stop?
@@ -262,7 +262,7 @@ itself; it asks:
     `drafts/handover.js`:
 
     ```bash
-    cp drafts/spec.md openintend/changes/shift-handover/specs/shift-handover/spec.md
+    cp drafts/spec.md ivk/changes/shift-handover/specs/shift-handover/spec.md
     cp drafts/handover.js handover.js
     node handover.js
     ivk verify shift-handover
@@ -270,7 +270,7 @@ itself; it asks:
 
     ```
     - Restock gloves
-    shift-handover: run 3, 2 of 2 checks passed; wrote openintend/changes/shift-handover/fidelity.md
+    shift-handover: run 3, 2 of 2 checks passed; wrote ivk/changes/shift-handover/fidelity.md
     ```
 
 11. **Agent** archives. At `standard` risk nobody is asked to accept the result first. The run
@@ -289,8 +289,8 @@ itself; it asks:
     shift-handover: stop (archived)
     ```
 
-    `openintend/intents/shift-handover/` now holds the intent and the spec as the
-    source of truth, and `openintend/ledger.jsonl` has one `archive` line with what was
+    `ivk/intents/shift-handover/` now holds the intent and the spec as the
+    source of truth, and `ivk/ledger.jsonl` has one `archive` line with what was
     checked (one outcome, one criterion, two checks, one assumption, one baseline, one
     item seen red) and what the loop cost: two rounds, two approvals, one block. `loop` now exits `0` for good.
 
@@ -337,7 +337,7 @@ itself; it asks:
     ```
 
     ```bash
-    cp drafts/correction/intent-delta.md openintend/changes/handover-cancelled/intents/shift-handover/delta.md
+    cp drafts/correction/intent-delta.md ivk/changes/handover-cancelled/intents/shift-handover/delta.md
     ivk validate
     ```
 
@@ -351,8 +351,8 @@ itself; it asks:
     spec delta (`drafts/correction/spec-delta.md`), and writes the test first:
 
     ```bash
-    mkdir -p openintend/changes/handover-cancelled/specs/shift-handover
-    cp drafts/correction/spec-delta.md openintend/changes/handover-cancelled/specs/shift-handover/delta.md
+    mkdir -p ivk/changes/handover-cancelled/specs/shift-handover
+    cp drafts/correction/spec-delta.md ivk/changes/handover-cancelled/specs/shift-handover/delta.md
     cp drafts/correction/handover.test.js handover.test.js
     ivk verify handover-cancelled --red
     ```
@@ -385,7 +385,7 @@ itself; it asks:
     ```
 
     ```
-    handover-cancelled: run 2, 3 of 3 checks passed; wrote openintend/changes/handover-cancelled/fidelity.md
+    handover-cancelled: run 2, 3 of 3 checks passed; wrote ivk/changes/handover-cancelled/fidelity.md
     handover-cancelled: archived 1 capability(ies) (shift-handover); verify run 2 passed earlier and no file has changed since, so no check was run again; one ledger line written
     ```
 
@@ -434,6 +434,6 @@ itself; it asks:
   to run without an interactive terminal. But anyone who can write to the repository
   can edit `change.yaml` or the ledger directly.
 - **Archive is not safe against interruption or concurrent use.** If it is killed
-  part-way, check that `openintend/intents/<capability>/` has the new files, that the
-  change folder is under `openintend/changes/archive/`, and that the ledger has one
+  part-way, check that `ivk/intents/<capability>/` has the new files, that the
+  change folder is under `ivk/changes/archive/`, and that the ledger has one
   line for the change. Do not run two archives in the same project at once.

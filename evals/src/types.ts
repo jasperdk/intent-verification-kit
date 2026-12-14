@@ -1,4 +1,4 @@
-export type Arm = 'openintend' | 'harness' | 'bare';
+export type Arm = 'ivk' | 'harness' | 'bare';
 /** A second agent the harness can start, as `claude --agents` takes it. */
 export interface AgentDefinition { description: string; prompt: string; tools: string[] }
 export type Kind = 'plain' | 'silent' | 'constraint' | 'regression' | 'conflict';

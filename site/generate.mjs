@@ -29,7 +29,7 @@ export function render(settings = JSON.parse(read('settings.json'))) {
   const { command, repository, address, announced } = settings;
   const recorded = JSON.parse(read('excerpts.json'));
   // The outputs hold the command name they were recorded with; the page shows the one in the settings.
-  const named = (text) => text.replace(/\b(?:openintend|ivk)(?= (?:--|[a-z]))/g, command);
+  const named = (text) => text.replace(/\bivk(?= (?:--|[a-z]))/g, command);
   const shown = Object.fromEntries(
     Object.entries(recorded).map(([key, e]) => [key, { ...e, command: named(e.command), output: named(e.output) }]),
   );

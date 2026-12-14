@@ -94,7 +94,7 @@ const NO_TESTS = 'ran no test: the selection exited 0 without running one';
 
 /** Run one test selection with a report in a temporary folder outside the project, and count its tests. */
 function runSelection(command: string, cwd: string, timeoutMs: number, runner: Runner, testRunner: TestRunner): CheckResult {
-  const dir = mkdtempSync(join(tmpdir(), 'openintend-report-'));
+  const dir = mkdtempSync(join(tmpdir(), 'ivk-report-'));
   try {
     const file = join(dir, testRunner.reportFormat === 'junit' ? 'report.xml' : 'report.json');
     const result = runner(withReport(command, file, testRunner), cwd, timeoutMs);

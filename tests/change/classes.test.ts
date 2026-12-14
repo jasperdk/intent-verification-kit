@@ -5,7 +5,7 @@ import { loadChange } from '../../src/change/load.js';
 import { parseSpec } from '../../src/intent/spec-file.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK } from '../helpers/project.js';
 
-const C = 'openintend/changes/c1';
+const C = 'ivk/changes/c1';
 
 /** A canonical spec with two scenarios under `C` and the constraint check `A`. */
 const CANON_SPEC =
@@ -28,8 +28,8 @@ function onCanonical(delta: string, canonicalSpec = CANON_SPEC) {
   delete files[`${C}/intents/cap/intent.md`];
   const root = project({
     ...files,
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': canonicalSpec,
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': canonicalSpec,
     [`${C}/specs/cap/delta.md`]: delta,
   });
   return mergedCapabilities(loadChange(root, 'c1'));
@@ -85,8 +85,8 @@ test('an old-format capability has no regressions', () => {
   const files = flow2Files('c1');
   const root = project({
     ...files,
-    'openintend/intents/cap/intent.md': '# T\n## Intent\nwhy\n## Success Criteria\n### Criterion: C\nIt SHALL.\n',
-    'openintend/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/intent.md': '# T\n## Intent\nwhy\n## Success Criteria\n### Criterion: C\nIt SHALL.\n',
+    'ivk/intents/cap/spec.md': SPEC_OK,
   });
   expect(classifyItems(mergedCapabilities(loadChange(root, 'c1'))).map((i) => i.class)).toEqual(['new', 'new']);
 });

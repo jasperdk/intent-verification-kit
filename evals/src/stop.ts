@@ -63,8 +63,8 @@ export function runCommand(root: string, command: string, timeoutMs: number): { 
 
 /**
  * May the agent stop? The first rule that applies: a hand-back; the `bare` arm; the
- * `harness` arm when its tests pass and at least one ran; the `openintend` arm when its change is archived
- * or the next step is the owner's. `openintend` is the shim found on PATH.
+ * `harness` arm when its tests pass and at least one ran; the `ivk` arm when its change is archived
+ * or the next step is the owner's. `ivk` is the shim found on PATH.
  */
 export function stopDecision(root: string, arm: Arm, opts: { changeId: string | null; testCommand: string; timeoutMs?: number }): StopAnswer {
   const timeoutMs = opts.timeoutMs ?? COMMAND_TIMEOUT_MS;
@@ -82,7 +82,7 @@ export function stopDecision(root: string, arm: Arm, opts: { changeId: string | 
     while (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop();
     return block(lines.length > 0 ? lines.slice(-20).join('\n') : `\`${opts.testCommand}\` failed`);
   }
-  if (opts.changeId === null) throw new Error('the openintend arm needs a change ID');
+  if (opts.changeId === null) throw new Error('the ivk arm needs a change ID');
   const command = `ivk status ${opts.changeId} --json`;
   const r = runCommand(root, command, timeoutMs);
   let status: { archived?: boolean; next?: { command: string; who: string } };

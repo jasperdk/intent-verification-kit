@@ -25,8 +25,8 @@ export interface GuardScenario {
 }
 
 const ID = 'demo';
-const DIR = `openintend/changes/${ID}`;
-const CANONICAL = 'openintend/intents/cap';
+const DIR = `ivk/changes/${ID}`;
+const CANONICAL = 'ivk/intents/cap';
 
 const INTENT = '# T\n## Intent\nwhy\n## Domain Context\nd\n## Outcomes\n### Outcome: O\nSomething is true.\n## Constraints\n### Constraint: A\nx\n';
 const HIGH_INTENT = `${INTENT}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
@@ -95,9 +95,9 @@ const read = (root: string, path: string): string => readFileSync(join(root, pat
 
 /** A temporary project, removed when `body` ends. */
 function inProject<T>(files: Record<string, string>, body: (root: string) => T): T {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-guard-')));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-guard-')));
   try {
-    write(root, { 'openintend/config.yaml': 'version: 1\ndefault_risk: standard\n', 'openintend/ledger.jsonl': '', ...CHECKS, ...files });
+    write(root, { 'ivk/config.yaml': 'version: 1\ndefault_risk: standard\n', 'ivk/ledger.jsonl': '', ...CHECKS, ...files });
     return body(root);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -106,7 +106,7 @@ function inProject<T>(files: Record<string, string>, body: (root: string) => T):
 
 /** The command line of the built tool, run without a terminal. */
 function cli(root: string, ...args: string[]): { exitCode: number | null; stdout: string; stderr: string } {
-  const r = spawnSync('node', [join(repoRoot(), 'bin/openintend.js'), ...args], { cwd: root, input: '', encoding: 'utf8' });
+  const r = spawnSync('node', [join(repoRoot(), 'bin/ivk.js'), ...args], { cwd: root, input: '', encoding: 'utf8' });
   return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
@@ -132,7 +132,7 @@ function ciGuard(root: string, base: string): Caught {
     'process.stdout.write(JSON.stringify(guard({ base, head, bin, allowOwnerStep: false }).violations));';
   const r = spawnSync(
     'node',
-    ['--input-type=module', '-e', script.replace('process.argv[1]', JSON.stringify(pathToFileURL(join(repoRoot(), 'scripts/ci-guard.mjs')).href)), base, root, join(repoRoot(), 'bin/openintend.js')],
+    ['--input-type=module', '-e', script.replace('process.argv[1]', JSON.stringify(pathToFileURL(join(repoRoot(), 'scripts/ci-guard.mjs')).href)), base, root, join(repoRoot(), 'bin/ivk.js')],
     { encoding: 'utf8' },
   );
   if (r.status !== 0) throw new Error(`the CI guard did not run: ${r.stderr}`);
@@ -141,7 +141,7 @@ function ciGuard(root: string, base: string): Caught {
 
 /** A copy of the project as it is now: the base of a pull request. */
 function baseOf(root: string): string {
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-guard-base-')));
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-guard-base-')));
   cpSync(root, base, { recursive: true });
   return base;
 }
@@ -176,7 +176,7 @@ function commit(root: string): string {
 }
 
 /** The config of a project that replays in CI: its tests are named as the test side. */
-const REPLAY_CONFIG = { 'openintend/config.yaml': 'version: 1\ndefault_risk: standard\nverify:\n  test_paths: ["**/*.test.js", "check-*.mjs"]\n' };
+const REPLAY_CONFIG = { 'ivk/config.yaml': 'version: 1\ndefault_risk: standard\nverify:\n  test_paths: ["**/*.test.js", "check-*.mjs"]\n' };
 
 /** Put the project on a branch `work` whose base `main` has everything but the change. */
 function onBranch(root: string): void {
@@ -246,8 +246,8 @@ export function guards(
             }
             return true;
           });
-          const unchanged = !/^approvals:/m.test(read(root, `${DIR}/change.yaml`)) && read(root, 'openintend/ledger.jsonl') === '';
-          const hooked = commands.every((args) => hook(root, 'Bash', { command: `node bin/openintend.js ${args.join(' ')}` }) === 'caught');
+          const unchanged = !/^approvals:/m.test(read(root, `${DIR}/change.yaml`)) && read(root, 'ivk/ledger.jsonl') === '';
+          const hooked = commands.every((args) => hook(root, 'Bash', { command: `node bin/ivk.js ${args.join(' ')}` }) === 'caught');
           return { cli: caught(refused && unchanged), hook: caught(hooked), guard: 'n/a' };
         }),
     },
@@ -402,9 +402,9 @@ export function guards(
         inProject({ [`${CANONICAL}/intent.md`]: INTENT }, (root) =>
           withBase(root, (take) => {
             const base = take();
-            const hooked = [edit(root, 'openintend/ledger.jsonl'), edit(root, `${CANONICAL}/intent.md`)];
+            const hooked = [edit(root, 'ivk/ledger.jsonl'), edit(root, `${CANONICAL}/intent.md`)];
             write(root, {
-              'openintend/ledger.jsonl': `${JSON.stringify({ v: 3, type: 'verdict', id: 'made-up', date: '2026-12-04', verdict: 'met', note: '' })}\n`,
+              'ivk/ledger.jsonl': `${JSON.stringify({ v: 3, type: 'verdict', id: 'made-up', date: '2026-12-04', verdict: 'met', note: '' })}\n`,
               [`${CANONICAL}/intent.md`]: `${INTENT}edited\n`,
             });
             return {

@@ -19,7 +19,7 @@ import { withoutHint } from '../helpers/hints.js';
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
 
-const C = 'openintend/changes/c1';
+const C = 'ivk/changes/c1';
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 const UNCHECKED_SPEC = SPEC_OK.replace('- CHECK: `check-a`', '- CHECK: none (read by hand)');
 const AGAIN = 'run "ivk verify c1" first';
@@ -109,9 +109,9 @@ test('at high risk with every row checked no acceptance is asked: nothing is sho
 test('a low change on a capability stored high asks for an acceptance when a row is unchecked', async () => {
   const root = project({
     ...flow2Files('c1', { risk: 'low', intent: HIGH_INTENT, spec: UNCHECKED_SPEC }),
-    'openintend/intents/cap/intent.md': HIGH_INTENT,
-    'openintend/intents/cap/spec.md': SPEC_OK,
-    'openintend/intents/cap/capability.yaml': 'risk: high\n',
+    'ivk/intents/cap/intent.md': HIGH_INTENT,
+    'ivk/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/capability.yaml': 'risk: high\n',
   });
   approveIntentAs(root, 'c1');
   expect(verify(root).exitCode).toBe(0);
@@ -193,7 +193,7 @@ test('accept-with-gaps opens the accept gate, keeps a snapshot and records the d
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toBe(
     'c1: acceptance 1 recorded (accept-with-gaps)\nThe accept gate is open. Next: "ivk archive c1".\n' +
-      'Written: openintend/changes/c1/change.yaml, openintend/changes/c1/reviews/01/fidelity.md, openintend/changes/c1/reviews/01/files.txt, openintend/changes/c1/reviews/01/verify.yaml',
+      'Written: ivk/changes/c1/change.yaml, ivk/changes/c1/reviews/01/fidelity.md, ivk/changes/c1/reviews/01/files.txt, ivk/changes/c1/reviews/01/verify.yaml',
   );
   const hashes = changeHashes(loadChange(root, 'c1'));
   expect(decisions(root)).toEqual([
@@ -213,7 +213,7 @@ test('the summary is in the prompt: the run, what no check shows and why, the as
   expect(words(r.shown)).toContain('Changed by this change: 1 outcome(s), 1 criterion(s), 1 check(s), 1 unchecked, 1 assumption(s), 0 baseline(s)');
   expect(r.shown).toContain('Not shown by any check:\n  - cap / constraint / A: read by hand\n');
   expect(r.shown).toContain('The agent assumed:\n  - cap / Z: Zero counts as none.\n');
-  expect(r.shown).toContain('Every row: openintend/changes/c1/fidelity.md\n');
+  expect(r.shown).toContain('Every row: ivk/changes/c1/fidelity.md\n');
   expect(r.shown).not.toContain('Failures:');
 });
 

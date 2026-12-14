@@ -1,13 +1,21 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
+import { EARLIER_FOLDER, MOVE, oldProjectMessage, twoFoldersMessage } from './earlier-names.js';
 import { agentNext, fileHint, usage } from './hints.js';
 import type { Risk } from './intent/types.js';
 import { unknownKey } from './nearest.js';
 import { replayRequiredOf, replaySetupOf, testPathsOf } from './verify/replay-config.js';
 import { shellWords, type TestRunner, VITEST } from './verify/selection.js';
 
-export const CONFIG_PATH = join('openintend', 'config.yaml');
+/**
+ * The project folder. The code reads and writes only this one; the guard and the hook also
+ * know its earlier name (`full-rename`, `src/earlier-names.ts`).
+ */
+export const PROJECT_FOLDER = 'ivk';
+export { MOVE };
+
+export const CONFIG_PATH = join(PROJECT_FOLDER, 'config.yaml');
 export const RISKS: readonly Risk[] = ['low', 'standard', 'high'];
 
 /**
@@ -35,7 +43,7 @@ export interface CommandResult {
   hint?: string;
 }
 
-/** The nearest folder at or above `cwd` that contains `openintend/config.yaml`. */
+/** The nearest folder at or above `cwd` that contains `ivk/config.yaml`. */
 export function findProjectRoot(cwd: string): string | null {
   let dir = resolve(cwd);
   for (;;) {
@@ -46,10 +54,32 @@ export function findProjectRoot(cwd: string): string | null {
   }
 }
 
+/**
+ * The usage error for a project of a version before the move: where the nearest folder at
+ * or above `cwd` that holds a project has it under the earlier name, alone or beside
+ * `ivk/`. Null where there is none, or the nearest is a project in `ivk/` alone.
+ */
+export function earlierProjectError(cwd: string): UsageError | null {
+  let dir = resolve(cwd);
+  for (;;) {
+    const here = existsSync(join(dir, CONFIG_PATH));
+    if (existsSync(join(dir, EARLIER_FOLDER, 'config.yaml'))) {
+      const { reason, hint } = here ? twoFoldersMessage(dir) : oldProjectMessage(dir);
+      return new UsageError(reason, hint);
+    }
+    if (here) return null;
+    const parent = dirname(dir);
+    if (parent === dir) return null;
+    dir = parent;
+  }
+}
+
 export function requireProjectRoot(cwd: string): string {
+  const earlier = earlierProjectError(cwd);
+  if (earlier !== null) throw earlier;
   const root = findProjectRoot(cwd);
   if (!root) throw new UsageError(
-      'No Intent Verification Kit project found (looked for openintend/config.yaml)',
+      'No Intent Verification Kit project found (looked for ivk/config.yaml)',
       agentNext('run the command inside an Intent Verification Kit project, or make this folder one with ivk init'),
     );
   return root;
@@ -95,13 +125,13 @@ export function readYaml(file: string, label: string): Record<string, unknown> {
   }
 }
 
-export const readConfig = (root: string) => readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml');
+export const readConfig = (root: string) => readYaml(join(root, CONFIG_PATH), 'ivk/config.yaml');
 
 /** `default_risk` of a parsed config: `standard` when omitted; throws the UsageError the commands give. */
 export function defaultRiskOf(config: Record<string, unknown>): Risk {
   return config.default_risk === undefined
     ? 'standard'
-    : asRisk(config.default_risk, 'openintend/config.yaml');
+    : asRisk(config.default_risk, 'ivk/config.yaml');
 }
 
 export function defaultRisk(root: string): Risk {
@@ -116,8 +146,8 @@ export function verifyTimeoutMsOf(config: Record<string, unknown>): number {
   if (seconds === undefined && typeof verify === 'object') return 600_000;
   if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) {
     throw new UsageError(
-      `Invalid verify.timeout_seconds "${asText(seconds)}" in openintend/config.yaml: use a positive number of seconds`,
-      agentNext('set verify.timeout_seconds in openintend/config.yaml to a positive number of seconds'),
+      `Invalid verify.timeout_seconds "${asText(seconds)}" in ivk/config.yaml: use a positive number of seconds`,
+      agentNext('set verify.timeout_seconds in ivk/config.yaml to a positive number of seconds'),
     );
   }
   // spawnSync treats 0 as no limit.
@@ -143,8 +173,8 @@ export function testRunnersOf(config: Record<string, unknown>): TestRunner[] {
   if (list === undefined || list === null) return [VITEST];
   const broken = (what: string) =>
     new UsageError(
-      `Invalid verify.test_runners in openintend/config.yaml: ${what}`,
-      agentNext('correct verify.test_runners in openintend/config.yaml: a list of runner settings, each a map'),
+      `Invalid verify.test_runners in ivk/config.yaml: ${what}`,
+      agentNext('correct verify.test_runners in ivk/config.yaml: a list of runner settings, each a map'),
     );
   if (!Array.isArray(list)) throw broken('it must be a list of runner settings');
   const runners: TestRunner[] = [VITEST];
@@ -205,9 +235,9 @@ function loopRounds(config: Record<string, unknown>, key: 'max_rounds' | 'no_pro
   if (typeof rounds === 'number' && Number.isInteger(rounds) && rounds > 0) return rounds;
   throw new UsageError(
     isMapping
-      ? `Invalid loop.${key} "${asText(rounds)}" in openintend/config.yaml: use a whole number above zero`
-      : `loop: in openintend/config.yaml must be a map with loop.${key}, a whole number above zero`,
-    agentNext(`set loop.${key} in openintend/config.yaml to a whole number above zero`),
+      ? `Invalid loop.${key} "${asText(rounds)}" in ivk/config.yaml: use a whole number above zero`
+      : `loop: in ivk/config.yaml must be a map with loop.${key}, a whole number above zero`,
+    agentNext(`set loop.${key} in ivk/config.yaml to a whole number above zero`),
   );
 }
 
@@ -241,8 +271,8 @@ export function eventMapOf(config: Record<string, unknown>): Record<string, unkn
   if (on === undefined || on === null) return null;
   if (typeof on !== 'object' || Array.isArray(on)) {
     throw new UsageError(
-      'on: in openintend/config.yaml must be a map of events (approved, verified, blocked, accepted, archived) to commands',
-      agentNext('write on: in openintend/config.yaml as a map from an event to a command or a list of commands'),
+      'on: in ivk/config.yaml must be a map of events (approved, verified, blocked, accepted, archived) to commands',
+      agentNext('write on: in ivk/config.yaml as a map from an event to a command or a list of commands'),
     );
   }
   return on as Record<string, unknown>;
@@ -267,8 +297,8 @@ export function eventCommandsOf(config: Record<string, unknown>, event: EventNam
   const list: unknown[] = Array.isArray(value) ? value : [value];
   if (!list.every((command) => typeof command === 'string' && command.trim() !== '')) {
     throw new UsageError(
-      `Invalid on.${event} "${asText(value)}" in openintend/config.yaml: use a command or a list of commands`,
-      agentNext(`set on.${event} in openintend/config.yaml to a command or a list of non-empty commands`),
+      `Invalid on.${event} "${asText(value)}" in ivk/config.yaml: use a command or a list of commands`,
+      agentNext(`set on.${event} in ivk/config.yaml to a command or a list of non-empty commands`),
     );
   }
   return list as string[];
@@ -290,22 +320,22 @@ export function publishViaOf(config: Record<string, unknown>): PublishRoute {
   const publish = publishMapOf(config);
   if (publish === null) {
     throw new UsageError(
-      'publish: in openintend/config.yaml must be a map with publish.via (github, none or command) and publish.command',
-      agentNext('write publish: in openintend/config.yaml as a map with via: github, none or command'),
+      'publish: in ivk/config.yaml must be a map with publish.via (github, none or command) and publish.command',
+      agentNext('write publish: in ivk/config.yaml as a map with via: github, none or command'),
     );
   }
   if (!('via' in publish)) return 'github';
   const via = PUBLISH_ROUTES.find((route) => route === publish.via);
   if (via === undefined) {
     throw new UsageError(
-      `Invalid publish.via "${asText(publish.via)}" in openintend/config.yaml: use github, none or command`,
-      agentNext('set publish.via in openintend/config.yaml to github, none or command'),
+      `Invalid publish.via "${asText(publish.via)}" in ivk/config.yaml: use github, none or command`,
+      agentNext('set publish.via in ivk/config.yaml to github, none or command'),
     );
   }
   if (via === 'command' && !('command' in publish)) {
     throw new UsageError(
-      'publish.via is command but publish.command is not set in openintend/config.yaml',
-      agentNext('set publish.command in openintend/config.yaml to the command that publishes an owner step'),
+      'publish.via is command but publish.command is not set in ivk/config.yaml',
+      agentNext('set publish.command in ivk/config.yaml to the command that publishes an owner step'),
     );
   }
   return via;
@@ -318,8 +348,8 @@ export function publishCommandOf(config: Record<string, unknown>): string | null
   const { command } = publish;
   if (typeof command === 'string' && command.trim() !== '') return command;
   throw new UsageError(
-    `Invalid publish.command "${asText(command)}" in openintend/config.yaml: use a non-empty command`,
-    agentNext('set publish.command in openintend/config.yaml to a non-empty command'),
+    `Invalid publish.command "${asText(command)}" in ivk/config.yaml: use a non-empty command`,
+    agentNext('set publish.command in ivk/config.yaml to a non-empty command'),
   );
 }
 
@@ -332,8 +362,8 @@ export function publishSetting(root: string): { via: PublishRoute; command: stri
   const unknown = Object.keys(publishMapOf(config) ?? {}).find((key) => !known.includes(key));
   if (unknown !== undefined) {
     throw new UsageError(
-      `openintend/config.yaml: ${unknownKey('publish', unknown, known)}`,
-      agentNext('rename the key under publish: in openintend/config.yaml to via or command, or take it out'),
+      `ivk/config.yaml: ${unknownKey('publish', unknown, known)}`,
+      agentNext('rename the key under publish: in ivk/config.yaml to via or command, or take it out'),
     );
   }
   // Only the command route reads the command and the time limit: no other route is stopped by them.
@@ -347,7 +377,7 @@ export function usageFailure(cause: UsageError): CommandResult {
 }
 
 /**
- * A key of `openintend/config.yaml`, as a dotted path; its first segment names a map
+ * A key of `ivk/config.yaml`, as a dotted path; its first segment names a map
  * (`verify:`, `loop:`) that holds it. `verify: <seconds>` is the short form of
  * `verify.timeout_seconds`. `read`: a command reads it and
  * `check` throws the UsageError that command gives for a value it refuses (absent for

@@ -19,11 +19,11 @@ import { decideAs, makeVerified, passingRunner } from '../helpers/workflow.js';
 vi.setConfig({ testTimeout: 60_000 });
 
 const ID = 'demo';
-const CHANGES = 'openintend/changes';
+const CHANGES = 'ivk/changes';
 const DIR = `${CHANGES}/${ID}`;
-const CONFIG = 'openintend/config.yaml';
-const LEDGER = 'openintend/ledger.jsonl';
-const CANON = 'openintend/intents/cap';
+const CONFIG = 'ivk/config.yaml';
+const LEDGER = 'ivk/ledger.jsonl';
+const CANON = 'ivk/intents/cap';
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 
 interface PullRequest {
@@ -321,7 +321,7 @@ test('one of several archives: what the first wrote is edited after the second',
 });
 
 /** A canonical capability `other`, which no archive here touches. */
-const OTHER = 'openintend/intents/other';
+const OTHER = 'ivk/intents/other';
 const other = { [`${OTHER}/intent.md`]: INTENT_OK, [`${OTHER}/spec.md`]: SPEC_OK, [`${OTHER}/capability.yaml`]: 'risk: high\n' };
 
 const untouched: Array<[string, string[], () => PullRequest]> = [
@@ -357,8 +357,8 @@ test('a canonical file rule C reports is not reported twice', () => {
 
 test('approved work passes as before: a canonical file that already was a link, of another capability', () => {
   const head = project({ ...flow2Files(ID), ...other, 'docs/more.md': INTENT_OK });
-  mkdirSync(join(head, 'openintend/intents/linked'));
-  symlinkSync('../../../docs/more.md', join(head, 'openintend/intents/linked/intent.md'));
+  mkdirSync(join(head, 'ivk/intents/linked'));
+  symlinkSync('../../../docs/more.md', join(head, 'ivk/intents/linked/intent.md'));
   approveIntentAs(head, ID);
   const base = baseOf(head);
   verify(head);

@@ -10,7 +10,7 @@ import { flow2Files, project } from '../helpers/project.js';
 vi.setConfig({ testTimeout: 30_000 });
 
 const ID = 'demo';
-const DIR = `openintend/changes/${ID}`;
+const DIR = `ivk/changes/${ID}`;
 const INTENT = 'intents/cap/intent.md';
 
 /** An approved change and a proposed new text for its intent, outside the change. */

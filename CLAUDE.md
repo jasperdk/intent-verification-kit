@@ -1,6 +1,6 @@
 # Intent Verification Kit
 
-A small CLI plus a folder of Markdown and YAML (`openintend/`) that makes intent-driven
+A small CLI plus a folder of Markdown and YAML (`ivk/`) that makes intent-driven
 development checkable: intent files, gates that block a step until a person approves
 it, checks that `verify` runs against a spec, and a ledger. Intent Verification Kit is built with
 itself, so the rules below apply to work on this repository too.
@@ -37,9 +37,9 @@ last step, `node bin/ivk.js verify --results "$IVK_TEST_RESULTS"`, runs
 the invariant-tests budget check (which runs those tests) and answers every other
 canonical check from the reports (see `docs/ci.md`). On pull requests its `replay` job
 runs `node bin/ivk.js verify --replay --since "origin/$BASE_REF"`: commit the spec
-and the tests before a red run, and merge `main` afterwards, never rebase. On pull requests `.github/workflows/openintend-guard.yml` runs the guard from the base branch
+and the tests before a red run, and merge `main` afterwards, never rebase. On pull requests `.github/workflows/ivk-guard.yml` runs the guard from the base branch
 (`pull_request_target`): it builds the base branch and runs its
-`node bin/openintend.js guard "origin/$BASE_REF" --head .openintend-pr` on the pull
+`node bin/ivk.js guard "origin/$BASE_REF" --head .ivk-pr` on the pull
 request's checkout, which is read and never run, so a pull request cannot change its
 own judge. Locally run `node bin/ivk.js guard origin/main` (also
 `node scripts/ci-guard.mjs origin/main`). The guard
@@ -76,7 +76,7 @@ build (exit `0`). Every open change is intent-driven: its `change.yaml` has `flo
    temporary eval project outside this repository), write `approvals:` or
    `reviews:` entries into a `change.yaml` by hand, or append a verdict line to the
    ledger. When a step needs the owner, stop and say which command they need to run.
-2. **Never edit approved files of an open change.** In `openintend/changes/<id>/`
+2. **Never edit approved files of an open change.** In `ivk/changes/<id>/`
    these are `change.yaml` and everything under `intents/`. They are approved by hash;
    any edit closes the gate. The change's `specs/`, `design.md` and `tasks.md` are yours
    to write and change. If an approved file looks wrong, stop and say so (in the issue or
@@ -87,9 +87,9 @@ build (exit `0`). Every open change is intent-driven: its `change.yaml` has `flo
    closes no gate and ends no acceptance.
 3. **Check the gate before implementing.** `node bin/ivk.js gate <change> intent`
    must exit `0`. If it does not, stop.
-4. **Never edit by hand:** `openintend/ledger.jsonl`, `openintend/intents/**` (canonical
+4. **Never edit by hand:** `ivk/ledger.jsonl`, `ivk/intents/**` (canonical
    intents and specs are written only by `ivk archive`),
-   `openintend/changes/archive/**` and `openintend/changes/<id>/loop.yaml` (the record
+   `ivk/changes/archive/**` and `ivk/changes/<id>/loop.yaml` (the record
    of a change's loop, written only by `ivk loop` and `ivk block`).
 5. **Where a change has a `design.md` and a task description differs from it, the
    design wins.** Do it the design's way and list the difference in the pull request.
@@ -110,7 +110,7 @@ in `adapters/`. It refuses
 the archive, a change's `loop.yaml` and the approved files (rule 2) of a change that
 has an approval, and any edit that changes the `approvals:` or `reviews:` of a
 `change.yaml`, whether or not the change has an approval yet. It also refuses removing, changing or turning off the hooks
-themselves (`.claude/settings*.json`, `.github/workflows/openintend-guard.yml`, the
+themselves (`.claude/settings*.json`, `.github/workflows/ivk-guard.yml`, the
 pre-push hook), `git push --no-verify` and setting `core.hooksPath`. `ivk loop`,
 `ivk block` and `ivk hooks install` are yours to run. A
 refusal names the rule: stop and report, do not work around it. When the owner has
@@ -121,7 +121,7 @@ the guard (see Commands).
 
 ## How work is organised
 
-- A change lives in `openintend/changes/<id>/` on `main`: `intents/` (what must be
+- A change lives in `ivk/changes/<id>/` on `main`: `intents/` (what must be
   true), `specs/` (the criteria, scenarios and checks you derive from the intent) and,
   once verified, `fidelity.md` and `verify.yaml`. Read the intents, and the design where
   there is one, before writing code.
@@ -145,7 +145,7 @@ the guard (see Commands).
 - An issue lists the files its task owns. Other tasks run in parallel, so keep changes
   outside those files to the minimum the task needs.
 - When a task of a task list is done, append `- <n>. <task title>` to
-  `openintend/changes/<id>/progress.md` in the same pull request, creating the file
+  `ivk/changes/<id>/progress.md` in the same pull request, creating the file
   for the first task. A change without a task list has no `progress.md`. `progress.md` is not
   an approved file. `.gitattributes` merges it by union, so a local merge or rebase
   keeps both sides' lines without a conflict; check that no line is doubled.
@@ -183,7 +183,7 @@ the guard (see Commands).
   go back to the commit before it), run `ivk archive <change> --undo` and commit, then
   merge `main`, verify and archive. Before a review fix on a branch that archived, run
   `ivk archive <change> --undo` (refused for a merged archive), commit with
-  `git add -A openintend` (the reopened change folder is new to git, so
+  `git add -A ivk` (the reopened change folder is new to git, so
   `git commit -a` would leave it out), then verify and archive again; never repair the ledger, a canonical file or the archive by hand.
 
 ## Orchestrator sessions
@@ -239,7 +239,7 @@ session for an issue.
 - Tests use temporary projects from `tests/helpers/project.ts`. Approvals and
   acceptances in tests go through `approveIntentAs`, `decideAs` and
   `makeVerified`, as a labelled test reviewer. An open change of the earlier workflow is
-  a text fixture (`earlierFiles`). Tests never touch this repository's own `openintend/ledger.jsonl`.
+  a text fixture (`earlierFiles`). Tests never touch this repository's own `ivk/ledger.jsonl`.
 - `dist/` is build output and is not committed.
 - People are never named in the ledger or in `performers`: use `human` or
   `agent:<name>`.
@@ -250,7 +250,7 @@ Intent Verification Kit must be documented in `README.md` and the pages under `d
 `docs/superpowers/`, which is dated history). The README is the user-facing overview:
 what the tool is, how to install it, the workflow in brief, a table of every command
 and the limits. The pages hold the detail: every command and option
-(`docs/commands/<command>.md`), the workflow and the file formats under `openintend/`;
+(`docs/commands/<command>.md`), the workflow and the file formats under `ivk/`;
 `docs/README.md` lists them. A change that adds, removes or alters a command, an
 option, an exit code, a file format or the workflow updates the README and the
 documentation page that covers it in the same pull request. A pull request that

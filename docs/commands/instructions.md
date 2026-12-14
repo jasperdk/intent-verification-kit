@@ -73,30 +73,30 @@ questions and follow-ups. Its rules tell the agent to:
 `--json` prints `{ "artefact", "purpose", "contains", "rules", "template",
 "templateSource", "project" }` in that order; `contains` and `rules` are lists of
 strings, and `template` is `""` for `loop` and `elicit`. `templateSource` is
-`"built-in"`, the path of the project template (`"openintend/templates/intent.md"`), or
+`"built-in"`, the path of the project template (`"ivk/templates/intent.md"`), or
 `null` for `loop` and `elicit`, which have no template. `project` is `null`, or
 `{ "path", "text" }` of the project instructions, the text as the file holds it.
 
 ## Project guidance
 
 A project can change what its agents are told without forking the tool, with two
-folders of Markdown under `openintend/`. `new` and `init` never write into them, and
+folders of Markdown under `ivk/`. `new` and `init` never write into them, and
 the built-in text stays in the tool: it changes with the version you install.
 
 | Folder | Holds | Artefacts |
 |---|---|---|
-| `openintend/templates/` | `<artefact>.md`: a template that replaces the built-in one | `intent`, `delta`, `spec`, `design`, `tasks` |
-| `openintend/instructions/` | `<artefact>.md`: the project's own rules, printed after the built-in ones | all eight: `intent`, `delta`, `spec`, `design`, `tasks`, `fidelity`, `loop`, `elicit` |
+| `ivk/templates/` | `<artefact>.md`: a template that replaces the built-in one | `intent`, `delta`, `spec`, `design`, `tasks` |
+| `ivk/instructions/` | `<artefact>.md`: the project's own rules, printed after the built-in ones | all eight: `intent`, `delta`, `spec`, `design`, `tasks`, `fidelity`, `loop`, `elicit` |
 
 - **A project template** is shown by `instructions <artefact>` in place of the built-in
-  one, under the heading `Template (openintend/templates/<artefact>.md):`. The plain
+  one, under the heading `Template (ivk/templates/<artefact>.md):`. The plain
   `Template:` heading always means the built-in template. `new` writes the project's
   `intent.md` or `delta.md` template for a capability, with every `<capability>`
   replaced by the capability's name and nothing else changed (see
   [`new`](new.md#project-templates)). `fidelity` cannot be replaced: `verify` writes
   that report.
 - **Project instructions** are printed after the built-in rules and before the
-  template, under `Project instructions (openintend/instructions/<artefact>.md):`, with
+  template, under `Project instructions (ivk/instructions/<artefact>.md):`, with
   the file's text as written (trailing blank lines left out). They add and never
   replace: the rules the tool enforces are always shown, and still decide.
 
@@ -106,11 +106,11 @@ $ ivk instructions spec
 Rules:
 - Every Serves: name exists in the intent (unknown-serves); ...
 
-Project instructions (openintend/instructions/spec.md):
+Project instructions (ivk/instructions/spec.md):
 
 Name the endpoint in every criterion.
 
-Template (openintend/templates/spec.md):
+Template (ivk/templates/spec.md):
 
 # Spec: <capability>
 ...

@@ -50,7 +50,7 @@ test('readable-approve: a bullet or a number gets a hanging indent', () => {
 });
 
 test('readable-approve: long words and code spans', () => {
-  const path = `openintend/changes/${'x'.repeat(60)}/intents/cap/intent.md`;
+  const path = `ivk/changes/${'x'.repeat(60)}/intents/cap/intent.md`;
   const lines = wrapLine(`    see ${path} and run \`ivk approve --all\` before the end of the day today`, 40);
   expect(lines).toContain(`    ${path}`);
   expect(lines.some((l) => l.includes('`ivk approve --all`'))).toBe(true);
@@ -66,7 +66,7 @@ test('readable-approve: wrapLines wraps each line and keeps blank lines', () => 
 // Only the layout changes: every statement of this repository's canonical intents,
 // wrapped at any width, gives back its words in order.
 test('readable-approve: only the layout changes', () => {
-  const dir = join(REPO, 'openintend/intents');
+  const dir = join(REPO, 'ivk/intents');
   const statements: string[] = [];
   for (const capability of readdirSync(dir)) {
     let text: string;

@@ -9,7 +9,7 @@ import { approveIntentAs, fakeTerminal } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED } from '../helpers/project.js';
 import { decideAs, passingRunner } from '../helpers/workflow.js';
 
-export const C = 'openintend/changes/c1';
+export const C = 'ivk/changes/c1';
 export const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 export { SPEC_OK, SPEC_UNCHECKED };
 

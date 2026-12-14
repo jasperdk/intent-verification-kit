@@ -140,7 +140,8 @@ test('the command name and the address come from the settings alone', async () =
   const now = settings();
   expect(now.repository).toBe('https://github.com/jasperdk/intent-verification-kit');
   const other = render({ ...now, command: 'zqx', repository: 'https://example.org/team/other-place' });
-  expect(other).not.toMatch(new RegExp(`\\b${now.command}\\b`));
+  // The project folder has the command's name (full-rename); it comes from the tool, not from the settings.
+  expect(other).not.toMatch(new RegExp(`\\b${now.command}\\b(?!/)`));
   expect(other).not.toContain(now.repository);
   expect(other).not.toContain('cd intent-verification-kit');
   expect(other).toContain('zqx approve shift-handover');

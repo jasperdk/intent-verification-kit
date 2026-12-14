@@ -14,7 +14,7 @@ import { approveIntentAs, cli } from '../helpers/cli.js';
 import { withoutHint } from '../helpers/hints.js';
 import { INTENT_OK, project, SPEC_OK, write } from '../helpers/project.js';
 
-const C = 'openintend/changes/c1';
+const C = 'ivk/changes/c1';
 const NOW = new Date('2026-12-10T10:00:00.000Z');
 const NO_REPRODUCTION = 'has no check that failed before the correction';
 const ONLY_REMOVES = 'the correction only removes: no reproduction was asked';
@@ -53,9 +53,9 @@ interface Options {
 /** A project with capability `cap` and the archived changes `a` and `b`, and an open change `c1`. */
 function correcting({ spec, intent, corrects = ['a'], bound = true }: Options): string {
   return project({
-    'openintend/ledger.jsonl': archived('a') + archived('b'),
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_S2,
+    'ivk/ledger.jsonl': archived('a') + archived('b'),
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_S2,
     [`${C}/change.yaml`]:
       'id: c1\nflow: 2\nrisk: standard\nimplementer: agent:test\ncapabilities: [cap]\n' +
       `${corrects.length > 0 ? `corrects: [${corrects.join(', ')}]\n` : ''}${bound ? 'red: required\n' : ''}`,

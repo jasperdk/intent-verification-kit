@@ -11,7 +11,7 @@ import { flow2Files, project, write } from '../helpers/project.js';
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
 
-const PR = '.openintend-pr';
+const PR = '.ivk-pr';
 
 test('workflow: runs from the base branch and only reads the pull request', () => {
   const text = workflowText('npx --no-install ivk');
@@ -87,7 +87,7 @@ test('judge: a branch that replaces its own guard, CLI and workflow is judged by
 
   const r = judge(root);
   expect(r.exitCode).toBe(1);
-  expect(r.stdout).toContain('openintend/changes/demo/change.yaml: approvals changed');
+  expect(r.stdout).toContain('ivk/changes/demo/change.yaml: approvals changed');
   expect(r.stdout).toContain(`${WORKFLOW}: the Intent Verification Kit hook "ci guard workflow"`);
   for (const name of ['bin', 'npx', 'script', 'dist']) expect(existsSync(join(root, `ran-${name}`)), name).toBe(false);
   expect(git(root, 'worktree', 'list').trim().split('\n')).toHaveLength(1);

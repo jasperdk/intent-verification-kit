@@ -235,7 +235,7 @@ export function runVerify(opts: VerifyOptions): CommandResult {
     const run = v.run;
     const stdout =
       `${change.id}: run ${run.n}, ${run.passed} of ${run.checks} checks passed` +
-      `${run.unchecked > 0 ? `, ${run.unchecked} unchecked` : ''}; wrote openintend/changes/${change.id}/fidelity.md` +
+      `${run.unchecked > 0 ? `, ${run.unchecked} unchecked` : ''}; wrote ivk/changes/${change.id}/fidelity.md` +
       (reproduction === 'only removes' ? `\n${change.id}: the correction only removes: no reproduction was asked` : '');
     const stderr = [
       ...(v.failures.length > 0 ? [failureText(v.failures)] : []),

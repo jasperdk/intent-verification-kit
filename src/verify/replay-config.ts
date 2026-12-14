@@ -1,5 +1,5 @@
 /**
- * The settings of a replay under `verify:` in `openintend/config.yaml`. Function
+ * The settings of a replay under `verify:` in `ivk/config.yaml`. Function
  * declarations only: `project.ts` names them in its list of keys and is imported here.
  */
 import { patternProblem } from '../guard/zones.js';
@@ -16,7 +16,7 @@ function setting(config: Config, key: string): unknown {
 }
 
 function invalid(key: string, what: string, use: string): UsageError {
-  return new UsageError(`Invalid verify.${key} in openintend/config.yaml: ${what}`, agentNext(`set verify.${key} in openintend/config.yaml to ${use}`));
+  return new UsageError(`Invalid verify.${key} in ivk/config.yaml: ${what}`, agentNext(`set verify.${key} in ivk/config.yaml to ${use}`));
 }
 
 /** `verify.test_paths`: the globs of the files that are the test side; `[]` when none are named. */

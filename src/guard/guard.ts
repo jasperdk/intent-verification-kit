@@ -56,11 +56,11 @@ import { changedSettings, publishSettings } from './publish.js';
  * only the owner's label waives; every other finding still fails.
  */
 
-const CHANGES = 'openintend/changes';
+const CHANGES = 'ivk/changes';
 const ARCHIVE = `${CHANGES}/archive`;
-const INTENTS = 'openintend/intents';
-const LEDGER = 'openintend/ledger.jsonl';
-const CONFIG = 'openintend/config.yaml';
+const INTENTS = 'ivk/intents';
+const LEDGER = 'ivk/ledger.jsonl';
+const CONFIG = 'ivk/config.yaml';
 
 /** Every file and link under root/rel with its content, keyed by project-relative path: a link with what it leads to. */
 function files(root: string, rel: string): Map<string, string> {
@@ -147,7 +147,7 @@ function list(root: string, id: string, key: string): unknown[] | null {
 
 /**
  * True when a change.yaml's list only grew: the base list is the start of the head list.
- * `at` is where the head holds the change under `openintend/changes/`, when it is archived.
+ * `at` is where the head holds the change under `ivk/changes/`, when it is archived.
  */
 function grew(base: string, head: string, id: string, key: string, at = id): boolean {
   const was = list(base, id, key);
@@ -316,7 +316,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
   }
 
   // B. Approvals, acceptances and reviews are recorded by the owner only. `at` is where the
-  // head holds the change under openintend/changes/: the archive, when this pull request archived it.
+  // head holds the change under ivk/changes/: the archive, when this pull request archived it.
   const held = [
     ...headOpen.map((id) => ({ id, at: id })),
     ...[...archived].map(([id, folder]) => ({ id, at: folder.slice(CHANGES.length + 1) })),

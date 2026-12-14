@@ -8,7 +8,7 @@ import { expect, test } from 'vitest';
 import { REPO } from '../helpers/build.js';
 
 /** The spec in the change, or the canonical one once the change is archived. */
-const SPEC = ['openintend/changes/loop-contract/specs/loops/spec.md', 'openintend/intents/loops/spec.md'].find((path) =>
+const SPEC = ['ivk/changes/loop-contract/specs/loops/spec.md', 'ivk/intents/loops/spec.md'].find((path) =>
   existsSync(join(REPO, path)),
 );
 

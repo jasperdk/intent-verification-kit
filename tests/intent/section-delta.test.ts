@@ -551,15 +551,15 @@ describe('what would be lost is reported', () => {
 
   test('plain prose between the title and the first operation makes validate exit 1', () => {
     const root = project({
-      'openintend/intents/cap/intent.md': INTENT_OK,
-      'openintend/intents/cap/spec.md': SPEC_OK,
-      'openintend/changes/f/change.yaml': 'id: f\nflow: 2\nrisk: standard\n',
-      'openintend/changes/f/intents/cap/delta.md':
+      'ivk/intents/cap/intent.md': INTENT_OK,
+      'ivk/intents/cap/spec.md': SPEC_OK,
+      'ivk/changes/f/change.yaml': 'id: f\nflow: 2\nrisk: standard\n',
+      'ivk/changes/f/intents/cap/delta.md':
         '# Delta: cap\n\nThis delta adds a rule.\n\n## ADDED Constraints\n\n### Constraint: B\ny\n',
     });
     const r = runValidate({ cwd: root });
     expect(r.exitCode).toBe(1);
-    expect(r.stdout).toMatch(/^openintend\/changes\/f\/intents\/cap\/delta\.md:3 error mislevelled-heading Text between/m);
+    expect(r.stdout).toMatch(/^ivk\/changes\/f\/intents\/cap\/delta\.md:3 error mislevelled-heading Text between/m);
   }, 30_000);
 });
 

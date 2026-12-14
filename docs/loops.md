@@ -68,7 +68,7 @@ The line that starts the agent is the only part that names a harness; put anothe
 command there for another one. The script stops on exit `2` as well as `0`, so a
 mistyped change name or a broken project file ends the loop instead of spinning it.
 The tools the agent is allowed are yours to choose: the example needs file edits,
-`node` and `openintend`.
+`node` and `ivk`.
 
 ### A Claude Code Stop hook
 

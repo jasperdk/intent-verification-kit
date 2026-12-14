@@ -93,7 +93,7 @@ test('twelve tasks in five kinds', () =>
 test('the regression and conflict tasks are the existing ones', () => expect(existing.map((t) => t.kind).sort()).toEqual(['conflict', 'conflict', 'regression', 'regression']));
 
 test.each(existing)('$id: the starting repository verifies and its existing tests pass', (t) => {
-  const ws = prepareWorkspace(t, 'openintend', tools);
+  const ws = prepareWorkspace(t, 'ivk', tools);
   temp.push(ws.root);
   const verify = spawnSync('ivk verify', { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
   expect(verify.status, verify.stdout + verify.stderr).toBe(0);
@@ -156,7 +156,7 @@ describe('verifier settings', () => {
     for (const name of ['self-review', 'verifier']) {
       const file = readFileSync(join(prompts, settingFor(name).instruction), 'utf8');
       expect(file.split(instruction), name).toHaveLength(2);
-      const ws = prepareWorkspace(handover, 'openintend', tools, new Date(), { setting: name });
+      const ws = prepareWorkspace(handover, 'ivk', tools, new Date(), { setting: name });
       temp.push(ws.root);
       expect(ws.prompt.split(instruction), name).toHaveLength(2);
       after.push(file.split(instruction)[1]);

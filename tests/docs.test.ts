@@ -111,7 +111,7 @@ describe('the documentation can be browsed', () => {
       }
     };
     walk('docs');
-    expect(names.filter((n) => /openintend/i.test(n.slice(n.lastIndexOf('/') + 1)))).toEqual([]);
+    expect(names.filter((n) => /ivk/i.test(n.slice(n.lastIndexOf('/') + 1)))).toEqual([]);
   });
 });
 
@@ -153,11 +153,11 @@ describe('the rule and the canonical intents name the documentation', () => {
   });
 
   test('every outcome and constraint of a new-format canonical intent that names the README is re-pointed or met by the documentation', () => {
-    // The change is open in openintend/changes/docs-split, or archived under its date.
-    const archive = 'openintend/changes/archive';
+    // The change is open in ivk/changes/docs-split, or archived under its date.
+    const archive = 'ivk/changes/archive';
     const archived = readdirSync(join(REPO, archive)).sort();
-    const own = existsSync(join(REPO, 'openintend/changes/docs-split'))
-      ? 'openintend/changes/docs-split'
+    const own = existsSync(join(REPO, 'ivk/changes/docs-split'))
+      ? 'ivk/changes/docs-split'
       : `${archive}/${archived.filter((d) => d.endsWith('-docs-split')).at(-1)}`;
     const created = /^created: "?([\d-]+)"?$/m.exec(repoFile(`${own}/change.yaml`))?.[1] ?? '';
     expect(created).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -176,10 +176,10 @@ describe('the rule and the canonical intents name the documentation', () => {
         .map((d) => d.slice(0, 10))
         .at(-1) ?? '';
     const unmet: string[] = [];
-    const root = join(REPO, 'openintend/intents');
+    const root = join(REPO, 'ivk/intents');
     for (const file of readdirSync(root, { recursive: true }).map(String).filter((f) => f.endsWith('intent.md'))) {
       const capability = file.replace(/[\\/]intent\.md$/, '').split('\\').join('/');
-      const text = repoFile(`openintend/intents/${file}`);
+      const text = repoFile(`ivk/intents/${file}`);
       if (!/^## Outcomes$/m.test(text)) continue; // the old format cannot take a delta
       for (const part of text.split(/^(?=## )/m).filter((p) => /^## (Outcomes|Constraints)\n/.test(p))) {
         for (const item of part.split(/^(?=### )/m).filter((p) => p.startsWith('### '))) {
@@ -247,7 +247,7 @@ describe('checks follow the text', () => {
 
   test('every test a canonical check or a check of this change names in a re-pointed file is a test of that file', () => {
     const specs = [...specsWith('remove-earlier-workflow')];
-    const own = 'openintend/changes/docs-split/specs';
+    const own = 'ivk/changes/docs-split/specs';
     if (existsSync(join(REPO, own))) {
       for (const f of readdirSync(join(REPO, own), { recursive: true }).map(String)) {
         const path = `${own}/${f.split('\\').join('/')}`;

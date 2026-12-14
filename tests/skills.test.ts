@@ -13,10 +13,10 @@ import { flow2Files, project, snapshot, write } from './helpers/project.js';
 
 vi.setConfig({ testTimeout: 60_000 });
 
-const SKILL = '.claude/skills/openintend-spec/SKILL.md';
+const SKILL = '.claude/skills/ivk-spec/SKILL.md';
 const MARK = 'Written by "ivk skills install"';
-const FOREIGN = '---\nname: openintend-spec\ndescription: ours\n---\n\nOur own words.\n';
-const STALE = `---\nname: openintend-spec\n---\n\n<!-- ${MARK} -->\n\nAn older text.\n`;
+const FOREIGN = '---\nname: ivk-spec\ndescription: ours\n---\n\nOur own words.\n';
+const STALE = `---\nname: ivk-spec\n---\n\n<!-- ${MARK} -->\n\nAn older text.\n`;
 
 const temp: string[] = [];
 afterAll(() => {
@@ -60,7 +60,7 @@ function packageWith(adapters: Record<string, string>) {
   symlinkSync(join(REPO, 'node_modules'), join(dir, 'node_modules'), 'dir');
   for (const [name, text] of Object.entries(adapters)) write(dir, { [`adapters/${name}/index.mjs`]: text });
   return (cwd: string, args: string[]) => {
-    const r = spawnSync('node', [join(dir, 'bin/openintend.js'), ...args], { cwd, encoding: 'utf8' });
+    const r = spawnSync('node', [join(dir, 'bin/ivk.js'), ...args], { cwd, encoding: 'utf8' });
     return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr };
   };
 }
@@ -71,7 +71,7 @@ describe('skills install', () => {
     mkdirSync(join(root, 'deep/er'), { recursive: true });
     const r = install(join(root, 'deep/er'));
     expect(r.exitCode, r.stderr).toBe(0);
-    expect(r.stdout.trim().split('\n')).toEqual([`${SKILL}: added claude-code openintend-spec`]);
+    expect(r.stdout.trim().split('\n')).toEqual([`${SKILL}: added claude-code ivk-spec`]);
     expect(r.stderr).toBe('');
     expect(read(root)).toContain(MARK);
     expect(existsSync(join(root, 'deep/er/.claude'))).toBe(false);
@@ -83,7 +83,7 @@ describe('skills install', () => {
     utimesSync(join(root, SKILL), then, then);
     const r = install(root);
     expect(r.exitCode).toBe(0);
-    expect(r.stdout.trim()).toBe(`${SKILL}: unchanged claude-code openintend-spec`);
+    expect(r.stdout.trim()).toBe(`${SKILL}: unchanged claude-code ivk-spec`);
     expect(read(root)).toBe(text);
     expect(statSync(join(root, SKILL)).mtimeMs).toBe(then.getTime());
   });
@@ -92,7 +92,7 @@ describe('skills install', () => {
     const root = fresh({ [SKILL]: STALE });
     const r = install(root);
     expect(r.exitCode, r.stderr).toBe(0);
-    expect(r.stdout.trim()).toBe(`${SKILL}: updated claude-code openintend-spec`);
+    expect(r.stdout.trim()).toBe(`${SKILL}: updated claude-code ivk-spec`);
     expect(read(root)).toBe(installed().text);
   });
 
@@ -100,7 +100,7 @@ describe('skills install', () => {
     const { root, text } = installed();
     const crlf = text.replace(/\n/g, '\r\n');
     write(root, { [SKILL]: crlf });
-    expect(install(root).stdout.trim()).toBe(`${SKILL}: unchanged claude-code openintend-spec`);
+    expect(install(root).stdout.trim()).toBe(`${SKILL}: unchanged claude-code ivk-spec`);
     expect(read(root)).toBe(crlf);
     expect(status(root)).toMatchObject({ exitCode: 0 });
   });
@@ -112,7 +112,7 @@ describe('skills install', () => {
       const folders = readdirSync(root);
       const r = install(root, '--dry-run');
       expect(r.exitCode, r.stderr).toBe(0);
-      expect(r.stdout.trim()).toBe(`${SKILL}: ${says} claude-code openintend-spec`);
+      expect(r.stdout.trim()).toBe(`${SKILL}: ${says} claude-code ivk-spec`);
       expect(snapshot(root)).toEqual(before);
       expect(readdirSync(root)).toEqual(folders);
     }
@@ -123,8 +123,8 @@ describe('skills install', () => {
     const root = fresh();
     const r = run(root, ['skills', 'install']);
     expect(r.exitCode, r.stderr).toBe(0);
-    expect(r.stdout.trim().split('\n')).toEqual(['.one/skills/openintend-spec.md: added one openintend-spec', '.two/openintend-spec.md: added two openintend-spec']);
-    expect(read(root, '.one/skills/openintend-spec.md')).toBe(read(root, '.two/openintend-spec.md'));
+    expect(r.stdout.trim().split('\n')).toEqual(['.one/skills/ivk-spec.md: added one ivk-spec', '.two/ivk-spec.md: added two ivk-spec']);
+    expect(read(root, '.one/skills/ivk-spec.md')).toBe(read(root, '.two/ivk-spec.md'));
     const s = run(root, ['skills', 'status']);
     expect(s.exitCode, s.stderr).toBe(0);
     expect(s.stdout.trim().split('\n')).toHaveLength(2);
@@ -166,7 +166,7 @@ describe('skills install', () => {
 
 describe('only its own file', () => {
   test('install changes no other file', () => {
-    const others = { '.claude/settings.json': '{}\n', '.claude/skills/theirs/SKILL.md': FOREIGN, '.claude/skills/openintend-spec/notes.md': 'mine\n', 'AGENTS.md': 'rules\n' };
+    const others = { '.claude/settings.json': '{}\n', '.claude/skills/theirs/SKILL.md': FOREIGN, '.claude/skills/ivk-spec/notes.md': 'mine\n', 'AGENTS.md': 'rules\n' };
     const root = fresh(others);
     const before = snapshot(root);
     expect(install(root).exitCode).toBe(0);
@@ -218,11 +218,11 @@ describe('the skill', () => {
   test('the skill file is one Claude Code can offer', () => {
     const { text } = installed();
     const skill = skillOf(text);
-    expect(skill.name).toBe('openintend-spec');
+    expect(skill.name).toBe('ivk-spec');
     // the moment to take it up: writing or changing a spec of a change; the listing cuts a description at 1536 characters
     expect(skill.description).toMatch(/before (you )?writ/i);
     expect(skill.description).toMatch(/spec/);
-    expect(skill.description).toContain('openintend/changes/');
+    expect(skill.description).toContain('ivk/changes/');
     expect(skill.description).not.toMatch(/[<>]/);
     expect(skill.description.length).toBeLessThan(500);
     expect(skill.body.trimStart()).toMatch(/^<!-- Written by "ivk skills install"[^\n]*-->\n/);
@@ -233,8 +233,8 @@ describe('the skill', () => {
   test('the skill points to the instructions and copies none of them', () => {
     const { root, text } = installed({
       ...flow2Files('add-x'),
-      'openintend/templates/spec.md': '# Spec: <capability>\n\n## Criteria\n\n<!-- OUR-TEMPLATE -->\n\n## Constraint Checks\n\n## Assumptions\n',
-      'openintend/instructions/spec.md': 'OUR-RULE: name the ward in every scenario.\n',
+      'ivk/templates/spec.md': '# Spec: <capability>\n\n## Criteria\n\n<!-- OUR-TEMPLATE -->\n\n## Constraint Checks\n\n## Assumptions\n',
+      'ivk/instructions/spec.md': 'OUR-RULE: name the ward in every scenario.\n',
     });
     const { body } = skillOf(text);
     const order = ['ivk gate ', 'ivk instructions spec', 'Write the spec', 'ivk validate'].map((words) => body.indexOf(words));
@@ -257,7 +257,7 @@ describe('the skill', () => {
 
   test('the package holds one skill', () => {
     const { root } = installed();
-    expect(readdirSync(join(root, '.claude/skills'))).toEqual(['openintend-spec']);
+    expect(readdirSync(join(root, '.claude/skills'))).toEqual(['ivk-spec']);
   });
 });
 
@@ -273,7 +273,7 @@ describe('skills status', () => {
       const before = snapshot(root);
       const r = status(root);
       expect(r.exitCode, state).toBe(exitCode);
-      expect(r.stdout.split('\n')[0]).toBe(`claude-code openintend-spec  ${state}  (${SKILL})`);
+      expect(r.stdout.split('\n')[0]).toBe(`claude-code ivk-spec  ${state}  (${SKILL})`);
       expect(snapshot(root)).toEqual(before);
       expect(r.stdout.includes('ivk skills install'), state).toBe(state === 'out of date' || state === 'missing');
     }
@@ -286,8 +286,8 @@ describe('skills status', () => {
     rmSync(join(root, '.two'), { recursive: true });
     const r = run(root, ['skills', 'status']);
     expect(r.exitCode).toBe(1);
-    expect(r.stdout).toMatch(/one openintend-spec +current/);
-    expect(r.stdout).toMatch(/two openintend-spec +missing/);
+    expect(r.stdout).toMatch(/one ivk-spec +current/);
+    expect(r.stdout).toMatch(/two ivk-spec +missing/);
   });
 
   test('validate says nothing about skills', () => {
@@ -322,7 +322,8 @@ describe('what stays as it was', () => {
       }
     };
     walk('src');
-    const own = ['src/cli.ts', 'src/commands/skills.ts', 'src/hooks/harness.ts', 'src/skills.ts'];
+    // src/earlier-names.ts holds the skill's earlier name for src/skills.ts, and reads nothing.
+    const own = ['src/cli.ts', 'src/commands/skills.ts', 'src/earlier-names.ts', 'src/hooks/harness.ts', 'src/skills.ts'];
     expect(names.filter((name) => !own.includes(name))).toEqual([]);
   });
 

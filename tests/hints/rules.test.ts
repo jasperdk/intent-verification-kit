@@ -13,7 +13,7 @@ import { callArguments, sources } from '../helpers/source.js';
 const OWNER_COMMAND = /(?:ivk|openintend)\s+(approve|accept|verdict|override|review)\b|fidelity\b[^.]*--review/;
 /** An edit of a file rule 2 or rule 4 protects. */
 const PROTECTED_EDIT =
-  /\b(edit|fix|change|correct|repair|rewrite|update|remove)\b[^.]*(change\.yaml|ledger\.jsonl|loop\.yaml|openintend\/intents\/|changes\/archive)/i;
+  /\b(edit|fix|change|correct|repair|rewrite|update|remove)\b[^.]*(change\.yaml|ledger\.jsonl|loop\.yaml|ivk\/intents\/|changes\/archive)/i;
 
 function agentTexts(): { where: string; text: string }[] {
   const found: { where: string; text: string }[] = [];
@@ -42,15 +42,15 @@ test('the two hints say whose step it is', () => {
 
 test("an unreadable change.yaml is the owner's to repair", () => {
   const root = project(flow2Files('x'));
-  write(root, { 'openintend/changes/broken/change.yaml': 'id: broken\nflow: 7\n' });
+  write(root, { 'ivk/changes/broken/change.yaml': 'id: broken\nflow: 7\n' });
   const text = runStatus({ cwd: root });
   const line = text.stdout.split('\n').find((l) => l.startsWith('broken'))!;
-  expect(line).toMatch(/^broken {2}unreadable {2}owner: repair openintend\/changes\/broken\/change.yaml, then ivk approve broken \(/);
+  expect(line).toMatch(/^broken {2}unreadable {2}owner: repair ivk\/changes\/broken\/change.yaml, then ivk approve broken \(/);
   expect(line).not.toMatch(/implementer/);
   const json = JSON.parse(runStatus({ cwd: root, json: true }).stdout);
   const broken = json.changes.find((c: { change: string }) => c.change === 'broken');
   expect(broken.next.who).toBe('owner');
-  expect(broken.next.command).toBe('repair openintend/changes/broken/change.yaml, then ivk approve broken');
+  expect(broken.next.command).toBe('repair ivk/changes/broken/change.yaml, then ivk approve broken');
 });
 
 test('the same state gives the same hint', () => {

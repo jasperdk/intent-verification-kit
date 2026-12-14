@@ -148,7 +148,7 @@ test('naming check: IDD only in the README, docs and the label in code and tests
 
 test('naming check: canonical text and history are not read', () => {
   const files = currentText();
-  for (const prefix of ['openintend/', 'docs/superpowers/', 'research_notes/', 'reports/', 'evals/results/']) {
+  for (const prefix of ['ivk/', 'docs/superpowers/', 'research_notes/', 'reports/', 'evals/results/']) {
     expect(files.filter((path) => path.startsWith(prefix)), prefix).toEqual([]);
   }
   for (const path of ['README.md', 'CLAUDE.md', 'AGENTS.md', 'package.json', 'src/cli.ts', 'docs/workflow.md', 'schemas/change.schema.json', 'schemas/json/show.schema.json', 'evals/README.md']) {
@@ -274,10 +274,10 @@ test('framework terms for what OpenIntend does not build appear only in the term
 test('the identifiers keep their exact text', () => {
   expect(repoFile('src/change/hashes.ts')).toContain("'intent-first',");
   for (const path of [
-    'openintend/intents/intent-first-workflow/intent.md',
+    'ivk/intents/intent-first-workflow/intent.md',
     'docs/superpowers/specs/2026-11-23-intent-first-design.md',
     'docs/superpowers/plans/2026-11-26-intent-first.md',
-    'openintend/changes/archive/2026-12-07-intent-first',
+    'ivk/changes/archive/2026-12-07-intent-first',
   ]) {
     expect(existsSync(join(REPO, path)), path).toBe(true);
   }

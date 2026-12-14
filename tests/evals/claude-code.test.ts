@@ -138,7 +138,7 @@ function workspace(): Workspace {
     const value = process.env[name];
     if (value !== undefined) env[name] = value;
   }
-  return { root, arm: 'openintend', changeId: 'add-x', testCommand: '', prompt: 'Do the thing.\n', env, approved: null };
+  return { root, arm: 'ivk', changeId: 'add-x', testCommand: '', prompt: 'Do the thing.\n', env, approved: null };
 }
 
 const CEILINGS: Ceilings = { turns: 7, minutes: 5, tokens: null };
@@ -188,7 +188,7 @@ test('the hook settings carry the change and the test command and survive quotes
   const hook = JSON.parse(recorded(s).settings).hooks.Stop[0].hooks[0];
   const ran = spawnSync(hook.command, hook.args, { cwd: ws.root, encoding: 'utf8', env: { ...ws.env } });
   expect(ran.status).toBe(0);
-  expect(JSON.parse(readFileSync(s.hookRecord, 'utf8'))).toMatchObject({ arm: 'openintend', change: 'add-x', test: testCommand });
+  expect(JSON.parse(readFileSync(s.hookRecord, 'utf8'))).toMatchObject({ arm: 'ivk', change: 'add-x', test: testCommand });
 });
 
 test('the hook settings are not part of the scored diff', async () => {
@@ -578,7 +578,7 @@ describe('verifier settings', () => {
         // the totals are those of the result message, whatever second agents ran
         expect(result.usage).toMatchObject({ inputTokens: 80, outputTokens: 20, costUsd: 0.25, turns: 2 });
         // the flags the runner adds to the record: the setting's, or the arm's without one
-        const flags = setting === 'baseline' ? ARM_FLAGS.openintend!(result) : (settingFor(setting).flags?.(result) ?? []);
+        const flags = setting === 'baseline' ? ARM_FLAGS.ivk!(result) : (settingFor(setting).flags?.(result) ?? []);
         const marked = setting === 'verifier' ? calls === 0 : calls > 0;
         expect(flags.includes(NOT_OF_SETTING), `${setting} ${calls}`).toBe(marked);
       }
@@ -596,7 +596,7 @@ describe('verifier settings', () => {
       expect(settingFor('verifier').flags!(result), type).toContain(NOT_OF_SETTING);
       // in self-review and without a setting any second agent is one too many
       expect(settingFor('self-review').flags!(result), type).toContain(NOT_OF_SETTING);
-      expect(ARM_FLAGS.openintend!(result), type).toContain(NOT_OF_SETTING);
+      expect(ARM_FLAGS.ivk!(result), type).toContain(NOT_OF_SETTING);
     }
   });
 
@@ -615,7 +615,7 @@ describe('verifier settings', () => {
 });
 
 describe('the spec-skill setting of the openintend arm', () => {
-  const SPEC = 'openintend-spec';
+  const SPEC = 'ivk-spec';
   const withSkill = (): Workspace => ({ ...workspace(), setting: 'spec-skill', skills: [SPEC] });
   /** The arguments as they were before any workspace had skills, the two paths and the version of the run left to the caller. */
   const ARGS = (settingsFile: string): string[] => [

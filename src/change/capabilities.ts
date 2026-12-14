@@ -49,12 +49,12 @@ export function touchedCapabilities(change: Change): string[] {
 }
 
 /**
- * Every folder under `openintend/intents` that holds an `intent.md` file, sorted. No
- * `openintend/intents` folder means none; a folder that cannot be listed is a broken
+ * Every folder under `ivk/intents` that holds an `intent.md` file, sorted. No
+ * `ivk/intents` folder means none; a folder that cannot be listed is a broken
  * project: a UsageError naming it.
  */
 export function canonicalCapabilities(root: string): string[] {
-  const top = join(root, 'openintend', 'intents');
+  const top = join(root, 'ivk', 'intents');
   try {
     if (!statSync(top).isDirectory()) return [];
   } catch (cause) {
@@ -185,7 +185,7 @@ function mergeFile(change: Change, capability: string, kind: Kind, oldFormat: bo
         ? [
             error(
               'spec-without-intent',
-              `"${capability}" has no intent: neither the change nor openintend/intents holds an intent.md for it.`,
+              `"${capability}" has no intent: neither the change nor ivk/intents holds an intent.md for it.`,
             ),
           ]
         : [],

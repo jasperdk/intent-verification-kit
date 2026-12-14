@@ -14,7 +14,7 @@ import { withoutHint } from '../helpers/hints.js';
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
 
-const C = 'openintend/changes/c1';
+const C = 'ivk/changes/c1';
 const NOW = new Date('2026-12-09T10:00:00.000Z');
 const BOUND = 'red: required\n';
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
@@ -45,7 +45,7 @@ const archive = (root: string, runner: Runner = fake().runner) => runArchive({ c
 const yamlRuns = (root: string) => parse(readFileSync(join(root, C, 'verify.yaml'), 'utf8')).runs;
 const fidelity = (root: string) => readFileSync(join(root, C, 'fidelity.md'), 'utf8');
 const ledgerLines = (root: string) =>
-  readFileSync(join(root, 'openintend/ledger.jsonl'), 'utf8')
+  readFileSync(join(root, 'ivk/ledger.jsonl'), 'utf8')
     .split('\n')
     .filter((l) => l.trim() !== '')
     .map((l) => JSON.parse(l));
@@ -55,7 +55,7 @@ function bound(options: { spec?: string; risk?: string; intent?: string; files?:
 }
 
 /** A project whose canonical spec is `SPEC_OK`, so the change's unchanged items are regressions. */
-const CANONICAL = { 'openintend/intents/cap/intent.md': INTENT_OK, 'openintend/intents/cap/spec.md': SPEC_OK };
+const CANONICAL = { 'ivk/intents/cap/intent.md': INTENT_OK, 'ivk/intents/cap/spec.md': SPEC_OK };
 
 // ----- The agent can record a red run -----
 

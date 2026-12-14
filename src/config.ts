@@ -6,7 +6,7 @@ import { asText, CLOSED_MAPS, type ConfigKey, UsageError } from './project.js';
 export type { ConfigKey } from './project.js';
 
 /**
- * Check the text of `openintend/config.yaml` against the known keys: unknown keys,
+ * Check the text of `ivk/config.yaml` against the known keys: unknown keys,
  * not-read keys that are set, a `version` other than `1`, and each read key whose
  * reader refuses the value, with the message that reader gives. Every issue carries
  * the line of its key. `invalid` lists the read keys whose value is refused. A config

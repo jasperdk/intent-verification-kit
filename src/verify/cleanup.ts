@@ -21,7 +21,7 @@ let started = false;
 function sweep(): void {
   if (started) return;
   started = true;
-  if (!basename(folder).startsWith('openintend-replay-') || !existsSync(folder)) process.exit(0);
+  if (!basename(folder).startsWith('ivk-replay-') || !existsSync(folder)) process.exit(0);
   let quiet = 0;
   let rounds = 0;
   const round = (): void => {

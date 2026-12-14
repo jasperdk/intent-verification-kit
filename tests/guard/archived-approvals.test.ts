@@ -17,7 +17,7 @@ import { decideAs, makeVerified, passingRunner } from '../helpers/workflow.js';
 vi.setConfig({ testTimeout: 30_000 });
 
 const ID = 'demo';
-const CHANGES = 'openintend/changes';
+const CHANGES = 'ivk/changes';
 const DIR = `${CHANGES}/${ID}`;
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 
@@ -208,7 +208,7 @@ const runs = (root: string) =>
 test('an approval after an undo is reported when the change is archived again', () => {
   const [without, withLabel] = runs(undone((root) => approveIntentAs(root, 'c1', 'someone else')));
   expect(without.exitCode).toBe(1);
-  expect(without.stdout).toMatch(/error: openintend\/changes\/archive\/[\d-]+-c1\/change\.yaml: approvals changed/);
+  expect(without.stdout).toMatch(/error: ivk\/changes\/archive\/[\d-]+-c1\/change\.yaml: approvals changed/);
   expect(withLabel.exitCode).toBe(0);
   expect(withLabel.stdout).toMatch(/notice: .*approvals changed/);
 });

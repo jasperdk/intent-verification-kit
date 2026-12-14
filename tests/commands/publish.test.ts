@@ -28,7 +28,7 @@ vi.setConfig({ testTimeout: 30_000 });
 
 const NAME = 'Ada Lovelace';
 
-const yamlOf = (root: string, id = 'c1') => readFileSync(join(root, `openintend/changes/${id}/change.yaml`), 'utf8');
+const yamlOf = (root: string, id = 'c1') => readFileSync(join(root, `ivk/changes/${id}/change.yaml`), 'utf8');
 
 function approve(r: Repo, answers = ['', '1'], id = 'c1', extra: { noPr?: boolean } = {}) {
   const terminal = fakeTerminal(answers);
@@ -45,9 +45,9 @@ test('publish: an approval is committed on a new branch and opened as a labelled
   expect(result.stdout).toContain(`c1 intent: approved by ${NAME}`);
   expect(result.stdout).toContain('Opened the pull request https://github.com/o/r/pull/7 (label owner-step).');
 
-  expect(commitsOn(r, 'owner-step/c1-intent')).toEqual([['openintend/changes/c1/change.yaml']]);
+  expect(commitsOn(r, 'owner-step/c1-intent')).toEqual([['ivk/changes/c1/change.yaml']]);
   expect(subjectOf(r, 'owner-step/c1-intent')).toBe('change: approve c1');
-  const committed = parse(showOn(r, 'owner-step/c1-intent', 'openintend/changes/c1/change.yaml'));
+  const committed = parse(showOn(r, 'owner-step/c1-intent', 'ivk/changes/c1/change.yaml'));
   expect(committed.approvals).toEqual([expect.objectContaining({ seq: 1, step: 'intent', by: NAME })]);
 
   const create = r.ghCalls().filter((call) => call.startsWith('pr create'));
@@ -63,19 +63,19 @@ test('publish: an approval is committed on a new branch and opened as a labelled
 
 test('publish: a written file changed since is not restored', async () => {
   const r = repo(flow2Files('c1'));
-  const file = join(r.root, 'openintend/changes/c1/change.yaml');
+  const file = join(r.root, 'ivk/changes/c1/change.yaml');
   writeFileSync(join(r.base, 'on-create.sh'), `printf '# edited after the step\\n' >> '${file}'\n`);
   const result = await approve(r);
   expect(result.exitCode).toBe(0);
   expect(yamlOf(r.root)).toContain('# edited after the step');
   expect(yamlOf(r.root)).toContain(`by: ${NAME}`);
   expect(result.stdout).toContain(
-    'Left as it is, because it changed after the step wrote it: openintend/changes/c1/change.yaml. To put it back as it was before the step:',
+    'Left as it is, because it changed after the step wrote it: ivk/changes/c1/change.yaml. To put it back as it was before the step:',
   );
   const restore = result.stdout.split('\n').find((line) => line.trim().startsWith('cp '))!;
-  expect(restore).toMatch(/^ {2}cp \S+ openintend\/changes\/c1\/change\.yaml$/);
+  expect(restore).toMatch(/^ {2}cp \S+ ivk\/changes\/c1\/change\.yaml$/);
   // No other file is touched.
-  expect(r.git(r.clone, 'status', '--porcelain', '--untracked-files=all')).toBe('M openintend/changes/c1/change.yaml');
+  expect(r.git(r.clone, 'status', '--porcelain', '--untracked-files=all')).toBe('M ivk/changes/c1/change.yaml');
   // The command puts back the file as it was before the step.
   execFileSync('sh', ['-c', restore.trim()], { cwd: r.root });
   expect(r.git(r.clone, 'status', '--porcelain')).toBe('');
@@ -107,23 +107,23 @@ test("publish: accept and verdict each publish the files they wrote", async () =
   const review = await runAccept({ cwd: reviewed.root, change: 'c1', terminal, defaultName: () => NAME, publish: { env: reviewed.env } });
   expect(review.exitCode).toBe(0);
   expect(commitsOn(reviewed, 'owner-step/c1-accept')).toEqual([
-    ['openintend/changes/c1/change.yaml', 'openintend/changes/c1/reviews/01/fidelity.md', 'openintend/changes/c1/reviews/01/files.txt', 'openintend/changes/c1/reviews/01/verify.yaml'],
+    ['ivk/changes/c1/change.yaml', 'ivk/changes/c1/reviews/01/fidelity.md', 'ivk/changes/c1/reviews/01/files.txt', 'ivk/changes/c1/reviews/01/verify.yaml'],
   ]);
   expect(subjectOf(reviewed, 'owner-step/c1-accept')).toBe('change: accept c1');
   expect(checkoutState(reviewed)).toEqual(before);
-  expect(existsSync(join(reviewed.root, 'openintend/changes/c1/reviews'))).toBe(false);
+  expect(existsSync(join(reviewed.root, 'ivk/changes/c1/reviews'))).toBe(false);
 
   // A verdict: the ledger line only.
-  const judged = repo({ 'openintend/ledger.jsonl': ARCHIVE_LINE('a') });
-  const ledgerBefore = readFileSync(join(judged.root, 'openintend/ledger.jsonl'), 'utf8');
+  const judged = repo({ 'ivk/ledger.jsonl': ARCHIVE_LINE('a') });
+  const ledgerBefore = readFileSync(join(judged.root, 'ivk/ledger.jsonl'), 'utf8');
   const verdict = await runVerdict({ cwd: judged.root, change: 'a', terminal: fakeTerminal(['1']), publish: { env: judged.env } });
   expect(verdict.exitCode).toBe(0);
-  expect(commitsOn(judged, 'owner-step/a-verdict')).toEqual([['openintend/ledger.jsonl']]);
+  expect(commitsOn(judged, 'owner-step/a-verdict')).toEqual([['ivk/ledger.jsonl']]);
   expect(subjectOf(judged, 'owner-step/a-verdict')).toBe('change: verdict a');
-  const lines = showOn(judged, 'owner-step/a-verdict', 'openintend/ledger.jsonl').split('\n');
+  const lines = showOn(judged, 'owner-step/a-verdict', 'ivk/ledger.jsonl').split('\n');
   expect(lines).toHaveLength(2);
   expect(JSON.parse(lines[1])).toMatchObject({ v: 3, type: 'verdict', id: 'a', verdict: 'met' });
-  expect(readFileSync(join(judged.root, 'openintend/ledger.jsonl'), 'utf8')).toBe(ledgerBefore);
+  expect(readFileSync(join(judged.root, 'ivk/ledger.jsonl'), 'utf8')).toBe(ledgerBefore);
 });
 
 test('publish: approve --all publishes its approvals in one pull request', async () => {
@@ -132,7 +132,7 @@ test('publish: approve --all publishes its approvals in one pull request', async
   const result = await runApproveAll({ cwd: r.root, terminal, defaultName: () => NAME, publish: { env: r.env } });
   expect(result.exitCode).toBe(0);
   expect(commitsOn(r, 'owner-step/approve-all')).toEqual([
-    ['proj/openintend/changes/a/change.yaml', 'proj/openintend/changes/c/change.yaml'],
+    ['proj/ivk/changes/a/change.yaml', 'proj/ivk/changes/c/change.yaml'],
   ]);
   expect(subjectOf(r, 'owner-step/approve-all')).toBe('change: approve 2 intents');
   expect(r.git(r.bare, 'log', '-1', '--format=%b', 'owner-step/approve-all')).toContain('- `a`\n- `c`');
@@ -155,7 +155,7 @@ test('publish: unrelated edits, staged files and the current branch are untouche
   const before = { ...checkoutState(r), notes: readFileSync(join(r.clone, 'notes.md'), 'utf8') };
   const result = await approve(r);
   expect(result.exitCode).toBe(0);
-  expect(commitsOn(r, 'owner-step/c1-intent')).toEqual([['openintend/changes/c1/change.yaml']]);
+  expect(commitsOn(r, 'owner-step/c1-intent')).toEqual([['ivk/changes/c1/change.yaml']]);
   expect(showOn(r, 'owner-step/c1-intent', 'other.md')).toBe('other');
   expect({ ...checkoutState(r), notes: readFileSync(join(r.clone, 'notes.md'), 'utf8') }).toEqual(before);
   expect(before.branch).toBe('feature');
@@ -164,36 +164,36 @@ test('publish: unrelated edits, staged files and the current branch are untouche
 
 test("publish: the record is laid onto the default branch's version of the file", async () => {
   // The default branch has since gained an approval of another step and a ledger line.
-  const r = repo({ ...flow2Files('c1'), 'openintend/ledger.jsonl': ARCHIVE_LINE('a') });
+  const r = repo({ ...flow2Files('c1'), 'ivk/ledger.jsonl': ARCHIVE_LINE('a') });
   const there = `${yamlOf(r.root)}approvals:\n  - seq: 1\n    step: archive\n    by: someone\n    at: 2026-12-01T00:00:00.000Z\n    digest: abc\n`;
   advanceMain(r, {
-    'openintend/changes/c1/change.yaml': there,
-    'openintend/ledger.jsonl': `${ARCHIVE_LINE('a')}${ARCHIVE_LINE('b')}`,
+    'ivk/changes/c1/change.yaml': there,
+    'ivk/ledger.jsonl': `${ARCHIVE_LINE('a')}${ARCHIVE_LINE('b')}`,
   });
 
   const approved = await approve(r);
   expect(approved.exitCode).toBe(0);
-  const committed = parse(showOn(r, 'owner-step/c1-intent', 'openintend/changes/c1/change.yaml'));
+  const committed = parse(showOn(r, 'owner-step/c1-intent', 'ivk/changes/c1/change.yaml'));
   expect(committed.approvals).toEqual([
     expect.objectContaining({ seq: 1, step: 'archive', by: 'someone', digest: 'abc' }),
     expect.objectContaining({ seq: 2, step: 'intent', by: NAME }),
   ]);
-  expect(showOn(r, 'owner-step/c1-intent', 'openintend/changes/c1/change.yaml').startsWith(there.trimEnd().split('approvals:')[0])).toBe(true);
+  expect(showOn(r, 'owner-step/c1-intent', 'ivk/changes/c1/change.yaml').startsWith(there.trimEnd().split('approvals:')[0])).toBe(true);
 
   const judged = await runVerdict({ cwd: r.root, change: 'a', terminal: fakeTerminal(['1']), publish: { env: r.env } });
   expect(judged.exitCode).toBe(0);
-  const ledger = showOn(r, 'owner-step/a-verdict', 'openintend/ledger.jsonl').split('\n');
+  const ledger = showOn(r, 'owner-step/a-verdict', 'ivk/ledger.jsonl').split('\n');
   expect(ledger.slice(0, 2)).toEqual([ARCHIVE_LINE('a').trim(), ARCHIVE_LINE('b').trim()]);
   expect(JSON.parse(ledger[2])).toMatchObject({ type: 'verdict', id: 'a', verdict: 'met' });
   expect(ledger).toHaveLength(3);
 });
 
 test("publish: a verdict laid onto a moved ledger is chained to the default branch's last line", async () => {
-  const r = repo({ 'openintend/ledger.jsonl': ARCHIVE_LINE('a') });
-  advanceMain(r, { 'openintend/ledger.jsonl': `${ARCHIVE_LINE('a')}${ARCHIVE_LINE('b')}` });
+  const r = repo({ 'ivk/ledger.jsonl': ARCHIVE_LINE('a') });
+  advanceMain(r, { 'ivk/ledger.jsonl': `${ARCHIVE_LINE('a')}${ARCHIVE_LINE('b')}` });
   const judged = await runVerdict({ cwd: r.root, change: 'a', terminal: fakeTerminal(['1']), publish: { env: r.env } });
   expect(judged.exitCode).toBe(0);
-  const ledger = showOn(r, 'owner-step/a-verdict', 'openintend/ledger.jsonl').trimEnd().split('\n');
+  const ledger = showOn(r, 'owner-step/a-verdict', 'ivk/ledger.jsonl').trimEnd().split('\n');
   expect(ledger).toHaveLength(3);
   expect(JSON.parse(ledger[2]).prev).toBe(lineHash(ledger[1]));
 });
@@ -204,7 +204,7 @@ test('publish: an open owner-step pull request on the same files stops the next 
   onMain(r, {});
   writeFileSync(
     join(r.base, 'prs.json'),
-    JSON.stringify([{ number: 5, url: 'https://github.com/o/r/pull/5', files: [{ path: 'openintend/changes/c1/change.yaml' }] }]),
+    JSON.stringify([{ number: 5, url: 'https://github.com/o/r/pull/5', files: [{ path: 'ivk/changes/c1/change.yaml' }] }]),
   );
   const before = checkoutState(r);
 
@@ -212,7 +212,7 @@ test('publish: an open owner-step pull request on the same files stops the next 
   const review = await runAccept({ cwd: r.root, change: 'c1', terminal, defaultName: () => NAME, publish: { env: r.env } });
   expect(review.exitCode).toBe(1);
   expect(withoutHint(review.stderr)).toBe(
-    'c1: the open owner-step pull request #5 (https://github.com/o/r/pull/5) changes openintend/changes/c1/change.yaml: ' +
+    'c1: the open owner-step pull request #5 (https://github.com/o/r/pull/5) changes ivk/changes/c1/change.yaml: ' +
       'merge it first, then run "ivk accept c1" again. Nothing was recorded.',
   );
   expect(terminal.output()).toBe('');
@@ -222,17 +222,17 @@ test('publish: an open owner-step pull request on the same files stops the next 
   const s = repo({ ...flow2Files('c1'), ...flow2Files('c3') });
   writeFileSync(
     join(s.base, 'prs.json'),
-    JSON.stringify([{ number: 5, url: 'https://github.com/o/r/pull/5', files: [{ path: 'openintend/changes/c1/change.yaml' }] }]),
+    JSON.stringify([{ number: 5, url: 'https://github.com/o/r/pull/5', files: [{ path: 'ivk/changes/c1/change.yaml' }] }]),
   );
   const all = fakeTerminal(['', '1']);
   const result = await runApproveAll({ cwd: s.root, terminal: all, defaultName: () => NAME, publish: { env: s.env } });
   expect(result.exitCode).toBe(0);
   expect(words(all.output())).toContain(
-    'c1: skipped, the open owner-step pull request #5 (https://github.com/o/r/pull/5) changes openintend/changes/c1/change.yaml: merge it first',
+    'c1: skipped, the open owner-step pull request #5 (https://github.com/o/r/pull/5) changes ivk/changes/c1/change.yaml: merge it first',
   );
   expect(all.output()).toContain('[1/1] "c3"');
   expect(loadChange(s.root, 'c1').approvals).toEqual([]);
-  expect(commitsOn(s, 'owner-step/approve-all')).toEqual([['openintend/changes/c3/change.yaml']]);
+  expect(commitsOn(s, 'owner-step/approve-all')).toEqual([['ivk/changes/c3/change.yaml']]);
 
   // A single approve of c1 is refused the same way.
   const single = await approve(s);
@@ -243,37 +243,37 @@ test('publish: an open owner-step pull request on the same files stops the next 
 
 test('publish: a decision on files that differ from the default branch is not published', async () => {
   const r = repo(flow2Files('c1'));
-  advanceMain(r, { 'openintend/changes/c1/intents/cap/intent.md': `${INTENT_OK}\nEdited on main.\n` });
+  advanceMain(r, { 'ivk/changes/c1/intents/cap/intent.md': `${INTENT_OK}\nEdited on main.\n` });
   const result = await approve(r);
   expect(result.exitCode).toBe(0);
   expect(loadChange(r.root, 'c1').approvals).toHaveLength(1);
-  expect(result.stdout).toContain('Not published: openintend/changes/c1/intents/cap/intent.md is not the same on the default branch');
+  expect(result.stdout).toContain('Not published: ivk/changes/c1/intents/cap/intent.md is not the same on the default branch');
   expect(result.stdout).toContain('git switch -c owner-step/c1-intent origin/main');
   expect(r.git(r.bare, 'branch', '--list', 'owner-step/*')).toBe('');
   expect(branchesOf(r, r.clone)).toBe('');
   expect(r.ghCalls().filter((call) => call.startsWith('pr create'))).toEqual([]);
-  expect(r.git(r.clone, 'status', '--porcelain')).toBe('M openintend/changes/c1/change.yaml');
+  expect(r.git(r.clone, 'status', '--porcelain')).toBe('M ivk/changes/c1/change.yaml');
 
   // Only the canonical intent the approval is bound to differs on the tip: an approval
   // and an acceptance made on the old canonical text are not published either.
-  const canon = repo({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': INTENT_OK });
-  advanceMain(canon, { 'openintend/intents/cap/intent.md': `${INTENT_OK}\nRewritten by another change.\n` });
+  const canon = repo({ ...flow2Files('c1'), 'ivk/intents/cap/intent.md': INTENT_OK });
+  advanceMain(canon, { 'ivk/intents/cap/intent.md': `${INTENT_OK}\nRewritten by another change.\n` });
   const approved = await approve(canon);
   expect(approved.exitCode).toBe(0);
   expect(loadChange(canon.root, 'c1').approvals).toHaveLength(1);
-  expect(approved.stdout).toContain('Not published: openintend/intents/cap/intent.md is not the same on the default branch');
+  expect(approved.stdout).toContain('Not published: ivk/intents/cap/intent.md is not the same on the default branch');
   expect(canon.git(canon.bare, 'branch', '--list', 'owner-step/*')).toBe('');
 
-  const accepted = reviewable({ 'openintend/intents/cap/intent.md': HIGH_INTENT, 'openintend/intents/cap/capability.yaml': 'risk: high\n' });
+  const accepted = reviewable({ 'ivk/intents/cap/intent.md': HIGH_INTENT, 'ivk/intents/cap/capability.yaml': 'risk: high\n' });
   advanceMain(accepted, {
-    'openintend/intents/cap/intent.md': `${HIGH_INTENT}\nRewritten by another change.\n`,
-    'openintend/intents/cap/capability.yaml': 'risk: high\n',
+    'ivk/intents/cap/intent.md': `${HIGH_INTENT}\nRewritten by another change.\n`,
+    'ivk/intents/cap/capability.yaml': 'risk: high\n',
   });
   const answered = await runAccept({
     cwd: accepted.root, change: 'c1', terminal: fakeTerminal(['', '1', '1']), defaultName: () => NAME, publish: { env: accepted.env },
   });
   expect(answered.exitCode).toBe(0);
-  expect(answered.stdout).toContain('openintend/intents/cap/intent.md is not the same on the default branch');
+  expect(answered.stdout).toContain('ivk/intents/cap/intent.md is not the same on the default branch');
   expect(accepted.git(accepted.bare, 'branch', '--list', 'owner-step/*')).toBe('');
   expect(accepted.ghCalls().filter((call) => call.startsWith('pr create'))).toEqual([]);
 });
@@ -285,7 +285,7 @@ test('publish: outside a git repository only the files are named', async () => {
   const terminal = fakeTerminal(['', '1']);
   const result = await runApprove({ cwd: root, change: 'c1', terminal, defaultName: () => NAME, publish: { env } });
   expect(result.exitCode).toBe(0);
-  expect(result.stdout.split('\n').slice(1)).toEqual(['Written: openintend/changes/c1/change.yaml']);
+  expect(result.stdout.split('\n').slice(1)).toEqual(['Written: ivk/changes/c1/change.yaml']);
   expect(loadChange(root, 'c1').approvals).toHaveLength(1);
   expect(existsSync(env.GH_LOG!)).toBe(false);
 });
@@ -303,13 +303,13 @@ test('publish: without a remote, without gh, or with --no-pr the commands are pr
     expect(loadChange(r.root, 'c1').approvals, name).toHaveLength(1);
     expect(result.stdout, name).toContain(`Not published: ${why}. To publish it:`);
     expect(result.stdout, name).toContain(from);
-    expect(result.stdout, name).toContain('  git add -- openintend/changes/c1/change.yaml');
+    expect(result.stdout, name).toContain('  git add -- ivk/changes/c1/change.yaml');
     expect(result.stdout, name).toContain("  git commit -m 'change: approve c1' -m ");
     expect(result.stdout, name).toContain('  git push -u origin owner-step/c1-intent');
     expect(result.stdout, name).toMatch(/ {2}gh pr create --base main --head owner-step\/c1-intent --title 'change: approve c1' --body '[\s\S]+' --label owner-step/);
     expect(checkoutState(r).head, name).toBe(before.head);
     expect(checkoutState(r).branch, name).toBe(before.branch);
-    expect(r.git(r.clone, 'status', '--porcelain'), name).toBe('M openintend/changes/c1/change.yaml');
+    expect(r.git(r.clone, 'status', '--porcelain'), name).toBe('M ivk/changes/c1/change.yaml');
     expect(branchesOf(r, r.clone), name).toBe('');
     expect(r.ghCalls().filter((call) => call.startsWith('pr ')), name).toEqual([]);
   }
@@ -332,7 +332,7 @@ test('publish: a failed push says what was done and prints the rest', async () =
   expect(result.stdout).toContain('--label owner-step');
   expect(result.stdout).not.toContain('git switch');
   expect(r.ghCalls().filter((call) => call.startsWith('pr create'))).toEqual([]);
-  expect(r.git(r.clone, 'status', '--porcelain')).toBe('M openintend/changes/c1/change.yaml');
+  expect(r.git(r.clone, 'status', '--porcelain')).toBe('M ivk/changes/c1/change.yaml');
   expect(branchesOf(r, r.clone)).toBe('owner-step/c1-intent');
 });
 
@@ -340,7 +340,7 @@ test('publish: a branch name that is taken gets a number', async () => {
   const r = repo({ ...flow2Files('c1') });
   r.git(r.clone, 'push', '-q', 'origin', 'main:owner-step/c1-intent');
   expect((await approve(r)).exitCode).toBe(0);
-  expect(commitsOn(r, 'owner-step/c1-intent-2')).toEqual([['openintend/changes/c1/change.yaml']]);
+  expect(commitsOn(r, 'owner-step/c1-intent-2')).toEqual([['ivk/changes/c1/change.yaml']]);
 });
 
 test('publish: without a terminal nothing is published', () => {
@@ -368,7 +368,7 @@ function newChange(files: Record<string, string>, options: { folder?: string } =
   return r;
 }
 const onlyApproved = (id: string) => {
-  const { [`openintend/changes/${id}/specs/cap/spec.md`]: _spec, [`openintend/changes/${id}/design.md`]: _design, ...rest } = flow2Files(id);
+  const { [`ivk/changes/${id}/specs/cap/spec.md`]: _spec, [`ivk/changes/${id}/design.md`]: _design, ...rest } = flow2Files(id);
   return rest;
 };
 
@@ -388,15 +388,15 @@ test('publish-new-change: a change absent from the default branch is published w
   const result = await approve(r);
   expect(result.exitCode).toBe(0);
   expect(commitsOn(r, 'owner-step/c1-intent')).toEqual([
-    ['openintend/changes/c1/change.yaml', 'openintend/changes/c1/intents/cap/intent.md'],
+    ['ivk/changes/c1/change.yaml', 'ivk/changes/c1/intents/cap/intent.md'],
   ]);
   expect(r.git(r.bare, 'diff', '--name-status', 'main', 'owner-step/c1-intent')).toBe(
-    'A\topenintend/changes/c1/change.yaml\nA\topenintend/changes/c1/intents/cap/intent.md',
+    'A\tivk/changes/c1/change.yaml\nA\tivk/changes/c1/intents/cap/intent.md',
   );
   expect(subjectOf(r, 'owner-step/c1-intent')).toBe('change: approve c1');
-  const committed = parse(showOn(r, 'owner-step/c1-intent', 'openintend/changes/c1/change.yaml'));
+  const committed = parse(showOn(r, 'owner-step/c1-intent', 'ivk/changes/c1/change.yaml'));
   expect(committed.approvals).toEqual([expect.objectContaining({ seq: 1, step: 'intent', by: NAME })]);
-  expect(showOn(r, 'owner-step/c1-intent', 'openintend/changes/c1/intents/cap/intent.md')).toBe(INTENT_OK.trim());
+  expect(showOn(r, 'owner-step/c1-intent', 'ivk/changes/c1/intents/cap/intent.md')).toBe(INTENT_OK.trim());
 
   const create = r.ghCalls().filter((call) => call.startsWith('pr create'));
   expect(create).toHaveLength(1);
@@ -405,7 +405,7 @@ test('publish-new-change: a change absent from the default branch is published w
   expect(r.git(r.bare, 'log', '-1', '--format=%b', 'owner-step/c1-intent')).toContain('opens the change `c1`');
   expect(result.stdout).toContain('Opened the pull request https://github.com/o/r/pull/7 (label owner-step).');
   // The published files leave the checkout: they arrive with the merge.
-  expect(existsSync(join(r.root, 'openintend/changes/c1'))).toBe(false);
+  expect(existsSync(join(r.root, 'ivk/changes/c1'))).toBe(false);
 });
 
 test('publish-new-change: files the approval does not cover are left and named', async () => {
@@ -413,13 +413,13 @@ test('publish-new-change: files the approval does not cover are left and named',
   const result = await approve(r);
   expect(result.exitCode).toBe(0);
   const [files] = commitsOn(r, 'owner-step/c1-intent');
-  expect(files).toEqual(['openintend/changes/c1/change.yaml', 'openintend/changes/c1/intents/cap/intent.md']);
+  expect(files).toEqual(['ivk/changes/c1/change.yaml', 'ivk/changes/c1/intents/cap/intent.md']);
   expect(r.ghCalls().filter((call) => call.startsWith('pr create') && call.endsWith('--label owner-step'))).toHaveLength(1);
-  expect(existsSync(join(r.root, 'openintend/changes/c1/specs/cap/spec.md'))).toBe(true);
-  expect(existsSync(join(r.root, 'openintend/changes/c1/design.md'))).toBe(true);
+  expect(existsSync(join(r.root, 'ivk/changes/c1/specs/cap/spec.md'))).toBe(true);
+  expect(existsSync(join(r.root, 'ivk/changes/c1/design.md'))).toBe(true);
   expect(result.stdout).toContain(
     'Not published, as the approval does not cover them; they stay in your checkout: ' +
-      'openintend/changes/c1/design.md, openintend/changes/c1/specs/cap/spec.md',
+      'ivk/changes/c1/design.md, ivk/changes/c1/specs/cap/spec.md',
   );
 });
 
@@ -429,13 +429,13 @@ test('publish-new-change: approve --all publishes a new change beside a known on
   const result = await runApproveAll({ cwd: r.root, terminal: fakeTerminal(['', '1', '1']), defaultName: () => NAME, publish: { env: r.env } });
   expect(result.exitCode).toBe(0);
   expect(commitsOn(r, 'owner-step/approve-all')).toEqual([
-    ['proj/openintend/changes/a/change.yaml', 'proj/openintend/changes/b/change.yaml', 'proj/openintend/changes/b/intents/cap/intent.md'],
+    ['proj/ivk/changes/a/change.yaml', 'proj/ivk/changes/b/change.yaml', 'proj/ivk/changes/b/intents/cap/intent.md'],
   ]);
   expect(r.git(r.bare, 'diff', '--name-status', 'main', 'owner-step/approve-all')).toBe(
     [
-      'M\tproj/openintend/changes/a/change.yaml',
-      'A\tproj/openintend/changes/b/change.yaml',
-      'A\tproj/openintend/changes/b/intents/cap/intent.md',
+      'M\tproj/ivk/changes/a/change.yaml',
+      'A\tproj/ivk/changes/b/change.yaml',
+      'A\tproj/ivk/changes/b/intents/cap/intent.md',
     ].join('\n'),
   );
   expect(r.ghCalls().filter((call) => call.startsWith('pr create'))).toHaveLength(1);
@@ -450,7 +450,7 @@ test('publish-new-change: the prompt and the record are those of any approval', 
   expect(b.exitCode).toBe(0);
   expect(b.shown.split('\n')).toEqual(a.shown.split('\n'));
   const record = (r: Repo) =>
-    parse(showOn(r, 'owner-step/c1-intent', 'openintend/changes/c1/change.yaml')).approvals.map(
+    parse(showOn(r, 'owner-step/c1-intent', 'ivk/changes/c1/change.yaml')).approvals.map(
       ({ at: _at, base: _base, ...rest }: Record<string, unknown>) => rest,
     );
   expect(record(fresh)).toEqual(record(known));
@@ -460,7 +460,7 @@ test('publish-new-change: a change on the default branch still commits only its 
   const r = repo(flow2Files('c1'));
   const result = await approve(r);
   expect(result.exitCode).toBe(0);
-  expect(r.git(r.bare, 'diff', '--name-status', 'main', 'owner-step/c1-intent')).toBe('M\topenintend/changes/c1/change.yaml');
+  expect(r.git(r.bare, 'diff', '--name-status', 'main', 'owner-step/c1-intent')).toBe('M\tivk/changes/c1/change.yaml');
   expect(result.stdout).not.toContain('opens the change');
   expect(result.stdout).not.toContain('the approval does not cover');
   expect(r.ghCalls().find((call) => call.startsWith('pr create'))).not.toContain('opens the change');
@@ -468,12 +468,12 @@ test('publish-new-change: a change on the default branch still commits only its 
 
 test('publish-new-change: a change partly on the default branch is not published', async () => {
   const files = onlyApproved('c1');
-  const r = repo({ 'openintend/changes/c1/change.yaml': files['openintend/changes/c1/change.yaml'] });
+  const r = repo({ 'ivk/changes/c1/change.yaml': files['ivk/changes/c1/change.yaml'] });
   write(r.root, files);
   const result = await approve(r);
   expect(result.exitCode).toBe(0);
   expect(loadChange(r.root, 'c1').approvals).toHaveLength(1);
-  expect(result.stdout).toContain('Not published: openintend/changes/c1/intents/cap/intent.md is not the same on the default branch');
+  expect(result.stdout).toContain('Not published: ivk/changes/c1/intents/cap/intent.md is not the same on the default branch');
   expect(result.stdout).toContain('  git switch -c owner-step/c1-intent origin/main');
   expect(r.git(r.bare, 'branch', '--list', 'owner-step/*')).toBe('');
   expect(branchesOf(r, r.clone)).toBe('');
@@ -487,7 +487,7 @@ test('publish-new-change: the printed commands leave other staged files out of t
   const result = await approve(r, ['', '1'], 'c1', { noPr: true });
   expect(result.exitCode).toBe(0);
   runPrinted(r, result.stdout);
-  expect(filesOfHead(r)).toEqual(['openintend/changes/c1/change.yaml']);
+  expect(filesOfHead(r)).toEqual(['ivk/changes/c1/change.yaml']);
   expect(r.git(r.clone, 'diff', '--cached', '--name-only')).toBe('unrelated.md');
   expect(r.git(r.clone, 'log', '--all', '--format=%H', '--', 'unrelated.md')).toBe('');
 });
@@ -496,12 +496,12 @@ test('publish-new-change: the printed commands name the approved files of a new 
   const r = newChange(flow2Files('c1'));
   const result = await approve(r, ['', '1'], 'c1', { noPr: true });
   expect(result.exitCode).toBe(0);
-  expect(result.stdout).toContain('  git add -- openintend/changes/c1/change.yaml openintend/changes/c1/intents/cap/intent.md');
+  expect(result.stdout).toContain('  git add -- ivk/changes/c1/change.yaml ivk/changes/c1/intents/cap/intent.md');
   runPrinted(r, result.stdout);
   expect(r.git(r.clone, 'show', '--format=', '--name-status', 'HEAD')).toBe(
-    'A\topenintend/changes/c1/change.yaml\nA\topenintend/changes/c1/intents/cap/intent.md',
+    'A\tivk/changes/c1/change.yaml\nA\tivk/changes/c1/intents/cap/intent.md',
   );
-  expect(parse(r.git(r.clone, 'show', 'HEAD:openintend/changes/c1/change.yaml')).approvals).toEqual([
+  expect(parse(r.git(r.clone, 'show', 'HEAD:ivk/changes/c1/change.yaml')).approvals).toEqual([
     expect.objectContaining({ step: 'intent', by: NAME }),
   ]);
   expect(r.git(r.clone, 'log', '-1', '--format=%B')).toContain('opens the change `c1`');
@@ -528,55 +528,55 @@ test('publish-new-change: the checkout takes the merge of the pull request', asy
   expect(result.exitCode).toBe(0);
   expect(result.stdout).toContain(
     'Removed from your checkout, as the pull request adds them and they arrive with its merge: ' +
-      'openintend/changes/c1/change.yaml, openintend/changes/c1/intents/cap/intent.md',
+      'ivk/changes/c1/change.yaml, ivk/changes/c1/intents/cap/intent.md',
   );
   expect(result.stdout).not.toContain('Your checkout is as it was before the step');
   // Files the approval does not cover stay.
-  expect(existsSync(join(r.root, 'openintend/changes/c1/design.md'))).toBe(true);
-  expect(existsSync(join(r.root, 'openintend/changes/c1/specs/cap/spec.md'))).toBe(true);
+  expect(existsSync(join(r.root, 'ivk/changes/c1/design.md'))).toBe(true);
+  expect(existsSync(join(r.root, 'ivk/changes/c1/specs/cap/spec.md'))).toBe(true);
   // The merge of the pull request is pulled without touching a file by hand.
   r.git(r.clone, 'fetch', '-q', 'origin');
   r.git(r.clone, 'merge', '-q', '--ff-only', 'origin/owner-step/c1-intent');
   expect(loadChange(r.root, 'c1').approvals).toEqual([expect.objectContaining({ step: 'intent', by: NAME })]);
-  expect(readFileSync(join(r.root, 'openintend/changes/c1/intents/cap/intent.md'), 'utf8')).toBe(INTENT_OK);
+  expect(readFileSync(join(r.root, 'ivk/changes/c1/intents/cap/intent.md'), 'utf8')).toBe(INTENT_OK);
 
   // A published file edited after the step is left, with the command that removes it.
   const s = newChange(flow2Files('c1'));
-  const intent = join(s.root, 'openintend/changes/c1/intents/cap/intent.md');
+  const intent = join(s.root, 'ivk/changes/c1/intents/cap/intent.md');
   writeFileSync(join(s.base, 'on-create.sh'), `printf 'edited after the step\\n' >> '${intent}'\n`);
   const edited = await approve(s);
   expect(edited.stdout).toContain(
-    'Left as it is, because it changed after the step wrote it: openintend/changes/c1/intents/cap/intent.md.',
+    'Left as it is, because it changed after the step wrote it: ivk/changes/c1/intents/cap/intent.md.',
   );
-  expect(edited.stdout).toContain('  rm -- openintend/changes/c1/intents/cap/intent.md');
+  expect(edited.stdout).toContain('  rm -- ivk/changes/c1/intents/cap/intent.md');
   expect(existsSync(intent)).toBe(true);
 });
 
 test('publish-new-change: only the files the approval hashes are published from intents/', async () => {
   const r = newChange({
     ...flow2Files('c1', { spec: null }),
-    'openintend/changes/c1/intents/cap/notes.md': 'not shown\n',
-    'openintend/changes/c1/intents/cap/capability.yaml': 'risk: low\n',
-    'openintend/changes/c1/intents/run.sh': 'echo not approved\n',
+    'ivk/changes/c1/intents/cap/notes.md': 'not shown\n',
+    'ivk/changes/c1/intents/cap/capability.yaml': 'risk: low\n',
+    'ivk/changes/c1/intents/run.sh': 'echo not approved\n',
   });
   const result = await approve(r);
   expect(result.exitCode).toBe(0);
   expect(commitsOn(r, 'owner-step/c1-intent')).toEqual([
-    ['openintend/changes/c1/change.yaml', 'openintend/changes/c1/intents/cap/intent.md'],
+    ['ivk/changes/c1/change.yaml', 'ivk/changes/c1/intents/cap/intent.md'],
   ]);
   expect(result.stdout).toContain(
     'Not published, as the approval does not cover them; they stay in your checkout: ' +
-      'openintend/changes/c1/design.md, openintend/changes/c1/intents/cap/capability.yaml, ' +
-      'openintend/changes/c1/intents/cap/notes.md, openintend/changes/c1/intents/run.sh',
+      'ivk/changes/c1/design.md, ivk/changes/c1/intents/cap/capability.yaml, ' +
+      'ivk/changes/c1/intents/cap/notes.md, ivk/changes/c1/intents/run.sh',
   );
   for (const file of ['intents/cap/notes.md', 'intents/cap/capability.yaml', 'intents/run.sh']) {
-    expect(existsSync(join(r.root, 'openintend/changes/c1', file)), file).toBe(true);
+    expect(existsSync(join(r.root, 'ivk/changes/c1', file)), file).toBe(true);
   }
 
   // The printed commands name the same files.
-  const printed = newChange({ ...flow2Files('c1', { spec: null }), 'openintend/changes/c1/intents/cap/notes.md': 'not shown\n' });
+  const printed = newChange({ ...flow2Files('c1', { spec: null }), 'ivk/changes/c1/intents/cap/notes.md': 'not shown\n' });
   const shown = await approve(printed, ['', '1'], 'c1', { noPr: true });
-  expect(shown.stdout).toContain('  git add -- openintend/changes/c1/change.yaml openintend/changes/c1/intents/cap/intent.md\n');
+  expect(shown.stdout).toContain('  git add -- ivk/changes/c1/change.yaml ivk/changes/c1/intents/cap/intent.md\n');
 });
 
 // override-change-yaml: an override's pull request holds the owner's edit, of
@@ -606,8 +606,8 @@ test('override: a change.yaml edit is published', async () => {
   const result = await override(r, 'change.yaml', proposed);
   expect(result.exitCode).toBe(0);
   expect(result.stdout).toContain('Opened the pull request https://github.com/o/r/pull/7 (label owner-step).');
-  expect(commitsOn(r, 'owner-step/c1-override')).toEqual([['openintend/changes/c1/change.yaml']]);
-  expect(`${showOn(r, 'owner-step/c1-override', 'openintend/changes/c1/change.yaml')}\n`).toBe(proposed);
+  expect(commitsOn(r, 'owner-step/c1-override')).toEqual([['ivk/changes/c1/change.yaml']]);
+  expect(`${showOn(r, 'owner-step/c1-override', 'ivk/changes/c1/change.yaml')}\n`).toBe(proposed);
   // The checkout is put back once the pull request holds the edit.
   expect(yamlOf(r.root)).toBe(was);
 });
@@ -617,13 +617,13 @@ test('override: a change.yaml edit of no fact is published', async () => {
   const proposed = `# risk was weighed by the owner\n${yamlOf(r.root)}`;
   const result = await override(r, 'change.yaml', proposed);
   expect(result.exitCode).toBe(0);
-  expect(commitsOn(r, 'owner-step/c1-override')).toEqual([['openintend/changes/c1/change.yaml']]);
-  expect(r.git(r.bare, 'cat-file', 'blob', 'owner-step/c1-override:openintend/changes/c1/change.yaml') + '\n').toBe(proposed);
+  expect(commitsOn(r, 'owner-step/c1-override')).toEqual([['ivk/changes/c1/change.yaml']]);
+  expect(r.git(r.bare, 'cat-file', 'blob', 'owner-step/c1-override:ivk/changes/c1/change.yaml') + '\n').toBe(proposed);
 });
 
 test('override: an intent edit is published', async () => {
   const r = approvedOnMain();
-  const path = 'openintend/changes/c1/intents/cap/intent.md';
+  const path = 'ivk/changes/c1/intents/cap/intent.md';
   const proposed = `${readFileSync(join(r.root, path), 'utf8')}\nA corrected line.\n`;
   const result = await override(r, 'intents/cap/intent.md', proposed);
   expect(result.exitCode).toBe(0);
@@ -633,14 +633,14 @@ test('override: an intent edit is published', async () => {
 
 test('override: a file changed on the default branch is not published', async () => {
   const r = approvedOnMain();
-  advanceMain(r, { 'openintend/changes/c1/change.yaml': `${yamlOf(r.root)}# changed meanwhile\n` });
+  advanceMain(r, { 'ivk/changes/c1/change.yaml': `${yamlOf(r.root)}# changed meanwhile\n` });
   const proposed = yamlOf(r.root).replace('risk: standard', 'risk: high');
   const result = await override(r, 'change.yaml', proposed);
   expect(result.exitCode).toBe(0);
   expect(r.ghCalls().some((call) => call.startsWith('pr create'))).toBe(false);
   expect(remoteBranches(r)).toBe('');
   expect(yamlOf(r.root)).toBe(proposed);
-  expect(result.stdout).toContain('Not published: openintend/changes/c1/change.yaml is not the same on the default branch');
+  expect(result.stdout).toContain('Not published: ivk/changes/c1/change.yaml is not the same on the default branch');
   expect(result.stdout).toContain('  git commit -m');
   expect(result.stdout).toContain('--label owner-step');
 });
@@ -648,7 +648,7 @@ test('override: a file changed on the default branch is not published', async ()
 test('publish: a commit with no changes opens no pull request', async () => {
   // A step that rewrote change.yaml's records but added none: laid onto the tip, it is the tip's file.
   const r = approvedOnMain();
-  const path = 'openintend/changes/c1/change.yaml';
+  const path = 'ivk/changes/c1/change.yaml';
   const step = new OwnerStep(r.root, { env: r.env });
   expect(step.publishing).toBe(true);
   const before = step.watch([path]);

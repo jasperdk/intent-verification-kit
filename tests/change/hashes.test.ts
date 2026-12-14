@@ -5,12 +5,12 @@ import { changeHashes, type Hashes } from '../../src/change/hashes.js';
 import { loadChange } from '../../src/change/load.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK, write } from '../helpers/project.js';
 
-const C = 'openintend/changes/c1';
-const BASE = 'openintend/intents/cap/intent.md';
+const C = 'ivk/changes/c1';
+const BASE = 'ivk/intents/cap/intent.md';
 
 /** A flow 2 change that replaces an existing capability with complete files. */
 function setup(extra = 'corrects:\n  - old\ncapabilities:\n  - cap\n'): string {
-  return project({ ...flow2Files('c1', { extra }), [BASE]: INTENT_OK, 'openintend/intents/cap/spec.md': SPEC_OK });
+  return project({ ...flow2Files('c1', { extra }), [BASE]: INTENT_OK, 'ivk/intents/cap/spec.md': SPEC_OK });
 }
 
 const hashes = (root: string) => changeHashes(loadChange(root, 'c1'));
@@ -112,10 +112,10 @@ test('editing a spec file changes spec only', () => {
 });
 
 test('the canonical spec counts only when the change has no spec of its own', () => {
-  expect(afterEdit((root) => write(root, { 'openintend/intents/cap/spec.md': 'other\n' }))).toEqual([]);
-  const root = project({ ...flow2Files('c1', { spec: null }), [BASE]: INTENT_OK, 'openintend/intents/cap/spec.md': SPEC_OK });
+  expect(afterEdit((root) => write(root, { 'ivk/intents/cap/spec.md': 'other\n' }))).toEqual([]);
+  const root = project({ ...flow2Files('c1', { spec: null }), [BASE]: INTENT_OK, 'ivk/intents/cap/spec.md': SPEC_OK });
   const before = hashes(root);
-  write(root, { 'openintend/intents/cap/spec.md': `${SPEC_OK}\nmore\n` });
+  write(root, { 'ivk/intents/cap/spec.md': `${SPEC_OK}\nmore\n` });
   expect(changed(before, hashes(root))).toEqual(['spec']);
 });
 

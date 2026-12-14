@@ -15,7 +15,7 @@ answers with the harness's own exit codes. For `claude-code`:
   lets exactly `npm run build`, `npm ci` and `npm ci && npm run build` through and
   refuses every other call (see [Development](../development.md)); meanwhile the owner makes the change in
   their own shell or with [`ivk override`](override.md).
-- `stop`: exit `0` without `IVK_CHANGE` (its earlier name `OPENINTEND_CHANGE` is still read); otherwise runs `ivk loop` for
+- `stop`: exit `0` without `IVK_CHANGE`; otherwise runs `ivk loop` for
   that change and turns its continue (`1`) into `2` with the loop's line on stderr.
 
 An unknown harness or event exits `2`, and so does an adapter that cannot be loaded or
@@ -25,12 +25,15 @@ The tool-call hook refuses:
 
 - `ivk approve` (`--all` included), `accept`, `verdict` and `override`, and two commands
   only [older versions](../earlier-workflow.md#commands-that-are-gone) have, by any route
-  (`npx` and other package runners, also with a version such as `ivk@latest`, `node
-  bin/openintend.js`, inside `bash -c` or a here-document), and `gh` commands that add
+  and under every name the command has had (`npx` and other package runners, also with a
+  version such as `ivk@latest`, `node bin/ivk.js`, inside `bash -c` or a here-document),
+  and `gh` commands that add
   the label `owner-step`;
 - edits of the ledger, canonical intents and specs, the archive, the `loop.yaml` of a
   change, and the approved files of a change that has an approval (`change.yaml` and
-  `intents/`), checked at the path given and at its real destination. While another archive has moved an
+  `intents/`), checked at the path given and at its real destination, under either name of
+  the project folder (`ivk/`, and the folder under the product's earlier name in [an old
+  project](../old-project.md)). While another archive has moved an
   item the latest approval of a change was bound to, the files under its `intents/`
   may be edited, so the agent can correct them before a person approves again; what was
   approved decides that, never the files as they are now, and `change.yaml` stays refused;
@@ -39,7 +42,7 @@ The tool-call hook refuses:
   written with an approval included), judged by the text the edit leaves; an edit
   whose result cannot be told is refused;
 - an edit or write of `.claude/settings.json`, `.claude/settings.local.json`, the guard
-  workflow or the pre-push hook whose result removes or changes an installed hook
+  workflow (also under its name after the move, `.github/workflows/ivk-guard.yml`) or the pre-push hook whose result removes or changes an installed hook
   (its command prefix included) or turns hooks off. Other edits of the same files, such as an agent's permissions, pass;
 - a shell command that removes, moves, overwrites or edits in place one of those
   files or a folder holding one (`rm`, `mv`, `cp`, `tee`, `sed -i`, a `>` redirection,

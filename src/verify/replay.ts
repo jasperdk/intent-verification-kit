@@ -15,7 +15,7 @@ import { type Change, changesDir, EarlierChangeError, isBound, isChangeId, loadA
 import { validateFiles } from '../commands/validate.js';
 import { agentNext } from '../hints.js';
 import type { Issue } from '../intent/types.js';
-import { testRunners, UsageError, verifyTimeoutMs } from '../project.js';
+import { MOVE, PROJECT_FOLDER, testRunners, UsageError, verifyTimeoutMs } from '../project.js';
 import { runChangeChecks, toRecord } from './evidence.js';
 import { appendRun, readRedRuns, type RedReason, type RedRun, type ReplayItem, type ReplayRun } from './record.js';
 import { type ItemRed, itemName, redReason, redStatus } from './red.js';
@@ -83,7 +83,7 @@ function wrong(item: Target['item'], result: CheckResult, commit: string): { rea
 /** Run the setup command in a checkout; what it printed when it failed, or null. */
 function setUp(root: string, checkout: Checkout, setup: string, timeoutMs: number, runner: Runner): CheckResult | null {
   // The runner passes this process's environment on; the starting checkout is named for this command alone.
-  const names = ['IVK_CHECKOUT', 'OPENINTEND_CHECKOUT'];
+  const names = ['IVK_CHECKOUT'];
   const before = names.map((name) => process.env[name]);
   for (const name of names) process.env[name] = root;
   try {
@@ -186,8 +186,8 @@ function settingsFor(root: string): ReplaySettings {
   const settings = replaySettings(root);
   if (settings.testPaths.length === 0) {
     throw new UsageError(
-      '--replay needs verify.test_paths, the files that are tests, and openintend/config.yaml names none',
-      agentNext('add verify.test_paths to openintend/config.yaml, a list of globs such as "tests/**"; every other file comes from the red commit'),
+      '--replay needs verify.test_paths, the files that are tests, and ivk/config.yaml names none',
+      agentNext('add verify.test_paths to ivk/config.yaml, a list of globs such as "tests/**"; every other file comes from the red commit'),
     );
   }
   if (git(root, ['rev-parse', '--show-toplevel']) === null) {
@@ -315,7 +315,12 @@ export function replaySince(root: string, ref: string, runner: Runner): ChangeRe
   const settings = settingsFor(root);
   const base = baseOf(root, ref);
   const atBase = (path: string) => git(root, ['show', `${base}:./${path}`]);
-  const listed = git(root, ['ls-tree', '-r', '-z', '--name-only', base, '--', 'openintend/changes/']);
+  // A base from before the move (full-rename) holds the project, and the capability that changed its name with it, under their earlier names.
+  const moved = (git(root, ['ls-tree', '--name-only', base, '--', `${PROJECT_FOLDER}/config.yaml`]) ?? '').trim() === '' &&
+    (git(root, ['ls-tree', '--name-only', base, '--', `${MOVE.from}/config.yaml`]) ?? '').trim() !== '';
+  const folder = moved ? MOVE.from : PROJECT_FOLDER;
+  const capabilityAtBase = (capability: string) => (moved && capability === MOVE.capability.to ? MOVE.capability.from : capability);
+  const listed = git(root, ['ls-tree', '-r', '-z', '--name-only', base, '--', `${folder}/changes/`]);
   const files = (listed ?? '').split('\0').filter((path) => path !== '');
   const all = places(root);
 
@@ -323,8 +328,8 @@ export function replaySince(root: string, ref: string, runner: Runner): ChangeRe
   const redAtBase = (id: string): unknown[] =>
     files
       .filter((path) => {
-        const folder = /^openintend\/changes\/(?:archive\/([^/]+)|([^/]+))\/verify\.yaml$/.exec(path);
-        return folder !== null && (folder[2] === id || ARCHIVED.exec(folder[1] ?? '')?.[1] === id);
+        const at = new RegExp(`^${folder}/changes/(?:archive/([^/]+)|([^/]+))/verify\\.yaml$`).exec(path);
+        return at !== null && (at[2] === id || ARCHIVED.exec(at[1] ?? '')?.[1] === id);
       })
       .flatMap((path) => {
         try {
@@ -335,7 +340,7 @@ export function replaySince(root: string, ref: string, runner: Runner): ChangeRe
         }
       });
 
-  const newArchives = all.filter((p) => p.archived !== null && !files.some((path) => path.startsWith(`openintend/changes/archive/${p.archived}/`)));
+  const newArchives = all.filter((p) => p.archived !== null && !files.some((path) => path.startsWith(`${folder}/changes/archive/${p.archived}/`)));
   const befores = new Map(newArchives.map((p) => [p.archived, readBeforeFile(join(changesDir(root), 'archive', p.archived!, BEFORE))]));
 
   /** Why the record of what an archive replaced cannot be used, or null: it decides which items are new. */
@@ -345,7 +350,7 @@ export function replaySince(root: string, ref: string, runner: Runner): ChangeRe
     for (const { capability } of before.capabilities) {
       // Two archives of one branch build on each other; the base then knows only the first.
       const others = [...befores].some(([folder, other]) => folder !== place.archived && other?.capabilities.some((c) => c.capability === capability));
-      if (!others && textOf(before, capability, 'spec.md') !== atBase(`openintend/intents/${capability}/spec.md`)) {
+      if (!others && textOf(before, capability, 'spec.md') !== atBase(`${folder}/intents/${capabilityAtBase(capability)}/spec.md`)) {
         return `${BEFORE} does not hold the spec of ${capability} that ${ref} has: archive the change again`;
       }
     }

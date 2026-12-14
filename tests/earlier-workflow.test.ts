@@ -24,9 +24,9 @@ vi.setConfig({ testTimeout: 120_000 });
 
 /** The one message and the way on, for the old change `id`. */
 const message = (id: string) =>
-  `"${id}" is a change of the earlier workflow, which is removed: openintend/changes/${id}/change.yaml has no "flow: 2"`;
+  `"${id}" is a change of the earlier workflow, which is removed: ivk/changes/${id}/change.yaml has no "flow: 2"`;
 const wayOn = (id: string) =>
-  `keep what you need of its text, remove openintend/changes/${id}, and start an intent-driven change: ivk new ${id}, or another ID`;
+  `keep what you need of its text, remove ivk/changes/${id}, and start an intent-driven change: ivk new ${id}, or another ID`;
 const refusal = (id: string) => `${message(id)}\nNext (owner): ${wayOn(id)}. An agent stops here and says so.`;
 
 /** Every command the program registers, hidden ones and subcommands included, as it is typed. */
@@ -112,7 +112,7 @@ describe('an open change of the earlier workflow', () => {
     expect(snapshot(root)).toEqual(before);
     // An explicit `flow: 1` says the same as leaving it out.
     const explicit = project({ ...earlierFiles('old') });
-    const yaml = 'openintend/changes/old/change.yaml';
+    const yaml = 'ivk/changes/old/change.yaml';
     const one = project({ ...earlierFiles('old'), [yaml]: `flow: 1\n${readFileSync(join(explicit, yaml), 'utf8')}` });
     expect(cli(one, ['status', 'old']).stderr.trimEnd()).toBe(refusal('old'));
   });
@@ -130,8 +130,8 @@ describe('an open change of the earlier workflow', () => {
     const files = {
       ...earlierFiles('old'),
       ...flow2Files('waiting'),
-      'openintend/intents/cap/intent.md': INTENT_OK,
-      'openintend/intents/cap/spec.md': SPEC_OK,
+      'ivk/intents/cap/intent.md': INTENT_OK,
+      'ivk/intents/cap/spec.md': SPEC_OK,
     };
     const root = project(files);
     const before = snapshot(root);
@@ -151,7 +151,7 @@ describe('an open change of the earlier workflow', () => {
     expect(validated.errors).toBe(1);
     expect(validated.files.filter((f: { path: string }) => f.path.includes('/old/'))).toEqual([
       {
-        path: 'openintend/changes/old/change.yaml',
+        path: 'ivk/changes/old/change.yaml',
         risk: null,
         issues: [{ level: 'error', code: 'earlier-workflow', message: message('old'), hint: `Next (owner): ${wayOn('old')}. An agent stops here and says so.` }],
       },
@@ -167,13 +167,13 @@ describe('an open change of the earlier workflow', () => {
     expect(r.exitCode).toBe(0);
     expect(words(terminal.output())).toContain(`old: skipped, ${message('old')}; ${wayOn('old')}`);
     expect(terminal.output()).toContain('[1/1] "waiting"');
-    const approvals = (id: string) => parse(readFileSync(join(root, `openintend/changes/${id}/change.yaml`), 'utf8')).approvals;
+    const approvals = (id: string) => parse(readFileSync(join(root, `ivk/changes/${id}/change.yaml`), 'utf8')).approvals;
     expect(approvals('waiting')).toHaveLength(1);
-    expect(approvals('old')).toEqual(parse(files['openintend/changes/old/change.yaml']).approvals);
+    expect(approvals('old')).toEqual(parse(files['ivk/changes/old/change.yaml']).approvals);
   });
 
   test('every open change of this repository is intent-driven', () => {
-    const changes = join(REPO, 'openintend', 'changes');
+    const changes = join(REPO, 'ivk', 'changes');
     const open = readdirSync(changes).filter((name) => name !== 'archive' && existsSync(join(changes, name, 'change.yaml')));
     expect(open.filter((name) => parse(readFileSync(join(changes, name, 'change.yaml'), 'utf8')).flow !== 2)).toEqual([]);
   });
@@ -187,7 +187,7 @@ describe('what the earlier workflow recorded', () => {
 
   test('an archived old change is still known', async () => {
     const files = earlierFiles('old', 'archive/2026-11-01-old');
-    const root = project({ ...files, 'openintend/ledger.jsonl': `${JSON.stringify(LINE)}\n` });
+    const root = project({ ...files, 'ivk/ledger.jsonl': `${JSON.stringify(LINE)}\n` });
 
     expect(cli(root, ['status', 'old'])).toEqual({ exitCode: 0, stdout: 'old: archived on 2026-11-01\n', stderr: '' });
     expect(cli(root, ['loop', 'old']).stdout).toBe('old: stop (archived)\n');
@@ -199,14 +199,14 @@ describe('what the earlier workflow recorded', () => {
     expect(terminal.output()).toContain('overall 90');
 
     expect(cli(root, ['new', 'fix', '--capability', 'cap', '--corrects', 'old']).exitCode).toBe(0);
-    expect(parse(readFileSync(join(root, 'openintend/changes/fix/change.yaml'), 'utf8')).corrects).toEqual(['old']);
+    expect(parse(readFileSync(join(root, 'ivk/changes/fix/change.yaml'), 'utf8')).corrects).toEqual(['old']);
 
     for (const [path, text] of Object.entries(files)) expect(readFileSync(join(root, path), 'utf8'), path).toBe(text);
-    expect(readFileSync(join(root, 'openintend/ledger.jsonl'), 'utf8').split('\n')[0]).toBe(JSON.stringify(LINE));
+    expect(readFileSync(join(root, 'ivk/ledger.jsonl'), 'utf8').split('\n')[0]).toBe(JSON.stringify(LINE));
   });
 
   test("this repository's old ledger lines are read", () => {
-    const lines = repoFile('openintend/ledger.jsonl').split('\n').filter((line) => line !== '').map((line) => JSON.parse(line));
+    const lines = repoFile('ivk/ledger.jsonl').split('\n').filter((line) => line !== '').map((line) => JSON.parse(line));
     const old = lines.filter((line) => line.v === undefined || line.v === 1 || line.v === 2);
     expect(old).toHaveLength(5);
     expect(old.map((line) => line.id ?? line.change)).toContain('intent-format-and-validate');
@@ -224,7 +224,7 @@ describe('what the earlier workflow recorded', () => {
   test('an old-format canonical intent gets one warning and is outlined', () => {
     // At `high` the old rules asked for Ethical Considerations, and always for Validation.
     const intent = STANDARD_OK.replace('## Validation\nv\n', '');
-    const root = project({ 'openintend/intents/kept/intent.md': intent, 'openintend/intents/kept/capability.yaml': 'risk: high\n' });
+    const root = project({ 'ivk/intents/kept/intent.md': intent, 'ivk/intents/kept/capability.yaml': 'risk: high\n' });
     const r = cli(root, ['validate', '--json']);
     const out = JSON.parse(r.stdout);
     expect(r.exitCode).toBe(0);

@@ -3,8 +3,8 @@ import { coverageRefusals, uncoveredItems } from '../../src/change/coverage.js';
 import { loadChange } from '../../src/change/load.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK } from '../helpers/project.js';
 
-const C = 'openintend/changes/c1';
-const CANONICAL = { 'openintend/intents/cap/intent.md': INTENT_OK, 'openintend/intents/cap/spec.md': SPEC_OK };
+const C = 'ivk/changes/c1';
+const CANONICAL = { 'ivk/intents/cap/intent.md': INTENT_OK, 'ivk/intents/cap/spec.md': SPEC_OK };
 
 /** A change on the existing capability `cap`: an intent delta and, when given, a spec file. */
 function onExisting(delta: string | null, spec: Record<string, string> = {}): string {

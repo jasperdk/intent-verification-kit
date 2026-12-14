@@ -42,11 +42,11 @@ test('an intent with validation errors: fix them first', () => {
 
 test('a delta that does not fit: fix it first', () => {
   const files = flow2Files('x', { spec: null });
-  delete files['openintend/changes/x/intents/cap/intent.md'];
+  delete files['ivk/changes/x/intents/cap/intent.md'];
   const root = project({
     ...files,
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/changes/x/intents/cap/delta.md': '# Delta: cap\n\n## MODIFIED Outcomes\n\n### Outcome: Missing\nSomething is x.\n',
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/changes/x/intents/cap/delta.md': '# Delta: cap\n\n## MODIFIED Outcomes\n\n### Outcome: Missing\nSomething is x.\n',
   });
   const r = status(root, 'x');
   expect(r.exitCode).toBe(0);
@@ -79,7 +79,7 @@ test('the list form with two open changes, sorted by ID', () => {
 
 test('an archived ID says when it was archived and exits 0', () => {
   const event = { v: 2, id: 'old', date: '2026-01-02', risk: 'standard' };
-  const root = project({ 'openintend/ledger.jsonl': `${JSON.stringify(event)}\n` });
+  const root = project({ 'ivk/ledger.jsonl': `${JSON.stringify(event)}\n` });
   expect(status(root, 'old')).toEqual({ exitCode: 0, stdout: 'old: archived on 2026-01-02', stderr: '' });
   expect(JSON.parse(status(root, 'old', true).stdout)).toEqual({ change: 'old', archived: true, date: '2026-01-02' });
 });
@@ -100,7 +100,7 @@ test('the built binary prints status as JSON', () => {
 
 const failing: Runner = (command) => ({ command, status: 'failed', exitCode: 1, durationMs: 1, tail: 'boom' });
 const verifyX = (root: string, runner: Runner = passingRunner) => runVerify({ cwd: root, change: 'x', runner });
-const SPEC_FILE = 'openintend/changes/x/specs/cap/spec.md';
+const SPEC_FILE = 'ivk/changes/x/specs/cap/spec.md';
 const OWNER = /^ivk (approve|accept)\b/;
 
 /** Archive with every check passing, then `status` reports the change as archived. */
@@ -147,7 +147,7 @@ test('flow 2, standard: walked from approval to archive', () => {
   expect(next2(root)).toEqual({ command: 'ivk archive x', who: 'implementer' });
 
   // An edit to the intent closes its gate: the owner approves again.
-  write(root, { 'openintend/changes/x/intents/cap/intent.md': INTENT_OK.replace('why', 'why not') });
+  write(root, { 'ivk/changes/x/intents/cap/intent.md': INTENT_OK.replace('why', 'why not') });
   expect(next2(root)).toEqual({ command: 'ivk approve x', who: 'owner' });
   approveIntentAs(root, 'x');
   expect(next2(root)).toEqual({ command: 'ivk verify x', who: 'implementer' });
@@ -203,7 +203,7 @@ test('flow 2, high with an unchecked row: walked through accept, fix and revise-
     then: { command: 'ivk approve x', who: 'owner' },
     note: 'wrong goal',
   });
-  write(root, { 'openintend/changes/x/intents/cap/intent.md': HIGH_INTENT.replace('why', 'why, revised') });
+  write(root, { 'ivk/changes/x/intents/cap/intent.md': HIGH_INTENT.replace('why', 'why, revised') });
   expect(next2(root).command).toBe('revise the intent');
   approveIntentAs(root, 'x');
   expect(next2(root)).toEqual({ command: 'ivk verify x', who: 'implementer' });
@@ -225,8 +225,8 @@ test('flow 2, high with an unchecked row: walked through accept, fix and revise-
 
 test('flow 2: a standard change touching a high capability asks for an acceptance when a row is unchecked', () => {
   const root = project({
-    'openintend/intents/cap/intent.md': HIGH_INTENT,
-    'openintend/intents/cap/capability.yaml': 'risk: high\n',
+    'ivk/intents/cap/intent.md': HIGH_INTENT,
+    'ivk/intents/cap/capability.yaml': 'risk: high\n',
     ...flow2Files('x', { intent: HIGH_INTENT, spec: SPEC_UNCHECKED }),
   });
   approveIntentAs(root, 'x');
@@ -243,7 +243,7 @@ test('flow 2: validation errors come first', () => {
 
 test('flow 2: --json has change, risk, flow, gates, run, decision, progress and next', () => {
   const root = project(flow2Files('x', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }));
-  write(root, { 'openintend/changes/x/progress.md': '- 1. do it\n' });
+  write(root, { 'ivk/changes/x/progress.md': '- 1. do it\n' });
   approveIntentAs(root, 'x');
   expect(verifyX(root).exitCode).toBe(0);
   decideAs(root, 'x', 'fix', 'missing test');
@@ -279,14 +279,14 @@ test('flow 2: a change without progress.md says nothing about tasks done', () =>
 
 test('flow 2: a progress.md without a task line shows none done', () => {
   const root = project(flow2Files('x'));
-  write(root, { 'openintend/changes/x/progress.md': '# Progress: x\n' });
+  write(root, { 'ivk/changes/x/progress.md': '# Progress: x\n' });
   expect(status(root, 'x').stdout.split('\n')).toContain('Tasks done: 0');
   expect(JSON.parse(status(root, 'x', true).stdout).progress).toEqual([]);
 });
 
 test('flow 2: human output shows the three gates, the last run, tasks done and the next step', () => {
   const root = project(flow2Files('x'));
-  write(root, { 'openintend/changes/x/progress.md': '- 1. do it\n- 2. and this\n' });
+  write(root, { 'ivk/changes/x/progress.md': '- 1. do it\n- 2. and this\n' });
   expect(status(root, 'x').stdout.split('\n')).toEqual([
     'x (risk standard, flow 2)',
     '  intent: closed (no approval)',
@@ -327,21 +327,21 @@ function makeVerifiedHigh(root: string) {
 
 test('a broken verify.yaml: status of the change exits 2', () => {
   const root = project(flow2Files('x'));
-  write(root, { 'openintend/changes/x/verify.yaml': 'runs: 3\n' });
+  write(root, { 'ivk/changes/x/verify.yaml': 'runs: 3\n' });
   const r = status(root, 'x');
   expect(r.exitCode).toBe(2);
-  expect(r.stderr).toContain('openintend/changes/x/verify.yaml');
+  expect(r.stderr).toContain('ivk/changes/x/verify.yaml');
 });
 
 test('one unreadable change.yaml does not stop the list', () => {
   const root = project({ ...flow2Files('alpha'), ...flow2Files('x') });
-  write(root, { 'openintend/changes/broken/change.yaml': 'id: broken\nflow: 7\n' });
+  write(root, { 'ivk/changes/broken/change.yaml': 'id: broken\nflow: 7\n' });
   const r = status(root);
   expect(r.exitCode).toBe(0);
   const lines = r.stdout.split('\n');
   expect(lines[0]).toBe('alpha  standard  owner: ivk approve alpha');
   expect(lines[1]).toMatch(
-    /^broken {2}unreadable {2}owner: repair openintend\/changes\/broken\/change.yaml, then ivk approve broken \(.*flow.*\)$/,
+    /^broken {2}unreadable {2}owner: repair ivk\/changes\/broken\/change.yaml, then ivk approve broken \(.*flow.*\)$/,
   );
   expect(lines[2]).toBe('x  standard  owner: ivk approve x');
 
@@ -349,7 +349,7 @@ test('one unreadable change.yaml does not stop the list', () => {
   expect(json.changes[1]).toEqual({
     change: 'broken',
     risk: null,
-    next: { command: 'repair openintend/changes/broken/change.yaml, then ivk approve broken', who: 'owner', note: expect.stringContaining('flow') },
+    next: { command: 'repair ivk/changes/broken/change.yaml, then ivk approve broken', who: 'owner', note: expect.stringContaining('flow') },
   });
   // Asked for by name, the error is still a usage error.
   expect(status(root, 'broken').exitCode).toBe(2);
@@ -357,12 +357,12 @@ test('one unreadable change.yaml does not stop the list', () => {
 
 test('flow 2: a modified outcome only the canonical spec serves: the next step is writing the spec', () => {
   const files = flow2Files('x', { spec: null });
-  delete files['openintend/changes/x/intents/cap/intent.md'];
+  delete files['ivk/changes/x/intents/cap/intent.md'];
   const root = project({
     ...files,
-    'openintend/changes/x/intents/cap/delta.md': '# Delta: cap\n## MODIFIED Outcomes\n### Outcome: O\nSomething else is true.\n',
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
+    'ivk/changes/x/intents/cap/delta.md': '# Delta: cap\n## MODIFIED Outcomes\n### Outcome: O\nSomething else is true.\n',
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
   });
   approveIntentAs(root, 'x');
   expect(nextOf(root)).toEqual({
@@ -373,7 +373,7 @@ test('flow 2: a modified outcome only the canonical spec serves: the next step i
   expect(status(root, 'x').stdout).toContain('Next (implementer): write the spec for what the change alters, then ivk verify x');
 
   write(root, {
-    'openintend/changes/x/specs/cap/delta.md':
+    'ivk/changes/x/specs/cap/delta.md':
       '# Spec delta: cap\n## MODIFIED Criteria\n### Criterion: C\nServes: O\nIt SHALL work otherwise.\n' +
       '#### Scenario: S\n- GIVEN a\n- WHEN b\n- THEN c\n- CHECK: `check-s2`\n',
   });
@@ -396,7 +396,7 @@ const blockX = (root: string, minute: number, reason = 'A and B conflict') =>
 
 test('status shows the loop line', () => {
   const root = loopProject(20);
-  write(root, { 'openintend/changes/x/progress.md': '- 1. do it\n' });
+  write(root, { 'ivk/changes/x/progress.md': '- 1. do it\n' });
   expect(loopLineOf(root)).toBe('Loop: round 0 of 20');
   for (const minute of [1, 2, 3, 4]) expect(askLoop(root, minute).exitCode).toBe(1);
   const lines = status(root, 'x').stdout.split('\n');
@@ -486,7 +486,7 @@ test('status writes nothing while a block stands', () => {
   }
   expect(snapshot(root)).toEqual(before);
   // No stop was recorded by asking status: only the round and the block are there.
-  expect(readFileSync(join(root, 'openintend/changes/x/loop.yaml'), 'utf8').match(/type: /g)).toHaveLength(2);
+  expect(readFileSync(join(root, 'ivk/changes/x/loop.yaml'), 'utf8').match(/type: /g)).toHaveLength(2);
 });
 
 const CLASSED_SPEC = SPEC_OK.replace('- CHECK: `check-a`\n', '- CHECK: `check-a`\n- BASELINE: held before\n');

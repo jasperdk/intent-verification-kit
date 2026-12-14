@@ -41,7 +41,7 @@ export function headOf(root: string, own: string): Head | null {
 export const hasCommit = (root: string, commit: string): boolean => git(root, ['cat-file', '-e', `${commit}^{commit}`]) !== null;
 
 /** Temporary checkouts are folders with this prefix; `cleanup.ts` removes no other folder. */
-const PREFIX = 'openintend-replay-';
+const PREFIX = 'ivk-replay-';
 /** `cleanup.js` beside this file; `cleanup.ts` when the tests run the sources. */
 const CLEANUP = fileURLToPath(new URL(`./cleanup${extname(import.meta.url)}`, import.meta.url));
 

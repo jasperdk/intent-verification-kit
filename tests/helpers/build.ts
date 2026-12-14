@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const REPO = fileURLToPath(new URL('../..', import.meta.url));
-export const BIN = fileURLToPath(new URL('../../bin/openintend.js', import.meta.url));
+export const BIN = fileURLToPath(new URL('../../bin/ivk.js', import.meta.url));
 
 /** The newest modification time under `path`, folders included (a file added or removed changes its folder's time). */
 function newest(path: string): number {
@@ -31,7 +31,7 @@ export function upToDate(root: string, inputs: string[], stamp: string): boolean
 const SHARED = ['tsconfig.json', 'package.json', 'package-lock.json', 'node_modules/typescript/package.json'];
 
 /** Where the stamps are kept: outside `dist`, which is published. */
-const STAMPS = 'node_modules/.cache/openintend';
+const STAMPS = 'node_modules/.cache/ivk';
 
 /** Run `tsc` with `args` unless `output` exists and the build that wrote `stamp` is newer than every input. */
 function build(args: string[], inputs: string[], output: string, stamp: string): void {

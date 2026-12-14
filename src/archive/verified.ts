@@ -74,7 +74,7 @@ function check(change: Change, now: Date): Checked {
       if (issue.level === 'error') refusals.push(`${m.capability}: ${issue.code}: ${issue.message}`);
     }
     if (m.intent.source !== 'none' && m.spec.source === 'none') {
-      refusals.push(`${m.capability} has an intent but no spec: write openintend/changes/${id}/specs/${m.capability}/spec.md`);
+      refusals.push(`${m.capability} has an intent but no spec: write ivk/changes/${id}/specs/${m.capability}/spec.md`);
     }
   }
 
@@ -124,7 +124,7 @@ function check(change: Change, now: Date): Checked {
 
   // A replay of these files, when the project asks for one.
   const owed = replayOwed(change, hashes);
-  if (owed !== null) refusals.push(`${owed}: run "ivk verify ${id} --replay" (verify.replay_required in openintend/config.yaml)`);
+  if (owed !== null) refusals.push(`${owed}: run "ivk verify ${id} --replay" (verify.replay_required in ivk/config.yaml)`);
 
   // 4. Performers.
   if (!isPerformer(change.implementer)) {

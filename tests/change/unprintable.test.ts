@@ -26,7 +26,7 @@ afterEach(() => {
 
 function withChange(changeYaml: string, config?: string): string {
   const root = project(flow2Files('f', { risk: 'low' }), config);
-  write(root, { 'openintend/changes/f/change.yaml': changeYaml });
+  write(root, { 'ivk/changes/f/change.yaml': changeYaml });
   roots.push(root);
   return root;
 }
@@ -93,7 +93,7 @@ test('a ledger line with such a value as id, date or under corrects does not mak
   const root = project();
   roots.push(root);
   write(root, {
-    'openintend/ledger.jsonl':
+    'ivk/ledger.jsonl':
       [
         `{"id":${BAD_JSON}}`,
         `{"id":"z","date":${BAD_JSON}}`,

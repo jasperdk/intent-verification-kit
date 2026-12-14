@@ -10,7 +10,7 @@ import { cli } from './helpers/cli.js';
 import { flow2Files, project, snapshot } from './helpers/project.js';
 import { makeVerified, passingRunner } from './helpers/workflow.js';
 
-const LEDGER = 'openintend/ledger.jsonl';
+const LEDGER = 'ivk/ledger.jsonl';
 const NOW = new Date('2026-12-02T09:00:00Z');
 const sha = (text: string) => createHash('sha256').update(text).digest('hex');
 
@@ -54,8 +54,8 @@ test('an intact chain after earlier lines and matching canonical files: exit 0',
   const content = { cap: { intent: sha('I\n'), spec: sha('S\n') } };
   const root = project({
     [LEDGER]: chain(archiveLine('a'), parsed(archiveLine('b', { content })), { v: 3, type: 'verdict', id: 'b', date: '2026-12-09', verdict: 'met', note: '' }),
-    'openintend/intents/cap/intent.md': 'I\n',
-    'openintend/intents/cap/spec.md': 'S\n',
+    'ivk/intents/cap/intent.md': 'I\n',
+    'ivk/intents/cap/spec.md': 'S\n',
   });
   const before = snapshot(root);
   const r = check(root);
@@ -101,34 +101,34 @@ test('a canonical file that differs from what the latest line published is repor
   const latest = { cap: { intent: sha('I\n'), spec: sha('S\n') } };
   const files = (spec: string) => ({
     [LEDGER]: chain(parsed(archiveLine('a', { content: first })), parsed(archiveLine('b', { content: latest }))),
-    'openintend/intents/cap/intent.md': 'I\n',
-    'openintend/intents/cap/spec.md': spec,
+    'ivk/intents/cap/intent.md': 'I\n',
+    'ivk/intents/cap/spec.md': spec,
   });
   expect(check(project(files('S\n'))).exitCode).toBe(0);
   const edited = project(files('S, edited\n'));
   const r = check(edited);
   expect(r.exitCode).toBe(1);
-  expect(r.stdout).toContain('line 2: openintend/intents/cap/spec.md differs from what line 2 published for cap');
+  expect(r.stdout).toContain('line 2: ivk/intents/cap/spec.md differs from what line 2 published for cap');
   expect(JSON.parse(check(edited, true).stdout).problems).toEqual([
-    { line: 2, kind: 'content', capability: 'cap', file: 'openintend/intents/cap/spec.md', message: 'openintend/intents/cap/spec.md differs from what line 2 published for cap' },
+    { line: 2, kind: 'content', capability: 'cap', file: 'ivk/intents/cap/spec.md', message: 'ivk/intents/cap/spec.md differs from what line 2 published for cap' },
   ]);
-  rmSync(join(edited, 'openintend/intents/cap/intent.md'));
-  expect(check(edited).stdout).toContain('openintend/intents/cap/intent.md is missing; line 2 published it for cap');
+  rmSync(join(edited, 'ivk/intents/cap/intent.md'));
+  expect(check(edited).stdout).toContain('ivk/intents/cap/intent.md is missing; line 2 published it for cap');
 });
 
 test('a canonical intent recorded as null must not exist', () => {
   const content = { cap: { intent: null, spec: sha('S\n') } };
-  const root = project({ [LEDGER]: chain(parsed(archiveLine('a', { content }))), 'openintend/intents/cap/spec.md': 'S\n' });
+  const root = project({ [LEDGER]: chain(parsed(archiveLine('a', { content }))), 'ivk/intents/cap/spec.md': 'S\n' });
   expect(check(root).exitCode).toBe(0);
-  writeFileSync(join(root, 'openintend/intents/cap/intent.md'), 'I\n');
-  expect(check(root).stdout).toContain('openintend/intents/cap/intent.md exists; line 1 published none for cap');
+  writeFileSync(join(root, 'ivk/intents/cap/intent.md'), 'I\n');
+  expect(check(root).stdout).toContain('ivk/intents/cap/intent.md exists; line 1 published none for cap');
 });
 
 test('a capability key outside openintend/intents is reported and not read', () => {
   const content = { '../../x': { intent: null, spec: sha('S\n') } };
   const r = check(project({ [LEDGER]: chain(parsed(archiveLine('a', { content }))) }));
   expect(r.exitCode).toBe(1);
-  expect(r.stdout).toContain('line 1: "../../x" is not a capability under openintend/intents');
+  expect(r.stdout).toContain('line 1: "../../x" is not a capability under ivk/intents');
 });
 
 test('after a real archive the check passes; an edit to the published spec fails it', () => {
@@ -136,7 +136,7 @@ test('after a real archive the check passes; an edit to the published spec fails
   makeVerified(root, 'c1');
   expect(runArchive({ cwd: root, change: 'c1', now: NOW, runner: passingRunner }).exitCode).toBe(0);
   expect(check(root).exitCode).toBe(0);
-  const spec = join(root, 'openintend/intents/cap/spec.md');
+  const spec = join(root, 'ivk/intents/cap/spec.md');
   writeFileSync(spec, `${readFileSync(spec, 'utf8')}\nedited\n`);
   expect(check(root).exitCode).toBe(1);
 });

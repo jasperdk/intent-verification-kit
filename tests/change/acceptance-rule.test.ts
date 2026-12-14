@@ -38,7 +38,7 @@ const blocker = (root: string) => {
 };
 const status = (root: string) => JSON.parse(runStatus({ cwd: root, change: 'c1', json: true }).stdout);
 const ledgerLine = (root: string) => {
-  const lines = readFileSync(join(root, 'openintend/ledger.jsonl'), 'utf8').trim().split('\n');
+  const lines = readFileSync(join(root, 'ivk/ledger.jsonl'), 'utf8').trim().split('\n');
   return JSON.parse(lines[lines.length - 1]);
 };
 

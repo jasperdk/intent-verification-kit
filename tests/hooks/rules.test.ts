@@ -57,13 +57,13 @@ test.each([
 test('a write to the ledger or an approved file is refused; other files are allowed', () => {
   const root = project(flow2Files('demo'));
   approveIntentAs(root, 'demo');
-  expect(checkWrite(root, join(root, 'openintend/ledger.jsonl'), '')).toMatch(/Rule 4/);
-  expect(checkWrite(root, 'openintend/changes/demo/intents/cap/intent.md', 'x')).toMatch(/Rule 2/);
+  expect(checkWrite(root, join(root, 'ivk/ledger.jsonl'), '')).toMatch(/Rule 4/);
+  expect(checkWrite(root, 'ivk/changes/demo/intents/cap/intent.md', 'x')).toMatch(/Rule 2/);
   expect(checkWrite(root, 'src/x.ts', 'x')).toBeNull();
 });
 
 test('a write whose result is unknown is still checked by its path', () => {
   const root = project();
-  expect(checkWrite(root, 'openintend/ledger.jsonl', undefined)).toMatch(/Rule 4/);
+  expect(checkWrite(root, 'ivk/ledger.jsonl', undefined)).toMatch(/Rule 4/);
   expect(checkWrite(root, 'notes.md', undefined)).toBeNull();
 });

@@ -2,7 +2,7 @@
 
 A harness (the program that runs an agent) may offer its agent *skills*: texts with a
 one-line description, read only when the work at hand matches it. Intent Verification Kit has one
-skill, `openintend-spec`, for the moment an agent writes or changes the spec of a change
+skill, `ivk-spec`, for the moment an agent writes or changes the spec of a change
 whose intent is approved. It leads the agent to
 [`ivk instructions spec`](instructions.md), which the block `init` writes into
 `AGENTS.md` only names in its last line.
@@ -19,7 +19,7 @@ whether or not it is there is the [gate](gate.md), [`verify`](verify.md) and the
 
 | Harness | The skill file |
 |---|---|
-| Claude Code | `.claude/skills/openintend-spec/SKILL.md` |
+| Claude Code | `.claude/skills/ivk-spec/SKILL.md` |
 
 Other harnesses are not covered: a harness gets the skill when its adapter (its folder in
 the package's `adapters/`) has a place for skills.
@@ -31,7 +31,7 @@ file with what was done: `added`, `updated` or `unchanged`. Run again, it change
 `--dry-run` prints the same lines (`would add`, `would update`) and writes nothing.
 
 ```text
-.claude/skills/openintend-spec/SKILL.md: added claude-code openintend-spec
+.claude/skills/ivk-spec/SKILL.md: added claude-code ivk-spec
 ```
 
 The file holds a marker line that says Intent Verification Kit wrote it. A file with the marker is
@@ -53,12 +53,12 @@ Lists each skill file with its state, and writes nothing:
 | State | Meaning |
 |---|---|
 | `current` | What this version of Intent Verification Kit writes; rewritten line endings do not count |
-| `out of date` | It has the marker and other text: `ivk skills install` updates it |
+| `out of date` | It has the marker and other text, or the skill is still under its earlier name ([an old project](../old-project.md)): `ivk skills install` updates it and removes the earlier one |
 | `missing` | There is no file |
 | `not Intent Verification Kit's` | There is a file without the marker |
 
 ```text
-claude-code openintend-spec  current  (.claude/skills/openintend-spec/SKILL.md)
+claude-code ivk-spec  current  (.claude/skills/ivk-spec/SKILL.md)
 ```
 
 Exit `0` when every file is `current`; `1` when one is not; `2` outside a project or when
@@ -85,4 +85,4 @@ change it:
 
 Its description, which the agent sees before it takes the skill up:
 
-> Read this before writing or changing the spec of an Intent Verification Kit change (a file under openintend/changes/, in its specs/ folder), once the intent of the change is approved.
+> Read this before writing or changing the spec of an Intent Verification Kit change (a file under ivk/changes/, in its specs/ folder), once the intent of the change is approved.

@@ -24,8 +24,8 @@ import { passingRunner } from './helpers/workflow.js';
 // Each publish command is a shell started through a node process.
 vi.setConfig({ testTimeout: 60_000 });
 
-const CONFIG = 'openintend/config.yaml';
-const CHANGE = 'openintend/changes/c1/change.yaml';
+const CONFIG = 'ivk/config.yaml';
+const CHANGE = 'ivk/changes/c1/change.yaml';
 const NAME = 'Ada Lovelace';
 /** A publish command that keeps each payload it reads on a line of its own. */
 const RECORD = 'cat >> payloads.txt';
@@ -133,9 +133,9 @@ test('the command route works outside a git repository', async () => {
 
 test('an unusable publish setting stops the step before it asks', async () => {
   for (const [config, reason] of [
-    [configWith('  via: gitlab\n'), 'Invalid publish.via "gitlab" in openintend/config.yaml'],
-    [configWith('  via: command\n'), 'publish.via is command but publish.command is not set in openintend/config.yaml'],
-    [configWith('  via: command\n  command: ""\n'), 'Invalid publish.command "" in openintend/config.yaml'],
+    [configWith('  via: gitlab\n'), 'Invalid publish.via "gitlab" in ivk/config.yaml'],
+    [configWith('  via: command\n'), 'publish.via is command but publish.command is not set in ivk/config.yaml'],
+    [configWith('  via: command\n  command: ""\n'), 'Invalid publish.command "" in ivk/config.yaml'],
   ]) {
     expect(configIssues(config, CONFIG_KEYS)[0].message, config).toContain(reason);
     const r = cloneWith(config);
@@ -205,9 +205,9 @@ test('the payload of a change new to the default branch names its approved files
   const result = await approve(r);
   expect(result.exitCode).toBe(0);
   const [payload] = payloads(r.root);
-  expect(payload.files).toEqual([CHANGE, 'openintend/changes/c1/intents/cap/intent.md']);
+  expect(payload.files).toEqual([CHANGE, 'ivk/changes/c1/intents/cap/intent.md']);
   expect(payload.body).toContain('also opens the change `c1`');
-  expect(result.stdout).toContain('Not published, as the approval does not cover them; they stay in your checkout: openintend/changes/c1/design.md');
+  expect(result.stdout).toContain('Not published, as the approval does not cover them; they stay in your checkout: ivk/changes/c1/design.md');
 });
 
 /** A clone with a verified high change `c1` that asks for an acceptance. */
@@ -240,20 +240,20 @@ test('each owner step names itself and its changes in the payload', async () => 
   expect(approved.exitCode).toBe(0);
   expect(only(all)).toMatchObject({
     step: 'approve', changes: ['a', 'b'], subject: 'change: approve 2 intents', branch: 'owner-step/approve-all',
-    files: ['openintend/changes/a/change.yaml', 'openintend/changes/b/change.yaml'],
+    files: ['ivk/changes/a/change.yaml', 'ivk/changes/b/change.yaml'],
   });
 
   const accepted = acceptable(config);
   expect((await accept(accepted)).exitCode).toBe(0);
   const acceptance = only(accepted);
   expect(acceptance).toMatchObject({ step: 'accept', changes: ['c1'], subject: 'change: accept c1', branch: 'owner-step/c1-accept' });
-  expect(acceptance.files).toEqual([CHANGE, ...['fidelity.md', 'files.txt', 'verify.yaml'].map((f) => `openintend/changes/c1/reviews/01/${f}`)]);
+  expect(acceptance.files).toEqual([CHANGE, ...['fidelity.md', 'files.txt', 'verify.yaml'].map((f) => `ivk/changes/c1/reviews/01/${f}`)]);
 
-  const judged = repo({ 'openintend/ledger.jsonl': ARCHIVE_LINE, [CONFIG]: config });
+  const judged = repo({ 'ivk/ledger.jsonl': ARCHIVE_LINE, [CONFIG]: config });
   const verdict = await runVerdict({ cwd: judged.root, change: 'a', terminal: fakeTerminal(['1']), publish: { env: judged.env } });
   expect(verdict.exitCode).toBe(0);
   expect(only(judged)).toMatchObject({
-    step: 'verdict', changes: ['a'], files: ['openintend/ledger.jsonl'], subject: 'change: verdict a', branch: 'owner-step/a-verdict',
+    step: 'verdict', changes: ['a'], files: ['ivk/ledger.jsonl'], subject: 'change: verdict a', branch: 'owner-step/a-verdict',
   });
 
   const edited = cloneWith(config);
@@ -448,7 +448,7 @@ test('only the owner-step label waives a changed publish route', () => {
   const base = project(files, commandConfig('./publish', zone));
   approveIntentAs(base, 'c1');
   const head = project(
-    { ...files, [CHANGE]: read(base, CHANGE), 'openintend/changes/c1/design.md': '# Design\nchanged\n', 'src/a.ts': 'x\n' },
+    { ...files, [CHANGE]: read(base, CHANGE), 'ivk/changes/c1/design.md': '# Design\nchanged\n', 'src/a.ts': 'x\n' },
     commandConfig('curl x', zone),
   );
   const without = guard({ base, head });
@@ -483,14 +483,14 @@ test('a publish command sees the records already written', async () => {
   const on = 'on:\n  approved: echo event >> order.txt\n';
   const all = repo({
     ...flow2Files('a'), ...flow2Files('b'),
-    [CONFIG]: commandConfig('cat openintend/changes/*/change.yaml > seen.txt; echo publish >> order.txt', on),
+    [CONFIG]: commandConfig('cat ivk/changes/*/change.yaml > seen.txt; echo publish >> order.txt', on),
   });
   await runApproveAll({ cwd: all.root, terminal: fakeTerminal(['', '1', '1']), defaultName: () => NAME, publish: { env: all.env } });
   expect(existsSync(join(all.root, 'seen.txt'))).toBe(true);
   expect(read(all.root, 'seen.txt').split(`by: ${NAME}`)).toHaveLength(3);
   expect(read(all.root, 'order.txt')).toBe('publish\nevent\nevent\n');
 
-  const accepted = acceptable(commandConfig('cp openintend/changes/c1/change.yaml seen.yaml; ls openintend/changes/c1/reviews/01 > seen.txt'));
+  const accepted = acceptable(commandConfig('cp ivk/changes/c1/change.yaml seen.yaml; ls ivk/changes/c1/reviews/01 > seen.txt'));
   expect((await accept(accepted)).exitCode).toBe(0);
   expect(read(accepted.root, 'seen.yaml')).toBe(read(accepted.root, CHANGE));
   expect(read(accepted.root, 'seen.yaml')).toContain('accept-with-gaps');

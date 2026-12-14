@@ -40,7 +40,7 @@ function klass(risk: string, n: number, met: number, unknown = 0): string[] {
   return out;
 }
 
-const ledger = (ls: string[], json = false) => runLedger({ cwd: project({ 'openintend/ledger.jsonl': lines(ls) }), json });
+const ledger = (ls: string[], json = false) => runLedger({ cwd: project({ 'ivk/ledger.jsonl': lines(ls) }), json });
 const classLines = (ls: string[]) => {
   const out = ledger(ls).stdout.split('\n');
   return out.slice(out.indexOf(HEADING) + 1);
@@ -147,7 +147,7 @@ test("named as IDD's thresholds", () => {
 });
 
 test('json carries the figures', () => {
-  const root = project({ 'openintend/ledger.jsonl': lines([...klass('standard', 6, 5, 1)]) });
+  const root = project({ 'ivk/ledger.jsonl': lines([...klass('standard', 6, 5, 1)]) });
   const r = cli(root, ['ledger', '--json']);
   expect(r.exitCode).toBe(0);
   expect(JSON.parse(r.stdout).verdictRates).toEqual([
@@ -196,7 +196,7 @@ function snapshot(dir: string): Record<string, string> {
 }
 
 test('report only', () => {
-  const root = project({ 'openintend/ledger.jsonl': lines(klass('high', 50, 50)) });
+  const root = project({ 'ivk/ledger.jsonl': lines(klass('high', 50, 50)) });
   const before = snapshot(root);
   const r = cli(root, ['ledger']);
   expect(r.exitCode).toBe(0);

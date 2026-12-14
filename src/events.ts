@@ -13,7 +13,7 @@ import { type CheckResult, howEnded, indentTail, shellRunner } from './verify/ru
 
 /**
  * Event commands: the shell commands a project names per event under `on:` in
- * `openintend/config.yaml`. A step fires its event as its last act, after it has
+ * `ivk/config.yaml`. A step fires its event as its last act, after it has
  * written everything it records; each command reads the event as JSON on stdin, runs
  * from the project root with the time limit of a check, and can never change the
  * step: a failure is a warning, and the step's own output and exit code stand.
@@ -51,7 +51,7 @@ export interface EventBase {
 /** Whether `config.yaml` at `root` has an `on:` key, usable or not; false when the config cannot be read. */
 export function hasEventMap(root: string): boolean {
   try {
-    const on = readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml').on;
+    const on = readYaml(join(root, CONFIG_PATH), 'ivk/config.yaml').on;
     return on !== undefined && on !== null;
   } catch {
     return false;
@@ -74,7 +74,7 @@ export function fireEvent(
   let commands: string[];
   let timeoutMs: number;
   try {
-    const config = readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml');
+    const config = readYaml(join(root, CONFIG_PATH), 'ivk/config.yaml');
     eventMapOf(config);
     commands = eventCommandsOf(config, event);
     timeoutMs = verifyTimeoutMsOf(config);

@@ -11,15 +11,15 @@ export function issueHint(root: string, path: string, code: string): string {
   const fix = fixOf(code);
   if (code === 'old-format' || code === 'config-not-read') return agentNext(fix);
   // config.yaml holds the owner's settings: risk zones (`force_high`), the risk policy (`risk:`) and the loop budget.
-  if (path === 'openintend/config.yaml') return ownerNext(`${fix}, in ${path}`);
-  const canonical = /^openintend\/intents\/(.+)\/[^/]+$/.exec(path);
+  if (path === 'ivk/config.yaml') return ownerNext(`${fix}, in ${path}`);
+  const canonical = /^ivk\/intents\/(.+)\/[^/]+$/.exec(path);
   if (canonical) {
     return ownerNext(
       `open a change for ${canonical[1]} (ivk new <change> --capability ${canonical[1]}), and in it ${fix}: ` +
         `${path} is canonical and written only by ivk archive`,
     );
   }
-  const inChange = /^openintend\/changes\/([^/]+)\/(.+)$/.exec(path);
+  const inChange = /^ivk\/changes\/([^/]+)\/(.+)$/.exec(path);
   if (inChange && inChange[1] !== 'archive' && protectedFiles(root, inChange[1])?.test(inChange[2])) {
     return ownerNext(`in the approved ${path}, ${fix}, then ivk approve ${inChange[1]}`);
   }

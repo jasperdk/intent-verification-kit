@@ -31,7 +31,7 @@ import {
 // Each test makes projects, some with git and a remote.
 vi.setConfig({ testTimeout: 60_000 });
 
-const loadLine = (root: string) => JSON.parse(read(root, 'openintend/ledger.jsonl').trim().split('\n').at(-1)!) as Record<string, unknown>;
+const loadLine = (root: string) => JSON.parse(read(root, 'ivk/ledger.jsonl').trim().split('\n').at(-1)!) as Record<string, unknown>;
 const accept = (root: string, id = 'h') => gatesOf(root, id).accept;
 /** Edit a canonical file as the archive of another change would leave it. */
 const move = (root: string, file: string, from: string, to: string) => {
@@ -72,12 +72,12 @@ test('an unrelated archive of another capability the change touches leaves the a
     ...canonicalOf('cap'),
     ...canonicalOf('cap2'),
     ...H,
-    'openintend/changes/h/change.yaml': `${H['openintend/changes/h/change.yaml']}capabilities: [cap2]\n`,
+    'ivk/changes/h/change.yaml': `${H['ivk/changes/h/change.yaml']}capabilities: [cap2]\n`,
   });
   ready(root, 'h');
-  move(root, 'openintend/intents/cap2/spec.md', 'It SHALL work.', 'It SHALL work well.');
+  move(root, 'ivk/intents/cap2/spec.md', 'It SHALL work.', 'It SHALL work well.');
   expect(accept(root)).toMatchObject({ open: true });
-  move(root, 'openintend/intents/cap2/spec.md', 'none (read by hand)', 'none (nobody looked)');
+  move(root, 'ivk/intents/cap2/spec.md', 'none (read by hand)', 'none (nobody looked)');
   expect(accept(root)).toEqual({ open: false, reason: 'stale: unchecked row cap2: Constraint "A" reworded' });
 });
 
@@ -93,7 +93,7 @@ test('a row that is no longer unchecked ends no acceptance', () => {
 test("an edit of the change's own files ends the acceptance and the reason says so", () => {
   const root = projectWith(H);
   ready(root, 'h');
-  move(root, 'openintend/changes/h/specs/cap/delta.md', 'It SHALL do n.', 'It SHALL do n well.');
+  move(root, 'ivk/changes/h/specs/cap/delta.md', 'It SHALL do n.', 'It SHALL do n well.');
   expect(accept(root)).toEqual({ open: false, reason: "stale: the change's own files changed" });
   const gate = runGate({ cwd: root, change: 'h', step: 'accept' });
   expect(gate.exitCode).toBe(1);
@@ -103,7 +103,7 @@ test("an edit of the change's own files ends the acceptance and the reason says 
 test('an edit of the intent ends the acceptance, also after the intent is approved again', () => {
   const root = projectWith(H);
   ready(root, 'h');
-  move(root, 'openintend/changes/h/intents/cap/delta.md', 'A new thing is true.', 'A newer thing is true.');
+  move(root, 'ivk/changes/h/intents/cap/delta.md', 'A new thing is true.', 'A newer thing is true.');
   expect(accept(root)).toEqual({ open: false, reason: 'intent closed' });
   approveIntentAs(root, 'h');
   expect(accept(root)).toEqual({ open: false, reason: "stale: the change's own files changed" });
@@ -178,12 +178,12 @@ test('a row that became unchecked, or is unchecked in other words, ends the acce
 });
 
 test('a change with complete files is bound to the whole canonical files', () => {
-  const dir = 'openintend/changes/h';
+  const dir = 'ivk/changes/h';
   const { [`${dir}/intents/cap/delta.md`]: _i, [`${dir}/specs/cap/delta.md`]: _s, ...rest } = H;
   const complete = { ...rest, [`${dir}/intents/cap/intent.md`]: INTENT, [`${dir}/specs/cap/spec.md`]: SPEC, ...canonicalOf('cap2') };
   const root = projectWith({ ...complete, [`${dir}/change.yaml`]: `${rest[`${dir}/change.yaml`]}capabilities: [cap2]\n` });
   ready(root, 'h');
-  move(root, 'openintend/intents/cap2/spec.md', 'It SHALL work.', 'It SHALL work well.');
+  move(root, 'ivk/intents/cap2/spec.md', 'It SHALL work.', 'It SHALL work well.');
   expect(accept(root).open).toBe(true);
   move(root, SPEC_FILE, 'It SHALL work.', 'It SHALL always work.');
   expect(accept(root)).toEqual({ open: false, reason: 'stale: cap: the canonical spec changed' });
@@ -192,7 +192,7 @@ test('a change with complete files is bound to the whole canonical files', () =>
 test('several reasons are all named', () => {
   const root = projectWith(H);
   ready(root, 'h');
-  move(root, 'openintend/changes/h/specs/cap/delta.md', 'It SHALL do n.', 'It SHALL do n well.');
+  move(root, 'ivk/changes/h/specs/cap/delta.md', 'It SHALL do n.', 'It SHALL do n well.');
   move(root, SPEC_FILE, 'It SHALL work.', 'It SHALL always work.');
   move(root, SPEC_FILE, 'none (read by hand)', 'none (nobody looked)');
   expect(accept(root)).toEqual({
@@ -232,7 +232,7 @@ test('the five acceptances of docs-split: the second and third are not asked, th
   expect(accept(root).open).toBe(true);
   expect(loadChange(root, 'h').decisions).toHaveLength(1);
   // 5: the change corrects a CHECK line of its own spec.
-  move(root, 'openintend/changes/h/specs/cap/delta.md', '`check-n`', '`check-n-corrected`');
+  move(root, 'ivk/changes/h/specs/cap/delta.md', '`check-n`', '`check-n-corrected`');
   verify(root, 'h');
   expect(accept(root).open).toBe(false);
   expect(archive(root, 'h').exitCode).toBe(1);
@@ -254,7 +254,7 @@ test('an acceptance recorded without what it was made on stays bound to the whol
 test('a record of what an acceptance was made on that cannot be read is a broken project file', () => {
   const root = projectWith(H);
   ready(root, 'h');
-  const file = join(root, 'openintend/changes/h/change.yaml');
+  const file = join(root, 'ivk/changes/h/change.yaml');
   const text = readFileSync(file, 'utf8');
   expect(text).toMatch(/bound:\n {6}own: /);
   writeFileSync(file, text.replace(/( {4}bound:)\n {6}own: .*\n/, '$1\n      own: 7\n'));

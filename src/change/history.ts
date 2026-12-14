@@ -30,7 +30,7 @@ function contentAt(root: string, commit: string, path: string): DigestContent | 
 const commitsOf = (root: string, paths: string[]): string[] =>
   (git(root, ['log', '--format=%H', 'HEAD', '--', ...paths]) ?? '').split('\n').filter(Boolean);
 
-const canonicalPath = (capability: string) => `openintend/intents/${capability}/intent.md`;
+const canonicalPath = (capability: string) => `ivk/intents/${capability}/intent.md`;
 const foundCanonical = new Map<string, Map<string, DigestContent | null> | null>();
 
 /**
@@ -67,7 +67,7 @@ export interface ApprovedChange {
 export function approvedChange(change: Change, approval: Approval): ApprovedChange | null {
   if (changeHashes(change).approval === approval.digest) return { change, files: intentFiles(change) };
   const { root, id } = change;
-  const dir = `openintend/changes/${id}`;
+  const dir = `ivk/changes/${id}`;
   for (const commit of commitsOf(root, [dir])) {
     const yaml = git(root, ['show', `${commit}:./${dir}/change.yaml`]);
     const listed = git(root, ['ls-tree', '-r', '-z', '--name-only', commit, '--', `./${dir}/intents/`]);

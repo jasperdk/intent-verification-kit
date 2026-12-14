@@ -38,12 +38,12 @@ handover (new)
     1. The note is plain text
        It can be read on any terminal.
 
-  Full text: openintend/changes/shift-handover/intents/handover/intent.md
+  Full text: ivk/changes/shift-handover/intents/handover/intent.md
 
 This approval covers:
-  - openintend/changes/shift-handover/change.yaml (id "shift-handover", risk
+  - ivk/changes/shift-handover/change.yaml (id "shift-handover", risk
     "standard")
-  - openintend/changes/shift-handover/intents/handover/intent.md
+  - ivk/changes/shift-handover/intents/handover/intent.md
 You will not be asked again: the change is archived when its checks pass.
 Your name [A. Reviewer]:
   1. Approve: the agent may derive the spec and build it
@@ -75,8 +75,8 @@ handover (changes the canonical intent)
        Nobody edits a note after the shift ended.
 
   Unchanged: 1 outcome, 1 constraint, 2 sections, in
-  openintend/intents/handover/intent.md
-  Full text: openintend/changes/shift-notes/intents/handover/delta.md
+  ivk/intents/handover/intent.md
+  Full text: ivk/changes/shift-notes/intents/handover/delta.md
 ```
 
 - `[new]`: the whole outcome or constraint. `[removed]`: its whole text as it is now, and
@@ -213,7 +213,7 @@ Your name [A. Reviewer]:
       1. The next shift knows what is left
     Constraints
       1. The note is plain text
-    Full text: openintend/changes/shift-handover/intents/handover/intent.md
+    Full text: ivk/changes/shift-handover/intents/handover/intent.md
   1. Approve: the agent may derive the spec and build it
   2. Skip: nothing is recorded for this change
 Choice (1-2):

@@ -51,7 +51,7 @@ test('not built: the hook script refuses what it would check and names the build
   expect(approve.exitCode).toBe(2);
   expect(approve.stderr).toMatch(/npm run build/);
 
-  const edit = JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: join(copy, 'openintend/ledger.jsonl') } });
+  const edit = JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: join(copy, 'ivk/ledger.jsonl') } });
   expect(run(script, [], edit, copy).exitCode).toBe(2);
 
   const settings = JSON.stringify({ tool_name: 'Write', tool_input: { file_path: join(copy, '.claude/settings.json'), content: '{}' } });

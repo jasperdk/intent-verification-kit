@@ -1,0 +1,9 @@
+id: "guard-gaps"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+red: required
+implementer: "agent:claude"
+created: "2026-12-11"
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-12T11:59:02.225Z, digest: a0bb47a65302376e1c6d7ead423f92abe1a583e6625acb2ee9d9a99922851385, base: ac6aa48793d6d9259585e404484179db151b3c3cc140ad5d06b52cb0702ff24e } ]

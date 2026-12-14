@@ -11,9 +11,9 @@ import { REPO, repoFile } from './docs.js';
  */
 export function specsWith(id: string): Map<string, string> {
   const specs = new Map(
-    readdirSync(join(REPO, 'openintend/intents')).map((name): [string, string] => [name, repoFile(`openintend/intents/${name}/spec.md`)]),
+    readdirSync(join(REPO, 'ivk/intents')).map((name): [string, string] => [name, repoFile(`ivk/intents/${name}/spec.md`)]),
   );
-  if (existsSync(join(REPO, 'openintend/changes', id))) {
+  if (existsSync(join(REPO, 'ivk/changes', id))) {
     for (const merged of mergedCapabilities(loadChange(REPO, id))) if (merged.spec.text !== null) specs.set(merged.capability, merged.spec.text);
   }
   return specs;
@@ -21,7 +21,7 @@ export function specsWith(id: string): Map<string, string> {
 
 /** The specs every open change will leave, as `[capability, spec]`: a test renamed there is named by its own spec until it is archived. */
 export function openSpecs(): Array<[string, string]> {
-  const ids = readdirSync(join(REPO, 'openintend/changes')).filter((id) => existsSync(join(REPO, 'openintend/changes', id, 'change.yaml')));
+  const ids = readdirSync(join(REPO, 'ivk/changes')).filter((id) => existsSync(join(REPO, 'ivk/changes', id, 'change.yaml')));
   return ids.flatMap((id) =>
     mergedCapabilities(loadChange(REPO, id)).flatMap((merged): Array<[string, string]> => (merged.spec.text === null ? [] : [[merged.capability, merged.spec.text]])),
   );

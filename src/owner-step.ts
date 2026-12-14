@@ -410,7 +410,7 @@ export class OwnerStep {
 
     const branch = this.freeBranch(`owner-step/${input.branch}`);
     // Build the commit in a separate index: the owner's branch, index and files stay as they are.
-    const scratch = mkdtempSync(join(tmpdir(), 'openintend-owner-step-'));
+    const scratch = mkdtempSync(join(tmpdir(), 'ivk-owner-step-'));
     const index = { GIT_INDEX_FILE: join(scratch, 'index') };
     let commit: string;
     try {
@@ -523,7 +523,7 @@ export class OwnerStep {
         if (!same) out.push(`${file} is not the same on the default branch`);
       }
     }
-    const ledger = 'openintend/ledger.jsonl';
+    const ledger = 'ivk/ledger.jsonl';
     for (const id of input.ledgerEntries ?? []) {
       const text = this.tipFile(tip, ledger)?.toString('utf8') ?? '';
       const archived = text.split('\n').some((line) => {
@@ -553,7 +553,7 @@ export class OwnerStep {
     if (w.path.endsWith('/change.yaml') && sameFacts(w.before, w.after) && !sameRecords(w.before, w.after)) {
       return addEntries(w.before, w.after, theirs) ?? `${w.path} cannot take the record on the default branch`;
     }
-    if (w.path === 'openintend/ledger.jsonl') {
+    if (w.path === 'ivk/ledger.jsonl') {
       if (!w.after.subarray(0, w.before.length).equals(w.before)) return `${w.path} was not only appended to`;
       const glue = theirs.length > 0 && theirs[theirs.length - 1] !== 0x0a ? Buffer.from('\n') : Buffer.alloc(0);
       // Each added line is chained to the line before it on the default branch.
@@ -616,7 +616,7 @@ export class OwnerStep {
       if (w.before === null) {
         commands.push(`  ${shell(['rm', '--', w.path])}`);
       } else {
-        saved ??= mkdtempSync(join(tmpdir(), 'openintend-before-'));
+        saved ??= mkdtempSync(join(tmpdir(), 'ivk-before-'));
         const copy = join(saved, w.path.split('/').join('__'));
         writeFileSync(copy, w.before);
         commands.push(`  ${shell(['cp', copy, w.path])}`);
@@ -646,13 +646,13 @@ export class OwnerStep {
 }
 
 /**
- * The canonical folders a decision on a change is bound to: `openintend/intents/<cap>`
+ * The canonical folders a decision on a change is bound to: `ivk/intents/<cap>`
  * (its `intent.md`, `spec.md` and `capability.yaml`) for every capability the change
  * touches. The approval's base, the acceptance's merged hashes and an archive approval
  * cover them, so they too must be the same on the default branch.
  */
 export function canonicalFolders(change: Change): string[] {
-  return touchedCapabilities(change).map((capability) => `openintend/intents/${capability}`);
+  return touchedCapabilities(change).map((capability) => `ivk/intents/${capability}`);
 }
 
 /**

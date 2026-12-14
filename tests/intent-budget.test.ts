@@ -10,8 +10,8 @@ import { type FileReport, runValidate } from '../src/commands/validate.js';
 import { approveIntentAs } from './helpers/cli.js';
 import { flow2Files, project, write } from './helpers/project.js';
 
-const CHANGE = 'openintend/changes/c1/change.yaml';
-const INTENT = (capability: string) => `openintend/changes/c1/intents/${capability}/intent.md`;
+const CHANGE = 'ivk/changes/c1/change.yaml';
+const INTENT = (capability: string) => `ivk/changes/c1/intents/${capability}/intent.md`;
 
 /** `n` words, wrapped over lines as a person writes them. */
 const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}${i % 12 === 11 ? '\n' : ' '}`).join('').trim();
@@ -50,8 +50,8 @@ test('a delta counts only the text it adds or alters', () => {
     delete files[INTENT('cap')];
     return project({
       ...files,
-      'openintend/intents/cap/intent.md': canonical,
-      'openintend/changes/c1/intents/cap/delta.md': `# Delta: cap\n\n${delta}`,
+      'ivk/intents/cap/intent.md': canonical,
+      'ivk/changes/c1/intents/cap/delta.md': `# Delta: cap\n\n${delta}`,
     });
   };
   expect(warnings(withDelta(`## MODIFIED Outcomes\n\n### Outcome: P\n${words(98)} other\n`))).toEqual([]);
@@ -73,7 +73,7 @@ test('only words approve prints are counted', () => {
 
 test('validating one intent file reports the whole change', () => {
   const root = project({ ...draft(intentOf(500), 'a'), ...draft(intentOf(400), 'b') });
-  for (const path of [INTENT('a'), INTENT('b'), 'openintend/changes/c1', undefined]) {
+  for (const path of [INTENT('a'), INTENT('b'), 'ivk/changes/c1', undefined]) {
     const found = warnings(root, path);
     expect(found, path).toHaveLength(1);
     expect(found[0], path).toMatchObject({ path: CHANGE });
@@ -95,7 +95,7 @@ test('the hint names three ways to shorten and what must stay', () => {
 
 test('instructions for intent and delta state the limit', () => {
   const plain = project();
-  const own = project({ 'openintend/templates/intent.md': '# <capability>\n\n## Intent\n\n## Outcomes\n' });
+  const own = project({ 'ivk/templates/intent.md': '# <capability>\n\n## Intent\n\n## Outcomes\n' });
   for (const root of [plain, own]) {
     for (const artefact of ['intent', 'delta']) {
       const text = runInstructions({ cwd: root, artefact }).stdout;
@@ -125,18 +125,18 @@ test('an approved change gets no warning, nor when its gate closes', () => {
   delete files[INTENT('cap')];
   const root = project({
     ...files,
-    'openintend/intents/cap/intent.md': intentOf(50),
-    'openintend/changes/c1/intents/cap/delta.md': `# Delta: cap\n\n## MODIFIED Outcomes\n\n### Outcome: O\n${words(900)}\n`,
+    'ivk/intents/cap/intent.md': intentOf(50),
+    'ivk/changes/c1/intents/cap/delta.md': `# Delta: cap\n\n## MODIFIED Outcomes\n\n### Outcome: O\n${words(900)}\n`,
   });
   expect(warnings(root)).toHaveLength(1);
   approveIntentAs(root, 'c1');
   expect(warnings(root)).toEqual([]);
-  write(root, { 'openintend/intents/cap/intent.md': intentOf(60) });
+  write(root, { 'ivk/intents/cap/intent.md': intentOf(60) });
   expect(runGate({ cwd: root, change: 'c1', step: 'intent' }).stdout).toContain('canonical changed');
   expect(warnings(root)).toEqual([]);
 });
 
 test('a canonical intent gets no warning', () => {
-  const root = project({ ...draft(intentOf(900)), 'openintend/intents/other/intent.md': intentOf(900) });
+  const root = project({ ...draft(intentOf(900)), 'ivk/intents/other/intent.md': intentOf(900) });
   expect(warnings(root).map((w) => w.path)).toEqual([CHANGE]);
 });

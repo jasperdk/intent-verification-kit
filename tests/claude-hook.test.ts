@@ -12,7 +12,7 @@ vi.setConfig({ testTimeout: 20_000 });
 
 const HOOK = join(import.meta.dirname, '..', 'scripts', 'claude-hook.mjs');
 const ID = 'demo';
-const DIR = `openintend/changes/${ID}`;
+const DIR = `ivk/changes/${ID}`;
 
 /** Run the hook as Claude Code does: the tool call as JSON on stdin. */
 function hook(root: string, tool_name: string, tool_input: Record<string, unknown>) {
@@ -86,9 +86,9 @@ test.each([
 });
 
 test.each([
-  'openintend/ledger.jsonl',
-  'openintend/intents/cap/intent.md',
-  'openintend/changes/archive/2026-11-21-x/design.md',
+  'ivk/ledger.jsonl',
+  'ivk/intents/cap/intent.md',
+  'ivk/changes/archive/2026-11-21-x/design.md',
 ])('an edit to %s is refused', (path) => {
   const refusal = check({ tool_name: 'Edit', tool_input: { file_path: `/repo/${path}` } }, '/repo');
   expect(refusal).toMatch(/Rule 4/);
@@ -164,7 +164,7 @@ test('an edit through a symlinked directory is checked at its real destination',
   approveIntentAs(root, ID);
   mkdirSync(join(root, 'notes'));
   symlinkSync(join(root, DIR), join(root, 'notes', 'change'));
-  symlinkSync(join(root, 'openintend'), join(root, 'oi'));
+  symlinkSync(join(root, 'ivk'), join(root, 'oi'));
   const tool = (tool_name: string, path: string) =>
     check({ tool_name, tool_input: { file_path: join(root, path) } }, root);
   expect(tool('Edit', 'notes/change/intents/cap/intent.md')).toMatch(/Rule 2/);
@@ -173,7 +173,7 @@ test('an edit through a symlinked directory is checked at its real destination',
   expect(tool('Edit', 'oi/ledger.jsonl')).toMatch(/Rule 4/);
   expect(tool('Edit', 'notes/change/progress.md')).toBeNull();
   // A symlinked file, too.
-  symlinkSync(join(root, 'openintend', 'ledger.jsonl'), join(root, 'ledger-link'));
+  symlinkSync(join(root, 'ivk', 'ledger.jsonl'), join(root, 'ledger-link'));
   expect(tool('Write', 'ledger-link')).toMatch(/Rule 4/);
 });
 
@@ -185,7 +185,7 @@ test('the hook blocks with exit code 2 and the rule on stderr, and lets other ca
   expect(approve.exitCode).toBe(2);
   expect(approve.stderr).toMatch(/Rule 1/);
 
-  const ledger = hook(root, 'Write', { file_path: join(root, 'openintend/ledger.jsonl'), content: '' });
+  const ledger = hook(root, 'Write', { file_path: join(root, 'ivk/ledger.jsonl'), content: '' });
   expect(ledger.exitCode).toBe(2);
   expect(ledger.stderr).toMatch(/Rule 4/);
 
@@ -325,11 +325,11 @@ test('loop.yaml is not edited by hand', () => {
   approveIntentAs(root, ID);
   // With an approval and without one: the loop record is the CLI's from the first event.
   for (const id of [ID, 'fresh', 'not-there-yet']) {
-    const file_path = join(root, 'openintend/changes', id, 'loop.yaml');
+    const file_path = join(root, 'ivk/changes', id, 'loop.yaml');
     for (const tool_name of ['Edit', 'Write', 'MultiEdit']) {
       const refusal = check({ tool_name, tool_input: { file_path } }, root);
       expect(refusal, `${tool_name} ${id}`).toContain('Rule 4');
-      expect(refusal).toContain(`openintend/changes/${id}/loop.yaml`);
+      expect(refusal).toContain(`ivk/changes/${id}/loop.yaml`);
       expect(refusal).toContain('ivk loop');
     }
   }

@@ -12,14 +12,14 @@ correction to the original change. [Try the ten-minute handover walkthrough](exa
 Intent Verification Kit is a tool for intent-driven development, and this repository uses it for its
 own development. The approach comes from [Intent-Driven Development](https://intentdrivendevelopment.org) (IDD).
 
-It was called OpenIntend before, and older records still use that name. Its command is `ivk`; `openintend` still works as
-another name of it, and the folder in your project is still `openintend/`.
+It was called OpenIntend before, and older records still use that name; to move a project of that version, see [An old project](docs/old-project.md).
+Its command is `ivk`, and a project keeps its files in `ivk/`.
 
 ## Documentation
 
 - [The workflow](docs/workflow.md): who writes which files, risk classes, zones and gates.
 - [Intents and specs](docs/intents-and-specs.md): intent files, specs, scenarios and deltas.
-- [File formats](docs/file-formats.md): the project layout, every file under `openintend/` and the ledger.
+- [File formats](docs/file-formats.md): the project layout, every file under `ivk/` and the ledger.
 - [Commands](docs/commands.md): exit codes, what commands share, and [one page per command](#commands).
 - [Library](docs/library.md): what is public, the functions and the JSON Schemas.
 - [Running a change as a loop](docs/loops.md): connect an agent, and the limits of the loop.
@@ -50,7 +50,7 @@ ivk init --dry-run
 ivk init
 ```
 
-`init` creates the `openintend/` folder and writes the agent's instructions in `AGENTS.md`. If you need a line in
+`init` creates the `ivk/` folder and writes the agent's instructions in `AGENTS.md`. If you need a line in
 `.gitattributes` or a reference from an existing `CLAUDE.md`, it prints the text for you to add.
 
 **3. Start your first change.** Give the change a name and identify the part of the system it affects (its
@@ -166,7 +166,7 @@ the exit code is the answer. Every option is on its command's page; what they sh
 The commands a person runs, `approve`, `accept` and `verdict`, commit what they recorded and
 open a pull request for it: see [An owner step opens its own pull request](docs/commands.md#an-owner-step-opens-its-own-pull-request). `publish:` in `config.yaml` sets another route than `github`: `none`, or a `command` of your own,
 run with your permissions and reported by the guard when changed ([details and a GitLab recipe](docs/file-formats.md#publishing-owner-steps)). A project can replace the templates, in
-`openintend/templates/`, and add rules, in `openintend/instructions/`: see [Project guidance](docs/commands/instructions.md#project-guidance).
+`ivk/templates/`, and add rules, in `ivk/instructions/`: see [Project guidance](docs/commands/instructions.md#project-guidance).
 
 **Use from code.** The public interface is the CLI (commands, options, exit codes, `--json` output), the library and
 the JSON Schemas in `schemas/` of every file format and `--json` output.

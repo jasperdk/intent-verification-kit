@@ -10,7 +10,7 @@ import { archived, canonicalOf, commitAll, deltaChange, H, INTENT, INTENT_FILE, 
 // Each test makes projects, some with git and a remote.
 vi.setConfig({ testTimeout: 60_000 });
 
-const DELTA = 'openintend/changes/h/intents/cap/delta.md';
+const DELTA = 'ivk/changes/h/intents/cap/delta.md';
 const at = (root: string) => loadChange(root, 'h').approvals.at(-1)!.at.slice(0, 10);
 
 // The prompts are built by pure functions, and what those return is all a person is shown
@@ -70,7 +70,7 @@ test('a corrected delta shows the old and the new text of each item that differs
 });
 
 test('an edited section, a setting and a capability that came or went are shown too', () => {
-  const dir = 'openintend/changes/h';
+  const dir = 'ivk/changes/h';
   const { [DELTA]: _i, [`${dir}/specs/cap/delta.md`]: _s, ...rest } = H;
   const root = projectWith({ ...canonicalOf('cap2'), ...rest, [`${dir}/intents/new/intent.md`]: INTENT, [`${dir}/specs/new/spec.md`]: SPEC });
   approveIntentAs(root, 'h');
@@ -154,7 +154,7 @@ test('an acceptance asked again ends with the names of what changed', () => {
   expect(accept(root)).not.toContain('since acceptance');
   decideAs(root, 'h', 'accept-with-gaps', 'read by hand');
   const on = loadChange(root, 'h').decisions[0].at.slice(0, 10);
-  move(root, 'openintend/changes/h/specs/cap/delta.md', 'It SHALL do n.', 'It SHALL do n well.');
+  move(root, 'ivk/changes/h/specs/cap/delta.md', 'It SHALL do n.', 'It SHALL do n well.');
   move(root, SPEC_FILE, 'It SHALL work.', 'It SHALL always work.');
   move(root, SPEC_FILE, 'none (read by hand)', 'none (nobody looked)');
   verify(root, 'h');
