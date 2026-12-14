@@ -3,7 +3,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import * as YAML from 'yaml';
 import { hookConfigDirs, hookConfigFiles, type HookFiles, prePushPath, readHookFiles, WORKFLOW, weakened } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
-import { addsOwnerStepLabel, cliCall, commandWords, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
+import { addsOwnerStepLabel, createsOwnerStepLabel, cliCall, commandWords, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
 import { movedUnderApproval } from '../change/binding.js';
 import { answerOf, loadChange } from '../change/load.js';
 import { agentNext, ownerNext } from '../hints.js';
@@ -232,6 +232,14 @@ export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0)
         const inner = checkCommand(text, opts, depth + 1);
         if (inner) return inner;
       }
+    }
+    if (createsOwnerStepLabel(words)) {
+      return (
+        `Refused by Rule 1 in ${rulesOf(opts)}: never create the label "owner-step". It tells CI that a pull request ` +
+        "holds the owner's own decision, and only an owner step run by the owner at a terminal creates it when the " +
+        `repository lacks it. ${STOP} ` +
+        ownerNext('the owner step run at a terminal creates the label')
+      );
     }
     if (addsOwnerStepLabel(words)) {
       return (

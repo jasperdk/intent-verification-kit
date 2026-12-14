@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
-import { EARLIER_PR_FOLDER, EARLIER_PRE_PUSH_MARKS, EARLIER_WORKFLOW, movedCommand } from '../earlier-names.js';
+import { EARLIER_PR_FOLDER, EARLIER_PRE_PUSH_MARKS, EARLIER_WORKFLOW, movedCommand, outdatedPrefix, upgradedPrefix } from '../earlier-names.js';
 import { adapters, type HookState, type SeenHook } from './harness.js';
 
 export { movedCommand };
@@ -114,9 +114,23 @@ export function prePushText(prefix: string, base: string): string {
   return `#!/bin/sh
 ${PRE_PUSH_MARK}: the Intent Verification Kit guard runs before every push.
 # Update it with "ivk hooks install --pre-push", not by hand.
-exec ${prefix} guard ${base}
+${prefix === PRE_PUSH_LOCAL ? PRE_PUSH_LOOKUP : ''}exec ${prefix} guard ${base}
 `;
 }
+
+/**
+ * How the pre-push hook runs the CLI by default: found in the project's own packages or
+ * on the path, never from a registry; missing, the push stops (first-run).
+ */
+export const PRE_PUSH_LOCAL = '"$ivk"';
+const PRE_PUSH_LOOKUP = `# ivk from this project's packages, or on the path; never from a package registry.
+if [ -x node_modules/.bin/ivk ]; then ivk=node_modules/.bin/ivk
+elif command -v ivk >/dev/null 2>&1; then ivk=ivk
+else
+  echo "Push stopped: ivk is not installed here, so the guard cannot run. Run npm ci, or install it: docs/hooks.md#install-the-cli-in-a-project" >&2
+  exit 1
+fi
+`;
 
 /**
  * The command prefix of the guard workflow, or null when the text is not Intent Verification Kit's
@@ -189,11 +203,18 @@ function seen(files: HookFiles): SeenHook[] {
         (text) => prePushParts(text)?.prefix ?? null,
         (text) => {
           const parts = prePushParts(text)!;
-          return text === prePushText(parts.prefix, parts.base);
+          // One that runs a removed command, or asks a registry, is out of date however it reads (first-run).
+          return text === prePushText(parts.prefix, parts.base) && !outdatedPrefix(parts.prefix);
         },
       ),
+      ...upgradeOf(prePush === null ? null : prePushParts(prePush)?.prefix ?? null),
     },
   ];
+}
+
+/** What `hooks install` writes in place of an out-of-date pre-push prefix. */
+function upgradeOf(prefix: string | null): { upgrade?: string } {
+  return prefix !== null && outdatedPrefix(prefix) ? { upgrade: upgradedPrefix(prefix, PRE_PUSH_LOCAL) } : {};
 }
 
 /**
@@ -211,6 +232,8 @@ export function weakened(before: HookFiles, after: HookFiles): Array<{ id: strin
     .filter((a) => {
       const was = b.get(a.id);
       if (was === undefined || was.state === 'missing' || a.text === was.text) return false;
+      // Replacing an out-of-date prefix with exactly what install writes for it weakens nothing (first-run).
+      if (a.state === 'current' && was.upgrade !== undefined && a.prefix === was.upgrade) return false;
       return a.state !== 'current' || a.prefix !== was.prefix;
     })
     .map(({ id, file }) => ({ id, file }));
@@ -338,7 +361,8 @@ export function installHooks(root: string, opts: InstallOptions): InstallResult 
       if (files.prePush !== null && parts === null) {
         refused.push(`${where}: a pre-push hook that is not Intent Verification Kit's is there; left unchanged.`);
       } else {
-        const text = prePushText(opts.command ?? (parts ? movedCommand(parts.prefix) : null) ?? DEFAULT_COMMAND, opts.base ?? parts?.base ?? defaultBase(root));
+        const prefix = opts.command ?? (parts ? upgradedPrefix(parts.prefix, PRE_PUSH_LOCAL) : null) ?? PRE_PUSH_LOCAL;
+        const text = prePushText(prefix, opts.base ?? parts?.base ?? defaultBase(root));
         if (files.prePush === text) lines.push(`${where}: unchanged ${PRE_PUSH_ID}`);
         else {
           lines.push(`${where}: ${verb(files.prePush === null ? 'added' : 'updated')} ${PRE_PUSH_ID} (runs the guard before every push)`);

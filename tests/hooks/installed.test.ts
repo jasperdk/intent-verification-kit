@@ -90,7 +90,7 @@ test('weakened: changing only the command prefix weakens, even though the hook s
   const ids = (after: HookFiles) => weakened(installed, after).map((h) => h.id).sort();
 
   const settings = installed.files[SETTINGS]!.replace(
-    'npx --no-install ivk hook claude-code pre-tool-use',
+    'node \\"$CLAUDE_PROJECT_DIR/.claude/ivk-hook.mjs\\" hook claude-code pre-tool-use',
     'true hook claude-code pre-tool-use',
   );
   expect(ids(withFile(SETTINGS, settings))).toEqual(['claude-code pre-tool-use']);

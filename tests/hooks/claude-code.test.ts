@@ -40,7 +40,7 @@ test('settings: turning hooks off is refused, in either settings file', () => {
 
 test('settings: swapping the hook command for a no-op is refused', () => {
   const root = installed();
-  expect(edit(root, SETTINGS, 'npx --no-install ivk hook claude-code pre-tool-use', 'true hook claude-code pre-tool-use')).toMatch(
+  expect(edit(root, SETTINGS, 'node \\"$CLAUDE_PROJECT_DIR/.claude/ivk-hook.mjs\\" hook claude-code pre-tool-use', 'true hook claude-code pre-tool-use')).toMatch(
     /Intent Verification Kit's hooks/,
   );
 });

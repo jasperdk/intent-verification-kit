@@ -20,9 +20,17 @@ npx ivk hooks status
 ```
 
 `install` writes the Claude Code hooks and the CI guard workflow; with `--pre-push` it also
-writes a git pre-push hook in this clone. `status` says whether each one is there and current.
+writes a git pre-push hook in this clone. `status` says whether each one is there and current,
+and both say when `ivk` is only on this machine: the project does not list it among its packages,
+so a teammate's agent and CI lack it.
 
-Commit `.claude/settings.json` and the workflow. Then, in the hosting service's branch
+The Claude Code hooks run a launcher, `.claude/ivk-hook.mjs`, that finds `ivk` in the project's
+own packages or on the path and never asks a package registry. Where `ivk` is missing, as in a
+teammate's fresh clone before `npm ci`, it refuses every command and edit of the agent and says what
+to install, instead of letting the agent work unchecked; only `npm ci` passes. The pre-push hook
+looks `ivk` up the same way and stops the push without it.
+
+Commit `.claude/settings.json`, `.claude/ivk-hook.mjs` and the workflow. Then, in the hosting service's branch
 protection for the default branch:
 
 - make the `guard` check a required check: a workflow that is not required can fail and

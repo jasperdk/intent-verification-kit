@@ -24,6 +24,8 @@ export interface SeenHook {
   text: string;
   /** How the hook runs the CLI (its command before the words that name the hook); null when missing. */
   prefix: string | null;
+  /** The prefix `hooks install` would write in place of an out-of-date one; absent when it keeps the prefix (first-run). */
+  upgrade?: string;
 }
 
 export interface InstallLine {

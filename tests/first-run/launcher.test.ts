@@ -82,7 +82,9 @@ test('the earlier command is out of date and its replacement is no finding', () 
   expect(weakened(before, after)).toEqual([]);
 
   // Any other edit of the entry still counts as weakening it.
-  const swapped = readFileSync(join(root, SETTINGS), 'utf8').replace(hookCommand(root, 'PreToolUse'), 'true');
+  const parsed = JSON.parse(readFileSync(join(root, SETTINGS), 'utf8'));
+  parsed.hooks.PreToolUse[0].hooks[0].command = 'true hook claude-code pre-tool-use';
+  const swapped = JSON.stringify(parsed, null, 2);
   expect(weakened(after, { ...after, files: { ...after.files, [SETTINGS]: swapped } }).map((h) => h.id)).toContain('claude-code pre-tool-use');
 });
 

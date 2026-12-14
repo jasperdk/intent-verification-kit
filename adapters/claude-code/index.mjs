@@ -18,6 +18,8 @@ import { createRequire } from 'node:module';
 import { isAbsolute, resolve } from 'node:path';
 import { checkCommand, checkWrite, needsText } from '../../dist/hooks/rules.js';
 import { BLOCK_BEGIN_MARK } from '../../dist/process-rules.js';
+import { outdatedPrefix, upgradedPrefix } from '../../dist/earlier-names.js';
+import { LAUNCHER, LAUNCHER_COMMAND, LAUNCHER_FILE } from './launcher.mjs';
 
 export const name = 'claude-code';
 export const SETTINGS = '.claude/settings.json';
@@ -28,7 +30,7 @@ export const SHELL_TOOLS = ['Bash', 'PowerShell'];
 export const EDIT_TOOLS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
 /** The PreToolUse matcher: every tool the hook has rules for, and only those. */
 export const MATCHER = [...SHELL_TOOLS, ...EDIT_TOOLS].join('|');
-export const files = [SETTINGS, LOCAL_SETTINGS];
+export const files = [SETTINGS, LOCAL_SETTINGS, LAUNCHER_FILE];
 export const dirs = ['.claude'];
 
 /**
@@ -254,11 +256,16 @@ export function seen(texts) {
   /** @param {string} id @param {'PreToolUse' | 'Stop'} event @param {string} tail @param {(prefix: string) => Json} make */
   const one = (id, event, tail, make) => {
     const found = findEntry(settings, event, tail);
-    const text = JSON.stringify({ entry: found?.entry ?? null, off });
     const prefix = found?.prefix ?? null;
+    // Through the launcher, the hook is the entry and the launcher's text together (first-run).
+    const launcher = prefix === LAUNCHER_COMMAND ? (texts[LAUNCHER_FILE] ?? null) : undefined;
+    const text = JSON.stringify({ entry: found?.entry ?? null, off, ...(launcher === undefined ? {} : { launcher }) });
+    const fits = found !== null && same(found.entry, make(found.prefix)) && (launcher === undefined || launcher === LAUNCHER);
+    // A prefix that runs a removed command, or asks a registry, is out of date however it reads (first-run).
+    const outdated = prefix !== null && outdatedPrefix(prefix);
     /** @type {'current' | 'out of date' | 'missing' | 'disabled'} */
-    const state = found === null ? 'missing' : off ? 'disabled' : same(found.entry, make(found.prefix)) ? 'current' : 'out of date';
-    return { id, file: SETTINGS, state, text, prefix };
+    const state = found === null ? 'missing' : off ? 'disabled' : fits && !outdated ? 'current' : 'out of date';
+    return { id, file: SETTINGS, state, text, prefix, ...(outdated ? { upgrade: upgradedPrefix(prefix, LAUNCHER_COMMAND) } : {}) };
   };
   return [one(PRE_TOOL_USE, 'PreToolUse', PRE_TOOL_USE_TAIL, preToolUseEntry), one(STOP, 'Stop', STOP_TAIL, stopEntry)];
 }
@@ -294,7 +301,9 @@ export function install(texts, opts) {
   /** @param {string} id @param {'PreToolUse' | 'Stop'} event @param {string} tail @param {(prefix: string) => Json} make */
   const place = (id, event, tail, make) => {
     const found = findEntry(settings, event, tail);
-    const entry = make(opts.command ?? (found === null ? null : (opts.rename?.(found.prefix) ?? found.prefix)) ?? opts.defaultCommand);
+    // The launcher by default; an out-of-date prefix gets what replaces it, a project's own is kept (first-run).
+    const kept = found === null ? null : outdatedPrefix(found.prefix) ? upgradedPrefix(found.prefix, LAUNCHER_COMMAND) : found.prefix;
+    const entry = make(opts.command ?? kept ?? LAUNCHER_COMMAND);
     if (found !== null && same(found.entry, entry)) {
       lines.push({ id, file: SETTINGS, action: 'unchanged' });
       return;
@@ -309,6 +318,14 @@ export function install(texts, opts) {
   };
   place(PRE_TOOL_USE, 'PreToolUse', PRE_TOOL_USE_TAIL, preToolUseEntry);
   place(STOP, 'Stop', STOP_TAIL, stopEntry);
+  // The launcher the entries run, written whenever one of them uses it (first-run).
+  const usesLauncher = ['PreToolUse', 'Stop'].some((event) =>
+    (settings.hooks?.[event] ?? []).some((/** @type {Json} */ entry) => JSON.stringify(entry).includes(LAUNCHER_COMMAND.replace(/"/g, '\\"'))),
+  );
+  if (usesLauncher && texts[LAUNCHER_FILE] !== LAUNCHER) {
+    writes[LAUNCHER_FILE] = LAUNCHER;
+    lines.push({ id: 'claude-code launcher', file: LAUNCHER_FILE, action: texts[LAUNCHER_FILE] == null ? 'added' : 'updated' });
+  }
   if (seen(texts)[0].state === 'disabled') {
     notes.push(`${SETTINGS}: note: hooks are turned off by "disableAllHooks"; install does not change that setting`);
   }

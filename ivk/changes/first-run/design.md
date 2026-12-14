@@ -23,7 +23,10 @@ creation refused to an agent) and `adapters/claude-code/` (the launcher, the rul
 gets nothing and exits `1`; Claude Code blocks only on `2`, so the call goes through. The
 pre-push hook runs `npx --no-install ivk guard` and asks the registry the same way.
 
-**Decision: a launcher file.** `hooks install` writes `.claude/ivk-hook.mjs`, and the default
+**Decision: a launcher file, owned by the Claude Code adapter.** Nothing under `src/` names a harness, so the
+launcher's text and its command live in `adapters/claude-code/launcher.mjs`; `src/hooks/` keeps the
+harness-neutral parts (the pre-push text, which prefixes are out of date, and the replacement `weakened`
+accepts). `hooks install` writes `.claude/ivk-hook.mjs`, and the default
 command becomes `node "$CLAUDE_PROJECT_DIR/.claude/ivk-hook.mjs" <event>`. The launcher uses
 Node's own modules only and finds `ivk` without a registry, in this order:
 
