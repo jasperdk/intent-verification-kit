@@ -1341,3 +1341,99 @@ runs:
         class: new
         hash: 72ac99a5280683c5fbb531a1e435071123621ced814703c0844041aab2480620
         red: true
+  - n: 9
+    at: 2026-12-14T20:41:19.979Z
+    by: verify
+    intent: a33f28bddf6a28a0fec155bd1ca2eb384c910fcb6d54275b7ed6213452c12369
+    spec: 6bce77efba87b6d3a5537158d38e4e9317473e114f676fed4f466634be5f1bd8
+    checks: 14
+    passed: 14
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a delta that takes
+          over an archive's rewording keeps its approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 3382
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a complete intent
+          that takes over an archive's rewording keeps its approval"
+        status: passed
+        exit_code: 0
+        duration_ms: 2939
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "the edits of two
+          archives in a row are carried"
+        status: passed
+        exit_code: 0
+        duration_ms: 3009
+        tests: 1
+      - command: npx vitest run tests/carried-edits/merge.test.ts -t "an edit with an
+          unchanged word on each side is carried beside the change's own words"
+        status: passed
+        exit_code: 0
+        duration_ms: 873
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a word of the
+          change's own beside a carried edit closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 2240
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "a changed fact of
+          change.yaml closes the gate beside a carried edit"
+        status: passed
+        exit_code: 0
+        duration_ms: 1770
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "an edit carried in
+          other whitespace or only in part closes the gate"
+        status: passed
+        exit_code: 0
+        duration_ms: 2515
+        tests: 1
+      - command: npx vitest run tests/carried-edits/merge.test.ts -t "an edit that
+          touches the change's own words is not carried"
+        status: passed
+        exit_code: 0
+        duration_ms: 779
+        tests: 1
+      - command: npx vitest run tests/carried-edits/shown.test.ts -t "status and gate
+          name each carried edit and its archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 2161
+        tests: 1
+      - command: npx vitest run tests/carried-edits/shown.test.ts -t "approve names the
+          carried edits it does not ask about"
+        status: passed
+        exit_code: 0
+        duration_ms: 1879
+        tests: 1
+      - command: npx vitest run tests/carried-edits/shown.test.ts -t "the archive line
+          records the carried edits"
+        status: passed
+        exit_code: 0
+        duration_ms: 2218
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "an edit that no
+          archive made is not carried, whatever the change says"
+        status: passed
+        exit_code: 0
+        duration_ms: 2066
+        tests: 1
+      - command: npx vitest run tests/carried-edits/gate.test.ts -t "an archive that is
+          not on the default branch is not counted"
+        status: passed
+        exit_code: 0
+        duration_ms: 2395
+        tests: 1
+      - command: npx vitest run tests/carried-edits/guard.test.ts -t "the guard lets a
+          carried edit through and finds one only the pull request's own archive
+          made"
+        status: passed
+        exit_code: 0
+        duration_ms: 5296
+        tests: 1
