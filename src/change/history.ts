@@ -62,13 +62,11 @@ export interface ApprovedChange {
 
 /**
  * The change as the person read it when they gave `approval`: the files on disk when
- * they still hash to its digest, else those of the newest commit that do, looked up in the
- * git history of `history` (default: the change's own project).
+ * they still hash to its digest, else those of the newest commit that do.
  */
-export function approvedChange(change: Change, approval: Approval, history: string = change.root): ApprovedChange | null {
+export function approvedChange(change: Change, approval: Approval): ApprovedChange | null {
   if (changeHashes(change).approval === approval.digest) return { change, files: intentFiles(change) };
-  const { id } = change;
-  const root = history;
+  const { root, id } = change;
   const dir = `ivk/changes/${id}`;
   for (const commit of commitsOf(root, [dir])) {
     const yaml = git(root, ['show', `${commit}:./${dir}/change.yaml`]);
@@ -76,7 +74,7 @@ export function approvedChange(change: Change, approval: Approval, history: stri
     if (yaml === null || listed === null) continue;
     let then: Change;
     try {
-      then = changeFrom(change.root, id, change.dir, `${dir}/change.yaml`, yaml);
+      then = changeFrom(root, id, change.dir, `${dir}/change.yaml`, yaml);
     } catch {
       continue;
     }

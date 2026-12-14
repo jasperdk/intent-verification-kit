@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { effectiveRisk, EMPTY_WHAT, emptyReason, isEmptyChange, touchedCapabilities } from '../change/capabilities.js';
 import { storedRisk } from '../change/merged.js';
 import { currentRisk, isCanonical, statementFor } from '../change/risk-statements.js';
-import { carriedLines, changedWhileAsked, flowGates, recordIntentApproval } from '../change/gates.js';
+import { changedWhileAsked, flowGates, recordIntentApproval } from '../change/gates.js';
 import { changeHashes } from '../change/hashes.js';
 import { Refusal } from '../change/approvals.js';
 import { type Fired, fireEvent, withWarnings } from '../events.js';
@@ -145,13 +145,6 @@ function loopStopped(change: Change): boolean {
   return nextStepVerified(verifiedInputOf(change)).stop !== undefined;
 }
 
-/** The edits of other archives an open intent gate is kept by, under a line that says so; none when there are none. */
-function keptLines(change: Change): string[] {
-  const carried = carriedLines(flowGates(change, changeHashes(change), []).intent);
-  if (carried.length === 0) return [];
-  return ['The approval is kept: the intent differs from what was approved only by these edits of other archives.', ...carried];
-}
-
 /**
  * What the approval of a `flow: 2` change shows before the name and the choice: a
  * summary of every intent the change holds, then the files the approval covers,
@@ -171,7 +164,7 @@ export function intentPrompt(change: Change, regrant: boolean, width: number): s
     ...coveredIntent(change).map((item) => `  - ${item}`),
     ...loopLines(change, regrant),
     askedNext(change),
-    ...(regrant ? keptLines(change) : sinceApproval(change)),
+    ...(regrant ? [] : sinceApproval(change)),
   ];
   return wrapLines(lines, width).map((line) => `${line}\n`).join('');
 }
@@ -209,8 +202,7 @@ async function approveIntent(
   // its budget, a block or no progress: the state as computed, never a recorded stop event.
   const regrant = open(change);
   if (regrant && !loopStopped(change)) {
-    // An approval kept by other archives' edits says which, so the owner sees what was carried.
-    return { exitCode: 0, stdout: [`${change.id}: nothing to approve`, ...keptLines(change)].join('\n'), stderr: '' };
+    return { exitCode: 0, stdout: `${change.id}: nothing to approve`, stderr: '' };
   }
   // A change that changes nothing would be approved for nothing (first-run).
   if (isEmptyChange(change)) return refuse(`${emptyReason(change.id)} Nothing is approved.`, emptyNext(change.id));

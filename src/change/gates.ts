@@ -12,7 +12,6 @@ import { acceptedStateNow, runFiles, writeAcceptedFiles } from './accepted.js';
 import { Refusal } from './approvals.js';
 import { acceptanceBinding, type Binding, bindingOf, changedSinceAcceptance, hasDelta, movedSinceApproval } from './binding.js';
 import { effectiveRisk, mergedCapabilities } from './capabilities.js';
-import { type CarriedEdit, carriedSince } from './carried.js';
 import { changeHashes, type Hashes } from './hashes.js';
 import {
   type Approval,
@@ -32,16 +31,7 @@ import { movedStatements } from './risk-statements.js';
 /** The gated steps of a `flow: 2` change. */
 export const FLOW2_STEPS = ['intent', 'accept', 'archive'] as const;
 export type Step2 = (typeof FLOW2_STEPS)[number];
-export type Gate2 =
-  | {
-      open: true;
-      by?: string;
-      at?: string;
-      note?: string;
-      /** The intent gate: the other archives' edits it stays open by (carried-edits). */
-      carried?: CarriedEdit[];
-    }
-  | { open: false; reason: string };
+export type Gate2 = { open: true; by?: string; at?: string; note?: string } | { open: false; reason: string };
 
 export function isStep2(value: string): value is Step2 {
   return (FLOW2_STEPS as readonly string[]).includes(value);
@@ -60,11 +50,8 @@ function intentGate(change: Change, hashes: Hashes): Gate2 {
   if (revisions.length > 0 && approval.seq <= Math.max(...revisions)) {
     return { open: false, reason: 'superseded by revise-intent' };
   }
-  // Files that differ only by other archives' edits, carried word for word, keep the approval.
-  const carried = approval.digest === hashes.approval ? null : carriedSince(change, approval);
-  if (approval.digest !== hashes.approval && carried === null) return { open: false, reason: 'stale' };
-  // The merge covered every item the approval was bound to that the archives moved.
-  if (carried === null && approval.base !== hashes.base) {
+  if (approval.digest !== hashes.approval) return { open: false, reason: 'stale' };
+  if (approval.base !== hashes.base) {
     // A delta is bound to its named items only: an unrelated archive leaves it open.
     const moved = movedSinceApproval(change, approval);
     if (moved === null) return { open: false, reason: 'canonical changed' };
@@ -73,17 +60,7 @@ function intentGate(change: Change, hashes: Hashes): Gate2 {
   // The owner decided on the stored risk they saw: a statement whose `from` moved needs them again.
   const movedRisk = movedStatements(change.root, change.riskStatements ?? []);
   if (movedRisk.length > 0) return { open: false, reason: `${STORED_RISK_MOVED}: ${movedRisk.join('; ')}` };
-  if (carried !== null) {
-    const from = [...new Set(carried.map((edit) => edit.from))].join(', ');
-    return { open: true, by: approval.by, at: approval.at, note: `approved by ${approval.by} at ${approval.at}; kept: carried edits from ${from}`, carried };
-  }
   return { open: true, by: approval.by, at: approval.at };
-}
-
-/** The other archives' edits an open intent gate stays open by, one line each, as `status` and `approve` show them. */
-export function carriedLines(gate: Gate2): string[] {
-  if (!gate.open || gate.carried === undefined) return [];
-  return gate.carried.map((e) => `carried from ${e.from}: ${e.capability}: ${e.item}: ${JSON.stringify(e.removed)} → ${JSON.stringify(e.added)}`);
 }
 
 /** The start of the intent gate's reason when a stored risk a risk statement names moved. */

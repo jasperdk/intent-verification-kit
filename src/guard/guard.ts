@@ -24,10 +24,7 @@ import { readRiskStatements } from '../change/risk-statements.js';
  *      Only the `intent` gate counts: the spec, design
  *      and tasks are the agent's to edit, and later gates move with verify runs. An
  *      intent gate the pull request's own archive closed in another change is no finding
- *      but a notice (`closedGates`, see `moved.ts`), with or without the label. An edit of
- *      an approved intent keeps the gate open only when it carries the edits of archives on
- *      the base branch (carried-edits); one that only the pull request's own archive
- *      keeps open is a finding too (A2);
+ *      but a notice (`closedGates`, see `moved.ts`), with or without the label;
  *   B. changes the approvals or acceptances (`reviews:`) of an
  *      open change, or of a change it archives: those in the archive folder are compared
  *      with the open change of the base; or
@@ -107,20 +104,13 @@ function openChanges(root: string): string[] {
     .sort();
 }
 
-/**
- * A gate of a change in `root`. An edit is carried only from the archives of `archives`
- * (carried-edits): the guard names the base branch's checkout, never the head's default branch.
- */
-function gate(root: string, id: string, step: string, archives?: string): { open: boolean; reason: string; carriedFrom: string[] } {
-  const r = runGate({ cwd: root, change: id, step, json: true, ...(archives === undefined ? {} : { archives }) });
+function gate(root: string, id: string, step: string): { open: boolean; reason: string } {
+  const r = runGate({ cwd: root, change: id, step, json: true });
   try {
-    const out = JSON.parse(r.stdout) as { open?: unknown; reason?: unknown; carried?: unknown };
-    const carriedFrom = Array.isArray(out.carried)
-      ? [...new Set(out.carried.map((edit) => String((edit as { from?: unknown } | null)?.from)))]
-      : [];
-    return { open: out.open === true, reason: typeof out.reason === 'string' ? out.reason : '', carriedFrom };
+    const out = JSON.parse(r.stdout) as { open?: unknown; reason?: unknown };
+    return { open: out.open === true, reason: typeof out.reason === 'string' ? out.reason : '' };
   } catch {
-    return { open: false, reason: (r.stderr || r.stdout || 'gate could not be read').trim(), carriedFrom: [] };
+    return { open: false, reason: (r.stderr || r.stdout || 'gate could not be read').trim() };
   }
 }
 
@@ -365,14 +355,11 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
       return folder === undefined ? [] : [{ id, folder: folder.slice(ARCHIVE.length + 1) }];
     });
 
-  // A. A gate that was open stays open, or the pull request's own archive closed it. An edit
-  // counts as carried only from the base branch's archives.
-  const reported = new Set<string>();
+  // A. A gate that was open stays open, or the pull request's own archive closed it.
   for (const id of baseOpen.filter((c) => headOpen.includes(c))) {
-    if (!gate(base, id, 'intent', base).open) continue;
-    const now = gate(head, id, 'intent', base);
+    if (!gate(base, id, 'intent').open) continue;
+    const now = gate(head, id, 'intent');
     if (now.open) continue;
-    reported.add(id);
     const closed = closedByArchive({ base, head, id, reason: now.reason, archived: inOrder, foreign });
     if (closed) {
       closedGates.push(
@@ -387,18 +374,6 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
       `${id}: the "intent" gate was open and is now closed (${now.reason}). ` +
         'Approved files of an open change are never edited; say what looks wrong instead. ' +
         agentNext(`put the approved files of "${id}" back as they are on the base branch, and say what looks wrong in the issue`),
-    );
-  }
-
-  // A2. An intent gate that only the pull request's own archives keep open, by an edit carried
-  // from them: the approval is only claimed. An edit counts once its archive is on the base branch.
-  for (const id of headOpen.filter((c) => !reported.has(c))) {
-    const own = gate(head, id, 'intent', head);
-    if (!own.open || own.carriedFrom.length === 0 || gate(head, id, 'intent', base).open) continue;
-    found.push(
-      `${id}: its "intent" gate is open only by edits carried from ${own.carriedFrom.join(', ')}, and an edit counts ` +
-        "only from an archive that is on the base branch. The owner's approval does not cover the edit yet. " +
-        agentNext(`take the edit of ${CHANGES}/${id}/intents/ out of this pull request, and carry it in a pull request of its own once the archive is merged`),
     );
   }
 
