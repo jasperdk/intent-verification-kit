@@ -1,0 +1,15 @@
+id: "inherited-rules"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+red: required
+implementer: "agent:claude"
+created: "2026-12-14"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-14T20:18:10.068Z
+    digest: 8469974bb4c32b616b001710403d5400d100997a5df7449c1e5405023ebbdff4
+    base: 87f2da9bcd754724960ea34d22ec519d1d6726971b70786d2e34b62f29fbe022
