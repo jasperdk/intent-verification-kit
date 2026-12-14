@@ -99,6 +99,16 @@ jobs:
 `;
 }
 
+/**
+ * The guard workflow the next version writes (untrusted-pull-requests): the same text,
+ * run also when a pull request is edited, which is how GitHub reports another target
+ * branch. The guard accepts it beside today's text, with the same command, before
+ * anything writes it, so that the pull request that writes it can be judged.
+ */
+export function nextWorkflowText(prefix: string): string {
+  return workflowText(prefix).replace('types: [opened, synchronize,', 'types: [opened, edited, synchronize,');
+}
+
 /** The git pre-push hook `install --pre-push` writes. */
 export function prePushText(prefix: string, base: string): string {
   return `#!/bin/sh
@@ -162,7 +172,7 @@ function seen(files: HookFiles): SeenHook[] {
     {
       id: WORKFLOW_ID,
       file: WORKFLOW,
-      ...own(files.files[WORKFLOW] ?? null, workflowPrefix, (text) => text === workflowText(workflowPrefix(text)!)),
+      ...own(files.files[WORKFLOW] ?? null, workflowPrefix, (text) => [workflowText, nextWorkflowText].some((make) => text === make(workflowPrefix(text)!))),
     },
     // Each name is compared with what was there under it: a file under one name cannot
     // stand in for a change to the other. Under its earlier name it is never current.
