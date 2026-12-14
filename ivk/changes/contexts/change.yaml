@@ -1,0 +1,15 @@
+id: "contexts"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+red: required
+implementer: "agent:claude"
+created: "2026-12-14"
+approvals:
+  - seq: 1
+    step: intent
+    by: Jasper Arildslund
+    at: 2026-12-14T20:17:34.061Z
+    digest: 7d49e20f0a5cb6ee70d4fe161d931cef5729b66c76c4f322a357ec1dfdacf9ef
+    base: 39b812b819511c5bdc2837cf95186bf0c9c7eeeda13cae6b5964cd784648ba6c
