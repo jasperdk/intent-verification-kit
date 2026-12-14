@@ -422,6 +422,17 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
     );
   }
 
+  // The archive lines this pull request added, by change ID: rule N works out their facts again.
+  const newLines = new Map<string, Record<string, unknown>>();
+  for (const line of (after.startsWith(before) ? after.slice(before.length) : '').split('\n').filter((l) => l.trim())) {
+    try {
+      const data = JSON.parse(line) as Record<string, unknown>;
+      if (data !== null && typeof data === 'object' && data.type === 'archive' && typeof data.id === 'string') newLines.set(data.id, data);
+    } catch {
+      // A line that does not read is rule C's.
+    }
+  }
+
   // K. What was archived is what the owner decided on: a record that was forged and taken out again leaves no difference for B.
   const listed = new Map(inOrder.map((one) => [one.id, one.folder]));
   for (const [id, folder] of archived) if (!listed.has(id)) listed.set(id, folder.slice(ARCHIVE.length + 1));
@@ -429,7 +440,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
     tip !== undefined &&
     (weakerPolicy(riskPolicy(tip), riskPolicy(base)).length > 0 || (RANK[defaultsOf(tip)?.risk ?? 'standard'] ?? 1) > (RANK[defaultsOf(base)?.risk ?? 'standard'] ?? 1));
   found.push(
-    ...notApproved({ base, head, archived: [...listed].map(([id, folder]) => ({ id, folder })), foreign, config: tipStricter ? tip : undefined }),
+    ...notApproved({ base, head, archived: [...listed].map(([id, folder]) => ({ id, folder })), foreign, config: tipStricter ? tip : undefined, lines: newLines }),
   );
 
   // Today's rules for decisions too: a change approved on the tip since the branch started keeps the

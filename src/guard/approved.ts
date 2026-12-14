@@ -7,7 +7,9 @@ import { changeHashes } from '../change/hashes.js';
 import { canonicalDir, capabilitiesUnder, type Change, changesDir, loadChange, readBytesIfExists } from '../change/load.js';
 import { archivedRisk } from '../change/merged.js';
 import { agentNext, ownerNext } from '../hints.js';
-import { CONFIG_PATH, UsageError } from '../project.js';
+import { CONFIG_PATH, PROJECT_FOLDER, UsageError } from '../project.js';
+import { factsOnBench, publishedContent } from '../archive/verified.js';
+import { parse } from 'yaml';
 import { fingerprint } from './fingerprint.js';
 
 /**
@@ -37,10 +39,12 @@ export interface ArchivedChanges {
   foreign: readonly string[];
   /** The project whose config the bench takes, when it is not `base`: the tip of the base branch, where it is stricter. */
   config?: string;
+  /** The ledger line the pull request added for each archived change, by its ID: rule N works its facts out again. */
+  lines?: ReadonlyMap<string, Record<string, unknown>>;
 }
 
 /** Every finding of rule K, for the owner's label to never cover. */
-export function notApproved({ base, head, archived, foreign, config }: ArchivedChanges): string[] {
+export function notApproved({ base, head, archived, foreign, config, lines }: ArchivedChanges): string[] {
   if (archived.length === 0) return [];
   const found: string[] = [];
   const bench = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-bench-')));
@@ -58,7 +62,12 @@ export function notApproved({ base, head, archived, foreign, config }: ArchivedC
         for (const { what, owner } of closedGates(change)) {
           found.push(`${at}: archived, but ${what}. Only what the owner decided on is archived. ${agentNext(back)} ${ownerNext(owner)}`);
         }
-        for (const capability of publishOnBench(change)) touched.add(capability);
+        // N. The facts of its ledger line, worked out before it is published on the bench.
+        const line = lines?.get(id);
+        const worked = line === undefined ? null : factsOnBench(change, folder.slice(0, 10), publishedOf(join(head, at)));
+        const published = publishOnBench(change);
+        for (const capability of published) touched.add(capability);
+        if (line !== undefined && worked !== null) found.push(...lineFindings(id, line, worked, publishedContent(bench, published)));
         rmSync(change.dir, { recursive: true, force: true });
       } catch (cause) {
         judged = false;
@@ -74,6 +83,53 @@ export function notApproved({ base, head, archived, foreign, config }: ArchivedC
     rmSync(bench, { recursive: true, force: true });
   }
   return found;
+}
+
+const LEDGER = `${PROJECT_FOLDER}/ledger.jsonl`;
+
+/** The run an archived change's `verify.yaml` says it was published on, or null. */
+function publishedOf(folder: string): number | null {
+  try {
+    const n = (parse(readBytesIfExists(join(folder, 'verify.yaml'))?.toString('utf8') ?? '') as { published?: unknown } | null)?.published;
+    return typeof n === 'number' ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Rule N: where the ledger line differs from the facts worked out again, one finding that
+ * names each fact with both values. Facts only the agent's machine knows (whether files
+ * changed after an acceptance, and which), the link to the line before, and keys this
+ * version does not know are left alone.
+ */
+function lineFindings(
+  id: string,
+  line: Record<string, unknown>,
+  worked: { facts: object } | { reason: string },
+  content: Record<string, unknown>,
+): string[] {
+  const next = agentNext(`take the archive back with ivk archive ${id} --undo and archive again: ivk archive writes the line`);
+  if ('reason' in worked) return [`${LEDGER}: the line of "${id}" cannot be worked out again (${worked.reason}). ${next}`];
+  const shown = (value: unknown) => (value === undefined ? 'missing' : JSON.stringify(value));
+  const differ: string[] = [];
+  const compare = (fact: string, inLine: unknown, should: unknown) => {
+    if (JSON.stringify(inLine) !== JSON.stringify(should)) differ.push(`${fact}: ${shown(inLine)} in the line, ${JSON.stringify(should)} worked out`);
+  };
+  const facts = worked.facts as Record<string, unknown>;
+  for (const [fact, should] of Object.entries(facts)) {
+    if (fact === 'review') continue;
+    compare(fact, line[fact], should);
+  }
+  const review = facts.review as Record<string, unknown> | null;
+  const said = line.review as Record<string, unknown> | null | undefined;
+  if (review === null || said === null || said === undefined || typeof said !== 'object') compare('review', said === undefined || said === null ? said : 'an acceptance', review === null ? null : 'an acceptance');
+  else for (const fact of ['decision', 'revisions']) compare(`review.${fact}`, said[fact], review[fact]);
+  const lineContent = (line.content ?? {}) as Record<string, Record<string, unknown> | undefined>;
+  for (const [capability, hashes] of Object.entries(content as Record<string, Record<string, unknown>>)) {
+    for (const [file, hash] of Object.entries(hashes)) compare(`content.${capability}.${file}`, lineContent[capability]?.[file], hash);
+  }
+  return differ.length === 0 ? [] : [`${LEDGER}: the line of "${id}" does not hold what its archive gives: ${differ.join('; ')}. ${next}`];
 }
 
 const reasonOf = (cause: unknown): string =>
