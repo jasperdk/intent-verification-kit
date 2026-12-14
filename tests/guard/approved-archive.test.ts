@@ -486,3 +486,31 @@ test('a stored risk lower than the approved statements give is a finding the lab
   write(head, { [`${CANON}/capability.yaml`]: 'risk: low\n' });
   failsBothTimes({ base, head, finding: `${CANON}/capability.yaml: differs from what the archive` });
 });
+
+// stored-risk (#415): an archive that moves a stored risk an open change's statement names
+// closes that change's gate, as an archive does that moves an item it names.
+test('an archive that moves a stored risk an open statement names closes its gate and passes', () => {
+  const keep = 'risk_statements:\n  - capability: cap\n    from: standard\n    to: standard\n    reason: "Text only."\n';
+  const files = {
+    [`${CANON}/intent.md`]: HIGH_INTENT,
+    [`${CANON}/spec.md`]: SPEC_OK,
+    [`${CANON}/capability.yaml`]: 'risk: standard\n',
+    ...flow2Files('a', { risk: 'high', intent: HIGH_INTENT }),
+    [`${CHANGES}/b/change.yaml`]: `id: b\nflow: 2\nrisk: standard\nimplementer: agent:test\n${keep}`,
+  };
+  const pullRequest = (editB: boolean) => {
+    const head = project(files);
+    approveIntentAs(head, 'a');
+    approveIntentAs(head, 'b');
+    const base = baseOf(head);
+    verify(head, 'a');
+    archive(head, 'a');
+    expect(text(head, `${CANON}/capability.yaml`)).toBe('risk: high\n');
+    if (editB) edit(head, `${CHANGES}/b/change.yaml`, 'Text only.', 'Text only, really.');
+    return { base, head };
+  };
+  const honest = guard(pullRequest(false));
+  expect(honest.violations).toEqual([]);
+  expect(honest.closedGates.join('\n')).toContain('stored risk moved: cap is high, the approval saw standard');
+  expect(guard(pullRequest(true)).violations.join('\n')).toMatch(/b: the "intent" gate was open and is now closed/);
+});
