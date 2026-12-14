@@ -1,7 +1,7 @@
 // untrusted-pull-requests, "Honest work passes as before": the new rules, applied to every
 // pull request merged into this repository's default branch, find nothing. Read from git's
-// objects alone, so that it takes seconds; CI's shallow checkout holds less history, and the
-// test then checks what it has.
+// objects alone, so that it takes seconds. CI's shallow checkout holds less history, and a
+// replay's temporary checkout none: the test then checks what it has.
 import { execFileSync } from 'node:child_process';
 import { expect, test } from 'vitest';
 import { parse } from 'yaml';
@@ -42,7 +42,7 @@ const replays = (c: Record<string, any>) => c.verify?.replay_required === true &
 test('no pull request merged before gets a new finding', () => {
   const found: string[] = [];
   // Links, submodules and marked characters in any version of the project folder and the hook files.
-  const raw = git('log', 'HEAD', '-m', '--raw', '--no-renames', '--no-abbrev', '--format=@%h', '--root');
+  const raw = tryGit('log', 'HEAD', '-m', '--raw', '--no-renames', '--no-abbrev', '--format=@%h', '--root') ?? '';
   const texts = new Map<string, string>();
   for (const line of raw.split('\n')) {
     const m = /^:\d+ (\d+) \w+ (\w+) \w\t(.*)$/.exec(line);
@@ -54,7 +54,7 @@ test('no pull request merged before gets a new finding', () => {
   }
   // All versions in one call: `git cat-file --batch` gives each as a header line and its bytes.
   const shas = [...texts.keys()];
-  const batch = execFileSync('git', ['cat-file', '--batch'], { cwd: REPO, input: `${shas.join('\n')}\n`, maxBuffer: 1 << 30 });
+  const batch = shas.length === 0 ? Buffer.alloc(0) : execFileSync('git', ['cat-file', '--batch'], { cwd: REPO, input: `${shas.join('\n')}\n`, maxBuffer: 1 << 30 });
   let at = 0;
   for (const sha of shas) {
     const end = batch.indexOf(10, at);
@@ -64,7 +64,7 @@ test('no pull request merged before gets a new finding', () => {
   }
 
   // Every merge on the first-parent line, judged by the rules of the tip it was merged into.
-  const merges = git('rev-list', '--merges', '--first-parent', '--parents', 'HEAD').trim().split('\n').filter(Boolean);
+  const merges = (tryGit('rev-list', '--merges', '--first-parent', '--parents', 'HEAD') ?? '').trim().split('\n').filter(Boolean);
   for (const line of merges) {
     const [merge, tip, head] = line.split(' ');
     const start = tryGit('merge-base', tip, head)?.trim();
