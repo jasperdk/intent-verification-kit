@@ -1,0 +1,5 @@
+# The system git config of every test (see vitest.config.ts). After a commit, a fetch and
+# a push git starts its maintenance in the background. It makes, moves and removes files
+# under .git while the next command, or the test, reads or clones that folder.
+[maintenance]
+	auto = false

@@ -252,7 +252,8 @@ test('change ids come from the capability: add-<capability> for a new one, chang
 test('prepareWorkspace refuses to build inside the repository', () => {
   const names = ['TMPDIR', 'TMP', 'TEMP'];
   const saved = names.map((n) => process.env[n]);
-  const inside = join(repoRoot(), 'evals', '.inside-test');
+  // In node_modules: other tests read every folder of evals/ while this one comes and goes.
+  const inside = join(repoRoot(), 'node_modules', '.inside-test');
   mkdirSync(inside, { recursive: true });
   try {
     for (const n of names) process.env[n] = inside;
