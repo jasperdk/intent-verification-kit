@@ -69,6 +69,6 @@ export function oldProjectMessage(where: string): { reason: string; hint: string
 export function twoFoldersMessage(where: string): { reason: string; hint: string } {
   return {
     reason: `${where} has both ivk/ and openintend/ with a project in each; one of them has to go before any command runs.`,
-    hint: ownerNext(`keep the project that is yours, in ivk/, and take the other folder out (${GUIDE})`),
+    hint: ownerNext(`compare each folder with the default branch, keep the project that matches it, as ivk/, and take the other folder out (${GUIDE})`),
   };
 }

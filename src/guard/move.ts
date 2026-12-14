@@ -76,7 +76,10 @@ export function twoNames(repo: Repository, head: string): string[] {
   for (const name of readdirSync(head)) top.add(name);
   const folders = [...top].filter((name) => fold(name) === fold(MOVE.from) || fold(name) === fold(MOVE.to)).sort();
   if (folders.length > 1) {
-    found.push(`${folders.join('/ and ')}/: a project folder under more than one name. ${agentNext(`keep the project in one folder, ${MOVE.to}/, and take the other out`)}`);
+    found.push(
+      `${folders.join('/ and ')}/: a project folder under more than one name. ` +
+        agentNext(`compare each with the default branch, keep the one that matches it, as ${MOVE.to}/, and take the other out`),
+    );
   }
   const committed = (path: string) => repo.git('ls-tree', '--name-only', 'HEAD', '--', `${repo.prefix}${path}`) !== '';
   const there = (path: string) => committed(path) || existsSync(join(head, path));
@@ -172,8 +175,17 @@ export function copyForJudging(repo: Repository, base: string, headFolder: Folde
   const blobs = head.filter((e) => e.type === 'blob' && e.mode !== '120000');
   const contents = catFiles(repo, blobs.map((e) => e.sha));
   mkdirSync(root, { recursive: true });
+  // Two paths of the head that land on one path of the copy would let one hide the other: refuse.
+  const landed = new Map<string, string>();
   for (const e of head) {
     const target = join(root, inCopy(e.path, renameCapability));
+    if (e.type !== 'tree') {
+      const before = landed.get(target);
+      if (before !== undefined) {
+        throw new Error(`${before} and ${e.path} land on one path in the guard's copy of this pull request; only one of them could be judged`);
+      }
+      landed.set(target, e.path);
+    }
     if (e.type === 'tree' || e.mode === '160000') mkdirSync(target, { recursive: true });
     else if (e.mode === '120000') {
       mkdirSync(dirname(target), { recursive: true });

@@ -3,6 +3,8 @@ import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { guard } from '../guard/guard.js';
+import { unseen } from '../guard/unseen.js';
+import { oneLine } from '../visible.js';
 import { baseAsRead, behindTheMove, copyForJudging, folderIn, moveProblems, type Repository, twoNames } from '../guard/move.js';
 import { type CommandResult, MOVE, PROJECT_FOLDER, UsageError, usageGuard } from '../project.js';
 import { agentNext, usage } from '../hints.js';
@@ -50,6 +52,9 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
     let worktree: string;
     let repo: Repository;
     let sha: string;
+    /** The tip of the base branch, checked out beside the start when it is another commit. */
+    let tip: string | undefined;
+    let tipTree: string | undefined;
     try {
       const top = git('rev-parse', '--show-toplevel');
       const prefix = relative(realpathSync(top), realpathSync(head));
@@ -58,6 +63,12 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
       worktree = join(realpathSync(mkdtempSync(join(tmpdir(), 'ivk-guard-'))), 'base');
       git('worktree', 'add', '--detach', '--quiet', worktree, sha);
       base = join(worktree, prefix);
+      const tipSha = git('rev-parse', '--verify', `${opts.base}^{commit}`).trim();
+      if (tipSha !== sha) {
+        tipTree = join(realpathSync(mkdtempSync(join(tmpdir(), 'ivk-guard-tip-'))), 'tip');
+        git('worktree', 'add', '--detach', '--quiet', tipTree, tipSha);
+        tip = join(tipTree, prefix);
+      }
     } catch (error) {
       return usage(
         `Cannot check out the base "${opts.base}": ${(error as Error).message}`,
@@ -67,9 +78,13 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
 
     try {
       const inActions = env.GITHUB_ACTIONS === 'true';
+      // Each finding is one line, whatever text of the pull request it holds: nothing in it acts on
+      // a terminal, and in CI nothing in it starts a workflow command (untrusted-pull-requests).
+      const line = (kind: 'error' | 'notice', text: string) =>
+        inActions ? `::${kind}::${oneLine(text).replace(/%/g, '%25')}` : `${kind}: ${oneLine(text)}`;
       const failed = (findings: string[]): CommandResult => ({
         exitCode: 1,
-        stdout: [...findings.map((line) => (inActions ? `::error::${line}` : `error: ${line}`)), `${findings.length} workflow rule violation(s). The label "owner-step" covers none of them.`].join('\n'),
+        stdout: [...findings.map((f) => line('error', f)), `${findings.length} workflow rule violation(s). The label "owner-step" covers none of them.`].join('\n'),
         stderr: '',
       });
       // The project folder's name where the branch started, at the base branch's tip, and here.
@@ -84,17 +99,41 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
       let copy: string | null = null;
       // The base, and a head that moves the folder or has not moved it yet, are read under this version's names.
       baseAsRead(base);
+      if (tip !== undefined) baseAsRead(tip);
+      // What git tracks on each side: the submodules and committed package files a walk of the folders skips.
+      // `ls-tree` lists `mode type object<TAB>path`, `ls-files -s` lists `mode object stage<TAB>path`.
+      const listed = (text: string, strip: string, object: number) =>
+        new Map(
+          text
+            .split('\0')
+            .filter(Boolean)
+            .map((entry): [string, string] => {
+              const tab = entry.indexOf('\t');
+              const fields = entry.slice(0, tab).split(' ');
+              return [entry.slice(tab + 1).slice(strip.length), `${fields[0]} ${fields[object]}`];
+            }),
+        );
+      const tracked = {
+        base: listed(git('ls-tree', '-r', '-z', sha, '--', repo.prefix === '' ? '.' : repo.prefix), repo.prefix, 2),
+        head: listed(git('ls-files', '-s', '-z'), '', 1),
+      };
+      const hidden = unseen({ base, head, tip, folder: headFolder, tracked: tracked.head });
+      if (hidden.length > 0) return failed(hidden);
       if (baseFolder !== null && baseFolder !== headFolder) {
         const problems = moveProblems(repo, tipFolder, baseFolder, headFolder);
         if (problems.length > 0) return failed(problems);
       }
       if ((baseFolder !== null && baseFolder !== headFolder) || headFolder !== PROJECT_FOLDER) {
-        ({ root: judged, named } = copyForJudging(repo, base, headFolder));
+        try {
+          ({ root: judged, named } = copyForJudging(repo, base, headFolder));
+        } catch (error) {
+          return failed([`${(error as Error).message}. ${agentNext('keep one of the two paths')}`]);
+        }
         copy = dirname(judged);
       }
       let result: ReturnType<typeof guard>;
       try {
-        result = guard({ base, head: judged, allowOwnerStep: env.GUARD_ALLOW_OWNER_STEP === '1' });
+        result = guard({ base, head: judged, allowOwnerStep: env.GUARD_ALLOW_OWNER_STEP === '1', tip, tracked });
       } finally {
         if (copy !== null) rmSync(copy, { recursive: true, force: true });
       }
@@ -104,10 +143,8 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
       const closedGates = result.closedGates.map(named);
       const covered = ` (an owner step's finding: the label "owner-step" covers it)`;
       const lines = [
-        ...[...closedGates, ...notices].map((line) => (inActions ? `::notice::${line}` : `notice: ${line}`)),
-        ...violations
-          .map((line) => (ownerStep.includes(line) ? `${line}${covered}` : line))
-          .map((line) => (inActions ? `::error::${line}` : `error: ${line}`)),
+        ...[...closedGates, ...notices].map((f) => line('notice', f)),
+        ...violations.map((f) => (ownerStep.includes(f) ? `${f}${covered}` : f)).map((f) => line('error', f)),
       ];
       if (notices.length > 0) {
         lines.push(
@@ -129,10 +166,12 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
       lines.push('Workflow guard: ok');
       return { exitCode: 0, stdout: lines.join('\n'), stderr: '' };
     } finally {
-      try {
-        git('worktree', 'remove', '--force', worktree);
-      } catch {
-        rmSync(worktree, { recursive: true, force: true });
+      for (const tree of [worktree, ...(tipTree === undefined ? [] : [tipTree])]) {
+        try {
+          git('worktree', 'remove', '--force', tree);
+        } catch {
+          rmSync(tree, { recursive: true, force: true });
+        }
       }
     }
   });

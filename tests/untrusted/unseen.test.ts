@@ -162,7 +162,8 @@ test('two head paths that land on one path in the copy are a finding', () => {
   write(root, { 'openintend/notes.md': 'old\n', 'openintend/config.yaml': CONFIG });
   commit(root, 'both names');
   const repo = { git: (...args: string[]) => git(root, ...args), prefix: '' };
-  expect(() => copyForJudging(repo, root, 'openintend')).toThrow(/ivk\/notes\.md.*openintend\/notes\.md|openintend\/notes\.md.*ivk\/notes\.md/);
+  // The first two paths that meet are named, one under each folder name.
+  expect(() => copyForJudging(repo, root, 'openintend')).toThrow(/^ivk\/(\S+) and openintend\/\1 land on one path/);
 });
 
 test('two project folders are named without a favourite', () => {

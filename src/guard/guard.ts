@@ -2,7 +2,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
-import { readHookFiles, weakened } from '../hooks/installed.js';
+import { EARLIER_WORKFLOW } from '../earlier-names.js';
+import { hookConfigFiles, readHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
 import { riskPolicy, weakerPolicy } from '../risk-policy.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { covers, inZone, matchingFiles, zonesIn } from './zones.js';
@@ -156,6 +157,23 @@ function grew(base: string, head: string, id: string, key: string, at = id): boo
   return was.every((entry, i) => JSON.stringify(entry) === JSON.stringify(now[i]));
 }
 
+/**
+ * What an added record says, for the notice the label turns it into: who it says made each
+ * entry and when, and the approved files of the change that differ from the base beside it.
+ */
+function addedDetail(base: string, head: string, id: string, key: string, at: string): string {
+  const was = list(base, id, key) ?? [];
+  const now = list(head, at, key) ?? [];
+  const field = (entry: unknown, name: string) => String((entry as Record<string, unknown> | null)?.[name] ?? 'unknown');
+  const who = now.slice(was.length).map((entry) => `by "${field(entry, 'by')}" at ${field(entry, 'at')}`);
+  const before = new Map([...files(base, `${CHANGES}/${id}/intents`)].map(([path, text]) => [`${CHANGES}/${at}${path.slice(`${CHANGES}/${id}`.length)}`, text]));
+  const beside = changed(before, files(head, `${CHANGES}/${at}/intents`));
+  // `at` is a path under the changes folder, an archive folder included, as `rest` takes it.
+  const other = rest(base, id) === rest(head, at) ? [] : [`${CHANGES}/${at}/change.yaml (other than its records)`];
+  const approved = [...beside, ...other];
+  return `: added ${who.join(', ')}${approved.length > 0 ? `; approved files changed beside it: ${approved.join(', ')}` : ''}`;
+}
+
 /** A change.yaml without its approvals and reviews, as comparable text. */
 function rest(root: string, id: string): string {
   try {
@@ -219,6 +237,33 @@ export interface GuardOptions {
   base: string;
   head: string;
   allowOwnerStep?: boolean;
+  /**
+   * The tip of the base branch, when it is not `base` (the commit the branch started from):
+   * its zones, owner commands, publish route, hooks, risk policy and defaults count too, and
+   * the stricter of the two wins (untrusted-pull-requests).
+   */
+  tip?: string;
+  /**
+   * What git tracks on each side, by path: mode and object. Gives the submodules and the
+   * committed package files of a zone, which a walk of the folders does not see.
+   */
+  tracked?: { base: Map<string, string>; head: Map<string, string> };
+}
+
+const RANK: Record<string, number> = { low: 0, standard: 1, high: 2 };
+
+/** The defaults a weaker value of lets more through: the default risk, and whether replays are required. */
+function defaultsOf(root: string): { risk: string; replays: boolean } | null {
+  try {
+    const config = (parse(read(root, CONFIG)) ?? {}) as Record<string, unknown>;
+    const verify = (config.verify ?? {}) as Record<string, unknown>;
+    return {
+      risk: String(config.default_risk ?? 'standard'),
+      replays: verify.replay_required === true && Array.isArray(verify.test_paths) && verify.test_paths.length > 0,
+    };
+  } catch {
+    return null;
+  }
 }
 
 /** The hint of a finding: take the change to `path` out of the pull request. */
@@ -227,7 +272,7 @@ const putBack = (path: string, why: string) =>
 const OWNER_LABEL = ownerNext('when this pull request holds the owner\'s own record, the owner adds the label owner-step');
 
 /** Compare two project folders. */
-export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
+export function guard({ base, head, allowOwnerStep = false, tip, tracked }: GuardOptions): {
   violations: string[];
   notices: string[];
   /** The findings an owner step causes by design: what the label `owner-step` covers. */
@@ -331,8 +376,9 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
           );
     for (const key of ['approvals', 'reviews']) {
       if (recorded(base, id, key) !== recorded(head, at, key)) {
-        (grew(base, head, id, key, at) ? byOwner : (f: string) => found.push(f))(
-          `${CHANGES}/${at}/change.yaml: ${key} changed. ` +
+        const added = grew(base, head, id, key, at);
+        (added ? byOwner : (f: string) => found.push(f))(
+          `${CHANGES}/${at}/change.yaml: ${key} changed${added ? addedDetail(base, head, id, key, at) : ''}. ` +
             'Only the repository owner records an approval or an acceptance. ' +
             `${back(`${CHANGES}/${at}/change.yaml`)} ${OWNER_LABEL}`,
         );
@@ -350,7 +396,12 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
   // K. What was archived is what the owner decided on: a record that was forged and taken out again leaves no difference for B.
   const listed = new Map(inOrder.map((one) => [one.id, one.folder]));
   for (const [id, folder] of archived) if (!listed.has(id)) listed.set(id, folder.slice(ARCHIVE.length + 1));
-  found.push(...notApproved({ base, head, archived: [...listed].map(([id, folder]) => ({ id, folder })), foreign }));
+  const tipStricter =
+    tip !== undefined &&
+    (weakerPolicy(riskPolicy(tip), riskPolicy(base)).length > 0 || (RANK[defaultsOf(tip)?.risk ?? 'standard'] ?? 1) > (RANK[defaultsOf(base)?.risk ?? 'standard'] ?? 1));
+  found.push(
+    ...notApproved({ base, head, archived: [...listed].map(([id, folder]) => ({ id, folder })), foreign, config: tipStricter ? tip : undefined }),
+  );
 
   // D. The loop record of an open change only grows: the events it had stay as they were.
   for (const id of baseOpen.filter((c) => headOpen.includes(c))) {
@@ -422,8 +473,18 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
     );
   }
 
-  // E. Intent Verification Kit's installed hooks are not removed, changed or turned off.
-  for (const { id, file } of weakened(readHookFiles(base, false), readHookFiles(head, false))) {
+  // E. Intent Verification Kit's installed hooks are not removed, changed or turned off. Where the
+  // pull request changes a hook file, the hooks of the base branch's tip count too, for that kind
+  // of file only (the guard workflows, or a harness's settings): a hook file the branch left as it
+  // started is no finding, however the tip has changed since.
+  const workflows = [WORKFLOW, EARLIER_WORKFLOW];
+  const touched = hookConfigFiles().filter((path) => fingerprint(base, path) !== fingerprint(head, path));
+  const touchedKind = (file: string) => touched.some((path) => workflows.includes(path) === workflows.includes(file));
+  const weakenedHooks = [
+    ...weakened(readHookFiles(base, false), readHookFiles(head, false)),
+    ...(tip === undefined ? [] : weakened(readHookFiles(tip, false), readHookFiles(head, false)).filter((hook) => touchedKind(hook.file))),
+  ].filter((hook, i, all) => all.findIndex((h) => h.id === hook.id && h.file === hook.file) === i);
+  for (const { id, file } of weakenedHooks) {
     found.push(
       `${file}: the Intent Verification Kit hook "${id}" was removed, changed or turned off. ` +
         'Agents never weaken the hooks; "ivk hooks install" adds or updates them. ' +
@@ -435,9 +496,19 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
   // F, G, H, I and J are waived by the owner's label only, so they count as owner-step findings.
   const baseZones = zonesIn(base).patterns;
   const headZones = zonesIn(head).patterns;
-  const zones = [...new Set([...headZones, ...baseZones])];
-  const zonePaths = [...new Set(zones.flatMap((zone) => [...matchingFiles(base, zone), ...matchingFiles(head, zone)]))]
-    .filter((path) => fingerprint(base, path) !== fingerprint(head, path))
+  const tipZones = tip === undefined ? [] : zonesIn(tip).patterns;
+  const zones = [...new Set([...headZones, ...baseZones, ...tipZones])];
+  // A submodule and a committed file in a package folder, which the walk of the folders skips.
+  const trackedPaths =
+    tracked === undefined
+      ? []
+      : [...new Set([...tracked.base.keys(), ...tracked.head.keys()])].filter((path) => {
+          const [was, now] = [tracked.base.get(path) ?? '', tracked.head.get(path) ?? ''];
+          const unseen = was.startsWith('160000') || now.startsWith('160000') || path.split('/').includes('node_modules');
+          return unseen && was !== now && inZone(zones, path) !== undefined;
+        });
+  const zonePaths = [...new Set([...zones.flatMap((zone) => [...matchingFiles(base, zone), ...matchingFiles(head, zone)]), ...trackedPaths])]
+    .filter((path) => trackedPaths.includes(path) || fingerprint(base, path) !== fingerprint(head, path))
     .sort();
   if (zonePaths.length > 0) {
     const worksOn = (id: string) => changed(files(base, `${CHANGES}/${id}`), files(head, `${CHANGES}/${id}`)).length > 0;
@@ -469,7 +540,12 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
   }
 
   // H. The risk policy is lowered only by the owner.
-  const weaker = weakerPolicy(riskPolicy(base), riskPolicy(head));
+  // Against the tip too, but only when the pull request changed the policy: being behind is no finding.
+  const headPolicy = riskPolicy(head);
+  const policyChanged = JSON.stringify(headPolicy) !== JSON.stringify(riskPolicy(base));
+  const weaker = [
+    ...new Set([...weakerPolicy(riskPolicy(base), headPolicy), ...(tip !== undefined && policyChanged ? weakerPolicy(riskPolicy(tip), headPolicy) : [])]),
+  ];
   if (weaker.length > 0) {
     byOwner(
       `${CONFIG}: the risk policy is weaker: ${weaker.join('; ')}. ` +
@@ -478,8 +554,31 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
     );
   }
 
+  // The defaults: a lower default risk, or a replay requirement that ends, compared with the
+  // stricter of the start and the tip, and only when the pull request changed it.
+  const [startDefaults, headDefaults, tipDefaults] = [defaultsOf(base), defaultsOf(head), tip === undefined ? null : defaultsOf(tip)];
+  if (startDefaults !== null && headDefaults !== null) {
+    const defaultsOnly = 'A lower default lets more through without a person asked, so only the owner lowers it, with the label "owner-step".';
+    if (headDefaults.risk !== startDefaults.risk) {
+      const stricter = [startDefaults, tipDefaults].filter((d) => d !== null).sort((a, b) => (RANK[b!.risk] ?? 1) - (RANK[a!.risk] ?? 1))[0]!;
+      if ((RANK[headDefaults.risk] ?? 1) < (RANK[stricter.risk] ?? 1)) {
+        byOwner(
+          `${CONFIG}: a default is weaker: default_risk ${stricter.risk} -> ${headDefaults.risk}. ${defaultsOnly} ` +
+            `${putBack(CONFIG, 'the owner lowers a default')} ${OWNER_LABEL}`,
+        );
+      }
+    }
+    if (headDefaults.replays !== startDefaults.replays && !headDefaults.replays && (startDefaults.replays || tipDefaults?.replays === true)) {
+      byOwner(
+        `${CONFIG}: a default is weaker: the replay requirement ends (verify.replay_required with verify.test_paths). ${defaultsOnly} ` +
+          `${putBack(CONFIG, 'the owner ends a requirement')} ${OWNER_LABEL}`,
+      );
+    }
+  }
+
   // I. A command that runs at an owner step, and the files it names, change only by the owner.
   const baseEvents = ownerEventCommands(base);
+  const tipEvents = tip === undefined ? null : ownerEventCommands(tip);
   const headEvents = ownerEventCommands(head);
   const ownerOnly =
     'A command under an owner event (on.approved, on.accepted) runs with the owner\'s permissions when the owner ' +
@@ -500,7 +599,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
           `${putBack(CONFIG, 'an owner-event command is the owner\'s')} ${OWNER_LABEL}`,
       );
     }
-    for (const command of [...before, ...after]) {
+    for (const command of [...before, ...after, ...(tipEvents?.commands.get(event) ?? [])]) {
       for (const path of namedFiles(command, [base, head])) {
         if (!named.has(path)) named.set(path, `"${command}" under on.${event}`);
       }
@@ -537,7 +636,7 @@ export function guard({ base, head, allowOwnerStep = false }: GuardOptions): {
     }
   }
   const publishFiles = new Map<string, string>();
-  for (const { command } of [basePublish, headPublish]) {
+  for (const { command } of [basePublish, headPublish, ...(tip === undefined ? [] : [publishSettings(tip)])]) {
     if (command === null) continue;
     for (const path of namedFiles(command, [base, head])) if (!publishFiles.has(path)) publishFiles.set(path, command);
   }
