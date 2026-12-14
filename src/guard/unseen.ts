@@ -1,10 +1,9 @@
 import { lstatSync, readdirSync, readlinkSync } from 'node:fs';
-import { join } from 'node:path';
+import { isAbsolute, join, posix } from 'node:path';
 import { EARLIER_FOLDER, EARLIER_WORKFLOW } from '../earlier-names.js';
 import { hookConfigFiles, WORKFLOW } from '../hooks/installed.js';
 import { agentNext } from '../hints.js';
 import { PROJECT_FOLDER } from '../project.js';
-import { leadsTo } from './fingerprint.js';
 import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
 import { publishSettings } from './publish.js';
 import { matchingFiles, zonesIn } from './zones.js';
@@ -60,6 +59,32 @@ const linkOf = (root: string, path: string): string | null => {
   }
 };
 
+/**
+ * Where a path of the project leads when each link on the way is read as the text of a path
+ * inside the project, chained links too; null when one leads out of it (an absolute target,
+ * or one above the project's root) or the chain does not end. Nothing is followed on the
+ * disk: in CI the pull request lies inside the judge's folder, where a target that leaves the
+ * project can land back inside it.
+ */
+export function insideTarget(root: string, path: string): string | null {
+  let segments = path.split('/');
+  let hops = 0;
+  for (let i = 0; i < segments.length; ) {
+    const at = segments.slice(0, i + 1).join('/');
+    const points = linkOf(root, at);
+    if (points === null) {
+      i++;
+      continue;
+    }
+    if (++hops > 40 || isAbsolute(points) || points.includes('\\')) return null;
+    const joined = posix.normalize(posix.join(posix.dirname(at), points));
+    if (joined === '..' || joined.startsWith('../') || joined.startsWith('/')) return null;
+    segments = [...(joined === '.' ? [] : joined.split('/')), ...segments.slice(i + 1)];
+    i = 0;
+  }
+  return segments.join('/');
+}
+
 export function unseen({ base, head, tip, folder, tracked }: UnseenOptions): string[] {
   const roots = [base, head, ...(tip === undefined ? [] : [tip])];
   const workflows = [WORKFLOW, EARLIER_WORKFLOW];
@@ -92,7 +117,7 @@ export function unseen({ base, head, tip, folder, tracked }: UnseenOptions): str
         );
         break;
       }
-      if (leadsTo(head, at) === null) {
+      if (insideTarget(head, at) === null) {
         found.set(
           at,
           `${at}: is a link that leads out of the project (to ${points}), so the guard cannot judge what it leads to as this pull request's. ` +

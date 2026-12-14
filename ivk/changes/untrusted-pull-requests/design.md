@@ -74,3 +74,13 @@ The tests that need a link use `symlinkSync`, as `tests/guard/linked-files.test.
 - The hook follows no script, alias, variable, function, pipe into a shell, or setting such as `env` in the harness's settings.
 - A link out of the project that the base already had stays compared by where it points.
 - Git's own handling of large files and of `.gitattributes` filters on GitHub's machines was not checked; the guard's job runs no filter of its own.
+
+## After an independent security check of #446
+
+- **Links are judged by their text** (`insideTarget` in `src/guard/unseen.ts`): each link on the way to a protected path is joined to its folder as a path inside the project, chained links too, and nothing is followed on the disk. In CI the pull request lies in `.ivk-pr` inside the judge's folder, where a target that leaves the project can land back inside it. Checking the pull request out outside the judge's folder would change the workflow text and need another two-step; it is left to `guard-gaps`, which changes that text anyway.
+- **Marked characters** are every control and format character (`\p{Cc}`, `\p{Cf}`), tag characters, variation selectors but U+FE0F, U+034F, U+180E and the line separators; U+200C and U+200D stay.
+- **A change the tip approved** keeps the approved files the tip has: a branch from an old start that changes them, other than to the tip's text, fails.
+- **The hook** reads `watch '<command>'`, `su -c`, `env -iS`, `script -qc'…'`, `ksh`, `mksh`, `csh`, `tcsh` and `fish`, the label in any capitals, `--field=`/`--raw-field=`, `--input` to an issue, `git push --no-veri` and `GIT_CONFIG_PARAMETERS`.
+- **The verdict notice** names the verdict and its date: a verdict line names no person.
+- **A folder in place of a hook file** is read as no file: the guard reports the hook as removed instead of failing on it.
+- **Left out:** `verify.test_paths` that match nothing still count as requiring replays; telling whether a pattern matches a test needs the test files and is a later change.

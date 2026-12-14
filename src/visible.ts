@@ -1,12 +1,15 @@
 /**
  * Text a person reads in a terminal or a CI log, with every character that could act on the
- * screen or hide from the reader shown as a visible mark (untrusted-pull-requests): control
- * characters other than a line feed and a tab, DEL, the soft hyphen, zero-width and
- * direction characters, and the byte order mark. A mark names the character: `‹U+202E›`.
- * The joiners U+200C and U+200D stay as they are: emoji and some scripts need them.
+ * screen or hide from the reader shown as a visible mark (untrusted-pull-requests): control and
+ * format characters other than a line feed and a tab, zero-width, direction and tag characters,
+ * variation selectors and the byte order mark. A mark names the character: `‹U+202E›`. The
+ * joiners U+200C and U+200D and the emoji selector U+FE0F stay as they are.
  */
 
-const MARKED = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g;
+// Control and format characters (\p{Cc}, \p{Cf}: direction, zero-width and tag characters among them),
+// the line and paragraph separators, the soft hyphen, the invisible joiners U+034F and U+180E, and the
+// variation selectors but U+FE0F, which emoji need. Line feed, tab and the joiners U+200C and U+200D stay.
+const MARKED = /(?![\n\t\u200c\u200d])[\p{Cc}\p{Cf}\u00ad\u034f\u180e\u2028\u2029\ufe00-\ufe0e\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu;
 
 /** The mark that names one character. */
 export const markOf = (char: string): string => `‹U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}›`;

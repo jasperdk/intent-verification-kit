@@ -28,13 +28,15 @@ The tool-call hook refuses:
   name the command has had: through `npx` and the other package runners (also with a
   version such as `ivk@latest`), as `node bin/ivk.js`, behind `sudo`, `env`, `exec`,
   `time`, `nohup`, `command`, `xargs`, `timeout`, `nice`, `ionice`, `stdbuf`, `setsid`,
-  `doas` or `watch` with their options, as the text of `bash -c` (and the other shells),
-  `env -S`, `eval` or `script`, in a here-document or a here-string given to a shell, and
-  inside `$(…)` or backticks within double quotes. Text in single quotes and the body of a
-  here-document given to another program are data and pass;
-- `gh` commands that add the label `owner-step`: `create` (or `new`) and `edit` with a label
-  option, also after `-R`/`--repo`, and `gh api` with a `labels` field (also attached to
-  `-f`/`-F`) or with `--input` to an issue's labels;
+  `doas` or `watch` with their options (also `watch '<command>'`), as the text of `-c` for
+  `sh`, `bash`, `zsh`, `dash`, `ksh`, `mksh`, `csh`, `tcsh`, `fish` and `su`, of `env -S`,
+  `eval` or `script` (also `script -qc'<command>'`), in a here-document or a here-string
+  given to a shell, and inside `$(…)` or backticks within double quotes. Text in single
+  quotes and the body of a here-document given to another program are data and pass;
+- `gh` commands that add the label `owner-step`, in any capitals: `create` (or `new`) and
+  `edit` with a label option, also after `-R`/`--repo`, and `gh api` with a `labels` field
+  (also attached to `-f`/`-F`, or given as `--field=`/`--raw-field=`) or with `--input` to an
+  issue or its labels;
 - edits of the ledger, canonical intents and specs, the archive, the `loop.yaml` of a
   change, and the approved files of a change that has an approval (`change.yaml` and
   `intents/`), checked at the path given and at its real destination, in other capitals
@@ -55,8 +57,9 @@ The tool-call hook refuses:
 - a shell command that removes, moves, overwrites or edits in place one of those
   files or a folder holding one (`rm`, `mv`, `cp`, `tee`, `sed -i`, a `>` redirection,
   `git rm`, `git checkout` of the path, and others), also in other capitals,
-  `git push --no-verify`, and setting `core.hooksPath` (with `git config`, `-c`,
-  `--config-env` or the `GIT_CONFIG_*` variables).
+  `git push --no-verify` (also shortened, as git allows, to `--no-veri`), and setting
+  `core.hooksPath` (with `git config`, `-c`, `--config-env`, the `GIT_CONFIG_*` variables or
+  `GIT_CONFIG_PARAMETERS`).
 
 That is all it reads. It does not follow scripts, aliases, variables, functions or settings
 that change how a program starts, a command piped into a shell, or another harness: the

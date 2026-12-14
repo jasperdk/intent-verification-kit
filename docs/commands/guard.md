@@ -56,7 +56,9 @@ anything else is judged:
 
 - a link that leads out of the project, new on the pull request, at the project folder,
   anything in it, a hook file, a zone path or a file an owner's step runs, or at any folder
-  above one of them;
+  above one of them. A link is judged by its text, as a path inside the project, chained
+  links too: nothing is followed on the disk, where in CI a target that leaves the project
+  could land in the folder the pull request is checked out into;
 - the guard workflow, or a folder above it, as a link of any kind;
 - a submodule in the project folder, or the project folder as a submodule;
 - a project folder or guard workflow under more than one name (`ivk/` and the folder under
@@ -69,7 +71,9 @@ not.
 
 **Today's rules.** The guard also checks out the tip of the base branch when it is not the
 commit the branch started from. The tip's zones, owner-event commands, publish route and
-hooks count beside those of the start. The risk policy and the defaults below are compared
+hooks count beside those of the start. A change approved on the tip since the branch started
+keeps its approved files: a pull request that changes them, and does not make them the tip's,
+fails with or without the label. The risk policy and the defaults below are compared
 with the stricter of the two, but only where the pull request changed them: a branch that is
 only behind gets no finding. Whether an archive needed an acceptance (finding **K**) follows
 the stricter of the two policies.
@@ -197,7 +201,7 @@ With `GUARD_ALLOW_OWNER_STEP=1`, which the guard workflow sets from the label
   The finding names who each added entry says made it and when, and each approved file of
   the change that differs from the base beside it. The label also covers what is pushed
   after it was added: read those names before merging;
-- a verdict line added to the ledger;
+- a verdict line added to the ledger; the finding names the verdict and its date;
 - a gate closed in a change where every changed file is one an owner step writes: a
   review (`fidelity.md`, files added under `reviews/`, and a `change.yaml` whose
   approvals and reviews only grew), or one approved file with approvals and reviews

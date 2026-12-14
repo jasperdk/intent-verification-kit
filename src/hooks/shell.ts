@@ -56,7 +56,7 @@ const VALUED: Record<string, readonly string[]> = {
 const LEADING: Record<string, number> = { timeout: 1 };
 /** Shell keywords that can stand before a command: `then ivk approve` still runs it. */
 const KEYWORDS = ['if', 'then', 'else', 'elif', 'while', 'until', 'do', '!', '{', '}'];
-export const SHELLS = ['sh', 'bash', 'zsh', 'dash'];
+export const SHELLS = ['sh', 'bash', 'zsh', 'dash', 'ksh', 'mksh', 'csh', 'tcsh', 'fish'];
 const RUNNERS = ['npx', 'npm', 'pnpm', 'yarn', 'bunx', 'bun'];
 
 /**
@@ -166,7 +166,7 @@ export function commandWords(words: string[]): string[] {
     while (w.length > 0 && w[0].startsWith('-')) {
       const option = w.shift()!;
       // `env -S "<text>"`: the text is the command line.
-      const split = wrapper === 'env' ? /^(?:-S|--split-string)(?:=?(.+))?$/.exec(option) : null;
+      const split = wrapper === 'env' ? (/^-[a-zA-Z]*S(.+)?$/.exec(option) ?? /^--split-string(?:=(.+))?$/.exec(option)) : null;
       if (split) {
         const text = split[1] ?? w.shift() ?? '';
         w.unshift(...text.split(/\s+/).filter((word) => word !== ''));
@@ -211,7 +211,8 @@ export function cliCall(words: string[]): { command: string; args: string[] } | 
 
 const LABEL = 'owner-step';
 const LABEL_FLAGS = ['--label', '-l', '--add-label'];
-const hasLabel = (value: string) => value.split(',').map((v) => v.trim()).includes(LABEL);
+// GitHub matches the label without regard to capitals, and so does the guard workflow's `contains`.
+const hasLabel = (value: string) => value.split(',').map((v) => v.trim().toLowerCase()).includes(LABEL);
 
 /**
  * Whether a simple command runs `gh` (`create`, `edit` or `api`) with the label `owner-step` as the value of a label
@@ -229,13 +230,15 @@ export function addsOwnerStepLabel(words: string[]): boolean {
   const writes = w[1] === 'api' || w.slice(1, 3).some((word) => word === 'create' || word === 'new' || word === 'edit');
   if (!writes) return false;
   // `gh api …/labels --input <file>`: what the file holds cannot be told, so it counts.
-  if (w[1] === 'api' && w.some((word) => /\/labels\b/.test(word)) && w.some((word) => word === '--input' || word.startsWith('--input='))) return true;
+  // An issue or its labels, written from a file: `…/issues/<n>` or `…/issues/<n>/labels`.
+  const issue = w.some((word) => /\/issues\/\d+(\/labels)?\/?$/.test(word));
+  if (w[1] === 'api' && issue && w.some((word) => word === '--input' || word.startsWith('--input='))) return true;
   for (let i = 1; i < w.length; i++) {
     const word = w[i];
     if (LABEL_FLAGS.includes(word) && hasLabel(w[i + 1] ?? '')) return true;
     const flag = /^(--label|--add-label|-l)=?(.+)$/.exec(word);
     if (flag && hasLabel(flag[2])) return true;
-    const field = /^(?:-[fF])?labels?(?:\[\])?=(.+)$/.exec(word);
+    const field = /^(?:-[fF]|--(?:raw-)?field=)?labels?(?:\[\])?=(.+)$/.exec(word);
     if (field && hasLabel(field[1])) return true;
   }
   return false;

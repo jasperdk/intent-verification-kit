@@ -14,8 +14,10 @@ blank line between items, then the path to the full text. For one that exists it
 Every word of the summary is from the files; the tool adds only the headings, the
 numbers and the layout. Every decision prompt shows a character that could act on the
 terminal or hide from you as a mark that names it: control characters and terminal codes,
-zero-width and direction characters and the byte order mark, such as `‹U+001B›` or
-`‹U+202E›`. The joiners that emoji and some scripts need stay as they are. Where an
+every format character (zero-width, direction and tag characters, the byte order mark),
+variation selectors and the line separators, such as `‹U+001B›`, `‹U+202E›` or
+`‹U+E0041›`. The joiners U+200C and U+200D and the emoji selector U+FE0F, which emoji and
+some scripts need, stay as they are. Where an
 outcome, a constraint or a section of a new capability holds a comment, the summary says
 `(it holds a comment that is not shown)` below it; the approval still covers the whole
 file. Every decision prompt (`approve`, `approve --all`, `accept` and

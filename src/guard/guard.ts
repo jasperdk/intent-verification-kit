@@ -208,6 +208,16 @@ function ownerStepEdit(base: string, head: string, id: string): boolean {
   );
 }
 
+/** What a verdict line says, for the notice: the verdict and its date. */
+function verdictDetail(line: string): string {
+  try {
+    const entry = JSON.parse(line) as Record<string, unknown>;
+    return `: "${String(entry.verdict ?? 'unknown')}" of ${String(entry.date ?? 'no date')}`;
+  } catch {
+    return '';
+  }
+}
+
 /** The change ID of a ledger line and whether it is a verdict. */
 function ledgerLine(line: string): { id: string; verdict: boolean } {
   try {
@@ -408,6 +418,21 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
     ...notApproved({ base, head, archived: [...listed].map(([id, folder]) => ({ id, folder })), foreign, config: tipStricter ? tip : undefined }),
   );
 
+  // Today's rules for decisions too: a change approved on the tip since the branch started keeps the
+  // approved files the tip has. A branch that leaves them as they started, or makes them the tip's, passes.
+  if (tip !== undefined) {
+    for (const id of openChanges(tip).filter((c) => (list(tip, c, 'approvals') ?? []).length > 0)) {
+      const approvedFiles = (root: string) => JSON.stringify([...files(root, `${CHANGES}/${id}/intents`)].sort(), null) + rest(root, id);
+      const [start, now, there] = [approvedFiles(base), approvedFiles(head), approvedFiles(tip)];
+      if (now === start || now === there) continue;
+      found.push(
+        `${CHANGES}/${id}: the default branch has approved it since this branch started, and this pull request changes its ` +
+          'approved files (change.yaml or intents/). ' +
+          agentNext(`merge the default branch, and leave the approved files of "${id}" as they are there`),
+      );
+    }
+  }
+
   // D. The loop record of an open change only grows: the events it had stay as they were.
   for (const id of baseOpen.filter((c) => headOpen.includes(c))) {
     const path = `${CHANGES}/${id}/loop.yaml`;
@@ -438,7 +463,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
         const { id, verdict } = ledgerLine(line);
         if (verdict) {
           byOwner(
-            `${LEDGER}: a verdict on "${id}" was added. Only the repository owner records a verdict, with "ivk verdict". ` +
+            `${LEDGER}: a verdict on "${id}" was added${verdictDetail(line)}. Only the repository owner records a verdict, with "ivk verdict". ` +
               `${putBack(LEDGER, 'the owner records a verdict')} ${OWNER_LABEL}`,
           );
           continue;

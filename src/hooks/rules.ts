@@ -147,7 +147,7 @@ function checkHookCommand(words: string[]): string | null {
   if (program === 'git') {
     const hooksPath = 'Refused: setting core.hooksPath moves git away from the Intent Verification Kit pre-push guard. ' + STOP;
     // `GIT_CONFIG_KEY_<n>=core.hooksPath` among the command's assignments sets it too.
-    if (words.some((word) => /^GIT_CONFIG_KEY_\d+=core\.hookspath$/i.test(word))) return hooksPath;
+    if (words.some((word) => /^GIT_CONFIG_KEY_\d+=core\.hookspath$/i.test(word) || /^GIT_CONFIG_PARAMETERS=.*core\.hookspath/i.test(word))) return hooksPath;
     const args: string[] = [];
     for (let i = 0; i < rest.length; i++) {
       const a = rest[i];
@@ -166,7 +166,8 @@ function checkHookCommand(words: string[]): string | null {
     if (sub === 'config' && args.some((a) => /^core\.hookspath$/i.test(a))) {
       return 'Refused: setting core.hooksPath moves git away from the Intent Verification Kit pre-push guard. ' + STOP;
     }
-    if (sub === 'push' && args.includes('--no-verify')) {
+    // git takes a long option by any prefix that is still one option: `--no-veri` is `--no-verify`.
+    if (sub === 'push' && args.some((a) => /^--no-veri(?:f|fy)?$/.test(a))) {
       return 'Refused: "git push --no-verify" skips the Intent Verification Kit pre-push guard. ' + STOP;
     }
     if (['rm', 'mv', 'checkout', 'restore'].includes(sub ?? '')) {
@@ -195,11 +196,21 @@ function textsRun(words: Words, program: string[]): string[] {
     });
   }
   if (name === 'eval') texts.push(program.slice(1).join(' '));
+  // `watch` runs its words with `sh -c`, so `watch '<command>'` is a command line.
+  const first = words.find((word) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(word));
+  if (first !== undefined && basename(first) === 'watch') texts.push(program.join(' '));
+  // `su [user] -c '<command>'`.
+  if (name === 'su') {
+    const flag = program.findIndex((a) => a === '-c' || a === '--command');
+    if (flag !== -1 && program[flag + 1] !== undefined) texts.push(program[flag + 1]);
+  }
   if (name === 'script') {
     // `script -c "<command>" <file>` (util-linux) or `script [options] <file> <command…>` (BSD).
     const rest = program.slice(1);
     const flag = rest.findIndex((a) => /^-[a-zA-Z]*c$/.test(a) || a === '--command');
+    const attached = rest.map((a) => /^-[a-zA-Z]*c(.+)$/.exec(a)?.[1]).find((text) => text !== undefined);
     if (flag !== -1 && rest[flag + 1] !== undefined) texts.push(rest[flag + 1]);
+    else if (attached !== undefined) texts.push(attached);
     else {
       let at = 0;
       while (at < rest.length && rest[at].startsWith('-')) at += ['-t', '-T', '-F', '-I', '-O', '-B', '-E', '-m'].includes(rest[at]) ? 2 : 1;

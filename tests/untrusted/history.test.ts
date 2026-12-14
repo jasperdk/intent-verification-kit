@@ -25,8 +25,8 @@ const BUILT_ON = '78a88890f63e687852e7ab01221bced347927c6c';
 const FOLDERS = ['ivk', 'openintend'];
 const HOOKS = ['.claude/settings.json', '.claude/settings.local.json', '.github/workflows/ivk-guard.yml', '.github/workflows/openintend-guard.yml'];
 const inProject = (path: string) => FOLDERS.some((f) => path === f || path.startsWith(`${f}/`));
-/** What a prompt marks: control characters but line breaks and tabs, and invisible or direction characters. */
-const MARKED = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/;
+/** What a prompt marks: the same set as src/visible.ts. */
+const MARKED = /(?![\n\t\u200c\u200d])[\p{Cc}\p{Cf}\u00ad\u034f\u180e\u2028\u2029\ufe00-\ufe0e\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/u;
 
 function config(commit: string): Record<string, any> {
   for (const folder of FOLDERS) {

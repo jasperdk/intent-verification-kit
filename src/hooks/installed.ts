@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { EARLIER_PR_FOLDER, EARLIER_PRE_PUSH_MARKS, EARLIER_WORKFLOW, movedCommand } from '../earlier-names.js';
 import { adapters, type HookState, type SeenHook } from './harness.js';
@@ -206,8 +206,9 @@ export function weakened(before: HookFiles, after: HookFiles): Array<{ id: strin
     .map(({ id, file }) => ({ id, file }));
 }
 
+/** A hook file's text; null when it is missing or no file (a folder or a submodule stands in its place). */
 function readOrNull(path: string | null): string | null {
-  return path !== null && existsSync(path) ? readFileSync(path, 'utf8') : null;
+  return path !== null && existsSync(path) && statSync(path).isFile() ? readFileSync(path, 'utf8') : null;
 }
 
 /** The pre-push hook's path as git names it for this project, or null outside a git repository. */
