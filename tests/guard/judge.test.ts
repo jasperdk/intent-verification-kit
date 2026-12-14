@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { hookStates, installHooks, WORKFLOW, workflowPrefix, workflowText } from '../../src/hooks/installed.js';
+import { hookStates, installHooks, nextWorkflowText, weakened, WORKFLOW, workflowPrefix, workflowText } from '../../src/hooks/installed.js';
 import { BIN, REPO } from '../helpers/build.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, project, write } from '../helpers/project.js';
@@ -36,6 +36,29 @@ test("workflow: this repository's guard workflow is the one install writes", () 
   expect(prefix).not.toBeNull();
   expect(text).toBe(workflowText(prefix!));
   expect(hookStates(REPO).find((h) => h.file === WORKFLOW)?.state).toBe('current');
+});
+
+// guard-gaps, first build pull request: the guard learns the text that lets it judge a fork,
+// with the pull request read outside the judge's folder, before anything writes it.
+test('workflow: the next text, which fetches a fork and reads it outside the judge, is no weakening with the same command', () => {
+  const prefix = 'npx --no-install ivk';
+  const next = nextWorkflowText(prefix);
+  expect(workflowPrefix(next)).toBe(prefix);
+  // It keeps the trigger it has, with edited.
+  expect(next).toContain('types: [opened, edited, synchronize, reopened, labeled, unlabeled]');
+  expect(next).toContain(`run: ${prefix} guard "origin/$BASE_REF" --head "$RUNNER_TEMP/ivk-pr"`);
+  // The judge's packages are installed before the pull request is fetched, and it is moved out of the judge's folder before the guard runs.
+  const at = (line: string) => next.indexOf(line);
+  expect(at('run: npm ci')).toBeLessThan(at('allow-unsafe-pr-checkout: true'));
+  expect(at('allow-unsafe-pr-checkout: true')).toBeLessThan(at('run: mv .ivk-pr "$RUNNER_TEMP/ivk-pr"'));
+  expect(at('run: mv .ivk-pr "$RUNNER_TEMP/ivk-pr"')).toBeLessThan(at(`--head "$RUNNER_TEMP/ivk-pr"`));
+  expect(next.match(/allow-unsafe-pr-checkout/g)).toHaveLength(1);
+  expect(next).not.toMatch(/@v4\b|secrets\.|persist-credentials: true/);
+  expect(next).toContain('permissions:\n  contents: read\n');
+  const files = (text: string) => ({ files: { [WORKFLOW]: text }, prePush: null });
+  expect(weakened(files(workflowText(prefix)), files(next))).toEqual([]);
+  expect(weakened(files(workflowText(prefix)), files(nextWorkflowText('true')))).toEqual([{ id: 'ci guard workflow', file: WORKFLOW }]);
+  expect(weakened(files(workflowText(prefix)), files(next.replace('edited, ', '')))).toEqual([{ id: 'ci guard workflow', file: WORKFLOW }]);
 });
 
 test('workflow: an older guard workflow is still read as OpenIntend\'s, so install can update it', () => {

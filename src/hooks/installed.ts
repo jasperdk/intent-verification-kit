@@ -99,6 +99,73 @@ jobs:
 `;
 }
 
+/** Where the next guard workflow puts the pull request: outside the judge's folder, in the runner's temporary folder. */
+export const NEXT_PR_FOLDER = '"$RUNNER_TEMP/ivk-pr"';
+
+/**
+ * The guard workflow the next version writes (guard-gaps): the actions in their next major
+ * version; the pull request fetched also from a fork, after the packages are installed, and
+ * moved out of the judge's folder before the guard reads it. The guard accepts it beside
+ * today's text, with the same command, before anything writes it, so that the pull request
+ * that writes it can be judged.
+ */
+export function nextWorkflowText(prefix: string): string {
+  return `name: Guard
+
+# Written by "ivk hooks install": the Intent Verification Kit guard fails a pull request that
+# breaks a process rule. It runs from the base branch (pull_request_target): this
+# workflow, the guard and the CLI build that judge a pull request are the base branch's,
+# and the pull request is checked out beside them only to be read, never run. The label
+# owner-step, which only the owner adds, turns the findings an owner step causes into
+# notices; every other finding still fails. Make this check required on the base branch.
+# Update it with "ivk hooks install", not by hand.
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guard-\${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the judge (the base branch)
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      # The judge's packages are installed before any file of the pull request is here.
+      - run: npm ci
+      # A pull request from a fork is fetched on purpose, to be read and never run: the
+      # job may only read this repository, keeps no credentials and names no secret, and
+      # the only program started in the fetched folder is git.
+      - name: Check out the pull request (read, never run)
+        uses: actions/checkout@v7
+        with:
+          ref: \${{ github.event.pull_request.head.sha }}
+          path: ${PR_FOLDER}
+          fetch-depth: 0 # the guard compares with the base branch
+          persist-credentials: false
+          allow-unsafe-pr-checkout: true
+      - name: Move the pull request out of the judge's folder
+        run: mv ${PR_FOLDER} ${NEXT_PR_FOLDER}
+      - name: Intent Verification Kit guard
+        env:
+          BASE_REF: \${{ github.base_ref }}
+          GUARD_ALLOW_OWNER_STEP: \${{ contains(github.event.pull_request.labels.*.name, 'owner-step') && '1' || '0' }}
+        run: ${prefix} guard "origin/$BASE_REF" --head ${NEXT_PR_FOLDER}
+`;
+}
+
 /** The git pre-push hook `install --pre-push` writes. */
 export function prePushText(prefix: string, base: string): string {
   return `#!/bin/sh
@@ -120,7 +187,7 @@ export function workflowPrefix(text: string): string | null {
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** The guard's line in a guard workflow, with the pull request's folder under its name or its earlier name. */
-const WORKFLOW_RUN = new RegExp(`^\\s*run: (.+) guard "origin\\/\\$BASE_REF"(?: --head (?:${escaped(PR_FOLDER)}|${escaped(EARLIER_PR_FOLDER)}))?\\s*$`, 'm');
+const WORKFLOW_RUN = new RegExp(`^\\s*run: (.+) guard "origin\\/\\$BASE_REF"(?: --head (?:${escaped(PR_FOLDER)}|${escaped(EARLIER_PR_FOLDER)}|${escaped(NEXT_PR_FOLDER)}))?\\s*$`, 'm');
 
 /** The guard workflow as this version writes it for a hook that ran the CLI under its earlier name. */
 export function movedWorkflowText(prefix: string): string {
@@ -162,7 +229,7 @@ function seen(files: HookFiles): SeenHook[] {
     {
       id: WORKFLOW_ID,
       file: WORKFLOW,
-      ...own(files.files[WORKFLOW] ?? null, workflowPrefix, (text) => text === workflowText(workflowPrefix(text)!)),
+      ...own(files.files[WORKFLOW] ?? null, workflowPrefix, (text) => [workflowText, nextWorkflowText].some((make) => text === make(workflowPrefix(text)!))),
     },
     // Each name is compared with what was there under it: a file under one name cannot
     // stand in for a change to the other. Under its earlier name it is never current.
