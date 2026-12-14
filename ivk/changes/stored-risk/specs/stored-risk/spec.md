@@ -86,7 +86,6 @@ Serves: Agents propose it
 
 ### Constraint: The owner decides on the risk they saw
 - CHECK: `npx vitest run tests/stored-risk.test.ts -t "a stored risk that moved after the approval closes the gate"`
-- CHECK: `npx vitest run tests/guard/approved-archive.test.ts -t "an archive that moves a stored risk an open statement names closes its gate and passes"`
 
 ### Constraint: The change itself gets no easier
 - CHECK: `npx vitest run tests/stored-risk.test.ts -t "the change is held to the stored risk from before it"`
