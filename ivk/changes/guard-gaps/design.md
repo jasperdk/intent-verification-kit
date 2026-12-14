@@ -14,6 +14,8 @@ That change sets what this one starts from:
 
 ## Two build pull requests
 
+Step 1 is built: `nextWorkflowText` in `src/hooks/installed.ts`, with its test in `tests/guard/judge.test.ts`.
+
 The guard that judges a pull request is the base branch's, and it accepts a changed guard workflow only when the text is exactly one it knows. A test also requires this repository's workflow to be what `hooks install` writes. One pull request cannot pass both, as #401 and #410 showed.
 
 1. **The guard learns the new workflow text.** One function in `src/hooks/installed.ts` that gives the new text, accepted by `weakened` beside the present one (the text `untrusted-pull-requests` leaves), with the same command. Nothing writes it yet. Its own test, no more.
@@ -31,6 +33,7 @@ Each pull request touches this change's folder, which covers the zones it edits 
 | `actions/checkout`, `actions/setup-node` | `v4`, on a Node version GitHub is retiring | `v7` of both. A project with its own runners needs runner 2.327.1 or later; `docs/hooks.md` says so |
 | The checkout of the pull request | refused for a fork | `allow-unsafe-pr-checkout: true`, on this step only, with a comment that says why |
 | When it happens | before `npm ci` | after `npm ci`, so that no file of a stranger is there while packages are installed |
+| Where the guard reads it | `.ivk-pr`, inside the judge's folder | moved to `$RUNNER_TEMP/ivk-pr` before the guard runs, outside the judge's folder, and given to `--head` there. `actions/checkout` writes only under the workspace, so the step after it moves the folder. Belt and braces beside `untrusted-pull-requests`, which already judges a link by its text |
 
 Why a stranger's files are safe to fetch here:
 
