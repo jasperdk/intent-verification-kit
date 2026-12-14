@@ -1,8 +1,9 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import * as YAML from 'yaml';
-import { hookConfigDirs, hookConfigFiles, type HookFiles, prePushPath, readHookFiles, weakened } from './installed.js';
-import { addsOwnerStepLabel, cliCall, commandWords, SHELLS, simpleCommands } from './shell.js';
+import { hookConfigDirs, hookConfigFiles, type HookFiles, prePushPath, readHookFiles, WORKFLOW, weakened } from './installed.js';
+import { EARLIER_WORKFLOW } from '../earlier-names.js';
+import { addsOwnerStepLabel, cliCall, commandWords, SHELLS, simpleCommands, type Words } from './shell.js';
 import { movedUnderApproval } from '../change/binding.js';
 import { answerOf, loadChange } from '../change/load.js';
 import { agentNext, ownerNext } from '../hints.js';
@@ -41,7 +42,8 @@ const CHANGES = `${PROJECT_FOLDER}/changes`;
  * folder's other name (`full-rename`) is judged as the same file.
  */
 function asProjectPath(path: string): string {
-  for (const name of [MOVE.from, MOVE.to]) if (path.startsWith(`${name}/`)) return `${PROJECT_FOLDER}/${path.slice(name.length + 1)}`;
+  // In any capitals: a disk that ignores them takes `IVK/` for `ivk/` (untrusted-pull-requests).
+  for (const name of [MOVE.from, MOVE.to]) if (path.toLowerCase().startsWith(`${name}/`)) return `${PROJECT_FOLDER}/${path.slice(name.length + 1)}`;
   return path;
 }
 
@@ -100,7 +102,8 @@ const IN_PLACE = ['sed', 'gsed', 'perl'];
 function namesConfig(word: string): boolean {
   const w = word.replace(/\\/g, '/').replace(/\/+$/, '');
   if (w === '') return false;
-  const match = (name: string) => w === name || w.endsWith(`/${name}`);
+  const lower = w.toLowerCase();
+  const match = (name: string) => lower === name.toLowerCase() || lower.endsWith(`/${name.toLowerCase()}`);
   return configFiles().some(match) || hookConfigDirs().some(match);
 }
 
@@ -142,12 +145,17 @@ function checkHookCommand(words: string[]): string | null {
     if (named) return HOOKS_REFUSAL(`"${program}" would edit ${named} in place`);
   }
   if (program === 'git') {
+    const hooksPath = 'Refused: setting core.hooksPath moves git away from the Intent Verification Kit pre-push guard. ' + STOP;
+    // `GIT_CONFIG_KEY_<n>=core.hooksPath` among the command's assignments sets it too.
+    if (words.some((word) => /^GIT_CONFIG_KEY_\d+=core\.hookspath$/i.test(word))) return hooksPath;
     const args: string[] = [];
     for (let i = 0; i < rest.length; i++) {
       const a = rest[i];
       if (a === '-c' && /^core\.hookspath=/i.test(rest[i + 1] ?? '')) {
-        return 'Refused: setting core.hooksPath moves git away from the Intent Verification Kit pre-push guard. ' + STOP;
+        return hooksPath;
       }
+      const configEnv = /^--config-env(?:=(.*))?$/.exec(a);
+      if (configEnv && /^core\.hookspath=/i.test(configEnv[1] ?? rest[i + 1] ?? '')) return hooksPath;
       if (a === '-c' || a === '-C') {
         i++;
         continue;
@@ -170,15 +178,44 @@ function checkHookCommand(words: string[]): string | null {
 }
 
 /** The refusal for a shell command, or null to let it through. */
+/**
+ * The text a simple command has the shell run: a shell's `-c` script, here-documents and
+ * here-strings; what `eval` and `script` run; and `$(…)` and backticks within double quotes.
+ */
+function textsRun(words: Words, program: string[]): string[] {
+  const name = basename(program[0] ?? '');
+  const texts = [...(words.substitutions ?? [])];
+  if (SHELLS.includes(name)) {
+    const flag = program.findIndex((a) => /^-[a-z]*c[a-z]*$/.test(a));
+    if (flag !== -1 && program[flag + 1]) texts.push(program[flag + 1]);
+    else texts.push(...(words.heredocs ?? []));
+    program.forEach((a, i) => {
+      if (a === '<<<' && program[i + 1] !== undefined) texts.push(program[i + 1]);
+      else if (a.startsWith('<<<') && a.length > 3) texts.push(a.slice(3));
+    });
+  }
+  if (name === 'eval') texts.push(program.slice(1).join(' '));
+  if (name === 'script') {
+    // `script -c "<command>" <file>` (util-linux) or `script [options] <file> <command…>` (BSD).
+    const rest = program.slice(1);
+    const flag = rest.findIndex((a) => /^-[a-zA-Z]*c$/.test(a) || a === '--command');
+    if (flag !== -1 && rest[flag + 1] !== undefined) texts.push(rest[flag + 1]);
+    else {
+      let at = 0;
+      while (at < rest.length && rest[at].startsWith('-')) at += ['-t', '-T', '-F', '-I', '-O', '-B', '-E', '-m'].includes(rest[at]) ? 2 : 1;
+      if (at + 1 < rest.length) texts.push(rest.slice(at + 1).join(' '));
+    }
+  }
+  return texts;
+}
+
 export function checkCommand(command: string, opts: RuleOptions = {}, depth = 0): string | null {
   for (const words of simpleCommands(command)) {
-    // `bash -c "<script>"` and `bash <<EOF`: look inside the script too.
+    // `bash -c "<script>"`, `eval`, `$(…)` in double quotes and the like: look inside the text too.
     const program = commandWords(words);
-    if (SHELLS.includes(basename(program[0] ?? '')) && depth < 3) {
-      const flag = program.findIndex((a) => /^-[a-z]*c[a-z]*$/.test(a));
-      const scripts = flag !== -1 && program[flag + 1] ? [program[flag + 1]] : (words.heredocs ?? []);
-      for (const script of scripts) {
-        const inner = checkCommand(script, opts, depth + 1);
+    if (depth < 3) {
+      for (const text of textsRun(words, program)) {
+        const inner = checkCommand(text, opts, depth + 1);
         if (inner) return inner;
       }
     }
@@ -278,20 +315,21 @@ function checkProjectPath(root: string, shown: string, rules: string): string | 
   const rule4 = (what: string, by: string, next: string) =>
     `Refused by Rule 4 in ${rules}: ${shown} is ${what} and is never edited by hand; ${by}. ${STOP} ${next}`;
   const archiveWrites = agentNext('leave it as it is: ivk archive writes it when a verified change is archived');
-  if (path === `${PROJECT_FOLDER}/ledger.jsonl`) return rule4('the ledger', 'only "ivk archive" appends to it', archiveWrites);
-  if (path.startsWith(`${PROJECT_FOLDER}/intents/`)) return rule4('a canonical intent', 'only "ivk archive" writes it', archiveWrites);
-  if (path.startsWith(`${CHANGES}/archive/`)) return rule4('in the archive', 'only "ivk archive" writes it', archiveWrites);
+  const lower = path.toLowerCase();
+  if (lower === `${PROJECT_FOLDER}/ledger.jsonl`) return rule4('the ledger', 'only "ivk archive" appends to it', archiveWrites);
+  if (lower.startsWith(`${PROJECT_FOLDER}/intents/`)) return rule4('a canonical intent', 'only "ivk archive" writes it', archiveWrites);
+  if (lower.startsWith(`${CHANGES}/archive/`)) return rule4('in the archive', 'only "ivk archive" writes it', archiveWrites);
 
   // Only a path in the project folder names a change: `src/changes/x/loop.yaml` is no loop record.
-  const m = path.startsWith(`${PROJECT_FOLDER}/`) ? path.slice(PROJECT_FOLDER.length + 1).match(/^changes\/([^/]+)\/(.+)$/) : null;
-  if (m && m[2] === 'loop.yaml') {
+  const m = path.startsWith(`${PROJECT_FOLDER}/`) ? path.slice(PROJECT_FOLDER.length + 1).match(/^changes\/([^/]+)\/(.+)$/i) : null;
+  if (m && m[2].toLowerCase() === 'loop.yaml') {
     return rule4(
       'the record of a loop',
       'only "ivk loop" and "ivk block" write it',
       agentNext(`run ivk loop ${m[1]}, or ivk block ${m[1]} --reason "<text>"`),
     );
   }
-  if (m && protectedFiles(root, m[1])?.test(m[2])) {
+  if (m && protectedFiles(root, m[1])?.test(m[2].toLowerCase())) {
     return (
       `Refused by Rule 2 in ${rules}: ${shown} is an approved file of the open change "${m[1]}", which has ` +
       `an approval. Any edit closes its gates. ${STOP} ` +
@@ -312,7 +350,8 @@ function hookTarget(root: string, file: string): { path: string | 'pre-push'; sh
   const real = destination(abs);
   const config = hookConfigFiles();
   for (const path of [projectPath(root, abs), projectPath(realRoot, abs), projectPath(realRoot, real)]) {
-    if (path !== null && config.includes(path)) return { path, shown: path };
+    const known = path === null ? undefined : config.find((file) => file.toLowerCase() === path.toLowerCase());
+    if (known !== undefined) return { path: known, shown: path! };
   }
   const prePush = prePushPath(root);
   if (prePush !== null && (abs === prePush || real === destination(prePush))) return { path: 'pre-push', shown: 'the git pre-push hook' };
@@ -337,7 +376,7 @@ function landsOn(root: string, file: string): Set<string> {
   );
 }
 
-const CHANGE_YAML = new RegExp(`^(?:${MOVE.from}|${MOVE.to})/changes/(?!archive/)[^/]+/change\\.yaml$`);
+const CHANGE_YAML = new RegExp(`^(?:${MOVE.from}|${MOVE.to})/changes/(?!archive/)[^/]+/change\\.yaml$`, 'i');
 
 /**
  * Whether the rules judge an edit of this file by the text it leaves: a file that wires
@@ -381,6 +420,10 @@ function checkRecords(root: string, path: string, after: string | null | undefin
 
 function checkHookWrite(root: string, target: { path: string; shown: string }, after: string | null | undefined): string | null {
   if (after === undefined) return HOOKS_REFUSAL(`it cannot be told what this edit leaves in ${target.shown}`);
+  // One guard workflow: writing it under one name while the other name is there would leave two.
+  const workflows = [WORKFLOW, EARLIER_WORKFLOW];
+  const other = workflows.find((path) => path !== target.path && workflows.includes(target.path) && existsSync(join(root, path)));
+  if (after !== null && other !== undefined) return HOOKS_REFUSAL(`this edit writes ${target.shown} beside ${other}, and there is one guard workflow`);
   const before = readHookFiles(root);
   const next: HookFiles =
     target.path === 'pre-push' ? { ...before, prePush: after } : { ...before, files: { ...before.files, [target.path]: after } };
