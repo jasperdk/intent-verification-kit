@@ -222,7 +222,7 @@ describe('the skill', () => {
     // the moment to take it up: writing or changing a spec of a change; the listing cuts a description at 1536 characters
     expect(skill.description).toMatch(/before (you )?writ/i);
     expect(skill.description).toMatch(/spec/);
-    expect(skill.description).toContain('openintend/changes/');
+    expect(skill.description).toContain('ivk/changes/');
     expect(skill.description).not.toMatch(/[<>]/);
     expect(skill.description.length).toBeLessThan(500);
     expect(skill.body.trimStart()).toMatch(/^<!-- Written by "ivk skills install"[^\n]*-->\n/);
@@ -233,8 +233,8 @@ describe('the skill', () => {
   test('the skill points to the instructions and copies none of them', () => {
     const { root, text } = installed({
       ...flow2Files('add-x'),
-      'openintend/templates/spec.md': '# Spec: <capability>\n\n## Criteria\n\n<!-- OUR-TEMPLATE -->\n\n## Constraint Checks\n\n## Assumptions\n',
-      'openintend/instructions/spec.md': 'OUR-RULE: name the ward in every scenario.\n',
+      'ivk/templates/spec.md': '# Spec: <capability>\n\n## Criteria\n\n<!-- OUR-TEMPLATE -->\n\n## Constraint Checks\n\n## Assumptions\n',
+      'ivk/instructions/spec.md': 'OUR-RULE: name the ward in every scenario.\n',
     });
     const { body } = skillOf(text);
     const order = ['ivk gate ', 'ivk instructions spec', 'Write the spec', 'ivk validate'].map((words) => body.indexOf(words));

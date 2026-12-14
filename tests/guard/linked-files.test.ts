@@ -74,8 +74,8 @@ test('a link back into a folder it is in ends there, and an edit behind it is st
 });
 
 // Rule C: the canonical files and the archive, where a link or a folder stands in for a file.
-const INTENTS = 'openintend/intents';
-const ARCHIVE = 'openintend/changes/archive';
+const INTENTS = 'ivk/intents';
+const ARCHIVE = 'ivk/changes/archive';
 
 test.each<[string, string, string]>([
   ['a canonical intent', `${INTENTS}/new/intent.md`, '../../../lib/real.sh'],
@@ -95,9 +95,9 @@ test.each<[string, string, string]>([
 });
 
 test('a folder where a file is expected is a finding, not a crash', () => {
-  const head = project({ 'openintend/ledger.jsonl': '{"v":2,"id":"older"}\n' });
+  const head = project({ 'ivk/ledger.jsonl': '{"v":2,"id":"older"}\n' });
   const base = baseOf(head);
-  rmSync(join(head, 'openintend/ledger.jsonl'));
-  write(head, { 'openintend/ledger.jsonl/x': 'x\n' });
-  expect(guard({ base, head, allowOwnerStep: true }).violations.join('\n')).toContain('openintend/ledger.jsonl: earlier lines were changed');
+  rmSync(join(head, 'ivk/ledger.jsonl'));
+  write(head, { 'ivk/ledger.jsonl/x': 'x\n' });
+  expect(guard({ base, head, allowOwnerStep: true }).violations.join('\n')).toContain('ivk/ledger.jsonl: earlier lines were changed');
 });

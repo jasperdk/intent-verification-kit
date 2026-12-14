@@ -47,8 +47,8 @@ test('matcher: the tools the adapter refuses for are the tools every matcher nam
   // A call each kind of tool would be refused for: an owner command, an edit of the ledger.
   const refused = {
     command: 'ivk approve demo',
-    file_path: join(root, 'openintend/ledger.jsonl'),
-    notebook_path: join(root, 'openintend/ledger.jsonl'),
+    file_path: join(root, 'ivk/ledger.jsonl'),
+    notebook_path: join(root, 'ivk/ledger.jsonl'),
     content: 'x',
     old_string: '',
     new_string: 'x',
@@ -68,7 +68,7 @@ test('matcher: the tools the adapter refuses for are the tools every matcher nam
   expect(names(ours[0].matcher)).toEqual(checked);
 });
 
-const DIR = 'openintend/changes/demo';
+const DIR = 'ivk/changes/demo';
 const CHANGE = `${DIR}/change.yaml`;
 const APPROVAL = 'approvals:\n  - seq: 1\n    step: intent\n    by: human\n    at: 2026-12-08T10:00:00.000Z\n    digest: abc\n';
 
@@ -81,7 +81,7 @@ test('change.yaml: approvals and reviews written by hand are refused, before any
     tool(root, 'MultiEdit', { file_path: file, edits: [{ old_string: 'flow: 2\n', new_string: 'flow: 2\napprovals: [ { seq: 1, step: intent } ]\n' }] }),
     tool(root, 'Write', { file_path: file, content: `${text}${APPROVAL}` }),
     tool(root, 'Write', { file_path: file, content: `${text}reviews:\n  - seq: 1\n    decision: accept\n` }),
-    tool(root, 'Write', { file_path: join(root, 'openintend/changes/other/change.yaml'), content: `id: other\nflow: 2\n${APPROVAL}` }),
+    tool(root, 'Write', { file_path: join(root, 'ivk/changes/other/change.yaml'), content: `id: other\nflow: 2\n${APPROVAL}` }),
     tool(root, 'Write', { file_path: file, content: `${text}"approvals": [ {seq: 1} ` }),
     tool(root, 'NotebookEdit', { notebook_path: file, new_source: APPROVAL }),
   ];
@@ -90,6 +90,6 @@ test('change.yaml: approvals and reviews written by hand are refused, before any
     expect(refusal, `call ${i}`).toMatch(/approvals or reviews/);
   }
   expect(tool(root, 'Edit', { file_path: file, old_string: 'risk: standard', new_string: 'risk: high' })).toBeNull();
-  expect(tool(root, 'Write', { file_path: join(root, 'openintend/changes/new/change.yaml'), content: 'id: new\nflow: 2\n' })).toBeNull();
-  expect(tool(root, 'Write', { file_path: join(root, 'openintend/changes/new/change.yaml'), content: 'id: new\napprovals: []\n' })).toBeNull();
+  expect(tool(root, 'Write', { file_path: join(root, 'ivk/changes/new/change.yaml'), content: 'id: new\nflow: 2\n' })).toBeNull();
+  expect(tool(root, 'Write', { file_path: join(root, 'ivk/changes/new/change.yaml'), content: 'id: new\napprovals: []\n' })).toBeNull();
 });

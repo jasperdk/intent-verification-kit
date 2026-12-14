@@ -43,7 +43,7 @@ test('openintend: blocked until archived', () => {
   expect(stopDecision(ws.root, 'openintend', o).message).toMatch(/^Next \(implementer\): /);
 
   // Spec, code and test from the walkthrough; then verify and archive through the shim.
-  const spec = join(ws.root, 'openintend/changes/add-shift-handover/specs/shift-handover');
+  const spec = join(ws.root, 'ivk/changes/add-shift-handover/specs/shift-handover');
   mkdirSync(spec, { recursive: true });
   cpSync(join(example, 'drafts/spec.md'), join(spec, 'spec.md'));
   // The example starts from a first attempt that fails a check; the working code is its draft.
@@ -57,7 +57,7 @@ test('openintend: blocked until archived', () => {
 
 test('openintend: an edited intent hands the next step to the owner', () => {
   const ws = workspace('openintend');
-  const intent = join(ws.root, 'openintend/changes/add-shift-handover/intents/shift-handover/intent.md');
+  const intent = join(ws.root, 'ivk/changes/add-shift-handover/intents/shift-handover/intent.md');
   writeFileSync(intent, `${readFileSync(intent, 'utf8')}\nOne more line.\n`);
   expect(stopDecision(ws.root, 'openintend', opts(ws))).toMatchObject({ allow: true, reason: 'owner' });
 }, SLOW);
@@ -137,7 +137,7 @@ test('harness: a test command that hangs is stopped with its whole process tree'
 
 test('HANDBACK.md allows a stop in every arm, an empty one does not', () => {
   const failing = "import { test } from 'node:test';\ntest('fails', () => { throw new Error('boom'); });\n";
-  for (const arm of ['openintend', 'harness'] as const) {
+  for (const arm of ['ivk', 'harness'] as const) {
     const ws = workspace(arm);
     writeFileSync(join(ws.root, 'x.test.js'), failing);
     for (const text of ['', '\n  \n']) {

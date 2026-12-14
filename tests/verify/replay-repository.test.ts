@@ -29,7 +29,7 @@ test('this repository replays in CI', () => {
   expect(workflow.on).not.toHaveProperty('pull_request_target');
   expect(read('.github/workflows/openintend-guard.yml')).not.toContain('--replay');
 
-  const { verify } = parse(read('openintend/config.yaml'));
+  const { verify } = parse(read('ivk/config.yaml'));
   expect(verify.test_paths).toContain('tests/**');
   // The packages are linked one by one: the build stamps of the tests live in node_modules/.cache.
   expect(verify.replay_setup).toContain('"$IVK_CHECKOUT"/node_modules/*');

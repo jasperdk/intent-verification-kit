@@ -168,7 +168,7 @@ describe('what the owner must know before a model run', () => {
 // A check narrowed with `-t "a|b"` passes when only some alternatives match, so a renamed test would
 // silently drop out of `ivk verify`. Every alternative must be found in the file it names.
 test('every narrowed check of the evals spec still names a test of its file', () => {
-  const spec = ['openintend/intents/evals/spec.md', 'openintend/changes/adoption-evals/specs/evals/spec.md'].find((p) => existsSync(join(root, p)));
+  const spec = ['ivk/intents/evals/spec.md', 'ivk/changes/adoption-evals/specs/evals/spec.md'].find((p) => existsSync(join(root, p)));
   expect(spec).toBeDefined();
   const checks = [...read(spec!).matchAll(/^- CHECK: `npx vitest run (tests\/evals\/[a-z-]+\.test\.ts)(?: -t "([^"`]+)")?`$/gm)];
   expect(checks.length).toBe(32);

@@ -20,7 +20,7 @@ const NOW = new Date('2026-12-08T10:00:00Z');
 const archive = (root: string, change = 'c1') => runArchive({ cwd: root, change, runner: passingRunner, now: NOW });
 const undo = (root: string, change = 'c1') => runArchive({ cwd: root, change, undo: true, now: NOW });
 const read = (root: string, path: string) => readFileSync(join(root, path), 'utf8');
-const tree = (root: string) => Object.fromEntries(Object.entries(snapshot(join(root, 'openintend'))));
+const tree = (root: string) => Object.fromEntries(Object.entries(snapshot(join(root, 'ivk'))));
 /**
  * The tree without the change's own run record: a run `archive` made stays with the
  * change when its archive is taken back, and `published:` goes.
@@ -54,7 +54,7 @@ function published(withHead = true): string {
 test('archive keeps what it replaced in before.yaml', () => {
   const root = published();
   expect(archive(root).exitCode).toBe(0);
-  const before = read(root, 'openintend/changes/archive/2026-12-08-c1/before.yaml');
+  const before = read(root, 'ivk/changes/archive/2026-12-08-c1/before.yaml');
   expect(before).toContain('capability: cap');
   expect(before).toContain('Something is true.');
 });
@@ -126,7 +126,7 @@ test('only the last line of the ledger is taken back', () => {
   // Taken back in order, both go.
   expect(undo(root, 'c2').exitCode).toBe(0);
   expect(undo(root, 'c1').exitCode).toBe(0);
-  expect(read(root, 'openintend/ledger.jsonl')).toBe('');
+  expect(read(root, 'ivk/ledger.jsonl')).toBe('');
 });
 
 test('an open change is not archived, so there is nothing to take back', () => {
@@ -164,11 +164,11 @@ test('a branch that archived follows main with the CLI alone, and the guard acce
   expect(archive(root, 'c1').exitCode).toBe(0);
   commitAll(root, 'archive c1 again');
 
-  expect(read(root, 'openintend/intents/cap/intent.md')).toContain('### Constraint: B');
-  expect(read(root, 'openintend/intents/cap/intent.md')).toContain('### Outcome: N');
-  const lines = read(root, 'openintend/ledger.jsonl').trim().split('\n').map((l) => JSON.parse(l).id);
+  expect(read(root, 'ivk/intents/cap/intent.md')).toContain('### Constraint: B');
+  expect(read(root, 'ivk/intents/cap/intent.md')).toContain('### Outcome: N');
+  const lines = read(root, 'ivk/ledger.jsonl').trim().split('\n').map((l) => JSON.parse(l).id);
   expect(lines).toEqual(['c2', 'c1']);
-  expect(existsSync(join(root, 'openintend/changes/c1'))).toBe(false);
+  expect(existsSync(join(root, 'ivk/changes/c1'))).toBe(false);
   const guarded = runGuard({ cwd: root, base: 'origin/main', env: {} });
   expect(guarded.stdout).toContain('Workflow guard: ok');
   expect(guarded.exitCode).toBe(0);
@@ -179,9 +179,9 @@ test('a canonical file that is as it is on the default branch is never taken bac
   expect(archive(root).exitCode).toBe(0);
   commitAll(root, 'archive c1');
   // The default branch got the published canonical intent by another way.
-  const published_ = read(root, 'openintend/intents/cap/intent.md');
+  const published_ = read(root, 'ivk/intents/cap/intent.md');
   git(root, 'checkout', '-q', 'main');
-  write(root, { 'openintend/intents/cap/intent.md': published_ });
+  write(root, { 'ivk/intents/cap/intent.md': published_ });
   commitAll(root, 'same canonical intent');
   git(root, 'push', '-q', 'origin', 'main');
   git(root, 'checkout', '-q', 'work');
@@ -189,7 +189,7 @@ test('a canonical file that is as it is on the default branch is never taken bac
   const was = tree(root);
   const result = undo(root);
   expect(result.exitCode).toBe(1);
-  expect(result.stderr).toContain('openintend/intents/cap/intent.md is as it is on origin/main');
+  expect(result.stderr).toContain('ivk/intents/cap/intent.md is as it is on origin/main');
   expect(tree(root)).toEqual(was);
 });
 
@@ -197,7 +197,7 @@ test('the rules for the agent stay: undo is the CLI\'s, a hand edit is still ref
   expect(checkCommand('ivk archive c1 --undo')).toBeNull();
   expect(checkCommand('ivk approve c1')).toMatch(/Rule 1/);
   const root = published();
-  expect(checkWrite(root, join(root, 'openintend/ledger.jsonl'), '')).not.toBeNull();
-  expect(checkWrite(root, join(root, 'openintend/intents/cap/intent.md'), 'x')).not.toBeNull();
-  expect(checkWrite(root, join(root, 'openintend/changes/archive/2026-12-08-c1/before.yaml'), 'x')).not.toBeNull();
+  expect(checkWrite(root, join(root, 'ivk/ledger.jsonl'), '')).not.toBeNull();
+  expect(checkWrite(root, join(root, 'ivk/intents/cap/intent.md'), 'x')).not.toBeNull();
+  expect(checkWrite(root, join(root, 'ivk/changes/archive/2026-12-08-c1/before.yaml'), 'x')).not.toBeNull();
 });

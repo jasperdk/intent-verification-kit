@@ -92,19 +92,19 @@ const SCHEMA_OF: Record<string, string> = {
   'loop.yaml': 'loop',
 };
 
-/** Check every file of every format under a project's `openintend/`; the count of each format checked. */
+/** Check every file of every format under a project's `ivk/`; the count of each format checked. */
 function checkProject(root: string): Record<string, number> {
   const counts: Record<string, number> = Object.fromEntries(FORMATS.map((f) => [f, 0]));
   const failures: string[] = [];
   for (const [file, name] of Object.entries(SCHEMA_OF)) {
     const check = validator(name);
-    for (const path of filesNamed(join(root, 'openintend'), file)) {
+    for (const path of filesNamed(join(root, 'ivk'), file)) {
       counts[name]++;
       const why = check(parse(readFileSync(path, 'utf8')) ?? {});
       if (why !== null) failures.push(`${relative(root, path)}:\n${why}`);
     }
   }
-  const ledger = join(root, 'openintend', 'ledger.jsonl');
+  const ledger = join(root, 'ivk', 'ledger.jsonl');
   const checkLine = validator('ledger-line');
   for (const [i, line] of (existsSync(ledger) ? readFileSync(ledger, 'utf8').split('\n') : []).entries()) {
     if (line.trim() === '') continue;
@@ -129,9 +129,9 @@ function policyProject(): string {
   return project(
     {
       ...flow2Files('sec', { intent, spec: SPEC_TRUE }),
-      'openintend/intents/kept/intent.md': intent,
-      'openintend/intents/kept/spec.md': SPEC_TRUE,
-      'openintend/intents/kept/capability.yaml': 'risk: standard\n',
+      'ivk/intents/kept/intent.md': intent,
+      'ivk/intents/kept/spec.md': SPEC_TRUE,
+      'ivk/intents/kept/capability.yaml': 'risk: standard\n',
     },
     'version: 1\nrisk:\n  standard:\n    sections: [Intent, Domain Context, Security]\n    acceptance: always\n  high:\n',
   );
@@ -174,9 +174,9 @@ function workedProject(): string {
     ...flow2Files('gaps', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED.replace('check-s', 'true'), capability: 'gaps-cap' }),
     ...flow2Files('open', { spec: SPEC_FALSE, capability: 'open-cap' }),
     ...earlierFiles('old', 'archive/2026-11-01-old'),
-    'openintend/intents/old-cap/intent.md': STANDARD_OK,
-    'openintend/intents/old-cap/capability.yaml': 'risk: standard\n',
-    'openintend/ledger.jsonl': `${JSON.stringify(EARLIER_LINE)}\n`,
+    'ivk/intents/old-cap/intent.md': STANDARD_OK,
+    'ivk/intents/old-cap/capability.yaml': 'risk: standard\n',
+    'ivk/ledger.jsonl': `${JSON.stringify(EARLIER_LINE)}\n`,
   });
   step(root, ['hooks', 'install'], [0]);
 
@@ -201,7 +201,7 @@ function workedProject(): string {
   step(root, ['archive', 'done'], [0]);
   expect(runArchive({ cwd: root, change: 'gaps', runner: passingRunner }).exitCode).toBe(0);
   const verdict: VerdictEvent = { v: 3, type: 'verdict', id: 'done', date: '2026-12-09', verdict: 'met', note: 'as asked' };
-  appendLine(join(root, 'openintend', 'ledger.jsonl'), verdict);
+  appendLine(join(root, 'ivk', 'ledger.jsonl'), verdict);
   return root;
 }
 
@@ -262,7 +262,7 @@ describe('the library', () => {
   test('library validates as validate does', () => {
     const intent = '# T\n## Intent\nwhy\n## Outcomes\n### Outcome: O\n\n## Constraints\n### Constraint: A\nx\n';
     const root = project(flow2Files('lib', { intent, spec: null }));
-    const path = 'openintend/changes/lib/intents/cap/intent.md';
+    const path = 'ivk/changes/lib/intents/cap/intent.md';
     const v = cli(root, ['validate', path, '--json']);
     const fromCli = (JSON.parse(v.stdout) as { files: Array<{ path: string; issues: Array<{ code: string; line: number }> }> }).files.find(
       (f) => f.path === path,
@@ -289,15 +289,15 @@ describe('the library', () => {
       },
     };
     const root = project({
-      'openintend/intents/cap/intent.md': canonical.intent,
-      'openintend/intents/cap/spec.md': canonical.spec,
-      'openintend/changes/lib/change.yaml': 'id: lib\nflow: 2\nrisk: standard\n',
-      'openintend/changes/lib/intents/cap/delta.md': deltas.misfit.intent,
-      'openintend/changes/lib/specs/cap/delta.md': deltas.misfit.spec,
+      'ivk/intents/cap/intent.md': canonical.intent,
+      'ivk/intents/cap/spec.md': canonical.spec,
+      'ivk/changes/lib/change.yaml': 'id: lib\nflow: 2\nrisk: standard\n',
+      'ivk/changes/lib/intents/cap/delta.md': deltas.misfit.intent,
+      'ivk/changes/lib/specs/cap/delta.md': deltas.misfit.spec,
     });
     const { files } = JSON.parse(cli(root, ['validate', '--json']).stdout) as { files: Array<{ path: string; issues: Array<{ code: string; line?: number }> }> };
     const pick = (issues: Array<{ code: string; line?: number }>) => issues.filter((i) => i.code.startsWith('delta-')).map((i) => ({ code: i.code, line: i.line }));
-    const of = (kind: string) => pick(files.find((f) => f.path === `openintend/changes/lib/${kind}s/cap/delta.md`)!.issues);
+    const of = (kind: string) => pick(files.find((f) => f.path === `ivk/changes/lib/${kind}s/cap/delta.md`)!.issues);
 
     writeFileSync(join(consumer, 'deltas.json'), JSON.stringify({ canonical, deltas }));
     const r = runModule(
@@ -438,10 +438,10 @@ describe('schemas and code agree', () => {
     const counts = checkProject(worked);
     for (const name of FORMATS) expect(counts[name], name).toBeGreaterThan(0);
     // Every line format a ledger is written in was checked: flow 1, archive and verdict.
-    const lines = readFileSync(join(worked, 'openintend', 'ledger.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    const lines = readFileSync(join(worked, 'ivk', 'ledger.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
     expect(lines.map((l) => l.type ?? `v${l.v}`)).toEqual(['v2', 'archive', 'archive', 'verdict']);
     // A red run, a flow 2 acceptance and every kind of loop event were checked.
-    const archived = join(worked, 'openintend', 'changes', 'archive');
+    const archived = join(worked, 'ivk', 'changes', 'archive');
     const verifyFiles = filesNamed(archived, 'verify.yaml').map((f) => readFileSync(f, 'utf8')).join('\n');
     expect(verifyFiles).toContain('kind: red');
     const loopFiles = filesNamed(archived, 'loop.yaml').map((f) => readFileSync(f, 'utf8')).join('\n');
@@ -529,7 +529,7 @@ describe('--json output', () => {
     // The project sections are in the output, so their shape is checked.
     for (const name of ['sec', 'kept']) expect(cli(policy, ['show', name, '--json']).stdout, name).toContain('"sections"');
     // Changes without a capability: every list in their output is empty.
-    const bare = project({ 'openintend/changes/bare1/change.yaml': 'id: bare1\nflow: 2\nrisk: standard\nimplementer: agent:test\n' });
+    const bare = project({ 'ivk/changes/bare1/change.yaml': 'id: bare1\nflow: 2\nrisk: standard\nimplementer: agent:test\n' });
     step(bare, ['new', 'bare2'], [0]);
     for (const id of ['bare1', 'bare2']) expect(JSON.parse(cli(bare, ['show', id, '--json']).stdout).capabilities, id).toEqual([]);
     const runs: Run[] = [
@@ -550,7 +550,7 @@ describe('--json output', () => {
       { command: 'init', args: ['init', '--dry-run'], root: empty, exit: [0] },
       { command: 'init', args: ['init'], root: empty, exit: [0] },
       { command: 'validate', args: ['validate'], root: worked, exit: [0] },
-      { command: 'validate', args: ['validate', 'openintend/changes/open/intents/open-cap/intent.md'], root: worked, exit: [0] },
+      { command: 'validate', args: ['validate', 'ivk/changes/open/intents/open-cap/intent.md'], root: worked, exit: [0] },
       { command: 'gate', args: ['gate', 'open', 'intent'], root, exit: [0] },
       { command: 'status', args: ['status'], root: worked, exit: [0] },
       { command: 'status', args: ['status', 'open'], root: worked, exit: [0] },
@@ -618,7 +618,7 @@ describe('--json output', () => {
     const errs = JSON.parse(cli(root, ['verify', 'errs', '--json']).stdout);
     expect(errs.events).toEqual([]);
     expect(errs.missing_red.map((m: { red: string }) => m.red)).toContain('error');
-    const reasons = filesNamed(join(root, 'openintend', 'changes', 'errs'), 'verify.yaml').map((f) => readFileSync(f, 'utf8')).join('');
+    const reasons = filesNamed(join(root, 'ivk', 'changes', 'errs'), 'verify.yaml').map((f) => readFileSync(f, 'utf8')).join('');
     expect(reasons).toContain('not_red: not runnable');
     expect(reasons).toContain('not_red: passed');
     const counts = checkProject(root);
@@ -652,9 +652,9 @@ describe('--json output', () => {
     // A canonical check answered from a test report.
     const selection = 'npx vitest run tests/a.test.ts -t "one"';
     const reported = project({
-      'openintend/intents/cap/intent.md': INTENT_OK,
-      'openintend/intents/cap/spec.md': SPEC_TRUE.replace('`true`', `\`${selection}\``),
-      'openintend/intents/cap/capability.yaml': 'risk: standard\n',
+      'ivk/intents/cap/intent.md': INTENT_OK,
+      'ivk/intents/cap/spec.md': SPEC_TRUE.replace('`true`', `\`${selection}\``),
+      'ivk/intents/cap/capability.yaml': 'risk: standard\n',
     });
     writeReport(reported, 'out/a.json', { 'tests/a.test.ts': [['one', 'passed']] });
 
@@ -676,16 +676,16 @@ describe('--json output', () => {
     // What was checked is what this test is about.
     expect(JSON.parse(cli(reported, ['verify', '--results', 'out', '--json']).stdout).results).toMatchObject({ reports: 1, answered: 1 });
     expect(cli(broken, ['validate', '--json']).stdout).toContain('"skipped": "default_risk"');
-    expect(filesNamed(join(stalled, 'openintend', 'changes', 'stall'), 'loop.yaml').map((f) => readFileSync(f, 'utf8')).join('')).toContain('reason: no-progress');
+    expect(filesNamed(join(stalled, 'ivk', 'changes', 'stall'), 'loop.yaml').map((f) => readFileSync(f, 'utf8')).join('')).toContain('reason: no-progress');
   });
 
   test.skipIf(process.platform === 'win32')('--json output of a check ended by a signal matches its schema', () => {
     const spec = SPEC_TRUE.replace('`true`', () => '`kill -TERM $$`');
     const root = project({
       ...flow2Files('open', { spec }),
-      'openintend/intents/kept/intent.md': INTENT_OK,
-      'openintend/intents/kept/spec.md': spec,
-      'openintend/intents/kept/capability.yaml': 'risk: standard\n',
+      'ivk/intents/kept/intent.md': INTENT_OK,
+      'ivk/intents/kept/spec.md': spec,
+      'ivk/intents/kept/capability.yaml': 'risk: standard\n',
     });
     approveIntentAs(root, 'open');
     checkJson([
@@ -726,7 +726,7 @@ function brokenLedger(): string {
   const root = project({ ...flow2Files('x', { spec: SPEC_TRUE }) });
   approveIntentAs(root, 'x');
   expect(cli(root, ['archive', 'x']).exitCode).toBe(0);
-  const file = join(root, 'openintend', 'ledger.jsonl');
+  const file = join(root, 'ivk', 'ledger.jsonl');
   const line = JSON.parse(readFileSync(file, 'utf8').trim()) as Record<string, unknown>;
   writeFileSync(file, `${JSON.stringify({ ...line, prev: 'f'.repeat(64) })}\n`);
   return root;

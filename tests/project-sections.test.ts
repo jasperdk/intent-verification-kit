@@ -18,20 +18,20 @@ const WITH_SECURITY = `${INTENT_OK}## Security\nTokens never leave the server.\n
 test('new: the intent includes the project sections of the change\'s class as empty headings', () => {
   const root = project({}, POLICY);
   expect(runNew({ cwd: root, id: 's', capabilities: ['cap'], now: NOW }).exitCode).toBe(0);
-  const text = readFileSync(join(root, 'openintend/changes/s/intents/cap/intent.md'), 'utf8');
+  const text = readFileSync(join(root, 'ivk/changes/s/intents/cap/intent.md'), 'utf8');
   expect(text.indexOf('## Security')).toBeGreaterThan(text.indexOf('## Ethical Considerations'));
   // A low change is not required to have it.
   expect(runNew({ cwd: root, id: 'l', risk: 'low', capabilities: ['cap'], now: NOW }).exitCode).toBe(0);
-  expect(readFileSync(join(root, 'openintend/changes/l/intents/cap/intent.md'), 'utf8')).not.toContain('## Security');
+  expect(readFileSync(join(root, 'ivk/changes/l/intents/cap/intent.md'), 'utf8')).not.toContain('## Security');
   // Still empty, so validate names it.
   expect(runValidate({ cwd: root }).stdout).toContain('"## Security" is required at risk "standard" and is empty.');
 }, 30_000);
 
 test('new: a project\'s own intent template gets the project sections it lacks', () => {
   const own = '# <capability>\n\n## Intent\n\n## Outcomes\n\n## security\n\nours\n';
-  const root = project({ 'openintend/templates/intent.md': own }, POLICY.replace('Security]', 'Security, Privacy]'));
+  const root = project({ 'ivk/templates/intent.md': own }, POLICY.replace('Security]', 'Security, Privacy]'));
   expect(runNew({ cwd: root, id: 's', capabilities: ['cap'], now: NOW }).exitCode).toBe(0);
-  const text = readFileSync(join(root, 'openintend/changes/s/intents/cap/intent.md'), 'utf8');
+  const text = readFileSync(join(root, 'ivk/changes/s/intents/cap/intent.md'), 'utf8');
   expect(text.startsWith('# cap\n')).toBe(true);
   expect(text).toContain('## security\n\nours\n');
   expect(text).not.toContain('## Security\n');
@@ -52,7 +52,7 @@ test('show: a project section is shown with its text, in the text and the JSON',
   const json = JSON.parse(runShow({ cwd: root, name: 'c1', json: true }).stdout);
   expect(json.capabilities[0].sections).toEqual([{ name: 'Security', text: 'Tokens never leave the server.\n\nMore detail.' }]);
   // A canonical capability too.
-  const canonical = project({ 'openintend/intents/cap/intent.md': WITH_SECURITY, 'openintend/intents/cap/spec.md': SPEC_OK }, POLICY);
+  const canonical = project({ 'ivk/intents/cap/intent.md': WITH_SECURITY, 'ivk/intents/cap/spec.md': SPEC_OK }, POLICY);
   expect(runShow({ cwd: canonical, name: 'cap' }).stdout).toContain('  Section: Security: Tokens never leave the server.');
   // Without a policy nothing changes.
   const plain = project(flow2Files('c1', { intent: WITH_SECURITY }));

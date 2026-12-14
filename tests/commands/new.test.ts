@@ -14,18 +14,18 @@ import { withoutHint } from '../helpers/hints.js';
 const NOW = new Date('2026-11-21T12:00:00Z');
 const COMPLETE = readFileSync(new URL('../fixtures/complete.md', import.meta.url), 'utf8');
 /** A new-format canonical intent: a change to it is written as a delta. */
-const CANONICAL = { 'openintend/intents/reports/intent.md': INTENT_OK };
+const CANONICAL = { 'ivk/intents/reports/intent.md': INTENT_OK };
 /** An old-format canonical intent: a change to it needs a complete intent. */
-const OLD_CANONICAL = { 'openintend/intents/reports/intent.md': COMPLETE };
+const OLD_CANONICAL = { 'ivk/intents/reports/intent.md': COMPLETE };
 const ARCHIVED = (id: string) => ({
-  'openintend/ledger.jsonl': `{"v":2,"id":"${id}","date":"2026-11-01"}\n`,
+  'ivk/ledger.jsonl': `{"v":2,"id":"${id}","date":"2026-11-01"}\n`,
 });
 
 /** Replace every HTML comment with one line of text. */
 const fill = (template: string) => template.replace(/<!--[\s\S]*?-->/g, 'Filled in.');
 
 const changePath = (root: string, id: string, rel = '') =>
-  join(root, 'openintend', 'changes', id, rel);
+  join(root, 'ivk', 'changes', id, rel);
 
 describe('A change can be started with one command', () => {
   test('a new capability gets an intent template in the intent-driven format with the six element headings', () => {
@@ -124,8 +124,8 @@ describe('A change can be started with one command', () => {
     const root = project();
     const r = runNew({ cwd: root, id: 'x', capabilities: ['reports'], now: NOW });
     expect(r.stdout.split('\n')).toEqual([
-      'openintend/changes/x/change.yaml',
-      'openintend/changes/x/intents/reports/intent.md',
+      'ivk/changes/x/change.yaml',
+      'ivk/changes/x/intents/reports/intent.md',
     ]);
   });
 });
@@ -142,7 +142,7 @@ describe('--corrects names archived changes', () => {
 
   test('a v3 archive line counts as archived', () => {
     const root = project({
-      'openintend/ledger.jsonl': '{"v":3,"type":"archive","id":"done","date":"2026-12-01"}\n',
+      'ivk/ledger.jsonl': '{"v":3,"type":"archive","id":"done","date":"2026-12-01"}\n',
     });
     expect(runNew({ cwd: root, id: 'x', corrects: ['done'], now: NOW }).exitCode).toBe(0);
   });
@@ -153,7 +153,7 @@ describe('--corrects names archived changes', () => {
     [
       'a verdict without an archive line',
       {
-        'openintend/ledger.jsonl':
+        'ivk/ledger.jsonl':
           '{"v":2,"id":"done","date":"2026-11-01"}\n' +
           '{"v":3,"type":"verdict","id":"v","date":"2026-12-01","verdict":"met"}\n',
       },
@@ -177,7 +177,7 @@ describe('--corrects names archived changes', () => {
 
   test('the built binary takes --corrects more than once', () => {
     const root = project({
-      'openintend/ledger.jsonl':
+      'ivk/ledger.jsonl':
         '{"v":2,"id":"a","date":"2026-11-01"}\n{"v":2,"id":"b","date":"2026-11-02"}\n',
     });
     const r = cli(root, ['new', 'x', '--corrects', 'a', '--corrects', 'b']);
@@ -205,7 +205,7 @@ describe('Starting never overwrites', () => {
 
   test('an ID in the ledger', () => {
     refuses(
-      { 'openintend/ledger.jsonl': '{"v":2,"id":"monthly-report","date":"2026-11-01"}\n' },
+      { 'ivk/ledger.jsonl': '{"v":2,"id":"monthly-report","date":"2026-11-01"}\n' },
       'monthly-report',
       '"monthly-report" was used by an archived change',
     );
@@ -213,7 +213,7 @@ describe('Starting never overwrites', () => {
 
   test('an ID with an archive folder but no ledger event', () => {
     refuses(
-      { 'openintend/changes/archive/2026-11-01-monthly-report/change.yaml': 'id: monthly-report\n' },
+      { 'ivk/changes/archive/2026-11-01-monthly-report/change.yaml': 'id: monthly-report\n' },
       'monthly-report',
       '"monthly-report" was used by an archived change',
     );
@@ -221,7 +221,7 @@ describe('Starting never overwrites', () => {
 
   test('an archive folder of a longer ID does not count', () => {
     const root = project({
-      'openintend/changes/archive/2026-11-01-old-monthly-report/change.yaml': 'id: old-monthly-report\n',
+      'ivk/changes/archive/2026-11-01-old-monthly-report/change.yaml': 'id: old-monthly-report\n',
     });
     expect(runNew({ cwd: root, id: 'monthly-report', now: NOW }).exitCode).toBe(0);
   });
@@ -417,7 +417,7 @@ describe('the round budget of a new change', () => {
       const r = runNew({ cwd: root, id: 'x', now: NOW });
       expect(r.exitCode).toBe(2);
       expect(r.stderr).toContain('loop.max_rounds');
-      expect(r.stderr).toContain('openintend/config.yaml');
+      expect(r.stderr).toContain('ivk/config.yaml');
       expect(snapshot(root)).toEqual(before);
     }
     // The option wins, so a bad config value is not read when it is given.
@@ -440,7 +440,7 @@ describe('the built binary', () => {
     mkdirSync(join(dir, 'sub'));
     const r = cli(join(dir, 'sub'), ['new', 'x']);
     expect(r.exitCode).toBe(2);
-    expect(existsSync(join(dir, 'sub', 'openintend'))).toBe(false);
+    expect(existsSync(join(dir, 'sub', 'ivk'))).toBe(false);
   }, 30_000);
 });
 
@@ -455,7 +455,7 @@ describe('guided', () => {
     expect(r.exitCode).toBe(0);
     expect(terminal.output()).toContain('Capability');
     expect(readFileSync(changePath(root, 'x', 'intents/reports/intent.md'), 'utf8')).toBe(intentTemplate('reports'));
-    expect(r.stdout).toContain('openintend/changes/x/intents/reports/intent.md');
+    expect(r.stdout).toContain('ivk/changes/x/intents/reports/intent.md');
   });
 
   test('guided: an invalid capability name is asked again', async () => {
@@ -473,7 +473,7 @@ describe('guided', () => {
     const r = await runNewGuided({ cwd: root, id: 'x', now: NOW, terminal });
     expect(r.exitCode).toBe(0);
     expect(Object.keys(snapshot(changePath(root, 'x')))).toEqual(['change.yaml']);
-    expect(r.stdout).toBe('openintend/changes/x/change.yaml');
+    expect(r.stdout).toBe('ivk/changes/x/change.yaml');
   });
 
   test('guided: a capability that takes a delta is not asked about', async () => {
@@ -528,7 +528,7 @@ describe('guided', () => {
     for (const answer of said.filter((a) => a !== '')) expect(text).toContain(answer);
     const added = text.split('\n').filter((line) => line.trim() !== '' && !said.includes(line));
     expect(added.every((line) => line.startsWith('#'))).toBe(true);
-    expect(runValidate({ cwd: root, path: 'openintend/changes/x' }).exitCode).toBe(0);
+    expect(runValidate({ cwd: root, path: 'ivk/changes/x' }).exitCode).toBe(0);
     expect(r.stdout).not.toContain('Still empty');
   });
 

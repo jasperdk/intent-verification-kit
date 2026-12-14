@@ -19,7 +19,7 @@ vi.setConfig({ testTimeout: 120_000 });
 
 /* ------------------------------------------------------------------ the project */
 
-const C = 'openintend/changes/c1';
+const C = 'ivk/changes/c1';
 const VERIFY = `${C}/verify.yaml`;
 const BOUND = 'red: required\n';
 const CONFIG = 'version: 1\nverify:\n  test_paths:\n    - "tests/**"\n';
@@ -325,8 +325,8 @@ test('a REPLAY line does not make a red stale', () => {
   // Against a canonical spec that differs in the line alone, the item is a regression.
   const canonical = project({
     ...FILES,
-    'openintend/intents/cap/intent.md': readFileSync(join(root, C, 'intents/cap/intent.md'), 'utf8'),
-    'openintend/intents/cap/spec.md': SPEC,
+    'ivk/intents/cap/intent.md': readFileSync(join(root, C, 'intents/cap/intent.md'), 'utf8'),
+    'ivk/intents/cap/spec.md': SPEC,
     ...flow2Files('c1', { spec: marked }),
   });
   verify(canonical);
@@ -340,7 +340,7 @@ test('replay without a test side or git exits 2', () => {
     const r = replay(built({ config }));
     expect(r.exitCode, config).toBe(2);
     expect(r.stderr, config).toContain('verify.test_paths');
-    expect(r.stderr, config).toContain('openintend/config.yaml');
+    expect(r.stderr, config).toContain('ivk/config.yaml');
   }
   const root = project({ ...FILES, ...flow2Files('c1', { spec: SPEC, extra: BOUND }) }, CONFIG);
   const r = replay(root);
@@ -442,7 +442,7 @@ function archived(root: string): string {
   expect(r.stderr).toBe('');
   expect(r.exitCode).toBe(0);
   commit(root, 'archive');
-  const dir = 'openintend/changes/archive';
+  const dir = 'ivk/changes/archive';
   return `${dir}/${readdirSync(join(root, dir)).find((name) => name.endsWith('-c1'))!}`;
 }
 
@@ -547,7 +547,7 @@ test('since: an archive whose before.yaml was edited fails', () => {
   const file = join(root, folder, 'before.yaml');
   const before = parse(readFileSync(file, 'utf8'));
   // As if the new scenario had been in the canonical spec all along: then it would be a regression and not replayed.
-  before.capabilities[0].files['intent.md'] = readFileSync(join(root, 'openintend/intents/cap/intent.md'), 'utf8');
+  before.capabilities[0].files['intent.md'] = readFileSync(join(root, 'ivk/intents/cap/intent.md'), 'utf8');
   before.capabilities[0].files['spec.md'] = SPEC;
   writeFileSync(file, stringify(before));
   const r = since(root);
@@ -734,7 +734,7 @@ test('a replay is never the passing run', () => {
   expect(readRuns(join(root, C)).map((r) => r.n)).toEqual([3]);
   expect(verify(root).exitCode).toBe(0);
   expect(fidelity(root)).toContain('## Dropped checks\n\nNone.');
-  const ledger = () => JSON.parse(readFileSync(join(root, 'openintend/ledger.jsonl'), 'utf8').trim());
+  const ledger = () => JSON.parse(readFileSync(join(root, 'ivk/ledger.jsonl'), 'utf8').trim());
   expect(runArchive({ cwd: root, change: 'c1' }).exitCode).toBe(0);
   expect(ledger()).toMatchObject({ verify_runs: 2, failed_runs: 0, run: 5 });
 });
@@ -845,9 +845,9 @@ test('archive requires a replay only when the project says so: of the tests as t
   write(root, { 'tests/extra.mjs': '' });
   expect(archiveGate(root)).toContain('replayed against other files');
   rmSync(join(root, 'tests/extra.mjs'));
-  write(root, { 'openintend/config.yaml': `${REQUIRED}  replay_setup: 'true'\n` });
+  write(root, { 'ivk/config.yaml': `${REQUIRED}  replay_setup: 'true'\n` });
   expect(archiveGate(root)).toContain('replayed against other files');
-  write(root, { 'openintend/config.yaml': REQUIRED });
+  write(root, { 'ivk/config.yaml': REQUIRED });
   expect(runArchive({ cwd: root, change: 'c1' }).exitCode).toBe(0);
 });
 
@@ -858,7 +858,7 @@ test('a change without flow 2 is unaffected', () => {
   const r = runVerify({ cwd: root, change: 'old', replay: true } as VerifyOptions);
   expect(r.exitCode).toBe(2);
   expect(r.stderr).toContain('is a change of the earlier workflow, which is removed');
-  expect(existsSync(join(root, 'openintend/changes/old/verify.yaml'))).toBe(false);
+  expect(existsSync(join(root, 'ivk/changes/old/verify.yaml'))).toBe(false);
   const since = JSON.parse(runVerify({ cwd: root, replay: true, since: 'HEAD', json: true } as VerifyOptions).stdout);
   expect(since.changes.map((c: { change: string }) => c.change)).not.toContain('old');
 });

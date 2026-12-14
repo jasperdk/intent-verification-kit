@@ -17,8 +17,8 @@ import { checkInvariant } from './support/run.js';
 import { INTENT_DELTA_OK, ledgerText, markdownText, SPEC_DELTA_OK, yamlText } from './support/text.js';
 
 const ID = 'f';
-const DIR = `openintend/changes/${ID}`;
-const CANONICAL = 'openintend/intents/cap';
+const DIR = `ivk/changes/${ID}`;
+const CANONICAL = 'ivk/intents/cap';
 
 /** `INTENT_OK` with the two elements a high-risk intent also needs. */
 const INTENT = `${INTENT_OK}## Out of Scope
@@ -49,8 +49,8 @@ const FILES: Record<string, fc.Arbitrary<string>> = {
   [`${CANONICAL}/intent.md`]: fc.oneof(markdownText, fc.constant(INTENT_OK)),
   [`${CANONICAL}/spec.md`]: fc.oneof(markdownText, fc.constant(SPEC_OK)),
   [`${CANONICAL}/capability.yaml`]: yamlText(['risk'], ['risk: high\n', 'risk: standard\n']),
-  'openintend/config.yaml': yamlText(['version', 'default_risk', 'verify', 'timeout_seconds', 'force_high'], [CONFIG_YAML]),
-  'openintend/ledger.jsonl': ledgerText,
+  'ivk/config.yaml': yamlText(['version', 'default_risk', 'verify', 'timeout_seconds', 'force_high'], [CONFIG_YAML]),
+  'ivk/ledger.jsonl': ledgerText,
 };
 
 const damagedFiles = fc.dictionary(fc.constantFrom(...Object.keys(FILES)), fc.nat(), { minKeys: 1, maxKeys: 3 }).chain((picked) =>

@@ -21,7 +21,7 @@ test.skipIf(!dir)('a copy of the handover example, approved and ready to loop', 
   const root = dir as string;
   expect(existsSync(root), `${root} exists already`).toBe(false);
   cpSync(join(REPO, 'examples/handover'), root, { recursive: true });
-  const change = join(root, 'openintend/changes', ID);
+  const change = join(root, 'ivk/changes', ID);
 
   expect(cli(root, ['new', ID, '--capability', ID, '--implementer', 'agent:example', '--max-rounds', '6']).exitCode).toBe(0);
   cpSync(join(root, 'drafts/intent.md'), join(change, 'intents', ID, 'intent.md'));

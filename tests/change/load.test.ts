@@ -21,7 +21,7 @@ test('unknown change is a usage error', () => {
 });
 
 test('archived changes are not open changes', () => {
-  const root = project({ 'openintend/changes/archive/change.yaml': 'id: archive\n' });
+  const root = project({ 'ivk/changes/archive/change.yaml': 'id: archive\n' });
   expect(() => loadChange(root, 'archive')).toThrow(UsageError);
 });
 
@@ -30,17 +30,17 @@ test('a change ID cannot be a path', () => {
 });
 
 test('unparseable change.yaml is a usage error', () => {
-  const root = project({ 'openintend/changes/c1/change.yaml': 'risk: [oops\n' });
+  const root = project({ 'ivk/changes/c1/change.yaml': 'risk: [oops\n' });
   expect(() => loadChange(root, 'c1')).toThrow(/change\.yaml/);
 });
 
 test('id that differs from the folder name is a usage error', () => {
-  const root = project({ 'openintend/changes/c1/change.yaml': 'id: other\nrisk: low\n' });
+  const root = project({ 'ivk/changes/c1/change.yaml': 'id: other\nrisk: low\n' });
   expect(() => loadChange(root, 'c1')).toThrow(/other/);
 });
 
 test('invalid risk is a usage error', () => {
-  const root = project({ 'openintend/changes/c1/change.yaml': 'id: c1\nrisk: severe\n' });
+  const root = project({ 'ivk/changes/c1/change.yaml': 'id: c1\nrisk: severe\n' });
   expect(() => loadChange(root, 'c1')).toThrow(/severe/);
 });
 
@@ -57,7 +57,7 @@ test('saving keeps an approval entry it does not count', () => {
   const change = loadChange(root, 'c1');
   change.approvals.push({ seq: 1, step: 'intent', by: 'B', at: '2026-11-22T10:00:00.000Z', digest: 'd' });
   saveChange(change);
-  expect(parse(readFileSync(join(root, 'openintend/changes/c1/change.yaml'), 'utf8')).approvals).toEqual([entry, change.approvals[0]]);
+  expect(parse(readFileSync(join(root, 'ivk/changes/c1/change.yaml'), 'utf8')).approvals).toEqual([entry, change.approvals[0]]);
 });
 
 test('saving keeps unknown keys and comments', () => {
@@ -65,7 +65,7 @@ test('saving keeps unknown keys and comments', () => {
   const change = loadChange(root, 'c1');
   change.approvals.push({ seq: 1, step: 'intent', by: 'A', at: '2026-11-21T10:00:00.000Z', digest: 'd' });
   saveChange(change);
-  const text = readFileSync(join(root, 'openintend/changes/c1/change.yaml'), 'utf8');
+  const text = readFileSync(join(root, 'ivk/changes/c1/change.yaml'), 'utf8');
   expect(text).toContain('# keep me');
   expect(text).toContain('custom: 42');
   expect(loadChange(root, 'c1').approvals).toEqual([
@@ -83,7 +83,7 @@ test('flow, corrects and capabilities are read', () => {
 });
 
 test.each(['flow: 3', 'flow: "2"', 'flow: two'])('%s is a usage error', (line) => {
-  const root = project({ 'openintend/changes/c1/change.yaml': `id: c1\nrisk: low\n${line}\n` });
+  const root = project({ 'ivk/changes/c1/change.yaml': `id: c1\nrisk: low\n${line}\n` });
   expect(() => loadChange(root, 'c1')).toThrow(UsageError);
   expect(() => loadChange(root, 'c1')).toThrow(/flow/);
 });
@@ -122,7 +122,7 @@ test('saveChange keeps flow, corrects, capabilities and comments, and writes dec
   const change = loadChange(root, 'c1');
   change.decisions.push(DECISION);
   saveChange(change);
-  const text = readFileSync(join(root, 'openintend/changes/c1/change.yaml'), 'utf8');
+  const text = readFileSync(join(root, 'ivk/changes/c1/change.yaml'), 'utf8');
   expect(text).toContain('flow: 2');
   expect(text).toContain('# keep me');
   const again = loadChange(root, 'c1');
@@ -132,7 +132,7 @@ test('saveChange keeps flow, corrects, capabilities and comments, and writes dec
 test('saveChange of a flow 2 change with no decisions writes no reviews:', () => {
   const root = project(flow2Files('c1'));
   saveChange(loadChange(root, 'c1'));
-  expect(readFileSync(join(root, 'openintend/changes/c1/change.yaml'), 'utf8')).not.toContain('reviews');
+  expect(readFileSync(join(root, 'ivk/changes/c1/change.yaml'), 'utf8')).not.toContain('reviews');
 });
 
 test.each([
@@ -167,6 +167,6 @@ test.each(['loop:\n  max_rounds: 0\n', 'loop:\n  max_rounds: -1\n', 'loop:\n  ma
     const root = project(flow2Files('c1', { extra }));
     expect(() => loadChange(root, 'c1')).toThrow(UsageError);
     expect(() => loadChange(root, 'c1')).toThrow('loop.max_rounds');
-    expect(() => loadChange(root, 'c1')).toThrow('openintend/changes/c1/change.yaml');
+    expect(() => loadChange(root, 'c1')).toThrow('ivk/changes/c1/change.yaml');
   },
 );

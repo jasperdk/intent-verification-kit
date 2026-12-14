@@ -22,10 +22,10 @@ const asOldRecord = (root: string) => {
   const file = join(root, C, 'change.yaml');
   writeFileSync(file, readFileSync(file, 'utf8').replace(/^ {4}(state|files): .*\n/gm, ''));
 };
-const ledgerText = (root: string) => readFileSync(join(root, 'openintend/ledger.jsonl'), 'utf8');
+const ledgerText = (root: string) => readFileSync(join(root, 'ivk/ledger.jsonl'), 'utf8');
 const archivedFolder = (root: string) => {
-  const folder = readdirSync(join(root, 'openintend/changes/archive'))[0];
-  return join(root, 'openintend/changes/archive', folder);
+  const folder = readdirSync(join(root, 'ivk/changes/archive'))[0];
+  return join(root, 'ivk/changes/archive', folder);
 };
 
 test('files changed after an acceptance leave the accept gate open and ask nobody again', () => {
@@ -86,7 +86,7 @@ test('ledger shows an unknown count as "-"', () => {
     outcomes: 1, criteria: 1, checks: 1, unchecked: 1, assumptions: 0, verify_runs: 1, failed_runs: 0,
     review: { decision: 'accept-with-gaps', revisions: 1 }, corrects: [],
   };
-  writeFileSync(join(root, 'openintend/ledger.jsonl'), `${JSON.stringify(line)}\n`);
+  writeFileSync(join(root, 'ivk/ledger.jsonl'), `${JSON.stringify(line)}\n`);
   expect(runLedger({ cwd: root }).stdout).toContain('after acceptance -');
 });
 

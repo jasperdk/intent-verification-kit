@@ -15,8 +15,8 @@ import {
 
 function project(config: string): string {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-config-')));
-  mkdirSync(join(root, 'openintend'), { recursive: true });
-  writeFileSync(join(root, 'openintend', 'config.yaml'), config);
+  mkdirSync(join(root, 'ivk'), { recursive: true });
+  writeFileSync(join(root, 'ivk', 'config.yaml'), config);
   return root;
 }
 
@@ -56,10 +56,10 @@ test('not-read key: a key that is designed but not read is a warning on its line
 test('force_high is a read key: valid zones give no config issue', () => {
   expect(CONFIG_KEYS.find((k) => k.path === 'force_high')?.kind).toBe('read');
   expect(CONFIG_KEYS.some((k) => k.kind === 'not-read')).toBe(false);
-  const root = project('version: 1\nforce_high:\n  - "openintend/**"\n');
+  const root = project('version: 1\nforce_high:\n  - "ivk/**"\n');
   const r = runValidate({ cwd: root });
   expect(r.exitCode).toBe(0);
-  expect(r.stdout).not.toContain('openintend/config.yaml');
+  expect(r.stdout).not.toContain('ivk/config.yaml');
 }, 30_000);
 
 test.each([

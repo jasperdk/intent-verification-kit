@@ -20,7 +20,7 @@ import { passingRunner } from './helpers/workflow.js';
 // agent's choice in a `flow: 2` change. Nothing here writes them unless a test says so.
 
 const ID = 'x';
-const DIR = `openintend/changes/${ID}`;
+const DIR = `ivk/changes/${ID}`;
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 const ABOUT_TASKS = /tasks\.md|progress\.md|tasks done|task list/i;
 const ABOUT_DESIGN = /design/i;
@@ -38,8 +38,8 @@ const hasTaskFiles = (root: string, dir = DIR) =>
 
 /** The folder the change was archived to. */
 function archived(root: string): string {
-  const [folder] = readdirSync(join(root, 'openintend/changes/archive')).filter((name) => name.endsWith(`-${ID}`));
-  return `openintend/changes/archive/${folder}`;
+  const [folder] = readdirSync(join(root, 'ivk/changes/archive')).filter((name) => name.endsWith(`-${ID}`));
+  return `ivk/changes/archive/${folder}`;
 }
 
 /** A runner under which every check fails: the code is not written yet. */
@@ -64,7 +64,7 @@ describe('a flow 2 change without a task list', () => {
     quiet(runArchive({ cwd: root, change: ID, runner: passingRunner }));
 
     expect(hasTaskFiles(root, archived(root))).toEqual([]);
-    expect(existsSync(join(root, 'openintend/intents/cap/spec.md'))).toBe(true);
+    expect(existsSync(join(root, 'ivk/intents/cap/spec.md'))).toBe(true);
   }, 30_000);
 
   test('at high risk it is accepted and archived the same way', async () => {
@@ -155,7 +155,7 @@ describe('a flow 2 change without a design', () => {
     quietOnDesign(runArchive({ cwd: root, change: ID, runner: passingRunner }));
 
     expect(hasDesign(root, archived(root))).toBe(false);
-    expect(existsSync(join(root, 'openintend/intents/cap/spec.md'))).toBe(true);
+    expect(existsSync(join(root, 'ivk/intents/cap/spec.md'))).toBe(true);
   }, 30_000);
 
   test.each(['low', 'high'])('at %s risk it is approved, verified, accepted where needed and archived', async (risk) => {

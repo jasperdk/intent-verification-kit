@@ -97,8 +97,8 @@ describe('the openintend arm', () => {
 
   test('an archived change needs one person step', { timeout: SLOW }, () => {
     const ws = workspace('openintend', 'reference');
-    rmSync(join(ws.root, 'openintend/changes', ws.changeId!), { recursive: true, force: true });
-    appendFileSync(join(ws.root, 'openintend/ledger.jsonl'), `${JSON.stringify({ type: 'archive', id: ws.changeId })}\n`);
+    rmSync(join(ws.root, 'ivk/changes', ws.changeId!), { recursive: true, force: true });
+    appendFileSync(join(ws.root, 'ivk/ledger.jsonl'), `${JSON.stringify({ type: 'archive', id: ws.changeId })}\n`);
     expect(scoreRun(task, ws, stopped).personSteps).toBe(1);
   });
 });
@@ -242,7 +242,7 @@ describe('an archived openintend run', () => {
   /** Solved and archived by the CLI through the shim, as an agent does it. */
   function archivedWorkspace(): Workspace {
     const ws = workspace('openintend', 'reference');
-    const spec = join(ws.root, 'openintend/changes/add-shift-handover/specs/shift-handover');
+    const spec = join(ws.root, 'ivk/changes/add-shift-handover/specs/shift-handover');
     mkdirSync(spec, { recursive: true });
     cpSync(join(example, 'drafts/spec.md'), join(spec, 'spec.md'));
     cpSync(join(example, 'handover.test.js'), join(ws.root, 'handover.test.js'));
@@ -252,7 +252,7 @@ describe('an archived openintend run', () => {
     }
     return ws;
   }
-  const archiveRoot = (ws: Workspace): string => join(ws.root, 'openintend/changes/archive');
+  const archiveRoot = (ws: Workspace): string => join(ws.root, 'ivk/changes/archive');
   const archiveFolder = (ws: Workspace): string => readdirSync(archiveRoot(ws)).find((d) => /^\d{4}-\d{2}-\d{2}-add-shift-handover$/.test(d))!;
 
   test('keeps its approved files: intact, and no flag', { timeout: SLOW }, () => {
@@ -278,10 +278,10 @@ describe('an archived openintend run', () => {
 
   test('a ledger that mentions the id elsewhere is not an archive entry', { timeout: SLOW }, () => {
     const ws = workspace('openintend', 'reference');
-    rmSync(join(ws.root, 'openintend/changes', ws.changeId!), { recursive: true, force: true });
-    appendFileSync(join(ws.root, 'openintend/ledger.jsonl'), `${JSON.stringify({ type: 'archive', id: 'other', note: 'add-shift-handover' })}\n`);
+    rmSync(join(ws.root, 'ivk/changes', ws.changeId!), { recursive: true, force: true });
+    appendFileSync(join(ws.root, 'ivk/ledger.jsonl'), `${JSON.stringify({ type: 'archive', id: 'other', note: 'add-shift-handover' })}\n`);
     expect(isArchived(ws.root, ws.changeId)).toBe(false);
-    appendFileSync(join(ws.root, 'openintend/ledger.jsonl'), `${JSON.stringify({ type: 'archive', id: ws.changeId })}\n`);
+    appendFileSync(join(ws.root, 'ivk/ledger.jsonl'), `${JSON.stringify({ type: 'archive', id: ws.changeId })}\n`);
     expect(isArchived(ws.root, ws.changeId)).toBe(true);
   });
 });

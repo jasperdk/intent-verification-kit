@@ -5,7 +5,7 @@ import { flow2Files, project, snapshot, write } from '../helpers/project.js';
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
 
-const C = 'openintend/changes/c1';
+const C = 'ivk/changes/c1';
 /** A run that says it passed while one of its two checks failed. */
 const CONTRADICTS =
   'runs:\n  - n: 1\n    at: 2026-12-01T10:00:00.000Z\n    by: verify\n    intent: i\n    spec: s\n' +

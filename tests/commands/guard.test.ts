@@ -36,7 +36,7 @@ test('a branch that records an approval is reported, and leaves no worktree behi
   approveIntentAs(root, 'demo');
   const r = guard(root);
   expect(r.exitCode).toBe(1);
-  expect(r.stdout).toContain('openintend/changes/demo/change.yaml: approvals changed');
+  expect(r.stdout).toContain('ivk/changes/demo/change.yaml: approvals changed');
   expect(git(root, 'worktree', 'list').trim().split('\n')).toHaveLength(1);
 });
 
@@ -45,7 +45,7 @@ test('with GUARD_ALLOW_OWNER_STEP=1 the finding is a notice and the guard passes
   approveIntentAs(root, 'demo');
   const r = guard(root, { GUARD_ALLOW_OWNER_STEP: '1' });
   expect(r.exitCode).toBe(0);
-  expect(r.stdout).toContain('notice: openintend/changes/demo/change.yaml: approvals changed');
+  expect(r.stdout).toContain('notice: ivk/changes/demo/change.yaml: approvals changed');
 });
 
 test('ordinary work passes', () => {

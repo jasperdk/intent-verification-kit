@@ -11,9 +11,9 @@ import { loadChange } from '../../src/change/load.js';
 import { UsageError } from '../../src/project.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK, STANDARD_OK } from '../helpers/project.js';
 
-const C = 'openintend/changes/c1';
+const C = 'ivk/changes/c1';
 const canonical = (capability: string, files: Record<string, string>) =>
-  Object.fromEntries(Object.entries(files).map(([name, text]) => [`openintend/intents/${capability}/${name}`, text]));
+  Object.fromEntries(Object.entries(files).map(([name, text]) => [`ivk/intents/${capability}/${name}`, text]));
 const codes = (issues: Array<{ code: string }>) => issues.map((issue) => issue.code);
 
 const INTENT_DELTA = '# Delta: cap\n## ADDED Outcomes\n### Outcome: P\nAnother thing is true.\n';
@@ -70,7 +70,7 @@ test('a spec-only change takes the canonical intent', () => {
   const [merged] = mergedCapabilities(change);
   expect(merged.intent).toEqual({
     source: 'canonical',
-    file: 'openintend/intents/cap/intent.md',
+    file: 'ivk/intents/cap/intent.md',
     text: INTENT_OK,
     canonical: INTENT_OK,
     issues: [],
@@ -82,7 +82,7 @@ test('without a spec in the change, the canonical spec, else none', () => {
   const withCanonical = project({ ...flow2Files('c1', { spec: null }), ...canonical('cap', { 'intent.md': INTENT_OK, 'spec.md': SPEC_OK }) });
   expect(mergedCapabilities(loadChange(withCanonical, 'c1'))[0].spec).toEqual({
     source: 'canonical',
-    file: 'openintend/intents/cap/spec.md',
+    file: 'ivk/intents/cap/spec.md',
     text: SPEC_OK,
     canonical: SPEC_OK,
     issues: [],
@@ -178,12 +178,12 @@ test('effective risk is the higher of the change risk and each existing capabili
   expect(effectiveRisk(loadChange(defaulted, 'c1'))).toBe('standard');
 });
 
-test('canonical capabilities are the folders under openintend/intents with an intent.md', () => {
+test('canonical capabilities are the folders under ivk/intents with an intent.md', () => {
   const root = project({
     ...canonical('b', { 'intent.md': INTENT_OK }),
     ...canonical('a/nested', { 'intent.md': INTENT_OK }),
     ...canonical('empty', { 'capability.yaml': 'risk: low\n' }),
-    'openintend/intents/dir/intent.md/keep': 'x',
+    'ivk/intents/dir/intent.md/keep': 'x',
   });
   expect(canonicalCapabilities(root)).toEqual(['a/nested', 'b']);
   expect(canonicalCapabilities(project())).toEqual([]);
@@ -191,16 +191,16 @@ test('canonical capabilities are the folders under openintend/intents with an in
 
 test.skipIf(process.getuid?.() === 0)('a canonical folder that cannot be listed is a usage error naming it', () => {
   const root = project({ ...canonical('a/nested', { 'intent.md': INTENT_OK }), ...canonical('b', { 'intent.md': INTENT_OK }) });
-  const folder = join(root, 'openintend/intents/a');
+  const folder = join(root, 'ivk/intents/a');
   chmodSync(folder, 0o000);
   try {
     expect(() => canonicalCapabilities(root)).toThrow(UsageError);
-    expect(() => canonicalCapabilities(root)).toThrow(/^Cannot read openintend\/intents\/a: EACCES/);
+    expect(() => canonicalCapabilities(root)).toThrow(/^Cannot read ivk\/intents\/a: EACCES/);
   } finally {
     chmodSync(folder, 0o755);
   }
 });
 
-test('openintend/intents that is a file counts as no canonical capabilities', () => {
-  expect(canonicalCapabilities(project({ 'openintend/intents': 'x' }))).toEqual([]);
+test('ivk/intents that is a file counts as no canonical capabilities', () => {
+  expect(canonicalCapabilities(project({ 'ivk/intents': 'x' }))).toEqual([]);
 });

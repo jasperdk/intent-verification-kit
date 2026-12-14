@@ -6,7 +6,7 @@ import type { VerifyRun } from '../../src/verify/record.js';
 import type { CheckResult, CheckStatus } from '../../src/verify/run.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK } from '../helpers/project.js';
 
-const C = 'openintend/changes/c1';
+const C = 'ivk/changes/c1';
 const result = (command: string, status: CheckStatus, tail = ''): CheckResult => ({
   command,
   status,
@@ -31,8 +31,8 @@ function deltaChange() {
     ...files,
     [`${C}/intents/cap/delta.md`]: INTENT_DELTA,
     [`${C}/specs/cap/delta.md`]: SPEC_DELTA,
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
   });
 }
 
@@ -151,8 +151,8 @@ function baselineChange() {
     ...files,
     [`${C}/intents/cap/delta.md`]: INTENT_DELTA,
     [`${C}/specs/cap/delta.md`]: `${SPEC_DELTA}- BASELINE: the code | did this already\n`,
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
   });
 }
 

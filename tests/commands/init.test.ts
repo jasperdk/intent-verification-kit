@@ -37,13 +37,13 @@ describe('init creates a project', () => {
     const root = emptyDir();
     const r = cli(root, ['init']);
     expect(r.exitCode).toBe(0);
-    for (const path of ['openintend/config.yaml', 'openintend/ledger.jsonl', 'openintend/intents/', 'openintend/changes/', 'AGENTS.md']) {
+    for (const path of ['ivk/config.yaml', 'ivk/ledger.jsonl', 'ivk/intents/', 'ivk/changes/', 'AGENTS.md']) {
       expect(r.stdout).toContain(path);
     }
-    expect(read(root, 'openintend/config.yaml')).toBe('version: 1\ndefault_risk: standard\n');
-    expect(read(root, 'openintend/ledger.jsonl')).toBe('');
-    expect(existsSync(join(root, 'openintend/intents'))).toBe(true);
-    expect(existsSync(join(root, 'openintend/changes'))).toBe(true);
+    expect(read(root, 'ivk/config.yaml')).toBe('version: 1\ndefault_risk: standard\n');
+    expect(read(root, 'ivk/ledger.jsonl')).toBe('');
+    expect(existsSync(join(root, 'ivk/intents'))).toBe(true);
+    expect(existsSync(join(root, 'ivk/changes'))).toBe(true);
     expect(cli(root, ['validate']).exitCode).toBe(0);
     expect(cli(root, ['new', 'first', '--no-guide']).exitCode).toBe(0);
   }, 30_000);
@@ -51,7 +51,7 @@ describe('init creates a project', () => {
   test('the risk option sets the default risk', () => {
     const root = emptyDir();
     expect(runInit({ cwd: root, risk: 'high' }).exitCode).toBe(0);
-    expect(read(root, 'openintend/config.yaml')).toBe('version: 1\ndefault_risk: high\n');
+    expect(read(root, 'ivk/config.yaml')).toBe('version: 1\ndefault_risk: high\n');
     const other = emptyDir();
     const bad = runInit({ cwd: other, risk: 'extreme' });
     expect(bad.exitCode).toBe(2);
@@ -151,9 +151,9 @@ describe('init is safe to run again', () => {
   test('an existing project keeps its files', () => {
     const root = project(
       {
-        'openintend/ledger.jsonl': '{"v":3}\n',
-        'openintend/intents/cap/intent.md': '# Cap\n',
-        'openintend/changes/c1/change.yaml': 'id: c1\n',
+        'ivk/ledger.jsonl': '{"v":3}\n',
+        'ivk/intents/cap/intent.md': '# Cap\n',
+        'ivk/changes/c1/change.yaml': 'id: c1\n',
       },
       'version: 1\nproject: mine\ndefault_risk: low\n',
     );
@@ -193,7 +193,7 @@ describe('init shows what it will do', () => {
     const root = emptyDir();
     const r = runInit({ cwd: root, dryRun: true });
     expect(r.exitCode).toBe(0);
-    for (const path of ['openintend/config.yaml', 'openintend/ledger.jsonl', 'openintend/intents/', 'openintend/changes/', 'AGENTS.md']) {
+    for (const path of ['ivk/config.yaml', 'ivk/ledger.jsonl', 'ivk/intents/', 'ivk/changes/', 'AGENTS.md']) {
       expect(r.stdout).toContain(`Would create ${path}`);
     }
     expect(r.stdout).toMatch(/Nothing was written/);
@@ -209,10 +209,10 @@ describe('init shows what it will do', () => {
     expect(wet.dryRun).toBe(false);
     expect(dry.files).toEqual(wet.files);
     expect(wet.files).toEqual([
-      { path: 'openintend/config.yaml', action: 'create' },
-      { path: 'openintend/ledger.jsonl', action: 'create' },
-      { path: 'openintend/intents/', action: 'create' },
-      { path: 'openintend/changes/', action: 'create' },
+      { path: 'ivk/config.yaml', action: 'create' },
+      { path: 'ivk/ledger.jsonl', action: 'create' },
+      { path: 'ivk/intents/', action: 'create' },
+      { path: 'ivk/changes/', action: 'create' },
       { path: 'AGENTS.md', action: 'create' },
     ]);
     expect(existsSync(join(root, 'AGENTS.md'))).toBe(true);
@@ -244,7 +244,7 @@ describe('init names the next steps', () => {
   test('the line-ending line', () => {
     const root = emptyDir();
     const r = runInit({ cwd: root });
-    expect(r.stdout).toMatch(/^ {4}openintend\/\*\* text eol=lf$/m);
+    expect(r.stdout).toMatch(/^ {4}ivk\/\*\* text eol=lf$/m);
     expect(r.stdout).toMatch(/approvals are hashes/i);
     expect(existsSync(join(root, '.gitattributes'))).toBe(false);
 
@@ -285,10 +285,10 @@ test('the hook refuses an edit to every path the block says is never edited', ()
 
   // Rule 4: the paths the block names, each with one concrete file under it.
   const neverEdited: Array<[string, string]> = [
-    ['`openintend/ledger.jsonl`', 'openintend/ledger.jsonl'],
-    ['`openintend/intents/**`', 'openintend/intents/cap/intent.md'],
-    ['`openintend/changes/archive/**`', 'openintend/changes/archive/2026-01-01-old/change.yaml'],
-    ['`loop.yaml`', 'openintend/changes/demo/loop.yaml'],
+    ['`ivk/ledger.jsonl`', 'ivk/ledger.jsonl'],
+    ['`ivk/intents/**`', 'ivk/intents/cap/intent.md'],
+    ['`ivk/changes/archive/**`', 'ivk/changes/archive/2026-01-01-old/change.yaml'],
+    ['`loop.yaml`', 'ivk/changes/demo/loop.yaml'],
   ];
   for (const [named, path] of neverEdited) {
     expect(block, named).toContain(named);
@@ -296,14 +296,14 @@ test('the hook refuses an edit to every path the block says is never edited', ()
   }
   // Rule 2: the approved files of a change that has an approval.
   for (const [named, path] of [
-    ['`change.yaml`', 'openintend/changes/demo/change.yaml'],
-    ['`intents/`', 'openintend/changes/demo/intents/cap/intent.md'],
+    ['`change.yaml`', 'ivk/changes/demo/change.yaml'],
+    ['`intents/`', 'ivk/changes/demo/intents/cap/intent.md'],
   ]) {
     expect(block, named).toContain(named);
     expect(edit(path), path).toMatch(/^Refused by Rule 2/);
   }
   // What the block leaves to the agent passes.
-  expect(edit('openintend/changes/demo/specs/cap/spec.md')).toBeNull();
+  expect(edit('ivk/changes/demo/specs/cap/spec.md')).toBeNull();
 }, 30_000);
 
 describe('damaged input is left alone', () => {

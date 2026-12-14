@@ -32,7 +32,7 @@ function approved(high: boolean): string {
 function stopLoop(root: string): void {
   expect(runLoop({ cwd: root, change: 'x', now: T(50) }).exitCode).toBe(1);
   expect(runBlock({ cwd: root, change: 'x', reason: 'O and A cannot both hold', item: 'A', now: T(51) }).exitCode).toBe(0);
-  const state = loopState(loadChange(root, 'x'), readEvents(join(root, 'openintend/changes/x')));
+  const state = loopState(loadChange(root, 'x'), readEvents(join(root, 'ivk/changes/x')));
   expect(state).toMatchObject({ budgetSpent: true, blocked: { reason: 'O and A cannot both hold', item: 'A' } });
   expect(runLoop({ cwd: root, change: 'x', now: T(52) }).stdout).toContain('stop (blocked)');
 }

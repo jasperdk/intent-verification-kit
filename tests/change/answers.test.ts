@@ -12,7 +12,7 @@ import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
 import { decideAs, passingRunner } from '../helpers/workflow.js';
 
-const C = 'openintend/changes/c1';
+const C = 'ivk/changes/c1';
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 const read = (root: string, path: string) => readFileSync(join(root, path), 'utf8');
 const verify = (root: string) => expect(runVerify({ cwd: root, change: 'c1', runner: passingRunner }).exitCode).toBe(0);
@@ -54,7 +54,7 @@ test('an earlier accept-deviation opens the accept gate and the change archives,
   const r = runArchive({ cwd: root, change: 'c1', runner: passingRunner });
   expect(r.stderr).toBe('');
   expect(r.exitCode).toBe(0);
-  const line = readLedger(read(root, 'openintend/ledger.jsonl'))[0].data as { review: unknown };
+  const line = readLedger(read(root, 'ivk/ledger.jsonl'))[0].data as { review: unknown };
   expect(line.review).toEqual({ decision: 'accept-deviation', revisions: 1, changed_after: false, changed_files: 0 });
 });
 

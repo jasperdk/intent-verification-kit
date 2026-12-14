@@ -18,8 +18,8 @@ import { project, write } from './helpers/project.js';
 
 vi.setConfig({ testTimeout: 60_000 });
 
-const CANONICAL = 'openintend/intents/cap/intent.md';
-const DIR = 'openintend/changes/c';
+const CANONICAL = 'ivk/intents/cap/intent.md';
+const DIR = 'ivk/changes/c';
 const DELTA = `${DIR}/intents/cap/delta.md`;
 const YAML = 'id: c\nflow: 2\nrisk: standard\nimplementer: agent:test\napprovals: []\n';
 
@@ -113,14 +113,14 @@ test('no changed word is missing: every change of this repository to a capabilit
   const folders = (dir: string) => readdirSync(join(REPO, dir), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => `${dir}/${e.name}`);
   const textIf = (path: string) => (existsSync(join(REPO, path)) ? repoFile(path) : null);
   let compared = 0;
-  for (const folder of [...folders('openintend/changes/archive'), ...folders('openintend/changes').filter((f) => !f.endsWith('/archive'))]) {
+  for (const folder of [...folders('ivk/changes/archive'), ...folders('ivk/changes').filter((f) => !f.endsWith('/archive'))]) {
     const before = readBeforeFile(join(REPO, folder, 'before.yaml'));
     if (folder.includes('/archive/') && before === null) continue; // archived before its earlier texts were kept
     if (!existsSync(join(REPO, folder, 'intents'))) continue;
     for (const { name: capability } of readdirSync(join(REPO, folder, 'intents'), { withFileTypes: true }).filter((e) => e.isDirectory())) {
-      const old = before ? before.capabilities.find((c) => c.capability === capability)?.files['intent.md'] : textIf(`openintend/intents/${capability}/intent.md`);
+      const old = before ? before.capabilities.find((c) => c.capability === capability)?.files['intent.md'] : textIf(`ivk/intents/${capability}/intent.md`);
       if (typeof old !== 'string') continue;
-      const files: Record<string, string> = { [`openintend/intents/${capability}/intent.md`]: old, [`${DIR}/change.yaml`]: YAML };
+      const files: Record<string, string> = { [`ivk/intents/${capability}/intent.md`]: old, [`${DIR}/change.yaml`]: YAML };
       for (const name of ['intent.md', 'delta.md']) {
         const text = textIf(`${folder}/intents/${capability}/${name}`);
         if (text !== null) files[`${DIR}/intents/${capability}/${name}`] = text;
@@ -234,10 +234,10 @@ test('unchanged text is counted, with the files that hold it', () => {
   const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((n) => `### Outcome: ${n}\n${n} is true.\n`).join('\n');
   const base = BASE.replace(/### Outcome: O[\s\S]*(?=## Constraints)/, `${six}\n`);
   const text = summary(changed({ delta: '## MODIFIED Outcomes\n\n### Outcome: a\na is true.\n\n### Outcome: b\nb is false.\n' }, base));
-  expect(text).toContain('\n  Unchanged: 5 outcomes, 3 constraints, 4 sections, in\n  openintend/intents/cap/intent.md\n  Full text: openintend/changes/c/intents/cap/delta.md\n');
+  expect(text).toContain('\n  Unchanged: 5 outcomes, 3 constraints, 4 sections, in\n  ivk/intents/cap/intent.md\n  Full text: ivk/changes/c/intents/cap/delta.md\n');
   // A complete intent holds all of it itself.
   expect(complete(BASE.replace('P is true.', 'P is false.'))).toContain(
-    '\n  Unchanged: 1 outcome, 3 constraints, 4 sections\n  Full text: openintend/changes/c/intents/cap/intent.md\n',
+    '\n  Unchanged: 1 outcome, 3 constraints, 4 sections\n  Full text: ivk/changes/c/intents/cap/intent.md\n',
   );
 });
 
@@ -286,15 +286,15 @@ test('an edit to text that is not shown: the approval covers it, and an edit whi
 test('the documentation shows the prompt of a changed capability, line for line', () => {
   const page = repoFile('docs/commands/approve.md');
   const example = /```text\n(handover \(changes the canonical intent\)\n[\s\S]*?)```/.exec(page)?.[1];
-  const capability = 'openintend/intents/handover/intent.md';
+  const capability = 'ivk/intents/handover/intent.md';
   const root = project({
     [capability]:
       '# handover\n\n## Intent\n\nThe outgoing shift leaves a note.\n\n## Domain Context\n\nA shift is eight hours.\n\n' +
       '## Outcomes\n\n### Outcome: The next shift knows what is left\nThe note lists every open task. Someone coming on shift can read it without asking\nanyone. It is kept for a week.\n\n' +
       '### Outcome: The note is short\nIt fits on one screen.\n\n' +
       '## Constraints\n\n### Constraint: The note is plain text\nIt can be read on any terminal.\n\n### Constraint: One note a day\nA second note replaces the first.\n',
-    'openintend/changes/shift-notes/change.yaml': YAML.replace('id: c', 'id: shift-notes'),
-    'openintend/changes/shift-notes/intents/handover/delta.md':
+    'ivk/changes/shift-notes/change.yaml': YAML.replace('id: c', 'id: shift-notes'),
+    'ivk/changes/shift-notes/intents/handover/delta.md':
       '# Delta: handover\n\n## MODIFIED Outcomes\n\n### Outcome: The next shift knows what is left\nThe note lists every open task. Someone coming on shift can read it without asking\nanyone. It is kept for a month.\n\n' +
       '## ADDED Constraints\n\n### Constraint: Read only\nNobody edits a note after the shift ended.\n\n' +
       '## REMOVED Constraints\n\n### Constraint: One note a day\nTwo shifts may end on the same day.\n',

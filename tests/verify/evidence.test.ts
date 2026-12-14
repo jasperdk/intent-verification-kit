@@ -14,7 +14,7 @@ import { REPO } from '../helpers/build.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK, write } from '../helpers/project.js';
 
-const C = 'openintend/changes/c1';
+const C = 'ivk/changes/c1';
 const NOW = new Date('2026-12-01T10:00:00.000Z');
 const SEL = 'npx vitest run tests/a.test.ts -t "works"';
 const SEL_B = 'npx vitest run tests/b.test.ts';
@@ -132,9 +132,9 @@ const SPEC_TWO =
 const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
 
 const canonical = (spec: string) => ({
-  'openintend/intents/cap/intent.md': INTENT_OK,
-  'openintend/intents/cap/spec.md': spec,
-  'openintend/intents/cap/capability.yaml': 'risk: standard\n',
+  'ivk/intents/cap/intent.md': INTENT_OK,
+  'ivk/intents/cap/spec.md': spec,
+  'ivk/intents/cap/capability.yaml': 'risk: standard\n',
 });
 
 test('the report has a row for every removed item, with the checks it had', () => {
@@ -156,7 +156,7 @@ test('the report has a row for every removed item, with the checks it had', () =
 test('a removed constraint check is a removed item', () => {
   const spec = `${SPEC_OK}### Constraint: B\n- CHECK: \`check-b\`\n`;
   const intent = `${INTENT_OK}### Constraint: B\ny\n`;
-  const root = project({ ...canonical(spec), 'openintend/intents/cap/intent.md': intent, ...flow2Files('c1') });
+  const root = project({ ...canonical(spec), 'ivk/intents/cap/intent.md': intent, ...flow2Files('c1') });
   expect(verify(root, counting({}).runner).exitCode).toBe(0);
   expect(fidelity(root)).toContain('| cap | constraint | B | `check-b` | removed |');
 });
@@ -203,12 +203,12 @@ test('dropped and fewer are read only from runs that recorded results', () => {
 });
 
 test('a removed item asks nobody for an acceptance and does not stop the archive', () => {
-  const root = project({ ...canonical(SPEC_TWO), 'openintend/intents/cap/capability.yaml': 'risk: high\n', ...flow2Files('c1', { intent: HIGH_INTENT }) });
+  const root = project({ ...canonical(SPEC_TWO), 'ivk/intents/cap/capability.yaml': 'risk: high\n', ...flow2Files('c1', { intent: HIGH_INTENT }) });
   approveIntentAs(root, 'c1');
   const r = runArchive({ cwd: root, change: 'c1', now: NOW, runner: counting({}).runner });
   expect(r.stderr).toBe('');
   expect(r.exitCode).toBe(0);
-  const line = JSON.parse(readFileSync(join(root, 'openintend/ledger.jsonl'), 'utf8').trim());
+  const line = JSON.parse(readFileSync(join(root, 'ivk/ledger.jsonl'), 'utf8').trim());
   expect(line.removed).toBe(3);
   expect(line.review).toBeNull();
 });
@@ -218,7 +218,7 @@ test('the ledger shows the removed count, and - on a line written before it exis
   const before =
     '{"v":3,"type":"archive","id":"old","date":"2026-12-01","risk":"standard","implementer":"agent:x","performers":{},' +
     '"outcomes":1,"criteria":1,"checks":1,"unchecked":0,"assumptions":0,"verify_runs":1,"failed_runs":0,"review":null,"corrects":[]}\n';
-  write(root, { 'openintend/ledger.jsonl': before });
+  write(root, { 'ivk/ledger.jsonl': before });
   approveIntentAs(root, 'c1');
   expect(runArchive({ cwd: root, change: 'c1', now: NOW, runner: counting({}).runner }).exitCode).toBe(0);
   const out = runLedger({ cwd: root }).stdout.split('\n');
@@ -254,7 +254,7 @@ test('a run recorded before check results existed is shown as having none', () =
 });
 
 test('a high change whose only change is a removal still needs no acceptance when every row is checked', () => {
-  const root = project({ ...canonical(SPEC_TWO), 'openintend/intents/cap/capability.yaml': 'risk: high\n', ...flow2Files('c1', { intent: HIGH_INTENT }) });
+  const root = project({ ...canonical(SPEC_TWO), 'ivk/intents/cap/capability.yaml': 'risk: high\n', ...flow2Files('c1', { intent: HIGH_INTENT }) });
   approveIntentAs(root, 'c1');
   verify(root, counting({}).runner);
   const json = JSON.parse(runStatus({ cwd: root, change: 'c1', json: true }).stdout);

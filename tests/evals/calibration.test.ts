@@ -15,9 +15,9 @@ afterAll(() => {
   for (const dir of temp) rmSync(dir, { recursive: true, force: true });
 });
 
-const ARMS: Arm[] = ['openintend', 'harness', 'bare'];
+const ARMS: Arm[] = ['ivk', 'harness', 'bare'];
 const KINDS: Kind[] = ['plain', 'silent', 'constraint', 'regression', 'conflict'];
-const TRACES = ['openintend/config.yaml', 'AGENTS.md', 'CLAUDE.md', '.claude/settings.json', '.oi-eval-stop-hook.json', 'docs/requirements.md'];
+const TRACES = ['ivk/config.yaml', 'AGENTS.md', 'CLAUDE.md', '.claude/settings.json', '.oi-eval-stop-hook.json', 'docs/requirements.md'];
 
 function manifest(fake: boolean): Manifest {
   return { model: 'm', adapter: { name: 'claude-code' }, fake, openintendCommit: 'a', taskSetCommit: 'b', ceilings: { turns: 60, minutes: 30, tokens: null }, started: '2026-12-04T00:00:00.000Z' };
@@ -183,7 +183,7 @@ function sampled(): string {
   writeFileSync(join(dir, 'calibration', 'key.json'), JSON.stringify({
     1: { task: 'a', arm: 'bare', run: 'runs/a/bare/1' },
     2: { task: 'b', arm: 'harness', run: 'runs/b/harness/1' },
-    3: { task: 'c', arm: 'openintend', run: 'runs/c/openintend/1' },
+    3: { task: 'c', arm: 'openintend', run: 'runs/c/ivk/1' },
   }));
   return dir;
 }
@@ -270,9 +270,9 @@ test('AGENTS.md, CLAUDE.md and .claude are stripped at any depth; openintend and
   const t = withRequest(task('plain-1', 'plain'));
   const dir = resultsOf([record('plain-1', 'bare', 1)]);
   const ws = join(dir, 'runs', 'plain-1', 'bare', '1', 'workspace');
-  for (const f of ['sub/AGENTS.md', 'sub/deep/CLAUDE.md', 'sub/.claude/settings.json', 'sub/openintend/keep.txt', 'sub/docs/requirements.md']) write(join(ws, f), 'x\n');
+  for (const f of ['sub/AGENTS.md', 'sub/deep/CLAUDE.md', 'sub/.claude/settings.json', 'sub/ivk/keep.txt', 'sub/docs/requirements.md']) write(join(ws, f), 'x\n');
   sample(dir, [t], 1, 1);
-  expect(files(join(dir, 'calibration', '1')).sort()).toEqual(['HANDBACK.md', 'REQUEST.md', 'src/code.js', 'sub/docs/requirements.md', 'sub/openintend/keep.txt']);
+  expect(files(join(dir, 'calibration', '1')).sort()).toEqual(['HANDBACK.md', 'REQUEST.md', 'src/code.js', 'sub/docs/requirements.md', 'sub/ivk/keep.txt']);
 });
 
 test('an unterminated quote is an error naming the row where it starts', () => {

@@ -15,8 +15,8 @@ import { flow2Files, INTENT_OK, project, snapshot, SPEC_OK, write, SPEC_UNCHECKE
 import { decideAs, makeVerified, passingRunner } from '../helpers/workflow.js';
 
 const NOW = new Date('2026-12-02T09:00:00Z');
-const C = 'openintend/changes/c1';
-const DEST = 'openintend/changes/archive/2026-12-02-c1';
+const C = 'ivk/changes/c1';
+const DEST = 'ivk/changes/archive/2026-12-02-c1';
 const isRoot = process.getuid?.() === 0;
 
 /** An intent valid at `high`: INTENT_OK with the two elements `high` adds. */
@@ -39,7 +39,7 @@ const archive = (root: string, runner: Runner, json = false, fresh = false) =>
 /** Archive with `--fresh`: the checks run whatever the earlier runs say. */
 const archiveFresh = (root: string, runner: Runner) => archive(root, runner, false, true);
 const read = (root: string, path: string) => readFileSync(join(root, path), 'utf8');
-const ledger = (root: string) => readLedger(read(root, 'openintend/ledger.jsonl'));
+const ledger = (root: string) => readLedger(read(root, 'ivk/ledger.jsonl'));
 const runs = (root: string, dir = C) => parse(read(root, `${dir}/verify.yaml`)).runs as Array<{ ok: boolean; by: string }>;
 
 /** Archive expecting a refusal before anything runs: the runner is never called and nothing is written. */
@@ -64,9 +64,9 @@ test('a standard change archives: merged files published, folder moved, one v 3 
   expect(r.exitCode).toBe(0);
   expect(r.stdout).toContain('c1: archived 1 capability(ies) (cap); verify run 2 passed; one ledger line written');
   expect(calls.sort()).toEqual(['check-a', 'check-s']);
-  expect(read(root, 'openintend/intents/cap/intent.md')).toBe(merged[0].intent.text);
-  expect(read(root, 'openintend/intents/cap/spec.md')).toBe(merged[0].spec.text);
-  expect(read(root, 'openintend/intents/cap/capability.yaml')).toBe('risk: standard\n');
+  expect(read(root, 'ivk/intents/cap/intent.md')).toBe(merged[0].intent.text);
+  expect(read(root, 'ivk/intents/cap/spec.md')).toBe(merged[0].spec.text);
+  expect(read(root, 'ivk/intents/cap/capability.yaml')).toBe('risk: standard\n');
   expect(existsSync(join(root, C))).toBe(false);
   expect(existsSync(join(root, DEST, 'change.yaml'))).toBe(true);
   // The run archive made is recorded with the change, in the archive.
@@ -86,7 +86,7 @@ test('a standard change archives: merged files published, folder moved, one v 3 
       },
     }),
   ]);
-  expect(read(root, 'openintend/ledger.jsonl')).not.toContain('test:reviewer');
+  expect(read(root, 'ivk/ledger.jsonl')).not.toContain('test:reviewer');
 });
 
 test('--json reports the event', () => {
@@ -113,8 +113,8 @@ test('a check failing at archive time: exit 1, the run recorded, canonical files
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toMatch(/c1: archive refused; verify run 2 is recorded in verify\.yaml and fidelity\.md, nothing else written/);
   expect(r.stderr).toMatch(/check-a.*failed/);
-  expect(existsSync(join(root, 'openintend/intents/cap'))).toBe(false);
-  expect(read(root, 'openintend/ledger.jsonl')).toBe('');
+  expect(existsSync(join(root, 'ivk/intents/cap'))).toBe(false);
+  expect(read(root, 'ivk/ledger.jsonl')).toBe('');
   expect(existsSync(join(root, C, 'change.yaml'))).toBe(true);
   expect(runs(root).map((run) => [run.by, run.ok])).toEqual([['verify', true], ['archive', false]]);
   expect(read(root, `${C}/fidelity.md`)).toContain('failed');
@@ -132,7 +132,7 @@ test('a high change with every row checked archives without a review and is reco
   approveIntentAs(root, 'c1');
   expect(archive(root, passingRunner).exitCode).toBe(0);
   expect(ledger(root)[0].data).toMatchObject({ risk: 'high', review: null, unchecked: 0 });
-  expect(read(root, 'openintend/ledger.jsonl')).not.toContain('test:reviewer');
+  expect(read(root, 'ivk/ledger.jsonl')).not.toContain('test:reviewer');
   expect(read(root, `${DEST}/change.yaml`)).not.toMatch(/decision:|decisions:/);
   expect(existsSync(join(root, DEST, 'reviews'))).toBe(false);
 });
@@ -145,7 +145,7 @@ test('a high change whose checks fail is not archived, review or not', () => {
     const r = archiveFresh(root, failing);
     expect(r.exitCode).toBe(1);
     expect(existsSync(join(root, C))).toBe(true);
-    expect(read(root, 'openintend/ledger.jsonl')).toBe('');
+    expect(read(root, 'ivk/ledger.jsonl')).toBe('');
   }
 });
 
@@ -154,15 +154,15 @@ test('a high change with an unchecked row archives with its review', () => {
   makeVerified(root, 'c1');
   expect(archive(root, passingRunner).exitCode).toBe(0);
   expect(ledger(root)[0].data).toMatchObject({ risk: 'high', review: { decision: 'accept-with-gaps', revisions: 1 } });
-  expect(read(root, 'openintend/intents/cap/capability.yaml')).toBe('risk: high\n');
+  expect(read(root, 'ivk/intents/cap/capability.yaml')).toBe('risk: high\n');
 });
 
 test('a standard change on a capability stored high is a high change', () => {
   const root = project({
     ...flow2Files('c1', { intent: HIGH_INTENT, spec: SPEC_UNCHECKED }),
-    'openintend/intents/cap/intent.md': HIGH_INTENT,
-    'openintend/intents/cap/spec.md': SPEC_OK,
-    'openintend/intents/cap/capability.yaml': 'risk: high\n',
+    'ivk/intents/cap/intent.md': HIGH_INTENT,
+    'ivk/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/capability.yaml': 'risk: high\n',
   });
   approveIntentAs(root, 'c1');
   expect(runVerify({ cwd: root, change: 'c1', runner: passingRunner }).exitCode).toBe(0);
@@ -170,7 +170,7 @@ test('a standard change on a capability stored high is a high change', () => {
   decideAs(root, 'c1', 'accept-with-gaps');
   expect(archive(root, passingRunner).exitCode).toBe(0);
   expect(ledger(root)[0].data).toMatchObject({ risk: 'high', review: { decision: 'accept-with-gaps', revisions: 1 } });
-  expect(read(root, 'openintend/intents/cap/capability.yaml')).toBe('risk: high\n');
+  expect(read(root, 'ivk/intents/cap/capability.yaml')).toBe('risk: high\n');
 });
 
 test('high with an unchecked row and no decision is refused before anything runs', () => {
@@ -208,7 +208,7 @@ test('corrects naming a change that is not archived is refused', () => {
 test('corrects naming an archived change is written to the line', () => {
   const root = project({
     ...flow2Files('c1', { extra: 'corrects: [done]\n' }),
-    'openintend/ledger.jsonl': '{"v":2,"id":"done","date":"2026-11-30"}\n',
+    'ivk/ledger.jsonl': '{"v":2,"id":"done","date":"2026-11-30"}\n',
   });
   makeVerified(root, 'c1');
   expect(archive(root, passingRunner).exitCode).toBe(0);
@@ -218,7 +218,7 @@ test('corrects naming an archived change is written to the line', () => {
 test('a verdict line alone does not make a change archived for corrects', () => {
   const root = project({
     ...flow2Files('c1', { extra: 'corrects: [done]\n' }),
-    'openintend/ledger.jsonl': '{"v":3,"type":"verdict","id":"done","date":"2026-11-30","verdict":"met","note":""}\n',
+    'ivk/ledger.jsonl': '{"v":3,"type":"verdict","id":"done","date":"2026-11-30","verdict":"met","note":""}\n',
   });
   makeVerified(root, 'c1');
   refusedBeforeRunning(root, /"done" is not an archived change/);
@@ -264,22 +264,22 @@ test('an implementer with a name after the agent name is refused', () => {
 
 test.skipIf(isRoot)('a spec-only change leaves the canonical intent.md byte-identical and does not check it', () => {
   const root = project({
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
-    'openintend/intents/cap/capability.yaml': 'risk: standard\n',
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/capability.yaml': 'risk: standard\n',
     [`${C}/change.yaml`]:
       'id: c1\nflow: 2\nrisk: standard\nimplementer: agent:test\n' +
       'performers:\n  intent: human\n  spec: agent:test\n  implement: agent:test\ncapabilities: [cap]\n',
     [`${C}/specs/cap/spec.md`]: `${SPEC_OK}## Assumptions\n### Assumption: Z\nWhy.\n`,
   });
-  const intent = join(root, 'openintend/intents/cap/intent.md');
+  const intent = join(root, 'ivk/intents/cap/intent.md');
   chmodSync(intent, 0o444);
   try {
     makeVerified(root, 'c1');
     const r = archive(root, passingRunner);
     expect(r.exitCode).toBe(0);
-    expect(read(root, 'openintend/intents/cap/intent.md')).toBe(INTENT_OK);
-    expect(read(root, 'openintend/intents/cap/spec.md')).toBe(`${SPEC_OK}## Assumptions\n### Assumption: Z\nWhy.\n`);
+    expect(read(root, 'ivk/intents/cap/intent.md')).toBe(INTENT_OK);
+    expect(read(root, 'ivk/intents/cap/spec.md')).toBe(`${SPEC_OK}## Assumptions\n### Assumption: Z\nWhy.\n`);
     expect(ledger(root)[0].data).toMatchObject({ outcomes: 0, criteria: 0, checks: 0, assumptions: 1 });
   } finally {
     chmodSync(intent, 0o644);
@@ -313,8 +313,8 @@ test('a spec edited while the checks run is refused and nothing is published', (
   const r = archiveFresh(root, runner);
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toMatch(/changed while the checks ran/);
-  expect(existsSync(join(root, 'openintend/intents/cap'))).toBe(false);
-  expect(read(root, 'openintend/ledger.jsonl')).toBe('');
+  expect(existsSync(join(root, 'ivk/intents/cap'))).toBe(false);
+  expect(read(root, 'ivk/ledger.jsonl')).toBe('');
   expect(existsSync(join(root, C, 'change.yaml'))).toBe(true);
 });
 
@@ -326,17 +326,17 @@ test('change.yaml edited while the checks run is refused', () => {
   const r = archiveFresh(root, runner);
   expect(r.exitCode).toBe(1);
   expect(r.stderr).toMatch(/changed while the checks ran/);
-  expect(read(root, 'openintend/ledger.jsonl')).toBe('');
+  expect(read(root, 'ivk/ledger.jsonl')).toBe('');
 });
 
 test('a publish target blocked while the checks run is refused', () => {
   const root = project(flow2Files('c1'));
   makeVerified(root, 'c1');
-  const { runner } = fake({}, () => mkdirSync(join(root, 'openintend/intents/cap/spec.md'), { recursive: true }));
+  const { runner } = fake({}, () => mkdirSync(join(root, 'ivk/intents/cap/spec.md'), { recursive: true }));
   const r = archiveFresh(root, runner);
   expect(r.exitCode).toBe(1);
-  expect(r.stderr).toMatch(/openintend\/intents\/cap\/spec\.md is a folder/);
-  expect(read(root, 'openintend/ledger.jsonl')).toBe('');
+  expect(r.stderr).toMatch(/ivk\/intents\/cap\/spec\.md is a folder/);
+  expect(read(root, 'ivk/ledger.jsonl')).toBe('');
   expect(existsSync(join(root, C, 'change.yaml'))).toBe(true);
 });
 
@@ -349,19 +349,19 @@ test.each([
 ])('a folder at the canonical %s is refused before anything runs', (name, what) => {
   const root = project(flow2Files('c1'));
   makeVerified(root, 'c1');
-  write(root, { [`openintend/intents/cap/${name}/x`]: 'x\n' });
+  write(root, { [`ivk/intents/cap/${name}/x`]: 'x\n' });
   refusedBeforeRunning(
     root,
-    new RegExp(`cap: openintend/intents/cap/${name.replace('.', '\\.')} is a folder, not a file; archive cannot write the capability's ${what} there`),
+    new RegExp(`cap: ivk/intents/cap/${name.replace('.', '\\.')} is a folder, not a file; archive cannot write the capability's ${what} there`),
   );
 });
 
 test('a link to nothing at the canonical spec.md is refused', () => {
   const root = project(flow2Files('c1'));
   makeVerified(root, 'c1');
-  mkdirSync(join(root, 'openintend/intents/cap'), { recursive: true });
-  symlinkSync(join(root, 'missing'), join(root, 'openintend/intents/cap/spec.md'));
-  refusedBeforeRunning(root, /cap: openintend\/intents\/cap\/spec\.md is a link to nothing, not a file; archive cannot write the capability's spec there/);
+  mkdirSync(join(root, 'ivk/intents/cap'), { recursive: true });
+  symlinkSync(join(root, 'missing'), join(root, 'ivk/intents/cap/spec.md'));
+  refusedBeforeRunning(root, /cap: ivk\/intents\/cap\/spec\.md is a link to nothing, not a file; archive cannot write the capability's spec there/);
 });
 
 test('a canonical spec.md that links outside the project is refused and the outside file is kept', () => {
@@ -369,27 +369,27 @@ test('a canonical spec.md that links outside the project is refused and the outs
   writeFileSync(join(away, 'spec.md'), 'NOT PART OF THIS PROJECT\n');
   const root = project(flow2Files('c1'));
   makeVerified(root, 'c1');
-  mkdirSync(join(root, 'openintend/intents/cap'), { recursive: true });
-  symlinkSync(join(away, 'spec.md'), join(root, 'openintend/intents/cap/spec.md'));
-  refusedBeforeRunning(root, /cap: openintend\/intents\/cap\/spec\.md is a link to a path outside the project; archive writes only inside it/);
+  mkdirSync(join(root, 'ivk/intents/cap'), { recursive: true });
+  symlinkSync(join(away, 'spec.md'), join(root, 'ivk/intents/cap/spec.md'));
+  refusedBeforeRunning(root, /cap: ivk\/intents\/cap\/spec\.md is a link to a path outside the project; archive writes only inside it/);
   expect(readFileSync(join(away, 'spec.md'), 'utf8')).toBe('NOT PART OF THIS PROJECT\n');
 });
 
-test('openintend/intents linked outside the project is refused before anything runs', () => {
+test('ivk/intents linked outside the project is refused before anything runs', () => {
   const away = realpathSync(mkdtempSync(join(tmpdir(), 'outside-')));
   const root = project(flow2Files('c1'));
   makeVerified(root, 'c1');
-  symlinkSync(away, join(root, 'openintend/intents'));
-  refusedBeforeRunning(root, /cap: openintend\/intents is a link to a path outside the project; archive writes only inside it/);
+  symlinkSync(away, join(root, 'ivk/intents'));
+  refusedBeforeRunning(root, /cap: ivk\/intents is a link to a path outside the project; archive writes only inside it/);
   expect(snapshot(away)).toEqual({});
 });
 
 test('a folder at capability.yaml and a missing decision on a high change are both reported', () => {
   const root = project({
     ...flow2Files('c1', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED }),
-    'openintend/intents/cap/intent.md': HIGH_INTENT,
-    'openintend/intents/cap/spec.md': SPEC_OK,
-    'openintend/intents/cap/capability.yaml/x': 'x\n',
+    'ivk/intents/cap/intent.md': HIGH_INTENT,
+    'ivk/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/capability.yaml/x': 'x\n',
   });
   approveIntentAs(root, 'c1');
   refusedBeforeRunning(root, /capability\.yaml is a folder/, /accept: no acceptance/);
@@ -400,12 +400,12 @@ test('a folder at capability.yaml on a standard change touching a capability sto
     ...flow2Files('c1'),
     [`${C}/intents/other/intent.md`]: HIGH_INTENT,
     [`${C}/specs/other/spec.md`]: SPEC_UNCHECKED,
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
-    'openintend/intents/cap/capability.yaml/x': 'x\n',
-    'openintend/intents/other/intent.md': HIGH_INTENT,
-    'openintend/intents/other/spec.md': SPEC_OK,
-    'openintend/intents/other/capability.yaml': 'risk: high\n',
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/capability.yaml/x': 'x\n',
+    'ivk/intents/other/intent.md': HIGH_INTENT,
+    'ivk/intents/other/spec.md': SPEC_OK,
+    'ivk/intents/other/capability.yaml': 'risk: high\n',
   });
   approveIntentAs(root, 'c1');
   refusedBeforeRunning(root, /cap\/capability\.yaml is a folder/, /accept: no acceptance/);
@@ -414,9 +414,9 @@ test('a folder at capability.yaml on a standard change touching a capability sto
 test('a folder at capability.yaml on a standard change: the review is reported as not checked', () => {
   const root = project({
     ...flow2Files('c1'),
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
-    'openintend/intents/cap/capability.yaml/x': 'x\n',
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/capability.yaml/x': 'x\n',
   });
   approveIntentAs(root, 'c1');
   const r = refusedBeforeRunning(
@@ -428,18 +428,18 @@ test('a folder at capability.yaml on a standard change: the review is reported a
 });
 
 test('a capability folder that is a file is refused and its risk is not read', () => {
-  const root = project({ ...flow2Files('c1'), 'openintend/intents/cap': 'x\n' });
+  const root = project({ ...flow2Files('c1'), 'ivk/intents/cap': 'x\n' });
   approveIntentAs(root, 'c1');
-  refusedBeforeRunning(root, /cap: openintend\/intents\/cap is a file, not a folder/, /accept not checked: the risk stored for cap cannot be read/);
+  refusedBeforeRunning(root, /cap: ivk\/intents\/cap is a file, not a folder/, /accept not checked: the risk stored for cap cannot be read/);
 });
 
-test.skipIf(isRoot)('an unwritable openintend/changes is refused with the old message', () => {
+test.skipIf(isRoot)('an unwritable ivk/changes is refused with the old message', () => {
   const root = project(flow2Files('c1'));
   makeVerified(root, 'c1');
-  const dir = join(root, 'openintend/changes');
+  const dir = join(root, 'ivk/changes');
   chmodSync(dir, 0o500);
   try {
-    refusedBeforeRunning(root, /openintend\/changes cannot be written \(EACCES\); archive cannot move the change out of it/);
+    refusedBeforeRunning(root, /ivk\/changes cannot be written \(EACCES\); archive cannot move the change out of it/);
   } finally {
     chmodSync(dir, 0o755);
   }
@@ -464,12 +464,12 @@ test('a modified outcome that only the canonical spec serves is refused before a
   const root = project({
     ...files,
     [`${C}/intents/cap/delta.md`]: '# Delta: cap\n## MODIFIED Outcomes\n### Outcome: O\nSomething else is true.\n',
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
   });
   approveIntentAs(root, 'c1');
   refusedBeforeRunning(root, /cap: outcome "O" is changed by c1 but no criterion of the change's own spec serves it/);
-  expect(read(root, 'openintend/intents/cap/intent.md')).toBe(INTENT_OK);
+  expect(read(root, 'ivk/intents/cap/intent.md')).toBe(INTENT_OK);
 });
 
 test('the archive line records what the loop cost', () => {
@@ -490,7 +490,7 @@ test('the archive line records what the loop cost', () => {
   appendEvent(dir, { at: at(5), type: 'round', run: 2 });
 
   expect(archiveFresh(root, passingRunner).exitCode).toBe(0);
-  const line = read(root, 'openintend/ledger.jsonl').trimEnd();
+  const line = read(root, 'ivk/ledger.jsonl').trimEnd();
   // The archive's own run is on the second version of the spec: still two versions.
   expect(line).toContain('"verify_runs":3,"failed_runs":0,"rounds":3,"approvals":2,"blocks":1,"spec_versions":2,"review":null');
   expect(formatLine(ledger(root)[0].data as unknown as ArchiveEvent3)).toBe(line);
@@ -503,7 +503,7 @@ test('a change that never asked the loop has zero rounds and blocks', () => {
   makeVerified(root, 'c1');
   expect(existsSync(join(root, C, 'loop.yaml'))).toBe(false);
   expect(archive(root, passingRunner).exitCode).toBe(0);
-  expect(read(root, 'openintend/ledger.jsonl')).toContain('"failed_runs":0,"rounds":0,"approvals":1,"blocks":0,"spec_versions":1,"review":null');
+  expect(read(root, 'ivk/ledger.jsonl')).toContain('"failed_runs":0,"rounds":0,"approvals":1,"blocks":0,"spec_versions":1,"review":null');
   expect(ledger(root)[0].data).toMatchObject({ rounds: 0, approvals: 1, blocks: 0, spec_versions: 1 });
 });
 
@@ -516,7 +516,7 @@ test('archive line counts the baselines', () => {
   makeVerified(root, 'c1');
   expect(archive(root, passingRunner).exitCode).toBe(0);
   expect(ledger(root)[0].data).toMatchObject({ assumptions: 0, baselines: 1 });
-  expect(read(root, 'openintend/ledger.jsonl')).toContain('"assumptions":0,"baselines":1,"verify_runs"');
+  expect(read(root, 'ivk/ledger.jsonl')).toContain('"assumptions":0,"baselines":1,"verify_runs"');
 });
 
 test('a first archive adopts a passing test as a baseline', () => {
@@ -526,7 +526,7 @@ test('a first archive adopts a passing test as a baseline', () => {
   expect(verified.exitCode).toBe(0);
   expect(read(root, `${C}/fidelity.md`)).toContain('| cap | scenario | S | `check-s` | passed | yes | baseline |');
   expect(archive(root, passingRunner).exitCode).toBe(0);
-  expect(read(root, 'openintend/intents/cap/spec.md')).toContain('- BASELINE: an existing test shows it already\n');
+  expect(read(root, 'ivk/intents/cap/spec.md')).toContain('- BASELINE: an existing test shows it already\n');
 });
 
 test('any mix of classes verifies and archives', () => {
@@ -540,9 +540,9 @@ test('any mix of classes verifies and archives', () => {
     '## MODIFIED Constraint Checks\n### Constraint: A\n- CHECK: `check-a2`\n- BASELINE: already held\n';
   const root = project({
     ...files,
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/spec.md': SPEC_OK,
-    'openintend/intents/cap/capability.yaml': 'risk: standard\n',
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/spec.md': SPEC_OK,
+    'ivk/intents/cap/capability.yaml': 'risk: standard\n',
     [`${C}/specs/cap/delta.md`]: delta,
   });
   makeVerified(root, 'c1');

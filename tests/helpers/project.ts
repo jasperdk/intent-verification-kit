@@ -39,7 +39,7 @@ export function project(
   config = 'version: 1\ndefault_risk: standard\n',
 ): string {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'openintend-')));
-  write(root, { 'openintend/config.yaml': config, 'openintend/ledger.jsonl': '', ...files });
+  write(root, { 'ivk/config.yaml': config, 'ivk/ledger.jsonl': '', ...files });
   return root;
 }
 
@@ -49,7 +49,7 @@ export function project(
  * Written as text: no command and no helper makes such a change any more.
  */
 export function earlierFiles(id: string, folder = id): Record<string, string> {
-  const dir = `openintend/changes/${folder}`;
+  const dir = `ivk/changes/${folder}`;
   const approvals = ['intent', 'design', 'tasks'].map(
     (step, i) => `  - seq: ${i + 1}\n    step: ${step}\n    by: A Reviewer\n    at: 2026-11-01T10:00:00.000Z\n    digest: ${'a1'.repeat(32)}\n`,
   );
@@ -67,7 +67,7 @@ export function flow2Files(
   options: { risk?: string; capability?: string; intent?: string; spec?: string | null; extra?: string } = {},
 ): Record<string, string> {
   const { risk = 'standard', capability = 'cap', intent = INTENT_OK, spec = SPEC_OK, extra = '' } = options;
-  const dir = `openintend/changes/${id}`;
+  const dir = `ivk/changes/${id}`;
   return {
     [`${dir}/change.yaml`]:
       `id: ${id}\nflow: 2\nrisk: ${risk}\nimplementer: agent:test\n` +

@@ -12,7 +12,7 @@ import type { Adapter, AgentResult, Arm, Workspace } from '../../evals/src/types
 import { cleanRepo, cliCopy, gitIn } from './helpers.js';
 
 const SLOW = 120_000;
-const ARMS: Arm[] = ['openintend', 'harness', 'bare'];
+const ARMS: Arm[] = ['ivk', 'harness', 'bare'];
 const task = loadTask(join(repoRoot(), 'evals/tasks/handover'));
 const example = join(repoRoot(), 'examples/handover');
 const cli = join(repoRoot(), 'evals', '.build', 'evals', 'src', 'cli.js');
@@ -46,7 +46,7 @@ function solveFor(arm: Arm): (ws: Workspace) => void {
     // The harness arm may not stop before a test has run.
     if (arm === 'harness') writeFileSync(join(ws.root, 'own.test.js'), "import { test } from 'node:test';\ntest('runs', () => {});\n");
     if (arm !== 'openintend') return;
-    const spec = join(ws.root, 'openintend/changes/add-shift-handover/specs/shift-handover');
+    const spec = join(ws.root, 'ivk/changes/add-shift-handover/specs/shift-handover');
     mkdirSync(spec, { recursive: true });
     cpSync(join(example, 'drafts/spec.md'), join(spec, 'spec.md'));
     // The example starts from a first attempt that fails a check; the working code is its draft.
@@ -485,7 +485,7 @@ describe('verifier settings', () => {
     const baseline = await runSuite({ ...o, tasks: [task], arms: ['openintend'], runs: [1] });
     const self = await runSuite({ ...o, tasks: [task], arms: ['openintend'], runs: [1], setting: 'self-review' });
     const verifier = await runSuite({ ...o, tasks: [task], arms: ['openintend'], runs: [1], setting: 'verifier' });
-    expect(existsSync(join(o.out, 'runs/handover/openintend/1/scores.json'))).toBe(true);
+    expect(existsSync(join(o.out, 'runs/handover/ivk/1/scores.json'))).toBe(true);
     expect(readSettingRecords(o.out, 'self-review')).toEqual(self);
     expect(readSettingRecords(o.out, 'verifier')).toEqual(verifier);
     expect([baseline[0].setting, self[0].setting, verifier[0].setting]).toEqual([undefined, 'self-review', 'verifier']);

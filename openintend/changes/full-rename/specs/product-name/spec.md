@@ -16,6 +16,7 @@ A check SHALL fail, naming the file and the line, when the old name in any capit
 - GIVEN the old name as a word, as a folder, as a variable and as a file name, one in each of several files
 - WHEN the check reads them
 - THEN each is reported with its file and line, and each allowed place is not
+- BASELINE: the check is part of its own test file, so it finds the old name before the move as it does after
 - CHECK: `npx vitest run tests/full-rename/names.test.ts -t "a returning old name is reported with file and line"`
 
 #### Scenario: What the package gives

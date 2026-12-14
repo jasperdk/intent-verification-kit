@@ -5,7 +5,7 @@ import { checkedState } from '../../src/verify/state.js';
 import { flow2Files, project, write } from '../helpers/project.js';
 
 const ID = 'c1';
-const DIR = `openintend/changes/${ID}`;
+const DIR = `ivk/changes/${ID}`;
 
 function fresh(): string {
   const root = project(flow2Files(ID));
@@ -52,7 +52,7 @@ test('the design, tasks and progress of the change are part of the checked state
 test('another open change is part of the checked state', () => {
   const root = fresh();
   const before = checkedState(root, ID);
-  write(root, { 'openintend/changes/other/design.md': '# Design\n' });
+  write(root, { 'ivk/changes/other/design.md': '# Design\n' });
   expect(checkedState(root, ID)).not.toBe(before);
 });
 

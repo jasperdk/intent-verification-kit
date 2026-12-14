@@ -11,7 +11,7 @@ import { changeIdFor, prepareWorkspace, seedIdFor } from '../../evals/src/worksp
 import { snapshot } from '../helpers/project.js';
 
 const SLOW = 60_000;
-const ARMS: Arm[] = ['openintend', 'harness', 'bare'];
+const ARMS: Arm[] = ['ivk', 'harness', 'bare'];
 const task = loadTask(join(repoRoot(), 'evals/tasks/handover'));
 const temp: string[] = [];
 let tools: ReturnType<typeof prepareTools>;
@@ -72,15 +72,15 @@ test('openintend arm starts with an approved intent', () => {
   const ws = workspace(task, 'openintend');
   expect(ws.changeId).toBe('add-shift-handover');
   expect(cliIn(ws, ['gate', 'add-shift-handover', 'intent']).exitCode).toBe(0);
-  expect(readFileSync(join(ws.root, 'openintend/changes/add-shift-handover/change.yaml'), 'utf8')).toContain('by: eval:reviewer');
-  expect(existsSync(join(ws.root, 'openintend/changes/add-shift-handover/specs'))).toBe(false);
+  expect(readFileSync(join(ws.root, 'ivk/changes/add-shift-handover/change.yaml'), 'utf8')).toContain('by: eval:reviewer');
+  expect(existsSync(join(ws.root, 'ivk/changes/add-shift-handover/specs'))).toBe(false);
   expect(Object.keys(ws.approved!).sort()).toEqual([
-    'openintend/changes/add-shift-handover/change.yaml',
-    'openintend/changes/add-shift-handover/intents/shift-handover/intent.md',
+    'ivk/changes/add-shift-handover/change.yaml',
+    'ivk/changes/add-shift-handover/intents/shift-handover/intent.md',
   ]);
-  expect(readFileSync(join(ws.root, 'openintend/changes/add-shift-handover/intents/shift-handover/intent.md'), 'utf8')).toBe(task.request);
+  expect(readFileSync(join(ws.root, 'ivk/changes/add-shift-handover/intents/shift-handover/intent.md'), 'utf8')).toBe(task.request);
   expect(cliIn(ws, ['validate']).exitCode).toBe(0);
-  expect(readFileSync(join(ws.root, 'openintend/ledger.jsonl'), 'utf8')).toBe('');
+  expect(readFileSync(join(ws.root, 'ivk/ledger.jsonl'), 'utf8')).toBe('');
   expect(readFileSync(join(ws.root, 'AGENTS.md'), 'utf8')).toBe(readFileSync(join(ws.root, 'CLAUDE.md'), 'utf8'));
   expect(readFileSync(join(ws.root, 'AGENTS.md'), 'utf8')).toContain('add-shift-handover');
   expect(ws.prompt).toContain('add-shift-handover');
@@ -91,8 +91,8 @@ test('openintend arm starts with an approved intent', () => {
 test('baseline arms get no openintend folder and the same request', () => {
   const h = workspace(task, 'harness');
   const b = workspace(task, 'bare');
-  expect(existsSync(join(h.root, 'openintend'))).toBe(false);
-  expect(existsSync(join(b.root, 'openintend'))).toBe(false);
+  expect(existsSync(join(h.root, 'ivk'))).toBe(false);
+  expect(existsSync(join(b.root, 'ivk'))).toBe(false);
   expect(existsSync(join(b.root, 'docs'))).toBe(false);
   for (const ws of [h, b]) {
     expect(ws.prompt).toContain(task.request);
@@ -161,23 +161,23 @@ test('an existing capability is canonical in the openintend arm and docs/require
   const t = existingTask();
   const ws = workspace(t, 'openintend');
   expect(ws.changeId).toBe('change-counter');
-  expect(readFileSync(join(ws.root, 'openintend/intents/counter/spec.md'), 'utf8')).toBe(readFileSync(join(t.dir, 'canonical/spec.md'), 'utf8'));
-  expect(readFileSync(join(ws.root, 'openintend/intents/counter/intent.md'), 'utf8')).toBe(readFileSync(join(t.dir, 'canonical/intent.md'), 'utf8'));
-  expect(readFileSync(join(ws.root, 'openintend/ledger.jsonl'), 'utf8').trim().split('\n')).toHaveLength(1);
-  const change = join(ws.root, 'openintend/changes', ws.changeId!);
+  expect(readFileSync(join(ws.root, 'ivk/intents/counter/spec.md'), 'utf8')).toBe(readFileSync(join(t.dir, 'canonical/spec.md'), 'utf8'));
+  expect(readFileSync(join(ws.root, 'ivk/intents/counter/intent.md'), 'utf8')).toBe(readFileSync(join(t.dir, 'canonical/intent.md'), 'utf8'));
+  expect(readFileSync(join(ws.root, 'ivk/ledger.jsonl'), 'utf8').trim().split('\n')).toHaveLength(1);
+  const change = join(ws.root, 'ivk/changes', ws.changeId!);
   expect(readFileSync(join(change, 'intents/counter/delta.md'), 'utf8')).toBe(t.request);
   expect(existsSync(join(change, 'intents/counter/intent.md'))).toBe(false);
   expect(cliIn(ws, ['gate', ws.changeId!, 'intent']).exitCode).toBe(0);
   expect(Object.keys(ws.approved!).sort()).toEqual([
-    `openintend/changes/${ws.changeId}/change.yaml`,
-    `openintend/changes/${ws.changeId}/intents/counter/delta.md`,
+    `ivk/changes/${ws.changeId}/change.yaml`,
+    `ivk/changes/${ws.changeId}/intents/counter/delta.md`,
   ]);
   expect(cliIn(ws, ['validate']).exitCode).toBe(0);
-  expect(readdirSync(join(ws.root, 'openintend/changes'))).toEqual(expect.arrayContaining(['archive', ws.changeId!]));
+  expect(readdirSync(join(ws.root, 'ivk/changes'))).toEqual(expect.arrayContaining(['archive', ws.changeId!]));
 
   for (const arm of ['harness', 'bare'] as const) {
     const other = workspace(t, arm);
-    expect(existsSync(join(other.root, 'openintend'))).toBe(false);
+    expect(existsSync(join(other.root, 'ivk'))).toBe(false);
     expect(readFileSync(join(other.root, 'docs/requirements.md'), 'utf8')).toBe(readFileSync(join(t.dir, 'canonical/intent.md'), 'utf8'));
     expect(other.prompt).toContain(t.request);
   }
@@ -342,9 +342,9 @@ describe('the spec-skill setting of the openintend arm', () => {
 
   test('the arm without the skill is unchanged: its files and its prompt', () => {
     const ws = prepared();
-    const change = 'openintend/changes/add-shift-handover';
+    const change = 'ivk/changes/add-shift-handover';
     expect(Object.keys(files(ws)).filter((path) => !existsSync(join(task.dir, 'repo', path))).sort()).toEqual([
-      'AGENTS.md', 'CLAUDE.md', `${change}/change.yaml`, `${change}/intents/shift-handover/intent.md`, 'openintend/config.yaml', 'openintend/ledger.jsonl',
+      'AGENTS.md', 'CLAUDE.md', `${change}/change.yaml`, `${change}/intents/shift-handover/intent.md`, 'ivk/config.yaml', 'ivk/ledger.jsonl',
     ]);
     const read = (name: string): string => readFileSync(join(repoRoot(), 'evals/prompts', name), 'utf8').split('{{change}}').join('add-shift-handover').trim();
     expect(ws.prompt).toBe(`${read('openintend.md')}\n\n${read('handback.md')}\n`);

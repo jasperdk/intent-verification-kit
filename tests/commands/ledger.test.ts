@@ -45,7 +45,7 @@ const verdictLine = (id: string, verdict: string, note = '', date = '2026-12-09'
 
 const lines = (...ls: string[]) => `${ls.join('\n')}\n`;
 const ledger = (text: string, json = false) =>
-  runLedger({ cwd: project({ 'openintend/ledger.jsonl': text }), json });
+  runLedger({ cwd: project({ 'ivk/ledger.jsonl': text }), json });
 
 test('summarise: a v 2 row keeps its overall, a v 3 row its counts', () => {
   const { rows } = summarise(readLedger(lines(v2('old'), v3('new'))));
@@ -166,7 +166,7 @@ test('a broken ledger line: exit 2', () => {
 });
 
 test('through the binary, with --json', () => {
-  const root = project({ 'openintend/ledger.jsonl': lines(v3('a')) });
+  const root = project({ 'ivk/ledger.jsonl': lines(v3('a')) });
   const r = cli(root, ['ledger', '--json']);
   expect(r.exitCode).toBe(0);
   expect(JSON.parse(r.stdout).totals.none).toBe(1);

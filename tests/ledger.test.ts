@@ -26,7 +26,7 @@ const V2 = JSON.stringify({
 });
 
 test("this repository's first ledger line is read as a legacy row", () => {
-  const first = readFileSync(join(REPO, 'openintend/ledger.jsonl'), 'utf8').split('\n')[0];
+  const first = readFileSync(join(REPO, 'ivk/ledger.jsonl'), 'utf8').split('\n')[0];
   expect(first).toBe(LEGACY);
   const [entry] = readLedger(first + '\n');
   expect(entry).toMatchObject({ kind: 'legacy', id: 'intent-format-and-validate', line: 1 });
@@ -34,8 +34,8 @@ test("this repository's first ledger line is read as a legacy row", () => {
 
 test('appending leaves earlier bytes unchanged, even without a trailing newline', () => {
   for (const existing of [LEGACY + '\n', `${LEGACY}\n${V2}`, LEGACY, '']) {
-    const root = project({ 'openintend/ledger.jsonl': existing });
-    const file = join(root, 'openintend/ledger.jsonl');
+    const root = project({ 'ivk/ledger.jsonl': existing });
+    const file = join(root, 'ivk/ledger.jsonl');
     appendLine(file, JSON.parse(VERDICT) as VerdictEvent);
     const after = readFileSync(file, 'utf8');
     expect(after.startsWith(existing)).toBe(true);
@@ -104,8 +104,8 @@ test('verdict and unknown lines among archive lines', () => {
 });
 
 test('appendLine appends v 3 lines without touching earlier bytes', () => {
-  const root = project({ 'openintend/ledger.jsonl': LEGACY });
-  const file = join(root, 'openintend/ledger.jsonl');
+  const root = project({ 'ivk/ledger.jsonl': LEGACY });
+  const file = join(root, 'ivk/ledger.jsonl');
   appendLine(file, JSON.parse(ARCHIVE3) as ArchiveEvent3);
   appendLine(file, JSON.parse(VERDICT) as VerdictEvent);
   // Each new line is the old one with `prev`, the hash of the line before it, as its last key.

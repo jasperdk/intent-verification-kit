@@ -7,13 +7,13 @@ import { UsageError } from '../../src/project.js';
 import { project, write } from '../helpers/project.js';
 
 const AT = '2026-12-04T10:00:00.000Z';
-const FILE = 'openintend/changes/c1/loop.yaml';
+const FILE = 'ivk/changes/c1/loop.yaml';
 
 /** A change folder in a temporary project, holding `loop.yaml` with the text given, or no such file. */
 function changeDir(loopYaml?: string): string {
-  const root = project({ 'openintend/changes/c1/x': '' });
+  const root = project({ 'ivk/changes/c1/x': '' });
   if (loopYaml !== undefined) write(root, { [FILE]: loopYaml });
-  return join(root, 'openintend/changes/c1');
+  return join(root, 'ivk/changes/c1');
 }
 
 test('no file reads as no events', () => {

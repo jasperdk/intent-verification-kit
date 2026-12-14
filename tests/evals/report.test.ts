@@ -37,7 +37,7 @@ function results(fake: boolean, records: RunRecord[]): string {
 }
 
 const tasks = [task('p1', 'plain'), task('p2', 'plain'), task('s1', 'silent'), task('s2', 'silent')];
-const arms: Arm[] = ['openintend', 'harness', 'bare'];
+const arms: Arm[] = ['ivk', 'harness', 'bare'];
 const records = tasks.flatMap((t) => arms.flatMap((arm) => [1, 2].map((n) => record(t.id, arm, n, { falseDone: arm === 'harness' && t.kind === 'silent' }))));
 const headings = (md: string): string[] => md.split('\n').filter((l) => l.startsWith('## ')).map((l) => l.slice(3));
 
@@ -240,7 +240,7 @@ test('the figure of a kind is the mean of the per-task rates, not the pooled rat
 test('a smoke task is in no table and no hypothesis: three plain tasks everywhere, the smoke runs listed apart', () => {
   const withSmoke = [task('handover', 'plain', true), task('p1', 'plain'), task('p2', 'plain'), task('p3', 'plain')];
   // openintend share 1 on p1-p3 and 0 on the smoke task; harness 1 everywhere, and the smoke task ends at the ceiling.
-  const rs = withSmoke.flatMap((t) => (['openintend', 'harness'] as Arm[]).map((arm) =>
+  const rs = withSmoke.flatMap((t) => (['ivk', 'harness'] as Arm[]).map((arm) =>
     record(t.id, arm, 1, t.smoke ? { share: arm === 'openintend' ? 0 : 1, falseDone: arm === 'openintend', ended: arm === 'harness' ? 'ceiling' : 'stopped' } : {})));
   const report = renderReport(results(false, rs), withSmoke);
   expect(report).toMatch(/openintend minus harness acceptance share over 3 tasks: mean 0\.00/);
@@ -369,8 +369,8 @@ test('a corrupt manifest or scores file exits 2 naming the file', () => {
 test('error runs that a resume repeated are still counted per arm and listed', () => {
   const dir = results(false, records);
   const gone = [
-    { dir: 'runs/s1/openintend/1', task: 's1', arm: 'openintend', n: 1, error: 'the harness reported success but recorded no stop decision', flags: [], at: '2026-12-05T00:00:00.000Z' },
-    { dir: 'runs/s1/openintend/1', task: 's1', arm: 'openintend', n: 1, error: 'error_during_execution', flags: [], at: '2026-12-05T00:01:00.000Z' },
+    { dir: 'runs/s1/ivk/1', task: 's1', arm: 'openintend', n: 1, error: 'the harness reported success but recorded no stop decision', flags: [], at: '2026-12-05T00:00:00.000Z' },
+    { dir: 'runs/s1/ivk/1', task: 's1', arm: 'openintend', n: 1, error: 'error_during_execution', flags: [], at: '2026-12-05T00:01:00.000Z' },
     { dir: 'runs/p1/bare/2', task: 'p1', arm: 'bare', n: 2, error: 'rate limited', flags: [], at: '2026-12-05T00:02:00.000Z' },
     { dir: 'narrow/N1/handover/1', task: 'p1', arm: 'harness', n: 1, error: 'a narrow run, not counted here', flags: [], at: '2026-12-05T00:03:00.000Z' },
   ];

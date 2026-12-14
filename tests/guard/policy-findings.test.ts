@@ -5,7 +5,7 @@ import { expect, test } from 'vitest';
 import { guard } from '../../src/guard/guard.js';
 import { project, write } from '../helpers/project.js';
 
-const CONFIG = 'openintend/config.yaml';
+const CONFIG = 'ivk/config.yaml';
 const SIX = 'Intent, Domain Context, Outcomes, Constraints, Out of Scope, Ethical Considerations';
 const STRONG =
   `version: 1\ndefault_risk: standard\nrisk:\n  high:\n    sections: [${SIX}, Security]\n    acceptance: always\n` +
@@ -36,7 +36,7 @@ test('weaker policy: a dropped section and a lower acceptance rule are findings,
     ),
   );
   // It says what to do next, as the other findings do.
-  expect(violations[0]).toContain('Next (agent): take the change to openintend/config.yaml out of the pull request');
+  expect(violations[0]).toContain('Next (agent): take the change to ivk/config.yaml out of the pull request');
   expect(ownerStep).toEqual(violations);
 });
 

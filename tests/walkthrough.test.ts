@@ -82,7 +82,7 @@ const commands = replayed.flatMap((block) => block.commands.map((command) => com
 test(
   'the handover walkthrough: intent, spec, verify, archive, a partly verdict and a correcting change',
   async () => {
-    const repoLedger = readFileSync(join(REPO, 'openintend/ledger.jsonl'), 'utf8');
+    const repoLedger = readFileSync(join(REPO, 'ivk/ledger.jsonl'), 'utf8');
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'handover-')));
     cpSync(join(REPO, 'examples/handover'), dir, { recursive: true });
     const read = (path: string) => readFileSync(join(dir, path), 'utf8');
@@ -126,15 +126,15 @@ test(
 
     // What a reader can inspect afterwards.
     expect(read('tasks.json')).toBe(tasksBefore);
-    expect(read(`openintend/intents/${ID}/intent.md`)).toContain('and what was cancelled');
-    const spec = read(`openintend/intents/${ID}/spec.md`);
+    expect(read(`ivk/intents/${ID}/intent.md`)).toContain('and what was cancelled');
+    const spec = read(`ivk/intents/${ID}/spec.md`);
     expect(spec).toContain('Criterion: The note lists cancelled tasks apart');
     expect(spec).not.toContain('Assumption:');
-    const archived = readdirSync(join(dir, 'openintend/changes/archive'));
+    const archived = readdirSync(join(dir, 'ivk/changes/archive'));
     expect(archived.map((name) => name.slice(11)).sort()).toEqual([FIX, ID]);
-    expect(readdirSync(join(dir, 'openintend/changes')).sort()).toEqual(['archive']);
+    expect(readdirSync(join(dir, 'ivk/changes')).sort()).toEqual(['archive']);
 
-    const ledger = readLedger(read('openintend/ledger.jsonl'));
+    const ledger = readLedger(read('ivk/ledger.jsonl'));
     expect(ledger.map((entry) => entry.data)).toMatchObject([
       { v: 3, type: 'archive', id: ID, risk: 'standard', implementer: 'agent:example', assumptions: 1, baselines: 1, red: 1, red_to_baseline: 0, corrects: [] },
       { v: 3, type: 'verdict', id: ID, verdict: 'partly', note: NOTE },
@@ -142,14 +142,14 @@ test(
     ]);
     // What the loop of the first change cost: it was asked twice while there was work,
     // blocked once, and the owner approved twice. The correcting change never asked.
-    const [first, , second] = read('openintend/ledger.jsonl').trimEnd().split('\n');
+    const [first, , second] = read('ivk/ledger.jsonl').trimEnd().split('\n');
     // The archive published on the passing run: it ran no check and recorded no run of its own.
     // The red run (run 1) is not a verify run here: it is counted as red.
     expect(first).toContain('"verify_runs":2,"failed_runs":1,"rounds":2,"approvals":2,"blocks":1,"spec_versions":2,');
     expect(first).toContain('"run":3,"run_by":"verify","removed":0,"no_progress_stops":0,"red":1,"red_to_baseline":0,"content":{"shift-handover":{');
     expect(second).toContain('"rounds":0,"approvals":1,"blocks":0,');
     // The loop record went into the archive with the change, in the order it happened.
-    const loopYaml = read(`openintend/changes/archive/${archived.find((name) => name.slice(11) === ID)}/loop.yaml`);
+    const loopYaml = read(`ivk/changes/archive/${archived.find((name) => name.slice(11) === ID)}/loop.yaml`);
     expect([...loopYaml.matchAll(/type: (\w+)/g)].map((m) => m[1])).toEqual(['round', 'block', 'stop', 'round']);
     const { rows, totals } = summarise(ledger);
     expect(rows.find((row) => row.id === ID)).toMatchObject({ verdict: 'partly', correctedBy: [FIX] });
@@ -162,7 +162,7 @@ test(
     expect(checked.exitCode).toBe(0);
 
     // The example never touches Intent Verification Kit's own ledger.
-    expect(readFileSync(join(REPO, 'openintend/ledger.jsonl'), 'utf8')).toBe(repoLedger);
+    expect(readFileSync(join(REPO, 'ivk/ledger.jsonl'), 'utf8')).toBe(repoLedger);
   },
   // About 30 processes, each a Node start-up: well under this limit even under load.
   60_000,

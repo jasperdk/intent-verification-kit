@@ -33,9 +33,9 @@ const LEDGER = `${JSON.stringify(ARCHIVE)}\n`;
 const NOW = new Date('2026-12-09T10:00:00Z');
 
 /** The archived change's folder: its intent has outcome `O`. */
-const FOLDER = { 'openintend/changes/archive/2026-12-01-a/intents/cap/intent.md': INTENT_OK };
-const archived = (extra: Record<string, string> = {}) => project({ 'openintend/ledger.jsonl': LEDGER, ...FOLDER, ...extra });
-const ledgerText = (root: string) => readFileSync(join(root, 'openintend/ledger.jsonl'), 'utf8');
+const FOLDER = { 'ivk/changes/archive/2026-12-01-a/intents/cap/intent.md': INTENT_OK };
+const archived = (extra: Record<string, string> = {}) => project({ 'ivk/ledger.jsonl': LEDGER, ...FOLDER, ...extra });
+const ledgerText = (root: string) => readFileSync(join(root, 'ivk/ledger.jsonl'), 'utf8');
 const lastLine = (root: string) => JSON.parse(ledgerText(root).trimEnd().split('\n').at(-1)!);
 
 /** `value` undefined: the verdict is picked from the list. */
@@ -86,7 +86,7 @@ test('an open change: exit 1, nothing written', async () => {
 
 test('an ID that was never archived, with only a verdict line: exit 1', async () => {
   const stray = '{"v":3,"type":"verdict","id":"ghost","date":"2026-12-01","verdict":"met","note":""}\n';
-  const root = project({ 'openintend/ledger.jsonl': stray });
+  const root = project({ 'ivk/ledger.jsonl': stray });
   const r = await verdict(root, 'met', ['1'], 'ghost');
   expect(r.exitCode).toBe(1);
   expect(ledgerText(root)).toBe(stray);
@@ -97,7 +97,7 @@ test('the summary is in the prompt: the ledger facts, the outcomes of the archiv
   const r = await verdict(root, undefined, ['1']);
   expect(words(r.shown)).toContain('Giving a verdict on "a", archived on 2026-12-01 (standard, agent:claude): 2 check(s), 0 unchecked, 1 assumption(s), 2 failed verify run(s).');
   expect(r.shown).toContain('Current verdict: none');
-  expect(r.shown).toContain('It set out to make this true:\n  - O: Something is true.\nFull text: openintend/changes/archive/2026-12-01-a/intents/\n');
+  expect(r.shown).toContain('It set out to make this true:\n  - O: Something is true.\nFull text: ivk/changes/archive/2026-12-01-a/intents/\n');
 });
 
 test('the verdict is picked from three numbered choices; met asks for no note and is recorded with an empty one and no name', async () => {
@@ -169,8 +169,8 @@ test('the prompt shows the current verdict, and a later verdict is appended and 
 
 test('an archived change whose folder holds a delta: its added and modified outcomes are shown', async () => {
   const root = project({
-    'openintend/ledger.jsonl': LEDGER,
-    'openintend/changes/archive/2026-12-01-a/intents/cap/delta.md':
+    'ivk/ledger.jsonl': LEDGER,
+    'ivk/changes/archive/2026-12-01-a/intents/cap/delta.md':
       '# Delta: cap\n## ADDED Outcomes\n### Outcome: N\nNew thing holds.\n## REMOVED Outcomes\n### Outcome: Gone\nNo longer needed.\n',
   });
   const r = await verdict(root, undefined, ['2', '1']);
@@ -180,7 +180,7 @@ test('an archived change whose folder holds a delta: its added and modified outc
 });
 
 test('without an archive folder the verdict can still be given; a reason is then written', async () => {
-  const root = project({ 'openintend/ledger.jsonl': LEDGER });
+  const root = project({ 'ivk/ledger.jsonl': LEDGER });
   const r = await verdict(root, undefined, ['2', 'Cancelled tasks should have been listed.']);
   expect(r.exitCode).toBe(0);
   expect(r.shown).not.toContain('It set out to make this true');
@@ -195,7 +195,7 @@ function meddling(root: string, answers: string[], line: string) {
   terminal.ask = (question) => {
     if (!done) {
       done = true;
-      appendFileSync(join(root, 'openintend/ledger.jsonl'), line);
+      appendFileSync(join(root, 'ivk/ledger.jsonl'), line);
     }
     return ask(question);
   };
@@ -227,7 +227,7 @@ test('the archived intent edited while the person was asked: refused', async () 
 
 test('a verdict on another change written meanwhile does not refuse this one', async () => {
   const other = { ...ARCHIVE, id: 'b' };
-  const root = project({ 'openintend/ledger.jsonl': `${LEDGER}${JSON.stringify(other)}\n`, ...FOLDER });
+  const root = project({ 'ivk/ledger.jsonl': `${LEDGER}${JSON.stringify(other)}\n`, ...FOLDER });
   const terminal = meddling(root, ['1'], '{"v":3,"type":"verdict","id":"b","date":"2026-12-02","verdict":"met","note":""}\n');
   const r = await verdict(root, undefined, [], 'a', terminal);
   expect(r.exitCode).toBe(0);
@@ -236,8 +236,8 @@ test('a verdict on another change written meanwhile does not refuse this one', a
 test('a v 2 archived change can be given a verdict; its criteria are shown', async () => {
   const v2 = '{"v":2,"id":"old","date":"2026-11-01","risk":"standard","implementer":"human","performers":{},"completeness":100,"correctness":90,"consistency":100,"alignment":100,"overall":90,"decision":"accept","revisions":1}\n';
   const root = project({
-    'openintend/ledger.jsonl': v2,
-    'openintend/changes/archive/2026-11-01-old/intents/cap/intent.md': STANDARD_OK,
+    'ivk/ledger.jsonl': v2,
+    'ivk/changes/archive/2026-11-01-old/intents/cap/intent.md': STANDARD_OK,
   });
   const r = await verdict(root, undefined, ['1'], 'old');
   expect(r.exitCode).toBe(0);
@@ -247,7 +247,7 @@ test('a v 2 archived change can be given a verdict; its criteria are shown', asy
 
 // readable-approve: the prompt is wrapped to the terminal, and compared at the width it was shown at.
 const LONG = 'Someone coming on shift sees what still has to be done without asking anyone, and can start on it before the outgoing shift has left the building.';
-const longFolder = { 'openintend/changes/archive/2026-12-01-a/intents/cap/intent.md': INTENT_OK.replace('Something is true.', LONG) };
+const longFolder = { 'ivk/changes/archive/2026-12-01-a/intents/cap/intent.md': INTENT_OK.replace('Something is true.', LONG) };
 
 test('readable-approve: no line wider than the width', async () => {
   for (const screen of [undefined, { columns: 60 }]) {

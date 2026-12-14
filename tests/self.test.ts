@@ -16,10 +16,10 @@ test("OpenIntend's own repository validates", () => {
 }, 30_000);
 
 // Approvals hash file content byte for byte, so git must not rewrite line endings
-// under openintend/ on any platform.
-test('git checks out openintend/ with LF line endings on every platform', () => {
+// under ivk/ on any platform.
+test('git checks out ivk/ with LF line endings on every platform', () => {
   const rules = readFileSync(join(root, '.gitattributes'), 'utf8').split(/\r?\n/);
-  expect(rules).toContain('openintend/** text eol=lf');
+  expect(rules).toContain('ivk/** text eol=lf');
 });
 
 test("this repository's zones list its enforcement, and every pattern matches a file", async () => {

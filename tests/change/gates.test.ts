@@ -11,7 +11,7 @@ import { passingRunner } from '../helpers/workflow.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, project, SPEC_OK, SPEC_UNCHECKED, write } from '../helpers/project.js';
 
-const C = 'openintend/changes/c1';
+const C = 'ivk/changes/c1';
 const NOW = new Date('2026-11-26T10:00:00.000Z');
 
 const gates = (root: string, runs: VerifyRun[] = []) => {
@@ -92,9 +92,9 @@ test('intent: stale after editing the risk', () => {
 });
 
 test('intent: canonical changed after editing the canonical intent', () => {
-  const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': INTENT_OK });
+  const root = project({ ...flow2Files('c1'), 'ivk/intents/cap/intent.md': INTENT_OK });
   approveIntentAs(root, 'c1');
-  write(root, { 'openintend/intents/cap/intent.md': `${INTENT_OK}more\n` });
+  write(root, { 'ivk/intents/cap/intent.md': `${INTENT_OK}more\n` });
   expect(gates(root).intent).toEqual({ open: false, reason: 'canonical changed' });
 });
 
@@ -129,8 +129,8 @@ test('accept: not asked below high risk, whatever else holds', () => {
 
 test('accept: a low change on a capability stored high asks for it when a row is unchecked', () => {
   const stored = {
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/capability.yaml': 'risk: high\n',
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/capability.yaml': 'risk: high\n',
   };
   const root = project({ ...flow2Files('c1', { risk: 'low', spec: SPEC_UNCHECKED }), ...stored });
   approveIntentAs(root, 'c1');

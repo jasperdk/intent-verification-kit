@@ -15,7 +15,7 @@ import { writeReport } from '../helpers/reports.js';
 import { withoutHint } from '../helpers/hints.js';
 
 const NOW = new Date('2026-12-01T10:00:00.000Z');
-const C = 'openintend/changes/c1';
+const C = 'ivk/changes/c1';
 
 const PYTEST_CONFIG = `version: 1
 default_risk: standard
@@ -116,8 +116,8 @@ test('the safety rules hold for JUnit reports: failed and skipped tests, load er
 
 // verify --results through the command.
 const canonical = (spec: string): Record<string, string> => ({
-  'openintend/intents/cap/intent.md': INTENT_OK,
-  'openintend/intents/cap/spec.md': spec,
+  'ivk/intents/cap/intent.md': INTENT_OK,
+  'ivk/intents/cap/spec.md': spec,
 });
 const specWith = (s: string, a: string) => SPEC_OK.replace('`check-s`', `\`${s}\``).replace('`check-a`', `\`${a}\``);
 

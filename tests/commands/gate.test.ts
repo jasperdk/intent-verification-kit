@@ -56,7 +56,7 @@ function verified(root: string, ok: boolean, spec?: string) {
   const hashes = changeHashes(loadChange(root, 'c1'));
   const run = { n: 1, at: '2026-11-26T10:00:00.000Z', by: 'verify', intent: hashes.intent, spec: spec ?? hashes.spec,
     checks: 2, passed: ok ? 2 : 1, failed: ok ? 0 : 1, unchecked: 0, ok };
-  write(root, { 'openintend/changes/c1/verify.yaml': stringify({ runs: [run] }) });
+  write(root, { 'ivk/changes/c1/verify.yaml': stringify({ runs: [run] }) });
 }
 
 test('flow 2: the archive gate reads the last recorded verify run', () => {
@@ -84,10 +84,10 @@ test('flow 2: the archive gate reads the last recorded verify run', () => {
 test('flow 2: a broken verify.yaml is a broken project file', () => {
   const root = project(flow2Files('c1'));
   approveIntentAs(root, 'c1');
-  write(root, { 'openintend/changes/c1/verify.yaml': 'runs: [\n' });
+  write(root, { 'ivk/changes/c1/verify.yaml': 'runs: [\n' });
   const r = gate2(root, 'archive');
   expect(r.exitCode).toBe(2);
-  expect(r.stderr).toContain('openintend/changes/c1/verify.yaml');
+  expect(r.stderr).toContain('ivk/changes/c1/verify.yaml');
 });
 
 test('flow 2: json for a closed gate', () => {
@@ -104,10 +104,10 @@ test('flow 2: json for a closed gate', () => {
 test('flow 2: a malformed verify.yaml affects only the archive gate', () => {
   const root = project(flow2Files('c1', { risk: 'high', spec: SPEC_UNCHECKED }));
   approveIntentAs(root, 'c1');
-  write(root, { 'openintend/changes/c1/verify.yaml': 'runs: [\n' });
+  write(root, { 'ivk/changes/c1/verify.yaml': 'runs: [\n' });
   expect(gate2(root, 'intent').exitCode).toBe(0);
   expect(gate2(root, 'accept')).toEqual({ exitCode: 1, stdout: 'c1 accept: closed (no acceptance)\nNext (owner): ivk accept c1, after a passing ivk verify c1. An agent stops here and says so.', stderr: '' });
   const r = gate2(root, 'archive');
   expect(r.exitCode).toBe(2);
-  expect(r.stderr).toContain('openintend/changes/c1/verify.yaml');
+  expect(r.stderr).toContain('ivk/changes/c1/verify.yaml');
 });

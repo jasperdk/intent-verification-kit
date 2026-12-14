@@ -54,7 +54,7 @@ export type LoopObserve = (done: LoopDone, world: LoopWorld, project: Project) =
 /** A new change with a round budget, at a risk. */
 export function newLoopProject(risk: model.Risk, maxRounds: number): Project {
   const root = project(flow2Files(ID, { risk, intent: INTENT, spec: SPEC_UNCHECKED, extra: `loop:\n  max_rounds: ${maxRounds}\n` }));
-  return { root, id: ID, dir: join(root, 'openintend/changes', ID), approvedIntent: null, now: countingClock(), edits: 0 };
+  return { root, id: ID, dir: join(root, 'ivk/changes', ID), approvedIntent: null, now: countingClock(), edits: 0 };
 }
 
 export const newLoopWorld = (risk: model.Risk, maxRounds: number): LoopWorld => ({

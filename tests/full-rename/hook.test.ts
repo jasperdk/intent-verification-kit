@@ -1,24 +1,18 @@
 // full-rename: the tool-call hook protects the project folder under both names, so that
 // neither name is unprotected before, during or after the move.
-import { renameSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { installHooks } from '../../src/hooks/installed.js';
 import { checkWrite } from '../../src/hooks/rules.js';
 import { approveIntentAs } from '../helpers/cli.js';
-import { flow2Files, INTENT_OK, project, write } from '../helpers/project.js';
-import { movedWorkflowText, NEW, NEW_WORKFLOW, OLD, OLD_WORKFLOW } from './fixture.js';
+import { flow2Files, INTENT_OK, project } from '../helpers/project.js';
+import { asBefore, NEW, NEW_WORKFLOW, OLD } from './fixture.js';
 
-/** A project with a binding intent, an archived change and an approved open change; moved when `moved`. */
+/** A project with a binding intent, an archived change and an approved open change; under the old names unless `moved`. */
 function prepared(moved: boolean): string {
-  const root = project({ [`${OLD}/intents/cap/intent.md`]: INTENT_OK, [`${OLD}/changes/archive/2026-01-01-x/design.md`]: 'd\n', ...flow2Files('demo') });
+  const root = project({ [`${NEW}/intents/cap/intent.md`]: INTENT_OK, [`${NEW}/changes/archive/2026-01-01-x/design.md`]: 'd\n', ...flow2Files('demo') });
   approveIntentAs(root, 'demo');
   installHooks(root, {});
-  if (moved) {
-    renameSync(join(root, OLD), join(root, NEW));
-    rmSync(join(root, OLD_WORKFLOW));
-    write(root, { [NEW_WORKFLOW]: movedWorkflowText('npx --no-install ivk') });
-  }
+  if (!moved) asBefore(root);
   return root;
 }
 

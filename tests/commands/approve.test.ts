@@ -20,7 +20,7 @@ import { withoutHint } from '../helpers/hints.js';
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
 
-const yaml = (root: string) => readFileSync(join(root, 'openintend/changes/c1/change.yaml'), 'utf8');
+const yaml = (root: string) => readFileSync(join(root, 'ivk/changes/c1/change.yaml'), 'utf8');
 const GIT_NAME = 'Ada Lovelace';
 function approve(
   root: string,
@@ -87,12 +87,12 @@ test('the published package contains no test helpers', () => {
 });
 
 test('a nested capability named delta.md is listed by its intent.md', async () => {
-  const root = project({ ...flow2Files('c1'), 'openintend/changes/c1/intents/cap/delta.md/intent.md': INTENT_OK });
+  const root = project({ ...flow2Files('c1'), 'ivk/changes/c1/intents/cap/delta.md/intent.md': INTENT_OK });
   const r = await approve(root, undefined, ['', '1']);
   expect(r.exitCode).toBe(0);
-  expect(r.shown).toContain('openintend/changes/c1/intents/cap/intent.md\n');
-  expect(r.shown).toContain('openintend/changes/c1/intents/cap/delta.md/intent.md\n');
-  expect(r.shown).not.toContain('openintend/changes/c1/intents/cap/delta.md\n');
+  expect(r.shown).toContain('ivk/changes/c1/intents/cap/intent.md\n');
+  expect(r.shown).toContain('ivk/changes/c1/intents/cap/delta.md/intent.md\n');
+  expect(r.shown).not.toContain('ivk/changes/c1/intents/cap/delta.md\n');
 });
 
 const CHOICES =
@@ -121,9 +121,9 @@ test('flow 2: approve lists change.yaml and the intent files, then what is asked
   expect(r.shown).toContain('Approving the intent of "c1" (risk standard).\n');
   expect(r.shown).toContain('This approval covers:\n');
   expect(words(r.shown)).toContain(
-    words('  - openintend/changes/c1/change.yaml (id "c1", risk "standard", corrects old, capabilities cap)\n'),
+    words('  - ivk/changes/c1/change.yaml (id "c1", risk "standard", corrects old, capabilities cap)\n'),
   );
-  expect(r.shown).toContain('  - openintend/changes/c1/intents/cap/intent.md\n');
+  expect(r.shown).toContain('  - ivk/changes/c1/intents/cap/intent.md\n');
   expect(r.shown).toContain(`${BELOW_HIGH_SENTENCE}\n`);
   expect(words(r.shown)).not.toContain(HIGH_SENTENCE);
   expect(r.shown).toContain(CHOICES);
@@ -148,8 +148,8 @@ test.each([
 test('flow 2: a low change on a high capability shows the effective risk and the high sentence', async () => {
   const root = project({
     ...flow2Files('c1', { risk: 'low' }),
-    'openintend/intents/cap/intent.md': INTENT_OK,
-    'openintend/intents/cap/capability.yaml': 'risk: high\n',
+    'ivk/intents/cap/intent.md': INTENT_OK,
+    'ivk/intents/cap/capability.yaml': 'risk: high\n',
   });
   const r = await approve(root, undefined, ['', '1']);
   expect(r.exitCode).toBe(0);
@@ -160,11 +160,11 @@ test('flow 2: a low change on a high capability shows the effective risk and the
 });
 
 test('flow 2: a delta is listed as the file it is', async () => {
-  const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': INTENT_OK });
-  write(root, { 'openintend/changes/c1/intents/cap/delta.md': '# Delta: cap\n' });
-  rmSync(join(root, 'openintend/changes/c1/intents/cap/intent.md'));
+  const root = project({ ...flow2Files('c1'), 'ivk/intents/cap/intent.md': INTENT_OK });
+  write(root, { 'ivk/changes/c1/intents/cap/delta.md': '# Delta: cap\n' });
+  rmSync(join(root, 'ivk/changes/c1/intents/cap/intent.md'));
   const r = await approve(root, undefined, ['', '2']);
-  expect(r.shown).toContain('  - openintend/changes/c1/intents/cap/delta.md\n');
+  expect(r.shown).toContain('  - ivk/changes/c1/intents/cap/delta.md\n');
 });
 
 test('flow 2: choice 2 records nothing', async () => {
@@ -201,16 +201,16 @@ test('flow 2: the summary is in the prompt: purpose, outcomes and constraints in
   const r = await approve(root, undefined, ['', '2']);
   expect(r.shown).toContain(
     'cap (new)\n\n  Purpose\n    why\n\n  Outcomes\n    1. O\n       Something is true.\n\n' +
-      '  Constraints\n    1. A\n       x\n\n  Full text: openintend/changes/c1/intents/cap/intent.md\n',
+      '  Constraints\n    1. A\n       x\n\n  Full text: ivk/changes/c1/intents/cap/intent.md\n',
   );
   expect(r.shown.indexOf('cap (new)')).toBeLessThan(r.shown.indexOf('Your name'));
 });
 
 test('flow 2: a change to a canonical intent marks what is new and changed and names what is removed', async () => {
   const canonical = INTENT_OK.replace('### Constraint: A\nx\n', '### Constraint: A\nx\n### Constraint: Old\ngone\n');
-  const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': canonical });
+  const root = project({ ...flow2Files('c1'), 'ivk/intents/cap/intent.md': canonical });
   write(root, {
-    'openintend/changes/c1/intents/cap/intent.md': INTENT_OK.replace('Something is true.', 'Something else is true.').replace(
+    'ivk/changes/c1/intents/cap/intent.md': INTENT_OK.replace('Something is true.', 'Something else is true.').replace(
       '## Constraints\n',
       '### Outcome: N\nA new thing.\n## Constraints\n',
     ),
@@ -225,13 +225,13 @@ test('flow 2: a change to a canonical intent marks what is new and changed and n
 });
 
 test('flow 2: a delta is summarised as the intent it results in', async () => {
-  const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': INTENT_OK });
-  write(root, { 'openintend/changes/c1/intents/cap/delta.md': '# Delta: cap\n## ADDED Outcomes\n### Outcome: N\nA new thing.\n' });
-  rmSync(join(root, 'openintend/changes/c1/intents/cap/intent.md'));
+  const root = project({ ...flow2Files('c1'), 'ivk/intents/cap/intent.md': INTENT_OK });
+  write(root, { 'ivk/changes/c1/intents/cap/delta.md': '# Delta: cap\n## ADDED Outcomes\n### Outcome: N\nA new thing.\n' });
+  rmSync(join(root, 'ivk/changes/c1/intents/cap/intent.md'));
   const r = await approve(root, undefined, ['', '2']);
   expect(r.shown).toContain('cap (changes the canonical intent)\n\n  Outcomes\n    1. N [new]\n       A new thing.\n');
   expect(r.shown).not.toContain('Something is true.');
-  expect(r.shown).toContain('  Full text: openintend/changes/c1/intents/cap/delta.md\n');
+  expect(r.shown).toContain('  Full text: ivk/changes/c1/intents/cap/delta.md\n');
 });
 
 test.each(['archive', 'review', 'design', 'tasks', 'fidelity', 'nope'])(
@@ -260,7 +260,7 @@ test('flow 2: nothing to approve when the intent gate is open', async () => {
 test('flow 2: a stale approval is approved again', async () => {
   const root = project(flow2Files('c1'));
   approveIntentAs(root, 'c1');
-  write(root, { 'openintend/changes/c1/intents/cap/intent.md': `${INTENT_OK}more\n` });
+  write(root, { 'ivk/changes/c1/intents/cap/intent.md': `${INTENT_OK}more\n` });
   expect(gate(root, 'intent')).toBe(false);
   expect((await approve(root, undefined, ['', '1'])).exitCode).toBe(0);
   expect(gate(root, 'intent')).toBe(true);
@@ -298,7 +298,7 @@ const CHANGED_WHILE_ASKED =
 test('flow 2: an intent edited during confirmation is not approved', async () => {
   const root = project(flow2Files('c1'));
   const r = await approveWhileEditing(root, () =>
-    write(root, { 'openintend/changes/c1/intents/cap/intent.md': `${INTENT_OK}more\n` }),
+    write(root, { 'ivk/changes/c1/intents/cap/intent.md': `${INTENT_OK}more\n` }),
   );
   expect({ ...r, stderr: withoutHint(r.stderr) }).toMatchObject({ exitCode: 1, stdout: '', stderr: CHANGED_WHILE_ASKED });
   expect(approvals(root)).toEqual([]);
@@ -306,16 +306,16 @@ test('flow 2: an intent edited during confirmation is not approved', async () =>
 });
 
 test('flow 2: a canonical intent edited during confirmation is not approved', async () => {
-  const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': INTENT_OK });
-  const r = await approveWhileEditing(root, () => write(root, { 'openintend/intents/cap/intent.md': `${INTENT_OK}x\n` }));
+  const root = project({ ...flow2Files('c1'), 'ivk/intents/cap/intent.md': INTENT_OK });
+  const r = await approveWhileEditing(root, () => write(root, { 'ivk/intents/cap/intent.md': `${INTENT_OK}x\n` }));
   expect({ ...r, stderr: withoutHint(r.stderr) }).toMatchObject({ exitCode: 1, stderr: CHANGED_WHILE_ASKED });
   expect(approvals(root)).toEqual([]);
 });
 
 test('flow 2: an effective risk raised during confirmation is not approved', async () => {
-  const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': INTENT_OK });
+  const root = project({ ...flow2Files('c1'), 'ivk/intents/cap/intent.md': INTENT_OK });
   const r = await approveWhileEditing(root, () =>
-    write(root, { 'openintend/intents/cap/capability.yaml': 'risk: high\n' }),
+    write(root, { 'ivk/intents/cap/capability.yaml': 'risk: high\n' }),
   );
   expect({ ...r, stderr: withoutHint(r.stderr) }).toMatchObject({ exitCode: 1, stderr: CHANGED_WHILE_ASKED });
   expect(approvals(root)).toEqual([]);
@@ -324,7 +324,7 @@ test('flow 2: an effective risk raised during confirmation is not approved', asy
 test('flow 2: an approval keeps a change.yaml edit made during confirmation', async () => {
   const root = project(flow2Files('c1'));
   const r = await approveWhileEditing(root, () =>
-    write(root, { 'openintend/changes/c1/change.yaml': yaml(root).replace('implementer: agent:test', 'implementer: agent:other') }),
+    write(root, { 'ivk/changes/c1/change.yaml': yaml(root).replace('implementer: agent:test', 'implementer: agent:other') }),
   );
   expect(r.exitCode).toBe(0);
   expect(yaml(root)).toContain('implementer: agent:other');
@@ -334,7 +334,7 @@ test('flow 2: an approval keeps a change.yaml edit made during confirmation', as
 
 test('flow 2: a malformed verify.yaml does not stop the intent approval', async () => {
   const root = project(flow2Files('c1'));
-  write(root, { 'openintend/changes/c1/verify.yaml': 'runs: [\n' });
+  write(root, { 'ivk/changes/c1/verify.yaml': 'runs: [\n' });
   const r = await approve(root, undefined, ['', '1']);
   expect(r.exitCode).toBe(0);
   expect(approvals(root)).toMatchObject([{ step: 'intent', by: GIT_NAME }]);
@@ -440,10 +440,10 @@ test('approving again answers a block', async () => {
 
 test('a block is shown when the approval that opens the gate also answers it', async () => {
   const root = blockedChange();
-  write(root, { 'openintend/changes/c1/intents/cap/intent.md': `${INTENT_OK}more\n` });
+  write(root, { 'ivk/changes/c1/intents/cap/intent.md': `${INTENT_OK}more\n` });
   expect(gate(root, 'intent')).toBe(false);
   // verify.yaml is not read while the gate is closed: no run line, and a broken file is no obstacle.
-  write(root, { 'openintend/changes/c1/verify.yaml': 'runs: [' });
+  write(root, { 'ivk/changes/c1/verify.yaml': 'runs: [' });
   const r = await approve(root, undefined, ['', '1']);
   expect(r.exitCode).toBe(0);
   expect(r.shown).toContain('The loop stopped: blocked.\n  Reason: O and A cannot both hold\n  About: A\n');
@@ -547,20 +547,20 @@ test('approve --all: each change shows its purpose, the names of its outcomes an
   expect(first).toContain('    Purpose\n      why\n');
   expect(first).toContain('    Outcomes\n      1. O\n');
   expect(first).toContain('    Constraints\n      1. A\n');
-  expect(first).toContain('    Full text: openintend/changes/a/intents/cap/intent.md\n');
+  expect(first).toContain('    Full text: ivk/changes/a/intents/cap/intent.md\n');
   expect(first).not.toContain('Something is true.');
   expect(approvalsOf(root, 'a')).toEqual([]);
 });
 
 test('approve --all: a change without flow 2 is skipped with the removal message', async () => {
   const root = project({ ...flow2Files('a'), ...earlierFiles('old') });
-  const old = join(root, 'openintend/changes/old/change.yaml');
+  const old = join(root, 'ivk/changes/old/change.yaml');
   const before = readFileSync(old, 'utf8');
   const r = await approveAll(root, ['', '1']);
   expect(r.exitCode).toBe(0);
   expect(r.shown).toContain('[1/1] "a"');
   expect(r.shown).not.toContain('"old" (risk');
-  expect(words(r.shown)).toMatch(/old: skipped, "old" is a change of the earlier workflow, which is removed: .*remove openintend\/changes\/old, and start an intent-driven change: ivk new old/);
+  expect(words(r.shown)).toMatch(/old: skipped, "old" is a change of the earlier workflow, which is removed: .*remove ivk\/changes\/old, and start an intent-driven change: ivk new old/);
   expect(readFileSync(old, 'utf8')).toBe(before);
   expect(approvalsOf(root, 'a')).toHaveLength(1);
 });
@@ -578,7 +578,7 @@ test('approve --all: an intent that does not validate and a stopped loop are ski
   expect(askLoop(stopped, 3).exitCode).toBe(0);
 
   const r = await approveAll(root, ['', '2']);
-  expect(words(r.shown)).toMatch(/bad: skipped, its intent does not validate \(openintend\/changes\/bad\/intents\/cap\/intent\.md: /);
+  expect(words(r.shown)).toMatch(/bad: skipped, its intent does not validate \(ivk\/changes\/bad\/intents\/cap\/intent\.md: /);
   expect(r.shown).not.toContain('"bad" (risk');
   const s = await approveAll(stopped, ['', '2']);
   expect(words(s.shown)).toContain('c1: skipped, its loop stopped: "ivk approve c1" asks about it');
@@ -614,7 +614,7 @@ test('approve --all: a change edited during the prompt records nothing', async (
   const before = approvalsOf(root, 'b');
   const r = await approveAll(root, ['', '1', '1'], {
     atChoice: 2,
-    run: () => write(root, { 'openintend/changes/a/intents/cap/intent.md': `${INTENT_OK}more\n` }),
+    run: () => write(root, { 'ivk/changes/a/intents/cap/intent.md': `${INTENT_OK}more\n` }),
   });
   expect(r.exitCode).toBe(1);
   expect(withoutHint(r.stderr)).toBe(
@@ -651,12 +651,12 @@ const longIntent = INTENT_OK.replace('Something is true.', LONG).replace(
 
 test('readable-approve: a new capability is shown in numbered sections', async () => {
   const root = project(flow2Files('c1'));
-  write(root, { 'openintend/changes/c1/intents/cap/intent.md': longIntent });
+  write(root, { 'ivk/changes/c1/intents/cap/intent.md': longIntent });
   const r = await approve(root, undefined, ['', '2']);
   const summary = r.shown.slice(r.shown.indexOf('cap (new)'), r.shown.indexOf('This approval covers:'));
   expect(summary).toMatch(/\n {2}Purpose\n {4}why\n\n {2}Outcomes\n {4}1\. O\n {7}A person/);
   expect(summary).toContain('\n\n    2. Second\n       Another thing is true.\n\n  Constraints\n    1. A\n       x\n\n');
-  expect(summary.trimEnd().endsWith('  Full text: openintend/changes/c1/intents/cap/intent.md')).toBe(true);
+  expect(summary.trimEnd().endsWith('  Full text: ivk/changes/c1/intents/cap/intent.md')).toBe(true);
   // The statement is wrapped, and its words are all there, in order.
   const statement = summary.slice(summary.indexOf('1. O\n') + 5, summary.indexOf('\n\n    2. Second'));
   expect(statement.split('\n').length).toBeGreaterThan(1);
@@ -665,25 +665,25 @@ test('readable-approve: a new capability is shown in numbered sections', async (
 
 test('readable-approve: marks and removed items are kept', async () => {
   const canonical = INTENT_OK.replace('### Constraint: A\nx\n', '### Constraint: A\nx\n### Constraint: Old\ngone\n');
-  const root = project({ ...flow2Files('c1'), 'openintend/intents/cap/intent.md': canonical });
+  const root = project({ ...flow2Files('c1'), 'ivk/intents/cap/intent.md': canonical });
   write(root, {
-    'openintend/changes/c1/intents/cap/delta.md':
+    'ivk/changes/c1/intents/cap/delta.md':
       '# Delta: cap\n## ADDED Outcomes\n### Outcome: N\nA new thing.\n' +
       '## MODIFIED Outcomes\n### Outcome: O\nSomething else is true.\n' +
       '## REMOVED Constraints\n### Constraint: Old\nNo longer needed.\n',
   });
-  rmSync(join(root, 'openintend/changes/c1/intents/cap/intent.md'));
+  rmSync(join(root, 'ivk/changes/c1/intents/cap/intent.md'));
   const r = await approve(root, undefined, ['', '2']);
   expect(r.shown).toContain('cap (changes the canonical intent)\n');
   expect(r.shown).toContain('    1. O [changed]\n       Was:  Something is true.\n       Now:  Something else is true.\n\n    2. N [new]\n       A new thing.\n');
   expect(r.shown).toContain('\n    1. Old [removed]\n       gone\n       Reason: No longer needed.\n');
-  expect(r.shown).toContain('\n  Full text: openintend/changes/c1/intents/cap/delta.md\n');
+  expect(r.shown).toContain('\n  Full text: ivk/changes/c1/intents/cap/delta.md\n');
 });
 
 test('readable-approve: no line wider than the width', async () => {
   for (const screen of [undefined, { columns: 60 }, { columns: 200 }, { columns: 10 }]) {
     const root = project(flow2Files('c1'));
-    write(root, { 'openintend/changes/c1/intents/cap/intent.md': longIntent });
+    write(root, { 'ivk/changes/c1/intents/cap/intent.md': longIntent });
     const terminal = fakeTerminal(['', '2'], true, screen);
     await runApprove({ cwd: root, change: 'c1', terminal, defaultName: () => GIT_NAME });
     const width = screen === undefined ? 80 : Math.min(80, Math.max(40, screen.columns));
@@ -701,7 +701,7 @@ test('readable-approve: no line wider than the width', async () => {
 
 test('readable-approve: a resize does not refuse', async () => {
   const root = project(flow2Files('c1'));
-  write(root, { 'openintend/changes/c1/intents/cap/intent.md': longIntent });
+  write(root, { 'ivk/changes/c1/intents/cap/intent.md': longIntent });
   const terminal = fakeTerminal(['', '1'], true, { columns: 100, resizeTo: 50 });
   const r = await runApprove({ cwd: root, change: 'c1', terminal, defaultName: () => GIT_NAME });
   expect(r.stderr).toBe('');
@@ -711,7 +711,7 @@ test('readable-approve: a resize does not refuse', async () => {
 
 test('readable-approve: a resize does not refuse approve --all', async () => {
   const root = project({ ...flow2Files('a'), ...flow2Files('b') });
-  write(root, { 'openintend/changes/a/intents/cap/intent.md': longIntent });
+  write(root, { 'ivk/changes/a/intents/cap/intent.md': longIntent });
   const terminal = fakeTerminal(['', '1', '1'], true, { columns: 100, resizeTo: 50 });
   const r = await runApproveAll({ cwd: root, terminal, defaultName: () => GIT_NAME });
   expect(r.stderr).toBe('');
@@ -724,7 +724,7 @@ test('readable-approve: an edit is still refused by approve --all', async () => 
   const root = project({ ...flow2Files('a'), ...flow2Files('b') });
   const r = await approveAll(root, ['', '1', '1'], {
     atChoice: 2,
-    run: () => write(root, { 'openintend/changes/a/intents/cap/intent.md': longIntent }),
+    run: () => write(root, { 'ivk/changes/a/intents/cap/intent.md': longIntent }),
   });
   expect(r.exitCode).toBe(1);
   expect(approvalsOf(root, 'a')).toEqual([]);
@@ -732,7 +732,7 @@ test('readable-approve: an edit is still refused by approve --all', async () => 
 
 test('readable-approve: approve --all shows numbered names', async () => {
   const root = project({ ...flow2Files('a'), ...flow2Files('b') });
-  write(root, { 'openintend/changes/a/intents/cap/intent.md': longIntent });
+  write(root, { 'ivk/changes/a/intents/cap/intent.md': longIntent });
   const r = await approveAll(root, ['', '2', '2']);
   const first = r.shown.slice(r.shown.indexOf('[1/2]'), r.shown.indexOf('[2/2]'));
   expect(first).toContain('    Outcomes\n      1. O\n      2. Second\n    Constraints\n      1. A\n');

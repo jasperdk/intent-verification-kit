@@ -77,7 +77,7 @@ export function repo(files: Record<string, string>, options: { folder?: string; 
   mkdirSync(seed);
   git(seed, 'init', '-q', '-b', 'main');
   const prefixed = Object.fromEntries(
-    Object.entries({ 'openintend/config.yaml': 'version: 1\ndefault_risk: standard\n', 'openintend/ledger.jsonl': '', ...files }).map(
+    Object.entries({ 'ivk/config.yaml': 'version: 1\ndefault_risk: standard\n', 'ivk/ledger.jsonl': '', ...files }).map(
       ([path, text]) => [folder ? `${folder}/${path}` : path, text],
     ),
   );
