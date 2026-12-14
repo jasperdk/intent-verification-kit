@@ -1,0 +1,74 @@
+/**
+ * The names Intent Verification Kit had before `full-rename`: its folder, its command, its
+ * markers, its guard workflow, its skill and its eval arm. The rest of the CLI names none of
+ * them; it takes them from here where it must recognise one: to refuse it, read history,
+ * replace what an earlier version installed, or guide an old project. Nothing here is read
+ * as a project's folder: a project lives in `ivk/` only.
+ */
+import { agentNext, ownerNext } from './hints.js';
+
+/** The guide for an old project. */
+const GUIDE = 'https://github.com/jasperdk/intent-verification-kit/blob/main/docs/old-project.md';
+
+/** The one move the guard accepts, and the capability that changes its name with it. */
+export const MOVE = { from: 'openintend', to: 'ivk', capability: { from: 'openintend', to: 'ivk' } } as const;
+
+/** The project folder before the move. */
+export const EARLIER_FOLDER = MOVE.from;
+
+/** The guard workflow, and the folder it checked the pull request out into, before the move. */
+export const EARLIER_WORKFLOW = '.github/workflows/openintend-guard.yml';
+export const EARLIER_PR_FOLDER = '.openintend-pr';
+
+/** The command's earlier name, and its file in this repository, which the tool-call hook refuses as it refuses `ivk`. */
+export const EARLIER_PROGRAMS = ['openintend'] as const;
+export const EARLIER_BIN = 'bin/openintend.js';
+
+/** What an earlier version wrote into the files it made, by which the tool still knows them as its own. */
+export const EARLIER_PRE_PUSH_MARKS = ['# Written by "openintend hooks install"'] as const;
+export const EARLIER_SKILL_MARKS = ['Written by "openintend skills install"'] as const;
+export const EARLIER_BLOCK_BEGIN = '<!-- openintend:begin';
+export const EARLIER_BLOCK_END = '<!-- openintend:end -->';
+
+/** The skill's folder before the move. */
+export const EARLIER_SKILL = 'openintend-spec';
+
+/** The eval arm before the move: earlier results under this name are the arm `ivk`. */
+export const EARLIER_ARM = 'openintend';
+
+/** The line of `.gitattributes` that kept the old folder at lf line endings. */
+export const EARLIER_LF_LINE = 'openintend/** text eol=lf';
+
+/** A hook's command prefix with the CLI under its present name: `bin/ivk.js` and `ivk` for their earlier names. */
+export function movedCommand(prefix: string): string {
+  return prefix.replace(/\bbin\/openintend\.js\b/g, 'bin/ivk.js').replace(/(^|[\s/])openintend$/, '$1ivk');
+}
+
+/** Whether a command prefix runs the CLI under an earlier name. */
+export const runsEarlierName = (prefix: string): boolean => movedCommand(prefix) !== prefix;
+
+/**
+ * The message every command but `hook` and `guard` gives in a project of a version before
+ * the move: what to rename, which line of `.gitattributes` to change and what to run then.
+ * `reason` and `hint` of a usage error (exit 2).
+ */
+export function oldProjectMessage(where: string): { reason: string; hint: string } {
+  return {
+    reason:
+      `${where}/openintend/ holds a project of a version before the move: Intent Verification Kit keeps a project in ivk/ ` +
+      'and reads no other folder, so nothing was done.',
+    hint: agentNext(
+      'move the project in one commit: run git mv openintend ivk; in .gitattributes change the line ' +
+        `"${EARLIER_LF_LINE}" to "ivk/** text eol=lf"; then run ivk hooks install and ivk init, and ivk skills install ` +
+        `where the skill is installed. Nothing is approved again (${GUIDE})`,
+    ),
+  };
+}
+
+/** The message where a folder holds a project under both names. */
+export function twoFoldersMessage(where: string): { reason: string; hint: string } {
+  return {
+    reason: `${where} has both ivk/ and openintend/ with a project in each; one of them has to go before any command runs.`,
+    hint: ownerNext(`keep the project that is yours, in ivk/, and take the other folder out (${GUIDE})`),
+  };
+}

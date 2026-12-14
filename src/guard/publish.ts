@@ -17,7 +17,7 @@ const shown = (value: unknown): string => (typeof value === 'string' ? JSON.stri
 export function publishSettings(root: string): PublishSettings {
   let publish: unknown;
   try {
-    publish = readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml').publish;
+    publish = readYaml(join(root, CONFIG_PATH), 'ivk/config.yaml').publish;
   } catch (cause) {
     if (!(cause instanceof UsageError)) throw cause;
     return { set: new Map(), command: null, error: cause.reason };

@@ -3,8 +3,8 @@ import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { guard } from '../guard/guard.js';
-import { behindTheMove, copyForJudging, folderIn, moveProblems, type Repository } from '../guard/move.js';
-import { type CommandResult, MOVE, UsageError, usageGuard } from '../project.js';
+import { baseAsRead, behindTheMove, copyForJudging, folderIn, moveProblems, type Repository } from '../guard/move.js';
+import { type CommandResult, MOVE, PROJECT_FOLDER, UsageError, usageGuard } from '../project.js';
 import { agentNext, usage } from '../hints.js';
 
 export interface GuardCommandOptions {
@@ -55,7 +55,7 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
       const prefix = relative(realpathSync(top), realpathSync(head));
       repo = { git, prefix: prefix === '' ? '' : `${prefix.split('\\').join('/')}/` };
       sha = git('merge-base', opts.base, 'HEAD').trim();
-      worktree = join(realpathSync(mkdtempSync(join(tmpdir(), 'openintend-guard-'))), 'base');
+      worktree = join(realpathSync(mkdtempSync(join(tmpdir(), 'ivk-guard-'))), 'base');
       git('worktree', 'add', '--detach', '--quiet', worktree, sha);
       base = join(worktree, prefix);
     } catch (error) {
@@ -80,10 +80,14 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
       let judged = head;
       let named = (text: string) => text;
       let copy: string | null = null;
+      // The base, and a head that moves the folder or has not moved it yet, are read under this version's names.
+      baseAsRead(base);
       if (baseFolder !== null && baseFolder !== headFolder) {
         const problems = moveProblems(repo, tipFolder, baseFolder, headFolder);
         if (problems.length > 0) return failed(problems);
-        ({ root: judged, named } = copyForJudging(repo, base));
+      }
+      if ((baseFolder !== null && baseFolder !== headFolder) || headFolder !== PROJECT_FOLDER) {
+        ({ root: judged, named } = copyForJudging(repo, base, headFolder));
         copy = dirname(judged);
       }
       let result: ReturnType<typeof guard>;

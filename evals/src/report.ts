@@ -12,7 +12,7 @@ import { bootstrap, hypotheses, paired, pairedSides, perTask, redRuleHypotheses,
 import type { Measure, TaskRow } from './stats.js';
 import type { Arm, ConflictResult, Kind, RunRecord, Task } from './types.js';
 
-const ARMS: Arm[] = ['openintend', 'harness', 'bare'];
+const ARMS: Arm[] = ['ivk', 'harness', 'bare'];
 const KINDS: Kind[] = ['plain', 'silent', 'constraint', 'regression', 'conflict'];
 const NOT_RUN = 'Not run.';
 
@@ -88,7 +88,7 @@ function manifestSection(results: string): string {
   return [
     `- Model: ${m.model}`,
     ...Object.entries(m.adapter).map(([k, v]) => `- Adapter ${k}: ${v}`),
-    `- Intent Verification Kit commit: ${m.openintendCommit}`,
+    `- Intent Verification Kit commit: ${m.ivkCommit}`,
     `- Task-set commit: ${m.taskSetCommit}`,
     `- Runner commit: ${m.runnerCommit ?? 'not recorded'}`,
     `- Node: ${m.node ?? 'not recorded'}, ${m.platform ?? 'platform not recorded'}`,
@@ -118,7 +118,7 @@ function byKindSection(rows: TaskRow[]): string {
     });
     const lines = [`### ${kind}`, '', table(['arm', ...MEASURE_HEAD, ...KIND_HEAD[kind]], body), ''];
     if (kind === 'conflict') lines.push(CONFLICT_NOTE, '');
-    for (const [a, b] of [['openintend', 'harness'], ['openintend', 'bare']] as [Arm, Arm][]) {
+    for (const [a, b] of [['ivk', 'harness'], ['ivk', 'bare']] as [Arm, Arm][]) {
       for (const { measure, label } of DIFFS) {
         const d = paired(rows, measure, a, b, [kind]);
         let text: string;
@@ -162,7 +162,7 @@ function differenceLine(label: string, d: number[], what: string): string {
 }
 
 /**
- * A comparison of two sides of the `openintend` arm, with a section of its own after
+ * A comparison of two sides of the `ivk` arm, with a section of its own after
  * Cost: `a` is a setting, `b` a setting or `null` for the arm's runs of the main grid
  * (`runs/`, the arm as it is). Per task kind it shows both sides and the paired
  * difference per task, a minus b, with an interval; `columns` add measures a
@@ -207,7 +207,7 @@ export const COMPARISONS: Comparison[] = [
     bLabel: 'without the red rule',
     difference: 'with minus without',
     intro:
-      'The `openintend` arm without the red rule (its runs of the main grid) and with it (the setting `red-rule`, the rule added to its instructions), on the same tasks. ' +
+      'The `ivk` arm without the red rule (its runs of the main grid) and with it (the setting `red-rule`, the rule added to its instructions), on the same tasks. ' +
       'Means over the tasks of the kind, each task first averaged over its runs; differences are paired per task, with minus without, and have the same form whatever their sign. Rounds are the times the stop rule told the agent to continue.',
     diffs: [
       { measure: 'falseDone', label: 'false done' },
@@ -226,7 +226,7 @@ export const COMPARISONS: Comparison[] = [
     bLabel: 'without the spec skill',
     difference: 'with minus without',
     intro:
-      'The `openintend` arm without the spec skill (its runs of the main grid) and with it (the setting `spec-skill`, the skill installed in the workspace and nothing added to its instructions), on the same tasks. ' +
+      'The `ivk` arm without the spec skill (its runs of the main grid) and with it (the setting `spec-skill`, the skill installed in the workspace and nothing added to its instructions), on the same tasks. ' +
       'Means over the tasks of the kind, each task first averaged over its runs; differences are paired per task, with minus without, and have the same form whatever their sign. Rounds are the times the stop rule told the agent to continue. ' +
       'A run in which the agent never took the skill up is counted under `skill not taken up` and stays in every figure: that is part of how well a skill works.',
     diffs: [
@@ -450,7 +450,7 @@ export function renderReport(results: string, tasks: Task[]): string {
   const counted = tasks.filter((t) => !t.smoke);
   // A side of a comparison: the arm's runs of the main grid, or a setting's; runs with the comparison's `leaveOut` flag are left out.
   const sideOf = (name: string | null, leaveOut?: string): Side => {
-    const mine = (name === null ? records.filter((r) => r.arm === 'openintend') : bySetting.get(name) ?? []).filter((r) => !smoke.has(r.task));
+    const mine = (name === null ? records.filter((r) => r.arm === 'ivk') : bySetting.get(name) ?? []).filter((r) => !smoke.has(r.task));
     const out = (r: RunRecord): boolean => leaveOut !== undefined && r.flags.includes(leaveOut);
     return { name, results, records: mine.filter((r) => !out(r)), leftOut: mine.filter(out) };
   };

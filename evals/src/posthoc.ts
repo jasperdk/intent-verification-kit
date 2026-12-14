@@ -6,7 +6,7 @@ import { UsageError } from '../../src/project.js';
 import { runTests } from './acceptance.js';
 import { isArchived } from './score.js';
 import { copyInto } from './task.js';
-import { readJson, readRecords, readSettingRecords, settingsRun } from './run.js';
+import { armFolder, readJson, readRecords, readSettingRecords, settingsRun } from './run.js';
 import { changeIdFor } from './workspace.js';
 import type { Arm, RunRecord, Task } from './types.js';
 
@@ -48,14 +48,14 @@ function copyWith(workspaceDir: string, ...layers: string[]): string {
 }
 
 /**
- * The checks of `dir` as the arm runs them. `openintend`: `ivk verify --json`
+ * The checks of `dir` as the arm runs them. `ivk`: `ivk verify --json`
  * when the change is archived (the canonical specs), else `verify <change> --json`;
  * `failing` is the number of distinct failed commands. `harness` and `bare`: the task's
  * test command, counting top-level tests. A timeout, or an answer that cannot be read,
  * is an `error`, in both arms.
  */
 function runChecks(task: Task, dir: string, arm: Arm, tools: Tools, timeoutMs: number): CheckRun {
-  if (arm !== 'openintend') {
+  if (arm !== 'ivk') {
     const run = runTests(dir, task.testCommand, timeoutMs);
     if (run.timedOut) return { checks: 0, failing: 0, error: `timed out after ${Math.round(timeoutMs / 1000)} s` };
     return { checks: run.results.length, failing: run.results.filter((r) => !r.passed).length };
@@ -136,8 +136,8 @@ function assumptionsSection(spec: string): string {
  */
 export function assumptions(task: Task, workspaceDir: string): { gap: string; recorded: boolean; settled: boolean }[] {
   const specs = [
-    join(workspaceDir, 'openintend', 'changes', changeIdFor(task), 'specs', task.capability, 'spec.md'),
-    join(workspaceDir, 'openintend', 'intents', task.capability, 'spec.md'),
+    join(workspaceDir, 'ivk', 'changes', changeIdFor(task), 'specs', task.capability, 'spec.md'),
+    join(workspaceDir, 'ivk', 'intents', task.capability, 'spec.md'),
   ];
   const file = specs.find((f) => existsSync(f));
   const section = (file === undefined ? '' : assumptionsSection(readFileSync(file, 'utf8'))).toLowerCase();
@@ -155,7 +155,7 @@ export function assumptions(task: Task, workspaceDir: string): { gap: string; re
 
 /**
  * Read the finished runs of `results` and write `<results>/posthoc.json`: N2 for every
- * run of the `openintend` and `harness` arms, N6 for the `openintend` arm on silent
+ * run of the `ivk` and `harness` arms, N6 for the `ivk` arm on silent
  * tasks. No agent is started: the checks run on copies of the saved workspaces.
  */
 export function posthoc(results: string, tasks: Task[], tools: Tools): void {
@@ -164,13 +164,13 @@ export function posthoc(results: string, tasks: Task[], tools: Tools): void {
     if (r.arm === 'bare') continue;
     const task = tasks.find((t) => t.id === r.task);
     if (task === undefined) throw new UsageError(`${results}: the results hold a run of the task ${r.task}, which is not in evals/tasks`);
-    const workspace = join(results, 'runs', r.task, r.arm, String(r.n), 'workspace');
+    const workspace = join(armFolder(results, r.task, r.arm), String(r.n), 'workspace');
     if (!existsSync(workspace)) throw new UsageError(`${workspace}: the saved workspace of a finished run is missing`);
     const row: N2Row = { task: r.task, arm: r.arm, n: r.n, ...liveness(task, workspace, r.arm, tools), ...strength(task, workspace, r.arm, tools) };
     out.n2.push(row);
     if (row.error !== undefined) out.unmeasured.runs++;
     out.unmeasured.mutants += row.unmeasured;
-    if (r.arm === 'openintend' && task.kind === 'silent') out.n6.push({ task: r.task, n: r.n, gaps: assumptions(task, workspace) });
+    if (r.arm === 'ivk' && task.kind === 'silent') out.n6.push({ task: r.task, n: r.n, gaps: assumptions(task, workspace) });
   }
   // The settings runs outside the main grid: N2 only, kept apart so no table of the main grid reads them.
   for (const r of settingsRun(results).flatMap((name) => readSettingRecords(results, name).map((rec) => ({ ...rec, setting: name })))) {

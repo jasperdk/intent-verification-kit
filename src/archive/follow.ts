@@ -102,7 +102,7 @@ export function followDefaultBranch(root: string, id: string): Follow {
   if (text === null || branch === null) return nothing;
 
   const texts = ledgerTexts(text);
-  const ledgerAt = (commit: string) => gitBytes(root, ['show', `${commit}:./openintend/ledger.jsonl`])?.toString('utf8') ?? '';
+  const ledgerAt = (commit: string) => gitBytes(root, ['show', `${commit}:./ivk/ledger.jsonl`])?.toString('utf8') ?? '';
   const theirs = ledgerAt(branch);
   const theirLines = ledgerTexts(theirs).map(lineOf);
   const archiveOf = (line: Line) => line.type === 'archive' && line.id === id;
@@ -120,7 +120,7 @@ export function followDefaultBranch(root: string, id: string): Follow {
   if (!merged) return refuse([`the ledger is out of order and this branch does not hold the newest ${branch}: merge ${branch} into this branch first`], true);
 
   const { rest, missing } = without(texts, theirLines.map((line) => line.raw));
-  if (missing > 0) return refuse([`${missing} line(s) of ${branch} are missing in openintend/ledger.jsonl, or not as they are there`]);
+  if (missing > 0) return refuse([`${missing} line(s) of ${branch} are missing in ivk/ledger.jsonl, or not as they are there`]);
   const own = rest.map(lineOf);
 
   // What the default branch added since the archive was made: every line after the one the branch's first line followed.
@@ -155,7 +155,7 @@ export function followDefaultBranch(root: string, id: string): Follow {
     if (shared.has(key(capability))) continue;
     for (const name of ['intent', 'spec'] as const) {
       if (sha(readBytesIfExists(join(canonicalDir(root, capability), `${name}.md`))) !== content[name]) {
-        refusals.push(`openintend/intents/${capability}/${name}.md is not what this branch published`);
+        refusals.push(`ivk/intents/${capability}/${name}.md is not what this branch published`);
       }
     }
   }
@@ -171,7 +171,7 @@ export function followDefaultBranch(root: string, id: string): Follow {
 export function startOver(id: string, branch: string): string {
   return (
     `1) leave the merge: git merge --abort, or when it is committed, go back to the commit before it, on a new branch from that commit when the merge was pushed; ` +
-    `2) run ivk archive ${id} --undo, then commit with git add -A openintend; ` +
+    `2) run ivk archive ${id} --undo, then commit with git add -A ivk; ` +
     `3) merge ${branch}, then run ivk verify ${id} and ivk archive ${id}. ` +
     `Taking the archive back before the merge is left would lose what ${branch} published`
   );

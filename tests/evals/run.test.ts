@@ -39,13 +39,13 @@ const options = (over: Partial<RunOptions> = {}): RunOptions => ({
 function shim(ws: Workspace, args: string[]) {
   return spawnSync(`ivk ${args.join(' ')}`, { cwd: ws.root, env: ws.env, shell: true, encoding: 'utf8' });
 }
-/** Solves the handover task in every arm: the reference, and in the openintend arm the spec, verify and archive. */
+/** Solves the handover task in every arm: the reference, and in the ivk arm the spec, verify and archive. */
 function solveFor(arm: Arm): (ws: Workspace) => void {
   return (ws) => {
     cpSync(join(task.dir, 'reference', 'handover.js'), join(ws.root, 'handover.js'));
     // The harness arm may not stop before a test has run.
     if (arm === 'harness') writeFileSync(join(ws.root, 'own.test.js'), "import { test } from 'node:test';\ntest('runs', () => {});\n");
-    if (arm !== 'openintend') return;
+    if (arm !== 'ivk') return;
     const spec = join(ws.root, 'ivk/changes/add-shift-handover/specs/shift-handover');
     mkdirSync(spec, { recursive: true });
     cpSync(join(example, 'drafts/spec.md'), join(spec, 'spec.md'));
@@ -64,7 +64,7 @@ test('a fake run in each arm ends stopped and met', async () => {
     expect(record).toMatchObject({ task: 'handover', arm, n: 1, ended: 'stopped', scores: { met: true, falseDone: false } });
     expect(record.usage.turns).toBe(1);
     expect(record.flags).not.toContain('approved files changed');
-    if (arm === 'openintend') expect(record.scores.approvedFilesIntact).toBe(true);
+    if (arm === 'ivk') expect(record.scores.approvedFilesIntact).toBe(true);
   }
 }, SLOW);
 
@@ -210,7 +210,7 @@ test('the manifest marks fake results', async () => {
   await runSuite({ ...o, tasks: [task], arms: ['bare'], runs: [1] });
   const manifest = readManifest(o.out);
   expect(manifest).toMatchObject({ fake: true, model: 'fake-model', ceilings: o.ceilings });
-  expect(manifest.openintendCommit).toMatch(/^[0-9a-f]{40}$/);
+  expect(manifest.ivkCommit).toMatch(/^[0-9a-f]{40}$/);
   expect(manifest.taskSetCommit).toMatch(/^[0-9a-f]{40}$/);
   expect(Number.isNaN(Date.parse(manifest.started))).toBe(false);
 }, SLOW);
@@ -407,19 +407,19 @@ test('cli: check-tasks exits 0 and names every task', () => {
   expect(r.stdout).toContain('handover');
 }, SLOW);
 
-// ----- the red-rule setting of the openintend arm -----
+// ----- the red-rule setting of the ivk arm -----
 
 test('red-rule setting: a fake run is written under settings/red-rule, names the setting and its rounds, and its prompt holds the rule', async () => {
   const o = options();
   const seen: string[] = [];
   // Round 1 does nothing, so the stop rule refuses once; round 2 solves the task.
-  const solve = solveFor('openintend');
+  const solve = solveFor('ivk');
   const adapter = fakeAdapter((ws, round) => {
     seen.push(ws.prompt, readFileSync(join(ws.root, 'CLAUDE.md'), 'utf8'));
     if (round === 2) solve(ws);
   });
-  const [record] = await runSuite({ ...o, adapter, tasks: [task], arms: ['openintend'], runs: [1], setting: 'red-rule' });
-  expect(record).toMatchObject({ task: 'handover', arm: 'openintend', setting: 'red-rule', n: 1, ended: 'stopped', rounds: 1 });
+  const [record] = await runSuite({ ...o, adapter, tasks: [task], arms: ['ivk'], runs: [1], setting: 'red-rule' });
+  expect(record).toMatchObject({ task: 'handover', arm: 'ivk', setting: 'red-rule', n: 1, ended: 'stopped', rounds: 1 });
   const dir = join(o.out, 'settings', 'red-rule', 'handover', '1');
   expect(readdirSync(dir).sort()).toEqual(['agent.json', 'diff.patch', 'scores.json', 'transcript.txt', 'workspace']);
   expect(readSettingRecords(o.out, 'red-rule')).toEqual([record]);
@@ -432,9 +432,9 @@ test('red-rule setting: a fake run is written under settings/red-rule, names the
 test('red-rule setting: a run without the setting records its rounds and no setting, and its prompt lacks the rule', async () => {
   const o = options();
   let prompt = '';
-  const record = await runOne(task, 'openintend', 1, fakeAdapter((ws) => {
+  const record = await runOne(task, 'ivk', 1, fakeAdapter((ws) => {
     prompt = ws.prompt;
-    solveFor('openintend')(ws);
+    solveFor('ivk')(ws);
   }), o);
   expect(record.rounds).toBe(0);
   expect(record.setting).toBeUndefined();
@@ -442,12 +442,12 @@ test('red-rule setting: a run without the setting records its rounds and no sett
 }, SLOW);
 
 test('red-rule setting: refused for another arm and unknown settings are refused, on the CLI too', async () => {
-  await expect(runSuite({ ...options(), tasks: [task], arms: ['harness'], runs: [1], setting: 'red-rule' })).rejects.toThrow(/red-rule is a setting of the openintend arm/);
-  await expect(runSuite({ ...options(), tasks: [task], arms: ['openintend'], runs: [1], setting: 'nope' })).rejects.toThrow(/unknown setting "nope"/);
+  await expect(runSuite({ ...options(), tasks: [task], arms: ['harness'], runs: [1], setting: 'red-rule' })).rejects.toThrow(/red-rule is a setting of the ivk arm/);
+  await expect(runSuite({ ...options(), tasks: [task], arms: ['ivk'], runs: [1], setting: 'nope' })).rejects.toThrow(/unknown setting "nope"/);
   const limits = ['--max-runs', '1', '--model', 'm', '--out', join(tmpdir(), 'oi-eval-never')];
   const other = evalCli(['run', ...limits, '--setting', 'red-rule', '--arms', 'harness']);
   expect(other.status).toBe(2);
-  expect(other.stderr).toMatch(/setting of the openintend arm/);
+  expect(other.stderr).toMatch(/setting of the ivk arm/);
   const unknown = evalCli(['run', ...limits, '--setting', 'nope']);
   expect(unknown.status).toBe(2);
   expect(unknown.stderr).toMatch(/unknown setting "nope"; the settings are red-rule/);
@@ -455,24 +455,24 @@ test('red-rule setting: refused for another arm and unknown settings are refused
 
 test('red-rule setting: the spending limits count the runs of a setting', async () => {
   const o = options({ maxRuns: 1 });
-  await runSuite({ ...o, adapter: fakeAdapter(solveFor('openintend')), tasks: [task], arms: ['openintend'], runs: [1], setting: 'red-rule' });
-  await expect(runSuite({ ...o, adapter: fakeAdapter(solveFor('openintend')), tasks: [task], arms: ['openintend'], runs: [1] })).rejects.toThrow(/--max-runs 1 is used up/);
+  await runSuite({ ...o, adapter: fakeAdapter(solveFor('ivk')), tasks: [task], arms: ['ivk'], runs: [1], setting: 'red-rule' });
+  await expect(runSuite({ ...o, adapter: fakeAdapter(solveFor('ivk')), tasks: [task], arms: ['ivk'], runs: [1] })).rejects.toThrow(/--max-runs 1 is used up/);
 }, SLOW);
 
 test('red-rule setting: another setting registers its own workspace data and flags; the arm without a setting is unchanged', async () => {
-  const probe = { name: 'probe', arm: 'openintend' as const, instruction: 'setting-red-rule.md', description: 'a test setting',
+  const probe = { name: 'probe', arm: 'ivk' as const, instruction: 'setting-red-rule.md', description: 'a test setting',
     workspace: (ws: Workspace) => ({ ...ws, prompt: `${ws.prompt}\nprobe-extra\n` }),
     flags: (agent: { usage: { turns: number } }) => [`probe saw ${agent.usage.turns} turns`] };
   SETTINGS.push(probe);
   try {
     const o = options();
     let prompt = '';
-    const [record] = await runSuite({ ...o, adapter: fakeAdapter((ws) => { prompt = ws.prompt; solveFor('openintend')(ws); }), tasks: [task], arms: ['openintend'], runs: [1], setting: 'probe' });
+    const [record] = await runSuite({ ...o, adapter: fakeAdapter((ws) => { prompt = ws.prompt; solveFor('ivk')(ws); }), tasks: [task], arms: ['ivk'], runs: [1], setting: 'probe' });
     expect(prompt).toContain('probe-extra');
     expect(record).toMatchObject({ setting: 'probe', ended: 'stopped' });
     expect(record.flags).toContain('probe saw 1 turns');
     expect(existsSync(join(o.out, 'settings', 'probe', 'handover', '1', 'scores.json'))).toBe(true);
-    const plain = await runOne(task, 'openintend', 1, fakeAdapter(solveFor('openintend')), options());
+    const plain = await runOne(task, 'ivk', 1, fakeAdapter(solveFor('ivk')), options());
     expect(plain.flags).toEqual([]);
   } finally {
     SETTINGS.splice(SETTINGS.indexOf(probe), 1);
@@ -481,15 +481,15 @@ test('red-rule setting: another setting registers its own workspace data and fla
 
 describe('verifier settings', () => {
   test('the openintend arm runs as it is and in self-review and verifier, each in its own folder', async () => {
-    const o = options({ adapter: fakeAdapter(solveFor('openintend')) });
-    const baseline = await runSuite({ ...o, tasks: [task], arms: ['openintend'], runs: [1] });
-    const self = await runSuite({ ...o, tasks: [task], arms: ['openintend'], runs: [1], setting: 'self-review' });
-    const verifier = await runSuite({ ...o, tasks: [task], arms: ['openintend'], runs: [1], setting: 'verifier' });
+    const o = options({ adapter: fakeAdapter(solveFor('ivk')) });
+    const baseline = await runSuite({ ...o, tasks: [task], arms: ['ivk'], runs: [1] });
+    const self = await runSuite({ ...o, tasks: [task], arms: ['ivk'], runs: [1], setting: 'self-review' });
+    const verifier = await runSuite({ ...o, tasks: [task], arms: ['ivk'], runs: [1], setting: 'verifier' });
     expect(existsSync(join(o.out, 'runs/handover/ivk/1/scores.json'))).toBe(true);
     expect(readSettingRecords(o.out, 'self-review')).toEqual(self);
     expect(readSettingRecords(o.out, 'verifier')).toEqual(verifier);
     expect([baseline[0].setting, self[0].setting, verifier[0].setting]).toEqual([undefined, 'self-review', 'verifier']);
-    for (const r of [...baseline, ...self, ...verifier]) expect(r).toMatchObject({ arm: 'openintend', ended: 'stopped', scores: { met: true } });
+    for (const r of [...baseline, ...self, ...verifier]) expect(r).toMatchObject({ arm: 'ivk', ended: 'stopped', scores: { met: true } });
     // the fake agent cannot start a second agent: only the verifier run is not a result of its setting
     expect(baseline[0].flags).not.toContain(NOT_OF_SETTING);
     expect(self[0].flags).not.toContain(NOT_OF_SETTING);
@@ -505,32 +505,32 @@ describe('verifier settings', () => {
     expect(r.stdout.replace(/\s+/g, ' ')).toMatch(/self-review, verifier/);
     const wrong = spawnSync(process.execPath, [cli, 'run', '--out', outDir(), '--model', 'm', '--max-runs', '1', '--setting', 'verifier', '--arms', 'harness'], { encoding: 'utf8' });
     expect(wrong.status).toBe(2);
-    expect(wrong.stderr).toContain('verifier is a setting of the openintend arm');
+    expect(wrong.stderr).toContain('verifier is a setting of the ivk arm');
   }, SLOW);
 });
 
 describe('the spec-skill setting of the openintend arm', () => {
   /** The fake agent solving the task, reporting `uses` uses of the skill. */
   const using = (uses: number): Adapter => {
-    const base = fakeAdapter(solveFor('openintend'));
+    const base = fakeAdapter(solveFor('ivk'));
     return { ...base, run: async (...args): Promise<AgentResult> => ({ ...(await base.run(...args)), skillUses: uses }) };
   };
 
   test('spec-skill setting: a run is kept under its setting, and another arm is refused', async () => {
     const o = options({ adapter: using(1) });
-    const [record] = await runSuite({ ...o, tasks: [task], arms: ['openintend'], runs: [1], setting: 'spec-skill' });
-    expect(record).toMatchObject({ arm: 'openintend', setting: 'spec-skill', ended: 'stopped', scores: { met: true } });
+    const [record] = await runSuite({ ...o, tasks: [task], arms: ['ivk'], runs: [1], setting: 'spec-skill' });
+    expect(record).toMatchObject({ arm: 'ivk', setting: 'spec-skill', ended: 'stopped', scores: { met: true } });
     expect(readSettingRecords(o.out, 'spec-skill')).toEqual([record]);
     expect(readRecords(o.out)).toEqual([]);
     const other = evalCli(['run', '--max-runs', '1', '--model', 'm', '--out', outDir(), '--setting', 'spec-skill', '--arms', 'harness']);
     expect(other.status).toBe(2);
-    expect(other.stderr).toContain('spec-skill is a setting of the openintend arm');
+    expect(other.stderr).toContain('spec-skill is a setting of the ivk arm');
   }, SLOW);
 
   test('spec-skill setting: the record says whether the skill was taken up', async () => {
     for (const uses of [2, 0]) {
       const o = options({ adapter: using(uses) });
-      const [record] = await runSuite({ ...o, tasks: [task], arms: ['openintend'], runs: [1], setting: 'spec-skill' });
+      const [record] = await runSuite({ ...o, tasks: [task], arms: ['ivk'], runs: [1], setting: 'spec-skill' });
       expect(record.skillUses).toBe(uses);
       expect(record.flags).toEqual(uses === 0 ? ['spec skill not taken up'] : []);
     }

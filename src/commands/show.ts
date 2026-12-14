@@ -247,7 +247,7 @@ export function runShow(opts: ShowOptions): CommandResult {
     } else {
       throw new UsageError(
         `No open change or capability named "${name}"`,
-        agentNext('name an open change (ivk status lists them) or a capability under openintend/intents'),
+        agentNext('name an open change (ivk status lists them) or a capability under ivk/intents'),
       );
     }
 

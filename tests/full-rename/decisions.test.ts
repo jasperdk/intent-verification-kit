@@ -9,7 +9,7 @@ import { runVerdict } from '../../src/commands/verdict.js';
 import { runVerify } from '../../src/commands/verify.js';
 import { REPO } from '../helpers/build.js';
 import { approveIntentAs, cli, fakeTerminal } from '../helpers/cli.js';
-import { flow2Files, project, SPEC_UNCHECKED, write } from '../helpers/project.js';
+import { flow2Files, INTENT_OK, project, SPEC_UNCHECKED, write } from '../helpers/project.js';
 import { decideAs, passingRunner } from '../helpers/workflow.js';
 
 vi.setConfig({ testTimeout: 120_000 });
@@ -57,6 +57,9 @@ test("this repository's history kept every byte", () => {
   expect(ledger.stdout).toContain('ledger: ok');
 });
 
+/** An intent with what high risk asks for. */
+const HIGH_INTENT = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
+
 /** What a project's decisions come to: each gate, each change's state, and the ledger check. */
 function decisions(root: string, changes: string[]) {
   const out: Record<string, unknown> = {};
@@ -78,9 +81,9 @@ test('gates, bindings and the ledger are the same after the move', async () => {
   // verdict; an approved open change, one that waits for acceptance, and an unapproved one.
   const root = project({
     ...flow2Files('first', { capability: 'openintend' }),
-    ...flow2Files('done', { risk: 'high', spec: SPEC_UNCHECKED, capability: 'other' }),
+    ...flow2Files('done', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED, capability: 'other' }),
     ...flow2Files('open'),
-    ...flow2Files('waiting', { risk: 'high', spec: SPEC_UNCHECKED, capability: 'third' }),
+    ...flow2Files('waiting', { risk: 'high', intent: HIGH_INTENT, spec: SPEC_UNCHECKED, capability: 'third' }),
     ...flow2Files('fresh', { capability: 'fourth' }),
   });
   git(root, 'init', '-q', '-b', 'main');

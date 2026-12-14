@@ -39,7 +39,7 @@ test("this repository's zones list its enforcement, and every pattern matches a 
     'scripts/claude-hook.mjs',
     '.claude/settings.json',
     '.github/workflows/ci.yml',
-    '.github/workflows/openintend-guard.yml',
+    '.github/workflows/ivk-guard.yml',
     'src/change/approvals.ts',
     'src/change/gates.ts',
     'src/commands/approve.ts',

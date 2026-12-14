@@ -11,7 +11,7 @@ import { flow2Files, project, write } from '../helpers/project.js';
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
 
-const PR = '.openintend-pr';
+const PR = '.ivk-pr';
 
 test('workflow: runs from the base branch and only reads the pull request', () => {
   const text = workflowText('npx --no-install ivk');

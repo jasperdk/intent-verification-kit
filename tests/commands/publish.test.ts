@@ -391,7 +391,7 @@ test('publish-new-change: a change absent from the default branch is published w
     ['ivk/changes/c1/change.yaml', 'ivk/changes/c1/intents/cap/intent.md'],
   ]);
   expect(r.git(r.bare, 'diff', '--name-status', 'main', 'owner-step/c1-intent')).toBe(
-    'A\topenintend/changes/c1/change.yaml\nA\topenintend/changes/c1/intents/cap/intent.md',
+    'A\tivk/changes/c1/change.yaml\nA\tivk/changes/c1/intents/cap/intent.md',
   );
   expect(subjectOf(r, 'owner-step/c1-intent')).toBe('change: approve c1');
   const committed = parse(showOn(r, 'owner-step/c1-intent', 'ivk/changes/c1/change.yaml'));
@@ -460,7 +460,7 @@ test('publish-new-change: a change on the default branch still commits only its 
   const r = repo(flow2Files('c1'));
   const result = await approve(r);
   expect(result.exitCode).toBe(0);
-  expect(r.git(r.bare, 'diff', '--name-status', 'main', 'owner-step/c1-intent')).toBe('M\topenintend/changes/c1/change.yaml');
+  expect(r.git(r.bare, 'diff', '--name-status', 'main', 'owner-step/c1-intent')).toBe('M\tivk/changes/c1/change.yaml');
   expect(result.stdout).not.toContain('opens the change');
   expect(result.stdout).not.toContain('the approval does not cover');
   expect(r.ghCalls().find((call) => call.startsWith('pr create'))).not.toContain('opens the change');
@@ -499,7 +499,7 @@ test('publish-new-change: the printed commands name the approved files of a new 
   expect(result.stdout).toContain('  git add -- ivk/changes/c1/change.yaml ivk/changes/c1/intents/cap/intent.md');
   runPrinted(r, result.stdout);
   expect(r.git(r.clone, 'show', '--format=', '--name-status', 'HEAD')).toBe(
-    'A\topenintend/changes/c1/change.yaml\nA\topenintend/changes/c1/intents/cap/intent.md',
+    'A\tivk/changes/c1/change.yaml\nA\tivk/changes/c1/intents/cap/intent.md',
   );
   expect(parse(r.git(r.clone, 'show', 'HEAD:ivk/changes/c1/change.yaml')).approvals).toEqual([
     expect.objectContaining({ step: 'intent', by: NAME }),

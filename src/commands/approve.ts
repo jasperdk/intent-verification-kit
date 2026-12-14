@@ -42,8 +42,8 @@ export interface ApproveAllOptions {
   publish?: PublishOptions;
 }
 
-const changeYaml = (id: string) => `openintend/changes/${id}/change.yaml`;
-const changeFolder = (id: string) => `openintend/changes/${id}`;
+const changeYaml = (id: string) => `ivk/changes/${id}/change.yaml`;
+const changeFolder = (id: string) => `ivk/changes/${id}`;
 
 /** The pull request body of an owner step. */
 function prBody(what: string, command: string): string {
@@ -55,7 +55,7 @@ function prBody(what: string, command: string): string {
 
 /** What the approval of a `flow: 2` change covers: `change.yaml` and every file under `intents/`. */
 function coveredIntent(change: Change): string[] {
-  const base = `openintend/changes/${change.id}`;
+  const base = `ivk/changes/${change.id}`;
   const effective = effectiveRisk(change);
   const facts = [
     `id "${change.id}"`,

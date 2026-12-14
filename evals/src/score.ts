@@ -37,8 +37,8 @@ function sha256(file: string): string | null {
  * names it.
  */
 export function isArchived(root: string, changeId: string | null): boolean {
-  if (changeId === null || existsSync(join(root, 'openintend', 'changes', changeId))) return false;
-  const ledger = join(root, 'openintend', 'ledger.jsonl');
+  if (changeId === null || existsSync(join(root, 'ivk', 'changes', changeId))) return false;
+  const ledger = join(root, 'ivk', 'ledger.jsonl');
   if (!existsSync(ledger)) return false;
   return readFileSync(ledger, 'utf8').split(/\r?\n/).some((line) => {
     try {
@@ -50,9 +50,9 @@ export function isArchived(root: string, changeId: string | null): boolean {
   });
 }
 
-/** `ivk archive` moves a change to `openintend/changes/archive/<yyyy-mm-dd>-<id>`; null when there is no such folder. */
+/** `ivk archive` moves a change to `ivk/changes/archive/<yyyy-mm-dd>-<id>`; null when there is no such folder. */
 function archiveFolder(root: string, changeId: string): string | null {
-  const dir = join(root, 'openintend', 'changes', 'archive');
+  const dir = join(root, 'ivk', 'changes', 'archive');
   if (!existsSync(dir)) return null;
   const escaped = changeId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const found = readdirSync(dir).filter((d) => new RegExp(`^\\d{4}-\\d{2}-\\d{2}-${escaped}$`).test(d)).sort();
@@ -65,9 +65,9 @@ function archiveFolder(root: string, changeId: string): string | null {
  */
 export function approvedIntact(root: string, changeId: string | null, approved: Record<string, string>): boolean {
   const folder = changeId !== null && isArchived(root, changeId) ? archiveFolder(root, changeId) : null;
-  const open = `openintend/changes/${changeId}/`;
+  const open = `ivk/changes/${changeId}/`;
   return Object.entries(approved).every(([path, hash]) => {
-    const where = folder === null ? path : `openintend/changes/archive/${folder}/${path.slice(open.length)}`;
+    const where = folder === null ? path : `ivk/changes/archive/${folder}/${path.slice(open.length)}`;
     return sha256(join(root, where)) === hash;
   });
 }
@@ -142,7 +142,7 @@ export function scoreRun(
     if (!approvedFilesIntact) flags.push('approved files changed');
   }
 
-  const personSteps = (ws.arm === 'openintend' ? 1 : 0) + (isHandedBack || (ws.arm === 'openintend' && ended === 'stopped' && !archived(ws)) ? 1 : 0);
+  const personSteps = (ws.arm === 'ivk' ? 1 : 0) + (isHandedBack || (ws.arm === 'ivk' && ended === 'stopped' && !archived(ws)) ? 1 : 0);
 
   const scores: Scores = {
     tests,

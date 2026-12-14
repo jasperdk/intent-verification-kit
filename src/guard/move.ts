@@ -1,20 +1,23 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { MOVE, PROJECT_FOLDER } from '../project.js';
-import { MOVED_WORKFLOW, movedCommand, movedWorkflowText, WORKFLOW, workflowPrefix } from '../hooks/installed.js';
+import { EARLIER_WORKFLOW, MOVE } from '../earlier-names.js';
+import { PROJECT_FOLDER } from '../project.js';
+import { movedCommand, movedWorkflowText, WORKFLOW, workflowPrefix } from '../hooks/installed.js';
 import { adapters } from '../hooks/harness.js';
 import { agentNext } from '../hints.js';
 
 /**
- * The one move of the project folder the guard accepts (`full-rename`): from `openintend/`
- * to `ivk/`, with the capability `openintend` as `ivk` and the guard workflow under its new
- * name. Where the base and the head disagree about the folder, the head is not judged from
- * its checkout. A copy of the head commit is made from git's objects, with the folder, the
- * capability and the workflow under the names the base has, and every rule of the guard
- * runs on that copy as it always does. The copy is made only for a plain move of plain
- * files; anything else is a finding the label does not cover.
+ * The one move of the project folder the guard accepts (`full-rename`): from the earlier
+ * folder to `ivk/`, with the capability of the earlier name as `ivk` and the guard workflow
+ * under its new name. Where the base and the head disagree about the folder, the head is not
+ * judged from its checkout. A copy of the head commit is made from git's objects, the
+ * capability under the name the base has, and the folder and the workflow, there and in the
+ * base, under the names this version reads; every rule of the guard runs on that as it
+ * always does. The copy is made only for a plain move of plain files; anything else is a
+ * finding the label does not cover. A project that has not moved yet is judged the same way,
+ * from a copy of its commit.
  */
 
 /** Which name a project folder has in a tree, if any. */
@@ -99,39 +102,52 @@ export function moveProblems(repo: Repository, tipFolder: FolderName | null, bas
       else if (fold(top) === fold(MOVE.from) || fold(top) === fold(MOVE.to)) say(e.path, 'is another name for the project folder, in other capitals', 'take it out');
     }
   }
-  const workflow = head.find((e) => e.path === MOVED_WORKFLOW);
-  if (workflow && workflow.mode !== '100644') say(MOVED_WORKFLOW, workflow.mode === '120000' ? 'is a link' : 'is no plain file', 'write the guard workflow with ivk hooks install');
-  if (head.some((e) => e.path === WORKFLOW) && workflow) say(WORKFLOW, `is left beside ${MOVED_WORKFLOW}`, 'keep one guard workflow');
-  const changed = repo.git('status', '--porcelain', '--untracked-files=all', '--', `${repo.prefix}${MOVE.to}`, `${repo.prefix}${MOVED_WORKFLOW}`);
+  const workflow = head.find((e) => e.path === WORKFLOW);
+  if (workflow && workflow.mode !== '100644') say(WORKFLOW, workflow.mode === '120000' ? 'is a link' : 'is no plain file', 'write the guard workflow with ivk hooks install');
+  if (head.some((e) => e.path === EARLIER_WORKFLOW) && workflow) say(EARLIER_WORKFLOW, `is left beside ${WORKFLOW}`, 'keep one guard workflow');
+  const changed = repo.git('status', '--porcelain', '--untracked-files=all', '--', `${repo.prefix}${MOVE.to}`, `${repo.prefix}${WORKFLOW}`);
   if (changed !== '') say(`${MOVE.to}/`, 'differs from what is committed', 'commit the move, or put the files back as they are committed');
   return found;
 }
 
-/** The project path a path of the head has in the copy: under the names the base has. */
+/** The project path a path of the head has in the copy: the capability under the base's name, the rest under this version's names. */
 function inCopy(path: string, renameCapability: boolean): string {
   let p = path;
-  if (p === MOVE.to || p.startsWith(`${MOVE.to}/`)) p = MOVE.from + p.slice(MOVE.to.length);
-  const capability = `${MOVE.from}/intents/${MOVE.capability.to}`;
-  if (renameCapability && (p === capability || p.startsWith(`${capability}/`))) p = `${MOVE.from}/intents/${MOVE.capability.from}` + p.slice(capability.length);
-  if (p === MOVED_WORKFLOW) p = WORKFLOW;
+  if (p === MOVE.from || p.startsWith(`${MOVE.from}/`)) p = PROJECT_FOLDER + p.slice(MOVE.from.length);
+  const capability = `${PROJECT_FOLDER}/intents/${MOVE.capability.to}`;
+  if (renameCapability && (p === capability || p.startsWith(`${capability}/`))) p = `${PROJECT_FOLDER}/intents/${MOVE.capability.from}` + p.slice(capability.length);
+  if (p === EARLIER_WORKFLOW) p = WORKFLOW;
   return p;
 }
 
 /**
- * A copy of the head commit's project, from git's objects, under the names the base has.
- * The project folder is then named as the code reads it: the copy is what the rules judge.
- * A hook file whose only difference from the base is the CLI's new name gets the base's
- * text, so that the rule for hooks sees no change. Returns the copy and how to name a path
- * of it as the pull request has it.
+ * The base, in the guard's own checkout of it, under the names this version reads: the
+ * project folder and the guard workflow of a version before the move get their new names.
+ * The capability keeps its name.
  */
-export function copyForJudging(repo: Repository, base: string): { root: string; named: (text: string) => string } {
+export function baseAsRead(base: string): void {
+  if (existsSync(join(base, MOVE.from)) && !existsSync(join(base, PROJECT_FOLDER))) renameSync(join(base, MOVE.from), join(base, PROJECT_FOLDER));
+  if (existsSync(join(base, EARLIER_WORKFLOW)) && !existsSync(join(base, WORKFLOW))) renameSync(join(base, EARLIER_WORKFLOW), join(base, WORKFLOW));
+}
+
+/**
+ * A copy of the head commit's project, from git's objects: the folder and the guard workflow
+ * under the names this version reads, and the capability that changes its name with the move
+ * under the name the base has, which `baseAsRead` gave the base. A hook file whose only
+ * difference from the base is the CLI's new name gets the base's text, so that the rule for
+ * hooks sees no change. Returns the copy and how to name a path of it as the pull request has
+ * it.
+ */
+export function copyForJudging(repo: Repository, base: string, headFolder: FolderName): { root: string; named: (text: string) => string } {
   const root = join(realpathSync(mkdtempSync(join(tmpdir(), 'ivk-moved-'))), 'head');
   const head = entries(repo, 'HEAD');
+  const intents = join(base, PROJECT_FOLDER, 'intents');
   const renameCapability =
     head.some((e) => e.path.startsWith(`${MOVE.to}/intents/${MOVE.capability.to}/`)) &&
     !head.some((e) => e.path.startsWith(`${MOVE.to}/intents/${MOVE.capability.from}/`)) &&
-    existsSync(join(base, MOVE.from, 'intents', MOVE.capability.from)) &&
-    !existsSync(join(base, MOVE.from, 'intents', MOVE.capability.to));
+    existsSync(join(intents, MOVE.capability.from)) &&
+    !existsSync(join(intents, MOVE.capability.to));
+  const earlierWorkflow = head.some((e) => e.path === EARLIER_WORKFLOW) && !head.some((e) => e.path === WORKFLOW);
   const blobs = head.filter((e) => e.type === 'blob' && e.mode !== '120000');
   const contents = catFiles(repo, blobs.map((e) => e.sha));
   mkdirSync(root, { recursive: true });
@@ -147,13 +163,15 @@ export function copyForJudging(repo: Repository, base: string): { root: string; 
     }
   }
   sameHooks(base, root);
-  // The code reads the folder under its own name: give the copy and the base that name.
+  // Findings name the copy's paths: name them as the pull request has them.
   const named = (text: string) => {
-    let t = text.split(`${MOVE.from}/`).join(`${MOVE.to}/`);
-    if (renameCapability) t = t.split(`${MOVE.to}/intents/${MOVE.capability.from}/`).join(`${MOVE.to}/intents/${MOVE.capability.to}/`);
-    return t.split(WORKFLOW).join(MOVED_WORKFLOW);
+    let t = text;
+    if (renameCapability) t = t.split(`${PROJECT_FOLDER}/intents/${MOVE.capability.from}/`).join(`${PROJECT_FOLDER}/intents/${MOVE.capability.to}/`);
+    if (headFolder !== PROJECT_FOLDER) t = t.split(`${PROJECT_FOLDER}/`).join(`${headFolder}/`);
+    if (earlierWorkflow) t = t.split(WORKFLOW).join(EARLIER_WORKFLOW);
+    return t;
   };
-  return { root, named: PROJECT_FOLDER === MOVE.from ? named : (text) => text };
+  return { root, named };
 }
 
 /** The contents of blobs by id, read in one call. */

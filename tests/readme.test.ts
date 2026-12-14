@@ -16,7 +16,7 @@ test('the README documents the hooks: each command, what is installed, the harne
     'ivk hooks status',
     'ivk override',
     '.claude/settings.json',
-    '.github/workflows/openintend-guard.yml',
+    '.github/workflows/ivk-guard.yml',
     '--pre-push',
     '\n## Limits of the hooks\n',
     'Claude Code',

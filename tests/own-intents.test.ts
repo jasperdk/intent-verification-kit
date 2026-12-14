@@ -2,6 +2,7 @@
 // Most of its checks select tests that were here before; these cover the statements of
 // those intents that had none: what the package is made of, what the parsers of the
 // earlier intent format reach, how a command answers and fails, and the documented limits.
+import { MOVE } from '../src/earlier-names.js';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, normalize, relative } from 'node:path';
@@ -55,9 +56,8 @@ test('package: OpenSpec is no dependency, and no source names it', () => {
 test('package: an ES module for Node 26 or later with one command-line binary, tested with vitest', () => {
   expect(PACKAGE.type).toBe('module');
   expect(PACKAGE.engines.node).toBe('>=26');
-  // One program: the file of the earlier name only loads the other.
-  expect(Object.keys(PACKAGE.bin)).toEqual(['ivk', 'openintend']);
-  expect(repoFile(PACKAGE.bin.openintend).split('\n').filter((line) => line !== '' && !/^(#!|\/\/)/.test(line))).toEqual(["await import('./ivk.js');"]);
+  // One program under one name.
+  expect(Object.keys(PACKAGE.bin)).toEqual(['ivk']);
   for (const path of Object.values(PACKAGE.bin)) expect(existsSync(join(REPO, path)), path).toBe(true);
   expect(Object.keys(PACKAGE.devDependencies)).toEqual(expect.arrayContaining(['typescript', 'vitest']));
 });
@@ -174,7 +174,8 @@ test('built with itself: every canonical capability was published by an archived
       const dir = join(archive, folder, kind);
       if (!existsSync(dir)) continue;
       for (const path of readdirSync(dir, { recursive: true }).map(String)) {
-        if (/[\\/](intent|spec|delta)\.md$/.test(path)) published.add(dirname(path).split('\\').join('/'));
+        // The capability that changed its name with the move (full-rename) was published under its earlier name.
+        if (/[\\/](intent|spec|delta)\.md$/.test(path)) published.add(dirname(path).split('\\').join('/').replace(new RegExp(`^${MOVE.capability.from}$`), MOVE.capability.to));
       }
     }
   }

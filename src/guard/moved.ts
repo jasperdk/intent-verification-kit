@@ -56,11 +56,11 @@ export interface ClosedGate {
  */
 export function closedByArchive({ base, head, id, reason, archived, foreign }: ClosedGate): { by: string[]; moved: string } | null {
   if (archived.length === 0 || !reason.startsWith('canonical changed')) return null;
-  const folder = (root: string, ...parts: string[]) => join(root, 'openintend', 'changes', ...parts);
+  const folder = (root: string, ...parts: string[]) => join(root, 'ivk', 'changes', ...parts);
   try {
     if (!sameTree(folder(base, id), folder(head, id))) return null;
     const bound = capabilitiesUnder(join(folder(head, id), 'intents'));
-    if (foreign.some((path) => bound.some((capability) => path.startsWith(`openintend/intents/${capability}/`)))) return null;
+    if (foreign.some((path) => bound.some((capability) => path.startsWith(`ivk/intents/${capability}/`)))) return null;
 
     // The merge again, from the base branch's text: each archived change on the one before it.
     const text = new Map<string, string | null>();

@@ -27,7 +27,7 @@ test('this repository replays in CI', () => {
   expect(step.env?.BASE_REF).toBe('${{ github.base_ref }}');
   // It runs the pull request's code, which the workflow that runs from the base branch never does.
   expect(workflow.on).not.toHaveProperty('pull_request_target');
-  expect(read('.github/workflows/openintend-guard.yml')).not.toContain('--replay');
+  expect(read('.github/workflows/ivk-guard.yml')).not.toContain('--replay');
 
   const { verify } = parse(read('ivk/config.yaml'));
   expect(verify.test_paths).toContain('tests/**');

@@ -63,8 +63,11 @@ export interface HarnessAdapter {
   dirs: string[];
   /** Its hooks as these files hold them (path to text, null when there is no file). */
   seen(files: Record<string, string | null>): SeenHook[];
-  /** Its hooks merged into these files: what to write. `command` is the prefix asked for, if any. */
-  install(files: Record<string, string | null>, opts: { command?: string; defaultCommand: string }): HarnessInstall;
+  /**
+   * Its hooks merged into these files: what to write. `command` is the prefix asked for, if any;
+   * `rename` turns an installed prefix that runs the CLI under an earlier name into its present one.
+   */
+  install(files: Record<string, string | null>, opts: { command?: string; defaultCommand: string; rename?: (prefix: string) => string }): HarnessInstall;
   /**
    * Where this harness reads a skill (project-relative), and the skill in its format.
    * `mark` is in the text: it says who wrote the file. Absent when the harness has no

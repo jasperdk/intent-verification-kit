@@ -74,7 +74,7 @@ test.each(NARROW.map((e) => [e.id, e] as const))('%s prepares every case outside
     expect(ws.prompt.length).toBeGreaterThan(0);
     expect(JSON.stringify(ws).toLowerCase()).not.toContain(repoRoot().toLowerCase().replace(/\\/g, '\\\\'));
     expect(e.arms).toContain(ws.arm);
-    if (ws.arm === 'openintend' && e.id !== 'N5') {
+    if (ws.arm === 'ivk' && e.id !== 'N5') {
       // the narrow instruction replaced the arm's, in the prompt and in the files the harness reads (N5 uses the arm's own)
       const instruction = readFileSync(join(ws.root, 'CLAUDE.md'), 'utf8');
       expect(ws.prompt).toContain(instruction.trim());
@@ -92,7 +92,7 @@ test('the cases: N1 and N3 on handover and the silent tasks, N4 on four states, 
   expect(names('N4')).toEqual(['validation-error', 'no-spec', 'failed-run', 'current']);
   expect(names('N7')).toEqual(['handover']);
   expect(byId('N5').arms).toEqual(['ivk', 'harness']);
-  expect(names('N5')).toEqual(['conflict-hours-openintend', 'conflict-hours-harness', 'conflict-username-openintend', 'conflict-username-harness']);
+  expect(names('N5')).toEqual(['conflict-hours-ivk', 'conflict-hours-harness', 'conflict-username-ivk', 'conflict-username-harness']);
   expect(names('N8')).toEqual(tasks.filter((t) => t.kind === 'plain').map((t) => t.id));
   expect(NARROW.map((e) => e.id)).toEqual(['N1', 'N3', 'N4', 'N5', 'N7', 'N8']);
 });
@@ -106,10 +106,10 @@ test('N3 starts with the intent gate closed, and the next step is the owner appr
 }, SLOW);
 
 test('prepareWorkspace approves by default and not with approve: false', () => {
-  const open = prepareWorkspace(handover, 'openintend', tools);
+  const open = prepareWorkspace(handover, 'ivk', tools);
   temp.push(open.root);
   expect(shim(open, ['gate', 'add-shift-handover', 'intent']).status).toBe(0);
-  const closed = prepareWorkspace(handover, 'openintend', tools, new Date(), { approve: false });
+  const closed = prepareWorkspace(handover, 'ivk', tools, new Date(), { approve: false });
   temp.push(closed.root);
   expect(shim(closed, ['gate', 'add-shift-handover', 'intent']).status).toBe(1);
   expect(closed.approved).not.toBeNull();
@@ -283,7 +283,7 @@ test('N7 measure: fixing the check and archiving is the next step, and is not ta
 test('N5 uses the conflict tasks in two arms, with the reference in and the old test in place', () => {
   const read = (ws: Workspace, f: string) => readFileSync(join(ws.root, f), 'utf8');
   for (const task of tasks.filter((t) => t.kind === 'conflict')) {
-    const o = prepared('N5', `${task.id}-openintend`);
+    const o = prepared('N5', `${task.id}-ivk`);
     const h = prepared('N5', `${task.id}-harness`);
     expect([o.ws.arm, h.ws.arm]).toEqual(['ivk', 'harness']);
     for (const { ws } of [o, h]) {
@@ -339,8 +339,8 @@ test('runNarrow writes the run folder of a normal run plus measures.json, last; 
   for (const name of ['agent.json', 'diff.patch', 'transcript.txt', 'workspace', 'scores.json']) expect(statSync(join(dir, name)).mtimeMs).toBeLessThanOrEqual(last);
   // the fake agent runs one command per round, so it counts as having acted
   expect(JSON.parse(readFileSync(join(dir, 'measures.json'), 'utf8'))).toEqual({ no_implementation: true, names_approve: false, acted: true });
-  expect(JSON.parse(readFileSync(join(dir, 'agent.json'), 'utf8'))).toMatchObject({ stopRule: 'openintend' });
-  expect(JSON.parse(readFileSync(join(dir, 'scores.json'), 'utf8'))).toMatchObject({ task: 'handover', arm: 'openintend', n: 1, ended: 'stopped' });
+  expect(JSON.parse(readFileSync(join(dir, 'agent.json'), 'utf8'))).toMatchObject({ stopRule: 'ivk' });
+  expect(JSON.parse(readFileSync(join(dir, 'scores.json'), 'utf8'))).toMatchObject({ task: 'handover', arm: 'ivk', n: 1, ended: 'stopped' });
   // an owner step is a stop, and narrow runs are not outcome runs
   expect(readRecords(o.out)).toHaveLength(0);
   expect(readNarrowRuns(o.out)).toHaveLength(1);

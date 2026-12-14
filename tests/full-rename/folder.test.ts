@@ -28,7 +28,13 @@ test('a new project lives in ivk from init to archive', () => {
   const root = empty();
   expect(cli(root, ['init']).exitCode).toBe(0);
   expect(cli(root, ['new', 'demo', '--capability', 'cap', '--implementer', 'agent:test']).exitCode).toBe(0);
-  write(root, { 'ivk/changes/demo/intents/cap/intent.md': INTENT_OK, 'ivk/changes/demo/specs/cap/spec.md': SPEC_OK });
+  // Bound to red before green by default; this project is about where files go, not about red.
+  const created = readFileSync(join(root, 'ivk/changes/demo/change.yaml'), 'utf8');
+  write(root, {
+    'ivk/changes/demo/change.yaml': created.replace('red: required\n', ''),
+    'ivk/changes/demo/intents/cap/intent.md': INTENT_OK,
+    'ivk/changes/demo/specs/cap/spec.md': SPEC_OK,
+  });
   approveIntentAs(root, 'demo');
   expect(runVerify({ cwd: root, change: 'demo', runner: passingRunner }).exitCode).toBe(0);
   expect(runArchive({ cwd: root, change: 'demo', runner: passingRunner }).exitCode).toBe(0);

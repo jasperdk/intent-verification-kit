@@ -4,7 +4,7 @@ import type { Issue, Risk } from './intent/types.js';
 import { asText, CONFIG_PATH, readYaml, RISKS } from './project.js';
 
 /**
- * The risk policy: the `risk:` map in `openintend/config.yaml`. For each of the three
+ * The risk policy: the `risk:` map in `ivk/config.yaml`. For each of the three
  * classes it names the intent sections that must be present and not empty, and when a
  * person is asked to accept a verified change. A class or a field the map leaves out
  * keeps today's rule (`DEFAULT_POLICY`). The reader never throws: a value it cannot use
@@ -179,7 +179,7 @@ export function policyIssues(text: string): Issue[] {
 /** The policy of the project at `root`. A config that does not read gives today's rules. */
 export function riskPolicy(root: string): RiskPolicy {
   try {
-    return read(readYaml(join(root, CONFIG_PATH), 'openintend/config.yaml').risk).policy;
+    return read(readYaml(join(root, CONFIG_PATH), 'ivk/config.yaml').risk).policy;
   } catch {
     return DEFAULT_POLICY;
   }

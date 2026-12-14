@@ -392,14 +392,12 @@ test.skipIf(process.platform === 'win32')('a setup command ended by a signal is 
   expect(r.stderr).toContain('cap > S: cannot replay: verify.replay_setup failed (it was ended by SIGTERM) in the checkout of');
 });
 
-test('the setup command gets the starting checkout under its new and its old name', () => {
+test('the setup command gets the starting checkout in IVK_CHECKOUT', () => {
   const files = { '.gitignore': 'deps/\n', 'deps/one.txt': 'x', 'tests/a.mjs': "import { readFileSync } from 'node:fs';\nreadFileSync('deps/one.txt');\n" };
-  for (const name of ['IVK_CHECKOUT', 'OPENINTEND_CHECKOUT']) {
-    const r = replay(built({ files, config: `${CONFIG}  replay_setup: 'ln -s "$${name}/deps" deps'\n` }));
-    expect(r.stderr, name).toBe('');
-    expect(r.exitCode, name).toBe(0);
-    expect(process.env[name], name).toBeUndefined();
-  }
+  const r = replay(built({ files, config: `${CONFIG}  replay_setup: 'ln -s "$IVK_CHECKOUT/deps" deps'\n` }));
+  expect(r.stderr).toBe('');
+  expect(r.exitCode).toBe(0);
+  expect(process.env.IVK_CHECKOUT).toBeUndefined();
 });
 
 test('a project below the root of its repository is replayed', () => {

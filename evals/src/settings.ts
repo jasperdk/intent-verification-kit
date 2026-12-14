@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { UsageError } from '../../src/project.js';
 import { SPEC_SKILL } from '../../src/skills.js';
-import { git, openintend } from './in-workspace.js';
+import { git, ivk } from './in-workspace.js';
 import { repoRoot } from './paths.js';
 import type { AgentDefinition, AgentResult, Arm, Workspace } from './types.js';
 
@@ -31,7 +31,7 @@ export interface Setting {
 /**
  * The flag of a run whose use of second agents does not fit what it was run as: a
  * `verifier` run that never started `reviewer`, or a `self-review` run, or a run of the
- * `openintend` arm without a setting, that started any second agent. The verifier
+ * `ivk` arm without a setting, that started any second agent. The verifier
  * comparisons count such a run and leave it out (`Comparison.leaveOut`).
  */
 export const NOT_OF_SETTING = 'not a result of its setting';
@@ -44,7 +44,7 @@ const startedOne = (agent: AgentResult): string[] => (secondAgents(agent) > 0 ? 
  * comparison) gets from the agent's result, like a setting's `flags`.
  */
 export const ARM_FLAGS: Partial<Record<Arm, (agent: AgentResult) => string[]>> = {
-  openintend: startedOne,
+  ivk: startedOne,
 };
 
 /**
@@ -77,7 +77,7 @@ export const SKILL_NOT_USED = 'spec skill not taken up';
  * that did not take the skill up.
  */
 function withSpecSkill(ws: Workspace): Workspace {
-  openintend(ws.root, ws.env, ['skills', 'install']);
+  ivk(ws.root, ws.env, ['skills', 'install']);
   if (!existsSync(join(ws.root, SKILL_FILE))) throw new Error(`ivk skills install left no ${SKILL_FILE} in the workspace; the run would be one without the skill`);
   git(ws.root, ['add', '-A']);
   git(ws.root, ['commit', '-q', '--amend', '--no-edit']);
@@ -87,31 +87,31 @@ function withSpecSkill(ws: Workspace): Workspace {
 export const SETTINGS: Setting[] = [
   {
     name: 'red-rule',
-    arm: 'openintend',
+    arm: 'ivk',
     instruction: 'setting-red-rule.md',
-    description: 'the openintend arm with the red rule: a failing verify run before any product code',
+    description: 'the ivk arm with the red rule: a failing verify run before any product code',
   },
   // The two verifier settings carry `review.md` word for word and differ only in who carries it out.
   {
     name: 'self-review',
-    arm: 'openintend',
+    arm: 'ivk',
     instruction: 'setting-self-review.md',
-    description: 'the openintend arm reviewing its own spec against the intent and the diff before it archives',
+    description: 'the ivk arm reviewing its own spec against the intent and the diff before it archives',
     flags: startedOne,
   },
   {
     name: 'verifier',
-    arm: 'openintend',
+    arm: 'ivk',
     instruction: 'setting-verifier.md',
-    description: 'the openintend arm with the same review done by a second agent with a fresh context that cannot write',
+    description: 'the ivk arm with the same review done by a second agent with a fresh context that cannot write',
     workspace: (ws: Workspace): Workspace => ({ ...ws, agents: verifierAgents() }),
     // Only a start of `reviewer` is the review; a built-in agent (Explore, general-purpose) is not.
     flags: (agent: AgentResult): string[] => ((agent.reviewerStarts ?? 0) === 0 ? [NOT_OF_SETTING] : []),
   },
   {
     name: 'spec-skill',
-    arm: 'openintend',
-    description: 'the openintend arm with the spec skill installed by `ivk skills install`, and no other difference',
+    arm: 'ivk',
+    description: 'the ivk arm with the spec skill installed by `ivk skills install`, and no other difference',
     workspace: withSpecSkill,
     flags: (agent: AgentResult): string[] => ((agent.skillUses ?? 0) === 0 ? [SKILL_NOT_USED] : []),
   },

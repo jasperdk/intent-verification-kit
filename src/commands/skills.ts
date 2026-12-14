@@ -17,9 +17,10 @@ export function runSkillsInstall(opts: SkillsInstallOptions): CommandResult {
     if (reports.length === 0) return { exitCode: 0, stdout: NO_PLACE, stderr: '' };
     const foreign = reports.filter((r) => r.state === "not Intent Verification Kit's");
     const verbs = opts.dryRun ? { missing: 'would add', 'out of date': 'would update' } : { missing: 'added', 'out of date': 'updated' };
-    const lines = reports.flatMap(({ id, file, state }) => {
+    const lines = reports.flatMap(({ id, file, state, earlier }) => {
       if (state === "not Intent Verification Kit's") return [];
-      return [`${file}: ${state === 'current' ? 'unchanged' : verbs[state]} ${id}`];
+      const removed = earlier === null ? [] : [`${earlier}: ${opts.dryRun ? 'would remove' : 'removed'} ${id} under its earlier name`];
+      return [`${file}: ${state === 'current' ? 'unchanged' : verbs[state]} ${id}`, ...removed];
     });
     const refused = foreign.map(({ file }) =>
       withHint(

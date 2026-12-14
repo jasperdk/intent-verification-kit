@@ -3,7 +3,7 @@
 // the hook protects the old folder and lets the move be made; following the message gives
 // a working project.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { runArchive } from '../../src/commands/archive.js';
@@ -28,7 +28,8 @@ const earlier = (text: string) =>
   text
     .replaceAll('npx --no-install ivk ', 'npx --no-install openintend ')
     .replaceAll('.ivk-pr', '.openintend-pr')
-    .replaceAll('<!-- ivk:', '<!-- openintend:');
+    .replaceAll('<!-- ivk:', '<!-- openintend:')
+    .replaceAll('"ivk skills install"', '"openintend skills install"');
 
 /**
  * A project of the version before the move, in a git repository: an archived change, an
@@ -45,8 +46,11 @@ function oldProject(current = false): string {
   approveIntentAs(root, 'demo');
   expect(cli(root, ['init']).exitCode).toBe(0);
   expect(cli(root, ['hooks', 'install']).exitCode).toBe(0);
+  expect(cli(root, ['skills', 'install']).exitCode).toBe(0);
   write(root, { '.gitattributes': '# ours\nopenintend/** text eol=lf\n' });
   if (!current) {
+    write(root, { '.claude/skills/openintend-spec/SKILL.md': earlier(readFileSync(join(root, '.claude/skills/ivk-spec/SKILL.md'), 'utf8')) });
+    rmSync(join(root, '.claude/skills/ivk-spec'), { recursive: true });
     for (const path of ['AGENTS.md', '.claude/settings.json']) write(root, { [path]: earlier(readFileSync(join(root, path), 'utf8')) });
     write(root, { '.github/workflows/openintend-guard.yml': earlier(readFileSync(join(root, '.github/workflows/ivk-guard.yml'), 'utf8')) });
     rmSync(join(root, '.github/workflows/ivk-guard.yml'));
@@ -139,7 +143,7 @@ test('following the message gives a working project', () => {
   const attributes = readFileSync(join(root, '.gitattributes'), 'utf8');
   allowed('Edit', { file_path: join(root, '.gitattributes'), old_string: 'openintend/** text eol=lf', new_string: 'ivk/** text eol=lf' });
   writeFileSync(join(root, '.gitattributes'), attributes.replace('openintend/** text eol=lf', 'ivk/** text eol=lf'));
-  for (const args of [['hooks', 'install'], ['init']]) {
+  for (const args of [['hooks', 'install'], ['init'], ['skills', 'install']]) {
     allowed('Bash', { command: `ivk ${args.join(' ')}` });
     const r = cli(root, args);
     expect(r.exitCode, `${args.join(' ')}: ${r.stdout}${r.stderr}`).toBe(0);
@@ -156,6 +160,8 @@ test('following the message gives a working project', () => {
   expect(existsSync(join(root, '.github/workflows/ivk-guard.yml'))).toBe(true);
   expect(readFileSync(join(root, '.claude/settings.json'), 'utf8')).not.toMatch(/openintend/);
   expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).not.toMatch(/openintend/);
+  expect(readdirSync(join(root, '.claude/skills'))).toEqual(['ivk-spec']);
+  expect(cli(root, ['skills', 'status']).exitCode).toBe(0);
 });
 
 test('two project folders are refused', () => {

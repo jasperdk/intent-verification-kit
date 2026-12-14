@@ -560,7 +560,7 @@ test('flow 2: change.yaml issues are reported only when change.yaml is in scope'
 
 test('flow 2: validating a change folder includes its change.yaml', () => {
   const root = helperProject({ [`${F2}/change.yaml`]: 'id: f\nflow: 2\nrisk: standard\ncapabilities: [ghost]\n' });
-  for (const path of [F2, 'ivk/changes', 'openintend']) {
+  for (const path of [F2, 'ivk/changes', 'ivk']) {
     const r = runValidate({ cwd: root, path, json: true });
     expect(r.exitCode).toBe(1);
     expect(JSON.parse(r.stdout).files.map((f: { path: string }) => f.path)).toEqual([`${F2}/change.yaml`]);

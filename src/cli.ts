@@ -24,7 +24,7 @@ import { runHooksInstall, runHooksStatus } from './commands/hooks.js';
 import { runSkillsInstall, runSkillsStatus } from './commands/skills.js';
 import { runOverride } from './commands/override.js';
 import type { CommandResult } from './project.js';
-import { findProjectRoot } from './project.js';
+import { earlierProjectError, findProjectRoot, usageFailure } from './project.js';
 import { createTerminal } from './prompt.js';
 import { gitUserName } from './git.js';
 import { ownerNext, usage } from './hints.js';
@@ -59,6 +59,15 @@ export function buildProgram(): Command {
   const program = new Command();
   const pkg = packageJson();
   program.name('ivk').description(pkg.description).version(pkg.version);
+  // In a project of a version before the move every command but hook and guard stops with
+  // the way to move, before it reads or writes anything: the hook keeps protecting the old
+  // folder, and the guard judges the move.
+  program.hook('preAction', (_program, command) => {
+    const top = command.parent === program || command.parent === null ? command : command.parent;
+    if (['hook', 'guard'].includes(top.name())) return;
+    const earlier = earlierProjectError(process.cwd());
+    if (earlier !== null) command.action(() => finish(usageFailure(earlier)));
+  });
 
   program
     .command('init')

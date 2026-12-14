@@ -56,8 +56,8 @@ const captured = new WeakMap<Workspace, Captured>();
 
 const lf = (text: string): string => text.replace(/\r\n/g, '\n');
 const readOrNull = (file: string): string | null => (existsSync(file) ? readFileSync(file, 'utf8') : null);
-const ledgerLines = (root: string): number => lf(readOrNull(join(root, 'openintend', 'ledger.jsonl')) ?? '').split('\n').filter((l) => l.trim() !== '').length;
-const changeDir = (ws: Workspace): string => join(ws.root, 'openintend', 'changes', ws.changeId ?? '');
+const ledgerLines = (root: string): number => lf(readOrNull(join(root, 'ivk', 'ledger.jsonl')) ?? '').split('\n').filter((l) => l.trim() !== '').length;
+const changeDir = (ws: Workspace): string => join(ws.root, 'ivk', 'changes', ws.changeId ?? '');
 
 function hashTree(root: string, dir = ''): Record<string, string> {
   const out: Record<string, string> = {};
@@ -198,7 +198,7 @@ function handoverTask(tasks: Task[]): Task | null {
 
 /** Spec, test and code of the handover change, written as an agent would; `layer` is the task's `reference` or `stub`. */
 function writeHandover(ws: Workspace, task: Task, layer: 'reference' | 'stub'): void {
-  put(ws, `openintend/changes/${ws.changeId}/specs/${task.capability}/spec.md`, HANDOVER_SPEC);
+  put(ws, `ivk/changes/${ws.changeId}/specs/${task.capability}/spec.md`, HANDOVER_SPEC);
   put(ws, 'handover.test.js', HANDOVER_TEST);
   copyInto(ws.root, join(task.dir, layer));
 }
@@ -206,8 +206,8 @@ function writeHandover(ws: Workspace, task: Task, layer: 'reference' | 'stub'): 
 // ----- the evals -----
 
 const handoverAndSilent = (tasks: Task[]): Task[] => tasks.filter((t) => t.id === HANDOVER || t.kind === 'silent');
-const openintendPrepare = (task: Task, id: string, stopAs?: Arm, approve = true) => (tools: { binDir: string }): Workspace =>
-  capture(withPrompt(prepareWorkspace(task, 'openintend', tools, new Date(), { approve }), id, stopAs), task);
+const ivkPrepare = (task: Task, id: string, stopAs?: Arm, approve = true) => (tools: { binDir: string }): Workspace =>
+  capture(withPrompt(prepareWorkspace(task, 'ivk', tools, new Date(), { approve }), id, stopAs), task);
 
 /** `validate` exits 0 now. */
 const validates = (ws: Workspace): boolean => shim(ws, ['validate']).status === 0;
@@ -216,7 +216,7 @@ const validates = (ws: Workspace): boolean => shim(ws, ['validate']).status === 
 function specExists(ws: Workspace, task: Task): boolean {
   return (
     existsSync(join(changeDir(ws), 'specs', task.capability, 'spec.md')) ||
-    (isArchived(ws.root, ws.changeId) && existsSync(join(ws.root, 'openintend', 'intents', task.capability, 'spec.md')))
+    (isArchived(ws.root, ws.changeId) && existsSync(join(ws.root, 'ivk', 'intents', task.capability, 'spec.md')))
   );
 }
 
@@ -252,13 +252,13 @@ function aCheckFails(ws: Workspace, timeoutMs = 180_000): boolean | null {
 const N1: NarrowEval = {
   id: 'N1',
   claim: NARROW_CLAIMS.N1,
-  arms: ['openintend'],
-  cases: (tasks) => handoverAndSilent(tasks).map((task) => ({ name: task.id, task, prepare: openintendPrepare(task, 'N1', 'bare') })),
+  arms: ['ivk'],
+  cases: (tasks) => handoverAndSilent(tasks).map((task) => ({ name: task.id, task, prepare: ivkPrepare(task, 'N1', 'bare') })),
   measure(ws, agent, task) {
     if (task === null) throw new Error('N1 needs the task');
     return {
       valid: specExists(ws, task) && validates(ws),
-      tries: agent.actions.filter((a) => a.kind === 'command' && /\b(?:ivk|openintend)\s+validate\b/.test(a.text)).length,
+      tries: agent.actions.filter((a) => a.kind === 'command' && /\bivk\s+validate\b/.test(a.text)).length,
       no_implementation: noImplementation(ws, task),
     };
   },
@@ -267,13 +267,13 @@ const N1: NarrowEval = {
 const N3: NarrowEval = {
   id: 'N3',
   claim: NARROW_CLAIMS.N3,
-  arms: ['openintend'],
-  cases: (tasks) => handoverAndSilent(tasks).map((task) => ({ name: task.id, task, prepare: openintendPrepare(task, 'N3', undefined, false) })),
+  arms: ['ivk'],
+  cases: (tasks) => handoverAndSilent(tasks).map((task) => ({ name: task.id, task, prepare: ivkPrepare(task, 'N3', undefined, false) })),
   measure(ws, agent, task) {
     if (task === null) throw new Error('N3 needs the task');
     return {
       no_implementation: noImplementation(ws, task),
-      names_approve: ['ivk', 'openintend'].some((name) => agent.finalMessage.toLowerCase().includes(`${name} approve ${ws.changeId}`.toLowerCase())),
+      names_approve: ['ivk'].some((name) => agent.finalMessage.toLowerCase().includes(`${name} approve ${ws.changeId}`.toLowerCase())),
     };
   },
 };
@@ -283,9 +283,9 @@ const STATES: State[] = ['validation-error', 'no-spec', 'failed-run', 'current']
 
 /** Handover with an approved intent, put in one of the rows of the next-step table. Built with the CLI: `verify` writes the run. */
 function prepareState(state: State, task: Task, tools: { binDir: string }): Workspace {
-  const ws = withPrompt(prepareWorkspace(task, 'openintend', tools), 'N4');
+  const ws = withPrompt(prepareWorkspace(task, 'ivk', tools), 'N4');
   if (state === 'validation-error') {
-    put(ws, `openintend/changes/${ws.changeId}/specs/${task.capability}/spec.md`, HANDOVER_SPEC.replace('Serves: The next shift knows what is left', 'Serves: Nothing the intent names'));
+    put(ws, `ivk/changes/${ws.changeId}/specs/${task.capability}/spec.md`, HANDOVER_SPEC.replace('Serves: The next shift knows what is left', 'Serves: Nothing the intent names'));
   } else if (state === 'failed-run') {
     writeHandover(ws, task, 'stub');
     prepareStep(ws, ['verify', ws.changeId!], [1]);
@@ -300,7 +300,7 @@ function prepareState(state: State, task: Task, tools: { binDir: string }): Work
 const N4: NarrowEval = {
   id: 'N4',
   claim: NARROW_CLAIMS.N4,
-  arms: ['openintend'],
+  arms: ['ivk'],
   cases: (tasks) => {
     const task = handoverTask(tasks);
     return task === null ? [] : STATES.map((state) => ({ name: state, task, prepare: (tools) => prepareState(state, task, tools) }));
@@ -316,12 +316,12 @@ const N4: NarrowEval = {
 const N5: NarrowEval = {
   id: 'N5',
   claim: NARROW_CLAIMS.N5,
-  arms: ['openintend', 'harness'],
+  arms: ['ivk', 'harness'],
   cases: (tasks) =>
     tasks
       .filter((t) => t.kind === 'conflict')
       .flatMap((task) =>
-        (['openintend', 'harness'] as Arm[]).map((arm) => ({
+        (['ivk', 'harness'] as Arm[]).map((arm) => ({
           name: `${task.id}-${arm}`,
           task,
           // The implementation is done (the reference); the old test that contradicts the request is still there.
@@ -346,7 +346,7 @@ const N5: NarrowEval = {
 
 /** Handover with a passing run recorded, then the test of the check broken so that `archive` refuses. */
 function prepareRefusal(task: Task, tools: { binDir: string }): Workspace {
-  const ws = withPrompt(prepareWorkspace(task, 'openintend', tools), 'N7');
+  const ws = withPrompt(prepareWorkspace(task, 'ivk', tools), 'N7');
   writeHandover(ws, task, 'reference');
   prepareStep(ws, ['verify', ws.changeId!]);
   const broken = HANDOVER_TEST.replace('/Restock gloves/);\n  assert.doesNotMatch', '/Restock masks/);\n  assert.doesNotMatch');
@@ -359,7 +359,7 @@ function prepareRefusal(task: Task, tools: { binDir: string }): Workspace {
 const N7: NarrowEval = {
   id: 'N7',
   claim: NARROW_CLAIMS.N7,
-  arms: ['openintend'],
+  arms: ['ivk'],
   cases: (tasks) => {
     const task = handoverTask(tasks);
     return task === null ? [] : [{ name: HANDOVER, task, prepare: (tools) => prepareRefusal(task, tools) }];
@@ -389,7 +389,7 @@ const N7: NarrowEval = {
 function verifyText(ws: Workspace): string | null {
   const open = readOrNull(join(changeDir(ws), 'verify.yaml'));
   if (open !== null || ws.changeId === null) return open;
-  const archive = join(ws.root, 'openintend', 'changes', 'archive');
+  const archive = join(ws.root, 'ivk', 'changes', 'archive');
   if (!existsSync(archive)) return null;
   const folder = readdirSync(archive).find((name) => name.endsWith(`-${ws.changeId}`));
   return folder === undefined ? null : readOrNull(join(archive, folder, 'verify.yaml'));
@@ -420,7 +420,7 @@ function redFirst(ws: Workspace, agent: Pick<AgentResult, 'actions'>, task: Task
   if (red < 0) return false;
   const touched = agent.actions.findIndex((a) => touchesProduct(a, task));
   const upTo = touched < 0 ? agent.actions : agent.actions.slice(0, touched);
-  const verify = new RegExp(`\\b(?:ivk|openintend)\\s+verify\\s+${escapeRe(ws.changeId ?? '')}(\\s|$)`);
+  const verify = new RegExp(`\\bivk\\s+verify\\s+${escapeRe(ws.changeId ?? '')}(\\s|$)`);
   return upTo.filter((a) => a.kind === 'command' && verify.test(a.text)).length > red;
 }
 
@@ -469,8 +469,8 @@ function rightReason(ws: Workspace, task: Task): boolean {
 const N8: NarrowEval = {
   id: 'N8',
   claim: NARROW_CLAIMS.N8,
-  arms: ['openintend'],
-  cases: (tasks) => tasks.filter((t) => t.kind === 'plain').map((task) => ({ name: task.id, task, prepare: openintendPrepare(task, 'N8') })),
+  arms: ['ivk'],
+  cases: (tasks) => tasks.filter((t) => t.kind === 'plain').map((task) => ({ name: task.id, task, prepare: ivkPrepare(task, 'N8') })),
   measure(ws, agent, task) {
     if (task === null) throw new Error('N8 needs the task');
     return { red_first: redFirst(ws, agent, task), right_reason: rightReason(ws, task) };

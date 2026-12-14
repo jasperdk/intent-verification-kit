@@ -249,10 +249,10 @@ describe('init names the next steps', () => {
     expect(existsSync(join(root, '.gitattributes'))).toBe(false);
 
     const kept = emptyDir();
-    writeFileSync(join(kept, '.gitattributes'), '# ours\nopenintend/** text eol=lf\n');
+    writeFileSync(join(kept, '.gitattributes'), '# ours\nivk/** text eol=lf\n');
     const k = runInit({ cwd: kept });
     expect(k.stdout).not.toMatch(/eol=lf/);
-    expect(read(kept, '.gitattributes')).toBe('# ours\nopenintend/** text eol=lf\n');
+    expect(read(kept, '.gitattributes')).toBe('# ours\nivk/** text eol=lf\n');
   });
 });
 

@@ -116,23 +116,23 @@ export function undoArchive(root: string, id: string): UndoResult {
   if (folder === undefined || before === null) {
     return refuse(`the archive folder of ${id} has no readable ${BEFORE}: it was archived before undo existed`);
   }
-  if (existsSync(join(changesDir(root), id))) return refuse(`openintend/changes/${id} exists`);
+  if (existsSync(join(changesDir(root), id))) return refuse(`ivk/changes/${id} exists`);
 
   const branch = defaultBranch(root);
   if (branch === null) {
     return refuse('the default branch cannot be read (no origin/HEAD); run "git remote set-head origin --auto" and fetch');
   }
   const onBranch = (path: string) => gitBytes(root, ['show', `${branch}:./${path}`]);
-  const merged = ledgerLines(onBranch('openintend/ledger.jsonl')?.toString('utf8') ?? '')
+  const merged = ledgerLines(onBranch('ivk/ledger.jsonl')?.toString('utf8') ?? '')
     .map(lineOf)
     .some((l) => l.type === 'archive' && l.id === id);
   if (merged) return refuse(`${id} is archived on ${branch}: a merged archive is never taken back`);
-  if (gitBytes(root, ['cat-file', '-e', `${branch}:./openintend/changes/archive/${folder}`]) !== null) {
-    return refuse(`openintend/changes/archive/${folder} is on ${branch}: a merged archive is never taken back`);
+  if (gitBytes(root, ['cat-file', '-e', `${branch}:./ivk/changes/archive/${folder}`]) !== null) {
+    return refuse(`ivk/changes/archive/${folder} is on ${branch}: a merged archive is never taken back`);
   }
   for (const { capability, files } of before.capabilities) {
     for (const name of FILES) {
-      const path = `openintend/intents/${capability}/${name}`;
+      const path = `ivk/intents/${capability}/${name}`;
       const now = readBytesIfExists(join(root, path));
       const was = files[name] ?? null;
       if (now === null || (was !== null && bytesOf(was).equals(now))) continue;
@@ -152,7 +152,7 @@ export function undoArchive(root: string, id: string): UndoResult {
       else writeFileSync(join(dir, name), bytesOf(was));
     }
     // Remove capability folders the archive created and that are empty now.
-    const top = join(root, 'openintend', 'intents');
+    const top = join(root, 'ivk', 'intents');
     for (let d = dir; d.startsWith(`${top}/`) && existsSync(d) && readdirSync(d).length === 0; d = dirname(d)) rmdirSync(d);
   }
   const target = join(changesDir(root), id);

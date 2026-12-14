@@ -162,14 +162,14 @@ function preToolUse(text, env, cwd) {
 }
 
 /**
- * Stop: without IVK_CHANGE (or its earlier name OPENINTEND_CHANGE) the agent may stop. Otherwise `ivk loop`
+ * Stop: without IVK_CHANGE the agent may stop. Otherwise `ivk loop`
  * answers: its continue (exit 1) becomes exit 2 with its line, which keeps the agent
  * working; a stop, or no answer, lets it stop.
  * @param {string} text @param {NodeJS.ProcessEnv} env @param {string} cwd
  * @returns {CommandResult}
  */
 function stop(text, env, cwd) {
-  const change = env.IVK_CHANGE ?? env.OPENINTEND_CHANGE;
+  const change = env.IVK_CHANGE;
   if (!change) return { exitCode: 0, stdout: '', stderr: '' };
   // Loaded only here: a PreToolUse call runs before every tool call and needs none of it.
   /** @type {{ runLoop: (opts: { cwd: string, change: string }) => CommandResult }} */
@@ -250,7 +250,8 @@ export function seen(texts) {
  * Its two entries merged into `.claude/settings.json`: every key and entry it did not
  * write is kept in order; its own entry, when out of date, is replaced where it is.
  * @param {Record<string, string | null>} texts
- * @param {{ command?: string, defaultCommand: string }} opts
+ * @param {{ command?: string, defaultCommand: string, rename?: (prefix: string) => string }} opts
+ *   `rename` gives an installed prefix that runs the CLI under an earlier name its present one.
  */
 export function install(texts, opts) {
   /** @type {Record<string, string>} */
@@ -276,7 +277,7 @@ export function install(texts, opts) {
   /** @param {string} id @param {'PreToolUse' | 'Stop'} event @param {string} tail @param {(prefix: string) => Json} make */
   const place = (id, event, tail, make) => {
     const found = findEntry(settings, event, tail);
-    const entry = make(opts.command ?? found?.prefix ?? opts.defaultCommand);
+    const entry = make(opts.command ?? (found === null ? null : (opts.rename?.(found.prefix) ?? found.prefix)) ?? opts.defaultCommand);
     if (found !== null && same(found.entry, entry)) {
       lines.push({ id, file: SETTINGS, action: 'unchanged' });
       return;

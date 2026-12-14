@@ -78,8 +78,8 @@ export function hookReports(root: string): FileReport[] {
 }
 
 /**
- * The project's own templates and instructions (`openintend/templates/`,
- * `openintend/instructions/`): a file whose name the folder does not accept, and a
+ * The project's own templates and instructions (`ivk/templates/`,
+ * `ivk/instructions/`): a file whose name the folder does not accept, and a
  * template its artefact's parser cannot read as one.
  */
 export function guidanceReports(root: string): FileReport[] {
@@ -91,7 +91,7 @@ export function guidanceReports(root: string): FileReport[] {
 }
 
 /**
- * The zones under `force_high` in `openintend/config.yaml`: an error for a value that
+ * The zones under `force_high` in `ivk/config.yaml`: an error for a value that
  * is not a list of path patterns, a warning for a pattern that matches no file.
  * Nothing for a project without zones.
  */
@@ -107,11 +107,11 @@ export function zoneReports(root: string): FileReport[] {
         message: `force_high: the zone "${pattern}" matches no file of the project`,
       })),
   ];
-  return found.length === 0 ? [] : [{ path: 'openintend/config.yaml', risk: null, issues: found }];
+  return found.length === 0 ? [] : [{ path: 'ivk/config.yaml', risk: null, issues: found }];
 }
 
 /**
- * `openintend/config.yaml` checked as a whole: unknown and not-read keys, the
+ * `ivk/config.yaml` checked as a whole: unknown and not-read keys, the
  * `version`, each read key's value (with the message of the command that reads it)
  * and the zones under `force_high`, as one report. `invalid` lists the read keys whose
  * value is refused. A config that cannot be read is left to the commands.
@@ -128,7 +128,7 @@ export function configReport(root: string): { reports: FileReport[]; invalid: st
     ...[...issues, ...policyIssues(text)].sort((a, b) => (a.line ?? 0) - (b.line ?? 0)),
     ...zoneReports(root).flatMap((report) => report.issues),
   ];
-  const path = 'openintend/config.yaml';
+  const path = 'ivk/config.yaml';
   const hinted = found.map((issue) => hintIssue(root, path, issue));
   return { reports: hinted.length === 0 ? [] : [{ path, risk: null, issues: hinted }], invalid };
 }
@@ -158,8 +158,8 @@ function whyNotAFile(file: string): string {
 }
 
 function projectIntentFiles(root: string): string[] {
-  const files = intentFilesUnder(join(root, 'openintend', 'intents'));
-  const changes = join(root, 'openintend', 'changes');
+  const files = intentFilesUnder(join(root, 'ivk', 'intents'));
+  const changes = join(root, 'ivk', 'changes');
   if (existsSync(changes)) {
     for (const entry of readdirSync(changes, { withFileTypes: true })) {
       if (entry.isDirectory() && entry.name !== 'archive') {
@@ -181,9 +181,9 @@ function projectIntentFiles(root: string): string[] {
 function placeOf(
   relativePath: string,
 ): { change: string | null; folder: 'intents' | 'specs'; capability: string; name: string } | null {
-  const canonical = /^openintend\/intents\/(.+)\/([^/]+)$/.exec(relativePath);
+  const canonical = /^ivk\/intents\/(.+)\/([^/]+)$/.exec(relativePath);
   if (canonical) return { change: null, folder: 'intents', capability: canonical[1], name: canonical[2] };
-  const inChange = /^openintend\/changes\/([^/]+)\/(intents|specs)\/(.+)\/([^/]+)$/.exec(relativePath);
+  const inChange = /^ivk\/changes\/([^/]+)\/(intents|specs)\/(.+)\/([^/]+)$/.exec(relativePath);
   if (inChange && inChange[1] !== 'archive') {
     return {
       change: inChange[1],
@@ -267,7 +267,7 @@ export function validateFiles(
   const riskFor = (relativePath: string): Risk => {
     if (risk) return risk;
     // A canonical capability keeps the risk it was archived with.
-    if (relativePath.startsWith('openintend/intents/')) {
+    if (relativePath.startsWith('ivk/intents/')) {
       const label = relativePath.replace(/(intent|spec)\.md$/, 'capability.yaml');
       const file = join(root, label);
       if (existsSync(file)) {
@@ -294,8 +294,8 @@ export function validateFiles(
   const usable = (id: string): boolean => {
     if (refused.has(id)) return false;
     if (changes.has(id)) return true;
-    if (!existsSync(join(root, 'openintend', 'changes', id, CHANGE_FILE))) {
-      refused.set(id, { level: 'error', code: 'no-change-yaml', message: `openintend/changes/${id} has no change.yaml, so its files belong to no change` });
+    if (!existsSync(join(root, 'ivk', 'changes', id, CHANGE_FILE))) {
+      refused.set(id, { level: 'error', code: 'no-change-yaml', message: `ivk/changes/${id} has no change.yaml, so its files belong to no change` });
       return false;
     }
     try {
@@ -328,7 +328,7 @@ export function validateFiles(
     seen.add(path);
     const place = placeOf(path);
     const name = basename(file);
-    const change = place?.change ?? /^openintend\/changes\/([^/]+)\/change\.yaml$/.exec(path)?.[1] ?? null;
+    const change = place?.change ?? /^ivk\/changes\/([^/]+)\/change\.yaml$/.exec(path)?.[1] ?? null;
     if (change !== null && change !== 'archive' && !usable(change)) continue;
 
     // change.yaml is not validated itself; the capabilities of its change are.
@@ -365,7 +365,7 @@ export function validateFiles(
     }
     reports.push({ path, risk: fileRisk, issues: validateIntentFile(parse(text), fileRisk, check(place !== null)) });
   }
-  for (const [id, issue] of refused) reports.push({ path: `openintend/changes/${id}/${CHANGE_FILE}`, risk: null, issues: [issue] });
+  for (const [id, issue] of refused) reports.push({ path: `ivk/changes/${id}/${CHANGE_FILE}`, risk: null, issues: [issue] });
   // A capability a change lists under `capabilities:` with no file of its own:
   // its intent's issues (no intent anywhere, or an old-format one) go to change.yaml.
   const inChange = (file: MergedCapability['intent']) => file.source === 'file' || file.source === 'delta';
@@ -395,7 +395,7 @@ export function validateFiles(
     // The length is the change's, so it is reported whichever of its intent files is validated.
     const issues = [...(manifests.has(id) ? manifestIssues() : []), ...(tooLong ? [tooLong] : [])];
     if (issues.length > 0) {
-      const path = `openintend/changes/${id}/change.yaml`;
+      const path = `ivk/changes/${id}/change.yaml`;
       reports.push({ path, risk: risk ?? effectiveRisk(change), issues });
     }
   }
@@ -434,7 +434,7 @@ function inheritedIssues(capability: MergedCapability, risk: Risk, withSpec: boo
 
 /** A canonical `spec.md`: validated against the new-format `intent.md` beside it. */
 function canonicalSpecReport(root: string, capability: string, path: string, text: string, risk: Risk): FileReport {
-  const intent = readIfExists(join(root, 'openintend', 'intents', ...capability.split('/'), INTENT_FILE));
+  const intent = readIfExists(join(root, 'ivk', 'intents', ...capability.split('/'), INTENT_FILE));
   if (intent === null) {
     return {
       path,
@@ -443,7 +443,7 @@ function canonicalSpecReport(root: string, capability: string, path: string, tex
         {
           level: 'error',
           code: 'spec-without-intent',
-          message: `"${capability}" has no intent: openintend/intents holds no intent.md for it.`,
+          message: `"${capability}" has no intent: ivk/intents holds no intent.md for it.`,
         },
       ],
     };
@@ -481,8 +481,8 @@ function changeFileReport(
     throw new UsageError(
       `Cannot validate ${path}: "${place.capability}" is not a capability folder of change "${change.id}" (a link to a folder is not followed)`,
       place.folder === 'intents'
-        ? ownerNext(`replace the link at openintend/changes/${change.id}/intents/${place.capability} with a folder, then ivk approve ${change.id}`)
-        : agentNext(`replace the link at openintend/changes/${change.id}/specs/${place.capability} with a folder`),
+        ? ownerNext(`replace the link at ivk/changes/${change.id}/intents/${place.capability} with a folder, then ivk approve ${change.id}`)
+        : agentNext(`replace the link at ivk/changes/${change.id}/specs/${place.capability} with a folder`),
     );
   }
   const fileRisk = override ?? storedRisk(change, place.capability, capability.exists);

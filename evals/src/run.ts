@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { Refusal } from '../../src/change/approvals.js';
+import { EARLIER_ARM } from '../../src/earlier-names.js';
 import { UsageError } from '../../src/project.js';
 import { repoRoot } from './paths.js';
 import { scoreRun } from './score.js';
@@ -30,7 +31,7 @@ export interface Manifest {
   model: string;
   adapter: Record<string, string>;
   fake: boolean;
-  openintendCommit: string;
+  ivkCommit: string;
   taskSetCommit: string;
   /** The last commit that touched `src`, `bin`, `adapters`, `evals/src` or `package.json`. */
   runnerCommit: string;
@@ -109,7 +110,7 @@ export async function runIn(
 ): Promise<RunRecord> {
   const arm = ws.arm;
   try {
-    // `stopDecision` runs `openintend` from PATH: give it the workspace's PATH for that call only.
+    // `stopDecision` runs `ivk` from PATH: give it the workspace's PATH for that call only.
     // Every refusal is a round: the loop was asked and told to continue.
     let rounds = 0;
     const stop = (): StopAnswer => {
@@ -231,13 +232,28 @@ export function repeatedErrors(out: string): RepeatedError[] {
     });
 }
 
+/**
+ * A record as this version names its arm. Earlier results keep the name their arm had
+ * before the rename (full-rename); they are runs of the arm `ivk`.
+ */
+function asRecord(record: RunRecord): RunRecord {
+  return (record.arm as string) === EARLIER_ARM ? { ...record, arm: 'ivk' } : record;
+}
+
+/** The folder of an arm's runs of a task under `out`: under the arm's earlier name where earlier results have it. */
+export function armFolder(out: string, task: string, arm: Arm): string {
+  const named = join(out, 'runs', task, arm);
+  const earlier = join(out, 'runs', task, EARLIER_ARM);
+  return arm === 'ivk' && !existsSync(named) && existsSync(earlier) ? earlier : named;
+}
+
 export function readRecords(out: string): RunRecord[] {
   const records: RunRecord[] = [];
   for (const task of folders(join(out, 'runs')).sort()) {
     for (const arm of folders(join(out, 'runs', task)).sort()) {
       for (const n of folders(join(out, 'runs', task, arm)).sort((a, b) => Number(a) - Number(b))) {
         const file = join(out, 'runs', task, arm, n, 'scores.json');
-        if (existsSync(file)) records.push(readJson<RunRecord>(file));
+        if (existsSync(file)) records.push(asRecord(readJson<RunRecord>(file)));
       }
     }
   }
@@ -251,7 +267,7 @@ export function readSettingRecords(out: string, setting: string): RunRecord[] {
   for (const task of folders(base).sort()) {
     for (const n of folders(join(base, task)).sort((a, b) => Number(a) - Number(b))) {
       const file = join(base, task, n, 'scores.json');
-      if (existsSync(file)) records.push(readJson<RunRecord>(file));
+      if (existsSync(file)) records.push(asRecord(readJson<RunRecord>(file)));
     }
   }
   return records;
@@ -274,7 +290,7 @@ export function readNarrowRuns(out: string): NarrowRun[] {
       for (const n of folders(join(base, id, name)).sort((a, b) => Number(a) - Number(b))) {
         const dir = join(base, id, name, n);
         if (!existsSync(join(dir, 'measures.json')) || !existsSync(join(dir, 'scores.json'))) continue;
-        runs.push({ eval: id, case: name, n: Number(n), record: readJson<RunRecord>(join(dir, 'scores.json')), measures: readJson<Measures>(join(dir, 'measures.json')) });
+        runs.push({ eval: id, case: name, n: Number(n), record: asRecord(readJson<RunRecord>(join(dir, 'scores.json'))), measures: readJson<Measures>(join(dir, 'measures.json')) });
       }
     }
   }
@@ -287,7 +303,10 @@ function finishedRecords(out: string): RunRecord[] {
 }
 
 export function readManifest(out: string): Manifest {
-  return readJson<Manifest>(join(out, 'manifest.json'));
+  const manifest = readJson<Manifest & Record<string, unknown>>(join(out, 'manifest.json'));
+  // Earlier results name the commit after the arm's earlier name.
+  const earlier = manifest[`${EARLIER_ARM}Commit`];
+  return manifest.ivkCommit === undefined && typeof earlier === 'string' ? { ...manifest, ivkCommit: earlier } : manifest;
 }
 
 /** Results are evidence only when the manifest says, exactly, that the agent was not the fake one; a missing field is refused too. */
@@ -308,9 +327,9 @@ export function readJson<T>(file: string): T {
 }
 
 /** The commits a manifest records: HEAD, the last that touched the task set, and the last that touched the runner's code. */
-function commits(repo: string): { openintendCommit: string; taskSetCommit: string; runnerCommit: string } {
+function commits(repo: string): { ivkCommit: string; taskSetCommit: string; runnerCommit: string } {
   return {
-    openintendCommit: repoGit(repo, ['rev-parse', 'HEAD']).trim(),
+    ivkCommit: repoGit(repo, ['rev-parse', 'HEAD']).trim(),
     taskSetCommit: repoGit(repo, ['log', '-1', '--format=%H', '--', ...TASK_FOLDERS]).trim(),
     runnerCommit: repoGit(repo, ['log', '-1', '--format=%H', '--', ...RUNNER_PATHS]).trim(),
   };

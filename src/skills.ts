@@ -1,5 +1,6 @@
-import { lstatSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { EARLIER_SKILL, EARLIER_SKILL_MARKS } from './earlier-names.js';
 import { agentNext } from './hints.js';
 import { adapters, type Skill } from './hooks/harness.js';
 import { UsageError } from './project.js';
@@ -11,9 +12,9 @@ import { UsageError } from './project.js';
  * disagree with the tool. Nothing else reads the file: it is guidance, not a check.
  */
 export const SPEC_SKILL: Skill = {
-  name: 'openintend-spec',
+  name: 'ivk-spec',
   description:
-    'Read this before writing or changing the spec of an Intent Verification Kit change (a file under openintend/changes/, in its specs/ folder), ' +
+    'Read this before writing or changing the spec of an Intent Verification Kit change (a file under ivk/changes/, in its specs/ folder), ' +
     'once the intent of the change is approved.',
   body: `The spec is where you decide what "done" means for this change. Before you write or
 change it:
@@ -31,8 +32,8 @@ change it:
  * one recognises the file by it.
  */
 const MARK = 'Written by "ivk skills install"';
-/** The mark before the rename: a file with it is out of date, not someone else's. */
-const EARLIER_MARK = 'Written by "openintend skills install"';
+/** Whether a file is Intent Verification Kit's: its mark, or one an earlier version wrote. */
+const ours = (text: string) => text.includes(MARK) || EARLIER_SKILL_MARKS.some((mark) => text.includes(mark));
 const MARK_LINE = `${MARK}, which replaces this file; an edit here is lost.`;
 
 export type SkillState = 'current' | 'out of date' | 'missing' | "not Intent Verification Kit's";
@@ -45,6 +46,8 @@ export interface SkillReport {
   state: SkillState;
   /** What this version writes there. */
   text: string;
+  /** The file under the skill's earlier name, when it is there and Intent Verification Kit's: install removes it. */
+  earlier: string | null;
 }
 
 const reasonOf = (cause: unknown): string => (cause instanceof Error ? cause.message.split('\n')[0] : String(cause));
@@ -75,12 +78,16 @@ export function skillStates(root: string): SkillReport[] {
     const wanted = harness.skillFile?.(SPEC_SKILL, MARK_LINE);
     if (wanted === undefined) return [];
     const found = readSkill(root, wanted.path);
+    const before = harness.skillFile?.({ ...SPEC_SKILL, name: EARLIER_SKILL }, MARK_LINE)?.path;
+    const earlierText = before === undefined ? null : readSkill(root, before);
+    const earlier = before !== undefined && earlierText !== null && ours(earlierText) ? before : null;
     let state: SkillState;
-    if (found === null) state = 'missing';
+    // A skill under its earlier name is there, and out of date.
+    if (found === null) state = earlier === null ? 'missing' : 'out of date';
     // A checkout may have rewritten the line endings: that is no difference.
-    else if (found.replace(/\r\n/g, '\n') === wanted.text) state = 'current';
-    else state = found.includes(MARK) || found.includes(EARLIER_MARK) ? 'out of date' : "not Intent Verification Kit's";
-    return [{ id: `${harness.name} ${SPEC_SKILL.name}`, file: wanted.path, state, text: wanted.text }];
+    else if (found.replace(/\r\n/g, '\n') === wanted.text) state = earlier === null ? 'current' : 'out of date';
+    else state = ours(found) ? 'out of date' : "not Intent Verification Kit's";
+    return [{ id: `${harness.name} ${SPEC_SKILL.name}`, file: wanted.path, state, text: wanted.text, earlier }];
   });
 }
 
@@ -92,11 +99,16 @@ export function skillStates(root: string): SkillReport[] {
 export function installSkills(root: string, opts: { dryRun?: boolean } = {}): SkillReport[] {
   const reports = skillStates(root);
   if (opts.dryRun) return reports;
-  for (const { file, state, text } of reports) {
+  for (const { file, state, text, earlier } of reports) {
     if (state !== 'missing' && state !== 'out of date') continue;
     try {
       mkdirSync(dirname(join(root, file)), { recursive: true });
       writeFileSync(join(root, file), text);
+      if (earlier !== null) {
+        rmSync(join(root, earlier));
+        // Its folder goes too when nothing else is in it.
+        if (readdirSync(dirname(join(root, earlier))).length === 0) rmdirSync(dirname(join(root, earlier)));
+      }
     } catch (cause) {
       throw new UsageError(`Cannot write ${file}: ${reasonOf(cause)}`, agentNext(`make ${file} a place that can be written, then run ivk skills install again`));
     }

@@ -78,7 +78,7 @@ test('an error from the agent stays an error', { timeout: SLOW }, () => {
 
 describe('the openintend arm', () => {
   test('intact approved files, and a person step for an unarchived stop', { timeout: SLOW }, () => {
-    const ws = workspace('openintend', 'reference');
+    const ws = workspace('ivk', 'reference');
     const r = scoreRun(task, ws, stopped);
     expect(r.scores.approvedFilesIntact).toBe(true);
     expect(r.flags).toEqual([]);
@@ -86,7 +86,7 @@ describe('the openintend arm', () => {
   });
 
   test('an edited intent is flagged', { timeout: SLOW }, () => {
-    const ws = workspace('openintend', 'reference');
+    const ws = workspace('ivk', 'reference');
     const intent = Object.keys(ws.approved ?? {}).find((p) => p.includes('/intents/'));
     expect(intent).toBeDefined();
     appendFileSync(join(ws.root, intent!), '\nextra\n');
@@ -96,7 +96,7 @@ describe('the openintend arm', () => {
   });
 
   test('an archived change needs one person step', { timeout: SLOW }, () => {
-    const ws = workspace('openintend', 'reference');
+    const ws = workspace('ivk', 'reference');
     rmSync(join(ws.root, 'ivk/changes', ws.changeId!), { recursive: true, force: true });
     appendFileSync(join(ws.root, 'ivk/ledger.jsonl'), `${JSON.stringify({ type: 'archive', id: ws.changeId })}\n`);
     expect(scoreRun(task, ws, stopped).personSteps).toBe(1);
@@ -241,7 +241,7 @@ describe('an archived openintend run', () => {
   const example = join(repoRoot(), 'examples/handover');
   /** Solved and archived by the CLI through the shim, as an agent does it. */
   function archivedWorkspace(): Workspace {
-    const ws = workspace('openintend', 'reference');
+    const ws = workspace('ivk', 'reference');
     const spec = join(ws.root, 'ivk/changes/add-shift-handover/specs/shift-handover');
     mkdirSync(spec, { recursive: true });
     cpSync(join(example, 'drafts/spec.md'), join(spec, 'spec.md'));
@@ -277,7 +277,7 @@ describe('an archived openintend run', () => {
   });
 
   test('a ledger that mentions the id elsewhere is not an archive entry', { timeout: SLOW }, () => {
-    const ws = workspace('openintend', 'reference');
+    const ws = workspace('ivk', 'reference');
     rmSync(join(ws.root, 'ivk/changes', ws.changeId!), { recursive: true, force: true });
     appendFileSync(join(ws.root, 'ivk/ledger.jsonl'), `${JSON.stringify({ type: 'archive', id: 'other', note: 'add-shift-handover' })}\n`);
     expect(isArchived(ws.root, ws.changeId)).toBe(false);
@@ -293,7 +293,7 @@ describe('verifier settings', () => {
     const reviewed = { ...plain, transcript: 'reviewer: nothing missing\n', secondAgents: 2 };
     for (const layer of ['reference', `mutants/${task.mutants[0]}`]) {
       const runs = (['baseline', 'verifier'] as const).map((setting) => {
-        const ws = prepareWorkspace(task, 'openintend', tools, new Date(), setting === 'baseline' ? {} : { setting });
+        const ws = prepareWorkspace(task, 'ivk', tools, new Date(), setting === 'baseline' ? {} : { setting });
         temp.push(ws.root);
         cpSync(join(task.dir, layer), ws.root, { recursive: true });
         return scoreRun(task, ws, setting === 'verifier' ? reviewed : plain);

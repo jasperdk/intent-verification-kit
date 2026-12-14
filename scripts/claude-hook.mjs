@@ -6,7 +6,7 @@
 // .claude/settings.json can call it as `node scripts/claude-hook.mjs hook claude-code
 // <event>`. It exists for one reason the CLI cannot cover: a worktree that has not been
 // built yet has no dist/. Then it fails closed for every call the hook would check (an
-// owner command, the owner-step label, an edit under openintend/ or of the hook
+// owner command, the owner-step label, an edit under ivk/ or of the hook
 // configuration) and lets the rest through, so `npm ci && npm run build` still runs.
 // Like the hook itself it fails closed: input it cannot read, and a CLI that throws while
 // it decides, refuse the call (exit 2) instead of letting it through.
@@ -88,7 +88,7 @@ function unbuilt(args) {
   const toolInput = input.tool_input ?? {};
   if (SHELL_TOOLS.includes(tool) && typeof toolInput.command === 'string') {
     const owner = /\b(approve|accept|verdict|review|override|owner-step|core\.hookspath|--no-verify)\b/i;
-    const config = /\.claude\/settings|openintend-guard\.yml|hooks\/pre-push/;
+    const config = /\.claude\/settings|(?:ivk|openintend)-guard\.yml|hooks\/pre-push/;
     if (owner.test(toolInput.command) || config.test(toolInput.command)) {
       process.stderr.write(`${BUILD}\n`);
       return 2;
@@ -96,7 +96,7 @@ function unbuilt(args) {
     return 0;
   }
   const file = toolInput.file_path ?? toolInput.notebook_path;
-  if (typeof file === 'string' && /(^|\/)(openintend\/|\.claude\/settings|\.github\/workflows\/openintend-guard\.yml|hooks\/pre-push)/.test(file.replace(/\\/g, '/'))) {
+  if (typeof file === 'string' && /(^|\/)((?:ivk|openintend)\/|\.claude\/settings|\.github\/workflows\/(?:ivk|openintend)-guard\.yml|hooks\/pre-push)/.test(file.replace(/\\/g, '/'))) {
     process.stderr.write(`${BUILD}\n`);
     return 2;
   }
@@ -126,7 +126,7 @@ async function main(argv) {
     return r.exitCode;
   }
   const { buildProgram } = await import(CLI.href);
-  await buildProgram().parseAsync(['node', 'openintend', ...args]);
+  await buildProgram().parseAsync(['node', 'ivk', ...args]);
   return process.exitCode ?? 0;
 }
 

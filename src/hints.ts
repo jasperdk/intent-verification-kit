@@ -53,12 +53,12 @@ export function failure(exitCode: 1 | 2, cause: { reason: string; hint: string }
  * the owner's to repair (rules 2 and 4); any other file is the agent's.
  */
 export function fileHint(label: string, fix: string): string {
-  const change = /^openintend\/changes\/([^/]+)\/change\.yaml$/.exec(label);
+  const change = /^ivk\/changes\/([^/]+)\/change\.yaml$/.exec(label);
   if (change && change[1] !== 'archive') return ownerNext(`repair ${label} (${fix}), then ivk approve ${change[1]}`);
   if (/(^|\/)loop\.yaml$/.test(label)) {
     return ownerNext(`repair ${label} (${fix}): the loop record is written only by ivk loop and ivk block`);
   }
-  if (label === 'openintend/ledger.jsonl' || label.startsWith('openintend/intents/') || label.startsWith('openintend/changes/archive/')) {
+  if (label === 'ivk/ledger.jsonl' || label.startsWith('ivk/intents/') || label.startsWith('ivk/changes/archive/')) {
     return ownerNext(`repair ${label} (${fix}): it is written only by ivk archive`);
   }
   return agentNext(`${fix} in ${label}`);

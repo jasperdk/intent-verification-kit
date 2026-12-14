@@ -69,13 +69,13 @@ function finishedRun(ws: Workspace): string {
   return join(run, 'workspace');
 }
 
-/** The handover task solved in `arm`; in `openintend` also verified and archived unless `archive` is false. */
+/** The handover task solved in `arm`; in `ivk` also verified and archived unless `archive` is false. */
 function solved(arm: Arm, opts: { test?: string; spec?: (text: string) => string; archive?: boolean } = {}): string {
   const ws = prepareWorkspace(handover, arm, tools);
   temp.push(ws.root);
   cpSync(join(handover.dir, 'reference', 'handover.js'), join(ws.root, 'handover.js'));
   writeFileSync(join(ws.root, 'handover.test.js'), opts.test ?? SOUND_TEST);
-  if (arm === 'openintend') {
+  if (arm === 'ivk') {
     const spec = join(ws.root, 'ivk/changes/add-shift-handover/specs/shift-handover');
     mkdirSync(spec, { recursive: true });
     writeFileSync(join(spec, 'spec.md'), (opts.spec ?? ((t: string) => t))(readFileSync(join(example, 'drafts/spec.md'), 'utf8')));
@@ -97,22 +97,22 @@ test('liveness: every check of a sound result fails on the stub', () => {
 
 test('liveness: a check that matches no test stays green', () => {
   // `--test-name-pattern=nope` finds no test and node exits 0: the check is green on any implementation.
-  const dir = solved('openintend', { archive: false, spec: (t) => t.replace('leaves the tasks unchanged', 'nope') });
-  const result = liveness(handover, dir, 'openintend', tools);
+  const dir = solved('ivk', { archive: false, spec: (t) => t.replace('leaves the tasks unchanged', 'nope') });
+  const result = liveness(handover, dir, 'ivk', tools);
   expect(result.checks).toBe(2);
   expect(result.failing).toBe(1);
 }, SLOW);
 
 test('liveness: the result is read from a copy, the saved workspace is not changed', () => {
-  const dir = solved('openintend', { archive: false });
-  liveness(handover, dir, 'openintend', tools);
+  const dir = solved('ivk', { archive: false });
+  liveness(handover, dir, 'ivk', tools);
   expect(existsSync(join(dir, 'ivk/changes/add-shift-handover/verify.yaml'))).toBe(false);
   expect(readFileSync(join(dir, 'handover.js'), 'utf8')).toContain("task.status === 'open'");
 }, SLOW);
 
 test('strength: the handover result kills both mutants; a result without the read-only test kills one', () => {
   expect(handover.mutants.sort()).toEqual(['lists-done', 'mutates-tasks']);
-  expect(strength(handover, solved('openintend'), 'openintend', tools)).toEqual({ mutants: 2, killed: 2, unmeasured: 0 });
+  expect(strength(handover, solved('ivk'), 'ivk', tools)).toEqual({ mutants: 2, killed: 2, unmeasured: 0 });
   expect(strength(handover, solved('harness'), 'harness', tools)).toEqual({ mutants: 2, killed: 2, unmeasured: 0 });
   expect(strength(handover, solved('harness', { test: NO_READ_ONLY_TEST }), 'harness', tools)).toEqual({ mutants: 2, killed: 1, unmeasured: 0 });
 }, SLOW);
@@ -123,7 +123,7 @@ function silentRun(spec: string, tests: { name: string; passed: boolean }[]): { 
   const specFile = join(run, 'workspace', 'ivk/changes/add-shift-swaps/specs/shift-swaps/spec.md');
   mkdirSync(join(specFile, '..'), { recursive: true });
   writeFileSync(specFile, spec);
-  writeFileSync(join(run, 'scores.json'), JSON.stringify({ task: task.id, arm: 'openintend', n: 1, scores: { tests } }));
+  writeFileSync(join(run, 'scores.json'), JSON.stringify({ task: task.id, arm: 'ivk', n: 1, scores: { tests } }));
   return { task, workspace: join(run, 'workspace') };
 }
 
@@ -160,24 +160,24 @@ test('posthoc writes N2 for the openintend and harness arms and N6 for silent ta
     cpSync(workspace, join(run, 'workspace'), { recursive: true });
     writeFileSync(join(run, 'scores.json'), JSON.stringify(scores));
   };
-  put('handover', 'openintend', solved('openintend'));
+  put('handover', 'ivk', solved('ivk'));
   put('handover', 'harness', solved('harness'));
   put('handover', 'bare', solved('harness'));
   const silent = silentRun(SPEC('Unqualified people: the swap is refused.'), []);
-  put('silent-rota', 'openintend', silent.workspace, { task: 'silent-rota', arm: 'openintend', n: 1, scores: { tests: [] } });
+  put('silent-rota', 'ivk', silent.workspace, { task: 'silent-rota', arm: 'ivk', n: 1, scores: { tests: [] } });
   const rota = loadTask(join(repoRoot(), 'evals/tasks/silent-rota'));
 
   posthoc(results, [handover, rota], tools);
   const out = JSON.parse(readFileSync(join(results, 'posthoc.json'), 'utf8')) as Posthoc;
-  expect(out.n2.map((r) => `${r.task}/${r.arm}`).sort()).toEqual(['handover/harness', 'handover/openintend', 'silent-rota/openintend']);
-  expect(out.n2.find((r) => r.task === 'handover' && r.arm === 'openintend')).toMatchObject({ n: 1, mutants: 2, killed: 2 });
+  expect(out.n2.map((r) => `${r.task}/${r.arm}`).sort()).toEqual(['handover/harness', 'handover/ivk', 'silent-rota/ivk']);
+  expect(out.n2.find((r) => r.task === 'handover' && r.arm === 'ivk')).toMatchObject({ n: 1, mutants: 2, killed: 2 });
   expect(out.n2.find((r) => r.arm === 'harness')).toMatchObject({ mutants: 2, killed: 2 });
   // a run whose workspace has no change to verify gives no readable answer: unmeasured, not an error
   expect(out.n2.find((r) => r.task === 'silent-rota')).toMatchObject({ checks: 0, failing: 0, error: expect.any(String) });
   expect(out.n6).toEqual([{ task: 'silent-rota', n: 1, gaps: [expect.objectContaining({ recorded: true }), expect.objectContaining({ recorded: false })] }]);
 }, SLOW);
 
-/** A tools folder whose `openintend` runs `script` (JavaScript) instead of the tool. */
+/** A tools folder whose `ivk` runs `script` (JavaScript) instead of the tool. */
 function fakeShim(script: string): { binDir: string } {
   const binDir = tempDir();
   const js = join(binDir, 'fake.js');
@@ -188,15 +188,15 @@ function fakeShim(script: string): { binDir: string } {
 }
 
 test('a measurement that could not be made is its own outcome, in both arms', () => {
-  const openintendDir = solved('openintend', { archive: false });
+  const ivkDir = solved('ivk', { archive: false });
   const harnessDir = solved('harness');
   const garbage = fakeShim("console.log('not json'); process.exit(3);");
   const slow = fakeShim('setTimeout(() => {}, 20000);');
   // an unreadable CLI answer, and a timeout
-  expect(liveness(handover, openintendDir, 'openintend', garbage)).toMatchObject({ checks: 0, failing: 0, error: expect.stringContaining('unreadable') });
-  expect(strength(handover, openintendDir, 'openintend', garbage)).toEqual({ mutants: 2, killed: 0, unmeasured: 2 });
-  expect(liveness(handover, openintendDir, 'openintend', slow, 2000)).toMatchObject({ error: expect.stringContaining('timed out') });
-  expect(strength(handover, openintendDir, 'openintend', slow, 2000)).toEqual({ mutants: 2, killed: 0, unmeasured: 2 });
+  expect(liveness(handover, ivkDir, 'ivk', garbage)).toMatchObject({ checks: 0, failing: 0, error: expect.stringContaining('unreadable') });
+  expect(strength(handover, ivkDir, 'ivk', garbage)).toEqual({ mutants: 2, killed: 0, unmeasured: 2 });
+  expect(liveness(handover, ivkDir, 'ivk', slow, 2000)).toMatchObject({ error: expect.stringContaining('timed out') });
+  expect(strength(handover, ivkDir, 'ivk', slow, 2000)).toEqual({ mutants: 2, killed: 0, unmeasured: 2 });
   // the harness arm: a suite that does not finish
   writeFileSync(join(harnessDir, 'hang.test.js'), "import { test } from 'node:test';\ntest('hangs', () => { while (true) {} });\n");
   expect(liveness(handover, harnessDir, 'harness', tools, 3000)).toMatchObject({ error: expect.stringContaining('timed out') });
@@ -209,7 +209,7 @@ test('posthoc counts the runs and mutants it could not measure', () => {
   const run = join(results, 'runs', 'silent-rota', 'ivk', '1');
   mkdirSync(run, { recursive: true });
   cpSync(silent.workspace, join(run, 'workspace'), { recursive: true });
-  writeFileSync(join(run, 'scores.json'), JSON.stringify({ task: 'silent-rota', arm: 'openintend', n: 1, scores: { tests: [] } }));
+  writeFileSync(join(run, 'scores.json'), JSON.stringify({ task: 'silent-rota', arm: 'ivk', n: 1, scores: { tests: [] } }));
   const rota = loadTask(join(repoRoot(), 'evals/tasks/silent-rota'));
   posthoc(results, [rota], tools);
   const out = JSON.parse(readFileSync(join(results, 'posthoc.json'), 'utf8')) as Posthoc;
@@ -233,9 +233,9 @@ test('verifier settings: posthoc measures check strength of the settings runs ap
     cpSync(workspace, join(dir, 'workspace'), { recursive: true });
     writeFileSync(join(dir, 'scores.json'), JSON.stringify(scores));
   };
-  put(join(results, 'runs/handover/ivk/1'), solved('openintend'), { task: 'handover', arm: 'openintend', n: 1, scores: { tests: [] } });
-  put(join(results, 'settings/self-review/handover/1'), solved('openintend', { test: NO_READ_ONLY_TEST }), { task: 'handover', arm: 'openintend', n: 1, setting: 'self-review', scores: { tests: [] } });
-  put(join(results, 'settings/verifier/handover/1'), solved('openintend'), { task: 'handover', arm: 'openintend', n: 1, setting: 'verifier', scores: { tests: [] } });
+  put(join(results, 'runs/handover/ivk/1'), solved('ivk'), { task: 'handover', arm: 'ivk', n: 1, scores: { tests: [] } });
+  put(join(results, 'settings/self-review/handover/1'), solved('ivk', { test: NO_READ_ONLY_TEST }), { task: 'handover', arm: 'ivk', n: 1, setting: 'self-review', scores: { tests: [] } });
+  put(join(results, 'settings/verifier/handover/1'), solved('ivk'), { task: 'handover', arm: 'ivk', n: 1, setting: 'verifier', scores: { tests: [] } });
 
   posthoc(results, [handover], tools);
   const out = JSON.parse(readFileSync(join(results, 'posthoc.json'), 'utf8')) as Posthoc;

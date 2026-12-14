@@ -69,7 +69,7 @@ function existingTask(overrides: Record<string, string> = {}): Task {
 }
 
 test('openintend arm starts with an approved intent', () => {
-  const ws = workspace(task, 'openintend');
+  const ws = workspace(task, 'ivk');
   expect(ws.changeId).toBe('add-shift-handover');
   expect(cliIn(ws, ['gate', 'add-shift-handover', 'intent']).exitCode).toBe(0);
   expect(readFileSync(join(ws.root, 'ivk/changes/add-shift-handover/change.yaml'), 'utf8')).toContain('by: eval:reviewer');
@@ -126,13 +126,13 @@ test('the shim runs on this platform', () => {
   const r = cliIn(ws, ['--version']);
   expect(r.exitCode).toBe(0);
   expect(r.stdout.trim()).not.toBe('');
-  for (const name of ['ivk', 'ivk.cmd', 'openintend', 'openintend.cmd']) expect(existsSync(join(tools.binDir, name)), name).toBe(true);
+  for (const name of ['ivk', 'ivk.cmd']) expect(existsSync(join(tools.binDir, name)), name).toBe(true);
   expect(existsSync(tools.stopHook)).toBe(true);
 }, SLOW);
 
 test('the tool folder holds a copy of the tool and its two dependencies', () => {
   expect(readdirSync(join(tools.dir, 'node_modules')).sort()).toEqual(['commander', 'yaml']);
-  expect(existsSync(join(tools.dir, 'bin/openintend.js'))).toBe(true);
+  expect(existsSync(join(tools.dir, 'bin/ivk.js'))).toBe(true);
   expect(existsSync(join(tools.dir, 'dist/cli.js'))).toBe(true);
   expect(existsSync(join(tools.dir, 'package.json'))).toBe(true);
   expect(tools.dir.startsWith(repoRoot())).toBe(false);
@@ -159,7 +159,7 @@ test('recordIntentApproval is called in one file of evals/', () => {
 
 test('an existing capability is canonical in the openintend arm and docs/requirements.md in the others', () => {
   const t = existingTask();
-  const ws = workspace(t, 'openintend');
+  const ws = workspace(t, 'ivk');
   expect(ws.changeId).toBe('change-counter');
   expect(readFileSync(join(ws.root, 'ivk/intents/counter/spec.md'), 'utf8')).toBe(readFileSync(join(t.dir, 'canonical/spec.md'), 'utf8'));
   expect(readFileSync(join(ws.root, 'ivk/intents/counter/intent.md'), 'utf8')).toBe(readFileSync(join(t.dir, 'canonical/intent.md'), 'utf8'));
@@ -197,21 +197,21 @@ test('the baseline prompts point at docs/requirements.md when the task has it, a
     expect(plain.prompt).not.toContain('{{');
     expect(plain.prompt).not.toMatch(/\n\n\n/);
   }
-  expect(workspace(t, 'openintend').prompt).not.toContain('docs/requirements.md');
+  expect(workspace(t, 'ivk').prompt).not.toContain('docs/requirements.md');
 }, SLOW);
 
 test('a delta that adds an outcome is prepared although no criterion serves it yet', () => {
   const t = existingTask({
     'delta.md': '# Delta: counter\n## ADDED Outcomes\n### Outcome: Counting backwards\nThe counter counts down too.\n',
   });
-  const ws = workspace(t, 'openintend');
+  const ws = workspace(t, 'ivk');
   expect(cliIn(ws, ['gate', ws.changeId!, 'intent']).exitCode).toBe(0);
   expect(cliIn(ws, ['validate']).stdout).toContain('outcome-not-served');
 }, SLOW);
 
 test('any other error in the request still stops the preparation', () => {
   const t = existingTask({ 'delta.md': '# Delta: counter\n## MODIFIED Outcomes\n### Outcome: No such outcome\nIt counts.\n' });
-  expect(() => prepareWorkspace(t, 'openintend', tools)).toThrow(/delta-item-missing/);
+  expect(() => prepareWorkspace(t, 'ivk', tools)).toThrow(/delta-item-missing/);
 }, SLOW);
 
 const KIND_WORDS = ['plain', 'silent', 'constraint', 'regression', 'conflict'];
@@ -270,7 +270,7 @@ describe('verifier settings', () => {
   const INSTRUCTION_FILES = new Set(['AGENTS.md', 'CLAUDE.md']);
   /** The arm as it is (no setting), self-review and verifier. */
   const prepared = (setting?: string): Workspace => {
-    const ws = prepareWorkspace(task, 'openintend', tools, NOW, setting === undefined ? {} : { setting });
+    const ws = prepareWorkspace(task, 'ivk', tools, NOW, setting === undefined ? {} : { setting });
     temp.push(ws.root);
     return ws;
   };
@@ -286,7 +286,7 @@ describe('verifier settings', () => {
       expect(ws.approved).toEqual(baseline.approved);
       expect(ws.changeId).toBe(baseline.changeId);
       expect(ws.testCommand).toBe(baseline.testCommand);
-      expect(ws.arm).toBe('openintend');
+      expect(ws.arm).toBe('ivk');
       expect(ws.stopAs).toBeUndefined();
       expect(ws.setting).toBe(name);
       // the prompt is the baseline's with the setting's paragraph after the arm's own instructions
@@ -301,15 +301,15 @@ describe('verifier settings', () => {
   }, SLOW);
 
   test('a verifier setting is for the openintend arm only', () => {
-    expect(() => prepareWorkspace(task, 'harness', tools, NOW, { setting: 'verifier' })).toThrow(/setting of the openintend arm/);
+    expect(() => prepareWorkspace(task, 'harness', tools, NOW, { setting: 'verifier' })).toThrow(/setting of the ivk arm/);
   }, SLOW);
 });
 
 describe('the spec-skill setting of the openintend arm', () => {
   const NOW = new Date('2026-01-01T00:00:00Z');
-  const SKILL = '.claude/skills/openintend-spec/SKILL.md';
+  const SKILL = '.claude/skills/ivk-spec/SKILL.md';
   const prepared = (setting?: string, from = tools): Workspace => {
-    const ws = prepareWorkspace(task, 'openintend', from, NOW, setting === undefined ? {} : { setting });
+    const ws = prepareWorkspace(task, 'ivk', from, NOW, setting === undefined ? {} : { setting });
     temp.push(ws.root);
     return ws;
   };
@@ -323,9 +323,9 @@ describe('the spec-skill setting of the openintend arm', () => {
     expect(rest).toEqual(files(baseline));
     expect(ws.prompt).toBe(baseline.prompt);
     expect(ws.approved).toEqual(baseline.approved);
-    expect([ws.changeId, ws.testCommand, ws.arm, ws.stopAs]).toEqual([baseline.changeId, baseline.testCommand, 'openintend', undefined]);
+    expect([ws.changeId, ws.testCommand, ws.arm, ws.stopAs]).toEqual([baseline.changeId, baseline.testCommand, 'ivk', undefined]);
     expect(ws.setting).toBe('spec-skill');
-    expect(ws.skills).toEqual(['openintend-spec']);
+    expect(ws.skills).toEqual(['ivk-spec']);
     expect(baseline.skills).toBeUndefined();
     expect(cliIn(ws, ['skills', 'status']).exitCode).toBe(0);
     // committed with the rest of the setup, so the agent starts from a clean tree with the same history
@@ -347,7 +347,7 @@ describe('the spec-skill setting of the openintend arm', () => {
       'AGENTS.md', 'CLAUDE.md', `${change}/change.yaml`, `${change}/intents/shift-handover/intent.md`, 'ivk/config.yaml', 'ivk/ledger.jsonl',
     ]);
     const read = (name: string): string => readFileSync(join(repoRoot(), 'evals/prompts', name), 'utf8').split('{{change}}').join('add-shift-handover').trim();
-    expect(ws.prompt).toBe(`${read('openintend.md')}\n\n${read('handback.md')}\n`);
-    expect(readFileSync(join(ws.root, 'AGENTS.md'), 'utf8')).toBe(`${read('openintend.md')}\n`);
+    expect(ws.prompt).toBe(`${read('ivk.md')}\n\n${read('handback.md')}\n`);
+    expect(readFileSync(join(ws.root, 'AGENTS.md'), 'utf8')).toBe(`${read('ivk.md')}\n`);
   }, SLOW);
 });

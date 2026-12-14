@@ -88,7 +88,7 @@ export interface BlockedTarget {
 
 /**
  * Refusals for writing the files `names` into a capability's canonical folder.
- * The folder and each ancestor of it from `openintend` down that exists must be
+ * The folder and each ancestor of it from `ivk` down that exists must be
  * a folder (a link to a folder counts) inside the project; a link to nothing, a
  * file, or a link to a path outside the project there is refused once and the
  * targets are not looked at. A target must be missing or a regular file inside
@@ -98,10 +98,10 @@ export interface BlockedTarget {
  */
 export function blockedTargets(root: string, capability: string, names: readonly string[]): BlockedTarget[] {
   const segments = ['intents', ...capability.split('/')];
-  let nearest = 'openintend';
+  let nearest = 'ivk';
   let folderExists = true;
   for (let i = 0; i <= segments.length; i++) {
-    const rel = ['openintend', ...segments.slice(0, i)].join('/');
+    const rel = ['ivk', ...segments.slice(0, i)].join('/');
     const folder = inspectFolder(join(root, rel));
     if (folder === 'none') {
       folderExists = false;
@@ -116,7 +116,7 @@ export function blockedTargets(root: string, capability: string, names: readonly
     nearest = rel;
   }
 
-  const dir = `openintend/intents/${capability}`;
+  const dir = `ivk/intents/${capability}`;
   const nearestBlocked = notWritable(join(root, nearest));
   return names.flatMap((name): BlockedTarget[] => {
     const what = `archive cannot write the capability's ${WHAT[name] ?? name} there`;
@@ -173,7 +173,7 @@ function isOccupied(path: string): boolean {
   }
 }
 
-/** Where a change archived at `now` moves to: `openintend/changes/archive/YYYY-MM-DD-<id>`. */
+/** Where a change archived at `now` moves to: `ivk/changes/archive/YYYY-MM-DD-<id>`. */
 export function archiveTarget(root: string, id: string, now: Date): string {
   return join(changesDir(root), 'archive', `${now.toISOString().slice(0, 10)}-${id}`);
 }
@@ -187,15 +187,15 @@ export function destinationRefusals(root: string, id: string, now: Date): string
   const changes = changesDir(root);
   const archiveDir = join(changes, 'archive');
   const target = archiveTarget(root, id, now);
-  // Moving the change folder out of openintend/changes, and creating archive in
+  // Moving the change folder out of ivk/changes, and creating archive in
   // it when it is missing, both need write and search permission there.
   const changesBlocked = notWritableFolder(changes);
   if (changesBlocked) {
-    refusals.push(`openintend/changes ${changesBlocked}; archive cannot move the change out of it`);
+    refusals.push(`ivk/changes ${changesBlocked}; archive cannot move the change out of it`);
   }
   const archiveBlocked = blockedArchiveFolder(archiveDir);
   if (archiveBlocked) {
-    refusals.push(`the archive folder openintend/changes/archive ${archiveBlocked}; archive cannot move the change there`);
+    refusals.push(`the archive folder ivk/changes/archive ${archiveBlocked}; archive cannot move the change there`);
   } else if (isOccupied(target)) {
     refusals.push(`the archive folder for ${date}-${id} already exists`);
   }
