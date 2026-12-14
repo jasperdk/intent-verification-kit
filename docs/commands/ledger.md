@@ -68,7 +68,7 @@ writes nothing:
 21 line(s); chained from line 19; 2 capability(ies) checked
 lines 1-18 written before the chain: not chained, no content hashes
 line 20: prev does not match the hash of line 19
-line 21: openintend/intents/shift-handover/spec.md differs from what line 21 published for shift-handover
+line 21: ivk/intents/shift-handover/spec.md differs from what line 21 published for shift-handover
 ledger: 2 problem(s)
 ```
 

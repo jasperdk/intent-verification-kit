@@ -29,7 +29,7 @@ folder that is not a project exits `2`. The findings:
   longer requires a section it required, or asks for an acceptance less often, including
   by removing `risk:`. The policies in effect are compared, not the text; the finding
   names each class and field
-  (`openintend/config.yaml: the risk policy is weaker: high: no longer requires "Security"; standard: acceptance always -> never. …`);
+  (`ivk/config.yaml: the risk policy is weaker: high: no longer requires "Security"; standard: acceptance always -> never. …`);
 - **I.** a command under an owner event (`on.approved`, `on.accepted` in `config.yaml`)
   was added or changed, or a file such a command names on the base or the head was
   added, changed or removed (see [Event commands](../file-formats.md#event-commands));
@@ -41,7 +41,7 @@ folder that is not a project exits `2`. The findings:
   head names was added, changed or removed (see
   [Publishing owner steps](../file-formats.md#publishing-owner-steps)). The finding
   names each setting with both values
-  (`openintend/config.yaml: how owner steps are published changed: publish.via "command" -> "none". …`);
+  (`ivk/config.yaml: how owner steps are published changed: publish.via "command" -> "none". …`);
   a changed `config.yaml` that cannot be read is reported when the base sets a route;
 - **K.** a change was archived that the owner's decisions do not cover, or a canonical file
   is not what the archive gives: see [below](#what-is-archived-is-what-was-approved).
@@ -59,7 +59,7 @@ all on the base reports nothing and needs no label, also after `archive --undo` 
 archive. A decision that came in on the way is a finding:
 
 ```text
-error: openintend/changes/archive/2026-12-10-shift-handover/change.yaml: approvals changed. Only the repository owner records an approval, an acceptance or a review. …
+error: ivk/changes/archive/2026-12-10-shift-handover/change.yaml: approvals changed. Only the repository owner records an approval, an acceptance or a review. …
 ```
 
 The label `owner-step` covers a decision that was added. One that was altered or removed
@@ -86,11 +86,11 @@ without running any check:
    a finding.
 3. The canonical `intent.md`, `spec.md` and `capability.yaml` of its capabilities have to be
    exactly what the archives give, as plain files. Every other file under
-   `openintend/intents/` has to be as it is on the base.
+   `ivk/intents/` has to be as it is on the base.
 
 ```text
-error: openintend/changes/archive/2026-12-11-shift-handover: archived, but the owner's approval does not cover it (stale). Only what the owner decided on is archived. …
-error: openintend/intents/handover/intent.md: differs from what the archive of shift-handover gives on the base branch's text. …
+error: ivk/changes/archive/2026-12-11-shift-handover: archived, but the owner's approval does not cover it (stale). Only what the owner decided on is archived. …
+error: ivk/intents/handover/intent.md: differs from what the archive of shift-handover gives on the base branch's text. …
 ```
 
 An archived change that cannot be read or judged is a finding too, with the reason. The
@@ -101,25 +101,28 @@ nothing.
 
 ## A move of the project folder
 
-The project folder moves once, from `openintend/` to `ivk/` (the change `full-rename`). A
-pull request whose base has the old folder and whose head has the new one is judged by
-every rule above as if nothing had moved. The guard does not read the head's checkout for
-that: it makes a copy of the head commit from git's objects, with the folder, the
-capability `openintend` (named `ivk` after the move) and the guard workflow under the names
-the base has, and judges the copy. A finding names the path as the pull request has it.
+A project of a version before the change `full-rename` keeps its files in a folder under the
+product's earlier name ([An old project](../old-project.md)). It moves once, to `ivk/`. A
+pull request whose base has the earlier folder and whose head has `ivk/` is judged by every
+rule above as if nothing had moved. The guard does not read the head's checkout for that:
+it makes a copy of the head commit from git's objects, and reads the base and the copy
+under the names this version reads, the folder as `ivk/` and the guard workflow as
+`.github/workflows/ivk-guard.yml`, with the capability that changes its name with the move
+under the name the base has. A finding names the path as the pull request has it. A project
+that has not moved yet is judged the same way, from a copy of its commit.
 
 The guard workflow is then `.github/workflows/ivk-guard.yml`, with the pull request in
-`.ivk-pr`, and a hook's command may name the CLI as `ivk` where it said `openintend`. Any
-other difference in a hook file is finding **E**.
+`.ivk-pr`, and a hook's command may name the CLI as `ivk` where it used the earlier name.
+Any other difference in a hook file is finding **E**.
 
-It makes the copy only for a plain move of plain files. Each of these fails, with or
-without the label, and says what to do:
+It makes the copy of a move only for a plain move of plain files. Each of these fails, with
+or without the label, and says what to do:
 
-- the tip of the base branch no longer has the old folder: merge the default branch;
-- the new folder is a link, or holds a link or a submodule;
-- something is left under the old name, or a name differs from either only in capitals;
-- the checkout of the new folder differs from what is committed;
-- the guard workflow is no plain file, or is left under its old name as well;
+- the tip of the base branch no longer has the earlier folder: merge the default branch;
+- `ivk/` is a link, or holds a link or a submodule;
+- something is left under the earlier name, or a name differs from either only in capitals;
+- the checkout of `ivk/` differs from what is committed;
+- the guard workflow is no plain file, or is left under its earlier name as well;
 - the folder moves back, or to another name.
 
 A branch that started before the move and is judged after it fails with one line: merge the

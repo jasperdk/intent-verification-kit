@@ -37,7 +37,7 @@ Not shown by any check:
   - handover / constraint / The note is plain text: read by hand
 The agent assumed:
   - handover / Cancelled tasks: A cancelled task is not left to do.
-Every row: openintend/changes/shift-handover/fidelity.md
+Every row: ivk/changes/shift-handover/fidelity.md
 Your name [A. Reviewer]:
   1. accept-with-gaps: the result may be archived, with the unchecked rows on record as accepted without a check
   2. fix: the work is wrong although its checks pass: it goes back to be fixed and verified again

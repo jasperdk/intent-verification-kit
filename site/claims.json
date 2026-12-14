@@ -213,7 +213,7 @@
     {
       "page": "A check in a spec is a command, not prose. Verify runs them all and writes a report with a row for each outcome and constraint.",
       "source": "examples/handover/README.md",
-      "says": "Every CHECK: command runs once from the project root. verify writes openintend/changes/shift-handover/fidelity.md, a row for the outcome, the criterion, its scenario and the constraint"
+      "says": "Every CHECK: command runs once from the project root. verify writes ivk/changes/shift-handover/fidelity.md, a row for the outcome, the criterion, its scenario and the constraint"
     },
     {
       "page": "A stop condition for an agent that works on its own, with a round budget and a way to hand a question back.",
@@ -238,7 +238,7 @@
     {
       "page": "and one for each verdict",
       "source": "docs/commands/verdict.md",
-      "says": "It appends one v 3 verdict line to openintend/ledger.jsonl"
+      "says": "It appends one v 3 verdict line to ivk/ledger.jsonl"
     },
     {
       "page": "Asked only when there is something to decide",
@@ -326,9 +326,9 @@
       "says": "says at any point what is next and whose step it is"
     },
     {
-      "page": "init creates the openintend/ folder and writes your agent’s instructions in AGENTS.md. Read the documentation",
+      "page": "init creates the ivk/ folder and writes your agent’s instructions in AGENTS.md. Read the documentation",
       "source": "README.md",
-      "says": "init creates the openintend/ folder and writes the agent's instructions in AGENTS.md."
+      "says": "init creates the ivk/ folder and writes the agent's instructions in AGENTS.md."
     },
     {
       "page": "Built with itself",

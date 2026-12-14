@@ -1,6 +1,6 @@
 # `ivk new <id> [--risk <class>] [--implementer <who>] [--capability <path>]... [--corrects <change>]... [--max-rounds <n>] [--no-guide]`
 
-Starts a change in `openintend/changes/<id>/` and prints the files it created, one per
+Starts a change in `ivk/changes/<id>/` and prints the files it created, one per
 line.
 
 - `change.yaml` with `id`, `risk` (default: the project's `default_risk`), `flow: 2`,
@@ -30,10 +30,10 @@ line.
 
 ## Project templates
 
-When `openintend/templates/intent.md` or `openintend/templates/delta.md` exists, `new`
+When `ivk/templates/intent.md` or `ivk/templates/delta.md` exists, `new`
 writes it in place of the built-in template, with and without the guided dialogue,
 with every `<capability>` replaced by the capability's name and nothing else changed.
-`new` writes nothing into `openintend/templates/` or `openintend/instructions/`. See
+`new` writes nothing into `ivk/templates/` or `ivk/instructions/`. See
 [Project guidance](instructions.md#project-guidance).
 
 The templates hold guidance in HTML comments, which `validate` treats as empty, so a
@@ -49,7 +49,7 @@ the change holds a complete `specs/<capability>/spec.md`.
 
 `new` only creates a folder that did not exist. It exits `1` and writes nothing when
 the ID is already an open change, has an archive line in the ledger, or has an archive
-folder `openintend/changes/archive/<date>-<id>`. An invalid ID, risk, implementer,
+folder `ivk/changes/archive/<date>-<id>`. An invalid ID, risk, implementer,
 capability path or `--corrects` ID exits `2` and writes nothing, and so does a
 `--max-rounds`, or a `loop.max_rounds` in `config.yaml`, that is not a whole number
 above zero. It records no
@@ -68,7 +68,7 @@ are fixed text in Intent Verification Kit: no model is asked and nothing goes ov
 2. **Elements.** Each element of the intent template is asked about in the template's
    order. Each question names its element, says when the change's risk requires it,
    and shows where you are (`3/6 Outcomes (required at risk standard)`). With a
-   project template (`openintend/templates/intent.md`) only the elements it has a
+   project template (`ivk/templates/intent.md`) only the elements it has a
    `##` heading for are asked, and counted (`3/3`); the answers replace those
    sections' bodies, the headings stay as the template writes them, and the rest of
    the template is kept. A required element the template has no heading for gets

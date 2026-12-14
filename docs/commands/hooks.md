@@ -13,22 +13,24 @@ Writes the hooks into the project, merged into what is there:
   that runs `<prefix> hook claude-code stop`. Every other key and entry is kept, in
   order. An Intent Verification Kit entry that is out of date is replaced where it is. A settings
   file that is not a JSON object is named and left unchanged.
-- `.github/workflows/openintend-guard.yml`, which runs on `pull_request_target`: it
+- `.github/workflows/ivk-guard.yml`, which runs on `pull_request_target`: it
   checks out the base branch (the judge) and the pull request's head into
-  `.openintend-pr`, both without keeping credentials, runs `npm ci` in the base
-  checkout only, and then `<ci-command> guard "origin/$BASE_REF" --head .openintend-pr`
+  `.ivk-pr`, both without keeping credentials, runs `npm ci` in the base
+  checkout only, and then `<ci-command> guard "origin/$BASE_REF" --head .ivk-pr`
   there, with the label `owner-step` passed to the guard. Nothing from the pull request
   is installed or run. A file at that path that is not Intent Verification Kit's is named and left
   unchanged; an older Intent Verification Kit workflow (on `pull_request`, without `--head`) is
-  updated.
+  updated. The workflow under its earlier name in [an old project](../old-project.md) is
+  replaced: this one is written, and that one removed when it is Intent Verification Kit's.
 - With `--pre-push`, the pre-push hook git names for the clone, which runs
   `<prefix> guard <base>` from the clone's top folder. `<base>` is `--base`, or `origin/` and the remote's default
   branch. A pre-push hook that is not Intent Verification Kit's is named and left unchanged.
 
 `<prefix>` is how the hooks run the CLI: `npx --no-install ivk` by default, or
-the prefix already installed; `--ci-command` defaults to it. An entry is recognised by
+the prefix already installed, with the command's earlier name made `ivk`; `--ci-command`
+defaults to it. An entry is recognised by
 the last words of its command (`hook claude-code pre-tool-use`, `hook claude-code
-stop`, `guard "origin/$BASE_REF" --head .openintend-pr`), so a project may run the
+stop`, `guard "origin/$BASE_REF" --head .ivk-pr`), so a project may run the
 CLI however it likes.
 Each file is written only when its text changes, and every line of output names a
 file and what was `added`, `updated` or left `unchanged`; run again, it changes
@@ -38,7 +40,7 @@ nothing. Exit `0`, or `2` when it left a file untouched (the reason is on stderr
 ```text
 .claude/settings.json: added claude-code pre-tool-use ({"matcher":"Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit",...})
 .claude/settings.json: added claude-code stop ({"hooks":[{"type":"command","command":"npx --no-install ivk hook claude-code stop"}]})
-.github/workflows/openintend-guard.yml: added ci guard workflow (runs "npx --no-install ivk guard")
+.github/workflows/ivk-guard.yml: added ci guard workflow (runs "npx --no-install ivk guard")
 ```
 
 ## `ivk hooks status [--json]`

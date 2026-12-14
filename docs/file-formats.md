@@ -4,13 +4,13 @@ Each format here has a JSON Schema in the package: see [library.md](library.md#f
 
 ## Project layout
 
-Read `openintend/changes/<change>/` to see work in progress. Read
-`openintend/intents/<capability>/` to see the published intent and spec.
+Read `ivk/changes/<change>/` to see work in progress. Read
+`ivk/intents/<capability>/` to see the published intent and spec.
 When the agent archives a change, the CLI updates the published files, moves
 the change folder into the archive and appends a line to the ledger.
 
 ```
-openintend/
+ivk/
   config.yaml                       project settings
   templates/<artefact>.md           optional: the project's own template for intent, delta, spec, design or tasks
   instructions/<artefact>.md        optional: the project's own rules, printed after the built-in ones
@@ -95,7 +95,7 @@ dotted path.
 | `verify.timeout_seconds` | The time limit per check command; `verify: <seconds>` is a short form | `600` | a number above zero | `verify`, `archive` |
 | `verify.test_runners` | [Test runners](commands/verify.md#other-test-runners) besides Vitest whose checks are test selections | none | a list of runner settings | `verify`, `archive` |
 | `verify.test_paths` | The test side of a [replay](commands/verify.md#replay-a-red-run---replay): every other file comes from the red commit | none | a list of path patterns | `verify --replay`, `gate`, `status`, `archive` |
-| `verify.replay_setup` | The command a replay runs in each temporary checkout before its checks, with the path of the starting checkout in `IVK_CHECKOUT` (also in `OPENINTEND_CHECKOUT`, its earlier name) | none | a command | `verify --replay` |
+| `verify.replay_setup` | The command a replay runs in each temporary checkout before its checks, with the path of the starting checkout in `IVK_CHECKOUT` | none | a command | `verify --replay` |
 | `verify.replay_required` | Whether `archive` asks for a [passing replay](commands/verify.md#replay-a-red-run---replay) of every red and of the test files, intent and spec as they are; asks nothing without `verify.test_paths`, outside a git repository, or of a change with no red to replay | `false` | `true`, `false` | `gate`, `status`, `loop`, `archive` |
 | `loop.max_rounds` | The round budget `new` gives a change | `20` | a whole number above zero | `new` |
 | `loop.no_progress_rounds` | Rounds in a row with the same failing checks before the loop stops | `3` | a whole number above zero | `loop`, `status` |
@@ -202,7 +202,7 @@ not settings: the guard matches the label by name.
 root, after every record is written. It reads the step as one line of JSON on stdin:
 
 ```json
-{"version":1,"step":"approve","changes":["shift-handover"],"files":["openintend/changes/shift-handover/change.yaml"],"subject":"change: approve shift-handover","body":"The owner's approval of the intent of `shift-handover`. …","branch":"owner-step/shift-handover-intent"}
+{"version":1,"step":"approve","changes":["shift-handover"],"files":["ivk/changes/shift-handover/change.yaml"],"subject":"change: approve shift-handover","body":"The owner's approval of the intent of `shift-handover`. …","branch":"owner-step/shift-handover-intent"}
 ```
 
 | Key | What it holds |
@@ -271,7 +271,7 @@ on the new branch. The guard workflow Intent Verification Kit installs is for Gi
 An approval is a hash of file content, byte for byte. If git rewrites line endings on
 checkout (`core.autocrlf` on Windows), every approval reads `stale` there. Keep the
 project's files the same on every platform with a line in `.gitattributes`:
-`openintend/** text eol=lf`.
+`ivk/** text eol=lf`.
 
 ## `change.yaml`
 
@@ -329,7 +329,7 @@ reviews: []                   # acceptances, written by `ivk accept`
 
 ## The fidelity report and `verify.yaml`
 
-Open `openintend/changes/<change>/fidelity.md` to see what supports each
+Open `ivk/changes/<change>/fidelity.md` to see what supports each
 outcome. In the handover example, you can trace one row back to a test.
 
 ```text
@@ -546,13 +546,13 @@ pass as `failed` says. `not_red`, when present, is on a red run and is one of th
 reasons above. `published`, when present, names a recorded run. Keys it does
 not know are left alone. A run that breaks any of these makes the file broken: every
 command that reads it (`gate`, `status`, `loop`, `accept`, `verify`, `archive`) exits
-`2` with `Cannot read openintend/changes/<id>/verify.yaml: run <n>: <what is wrong>`,
+`2` with `Cannot read ivk/changes/<id>/verify.yaml: run <n>: <what is wrong>`,
 for example `run 2: ok is true but 1 of 2 checks failed`, and writes nothing. Every
 `verify.yaml` Intent Verification Kit has written, before and after check results, is read as
 before.
 
 The CLI writes its records, `change.yaml`, `verify.yaml`, `loop.yaml` and
-`openintend/ledger.jsonl`, atomically: to a temporary file beside the record, flushed
+`ivk/ledger.jsonl`, atomically: to a temporary file beside the record, flushed
 to disk and renamed over it. A command that is killed or fails while writing leaves
 the record as it was; it never leaves half a file. The ledger keeps its earlier bytes
 unchanged and gains one line.
@@ -621,7 +621,7 @@ the file.
 
 ## The ledger
 
-`openintend/ledger.jsonl` gets one JSON line per archived change and one per verdict.
+`ivk/ledger.jsonl` gets one JSON line per archived change and one per verdict.
 Lines are only ever appended.
 
 ```json

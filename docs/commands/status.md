@@ -88,7 +88,7 @@ reads the file. A block is recorded with [`ivk block`](block.md).
 Without `change` it lists every open change, sorted by ID, as
 `<id>  <risk>  <who>: <command>`, or prints `No open changes.` A change whose
 `change.yaml` cannot be read is listed as
-`<id>  unreadable  owner: repair openintend/changes/<id>/change.yaml, then ivk approve <id> (<error>)`
+`<id>  unreadable  owner: repair ivk/changes/<id>/change.yaml, then ivk approve <id> (<error>)`
 instead of stopping the list: `change.yaml` is an approved file, so the repair is the
 owner's, never the implementer's; any other broken project file still exits `2`. A change of the
 [earlier workflow](../earlier-workflow.md) is listed the same way, as `<id>  earlier workflow  owner: …`,

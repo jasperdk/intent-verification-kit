@@ -13,5 +13,5 @@ These are designed but not in the CLI:
 
 The design of the intent-driven workflow is in
 [docs/superpowers/specs/2026-11-23-intent-first-design.md](superpowers/specs/2026-11-23-intent-first-design.md);
-the original target design in
-[docs/superpowers/specs/2026-11-21-openintend-design.md](superpowers/specs/2026-11-21-openintend-design.md).
+the original target design is the one of 2026-11-21 in
+[docs/superpowers/specs/](superpowers/specs/).

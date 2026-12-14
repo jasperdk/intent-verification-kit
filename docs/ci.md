@@ -57,9 +57,9 @@ replay:
 
 ## The guard workflow
 
-On pull requests a second workflow, `.github/workflows/openintend-guard.yml` (written
+On pull requests a second workflow, `.github/workflows/ivk-guard.yml` (written
 by `ivk hooks install`), builds the base branch and runs its `node
-bin/openintend.js guard "origin/$BASE_REF" --head .openintend-pr` (see
+bin/ivk.js guard "origin/$BASE_REF" --head .ivk-pr` (see
 [`ivk guard`](commands/guard.md)), which fails a pull request that closes an
 open gate, changes a change's approvals or acceptances, archives what those do not cover, adds a verdict line to the ledger, removes or alters an event in the
 [`loop.yaml`](file-formats.md#loopyaml) of an open change (appending events, as `ivk loop`

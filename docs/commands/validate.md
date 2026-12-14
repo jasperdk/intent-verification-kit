@@ -3,16 +3,16 @@
 Checks intents, specs and deltas against the rules above and the elements their risk
 requires.
 
-- Without `path`: every intent and spec under `openintend/intents/` and every open
+- Without `path`: every intent and spec under `ivk/intents/` and every open
   change, including each `delta.md` in a change's `intents/` or `specs/` folder. A
   `delta.md` anywhere else is ignored. `config.yaml` is checked too, every
   [key](../file-formats.md#config-keys) and the [zones](../workflow.md#zones-the-autonomy-boundary) under
-  `force_high`, reported against `openintend/config.yaml`. A `default_risk` that is
+  `force_high`, reported against `ivk/config.yaml`. A `default_risk` that is
   not a risk class stops the run there: only the config is reported, the summary ends
   `intent files not checked: fix default_risk first`, `--json` adds
   `"skipped": "default_risk"`, and `validate` exits `1`. The project's own
   [guidance](instructions.md#project-guidance) is checked too: each file in
-  `openintend/templates/` and `openintend/instructions/` whose name the folder does
+  `ivk/templates/` and `ivk/instructions/` whose name the folder does
   not accept (`guidance-unknown-file`), and each `intent`, `delta` or `spec` template
   with a section or heading its parser cannot place (`template-unreadable`), reported
   against the file with `"risk": null`. Only a template's structure is checked, not
@@ -47,7 +47,7 @@ warnings do not fail. `--json` prints
 The hint is the agent's (`Next (agent): <fix>`) for a file the agent writes: a spec, or
 an intent no one has approved yet. For an approved file of an open change it is the
 owner's (`Next (owner): in the approved <path>, <fix>, then ivk approve <id>`),
-for a canonical file the owner's through a new change, and for `openintend/config.yaml`
+for a canonical file the owner's through a new change, and for `ivk/config.yaml`
 (the owner's settings: `force_high` zones, the risk policy and the loop budget) the owner's. The table
 gives the fix of each code.
 
@@ -84,7 +84,7 @@ gives the fix of each code.
 | `criterion-not-normative` | warning | A criterion says neither `SHALL` nor `MUST` | say SHALL or MUST in the criterion |
 | `then-names-code` | warning | A scenario's `THEN` line names a source file or a code-shaped call instead of what can be observed | say in the `THEN` line what a person or another system can observe, without a file name or code |
 | `intent-too-long` | warning | A change nobody has approved yet asks the owner to read more than 800 words; see [The length of an intent](../intents-and-specs.md#the-length-of-an-intent). Reported against its `change.yaml`, whichever of its intent files is validated | say each thing once, move how the change is built to `design.md`, or split the change; keep every decision the owner is making in the purpose, the outcomes and the constraints, and ask before cutting words the owner wrote |
-| `spec-without-intent` | error | A spec, or a capability under `capabilities:`, with no intent in the change or under `openintend/intents`; a capability with no file in the change is reported against `change.yaml` | remove the spec; if the capability belongs to the change, stop and say so: its intent is added and approved by the owner |
+| `spec-without-intent` | error | A spec, or a capability under `capabilities:`, with no intent in the change or under `ivk/intents`; a capability with no file in the change is reported against `change.yaml` | remove the spec; if the capability belongs to the change, stop and say so: its intent is added and approved by the owner |
 | `delta-item-exists` | error | ADDED names an item the canonical file already has | use MODIFIED for an item the canonical file has, or give the new item another name |
 | `delta-item-missing` | error | MODIFIED or REMOVED names an item the canonical file lacks | use ADDED for an item the canonical file lacks, or name it as the canonical file does |
 | `delta-removal-without-reason` | error | A REMOVED item has no reason | write a `Reason:` line under the removed item |
@@ -101,15 +101,15 @@ gives the fix of each code.
 | `config-invalid-value` | error | A value of a key in `config.yaml` that the command reading it refuses, with that command's message | give the key a value the message allows |
 | `config-not-read` | warning | A key of `config.yaml` that is designed but not read by this version | nothing now: this version reads no such key; take it out to silence the warning |
 | `config-unknown-version` | warning | `version` in `config.yaml` is not `1` | set `version` to 1 |
-| `guidance-unknown-file` | error | A file in `openintend/templates/` that is not `intent.md`, `delta.md`, `spec.md`, `design.md` or `tasks.md`, or in `openintend/instructions/` that is not `<artefact>.md`; also anything there that is not a file | rename the file to an artefact the folder accepts, or remove it |
+| `guidance-unknown-file` | error | A file in `ivk/templates/` that is not `intent.md`, `delta.md`, `spec.md`, `design.md` or `tasks.md`, or in `ivk/instructions/` that is not `<artefact>.md`; also anything there that is not a file | rename the file to an artefact the folder accepts, or remove it |
 | `template-unreadable` | error | A project template for `intent`, `delta` or `spec` with a section its parser does not know or a heading it cannot place; the message is the parser's | rename or move the heading the message names so the parser can place it, or remove it |
-| `reserved-capability-name` | error | A capability path, in a change (`intents/`, `specs/` or `capabilities:`, reported against `change.yaml`) or under `openintend/intents`, has a segment named `intent.md`, `delta.md`, `spec.md` or `capability.yaml` | rename the capability so that no segment is `intent.md`, `delta.md`, `spec.md` or `capability.yaml` |
+| `reserved-capability-name` | error | A capability path, in a change (`intents/`, `specs/` or `capabilities:`, reported against `change.yaml`) or under `ivk/intents`, has a segment named `intent.md`, `delta.md`, `spec.md` or `capability.yaml` | rename the capability so that no segment is `intent.md`, `delta.md`, `spec.md` or `capability.yaml` |
 | `old-format` | warning | A canonical intent in the [old format](../earlier-workflow.md#old-format-intents). It is named and not judged; the next change to it must supply a complete `intent.md` and `spec.md` | nothing now; the next change to the capability supplies a complete `intent.md` and `spec.md` |
 | `delta-against-old-format` | error | A delta for a capability whose canonical intent is old-format | write a complete `intent.md` and `spec.md` instead of a delta: the canonical intent is old-format |
 | `old-format-needs-complete-files` | error | A change touches an old-format capability without a complete `intent.md` and `spec.md` | supply a complete `intent.md` and `spec.md` for the capability |
 | `wrong-format-for-flow` | error | An old-format intent in a change, or a canonical spec beside an old-format intent | write the intent in the intent-driven format, with a spec beside it |
 | `earlier-workflow` | error | An open change of the [earlier workflow](../earlier-workflow.md), which is removed: `flow` in its `change.yaml` is missing or `1`. Reported once, against its `change.yaml`; none of its other files is checked | keep what is needed of the text, remove the folder of the change, and start an intent-driven change with ivk new |
-| `no-change-yaml` | error | A folder under `openintend/changes/` with intents or specs and no `change.yaml` | start the change with ivk new, or remove the folder |
+| `no-change-yaml` | error | A folder under `ivk/changes/` with intents or specs and no `change.yaml` | start the change with ivk new, or remove the folder |
 | `red-unknown` | error | `red:` in a `change.yaml` holds a value other than `required` (reported against `change.yaml`) | set `red:` to `required`, or leave the key out |
 | `hook-missing` | warning | An Intent Verification Kit hook the project installed is missing (on the file it lives in) | run `ivk hooks install` |
 | `hook-out-of-date` | warning | An installed Intent Verification Kit hook is out of date | run `ivk hooks install` |
