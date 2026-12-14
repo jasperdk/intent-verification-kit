@@ -128,6 +128,11 @@ or without the label, and says what to do:
 A branch that started before the move and is judged after it fails with one line: merge the
 default branch.
 
+In any pull request, moved or not, a project folder under both names (also in other
+capitals) and the guard workflow under both names fail, with or without the label. Each
+guard workflow name is a hook of its own for finding **E**, compared with what the base had
+under that name.
+
 ## A gate the archive closed
 
 When the pull request archives a change and that moves an item another open change names, the

@@ -1,11 +1,13 @@
 // full-rename: the tool-call hook protects the project folder under both names, so that
 // neither name is unprotected before, during or after the move.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { installHooks } from '../../src/hooks/installed.js';
 import { checkWrite } from '../../src/hooks/rules.js';
 import { approveIntentAs } from '../helpers/cli.js';
-import { flow2Files, INTENT_OK, project } from '../helpers/project.js';
-import { asBefore, NEW, NEW_WORKFLOW, OLD } from './fixture.js';
+import { flow2Files, INTENT_OK, project, write } from '../helpers/project.js';
+import { asBefore, movedWorkflowText, NEW, NEW_WORKFLOW, OLD, OLD_WORKFLOW } from './fixture.js';
 
 /** A project with a binding intent, an archived change and an approved open change; under the old names unless `moved`. */
 function prepared(moved: boolean): string {
@@ -32,4 +34,10 @@ test('a protected file is refused under both folder names', () => {
   // The guard workflow under its new name is a hook file like the old one.
   const root = prepared(true);
   expect(checkWrite(root, NEW_WORKFLOW, 'name: something else\n')).toMatch(/hook/i);
+  // With both names there, each is compared with what it held: one cannot stand in for the other.
+  write(root, { [OLD_WORKFLOW]: readFileSync(join(root, NEW_WORKFLOW), 'utf8').replaceAll('.ivk-pr', '.openintend-pr') });
+  expect(checkWrite(root, NEW_WORKFLOW, 'name: something else\n')).toMatch(/hook/i);
+  const old = prepared(false);
+  write(old, { [NEW_WORKFLOW]: movedWorkflowText('npx --no-install ivk') });
+  expect(checkWrite(old, OLD_WORKFLOW, 'name: something else\n')).toMatch(/hook/i);
 });

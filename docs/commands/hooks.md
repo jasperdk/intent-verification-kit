@@ -22,6 +22,8 @@ Writes the hooks into the project, merged into what is there:
   unchanged; an older Intent Verification Kit workflow (on `pull_request`, without `--head`) is
   updated. The workflow under its earlier name in [an old project](../old-project.md) is
   replaced: this one is written, and that one removed when it is Intent Verification Kit's.
+  While it is there, `status` lists it as a hook of its own, `ci guard workflow under its
+  earlier name`, never current.
 - With `--pre-push`, the pre-push hook git names for the clone, which runs
   `<prefix> guard <base>` from the clone's top folder. `<base>` is `--base`, or `origin/` and the remote's default
   branch. A pre-push hook that is not Intent Verification Kit's is named and left unchanged.

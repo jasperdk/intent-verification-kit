@@ -9,7 +9,7 @@ import { runVerify } from '../../src/commands/verify.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { flow2Files, INTENT_OK, SPEC_OK, write } from '../helpers/project.js';
 import { passingRunner } from '../helpers/workflow.js';
-import { commit, git, judge, move, NEW, NEW_WORKFLOW, OLD, repository } from './fixture.js';
+import { commit, git, judge, move, movedWorkflowText, NEW, NEW_WORKFLOW, OLD, OLD_WORKFLOW, repository } from './fixture.js';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -166,7 +166,7 @@ describe('only a plain move of plain files counts', () => {
       move(root);
       write(root, { [left]: 'x\n' });
       commit(root, 'something left');
-      refused(root, /left beside the moved folder|another name for the project folder/);
+      refused(root, /left beside the moved folder|another name for the project folder|a project folder under more than one name/);
     }
   });
 
@@ -199,6 +199,26 @@ describe('only a plain move of plain files counts', () => {
     commit(root, 'a linked workflow');
     refused(root, /ivk-guard\.yml: is a link/);
   });
+
+  test('only a plain move of plain files counts: a guard workflow under both names', () => {
+    // On a base that has moved: the earlier name added, the new one rewritten.
+    const moved = history();
+    git(moved.root, 'switch', '-q', 'main');
+    move(moved.root);
+    commit(moved.root, 'main moves');
+    git(moved.root, 'switch', '-q', '-C', 'work');
+    write(moved.root, { [OLD_WORKFLOW]: readFileSync(join(moved.root, NEW_WORKFLOW), 'utf8').replaceAll('.ivk-pr', '.openintend-pr') });
+    write(moved.root, { [NEW_WORKFLOW]: 'name: something else\non: pull_request_target\n' });
+    commit(moved.root, 'two workflows');
+    refused(moved.root, /a guard workflow beside \.github\/workflows\/ivk-guard\.yml/);
+
+    // On a base that has not: the new name added, the earlier one rewritten.
+    const old = history();
+    write(old.root, { [NEW_WORKFLOW]: movedWorkflowText('npx --no-install ivk') });
+    write(old.root, { [OLD_WORKFLOW]: 'name: something else\non: pull_request_target\n' });
+    commit(old.root, 'two workflows');
+    refused(old.root, /a guard workflow beside \.github\/workflows\/ivk-guard\.yml/);
+  });
 });
 
 test('a partial move, a move back and another name fail', () => {
@@ -207,8 +227,8 @@ test('a partial move, a move back and another name fail', () => {
   mkdirSync(join(partial.root, OLD));
   renameSync(join(partial.root, NEW, 'changes'), join(partial.root, OLD, 'changes'));
   commit(partial.root, 'half a move');
-  fails(judge(partial.root), /left beside the moved folder/);
-  fails(judge(partial.root, true), /left beside the moved folder/);
+  fails(judge(partial.root), /left beside the moved folder|a project folder under more than one name/);
+  fails(judge(partial.root, true), /left beside the moved folder|a project folder under more than one name/);
 
   const back = history();
   git(back.root, 'switch', '-q', 'main');
@@ -219,6 +239,13 @@ test('a partial move, a move back and another name fail', () => {
   commit(back.root, 'and back');
   fails(judge(back.root), /moves the project folder back|only from/);
   fails(judge(back.root, true), /moves the project folder back|only from/);
+
+  // A second project folder beside the old one, before any move.
+  const second = history();
+  cpSync(join(second.root, OLD), join(second.root, NEW), { recursive: true });
+  commit(second.root, 'a second folder');
+  fails(judge(second.root), /a project folder under more than one name/);
+  fails(judge(second.root, true), /a project folder under more than one name/);
 
   const third = history();
   git(third.root, 'mv', OLD, 'kit');

@@ -20,6 +20,8 @@ export type { HookState } from './harness.js';
 export const WORKFLOW = '.github/workflows/ivk-guard.yml';
 export const DEFAULT_COMMAND = 'npx --no-install ivk';
 export const WORKFLOW_ID = 'ci guard workflow';
+/** The guard workflow under its earlier name: a hook of its own, so that neither file can change unseen beside the other. */
+export const EARLIER_WORKFLOW_ID = 'ci guard workflow under its earlier name';
 export const PRE_PUSH_ID = 'git pre-push';
 
 /** The text of each file a hook lives in (project-relative path; null when there is no file), and the pre-push hook. */
@@ -154,20 +156,20 @@ function own(
 
 /** Every hook as these files hold them, in the order `hooks status` lists them. */
 function seen(files: HookFiles): SeenHook[] {
-  // A guard workflow under its earlier name is the tool's own and out of date.
-  const earlier = (files.files[WORKFLOW] ?? null) === null ? (files.files[EARLIER_WORKFLOW] ?? null) : null;
-  const workflow = earlier ?? files.files[WORKFLOW] ?? null;
   const prePush = files.prePush;
   return [
     ...adapters().flatMap((a) => a.seen(files.files)),
     {
       id: WORKFLOW_ID,
-      file: earlier === null ? WORKFLOW : EARLIER_WORKFLOW,
-      ...own(
-        workflow,
-        workflowPrefix,
-        (text) => earlier === null && text === workflowText(workflowPrefix(text)!),
-      ),
+      file: WORKFLOW,
+      ...own(files.files[WORKFLOW] ?? null, workflowPrefix, (text) => text === workflowText(workflowPrefix(text)!)),
+    },
+    // Each name is compared with what was there under it: a file under one name cannot
+    // stand in for a change to the other. Under its earlier name it is never current.
+    {
+      id: EARLIER_WORKFLOW_ID,
+      file: EARLIER_WORKFLOW,
+      ...own(files.files[EARLIER_WORKFLOW] ?? null, workflowPrefix, () => false),
     },
     {
       id: PRE_PUSH_ID,
@@ -232,7 +234,8 @@ function prePushShown(root: string): string {
 
 /** The state of every hook in a project. */
 export function hookStates(root: string): HookReport[] {
-  return seen(readHookFiles(root)).map(({ id, file, state }) => ({
+  // The workflow under its earlier name is listed only where it is there.
+  return seen(readHookFiles(root)).filter((h) => h.id !== EARLIER_WORKFLOW_ID || h.state !== 'missing').map(({ id, file, state }) => ({
     id,
     file: id === PRE_PUSH_ID ? prePushShown(root) : file,
     state,

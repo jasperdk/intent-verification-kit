@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { EARLIER_WORKFLOW, MOVE } from '../earlier-names.js';
@@ -64,6 +64,27 @@ export function folderIn(repo: Repository, commit: string): FolderName | null {
 
 /** A name with case and Unicode form made one, as a Mac or Windows takes it. */
 const fold = (name: string) => name.normalize('NFC').toUpperCase().toLowerCase();
+
+/**
+ * A project folder or a guard workflow under more than one name in the head: a finding for
+ * each, which the label does not cover. With two, the rules would judge one and the other
+ * would sit beside it unseen. Read from the commit and from the checkout.
+ */
+export function twoNames(repo: Repository, head: string): string[] {
+  const found: string[] = [];
+  const top = new Set<string>(repo.git('ls-tree', '--name-only', '-z', 'HEAD', '--', repo.prefix === '' ? '.' : repo.prefix).split('\0').filter(Boolean).map((p) => p.slice(repo.prefix.length)));
+  for (const name of readdirSync(head)) top.add(name);
+  const folders = [...top].filter((name) => fold(name) === fold(MOVE.from) || fold(name) === fold(MOVE.to)).sort();
+  if (folders.length > 1) {
+    found.push(`${folders.join('/ and ')}/: a project folder under more than one name. ${agentNext(`keep the project in one folder, ${MOVE.to}/, and take the other out`)}`);
+  }
+  const committed = (path: string) => repo.git('ls-tree', '--name-only', 'HEAD', '--', `${repo.prefix}${path}`) !== '';
+  const there = (path: string) => committed(path) || existsSync(join(head, path));
+  if (there(WORKFLOW) && there(EARLIER_WORKFLOW)) {
+    found.push(`${EARLIER_WORKFLOW}: a guard workflow beside ${WORKFLOW}; there is one guard workflow. ${agentNext('keep one guard workflow: run ivk hooks install')}`);
+  }
+  return found;
+}
 
 /** Whether the head is a branch from before the move: the one finding, else null. */
 export function behindTheMove(tipFolder: FolderName | null, baseFolder: FolderName | null, headFolder: FolderName | null): string | null {

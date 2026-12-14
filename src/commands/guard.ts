@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { guard } from '../guard/guard.js';
-import { baseAsRead, behindTheMove, copyForJudging, folderIn, moveProblems, type Repository } from '../guard/move.js';
+import { baseAsRead, behindTheMove, copyForJudging, folderIn, moveProblems, type Repository, twoNames } from '../guard/move.js';
 import { type CommandResult, MOVE, PROJECT_FOLDER, UsageError, usageGuard } from '../project.js';
 import { agentNext, usage } from '../hints.js';
 
@@ -77,6 +77,8 @@ export function runGuard(opts: GuardCommandOptions): CommandResult {
       const tipFolder = folderIn(repo, git('rev-parse', '--verify', `${opts.base}^{commit}`).trim());
       const behind = behindTheMove(tipFolder, baseFolder, headFolder);
       if (behind !== null) return failed([behind]);
+      const doubled = twoNames(repo, head);
+      if (doubled.length > 0) return failed(doubled);
       let judged = head;
       let named = (text: string) => text;
       let copy: string | null = null;
