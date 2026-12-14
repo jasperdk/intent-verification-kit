@@ -61,6 +61,29 @@ replay:
 `ivk` is not on npm yet, so `npx ivk` works in CI only when the project
 [installs it from a packed file](hooks.md#install-the-cli-in-a-project).
 
+## The release
+
+On `main`, after the job `verify` passed, the job `release` of the same workflow makes a
+GitHub release when `package.json` names a version that has no tag `v<version>` yet. A
+merge that leaves the version as it is releases nothing, so a release is made by the pull
+request that raises `version` (and adds the version to [Release notes](release-notes.md)).
+The release is tagged `v<version>` at the merged commit and holds three files:
+
+| File | What it is |
+|---|---|
+| `ivk-<version>.tgz` | The npm package, as `npm pack` makes it: `npm install --save-dev <file or its address>` installs the CLI |
+| `ivk-site-<version>.tar.gz` | The landing page: the committed files of `site/public/`, at the top of the archive |
+| `SHA256SUMS` | The SHA-256 sum of both; `sha256sum --check SHA256SUMS` in the folder of the downloads checks them |
+
+Before it packs, the job runs `node scripts/prepublish.mjs`, the
+[release check](development.md#releasing) that builds `dist/` from scratch and runs the
+packed CLI in a new project; `node scripts/release-assets.mjs <folder>` then writes the
+three files, and runs locally too. The release text is GitHub's list of the merged pull
+requests since the last release, under a link to the release notes. The job publishes
+nothing to npm and does not deploy the page: `npm publish` and `npx wrangler deploy` stay
+the owner's steps. It is the only job with `contents: write`; it runs on `main` only, so
+never on a pull request's code.
+
 ## The guard workflow
 
 On pull requests a second workflow, `.github/workflows/ivk-guard.yml` (written

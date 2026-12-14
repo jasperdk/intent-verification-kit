@@ -223,6 +223,7 @@ session for an issue.
 | `src/guard/` | The guard for the rules above (`ivk guard`); tested by `tests/ci-guard.test.ts` |
 | `scripts/ci-guard.mjs` | Thin wrapper: `ivk guard`, and `guard` for the evals |
 | `scripts/claude-hook.mjs` | Thin wrapper: `ivk hook claude-code`, wired in `.claude/settings.json`; refuses checked calls before a build |
+| `scripts/release-assets.mjs` | Writes the files of a GitHub release (the packed CLI, the landing page, `SHA256SUMS`); CI runs it on `main` for a version without a tag (`docs/ci.md`, The release); tested by `tests/release.test.ts` |
 | `scripts/task-issues.mjs` | Creates or updates one GitHub issue per task of a change; tested by `tests/task-issues.test.ts` |
 | `evals/` | The adoption evals: runner, tasks and prompts; tested by `tests/evals/`; model runs are started by the owner |
 | `docs/` | The documentation pages the README links to: `docs/README.md` is the index, `docs/commands/` one page per command; checked by `tests/docs.test.ts` |

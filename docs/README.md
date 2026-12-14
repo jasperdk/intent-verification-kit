@@ -13,7 +13,7 @@ workflow in brief, the commands and the limits. These pages hold the detail.
 | [library.md](library.md) | What is public, the library's functions and types, and the JSON Schemas of the file formats and of every `--json` output |
 | [loops.md](loops.md) | Running a change as a loop, the recipes, and the limits of the loop |
 | [hooks.md](hooks.md) | What the hooks are and refuse, the harnesses covered, and the limits of the hooks |
-| [ci.md](ci.md) | What CI runs, the time it saved, the guard workflow and the `owner-step` label |
+| [ci.md](ci.md) | What CI runs, the time it saved, the release CI makes on `main`, the guard workflow and the `owner-step` label |
 | [old-project.md](old-project.md) | A project of a version from before the rename: moving it to `ivk/`, what the hook and the guard do meanwhile, and how older intents are read |
 | [earlier-workflow.md](earlier-workflow.md) | Changes opened before the intent-driven workflow: their workflow is removed, and this is how to read what it recorded |
 | [not-built-yet.md](not-built-yet.md) | What is designed but not in the CLI |

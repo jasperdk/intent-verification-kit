@@ -97,6 +97,12 @@ repository. Run it by hand with `node scripts/prepublish.mjs`. It runs for `npm 
 the clone's folder, not for `npm publish <file>.tgz`, which publishes a packed file as it
 is. What a release brings is in [Release notes](release-notes.md).
 
+A GitHub release is made by CI, not by hand: raise `version` in `package.json` (and in
+`package-lock.json`, with `npm version <version> --no-git-tag-version`), add the version
+to the release notes, and merge. On `main` CI then tags `v<version>` and attaches the
+package and the landing page: see [The release](ci.md#the-release). It does not publish to
+npm.
+
 ## The landing page
 
 The page at intentverification.dev is in `site/`, as static files that are no part of the

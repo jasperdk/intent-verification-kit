@@ -75,3 +75,49 @@ jobs:
       - run: node bin/ivk.js verify --replay --since "origin/$BASE_REF"
         env:
           BASE_REF: ${{ github.base_ref }}
+
+  # A GitHub release for a version that has none: on main, after the job above passed, when
+  # package.json names a version without the tag v<version>. A merge that leaves the version
+  # as it is releases nothing. It holds the npm package, the landing page and their sums
+  # (docs/ci.md, The release). Nothing goes to npm and the page is not deployed: both stay
+  # the owner's steps. Only this job may write to the repository.
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+            echo "v$version is released already: nothing to do."
+          fi
+      - uses: actions/setup-node@v7
+        if: steps.version.outputs.released != 'true'
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+        if: steps.version.outputs.released != 'true'
+      # Builds dist/ from scratch and runs the packed CLI in a new project.
+      - run: node scripts/prepublish.mjs
+        if: steps.version.outputs.released != 'true'
+      - run: node scripts/release-assets.mjs "$RUNNER_TEMP/release"
+        if: steps.version.outputs.released != 'true'
+      - name: Create the release
+        if: steps.version.outputs.released != 'true'
+        run: |
+          gh release create "v$VERSION" "$RUNNER_TEMP"/release/* \
+            --target "$GITHUB_SHA" \
+            --title "v$VERSION" \
+            --notes "What this version brings: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/v$VERSION/docs/release-notes.md" \
+            --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
