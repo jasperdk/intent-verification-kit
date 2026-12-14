@@ -1,6 +1,6 @@
 # Fidelity: lower-risks
 
-Verified: run 1 at 2026-12-14T20:19:36.001Z, 183 of 183 checks passed
+Verified: run 2 at 2026-12-14T20:25:02.631Z, 183 of 183 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -395,189 +395,189 @@ None.
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/docs.test.ts -t "the README keeps what it is, install, the workflow in brief, commands, limits and links"` | passed | 0 | 4883 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "the line limit holds 250 lines and refuses 251\|the README is no longer than 250 lines"` | passed | 0 | 1444 ms | 2 |
-| `npx vitest run tests/docs.test.ts -t "the README has a row for every command"` | passed | 0 | 9199 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "the limits stay in the README"` | passed | 0 | 1120 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "every option is on that page"` | passed | 0 | 11068 ms | 1 |
-| `npx vitest run tests/commands/approve.test.ts -t "readable-approve: the README shows the approve prompts as they are"` | passed | 0 | 2239 ms | 1 |
-| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: the README describes a new change and shows the printed commands"` | passed | 0 | 1567 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "the README has a row for every command\|the README keeps what it is"` | passed | 0 | 8701 ms | 2 |
-| `npx vitest run tests/docs.test.ts -t "every relative link and anchor"` | passed | 0 | 1191 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "docs/README.md links every documentation page"` | passed | 0 | 1047 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "no file name under docs/ holds the product name"` | passed | 0 | 936 ms | 1 |
-| `npx vitest run tests/acceptance-binding/docs.test.ts tests/ci.test.ts tests/close-in-one-pr/docs.test.ts tests/decision-words.test.ts tests/evals/docs.test.ts tests/guard/docs.test.ts tests/guided-intent.test.ts tests/invariants/list.test.ts tests/ledger-check.test.ts tests/loop/readme.test.ts tests/readme.test.ts tests/task-planning.test.ts` | passed | 0 | 4318 ms | 112 |
-| `npx vitest run tests/commands/init.test.ts -t "readme documents init"` | passed | 0 | 1230 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "the README states the rule"` | passed | 0 | 945 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "names in a re-pointed file is a test of that file"` | passed | 0 | 1012 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "CLAUDE.md says OpenIntend is documented in the README and docs/"` | passed | 0 | 855 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "re-pointed or met by the documentation"` | passed | 0 | 898 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "docs/superpowers/ keeps every dated file"` | passed | 0 | 880 ms | 1 |
-| `npx vitest run tests/docs.test.ts -t "ledger and canonical files pass ledger --check"` | passed | 0 | 1098 ms | 1 |
-| `npx vitest run tests/walkthrough.test.ts` | passed | 0 | 11573 ms | 4 |
-| `npx vitest run tests/guide.test.ts -t "asks every element in the template's order"` | passed | 0 | 873 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "each question names the element and says when it is required"` | passed | 0 | 791 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "follow-ups ask how an outcome is met, what must never happen and who is affected"` | passed | 0 | 898 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "asks outcomes and constraints by name then text until no name"` | passed | 0 | 826 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: asks for the capability name when none is given"` | passed | 0 | 1048 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: an invalid capability name is asked again"` | passed | 0 | 850 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: an empty capability name means none"` | passed | 0 | 1118 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "answers are written as given under their element"` | passed | 0 | 951 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "a multi-line answer ends at an empty line and is trimmed"` | passed | 0 | 959 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: writes the change from the answers"` | passed | 0 | 903 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "no question offers a default answer"` | passed | 0 | 1014 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "an element with no answer keeps the template's text"` | passed | 0 | 965 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "names the required elements still empty"` | passed | 0 | 867 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: says which required elements are still empty"` | passed | 0 | 886 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: end of input writes nothing and exits 1"` | passed | 0 | 944 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "an interrupt closes the terminal"` | passed | 0 | 780 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: a refusal comes before the first question"` | passed | 0 | 851 ms | 1 |
-| `npx vitest run tests/guide.test.ts -t "only stdin and stdout both a terminal, without --no-guide, guide"` | passed | 0 | 888 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "without a terminal new writes today's template and asks nothing"` | passed | 0 | 1164 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "the --no-guide option writes today's template"` | passed | 0 | 1120 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "guided: a capability that takes a delta is not asked about"` | passed | 0 | 811 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts -t "elicit tells the agent to ask one question at a time and use --no-guide"` | passed | 0 | 924 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts -t "elicit uses the dialogue's questions"` | passed | 0 | 918 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts -t "elicit --json"` | passed | 0 | 918 ms | 1 |
-| `npx vitest run tests/guided-intent.test.ts -t "the README describes the guided dialogue and the elicit guide"` | passed | 0 | 903 ms | 1 |
-| `npx vitest run tests/guided-intent.test.ts -t "no new runtime dependency and no network"` | passed | 0 | 867 ms | 1 |
-| `npx vitest run tests/invariants/list.test.ts` | passed | 0 | 817 ms | 12 |
-| `npx vitest run tests/invariants/gate-sequences.test.ts` | passed | 0 | 4917 ms | 1 |
-| `npx vitest run tests/invariants/gate-order.test.ts` | passed | 0 | 1262 ms | 1 |
-| `npx vitest run tests/invariants/archive-sequences.test.ts` | passed | 0 | 5230 ms | 1 |
-| `npx vitest run tests/invariants/model.test.ts -t "archive: it publishes on the last run\|archive: it runs the checks when the last run failed"` | passed | 0 | 769 ms | 2 |
-| `npx vitest run tests/invariants/ledger-risk.test.ts` | passed | 0 | 9563 ms | 1 |
-| `npx vitest run tests/invariants/parsers.test.ts` | passed | 0 | 854 ms | 4 |
-| `npx vitest run tests/invariants/command-exits.test.ts` | passed | 0 | 16762 ms | 1 |
-| `npx vitest run tests/invariants/harness.test.ts` | passed | 0 | 889 ms | 14 |
-| `npx vitest run tests/invariants/pinned.test.ts` | passed | 0 | 986 ms | 3 |
-| `npx vitest run tests/invariants/report.test.ts` | passed | 0 | 15340 ms | 6 |
-| `npx vitest run tests/invariants/determinism.test.ts` | passed | 0 | 2482 ms | 34 |
-| `npx vitest run tests/invariant-tests-scope.test.ts -t "nothing outside the tests uses the invariant tests"` | passed | 0 | 774 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts` | passed | 0 | 831 ms | 2 |
-| `npx vitest run tests/invariants/model-independence.test.ts` | passed | 0 | 894 ms | 5 |
-| `npx vitest run tests/invariants/labelled.test.ts` | passed | 0 | 789 ms | 5 |
-| `node tests/invariants/support/budget.mjs` | passed | 0 | 23945 ms | - |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "loop stops for no progress after three rounds and names the checks"` | passed | 0 | 1215 ms | 1 |
-| `npx vitest run tests/loop/progress.test.ts -t "three rounds failing the same checks are no progress\|two rounds failing the same checks are not yet"` | passed | 0 | 1067 ms | 2 |
-| `npx vitest run tests/loop/progress.test.ts -t "a round without a run does not count"` | passed | 0 | 896 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "loop.no_progress_rounds sets the number of rounds"` | passed | 0 | 1177 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no progress ends when a run fails other checks"` | passed | 0 | 1129 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no progress ends when a run passes"` | passed | 0 | 1026 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no progress ends when the owner approves again"` | passed | 0 | 974 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "the stop stands while the same checks fail"` | passed | 0 | 995 ms | 1 |
-| `npx vitest run tests/loop/progress.test.ts -t "another set of failing checks starts the count afresh\|another spec starts the count afresh\|a passing run is never no progress\|rounds before the owner's latest record do not count\|the latest run must still fail the same checks"` | passed | 0 | 759 ms | 5 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "loop records the failing checks and the spec in each round"` | passed | 0 | 1142 ms | 1 |
-| `npx vitest run tests/loop/progress.test.ts -t "failing checks are those that did not pass, once each"` | passed | 0 | 918 ms | 1 |
-| `npx vitest run tests/loop/record.test.ts -t "a round may hold failing and spec"` | passed | 0 | 900 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "status shows a stop for no progress"` | passed | 0 | 1136 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "the archive line counts the stops for no progress"` | passed | 0 | 1148 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "instructions loop states the rule\|the README states the rule"` | passed | 0 | 1218 ms | 2 |
-| `npx vitest run tests/commands/approve.test.ts -t "approve asks about a loop stopped for no progress"` | passed | 0 | 1075 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "gate, verify and archive do not read a stop for no progress"` | passed | 0 | 1084 ms | 1 |
-| `npx vitest run tests/loop/progress.test.ts -t "only the recorded rounds and the latest run decide"` | passed | 0 | 737 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "the budget still stops a loop whose failing checks change"` | passed | 0 | 981 ms | 1 |
-| `npx vitest run tests/loop/progress.test.ts -t "rounds recorded before failing was recorded never count"` | passed | 0 | 851 ms | 1 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "an earlier loop.yaml is read as before\|a ledger line without the count shows it as unknown"` | passed | 0 | 1050 ms | 2 |
-| `npx vitest run tests/commands/loop-progress.test.ts -t "a loop whose failing checks change asks the owner nothing"` | passed | 0 | 1072 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml, and nothing else"` | passed | 0 | 759 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "a new project validates and takes a change"` | passed | 0 | 1410 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "the risk option sets the default risk"` | passed | 0 | 1034 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "inside another project"` | passed | 0 | 993 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "the block states the rules and commands"` | passed | 0 | 1470 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "the block names nobody"` | passed | 0 | 1159 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "a CLAUDE.md that does not point to AGENTS.md"` | passed | 0 | 1007 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "instruction-file notes come from the shipped adapters"` | passed | 0 | 965 ms | 1 |
-| `npx vitest run tests/loop/no-harness.test.ts` | passed | 0 | 768 ms | 2 |
-| `npx vitest run tests/commands/init.test.ts -t "a second run does nothing"` | passed | 0 | 900 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "an existing project keeps its files"` | passed | 0 | 1048 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "an outdated block is replaced and the rest is kept"` | passed | 0 | 1197 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "an AGENTS.md without a block"` | passed | 0 | 1139 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "a dry run writes nothing"` | passed | 0 | 1135 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "json lists the same files"` | passed | 0 | 1181 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "next steps after writing"` | passed | 0 | 1148 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "the hook installer is named when the CLI has one"` | passed | 0 | 1316 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "the line-ending line"` | passed | 0 | 1173 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "the block names only commands the CLI has"` | passed | 0 | 1378 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "the block carries the instructions text"` | passed | 0 | 1341 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "the hook agrees with the block"` | passed | 0 | 1228 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "the hook refuses an edit to every path the block says is never edited"` | passed | 0 | 1309 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "damaged markers"` | passed | 0 | 1074 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "an unreadable AGENTS.md"` | passed | 0 | 1070 ms | 1 |
-| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml"` | passed | 0 | 797 ms | 1 |
-| `npx vitest run tests/commands/init.test.ts -t "existing commands are unchanged"` | passed | 0 | 1181 ms | 1 |
-| `npx vitest run tests/commands/instructions.test.ts` | passed | 0 | 1426 ms | 32 |
-| `npx vitest run tests/change/classes.test.ts -t "without a canonical spec every item is new"` | passed | 0 | 1027 ms | 1 |
-| `npx vitest run tests/change/classes.test.ts -t "unchanged item is a regression\|changed CHECK line makes"` | passed | 0 | 938 ms | 2 |
-| `npx vitest run tests/change/classes.test.ts -t "BASELINE line makes a changed item a baseline"` | passed | 0 | 973 ms | 1 |
-| `npx vitest run tests/change/classes.test.ts -t "canonical BASELINE line keeps"` | passed | 0 | 874 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "baseline without a reason\|misplaced and repeated baselines"` | passed | 0 | 1062 ms | 2 |
-| `npx vitest run tests/commands/validate.test.ts -t "baseline on an unchanged item"` | passed | 0 | 1132 ms | 1 |
-| `npx vitest run tests/commands/validate.test.ts -t "a baseline with a reason on a new item is valid"` | passed | 0 | 1033 ms | 1 |
-| `npx vitest run tests/verify/report.test.ts -t "fidelity shows the class\|fidelity lists each baseline"` | passed | 0 | 821 ms | 2 |
-| `npx vitest run tests/commands/show.test.ts -t "show marks the class"` | passed | 0 | 859 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "status carries the classes"` | passed | 0 | 1027 ms | 1 |
-| `npx vitest run tests/archive/verified.test.ts -t "archive line counts the baselines"` | passed | 0 | 1195 ms | 1 |
-| `npx vitest run tests/commands/ledger.test.ts -t "ledger shows the baselines"` | passed | 0 | 1130 ms | 1 |
-| `npx vitest run tests/archive/verified.test.ts -t "a first archive adopts a passing test as a baseline"` | passed | 0 | 1493 ms | 1 |
-| `npx vitest run tests/archive/verified.test.ts -t "any mix of classes verifies and archives"` | passed | 0 | 1073 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "baselines add no owner step"` | passed | 0 | 1018 ms | 1 |
-| `npx vitest run tests/archive/verified.test.ts tests/commands/validate.test.ts` | passed | 0 | 4573 ms | 143 |
-| `npx vitest run tests/commands/ledger.test.ts -t "a line without baselines shows -"` | passed | 0 | 1069 ms | 1 |
-| `npx vitest run tests/ledger.test.ts` | passed | 0 | 1530 ms | 11 |
-| `npx vitest run tests/commands/validate.test.ts -t "a change without flow 2 ignores BASELINE lines"` | passed | 0 | 1387 ms | 1 |
-| `npx vitest run tests/intent/serves.test.ts -t "a comma name alone"` | passed | 0 | 1059 ms | 1 |
-| `npx vitest run tests/intent/serves.test.ts -t "between other names"` | passed | 0 | 855 ms | 1 |
-| `npx vitest run tests/intent/serves.test.ts -t "case and whitespace"` | passed | 0 | 872 ms | 1 |
-| `npx vitest run tests/intent/serves.test.ts -t "longest name wins"` | passed | 0 | 940 ms | 1 |
-| `npx vitest run tests/intent/serves.test.ts -t "no comma names"` | passed | 0 | 856 ms | 1 |
-| `npx vitest run tests/intent/serves.test.ts -t "double quotes is one name"` | passed | 0 | 788 ms | 1 |
-| `npx vitest run tests/intent/spec-file.test.ts -t "serves a comma name"` | passed | 0 | 937 ms | 1 |
-| `npx vitest run tests/intent/spec-file.test.ts -t "serves a comma constraint"` | passed | 0 | 866 ms | 1 |
-| `npx vitest run tests/intent/intent-file.test.ts -t "comma in a name"` | passed | 0 | 854 ms | 1 |
-| `npx vitest run tests/intent/spec-file.test.ts -t "misspelt comma name"` | passed | 0 | 906 ms | 1 |
-| `npx vitest run tests/change/coverage.test.ts -t "comma name"` | passed | 0 | 890 ms | 1 |
-| `npx vitest run tests/verify/report.test.ts -t "comma name"` | passed | 0 | 1010 ms | 1 |
-| `npx vitest run tests/outline.test.ts -t "comma name"` | passed | 0 | 1174 ms | 1 |
-| `npx vitest run tests/intent/spec-file.test.ts tests/change/coverage.test.ts tests/verify/report.test.ts tests/outline.test.ts` | passed | 0 | 1401 ms | 84 |
-| `npx vitest run tests/self.test.ts -t "own repository validates"` | passed | 0 | 1310 ms | 1 |
-| `npx vitest run tests/task-planning.test.ts -t "goes from new to archive with nothing reported as missing"` | passed | 0 | 1228 ms | 1 |
-| `npx vitest run tests/task-planning.test.ts -t "at high risk it is accepted and archived the same way"` | passed | 0 | 1156 ms | 1 |
-| `npx vitest run tests/commands/new.test.ts -t "six element headings\|stdout lists the created paths"` | passed | 0 | 994 ms | 2 |
-| `npx vitest run tests/commands/instructions.test.ts -t "tasks prints its template\|tasks says a task list is optional"` | passed | 0 | 966 ms | 2 |
-| `npx vitest run tests/commands/status.test.ts -t "a change without progress.md says nothing about tasks done"` | passed | 0 | 1019 ms | 1 |
-| `npx vitest run tests/commands/status.test.ts -t "flow 2: human output shows the three gates\|flow 2: --json has change, risk, flow"` | passed | 0 | 1129 ms | 2 |
-| `npx vitest run tests/commands/status.test.ts -t "a progress.md without a task line shows none done"` | passed | 0 | 870 ms | 1 |
-| `npx vitest run tests/task-issues.test.ts` | passed | 0 | 16876 ms | 52 |
-| `npx vitest run tests/task-issues.test.ts -t "refused as having no task list\|an unknown change exits 2"` | passed | 0 | 1021 ms | 2 |
-| `npx vitest run tests/task-planning.test.ts -t "is verified and archived with its task list and progress file moved along"` | passed | 0 | 928 ms | 1 |
-| `npx vitest run tests/task-planning.test.ts -t "the documentation presents tasks as a choice"` | passed | 0 | 922 ms | 4 |
-| `npx vitest run tests/commands/instructions.test.ts -t "tasks says a task list is optional"` | passed | 0 | 795 ms | 1 |
-| `npx vitest run tests/task-planning.test.ts -t "goes from new to archive with no design and nothing reported as missing"` | passed | 0 | 1081 ms | 1 |
-| `npx vitest run tests/task-planning.test.ts -t "risk it is approved, verified, accepted where needed and archived"` | passed | 0 | 1362 ms | 2 |
-| `npx vitest run tests/commands/instructions.test.ts -t "design prints its template\|design says a design is optional"` | passed | 0 | 844 ms | 2 |
-| `npx vitest run tests/commands/instructions.test.ts -t "design says a design is optional"` | passed | 0 | 764 ms | 1 |
-| `npx vitest run tests/task-planning.test.ts -t "the documentation presents the design as a choice"` | passed | 0 | 857 ms | 3 |
-| `npx vitest run tests/task-planning.test.ts -t "keeps its gate open when the design is edited"` | passed | 0 | 963 ms | 1 |
-| `npx vitest run tests/change/hashes.test.ts tests/change/gates.test.ts -t "does not change approval\|stays open after editing a spec, design.md and tasks.md"` | passed | 0 | 933 ms | 4 |
-| `npx vitest run tests/change/gates.test.ts tests/change/hashes.test.ts tests/change/load.test.ts` | passed | 0 | 1693 ms | 94 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "figures per risk class"` | passed | 0 | 1755 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "empty ledger has no classes"` | passed | 0 | 1325 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "unknown is left out of the share met"` | passed | 0 | 1033 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "corrected change keeps its verdict"` | passed | 0 | 1175 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "minimum of five verdicts"` | passed | 0 | 1104 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "rounded down"` | passed | 0 | 1091 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "standing at 20 verdicts"` | passed | 0 | 1093 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "standing below 85%"` | passed | 0 | 1023 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "standing at 50 verdicts"` | passed | 0 | 1047 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "corrected met does not count toward the standing"` | passed | 0 | 927 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "named as IDD's thresholds"` | passed | 0 | 896 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "json carries the figures"` | passed | 0 | 1111 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "earlier lines are counted"` | passed | 0 | 878 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "nobody is named"` | passed | 0 | 942 ms | 1 |
-| `npx vitest run tests/verdict-evidence.test.ts -t "report only"` | passed | 0 | 1180 ms | 1 |
-| `npx vitest run tests/readme.test.ts -t "verdict rates"` | passed | 0 | 1052 ms | 1 |
-| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 921 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "the README keeps what it is, install, the workflow in brief, commands, limits and links"` | passed | 0 | 1137 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "the line limit holds 250 lines and refuses 251\|the README is no longer than 250 lines"` | passed | 0 | 1107 ms | 2 |
+| `npx vitest run tests/docs.test.ts -t "the README has a row for every command"` | passed | 0 | 10126 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "the limits stay in the README"` | passed | 0 | 1479 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "every option is on that page"` | passed | 0 | 8924 ms | 1 |
+| `npx vitest run tests/commands/approve.test.ts -t "readable-approve: the README shows the approve prompts as they are"` | passed | 0 | 1352 ms | 1 |
+| `npx vitest run tests/commands/publish.test.ts -t "publish-new-change: the README describes a new change and shows the printed commands"` | passed | 0 | 1188 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "the README has a row for every command\|the README keeps what it is"` | passed | 0 | 7592 ms | 2 |
+| `npx vitest run tests/docs.test.ts -t "every relative link and anchor"` | passed | 0 | 920 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "docs/README.md links every documentation page"` | passed | 0 | 908 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "no file name under docs/ holds the product name"` | passed | 0 | 886 ms | 1 |
+| `npx vitest run tests/acceptance-binding/docs.test.ts tests/ci.test.ts tests/close-in-one-pr/docs.test.ts tests/decision-words.test.ts tests/evals/docs.test.ts tests/guard/docs.test.ts tests/guided-intent.test.ts tests/invariants/list.test.ts tests/ledger-check.test.ts tests/loop/readme.test.ts tests/readme.test.ts tests/task-planning.test.ts` | passed | 0 | 4695 ms | 112 |
+| `npx vitest run tests/commands/init.test.ts -t "readme documents init"` | passed | 0 | 1016 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "the README states the rule"` | passed | 0 | 1046 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "names in a re-pointed file is a test of that file"` | passed | 0 | 1259 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "CLAUDE.md says OpenIntend is documented in the README and docs/"` | passed | 0 | 1168 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "re-pointed or met by the documentation"` | passed | 0 | 2028 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "docs/superpowers/ keeps every dated file"` | passed | 0 | 1280 ms | 1 |
+| `npx vitest run tests/docs.test.ts -t "ledger and canonical files pass ledger --check"` | passed | 0 | 1414 ms | 1 |
+| `npx vitest run tests/walkthrough.test.ts` | passed | 0 | 16613 ms | 4 |
+| `npx vitest run tests/guide.test.ts -t "asks every element in the template's order"` | passed | 0 | 1085 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "each question names the element and says when it is required"` | passed | 0 | 978 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "follow-ups ask how an outcome is met, what must never happen and who is affected"` | passed | 0 | 838 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "asks outcomes and constraints by name then text until no name"` | passed | 0 | 753 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: asks for the capability name when none is given"` | passed | 0 | 861 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: an invalid capability name is asked again"` | passed | 0 | 876 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: an empty capability name means none"` | passed | 0 | 969 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "answers are written as given under their element"` | passed | 0 | 1137 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "a multi-line answer ends at an empty line and is trimmed"` | passed | 0 | 895 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: writes the change from the answers"` | passed | 0 | 945 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "no question offers a default answer"` | passed | 0 | 1015 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "an element with no answer keeps the template's text"` | passed | 0 | 1809 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "names the required elements still empty"` | passed | 0 | 2160 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: says which required elements are still empty"` | passed | 0 | 2844 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: end of input writes nothing and exits 1"` | passed | 0 | 3241 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "an interrupt closes the terminal"` | passed | 0 | 2717 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: a refusal comes before the first question"` | passed | 0 | 2960 ms | 1 |
+| `npx vitest run tests/guide.test.ts -t "only stdin and stdout both a terminal, without --no-guide, guide"` | passed | 0 | 2734 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "without a terminal new writes today's template and asks nothing"` | passed | 0 | 2833 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "the --no-guide option writes today's template"` | passed | 0 | 2811 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "guided: a capability that takes a delta is not asked about"` | passed | 0 | 2838 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts -t "elicit tells the agent to ask one question at a time and use --no-guide"` | passed | 0 | 2664 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts -t "elicit uses the dialogue's questions"` | passed | 0 | 2768 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts -t "elicit --json"` | passed | 0 | 2785 ms | 1 |
+| `npx vitest run tests/guided-intent.test.ts -t "the README describes the guided dialogue and the elicit guide"` | passed | 0 | 2559 ms | 1 |
+| `npx vitest run tests/guided-intent.test.ts -t "no new runtime dependency and no network"` | passed | 0 | 2150 ms | 1 |
+| `npx vitest run tests/invariants/list.test.ts` | passed | 0 | 2915 ms | 12 |
+| `npx vitest run tests/invariants/gate-sequences.test.ts` | passed | 0 | 10390 ms | 1 |
+| `npx vitest run tests/invariants/gate-order.test.ts` | passed | 0 | 4077 ms | 1 |
+| `npx vitest run tests/invariants/archive-sequences.test.ts` | passed | 0 | 11753 ms | 1 |
+| `npx vitest run tests/invariants/model.test.ts -t "archive: it publishes on the last run\|archive: it runs the checks when the last run failed"` | passed | 0 | 923 ms | 2 |
+| `npx vitest run tests/invariants/ledger-risk.test.ts` | passed | 0 | 12622 ms | 1 |
+| `npx vitest run tests/invariants/parsers.test.ts` | passed | 0 | 1033 ms | 4 |
+| `npx vitest run tests/invariants/command-exits.test.ts` | passed | 0 | 11474 ms | 1 |
+| `npx vitest run tests/invariants/harness.test.ts` | passed | 0 | 848 ms | 14 |
+| `npx vitest run tests/invariants/pinned.test.ts` | passed | 0 | 922 ms | 3 |
+| `npx vitest run tests/invariants/report.test.ts` | passed | 0 | 17354 ms | 6 |
+| `npx vitest run tests/invariants/determinism.test.ts` | passed | 0 | 3022 ms | 34 |
+| `npx vitest run tests/invariant-tests-scope.test.ts -t "nothing outside the tests uses the invariant tests"` | passed | 0 | 869 ms | 1 |
+| `npx vitest run tests/invariants/dependencies.test.ts` | passed | 0 | 817 ms | 2 |
+| `npx vitest run tests/invariants/model-independence.test.ts` | passed | 0 | 981 ms | 5 |
+| `npx vitest run tests/invariants/labelled.test.ts` | passed | 0 | 961 ms | 5 |
+| `node tests/invariants/support/budget.mjs` | passed | 0 | 27024 ms | - |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "loop stops for no progress after three rounds and names the checks"` | passed | 0 | 1157 ms | 1 |
+| `npx vitest run tests/loop/progress.test.ts -t "three rounds failing the same checks are no progress\|two rounds failing the same checks are not yet"` | passed | 0 | 859 ms | 2 |
+| `npx vitest run tests/loop/progress.test.ts -t "a round without a run does not count"` | passed | 0 | 729 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "loop.no_progress_rounds sets the number of rounds"` | passed | 0 | 1015 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no progress ends when a run fails other checks"` | passed | 0 | 1164 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no progress ends when a run passes"` | passed | 0 | 977 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "a stop for no progress ends when the owner approves again"` | passed | 0 | 975 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "the stop stands while the same checks fail"` | passed | 0 | 927 ms | 1 |
+| `npx vitest run tests/loop/progress.test.ts -t "another set of failing checks starts the count afresh\|another spec starts the count afresh\|a passing run is never no progress\|rounds before the owner's latest record do not count\|the latest run must still fail the same checks"` | passed | 0 | 815 ms | 5 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "loop records the failing checks and the spec in each round"` | passed | 0 | 1040 ms | 1 |
+| `npx vitest run tests/loop/progress.test.ts -t "failing checks are those that did not pass, once each"` | passed | 0 | 916 ms | 1 |
+| `npx vitest run tests/loop/record.test.ts -t "a round may hold failing and spec"` | passed | 0 | 901 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "status shows a stop for no progress"` | passed | 0 | 1040 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "the archive line counts the stops for no progress"` | passed | 0 | 1135 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "instructions loop states the rule\|the README states the rule"` | passed | 0 | 2326 ms | 2 |
+| `npx vitest run tests/commands/approve.test.ts -t "approve asks about a loop stopped for no progress"` | passed | 0 | 1205 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "gate, verify and archive do not read a stop for no progress"` | passed | 0 | 1560 ms | 1 |
+| `npx vitest run tests/loop/progress.test.ts -t "only the recorded rounds and the latest run decide"` | passed | 0 | 979 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "the budget still stops a loop whose failing checks change"` | passed | 0 | 1151 ms | 1 |
+| `npx vitest run tests/loop/progress.test.ts -t "rounds recorded before failing was recorded never count"` | passed | 0 | 894 ms | 1 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "an earlier loop.yaml is read as before\|a ledger line without the count shows it as unknown"` | passed | 0 | 1071 ms | 2 |
+| `npx vitest run tests/commands/loop-progress.test.ts -t "a loop whose failing checks change asks the owner nothing"` | passed | 0 | 1126 ms | 1 |
+| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml, and nothing else"` | passed | 0 | 843 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "a new project validates and takes a change"` | passed | 0 | 1935 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "the risk option sets the default risk"` | passed | 0 | 1250 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "inside another project"` | passed | 0 | 1091 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "the block states the rules and commands"` | passed | 0 | 1155 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "the block names nobody"` | passed | 0 | 1117 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "a CLAUDE.md that does not point to AGENTS.md"` | passed | 0 | 1229 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "instruction-file notes come from the shipped adapters"` | passed | 0 | 1107 ms | 1 |
+| `npx vitest run tests/loop/no-harness.test.ts` | passed | 0 | 976 ms | 2 |
+| `npx vitest run tests/commands/init.test.ts -t "a second run does nothing"` | passed | 0 | 1998 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "an existing project keeps its files"` | passed | 0 | 1640 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "an outdated block is replaced and the rest is kept"` | passed | 0 | 1911 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "an AGENTS.md without a block"` | passed | 0 | 1852 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "a dry run writes nothing"` | passed | 0 | 1445 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "json lists the same files"` | passed | 0 | 1501 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "next steps after writing"` | passed | 0 | 1396 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "the hook installer is named when the CLI has one"` | passed | 0 | 1668 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "the line-ending line"` | passed | 0 | 1398 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "the block names only commands the CLI has"` | passed | 0 | 1269 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "the block carries the instructions text"` | passed | 0 | 1286 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "the hook agrees with the block"` | passed | 0 | 1428 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "the hook refuses an edit to every path the block says is never edited"` | passed | 0 | 2088 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "damaged markers"` | passed | 0 | 1294 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "an unreadable AGENTS.md"` | passed | 0 | 1388 ms | 1 |
+| `npx vitest run tests/invariants/dependencies.test.ts -t "runtime dependencies are commander and yaml"` | passed | 0 | 1016 ms | 1 |
+| `npx vitest run tests/commands/init.test.ts -t "existing commands are unchanged"` | passed | 0 | 1255 ms | 1 |
+| `npx vitest run tests/commands/instructions.test.ts` | passed | 0 | 1480 ms | 32 |
+| `npx vitest run tests/change/classes.test.ts -t "without a canonical spec every item is new"` | passed | 0 | 1131 ms | 1 |
+| `npx vitest run tests/change/classes.test.ts -t "unchanged item is a regression\|changed CHECK line makes"` | passed | 0 | 1171 ms | 2 |
+| `npx vitest run tests/change/classes.test.ts -t "BASELINE line makes a changed item a baseline"` | passed | 0 | 1077 ms | 1 |
+| `npx vitest run tests/change/classes.test.ts -t "canonical BASELINE line keeps"` | passed | 0 | 1071 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "baseline without a reason\|misplaced and repeated baselines"` | passed | 0 | 1265 ms | 2 |
+| `npx vitest run tests/commands/validate.test.ts -t "baseline on an unchanged item"` | passed | 0 | 1184 ms | 1 |
+| `npx vitest run tests/commands/validate.test.ts -t "a baseline with a reason on a new item is valid"` | passed | 0 | 1207 ms | 1 |
+| `npx vitest run tests/verify/report.test.ts -t "fidelity shows the class\|fidelity lists each baseline"` | passed | 0 | 1188 ms | 2 |
+| `npx vitest run tests/commands/show.test.ts -t "show marks the class"` | passed | 0 | 1467 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "status carries the classes"` | passed | 0 | 1184 ms | 1 |
+| `npx vitest run tests/archive/verified.test.ts -t "archive line counts the baselines"` | passed | 0 | 1216 ms | 1 |
+| `npx vitest run tests/commands/ledger.test.ts -t "ledger shows the baselines"` | passed | 0 | 1167 ms | 1 |
+| `npx vitest run tests/archive/verified.test.ts -t "a first archive adopts a passing test as a baseline"` | passed | 0 | 1332 ms | 1 |
+| `npx vitest run tests/archive/verified.test.ts -t "any mix of classes verifies and archives"` | passed | 0 | 1230 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "baselines add no owner step"` | passed | 0 | 1167 ms | 1 |
+| `npx vitest run tests/archive/verified.test.ts tests/commands/validate.test.ts` | passed | 0 | 5854 ms | 143 |
+| `npx vitest run tests/commands/ledger.test.ts -t "a line without baselines shows -"` | passed | 0 | 1039 ms | 1 |
+| `npx vitest run tests/ledger.test.ts` | passed | 0 | 1088 ms | 11 |
+| `npx vitest run tests/commands/validate.test.ts -t "a change without flow 2 ignores BASELINE lines"` | passed | 0 | 1457 ms | 1 |
+| `npx vitest run tests/intent/serves.test.ts -t "a comma name alone"` | passed | 0 | 1030 ms | 1 |
+| `npx vitest run tests/intent/serves.test.ts -t "between other names"` | passed | 0 | 979 ms | 1 |
+| `npx vitest run tests/intent/serves.test.ts -t "case and whitespace"` | passed | 0 | 956 ms | 1 |
+| `npx vitest run tests/intent/serves.test.ts -t "longest name wins"` | passed | 0 | 1029 ms | 1 |
+| `npx vitest run tests/intent/serves.test.ts -t "no comma names"` | passed | 0 | 939 ms | 1 |
+| `npx vitest run tests/intent/serves.test.ts -t "double quotes is one name"` | passed | 0 | 840 ms | 1 |
+| `npx vitest run tests/intent/spec-file.test.ts -t "serves a comma name"` | passed | 0 | 892 ms | 1 |
+| `npx vitest run tests/intent/spec-file.test.ts -t "serves a comma constraint"` | passed | 0 | 907 ms | 1 |
+| `npx vitest run tests/intent/intent-file.test.ts -t "comma in a name"` | passed | 0 | 970 ms | 1 |
+| `npx vitest run tests/intent/spec-file.test.ts -t "misspelt comma name"` | passed | 0 | 1075 ms | 1 |
+| `npx vitest run tests/change/coverage.test.ts -t "comma name"` | passed | 0 | 1142 ms | 1 |
+| `npx vitest run tests/verify/report.test.ts -t "comma name"` | passed | 0 | 1003 ms | 1 |
+| `npx vitest run tests/outline.test.ts -t "comma name"` | passed | 0 | 883 ms | 1 |
+| `npx vitest run tests/intent/spec-file.test.ts tests/change/coverage.test.ts tests/verify/report.test.ts tests/outline.test.ts` | passed | 0 | 1117 ms | 84 |
+| `npx vitest run tests/self.test.ts -t "own repository validates"` | passed | 0 | 1212 ms | 1 |
+| `npx vitest run tests/task-planning.test.ts -t "goes from new to archive with nothing reported as missing"` | passed | 0 | 1384 ms | 1 |
+| `npx vitest run tests/task-planning.test.ts -t "at high risk it is accepted and archived the same way"` | passed | 0 | 1453 ms | 1 |
+| `npx vitest run tests/commands/new.test.ts -t "six element headings\|stdout lists the created paths"` | passed | 0 | 1160 ms | 2 |
+| `npx vitest run tests/commands/instructions.test.ts -t "tasks prints its template\|tasks says a task list is optional"` | passed | 0 | 1198 ms | 2 |
+| `npx vitest run tests/commands/status.test.ts -t "a change without progress.md says nothing about tasks done"` | passed | 0 | 1251 ms | 1 |
+| `npx vitest run tests/commands/status.test.ts -t "flow 2: human output shows the three gates\|flow 2: --json has change, risk, flow"` | passed | 0 | 1323 ms | 2 |
+| `npx vitest run tests/commands/status.test.ts -t "a progress.md without a task line shows none done"` | passed | 0 | 1141 ms | 1 |
+| `npx vitest run tests/task-issues.test.ts` | passed | 0 | 17988 ms | 52 |
+| `npx vitest run tests/task-issues.test.ts -t "refused as having no task list\|an unknown change exits 2"` | passed | 0 | 1448 ms | 2 |
+| `npx vitest run tests/task-planning.test.ts -t "is verified and archived with its task list and progress file moved along"` | passed | 0 | 1079 ms | 1 |
+| `npx vitest run tests/task-planning.test.ts -t "the documentation presents tasks as a choice"` | passed | 0 | 1034 ms | 4 |
+| `npx vitest run tests/commands/instructions.test.ts -t "tasks says a task list is optional"` | passed | 0 | 1010 ms | 1 |
+| `npx vitest run tests/task-planning.test.ts -t "goes from new to archive with no design and nothing reported as missing"` | passed | 0 | 1391 ms | 1 |
+| `npx vitest run tests/task-planning.test.ts -t "risk it is approved, verified, accepted where needed and archived"` | passed | 0 | 1332 ms | 2 |
+| `npx vitest run tests/commands/instructions.test.ts -t "design prints its template\|design says a design is optional"` | passed | 0 | 1487 ms | 2 |
+| `npx vitest run tests/commands/instructions.test.ts -t "design says a design is optional"` | passed | 0 | 1164 ms | 1 |
+| `npx vitest run tests/task-planning.test.ts -t "the documentation presents the design as a choice"` | passed | 0 | 1332 ms | 3 |
+| `npx vitest run tests/task-planning.test.ts -t "keeps its gate open when the design is edited"` | passed | 0 | 1354 ms | 1 |
+| `npx vitest run tests/change/hashes.test.ts tests/change/gates.test.ts -t "does not change approval\|stays open after editing a spec, design.md and tasks.md"` | passed | 0 | 1231 ms | 4 |
+| `npx vitest run tests/change/gates.test.ts tests/change/hashes.test.ts tests/change/load.test.ts` | passed | 0 | 2109 ms | 94 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "figures per risk class"` | passed | 0 | 1769 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "empty ledger has no classes"` | passed | 0 | 1349 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "unknown is left out of the share met"` | passed | 0 | 1182 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "corrected change keeps its verdict"` | passed | 0 | 1045 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "minimum of five verdicts"` | passed | 0 | 1427 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "rounded down"` | passed | 0 | 1106 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "standing at 20 verdicts"` | passed | 0 | 1095 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "standing below 85%"` | passed | 0 | 1033 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "standing at 50 verdicts"` | passed | 0 | 1006 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "corrected met does not count toward the standing"` | passed | 0 | 1063 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "named as IDD's thresholds"` | passed | 0 | 1190 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "json carries the figures"` | passed | 0 | 1365 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "earlier lines are counted"` | passed | 0 | 1064 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "nobody is named"` | passed | 0 | 1090 ms | 1 |
+| `npx vitest run tests/verdict-evidence.test.ts -t "report only"` | passed | 0 | 1479 ms | 1 |
+| `npx vitest run tests/readme.test.ts -t "verdict rates"` | passed | 0 | 1211 ms | 1 |
+| `npx vitest run tests/scripts.test.ts -t "dependencies"` | passed | 0 | 1044 ms | 1 |
 
 ## Dropped checks
 
