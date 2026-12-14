@@ -544,7 +544,9 @@ describe('guided', () => {
     const guided = project();
     const plain = project();
     const r = cli(guided, ['new', 'x', '--capability', 'reports'], 'reports\nanswer\n');
-    const today = runNew({ cwd: plain, id: 'x', capabilities: ['reports'] });
+    // The same day the binary wrote, so midnight UTC between the two runs changes nothing.
+    const created = /^created: "?(\d{4}-\d{2}-\d{2})/m.exec(readFileSync(changePath(guided, 'x', 'change.yaml'), 'utf8'))![1];
+    const today = runNew({ cwd: plain, id: 'x', capabilities: ['reports'], now: new Date(`${created}T12:00:00Z`) });
     expect(r.exitCode).toBe(0);
     expect(r.stdout.trim()).toBe(today.stdout);
     expect(r.stderr).toBe('');

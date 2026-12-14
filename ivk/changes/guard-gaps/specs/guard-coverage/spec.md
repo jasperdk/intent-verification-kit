@@ -232,3 +232,9 @@ A runner also takes a folder or a package file. What it runs is as unknown as wi
 
 ### Assumption: A real fork is tried after the repository is public
 That GitHub then lets the job fetch a fork's files follows from its source and cannot be tested here. An outcome is checked in the pull request that closes the change, so the spec holds what can be: what the workflow asks for, and that the guard judges such a commit.
+
+### Assumption: The base is where the branch started
+Once `untrusted-pull-requests` is on `main`, the guard knows where a branch started and the tip of the base branch. Here "the base" and "the base branch" are where the branch started, as for the rules before; the protected places are the zones as that change computes them, from both.
+
+### Assumption: The workflow keeps the trigger it has
+The guard workflow this change writes starts from the one `untrusted-pull-requests` leaves, with `edited` among the events of its trigger, and keeps it.

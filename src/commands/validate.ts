@@ -27,6 +27,7 @@ import {
 import { agentNext, fileHint, ownerNext } from '../hints.js';
 import { hintIssue } from '../issue-hints.js';
 import { addedWords } from '../summary.js';
+import { riskStatementIssues } from '../change/risk-statements.js';
 
 const INTENT_FILE = 'intent.md';
 const DELTA_FILE = 'delta.md';
@@ -375,6 +376,7 @@ export function validateFiles(
     const { change, capabilities } = changes.get(id)!;
     const tooLong = tooLongIssue(change);
     const manifestIssues = (): Issue[] => [
+      ...riskStatementIssues(root, change.riskStatementsValue),
       ...(change.red !== null && change.red !== RED_REQUIRED
         ? [
             {

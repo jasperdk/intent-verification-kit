@@ -17,7 +17,8 @@ workflow in brief, the commands and the limits. These pages hold the detail.
 | [old-project.md](old-project.md) | A project of a version from before the rename: moving it to `ivk/`, what the hook and the guard do meanwhile, and how older intents are read |
 | [earlier-workflow.md](earlier-workflow.md) | Changes opened before the intent-driven workflow: their workflow is removed, and this is how to read what it recorded |
 | [not-built-yet.md](not-built-yet.md) | What is designed but not in the CLI |
-| [development.md](development.md) | Building and testing Intent Verification Kit, the invariant tests, this repository's hook setup, task issues, the landing page and the evals |
+| [release-notes.md](release-notes.md) | What each published version brings, what it does not do, and how to install it |
+| [development.md](development.md) | Building and testing Intent Verification Kit, the invariant tests, this repository's hook setup, task issues, releasing, the landing page and the evals |
 
 [superpowers/](superpowers/) is history, not current documentation: dated design specs
 and implementation plans, kept as they were written.

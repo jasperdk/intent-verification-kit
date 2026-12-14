@@ -66,7 +66,8 @@ nothing. Otherwise it:
 
 1. writes each capability's merged `intent.md` (only when the change supplies its
    intent; a spec-only change leaves the canonical `intent.md` as it is), its merged
-   `spec.md`, and `capability.yaml` with the risk it is stored with;
+   `spec.md`, and `capability.yaml` with the risk it is stored with, or the risk an
+   approved [risk statement](../workflow.md#lowering-a-stored-risk) states for it;
 2. writes the number of the run it publishes on as `published:` in `verify.yaml`, and
    moves the change folder, with its `verify.yaml`, to
    `ivk/changes/archive/YYYY-MM-DD-<change>/` (the archived folder keeps the

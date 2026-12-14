@@ -12,6 +12,7 @@ import { notApproved } from './approved.js';
 import { fingerprint } from './fingerprint.js';
 import { closedByArchive } from './moved.js';
 import { changedSettings, publishSettings } from './publish.js';
+import { readRiskStatements } from '../change/risk-statements.js';
 
 /**
  * The guard for the rules an agent never breaks (moved from this repository's
@@ -317,12 +318,16 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
     const sources = ({ 'intent.md': ['intents'], 'spec.md': ['specs'], 'capability.yaml': ['intents', 'specs'] } as Record<string, string[]>)[name] ?? [];
     return !(
       capability !== null &&
-      newFolders.some((folder) =>
-        sources.some((dir) =>
-          [dir === 'specs' ? 'spec.md' : 'intent.md', 'delta.md'].some((file) =>
-            existsSync(join(head, folder, dir, capability, file)),
-          ),
-        ),
+      newFolders.some(
+        (folder) =>
+          sources.some((dir) =>
+            [dir === 'specs' ? 'spec.md' : 'intent.md', 'delta.md'].some((file) =>
+              existsSync(join(head, folder, dir, capability, file)),
+            ),
+          ) ||
+          // A risk statement makes archive write the capability.yaml it names (stored-risk);
+          // rule K checks that it holds what the approved statement gives.
+          (name === 'capability.yaml' && statedIn(head, folder).includes(capability)),
       )
     );
   });
@@ -654,3 +659,12 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
     : { violations: found, notices: [], ownerStep, closedGates };
 }
 
+/** The capabilities the risk statements of an archived change name, read without trusting the file. */
+function statedIn(head: string, folder: string): string[] {
+  try {
+    const data = parse(readFileSync(join(head, folder, 'change.yaml'), 'utf8')) as { risk_statements?: unknown } | null;
+    return readRiskStatements(data?.risk_statements).map((s) => s.capability);
+  } catch {
+    return [];
+  }
+}

@@ -8,8 +8,8 @@ import { canonicalDir, capabilitiesUnder, type Change } from './load.js';
 export interface Hashes {
   /**
    * What a person approves: `id`, `risk`, `corrects`, `capabilities`, the files under
-   * `intents/` and, when the change has them, the round budget `loop.max_rounds` and
-   * the `red:` mark.
+   * `intents/` and, when the change has them, the round budget `loop.max_rounds`, the
+   * `red:` mark and the risk statements.
    */
   approval: string;
   /** The canonical intent of every capability under the change's `intents/`, as it is now. */
@@ -68,6 +68,11 @@ export function approvalHash(change: Change, files: IntentFiles[]): string {
     ...(change.maxRounds === null ? [] : [['loop', change.maxRounds]]),
     // The same for the red mark: an unbound change hashes as before; removing the mark closes the gate.
     ...(change.red === null ? [] : [['red', change.red]]),
+    // And for risk statements: without any, or with an empty list, a change hashes as before.
+    ...(change.riskStatementsValue === undefined || change.riskStatementsValue === null ||
+    (Array.isArray(change.riskStatementsValue) && change.riskStatementsValue.length === 0)
+      ? []
+      : [['risk_statements', change.riskStatementsValue]]),
   ]);
 }
 

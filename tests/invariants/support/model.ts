@@ -57,11 +57,14 @@ export interface Model {
   archived: boolean;
   /** The spec leaves a row unchecked: nothing shows that it holds. */
   unchecked: boolean;
+  /** The risk an approved risk statement of the change gives the capability; null without one. */
+  stated: Risk | null;
 }
 
-export function start(risk: Risk, stored: Risk | null = null, ledgerLines = 0, unchecked = true): Model {
+export function start(risk: Risk, stored: Risk | null = null, ledgerLines = 0, unchecked = true, stated: Risk | null = null): Model {
   return {
     unchecked,
+    stated,
     risk,
     stored,
     tick: 0,
@@ -243,7 +246,8 @@ export function archive(m: Model, checksPass: boolean): { model: Model; outcome:
   if (!reused && !checksPass) return { model: ran, outcome: 'refused-check' };
   return {
     outcome: 'archived',
-    // "Archiving a later change never lowers it: the stored risk becomes the higher of the two."
-    model: { ...ran, archived: true, ledgerLines: ran.ledgerLines + 1, stored: effectiveRisk(ran) },
+    // "Archiving a later change never lowers it: the stored risk becomes the higher of the two",
+    // "unless an approved risk statement says otherwise" (stored-risk).
+    model: { ...ran, archived: true, ledgerLines: ran.ledgerLines + 1, stored: ran.stated ?? effectiveRisk(ran) },
   };
 }

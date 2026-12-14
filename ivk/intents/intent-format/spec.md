@@ -36,7 +36,7 @@ The parser SHALL recognise the six old-format element headings regardless of cas
 
 ### Criterion: A capability is checked at its own risk
 Serves: Canonical capabilities keep their validation risk, Stored risk never falls
-`validate` SHALL check a canonical capability at its stored risk, else at the project default, and `--risk` SHALL override both. Archive SHALL store the higher of the risk a capability had and the change's.
+`validate` SHALL check a canonical capability at its stored risk, else at the project default, and `--risk` SHALL override both. For an existing capability, archive SHALL store the higher of the risk it had and the change's, unless an approved risk statement names it.
 
 #### Scenario: A low-risk capability in a standard-default project
 - GIVEN a canonical capability with two elements and a stored risk of `low`
@@ -72,6 +72,19 @@ Serves: Canonical capabilities keep their validation risk, Stored risk never fal
 - THEN the risk stored for it has not fallen
 - CHECK: `npx vitest run tests/archive/archive.test.ts tests/change/merged.test.ts -t "stored risk never falls|a replaced capability with no stored risk keeps at least the project default|storedRisk never falls"`
 - BASELINE: the earlier workflow has worked this way since `governed-walkthrough`
+
+#### Scenario: A new capability keeps the change's risk
+- GIVEN a project whose default is `standard`
+- WHEN a change at `low` that adds a new capability is archived
+- THEN the capability is stored at `low`
+- CHECK: `npx vitest run tests/change/merged.test.ts -t "storedRisk never falls below the canonical risk"`
+- BASELINE: a new capability has been stored at the change's risk since `governed-walkthrough`
+
+#### Scenario: An approved statement lowers it
+- GIVEN a capability stored at `high` and an approved change with a risk statement to `standard`
+- WHEN the change is archived
+- THEN the capability is stored at `standard`
+- CHECK: `npx vitest run tests/stored-risk.test.ts -t "a statement lowers the stored risk"`
 
 ### Criterion: Deltas that do not fit are reported
 Serves: Deltas that do not fit are reported, The merged intent is what is validated

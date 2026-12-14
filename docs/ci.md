@@ -15,6 +15,12 @@ With the variable set, the test `project: this repository verifies`, which runs 
 whole `verify` from inside the suite, is skipped: the verify step answers it. Locally
 nothing changes: `npm test` runs every test and `verify` runs every check.
 
+The suite step also sets `VITEST_MAX_WORKERS: 2`. The runner has two cores, and
+Vitest's default of one worker fewer than the cores would run the test files one after
+another; with two workers the same tests run on both cores. On `main` at `d23f75b8` the
+step took 9 min 52 s with one worker
+([run 49245344470](https://github.com/jasperdk/intent-verification-kit/actions/runs/49245344470)).
+
 What this saved, measured on GitHub's runners (the whole `verify` job). The two runs are from the
 repository before it moved and exist only there:
 

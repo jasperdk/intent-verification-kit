@@ -97,10 +97,17 @@ export function newProjectWithOther(risk: model.Risk): Project {
   return { root, id: ID, dir: join(root, 'ivk/changes', ID), approvedIntent: null, now: countingClock(), edits: 0 };
 }
 
-/** A second change on the same capability, in the project of the first, with a complete intent and spec. */
-export function openSecond(first: Project, risk: model.Risk): Project {
+/**
+ * A second change on the same capability, in the project of the first, with a complete intent
+ * and spec; with `stated`, a risk statement from the stored risk `from` to it, in its change.yaml.
+ */
+export function openSecond(first: Project, risk: model.Risk, stated?: { from: model.Risk; to: model.Risk }): Project {
   const id = 'g';
-  write(first.root, flow2Files(id, { risk, intent: INTENT, spec: SPEC_UNCHECKED }));
+  const extra =
+    stated === undefined
+      ? ''
+      : `risk_statements:\n  - capability: ${CAPABILITY}\n    from: ${stated.from}\n    to: ${stated.to}\n    reason: "generated"\n`;
+  write(first.root, flow2Files(id, { risk, intent: INTENT, spec: SPEC_UNCHECKED, extra }));
   return { ...first, id, dir: join(first.root, 'ivk/changes', id), approvedIntent: null };
 }
 

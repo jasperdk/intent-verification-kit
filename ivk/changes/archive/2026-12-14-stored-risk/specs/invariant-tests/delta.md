@@ -32,3 +32,4 @@ held an approved risk statement for it, which sets it to the stated risk.
 
 ### Constraint: Tests only
 - CHECK: `npx vitest run tests/invariant-tests-scope.test.ts -t "nothing outside the tests uses the invariant tests"`
+- BASELINE: nothing under src/, bin/ or scripts/ has used the invariant tests since generated-invariant-tests wrote them

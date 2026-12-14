@@ -92,6 +92,7 @@ Serves: Agents propose it
 
 ### Constraint: No new routine step
 - CHECK: `npx vitest run tests/stored-risk.test.ts -t "without statements the approval hash and the archive are as before"`
+- BASELINE: a change without risk statements is approved and archived today exactly as this test expects
 
 ## Assumptions
 

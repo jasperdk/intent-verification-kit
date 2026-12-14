@@ -10,6 +10,7 @@ import { riskPolicy } from '../risk-policy.js';
 import { canonicalDir, capabilitiesUnder, type Change, readIfExists } from './load.js';
 import { storedRisk } from './merged.js';
 import { fileHint } from '../hints.js';
+import { isCanonical } from './risk-statements.js';
 
 /**
  * What one file of a capability (its intent or its spec) will be once a `flow: 2`
@@ -39,12 +40,17 @@ export interface MergedCapability {
 
 const sortedUnique = (items: string[]) => [...new Set(items)].sort();
 
-/** Every capability a change touches: `intents/` ∪ `specs/` ∪ `capabilities:`, sorted. */
+/**
+ * Every capability a change touches: `intents/` ∪ `specs/` ∪ `capabilities:` ∪ the
+ * capabilities its risk statements name that have a canonical intent, sorted. A statement
+ * for a capability without one is reported by `validate` and refused by `archive`.
+ */
 export function touchedCapabilities(change: Change): string[] {
   return sortedUnique([
     ...capabilitiesUnder(join(change.dir, 'intents')),
     ...capabilitiesUnder(join(change.dir, 'specs'), ['spec.md', 'delta.md']),
     ...change.capabilities,
+    ...(change.riskStatements ?? []).map((s) => s.capability).filter((capability) => isCanonical(change.root, capability)),
   ]);
 }
 
