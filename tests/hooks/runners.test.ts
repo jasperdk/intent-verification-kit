@@ -130,3 +130,34 @@ test('text that is no command is allowed', () => {
     allowed(command);
   }
 });
+
+// guard-low-points: a package given by an address with -p or --package, and a program under another name.
+test('an owner-only command after a renamed program is refused', () => {
+  for (const address of ADDRESSES) {
+    for (const call of OWNER) {
+      for (const command of [
+        `npx -p ${address} kit ${call}`,
+        `npx --package ${address} kit ${call}`,
+        `npx --package=${address} ./bin/kit.js ${call}`,
+        `bunx -p ${address} kit ${call}`,
+        `npm exec --package=${address} -- kit ${call}`,
+        `npm --silent exec -p ${address} -- kit ${call}`,
+        `pnpm --package=${address} dlx kit ${call}`,
+      ]) {
+        refused(command);
+      }
+    }
+  }
+  // Another tool from an address with its own command first, and a package given by its name.
+  allowed('npx -p github:someone/linter linter check approve');
+  allowed('npx -p typescript tsc approve');
+});
+
+// guard-low-points: `.` and `..` are paths, as `./` and `../` are.
+test('a bare dot as the package is an address', () => {
+  for (const runner of TAKES_A_PACKAGE) {
+    for (const address of ['.', '..']) {
+      for (const call of OWNER) refused(`${runner} ${address} ${call}`);
+    }
+  }
+});
