@@ -1,0 +1,1268 @@
+# What "ivk archive" replaced, for "ivk archive <change> --undo". Written by the CLI.
+capabilities:
+  - capability: inherited-rules
+    files:
+      intent.md: >
+        # inherited-rules
+
+
+        ## Intent
+
+
+        A rule that holds for the whole project has no place to be written once.
+        Each intent repeats it as a constraint: "No new runtime dependency"
+        stands 50 times in this repository's intents and archive, each time read
+        by the owner and each time given its own check. A rule nobody remembered
+        to repeat does not bind the change at all. Other tools solve this with
+        one constitution file, which stops working when a project is too large
+        for one file and when its areas need different rules.
+
+
+        This capability lets a project state a rule once, for the whole project
+        or for one context, and have every change it applies to inherit it.
+        Success is that the owner approves a rule once, an intent no longer
+        repeats it, an agent is told the rules that apply to its change and no
+        others, and the rule's checks still run.
+
+
+        ## Domain Context
+
+
+        - **Context:** a named area of a project, as the change `contexts`
+        defines it.
+
+        - **Rule:** a constraint that binds more than one capability, with its
+        checks.
+
+        - **Rule set:** rules kept together as a canonical intent and spec that
+        hold constraints only: `ivk/rules/` for the project,
+        `ivk/contexts/<context>/rules/` for a context.
+
+        - **In scope:** a rule is in scope for a capability when it is a project
+        rule, a rule of the capability's context, or a rule of another context
+        that says it applies everywhere.
+
+        - **Inherited constraint:** a rule in scope for a capability a change
+        touches.
+
+        - **Unchecked rule:** a rule whose spec says no check can show it, with
+        the reason.
+
+
+        ## Outcomes
+
+
+        ### Outcome: A rule is stated once
+
+        A project keeps its rules in the project rule set and each context's
+        rules in that context's rule set. A rule set is created and altered only
+        by `ivk archive` of an approved change, like any canonical intent.
+
+
+        ### Outcome: A context can make a rule apply everywhere
+
+        A context's rule applies to that context's capabilities. *My call:* a
+        rule may state that it applies to every context, so that a `platform`
+        context can own the technical rules of the whole project.
+
+
+        ### Outcome: A change inherits the rules in scope
+
+        An intent does not repeat an inherited constraint: `ivk validate` and
+        `ivk verify` treat it as part of every capability it is in scope for. A
+        constraint in a change with the name of an inherited one and different
+        text is an error.
+
+
+        ### Outcome: The owner sees inherited rules by name
+
+        The summary `ivk approve` prints lists each inherited constraint by name
+        and rule set, without its text, and the words are not counted towards
+        the reading limit. A rule's full text is shown when the rule itself is
+        approved.
+
+
+        ### Outcome: The agent is told the rules of its change
+
+        `ivk status <change>` names the rule sets in scope for the change, and
+        `ivk show <change>` prints their constraints in full. Rules that are not
+        in scope are not printed.
+
+
+        ### Outcome: Inherited checks run with the change
+
+        `ivk verify <change>` runs the checks of every rule in scope, and the
+        fidelity report has a row for each with the rule set it comes from. `ivk
+        verify` without a change runs the checks of every rule set once.
+
+
+        ### Outcome: An unchecked rule is judged once
+
+        An unchecked rule asks for the owner's acceptance in the change that
+        adds or alters it. *My call:* in a change that only inherits it, the
+        fidelity report lists it and no acceptance is asked for it, so the owner
+        is not asked the same question in every change.
+
+
+        ### Outcome: The documentation describes rules
+
+        The README and the documentation pages describe the rule sets, what is
+        in scope, what `approve` and `verify` show, and how a rule is changed.
+
+
+        ## Constraints
+
+
+        ### Constraint: A rule only adds
+
+        A rule set never removes or weakens a constraint, a check or a gate of a
+        capability, and a context's rule never weakens a project rule.
+
+
+        ### Constraint: Without rule sets nothing changes
+
+        In a project that has no rule set, every command prints and writes what
+        it does today. A project without contexts can still have project rules.
+
+
+        ### Constraint: Decisions already made keep their state
+
+        An approval or acceptance of an open change does not end because a rule
+        in scope for it was added or altered. The change's next verify run has
+        to pass the rule's checks before it is archived.
+
+
+        ### Constraint: Nothing gets weaker
+
+        The hooks, the guard and the ledger check protect a rule set as they
+        protect a canonical intent and spec.
+
+
+        ### Constraint: No new step for a person
+
+        No command, option or question is added for a person.
+
+
+        ### Constraint: No new runtime dependency
+
+        The runtime dependencies stay `commander` and `yaml`.
+
+
+        ## Out of Scope
+
+
+        Rules shared between repositories, the `inherits:` key of the first
+        design. Removing the constraints this repository's canonical intents
+        repeat today: a later change, once this is built. Outcomes, ethical
+        considerations and project sections in a rule set. Deciding from a pull
+        request's changed files which rules apply: the checks of every rule set
+        run in CI on every pull request already. Decisions about how something
+        is built, which the change `decision-records` covers.
+
+
+        ## Ethical Considerations
+
+
+        The people affected are the owner, who reads fewer words per change, and
+        every team a rule binds. What is lost is that the owner no longer reads
+        a rule's text in each change, so a rule could bind a change without
+        anyone looking at it again; its name is shown every time, its text was
+        approved once, and its checks run on every change. A rule set gives
+        whoever can change it power over many teams at once. It changes only
+        through an intent a person approves, and the guard protects it like any
+        canonical file.
+      spec.md: >
+        # Spec: inherited-rules
+
+
+        ## Criteria
+
+
+        ### Criterion: A rule set is kept once, in its own place
+
+        Serves: A rule is stated once
+
+        The project's rules SHALL be kept in the rule set `rules` at
+        `ivk/rules/` and a context's in `rules/<context>` at
+        `ivk/contexts/<context>/rules/`, each an intent of constraints only and
+        a spec of constraint checks only, written only by `ivk archive` of an
+        approved change that holds it under its `intents/` and `specs/`.
+
+
+        #### Scenario: A change creates the project rule set
+
+        - GIVEN a project without rule sets and an approved, verified change
+        that holds the rule set `rules` with one constraint and its check
+
+        - WHEN the change is archived
+
+        - THEN `ivk/rules/` holds the rule's intent and spec, and the ledger
+        line records the rule set like a capability
+
+        - CHECK: `npx vitest run tests/inherited-rules/sets.test.ts -t "an
+        archive creates the project rule set"`
+
+
+        #### Scenario: A change alters a context's rule set
+
+        - GIVEN a context with a rule set and an approved change whose delta
+        modifies one of its rules
+
+        - WHEN the change is verified and archived
+
+        - THEN the context's rule set holds the new text and the other rules as
+        they were
+
+        - CHECK: `npx vitest run tests/inherited-rules/sets.test.ts -t "an
+        archive alters a context's rule set by a delta"`
+
+
+        #### Scenario: A rule set holds constraints only
+
+        - GIVEN a rule set whose intent has an outcome or another section, whose
+        spec has a criterion, or whose intent has no constraint
+
+        - WHEN `ivk validate` runs
+
+        - THEN it reports each with its line and exits 1
+
+        - CHECK: `npx vitest run tests/inherited-rules/sets.test.ts -t "a rule
+        set with an outcome, a criterion or no constraint is reported"`
+
+
+        #### Scenario: The rule-set names are reserved
+
+        - GIVEN a capability named `rules` or `rules/<name>` that is no rule
+        set, a `place:` that names a rule set, or a rule set of a context nobody
+        has
+
+        - WHEN `ivk validate` runs and `ivk new` is asked for such a capability
+
+        - THEN validate reports each and new refuses it
+
+        - CHECK: `npx vitest run tests/inherited-rules/sets.test.ts -t "the
+        rule-set names are reserved"`
+
+
+        ### Criterion: A context's rule can apply everywhere
+
+        Serves: A context can make a rule apply everywhere
+
+        A rule of a context's rule set SHALL be in scope for that context's
+        capabilities only, unless a line of its text is `Applies to: every
+        context`; then it SHALL be in scope for every capability of the project.
+
+
+        #### Scenario: A context's rule stays in its context
+
+        - GIVEN contexts `billing` and `shipping`, each with a capability, and a
+        rule in `rules/billing`
+
+        - WHEN the rules in scope of a change touching the shipping capability
+        are asked for
+
+        - THEN the billing rule is not among them, and for the billing
+        capability it is
+
+        - CHECK: `npx vitest run tests/inherited-rules/scope.test.ts -t "a
+        context's rule is in scope for its own context only"`
+
+
+        #### Scenario: A platform rule applies everywhere
+
+        - GIVEN a rule in `rules/platform` with the line `Applies to: every
+        context`
+
+        - WHEN the rules in scope of a capability in another context and of one
+        in the flat layout are asked for
+
+        - THEN the rule is in scope for both
+
+        - CHECK: `npx vitest run tests/inherited-rules/scope.test.ts -t "a rule
+        that applies to every context is in scope everywhere"`
+
+
+        #### Scenario: The line in the project rule set
+
+        - GIVEN the project rule set with a rule that holds `Applies to: every
+        context`
+
+        - WHEN `ivk validate` runs
+
+        - THEN it warns that the line says nothing there and exits 0
+
+        - CHECK: `npx vitest run tests/inherited-rules/scope.test.ts -t "the
+        every-context line in the project rule set is a warning"`
+
+
+        ### Criterion: A change inherits the rules in scope
+
+        Serves: A change inherits the rules in scope, A rule only adds
+
+        `ivk validate` and `ivk verify` SHALL treat each rule in scope as a
+        constraint of every capability it is in scope for, reading the context a
+        capability will have after the change and the rule sets as the change
+        leaves them; a constraint with an inherited rule's name and other text
+        SHALL be an error, and the same text SHALL be no issue.
+
+
+        #### Scenario: The project rules reach every capability
+
+        - GIVEN a project with project rules, a capability in the flat layout
+        and one in a context
+
+        - WHEN the rules in scope of a change touching both are asked for
+
+        - THEN every project rule is in scope, each once
+
+        - CHECK: `npx vitest run tests/inherited-rules/scope.test.ts -t "project
+        rules are in scope for every capability, each once"`
+
+
+        #### Scenario: Project rules without contexts
+
+        - GIVEN a project with a project rule set and no contexts
+
+        - WHEN a change touching one of its capabilities is shown
+
+        - THEN the project rules are its inherited rules
+
+        - CHECK: `npx vitest run tests/inherited-rules/unchanged.test.ts -t
+        "project rules work without contexts"`
+
+
+        #### Scenario: A placed capability inherits its new context's rules
+
+        - GIVEN a change that places a capability into the context `billing`
+
+        - WHEN the rules in scope of the change are asked for
+
+        - THEN the rules of `billing` are in scope, and those of its old place's
+        context are not
+
+        - CHECK: `npx vitest run tests/inherited-rules/scope.test.ts -t "a
+        placed capability inherits the rules of the context it is placed in"`
+
+
+        #### Scenario: A rule the change alters is read as altered
+
+        - GIVEN a change that alters a project rule and touches a capability
+
+        - WHEN the rules in scope of the change are asked for
+
+        - THEN the rule has the text of the change
+
+        - CHECK: `npx vitest run tests/inherited-rules/scope.test.ts -t "a rule
+        set the change alters is read as the change leaves it"`
+
+
+        #### Scenario: A constraint that differs from a rule
+
+        - GIVEN a project rule and a change whose intent has a constraint of the
+        same name with other text
+
+        - WHEN `ivk validate` and `ivk verify <change>` run
+
+        - THEN both report the constraint as differing from the rule, name the
+        rule set, and exit 1 without running a check
+
+        - CHECK: `npx vitest run tests/inherited-rules/validate.test.ts -t "a
+        constraint with a rule's name and other text is an error"`
+
+
+        #### Scenario: A repeat of a rule
+
+        - GIVEN a project rule and a canonical intent that repeats it with the
+        same text in other line breaks
+
+        - WHEN `ivk validate` runs
+
+        - THEN it reports nothing about it and exits 0
+
+        - CHECK: `npx vitest run tests/inherited-rules/validate.test.ts -t "a
+        constraint that repeats a rule with the same text is no issue"`
+
+        - BASELINE: before this change no constraint was compared with a rule,
+        so a repeat was valid; the check keeps it valid once rules are read
+
+
+        #### Scenario: A context's rule under a project rule's name
+
+        - GIVEN a project rule and a context's rule of the same name in another
+        case
+
+        - WHEN `ivk validate` runs
+
+        - THEN it reports the name as used twice and exits 1
+
+        - CHECK: `npx vitest run tests/inherited-rules/validate.test.ts -t "a
+        rule name in two rule sets is an error"`
+
+
+        ### Criterion: The owner sees inherited rules by name
+
+        Serves: The owner sees inherited rules by name
+
+        The summary `ivk approve` prints, in full and in its short form, SHALL
+        list each rule in scope by name under its rule set, without its text,
+        and SHALL count none of those words towards the reading limit; a change
+        that alters a rule set SHALL show that rule set's text like any intent.
+
+
+        #### Scenario: The names, not the text
+
+        - GIVEN a change touching a capability with two project rules and one
+        platform rule in scope
+
+        - WHEN the approval summary and its short form are made
+
+        - THEN each lists the three rules by name under their rule sets and no
+        word of their text
+
+        - CHECK: `npx vitest run tests/inherited-rules/shown.test.ts -t "the
+        approval summary names the inherited rules without their text"`
+
+
+        #### Scenario: The reading limit
+
+        - GIVEN the same change with and without the rule sets
+
+        - WHEN the words the change asks the owner to read are counted
+
+        - THEN the count is the same
+
+        - CHECK: `npx vitest run tests/inherited-rules/shown.test.ts -t
+        "inherited rules add no word to the reading limit"`
+
+        - BASELINE: before this change no rule was read, so none was counted;
+        the check keeps the count once rules are
+
+
+        #### Scenario: Approving a rule shows its text
+
+        - GIVEN a change that adds a rule to the project rule set
+
+        - WHEN the approval summary is made
+
+        - THEN the rule's statement is shown in full, and the rule is not listed
+        again as inherited
+
+        - CHECK: `npx vitest run tests/inherited-rules/shown.test.ts -t "a
+        change that adds a rule shows its full text"`
+
+        - BASELINE: the summary shows the constraints of a new intent in full
+        today; the check keeps it so for a rule set, and keeps it out of the
+        inherited list
+
+
+        ### Criterion: The agent is told the rules of its change
+
+        Serves: The agent is told the rules of its change
+
+        `ivk status <change>` SHALL name the rule sets in scope for the change,
+        and `ivk show <change>` SHALL print each rule in scope in full under its
+        rule set, and neither SHALL print a rule that is not in scope.
+
+
+        #### Scenario: status names the rule sets
+
+        - GIVEN a change touching a billing capability, with project rules,
+        billing rules and shipping rules
+
+        - WHEN `ivk status <change>` runs
+
+        - THEN it names `rules` and `rules/billing` and not `rules/shipping`
+
+        - CHECK: `npx vitest run tests/inherited-rules/shown.test.ts -t "status
+        names the rule sets in scope"`
+
+
+        #### Scenario: show prints the rules in full
+
+        - GIVEN the same change
+
+        - WHEN `ivk show <change>` runs
+
+        - THEN it prints the text of each project and billing rule and no
+        shipping rule
+
+        - CHECK: `npx vitest run tests/inherited-rules/shown.test.ts -t "show
+        prints the rules in scope in full and no other"`
+
+
+        ### Criterion: Inherited checks run with the change
+
+        Serves: Inherited checks run with the change, A rule only adds
+
+        `ivk verify <change>` SHALL run the checks of every rule in scope beside
+        the change's own, each distinct command once, a failing rule SHALL fail
+        the run, and `fidelity.md` SHALL have a row for each rule with its rule
+        set; `ivk verify` without a change SHALL run the checks of every rule
+        set once.
+
+
+        #### Scenario: The rows of the fidelity report
+
+        - GIVEN a change with two rules in scope, one of them in a context
+
+        - WHEN `ivk verify <change>` passes
+
+        - THEN `fidelity.md` has the change's own rows as before and a row for
+        each rule with its rule set and status
+
+        - CHECK: `npx vitest run tests/inherited-rules/verify.test.ts -t
+        "fidelity has a row for each inherited rule with its rule set"`
+
+
+        #### Scenario: A failing rule
+
+        - GIVEN a change whose own checks pass and a rule in scope whose check
+        fails
+
+        - WHEN `ivk verify <change>` and `ivk archive <change>` run
+
+        - THEN verify exits 1 naming the rule's check, and archive refuses
+
+        - CHECK: `npx vitest run tests/inherited-rules/verify.test.ts -t "a
+        failing inherited check fails verify and refuses the archive"`
+
+
+        #### Scenario: A check shared by a rule and a capability
+
+        - GIVEN a rule whose check is also a check of the change's own spec
+
+        - WHEN `ivk verify <change>` runs
+
+        - THEN the command runs once
+
+        - CHECK: `npx vitest run tests/inherited-rules/verify.test.ts -t "a
+        check shared with a rule runs once"`
+
+
+        #### Scenario: verify without a change
+
+        - GIVEN a project rule set and a context's rule set
+
+        - WHEN `ivk verify` runs
+
+        - THEN each rule set is listed with its state and its checks ran once
+
+        - CHECK: `npx vitest run tests/inherited-rules/verify.test.ts -t "verify
+        without a change runs every rule set once"`
+
+
+        ### Criterion: An unchecked rule is asked about once
+
+        Serves: An unchecked rule is judged once
+
+        At a risk whose acceptance is asked when a row is unchecked, the change
+        that adds or alters a rule whose check is `none` SHALL ask for an
+        acceptance, and a change that only inherits it SHALL list it in
+        `fidelity.md` with its reason and ask nothing for it.
+
+
+        #### Scenario: The change that adds the rule
+
+        - GIVEN a high-risk change that adds a rule with `CHECK: none` and a
+        reason
+
+        - WHEN it passes verify
+
+        - THEN `ivk status` names `ivk accept` as the owner's next step
+
+        - CHECK: `npx vitest run tests/inherited-rules/judged.test.ts -t "an
+        unchecked rule asks for an acceptance in the change that adds it"`
+
+
+        #### Scenario: A change that inherits it
+
+        - GIVEN that rule archived, and a high-risk change whose own rows are
+        all checked
+
+        - WHEN it passes verify
+
+        - THEN `fidelity.md` lists the rule as unchecked with its reason, no
+        acceptance is asked and the change can be archived
+
+        - CHECK: `npx vitest run tests/inherited-rules/judged.test.ts -t "an
+        inherited unchecked rule is listed and asks nothing"`
+
+
+        ### Criterion: The documentation describes rules
+
+        Serves: The documentation describes rules
+
+        The README and the documentation pages SHALL describe the rule sets and
+        where they live, what is in scope, what `approve`, `status`, `show` and
+        `verify` show of them, and how a rule is added or changed.
+
+
+        #### Scenario: The pages
+
+        - GIVEN the README and the pages under `docs/`
+
+        - WHEN they are read
+
+        - THEN a page on rules covers each of those, the README names it, and
+        the pages of `approve`, `status`, `show`, `verify` and `validate`
+        describe what they show of rules
+
+        - CHECK: `npx vitest run tests/inherited-rules/docs.test.ts -t "the
+        documentation describes rule sets, scope and what the commands show"`
+
+
+        ## Constraint Checks
+
+
+        ### Constraint: Without rule sets nothing changes
+
+        - BASELINE: before this change no command reads a rule set; the check
+        keeps every output the same in a project without one
+
+        - CHECK: `npx vitest run tests/inherited-rules/unchanged.test.ts -t "a
+        project without rule sets prints and writes the same"`
+
+
+        ### Constraint: Decisions already made keep their state
+
+        - CHECK: `npx vitest run tests/inherited-rules/judged.test.ts -t "an
+        added rule ends no decision and the archive runs its check"`
+
+
+        ### Constraint: Nothing gets weaker
+
+        - CHECK: `npx vitest run tests/inherited-rules/protect.test.ts -t "the
+        hook refuses an edit of a rule set"`
+
+        - CHECK: `npx vitest run tests/inherited-rules/protect.test.ts -t "the
+        guard finds a rule set changed other than by an archive"`
+
+        - CHECK: `npx vitest run tests/inherited-rules/protect.test.ts -t
+        "ledger check finds a rule set that differs from its ledger line"`
+
+
+        ### Constraint: No new step for a person
+
+        - BASELINE: the commands and options are those of today; the check keeps
+        the list unchanged
+
+        - CHECK: `npx vitest run tests/inherited-rules/unchanged.test.ts -t "no
+        command, option or question is added"`
+
+
+        ### Constraint: No new runtime dependency
+
+        - BASELINE: the runtime dependencies are `commander` and `yaml` before
+        this change
+
+        - CHECK: `npx vitest run tests/inherited-rules/unchanged.test.ts -t "the
+        runtime dependencies stay commander and yaml"`
+
+
+        ## Assumptions
+
+
+        ### Assumption: A rule set is named like a capability
+
+        The intent says where rule sets live but not how a change names one. A
+        change names the project rule set `rules` and a context's
+        `rules/<context>` under its `intents/` and `specs/`, so that a rule set
+        is approved, merged, archived, recorded and protected by the paths a
+        capability already has, and those names are reserved.
+
+
+        ### Assumption: How a rule says it applies everywhere
+
+        The intent leaves open how a rule states it. It does so with the line
+        `Applies to: every context` in its own text, so that the owner reads it
+        when the rule is approved and changing it changes the rule.
+
+
+        ### Assumption: A repeat with the same text is allowed
+
+        The intent forbids a constraint with an inherited name and different
+        text, and leaves removing today's repeats to a later change. A repeat
+        with the same text is therefore no issue, so that this repository's
+        intents stay valid once a rule set exists.
+
+
+        ### Assumption: Altering a rule set asks about its other unchecked rules
+
+        A change that alters one rule of a rule set touches the whole rule set,
+        as a change touches a whole capability today, so an unchecked rule of
+        that rule set is asked about in that change too. The intent's "in a
+        change that only inherits it" does not cover such a change, and asking
+        keeps the rule of today for capabilities.
+
+
+        ### Assumption: Rules bind by the checked state, not by the change's
+        hashes
+
+        The intent says a decision made does not end because a rule changed, and
+        that the next verify run must pass the rule's checks before the archive.
+        The change's hashes therefore hold no rule text; a changed rule set
+        changes the checked state, so the archive cannot reuse an earlier run
+        and runs the rule's checks.
+      capability.yaml: |
+        risk: high
+verify.yaml: >
+  runs:
+    - n: 1
+      kind: red
+      commit: 395b83b6faac108d374f1943873be56a0d9c6cdf
+      clean: true
+      at: 2026-12-15T08:30:47.518Z
+      by: verify
+      intent: ca75a22349bc1af052dda048660920b8e79c63e74bea78e35cfa468ca4fc886b
+      spec: c15b0d04ff579a2efa21e07625fa75758d0d616c8a17447453b17b5bed026ec9
+      checks: 5
+      passed: 2
+      failed: 3
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/inherited-rules/reach.test.ts -t "a new rule that
+            differs from an untouched canonical constraint is refused"
+          status: failed
+          exit_code: 1
+          duration_ms: 1825
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/reach.test.ts -t "an added context
+            rule is checked against its own context's intents only"
+          status: failed
+          exit_code: 1
+          duration_ms: 1042
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/reach.test.ts -t "a new rule that
+            repeats an untouched canonical constraint is no issue"
+          status: passed
+          exit_code: 0
+          duration_ms: 976
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/reach.test.ts -t "a new project
+            rule under a context rule's name is refused"
+          status: failed
+          exit_code: 1
+          duration_ms: 1129
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/reach.test.ts -t "a new context
+            rule under another context rule's name is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 1119
+          tests: 1
+      items:
+        - capability: inherited-rules
+          kind: scenario
+          criterion: A changed rule set is checked against the canonical intents
+          name: A new project rule that differs from a canonical constraint
+          class: new
+          hash: 9ee12cca5dd26a1bde403240a1b868065305caafc5b22def8f5e3fd9dcca087c
+          red: true
+        - capability: inherited-rules
+          kind: scenario
+          criterion: A changed rule set is checked against the canonical intents
+          name: A context's rule reaches only its context
+          class: new
+          hash: 28dbe8dcb971cf1cbe9771a4263de1ee7e72c280702ebad415a01adaf45ead72
+          red: true
+        - capability: inherited-rules
+          kind: scenario
+          criterion: A changed rule set is checked against the canonical intents
+          name: A rule that repeats a canonical constraint
+          class: baseline
+          hash: 35e7ef43e248e335c2a17f5140937364281cffbee5886a2105ec8700eb8ff3fd
+          red: true
+        - capability: inherited-rules
+          kind: scenario
+          criterion: A rule name is checked against every other rule set
+          name: A project rule under a context rule's name
+          class: new
+          hash: cf944f16e6c8fe50d3122ae289b9f696be267a3d2d7d71cdb41a95047a51bdf9
+          red: true
+        - capability: inherited-rules
+          kind: scenario
+          criterion: A rule name is checked against every other rule set
+          name: Two context rules under one name, one applying everywhere
+          class: baseline
+          hash: f2fc170bf4b3c0e1ccf387ee96862f15923fa0413850c3994e21840073c0d60e
+          red: true
+    - n: 2
+      at: 2026-12-15T08:30:56.940Z
+      by: verify
+      intent: ca75a22349bc1af052dda048660920b8e79c63e74bea78e35cfa468ca4fc886b
+      spec: c15b0d04ff579a2efa21e07625fa75758d0d616c8a17447453b17b5bed026ec9
+      checks: 38
+      passed: 38
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/inherited-rules/sets.test.ts -t "an archive
+            creates the project rule set"
+          status: passed
+          exit_code: 0
+          duration_ms: 2123
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/sets.test.ts -t "an archive alters
+            a context's rule set by a delta"
+          status: passed
+          exit_code: 0
+          duration_ms: 769
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/sets.test.ts -t "a rule set with
+            an outcome, a criterion or no constraint is reported"
+          status: passed
+          exit_code: 0
+          duration_ms: 1143
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/sets.test.ts -t "the rule-set
+            names are reserved"
+          status: passed
+          exit_code: 0
+          duration_ms: 931
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/scope.test.ts -t "a context's rule
+            is in scope for its own context only"
+          status: passed
+          exit_code: 0
+          duration_ms: 744
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/scope.test.ts -t "a rule that
+            applies to every context is in scope everywhere"
+          status: passed
+          exit_code: 0
+          duration_ms: 701
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/scope.test.ts -t "the
+            every-context line in the project rule set is a warning"
+          status: passed
+          exit_code: 0
+          duration_ms: 751
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/scope.test.ts -t "project rules
+            are in scope for every capability, each once"
+          status: passed
+          exit_code: 0
+          duration_ms: 781
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/unchanged.test.ts -t "project
+            rules work without contexts"
+          status: passed
+          exit_code: 0
+          duration_ms: 885
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/scope.test.ts -t "a placed
+            capability inherits the rules of the context it is placed in"
+          status: passed
+          exit_code: 0
+          duration_ms: 1194
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/scope.test.ts -t "a rule set the
+            change alters is read as the change leaves it"
+          status: passed
+          exit_code: 0
+          duration_ms: 1373
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/validate.test.ts -t "a constraint
+            with a rule's name and other text is an error"
+          status: passed
+          exit_code: 0
+          duration_ms: 812
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/validate.test.ts -t "a constraint
+            that repeats a rule with the same text is no issue"
+          status: passed
+          exit_code: 0
+          duration_ms: 908
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/validate.test.ts -t "a rule name
+            in two rule sets is an error"
+          status: passed
+          exit_code: 0
+          duration_ms: 863
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/shown.test.ts -t "the approval
+            summary names the inherited rules without their text"
+          status: passed
+          exit_code: 0
+          duration_ms: 1264
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/shown.test.ts -t "inherited rules
+            add no word to the reading limit"
+          status: passed
+          exit_code: 0
+          duration_ms: 839
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/shown.test.ts -t "a change that
+            adds a rule shows its full text"
+          status: passed
+          exit_code: 0
+          duration_ms: 801
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/shown.test.ts -t "status names the
+            rule sets in scope"
+          status: passed
+          exit_code: 0
+          duration_ms: 748
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/shown.test.ts -t "show prints the
+            rules in scope in full and no other"
+          status: passed
+          exit_code: 0
+          duration_ms: 727
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/verify.test.ts -t "fidelity has a
+            row for each inherited rule with its rule set"
+          status: passed
+          exit_code: 0
+          duration_ms: 753
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/verify.test.ts -t "a failing
+            inherited check fails verify and refuses the archive"
+          status: passed
+          exit_code: 0
+          duration_ms: 870
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/verify.test.ts -t "a check shared
+            with a rule runs once"
+          status: passed
+          exit_code: 0
+          duration_ms: 932
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/verify.test.ts -t "verify without
+            a change runs every rule set once"
+          status: passed
+          exit_code: 0
+          duration_ms: 801
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/judged.test.ts -t "an unchecked
+            rule asks for an acceptance in the change that adds it"
+          status: passed
+          exit_code: 0
+          duration_ms: 921
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/judged.test.ts -t "an inherited
+            unchecked rule is listed and asks nothing"
+          status: passed
+          exit_code: 0
+          duration_ms: 963
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/docs.test.ts -t "the documentation
+            describes rule sets, scope and what the commands show"
+          status: passed
+          exit_code: 0
+          duration_ms: 641
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/reach.test.ts -t "a new rule that
+            differs from an untouched canonical constraint is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 772
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/reach.test.ts -t "an added context
+            rule is checked against its own context's intents only"
+          status: passed
+          exit_code: 0
+          duration_ms: 741
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/reach.test.ts -t "a new rule that
+            repeats an untouched canonical constraint is no issue"
+          status: passed
+          exit_code: 0
+          duration_ms: 754
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/reach.test.ts -t "a new project
+            rule under a context rule's name is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 771
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/reach.test.ts -t "a new context
+            rule under another context rule's name is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 761
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/unchanged.test.ts -t "a project
+            without rule sets prints and writes the same"
+          status: passed
+          exit_code: 0
+          duration_ms: 833
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/judged.test.ts -t "an added rule
+            ends no decision and the archive runs its check"
+          status: passed
+          exit_code: 0
+          duration_ms: 802
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/protect.test.ts -t "the hook
+            refuses an edit of a rule set"
+          status: passed
+          exit_code: 0
+          duration_ms: 751
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/protect.test.ts -t "the guard
+            finds a rule set changed other than by an archive"
+          status: passed
+          exit_code: 0
+          duration_ms: 826
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/protect.test.ts -t "ledger check
+            finds a rule set that differs from its ledger line"
+          status: passed
+          exit_code: 0
+          duration_ms: 765
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/unchanged.test.ts -t "no command,
+            option or question is added"
+          status: passed
+          exit_code: 0
+          duration_ms: 751
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/unchanged.test.ts -t "the runtime
+            dependencies stay commander and yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 720
+          tests: 1
+    - n: 3
+      at: 2026-12-15T08:31:44.993Z
+      by: archive
+      intent: ca75a22349bc1af052dda048660920b8e79c63e74bea78e35cfa468ca4fc886b
+      spec: c15b0d04ff579a2efa21e07625fa75758d0d616c8a17447453b17b5bed026ec9
+      state: 3b3b2f0eb38b0387060640f8d2dcf01a8272adce6691944e187511f573ed8b48
+      checks: 38
+      passed: 38
+      failed: 0
+      unchecked: 0
+      ok: true
+      results:
+        - command: npx vitest run tests/inherited-rules/sets.test.ts -t "an archive
+            creates the project rule set"
+          status: passed
+          exit_code: 0
+          duration_ms: 771
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/sets.test.ts -t "an archive alters
+            a context's rule set by a delta"
+          status: passed
+          exit_code: 0
+          duration_ms: 761
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/sets.test.ts -t "a rule set with
+            an outcome, a criterion or no constraint is reported"
+          status: passed
+          exit_code: 0
+          duration_ms: 802
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/sets.test.ts -t "the rule-set
+            names are reserved"
+          status: passed
+          exit_code: 0
+          duration_ms: 813
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/scope.test.ts -t "a context's rule
+            is in scope for its own context only"
+          status: passed
+          exit_code: 0
+          duration_ms: 705
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/scope.test.ts -t "a rule that
+            applies to every context is in scope everywhere"
+          status: passed
+          exit_code: 0
+          duration_ms: 706
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/scope.test.ts -t "the
+            every-context line in the project rule set is a warning"
+          status: passed
+          exit_code: 0
+          duration_ms: 743
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/scope.test.ts -t "project rules
+            are in scope for every capability, each once"
+          status: passed
+          exit_code: 0
+          duration_ms: 762
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/unchanged.test.ts -t "project
+            rules work without contexts"
+          status: passed
+          exit_code: 0
+          duration_ms: 768
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/scope.test.ts -t "a placed
+            capability inherits the rules of the context it is placed in"
+          status: passed
+          exit_code: 0
+          duration_ms: 680
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/scope.test.ts -t "a rule set the
+            change alters is read as the change leaves it"
+          status: passed
+          exit_code: 0
+          duration_ms: 690
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/validate.test.ts -t "a constraint
+            with a rule's name and other text is an error"
+          status: passed
+          exit_code: 0
+          duration_ms: 815
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/validate.test.ts -t "a constraint
+            that repeats a rule with the same text is no issue"
+          status: passed
+          exit_code: 0
+          duration_ms: 785
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/validate.test.ts -t "a rule name
+            in two rule sets is an error"
+          status: passed
+          exit_code: 0
+          duration_ms: 750
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/shown.test.ts -t "the approval
+            summary names the inherited rules without their text"
+          status: passed
+          exit_code: 0
+          duration_ms: 760
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/shown.test.ts -t "inherited rules
+            add no word to the reading limit"
+          status: passed
+          exit_code: 0
+          duration_ms: 1027
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/shown.test.ts -t "a change that
+            adds a rule shows its full text"
+          status: passed
+          exit_code: 0
+          duration_ms: 873
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/shown.test.ts -t "status names the
+            rule sets in scope"
+          status: passed
+          exit_code: 0
+          duration_ms: 913
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/shown.test.ts -t "show prints the
+            rules in scope in full and no other"
+          status: passed
+          exit_code: 0
+          duration_ms: 698
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/verify.test.ts -t "fidelity has a
+            row for each inherited rule with its rule set"
+          status: passed
+          exit_code: 0
+          duration_ms: 715
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/verify.test.ts -t "a failing
+            inherited check fails verify and refuses the archive"
+          status: passed
+          exit_code: 0
+          duration_ms: 748
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/verify.test.ts -t "a check shared
+            with a rule runs once"
+          status: passed
+          exit_code: 0
+          duration_ms: 727
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/verify.test.ts -t "verify without
+            a change runs every rule set once"
+          status: passed
+          exit_code: 0
+          duration_ms: 771
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/judged.test.ts -t "an unchecked
+            rule asks for an acceptance in the change that adds it"
+          status: passed
+          exit_code: 0
+          duration_ms: 800
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/judged.test.ts -t "an inherited
+            unchecked rule is listed and asks nothing"
+          status: passed
+          exit_code: 0
+          duration_ms: 740
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/docs.test.ts -t "the documentation
+            describes rule sets, scope and what the commands show"
+          status: passed
+          exit_code: 0
+          duration_ms: 610
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/reach.test.ts -t "a new rule that
+            differs from an untouched canonical constraint is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 740
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/reach.test.ts -t "an added context
+            rule is checked against its own context's intents only"
+          status: passed
+          exit_code: 0
+          duration_ms: 698
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/reach.test.ts -t "a new rule that
+            repeats an untouched canonical constraint is no issue"
+          status: passed
+          exit_code: 0
+          duration_ms: 738
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/reach.test.ts -t "a new project
+            rule under a context rule's name is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 783
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/reach.test.ts -t "a new context
+            rule under another context rule's name is refused"
+          status: passed
+          exit_code: 0
+          duration_ms: 754
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/unchanged.test.ts -t "a project
+            without rule sets prints and writes the same"
+          status: passed
+          exit_code: 0
+          duration_ms: 833
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/judged.test.ts -t "an added rule
+            ends no decision and the archive runs its check"
+          status: passed
+          exit_code: 0
+          duration_ms: 767
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/protect.test.ts -t "the hook
+            refuses an edit of a rule set"
+          status: passed
+          exit_code: 0
+          duration_ms: 668
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/protect.test.ts -t "the guard
+            finds a rule set changed other than by an archive"
+          status: passed
+          exit_code: 0
+          duration_ms: 754
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/protect.test.ts -t "ledger check
+            finds a rule set that differs from its ledger line"
+          status: passed
+          exit_code: 0
+          duration_ms: 720
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/unchanged.test.ts -t "no command,
+            option or question is added"
+          status: passed
+          exit_code: 0
+          duration_ms: 684
+          tests: 1
+        - command: npx vitest run tests/inherited-rules/unchanged.test.ts -t "the runtime
+            dependencies stay commander and yaml"
+          status: passed
+          exit_code: 0
+          duration_ms: 699
+          tests: 1
