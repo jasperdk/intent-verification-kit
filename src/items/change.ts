@@ -146,10 +146,10 @@ export function itemRefusals(change: Change, merged?: MergedCapability[]): strin
 const word = (kind: string) => kind;
 
 /**
- * The lines the approval summary shows about items (`item-states`): one per outcome or
+ * The lines the approval summary starts with about items (`item-states`): one per outcome or
  * constraint the change supersedes or removes, and one per other changed outcome or
- * constraint whose promise changed, with its old and new text. A rename or a changed check
- * asks nothing and is not listed. None when there is nothing to show.
+ * constraint whose promise changed; the summary of the capability shows its old and new text.
+ * A rename or a changed check asks nothing and is not listed. None when there is nothing to show.
  */
 export function itemSummaryLines(change: Change): string[] {
   const lines: string[] = [];
@@ -160,13 +160,13 @@ export function itemSummaryLines(change: Change): string[] {
     }
     for (const r of plan.removed.filter((r) => intentItem(r.kind))) lines.push(`Removes ${word(r.kind)}: ${full(plan.capability, r.id)} "${r.name}"`);
     for (const r of plan.revised.filter((r) => intentItem(r.kind) && r.promise_changed)) {
-      lines.push(`Revises ${word(r.kind)}: ${full(plan.capability, r.id)} "${r.name}"`, `  was: ${oneLine(r.was)}`, `  now: ${oneLine(r.now)}`);
+      // Its old and its new text are what the summary shows of the capability below (approval-changes).
+      lines.push(`Revises ${word(r.kind)}: ${full(plan.capability, r.id)} "${r.name}" (old and new text below)`);
     }
   }
   return lines.length === 0 ? [] : [...lines, ''];
 }
 
-const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 /** The `Items:` line of `status`: what the change proposes, revises, supersedes and removes; null when it touches no item. */
 export function itemStatusLine(change: Change): string | null {

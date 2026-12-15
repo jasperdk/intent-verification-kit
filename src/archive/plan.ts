@@ -13,7 +13,6 @@ import { markRecord, removedLine, renderRecord, supersededLine } from '../decisi
 import { changeRule, ruleLine } from '../decision/rules.js';
 import { itemPlans } from '../items/change.js';
 import { ITEMS_FILE, renderItems } from '../items/entries.js';
-import { decisionItemWrites } from '../items/decisions.js';
 
 /**
  * What `archive` writes for a change, worked out before anything is written. `archive`
@@ -139,8 +138,6 @@ export function publishPlan(
   }
   for (const { published, by } of decisions.superseded) record(published.path, markRecord(published.text, supersededLine(by.name, change.id, date)));
   for (const published of decisions.removed) record(published.path, markRecord(published.text, removedLine(change.id, date)));
-  // The ids of the records of each scope the archive writes in (`item-states`): beside them, never in them.
-  for (const write of decisionItemWrites(change, decisions)) plan.writes.push(write);
   return plan;
 }
 

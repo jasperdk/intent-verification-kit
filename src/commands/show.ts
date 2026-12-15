@@ -62,7 +62,7 @@ function withRuleReasons(root: string, set: string, items: Array<{ name: string 
   for (const item of items) {
     const reasons = reasonsFor(root, set, item.name);
     if (reasons.length === 0) continue;
-    const at = out.findIndex((line) => line.trimEnd().endsWith(item.name));
+    const at = out.findIndex((line) => line.trimEnd().replace(/  \[[OCR]\d+, [a-z]+\]$/, '').endsWith(item.name));
     if (at === -1) continue;
     const indent = `${/^\s*/.exec(out[at])![0]}  `;
     out.splice(at + 1, 0, ...reasons.map((p) => `${indent}Reason: decision ${p.record.name} (ivk decisions --all)`));

@@ -343,8 +343,10 @@ change to it supplies a complete `intent.md` and a complete `spec.md`
 Every outcome, constraint and criterion of a capability in the current format has an id
 that never changes and is never given again: `O<n>` for an outcome, `C<n>` for a
 constraint, `R<n>` for a criterion (a requirement), counted per capability and written in
-full as `<capability>#O3`. A decision record has `D<n>`, counted per scope
-([decisions.md](decisions.md)). `ivk show <capability>` prints each id and state beside
+full as `<capability>#O3`. A decision record has `D<n>`, counted per scope in the order
+the ledger published the records ([decisions.md](decisions.md)); no file holds those ids,
+because an archive writes nothing under `ivk/decisions/` but records, and the ledger and
+the records only grow. `ivk show <capability>` prints each id and state beside
 its item, and `ivk show <capability>#O3` prints one item, also one that has ended.
 
 Each item has one of four states:
@@ -406,7 +408,7 @@ Who decides that a promise changed:
 
   `ivk approve` shows one line for each (`Supersedes outcome: …  by …`,
   `Removes constraint: …`) and, for every other outcome or constraint whose promise
-  changed, a `Revises` line with the old and the new text. `ivk validate`, `ivk verify`
+  changed, a `Revises` line; the old and the new text follow in the summary of the capability. `ivk validate`, `ivk verify`
   and `ivk archive` refuse an item superseded or removed without its name there
   (`item-unnamed`), a name that is no active outcome or constraint (`item-not-active`),
   and a name the change does not supersede or remove (`item-named-unused`).

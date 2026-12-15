@@ -33,12 +33,6 @@ function reversedNames(folder: string): Set<string> {
  */
 export function archiveWritesRecord(folder: string, base: string, path: string): boolean {
   const design = readIfExists(join(folder, 'design.md'));
-  // The ids of a scope's records (`item-states`): written by an archive that publishes or marks a record.
-  if (path.endsWith('/items.yaml')) {
-    const scope = recordPathOf(path)?.context ?? null;
-    const publishes = design !== null && parseDecisions(design).decisions.some((d) => (d.scope?.context ?? null) === scope);
-    return publishes || reversedNames(folder).size > 0;
-  }
   if (design !== null && parseDecisions(design).decisions.some((d) => recordLabel(d.scope?.context ?? null, d.name) === path)) return true;
   const before = readIfExists(join(base, path));
   if (before === null) return false;

@@ -68,8 +68,8 @@ test('the approve summary shows each supersede, removal and revision', () => {
   expect(text).toMatch(/Supersedes outcome: cap#O1 "First" by "Newer first"/);
   expect(text).toMatch(/Removes constraint: cap#C1 "Limit"/);
   expect(text).toMatch(/Revises outcome: cap#O2 "Second"/);
-  expect(text).toMatch(/was: The second thing holds\./);
-  expect(text).toMatch(/now: The second thing holds, and more\./);
+  expect(text).toMatch(/Was: +The second thing holds\./);
+  expect(text).toMatch(/Now: +The second thing holds, and more\./);
   // The added outcome asks nothing of the owner here: it is shown as today.
   expect(text).not.toMatch(/Revises outcome: .*Third/);
 });

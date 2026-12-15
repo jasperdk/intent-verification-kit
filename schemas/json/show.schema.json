@@ -310,6 +310,14 @@
                         },
                         "red": {
                           "type": "string"
+                        },
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[OCR][0-9]+$",
+                          "description": "Its id in the capability (item-states)."
+                        },
+                        "state": {
+                          "const": "active"
                         }
                       }
                     }
@@ -382,6 +390,61 @@
     },
     {
       "$ref": "#/$defs/error"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "One item by its id, <capability>#<id> (item-states).",
+      "required": [
+        "item",
+        "capability",
+        "id",
+        "kind",
+        "name",
+        "state",
+        "text"
+      ],
+      "properties": {
+        "item": {
+          "type": "string"
+        },
+        "capability": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[OCR][0-9]+$"
+        },
+        "kind": {
+          "enum": [
+            "outcome",
+            "constraint",
+            "criterion"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "active",
+            "superseded",
+            "removed"
+          ]
+        },
+        "since": {
+          "type": "string"
+        },
+        "ended_by": {
+          "type": "string"
+        },
+        "successor": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
     }
   ],
   "$defs": {

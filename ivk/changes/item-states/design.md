@@ -136,9 +136,13 @@ Where the build differs from the approach above, and why:
   `item-states` itself writes none.
 - **The last text is in the entry** (`text:`), not a path to an archive folder: one file
   says everything about an ended item, and later archives never change an ended entry.
-- **Decision ids.** `ivk/decisions/items.yaml` and `ivk/contexts/<context>/decisions/items.yaml`
-  are written by every archive that publishes or marks a record in that scope; without
-  one, ids follow the records' dates, then their paths.
+- **Decision ids have no file.** The canonical spec of `decision-records` says an archive
+  writes nothing under `ivk/decisions/` but records ("Two archives write no shared file"), and
+  a scope's `items.yaml` would be such a file. So a record's `D<n>` follows the order in which
+  the ledger published the records of its scope, then their paths; its state is its record's
+  own mark. The ledger only grows and a record is never deleted, so an id never moves, and no
+  record changes. This differs from the approved intent's "kept in a file beside the
+  canonical files" for decisions; the pull request names it for the owner.
 - **Where the rule lives.** `src/items/plan.ts` (`planItems`) works out, per capability,
   what is proposed, revised (with whether the promise changed), superseded (declared or
   forced for a criterion) and removed, and the entries afterwards. `src/items/change.ts`

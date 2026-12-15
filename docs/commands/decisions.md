@@ -11,7 +11,8 @@ Lists the [decisions](../decisions.md) `ivk archive` published, and reads only.
 | `--json` | the same as JSON |
 
 One line per decision: its [id](../intents-and-specs.md#ids-and-states) in its scope (`D<n>`,
-kept in that scope's `items.yaml`, never in the record), its name, where it applies, the change and date it was published
+in the order the ledger published the records, then their paths; never written in the
+record or in another file), its name, where it applies, the change and date it was published
 with, the number of its checks, the rule it gives the reason for, and with `--all` its
 successor:
 

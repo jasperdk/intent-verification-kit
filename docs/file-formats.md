@@ -25,7 +25,6 @@ ivk/
     <context>/intents/<capability>/ a capability in the context: intent.md, spec.md, capability.yaml
     <context>/decisions/<slug>.md   a decision record of the context (see decisions.md)
   decisions/<slug>.md               a decision record of the project, written by archive (see decisions.md)
-  decisions/items.yaml              the ids and states of the project's records (a context's: <context>/decisions/items.yaml)
   changes/
     <change>/
       change.yaml                   ID, risk, flow, implementer, corrects, approvals, acceptances (key reviews:)
@@ -282,8 +281,9 @@ on the new branch. The guard workflow Intent Verification Kit installs is for Gi
 
 ## `items.yaml`
 
-The ids and states of a capability's items, or of a scope's decision records
-([intents-and-specs.md](intents-and-specs.md#ids-and-states)). Only `ivk archive` writes
+The ids and states of a capability's items
+([intents-and-specs.md](intents-and-specs.md#ids-and-states)); decision records have none,
+their ids follow the ledger. Only `ivk archive` writes
 it; the hooks and the guard protect it as they protect a canonical spec. A capability
 without one takes its ids from the order of its items. One entry per item ever published:
 
@@ -304,8 +304,8 @@ without one takes its ids from the order of its items. One entry per item ever p
 
 | Key | Meaning |
 |---|---|
-| `id` | `O<n>`, `C<n>`, `R<n>` or `D<n>`; never given again |
-| `kind` | `outcome`, `constraint`, `criterion` or `decision` |
+| `id` | `O<n>`, `C<n>` or `R<n>`; never given again |
+| `kind` | `outcome`, `constraint` or `criterion` |
 | `name` | the item's name now, or when it ended |
 | `state` | `active`, `superseded` or `removed`; `proposed` is never stored |
 | `since` | the change that published it; absent for an id the order gave |

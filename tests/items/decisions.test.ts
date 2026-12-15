@@ -1,7 +1,6 @@
-// item-states (#494): decisions get ids in a file beside their records; the records keep their format.
-import { existsSync } from 'node:fs';
+// item-states (#494): decisions get ids in their scope; the records keep their format, and an archive writes no other file (decision-records).
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { parse } from 'yaml';
 import { expect, test, vi } from 'vitest';
 import { runDecisions } from '../../src/commands/decisions.js';
 import { project, write } from '../helpers/project.js';
@@ -16,17 +15,21 @@ test('decision ids are kept beside the records, which stay unchanged', () => {
   archive(root);
   const record = read(root, recordPath('New way'));
   expect(record).not.toMatch(/^Id:/m);
-  expect(existsSync(join(root, 'ivk/decisions/items.yaml'))).toBe(true);
-  expect(parse(read(root, 'ivk/decisions/items.yaml'))).toEqual([{ id: 'D1', kind: 'decision', name: 'New way', state: 'active', since: 'c1' }]);
+  expect(readdirSync(join(root, 'ivk/decisions'))).toEqual(['new-way.md']);
   expect(runDecisions({ cwd: root }).stdout).toMatch(/^D1 New way \(project\)/m);
 
   write(root, changeWith('c2', [decision('Newer way', { supersedes: ['New way'] })], { extra: 'decisions:\n  supersede: [New way]\n' }));
   makeVerified(root, 'c2');
   archive(root, 'c2');
-  const entries = parse(read(root, 'ivk/decisions/items.yaml')) as Array<Record<string, string>>;
-  expect(entries.find((e) => e.id === 'D1')).toMatchObject({ state: 'superseded', successor: 'D2', ended_by: 'c2' });
-  expect(entries.find((e) => e.id === 'D2')).toMatchObject({ name: 'Newer way', state: 'active' });
+  expect(readdirSync(join(root, 'ivk/decisions')).sort()).toEqual(['new-way.md', 'newer-way.md']);
   // The record changed only by the line decision-records adds.
   expect(read(root, recordPath('New way')).replace(/^Superseded by: .*\n/m, '')).toBe(record);
-  expect(runDecisions({ cwd: root, all: true }).stdout).toMatch(/^D1 New way \(project\).*superseded/m);
+  const all = runDecisions({ cwd: root, all: true }).stdout;
+  expect(all).toMatch(/^D1 New way \(project\).*superseded/m);
+  expect(all).toMatch(/^D2 Newer way \(project\)/m);
+  const listed = JSON.parse(runDecisions({ cwd: root, all: true, json: true }).stdout) as { all: Array<{ id: string; name: string }> };
+  expect(listed.all.map((d) => [d.id, d.name])).toEqual([
+    ['D1', 'New way'],
+    ['D2', 'Newer way'],
+  ]);
 });
