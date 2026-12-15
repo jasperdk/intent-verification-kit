@@ -1142,3 +1142,221 @@ runs:
         exit_code: 0
         duration_ms: 650
         tests: 1
+  - n: 4
+    at: 2026-12-15T16:27:30.552Z
+    by: verify
+    intent: 130725aa666a4943048917853175bc49fd680cfad57d7accf1d07fcf8ed52a08
+    spec: cf7d7f3784d256e8501889f24f34d45aa43a69267d74cb517b446b6b75a0baac
+    state: 76a1d8100a3f39fba2b09e4b030f46f54b854db7e6644ce74c9286284a94b875
+    decisions: ab63f481486c1841dbf988deec573e82271cd4f5c48ccc3e088245ceb292ed0f
+    checks: 34
+    passed: 34
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/project-readme/render.test.ts -t "the README gives
+          the purpose, the rules, the capabilities by context and the current
+          decisions, in that order"
+        status: passed
+        exit_code: 0
+        duration_ms: 657
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "a superseded
+          decision is not listed"
+        status: passed
+        exit_code: 0
+        duration_ms: 653
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "each entry links
+          to the file it comes from"
+        status: passed
+        exit_code: 0
+        duration_ms: 660
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "a capability's
+          line is the first sentence of its intent"
+        status: passed
+        exit_code: 0
+        duration_ms: 664
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "a first sentence
+          of 200 characters is kept and a longer one is cut at a word"
+        status: passed
+        exit_code: 0
+        duration_ms: 656
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "the purpose is
+          the Intent section of the project rule set, as written"
+        status: passed
+        exit_code: 0
+        duration_ms: 654
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "without a
+          project rule set the README says where the purpose is written"
+        status: passed
+        exit_code: 0
+        duration_ms: 650
+        tests: 1
+      - command: npx vitest run tests/project-readme/init.test.ts -t "init creates the
+          README with the other project files"
+        status: passed
+        exit_code: 0
+        duration_ms: 666
+        tests: 1
+      - command: npx vitest run tests/project-readme/init.test.ts -t "init rewrites a
+          stale README and says so, and leaves a current one"
+        status: passed
+        exit_code: 0
+        duration_ms: 667
+        tests: 1
+      - command: npx vitest run tests/project-readme/init.test.ts -t "init --dry-run and
+          --json list the README"
+        status: passed
+        exit_code: 0
+        duration_ms: 665
+        tests: 1
+      - command: npx vitest run tests/project-readme/init.test.ts -t "init leaves a
+          README that ivk did not write"
+        status: passed
+        exit_code: 0
+        duration_ms: 658
+        tests: 1
+      - command: npx vitest run tests/project-readme/init.test.ts -t "init names the
+          merge=union line when .gitattributes lacks it"
+        status: passed
+        exit_code: 0
+        duration_ms: 660
+        tests: 1
+      - command: npx vitest run tests/project-readme/archive.test.ts -t "archive
+          rewrites the README from the canonical files it leaves"
+        status: passed
+        exit_code: 0
+        duration_ms: 803
+        tests: 1
+      - command: npx vitest run tests/project-readme/archive.test.ts -t "archive --undo
+          rewrites the README from the canonical files it restores"
+        status: passed
+        exit_code: 0
+        duration_ms: 981
+        tests: 1
+      - command: npx vitest run tests/project-readme/archive.test.ts -t "archive leaves
+          a README of another format as it is and says so"
+        status: passed
+        exit_code: 0
+        duration_ms: 796
+        tests: 1
+      - command: npx vitest run tests/project-readme/report.test.ts -t "status tells the
+          agent to run init when the README has an older format"
+        status: passed
+        exit_code: 0
+        duration_ms: 672
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "two projects
+          with the same canonical files at different paths and times get the
+          same README"
+        status: passed
+        exit_code: 0
+        duration_ms: 657
+        tests: 1
+      - command: 'npx vitest run tests/project-readme/render.test.ts -t "format 1: the
+          README of the fixture project"'
+        status: passed
+        exit_code: 0
+        duration_ms: 651
+        tests: 1
+      - command: npx vitest run tests/project-readme/report.test.ts -t "validate warns
+          about a stale, a missing and an older-format README and names ivk
+          init"
+        status: passed
+        exit_code: 0
+        duration_ms: 719
+        tests: 1
+      - command: npx vitest run tests/project-readme/report.test.ts -t "validate reports
+          nothing about a current README"
+        status: passed
+        exit_code: 0
+        duration_ms: 684
+        tests: 1
+      - command: npx vitest run tests/project-readme/protect.test.ts -t "the hook
+          refuses an edit of the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 659
+        tests: 1
+      - command: npx vitest run tests/project-readme/protect.test.ts -t "the guard fails
+          a pull request that edits the README by hand"
+        status: passed
+        exit_code: 0
+        duration_ms: 696
+        tests: 1
+      - command: npx vitest run tests/project-readme/protect.test.ts -t "the guard
+          accepts a README the archive wrote, and one left unchanged"
+        status: passed
+        exit_code: 0
+        duration_ms: 795
+        tests: 1
+      - command: npx vitest run tests/project-readme/protect.test.ts -t "the guard fails
+          a README the base branch's tool does not write and says to rewrite it
+          after the change is merged"
+        status: passed
+        exit_code: 0
+        duration_ms: 677
+        tests: 1
+      - command: npx vitest run tests/project-readme/init.test.ts -t "the instructions
+          block tells agents to read ivk/README.md"
+        status: passed
+        exit_code: 0
+        duration_ms: 663
+        tests: 1
+      - command: npx vitest run tests/project-readme/docs.test.ts -t "the documentation
+          describes the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 582
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "an empty project
+          gets a README that says each part is empty, and validate passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 680
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "no command, option or
+          question is added"
+        status: passed
+        exit_code: 0
+        duration_ms: 668
+        tests: 1
+      - command: npx vitest run tests/project-readme/archive.test.ts -t "writing the
+          README closes no gate and changes no ledger line"
+        status: passed
+        exit_code: 0
+        duration_ms: 756
+        tests: 1
+      - command: npx vitest run tests/decisions/protect.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 851
+        tests: 3
+      - command: npx vitest run tests/contexts/protect.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 1203
+        tests: 12
+      - command: npx vitest run tests/inherited-rules/protect.test.ts
+        status: passed
+        exit_code: 0
+        duration_ms: 776
+        tests: 3
+      - command: npx vitest run tests/contexts/layout.test.ts -t "the runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 663
+        tests: 1
+      - command: npx vitest run tests/project-readme/render.test.ts -t "no command reads
+          the project README"
+        status: passed
+        exit_code: 0
+        duration_ms: 652
+        tests: 1

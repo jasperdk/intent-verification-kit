@@ -1,6 +1,6 @@
 # Fidelity: project-readme
 
-Verified: run 3 at 2026-12-15T16:22:53.252Z, 34 of 34 checks passed
+Verified: run 4 at 2026-12-15T16:27:30.552Z, 34 of 34 checks passed
 Removed: none
 
 | Capability | Kind | Item | Served by | Status | Changed | Class | Red |
@@ -73,40 +73,40 @@ A red run is a record the agent writes, not proof that it came before the code. 
 
 | Check | Status | Exit | Duration | Tests |
 |---|---|---|---|---|
-| `npx vitest run tests/project-readme/render.test.ts -t "the README gives the purpose, the rules, the capabilities by context and the current decisions, in that order"` | passed | 0 | 642 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "a superseded decision is not listed"` | passed | 0 | 648 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "each entry links to the file it comes from"` | passed | 0 | 651 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "a capability's line is the first sentence of its intent"` | passed | 0 | 646 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "a first sentence of 200 characters is kept and a longer one is cut at a word"` | passed | 0 | 649 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "the purpose is the Intent section of the project rule set, as written"` | passed | 0 | 648 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "without a project rule set the README says where the purpose is written"` | passed | 0 | 648 ms | 1 |
-| `npx vitest run tests/project-readme/init.test.ts -t "init creates the README with the other project files"` | passed | 0 | 652 ms | 1 |
-| `npx vitest run tests/project-readme/init.test.ts -t "init rewrites a stale README and says so, and leaves a current one"` | passed | 0 | 657 ms | 1 |
-| `npx vitest run tests/project-readme/init.test.ts -t "init --dry-run and --json list the README"` | passed | 0 | 670 ms | 1 |
-| `npx vitest run tests/project-readme/init.test.ts -t "init leaves a README that ivk did not write"` | passed | 0 | 706 ms | 1 |
-| `npx vitest run tests/project-readme/init.test.ts -t "init names the merge=union line when .gitattributes lacks it"` | passed | 0 | 679 ms | 1 |
-| `npx vitest run tests/project-readme/archive.test.ts -t "archive rewrites the README from the canonical files it leaves"` | passed | 0 | 790 ms | 1 |
-| `npx vitest run tests/project-readme/archive.test.ts -t "archive --undo rewrites the README from the canonical files it restores"` | passed | 0 | 983 ms | 1 |
-| `npx vitest run tests/project-readme/archive.test.ts -t "archive leaves a README of another format as it is and says so"` | passed | 0 | 790 ms | 1 |
-| `npx vitest run tests/project-readme/report.test.ts -t "status tells the agent to run init when the README has an older format"` | passed | 0 | 660 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "two projects with the same canonical files at different paths and times get the same README"` | passed | 0 | 647 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "format 1: the README of the fixture project"` | passed | 0 | 652 ms | 1 |
-| `npx vitest run tests/project-readme/report.test.ts -t "validate warns about a stale, a missing and an older-format README and names ivk init"` | passed | 0 | 705 ms | 1 |
-| `npx vitest run tests/project-readme/report.test.ts -t "validate reports nothing about a current README"` | passed | 0 | 674 ms | 1 |
-| `npx vitest run tests/project-readme/protect.test.ts -t "the hook refuses an edit of the project README"` | passed | 0 | 646 ms | 1 |
-| `npx vitest run tests/project-readme/protect.test.ts -t "the guard fails a pull request that edits the README by hand"` | passed | 0 | 685 ms | 1 |
-| `npx vitest run tests/project-readme/protect.test.ts -t "the guard accepts a README the archive wrote, and one left unchanged"` | passed | 0 | 780 ms | 1 |
-| `npx vitest run tests/project-readme/protect.test.ts -t "the guard fails a README the base branch's tool does not write and says to rewrite it after the change is merged"` | passed | 0 | 668 ms | 1 |
-| `npx vitest run tests/project-readme/init.test.ts -t "the instructions block tells agents to read ivk/README.md"` | passed | 0 | 651 ms | 1 |
-| `npx vitest run tests/project-readme/docs.test.ts -t "the documentation describes the project README"` | passed | 0 | 575 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "an empty project gets a README that says each part is empty, and validate passes"` | passed | 0 | 667 ms | 1 |
-| `npx vitest run tests/contexts/layout.test.ts -t "no command, option or question is added"` | passed | 0 | 663 ms | 1 |
-| `npx vitest run tests/project-readme/archive.test.ts -t "writing the README closes no gate and changes no ledger line"` | passed | 0 | 750 ms | 1 |
-| `npx vitest run tests/decisions/protect.test.ts` | passed | 0 | 848 ms | 3 |
-| `npx vitest run tests/contexts/protect.test.ts` | passed | 0 | 1215 ms | 12 |
+| `npx vitest run tests/project-readme/render.test.ts -t "the README gives the purpose, the rules, the capabilities by context and the current decisions, in that order"` | passed | 0 | 657 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "a superseded decision is not listed"` | passed | 0 | 653 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "each entry links to the file it comes from"` | passed | 0 | 660 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "a capability's line is the first sentence of its intent"` | passed | 0 | 664 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "a first sentence of 200 characters is kept and a longer one is cut at a word"` | passed | 0 | 656 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "the purpose is the Intent section of the project rule set, as written"` | passed | 0 | 654 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "without a project rule set the README says where the purpose is written"` | passed | 0 | 650 ms | 1 |
+| `npx vitest run tests/project-readme/init.test.ts -t "init creates the README with the other project files"` | passed | 0 | 666 ms | 1 |
+| `npx vitest run tests/project-readme/init.test.ts -t "init rewrites a stale README and says so, and leaves a current one"` | passed | 0 | 667 ms | 1 |
+| `npx vitest run tests/project-readme/init.test.ts -t "init --dry-run and --json list the README"` | passed | 0 | 665 ms | 1 |
+| `npx vitest run tests/project-readme/init.test.ts -t "init leaves a README that ivk did not write"` | passed | 0 | 658 ms | 1 |
+| `npx vitest run tests/project-readme/init.test.ts -t "init names the merge=union line when .gitattributes lacks it"` | passed | 0 | 660 ms | 1 |
+| `npx vitest run tests/project-readme/archive.test.ts -t "archive rewrites the README from the canonical files it leaves"` | passed | 0 | 803 ms | 1 |
+| `npx vitest run tests/project-readme/archive.test.ts -t "archive --undo rewrites the README from the canonical files it restores"` | passed | 0 | 981 ms | 1 |
+| `npx vitest run tests/project-readme/archive.test.ts -t "archive leaves a README of another format as it is and says so"` | passed | 0 | 796 ms | 1 |
+| `npx vitest run tests/project-readme/report.test.ts -t "status tells the agent to run init when the README has an older format"` | passed | 0 | 672 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "two projects with the same canonical files at different paths and times get the same README"` | passed | 0 | 657 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "format 1: the README of the fixture project"` | passed | 0 | 651 ms | 1 |
+| `npx vitest run tests/project-readme/report.test.ts -t "validate warns about a stale, a missing and an older-format README and names ivk init"` | passed | 0 | 719 ms | 1 |
+| `npx vitest run tests/project-readme/report.test.ts -t "validate reports nothing about a current README"` | passed | 0 | 684 ms | 1 |
+| `npx vitest run tests/project-readme/protect.test.ts -t "the hook refuses an edit of the project README"` | passed | 0 | 659 ms | 1 |
+| `npx vitest run tests/project-readme/protect.test.ts -t "the guard fails a pull request that edits the README by hand"` | passed | 0 | 696 ms | 1 |
+| `npx vitest run tests/project-readme/protect.test.ts -t "the guard accepts a README the archive wrote, and one left unchanged"` | passed | 0 | 795 ms | 1 |
+| `npx vitest run tests/project-readme/protect.test.ts -t "the guard fails a README the base branch's tool does not write and says to rewrite it after the change is merged"` | passed | 0 | 677 ms | 1 |
+| `npx vitest run tests/project-readme/init.test.ts -t "the instructions block tells agents to read ivk/README.md"` | passed | 0 | 663 ms | 1 |
+| `npx vitest run tests/project-readme/docs.test.ts -t "the documentation describes the project README"` | passed | 0 | 582 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "an empty project gets a README that says each part is empty, and validate passes"` | passed | 0 | 680 ms | 1 |
+| `npx vitest run tests/contexts/layout.test.ts -t "no command, option or question is added"` | passed | 0 | 668 ms | 1 |
+| `npx vitest run tests/project-readme/archive.test.ts -t "writing the README closes no gate and changes no ledger line"` | passed | 0 | 756 ms | 1 |
+| `npx vitest run tests/decisions/protect.test.ts` | passed | 0 | 851 ms | 3 |
+| `npx vitest run tests/contexts/protect.test.ts` | passed | 0 | 1203 ms | 12 |
 | `npx vitest run tests/inherited-rules/protect.test.ts` | passed | 0 | 776 ms | 3 |
-| `npx vitest run tests/contexts/layout.test.ts -t "the runtime dependencies are commander and yaml"` | passed | 0 | 657 ms | 1 |
-| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 650 ms | 1 |
+| `npx vitest run tests/contexts/layout.test.ts -t "the runtime dependencies are commander and yaml"` | passed | 0 | 663 ms | 1 |
+| `npx vitest run tests/project-readme/render.test.ts -t "no command reads the project README"` | passed | 0 | 652 ms | 1 |
 
 ## Dropped checks
 
