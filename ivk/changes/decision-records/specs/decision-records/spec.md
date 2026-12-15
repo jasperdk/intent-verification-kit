@@ -15,7 +15,7 @@ A `### Decision: <name>` heading outside a fence in a change's `design.md` SHALL
 #### Scenario: A decision without a required line
 - GIVEN a decision without a reason, one without a rejected choice, one without `Applies to:` and one without a check
 - WHEN `ivk validate` runs
-- THEN it exits 2 and reports `decision-invalid` for each with its line
+- THEN it exits 1 and reports `decision-invalid` for each with its line
 - CHECK: `npx vitest run tests/decisions/design.test.ts -t "validate reports a decision without a reason, a rejected choice, a scope or a check"`
 
 #### Scenario: An unknown context

@@ -39,6 +39,6 @@ test('a decision that names a rule of the change is listed with the rule', () =>
 test('validate reports a decision that names an unknown rule', () => {
   const root = project(adding('No such rule'));
   const r = runValidate({ cwd: root });
-  expect(r.exitCode, r.stdout).toBe(2);
+  expect(r.exitCode, r.stdout).toBe(1);
   expect(r.stdout).toMatch(/decision-unknown-rule .*No such rule/);
 });

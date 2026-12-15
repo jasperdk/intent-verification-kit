@@ -25,7 +25,7 @@ const gate = (root: string, id = 'c1') => {
 test('a supersede not named in change.yaml is refused by validate and archive', () => {
   const root = project({ ...published('Old way'), ...changeWith('c1', [decision('New way', { supersedes: ['Old way'] })]) });
   const validated = runValidate({ cwd: root });
-  expect(validated.exitCode, validated.stdout).toBe(2);
+  expect(validated.exitCode, validated.stdout).toBe(1);
   expect(validated.stdout).toContain('decision-unnamed');
   approveIntentAs(root, 'c1');
   const r = runArchive({ cwd: root, change: 'c1', runner: passingRunner });
@@ -41,7 +41,7 @@ test('validate reports a named decision that is not current or not superseded', 
     ...changeWith('c1', [decision('Unrelated')], { extra: 'decisions:\n  supersede: [Gone way, Current way]\n' }),
   });
   const r = runValidate({ cwd: root });
-  expect(r.exitCode, r.stdout).toBe(2);
+  expect(r.exitCode, r.stdout).toBe(1);
   expect(r.stdout).toMatch(/decision-not-current .*Gone way/);
   expect(r.stdout).toMatch(/decision-named-unused .*Current way/);
 });

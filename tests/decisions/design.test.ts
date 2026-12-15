@@ -73,7 +73,7 @@ test('validate reports a decision without a reason, a rejected choice, a scope o
   const root = project(changeWith('c1', []));
   writeFileSync(join(root, 'ivk/changes/c1/design.md'), text);
   const r = runValidate({ cwd: root });
-  expect(r.exitCode, r.stdout).toBe(2);
+  expect(r.exitCode, r.stdout).toBe(1);
   const lines = findings(root, 'decision-invalid');
   const headings = ['No reason', 'No rejected', 'No scope', 'No check'].map(
     (name) => `ivk/changes/c1/design.md:${text.split('\n').indexOf(`### Decision: ${name}`) + 1}`,
@@ -85,7 +85,7 @@ test('validate reports a decision without a reason, a rejected choice, a scope o
 test('validate reports a decision for a context the project and the change do not have', () => {
   const root = project({ ...context('billing'), ...changeWith('c1', [decision('In billing', { applies: 'context billing' }), decision('Nowhere', { applies: 'context nowhere' })]) });
   const r = runValidate({ cwd: root });
-  expect(r.exitCode, r.stdout).toBe(2);
+  expect(r.exitCode, r.stdout).toBe(1);
   expect(findings(root, 'decision-unknown-context')).toHaveLength(1);
   expect(r.stdout).toContain('nowhere');
 });
@@ -97,7 +97,7 @@ test('validate reports a decision name that is used twice or by a published reco
     ...changeWith('c1', [decision('Same name'), decision('SAME NAME'), decision('old way')]),
   });
   const r = runValidate({ cwd: root });
-  expect(r.exitCode, r.stdout).toBe(2);
+  expect(r.exitCode, r.stdout).toBe(1);
   expect(findings(root, 'decision-twice'), r.stdout).toHaveLength(2);
 });
 
