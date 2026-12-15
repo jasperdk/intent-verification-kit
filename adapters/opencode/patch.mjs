@@ -1,7 +1,7 @@
 // @ts-check
 // Reads an opencode `patch` call's `patchText` as opencode 2 reads and applies it
 // (packages/util/src/patch.ts at v2.5.1): the files it adds, updates, moves and deletes,
-// and the text each is left with. The grammar is Codex's `apply_patch`; opencode adds an
+// and the text each is left with. The grammar is the common `apply_patch` one; opencode adds an
 // optional `*** Environment ID:` line and a match that ignores Unicode punctuation.
 
 /**

@@ -52,7 +52,7 @@ function rulesOf(root) {
 
 /**
  * The spec skill where opencode reads project skills: the shared `.agents/skills/` file, the
- * same bytes as Codex's for this path. opencode takes a skill's id from its folder, so this and
+ * same bytes every adapter writes to this path. opencode takes a skill's id from its folder, so this and
  * `.claude/skills/ivk-spec/` are one skill there.
  * @param {{ name: string, description: string, body: string }} skill @param {string} mark
  */

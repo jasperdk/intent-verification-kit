@@ -32,6 +32,7 @@ const ANSWERS: Record<string, string> = {
   'src/commands/guard.ts': 'the findings; each finding carries its own hint',
   'adapters/claude-code/index.mjs': "exit 2 is Claude Code's refusal of a call; its text is the hook's or the loop's, with the hint",
   'adapters/codex/index.mjs': "exit 2 is Codex's refusal of a call, or its continue of a stop; its text is the hook's or the loop's, with the hint",
+  'adapters/opencode/index.mjs': "exit 2 is opencode's refusal of a call, which its plugin rejects; its text is the hook's, with the hint",
 };
 
 test('every exit 1 or 2 result is built by a helper that adds the hint', () => {
