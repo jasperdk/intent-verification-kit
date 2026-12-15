@@ -1,0 +1,431 @@
+runs:
+  - n: 1
+    kind: red
+    commit: b1c3bad9ef136fdc658fe4b3412e5fd3490bb008
+    clean: true
+    at: 2026-12-15T01:36:57.881Z
+    by: verify
+    intent: a0ae9536bc81dd9f29434e7851c8f90c84807906e89ca2a5de4bf044a8421497
+    spec: 841a5fe92a6f241fd27e21d1d1b3644cc93779301ce12b5649f782c0dbc64b4d
+    checks: 33
+    passed: 6
+    failed: 27
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/inherited-rules/sets.test.ts -t "an archive
+          creates the project rule set"
+        status: failed
+        exit_code: 1
+        duration_ms: 748
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/sets.test.ts -t "an archive alters
+          a context's rule set by a delta"
+        status: failed
+        exit_code: 1
+        duration_ms: 700
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/sets.test.ts -t "a rule set with
+          an outcome, a criterion or no constraint is reported"
+        status: failed
+        exit_code: 1
+        duration_ms: 747
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/sets.test.ts -t "the rule-set
+          names are reserved"
+        status: failed
+        exit_code: 1
+        duration_ms: 757
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/scope.test.ts -t "a context's rule
+          is in scope for its own context only"
+        status: failed
+        exit_code: 1
+        duration_ms: 682
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/scope.test.ts -t "a rule that
+          applies to every context is in scope everywhere"
+        status: failed
+        exit_code: 1
+        duration_ms: 686
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/scope.test.ts -t "the
+          every-context line in the project rule set is a warning"
+        status: failed
+        exit_code: 1
+        duration_ms: 1257
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/scope.test.ts -t "project rules
+          are in scope for every capability, each once"
+        status: failed
+        exit_code: 1
+        duration_ms: 909
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/unchanged.test.ts -t "project
+          rules work without contexts"
+        status: failed
+        exit_code: 1
+        duration_ms: 989
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/scope.test.ts -t "a placed
+          capability inherits the rules of the context it is placed in"
+        status: failed
+        exit_code: 1
+        duration_ms: 729
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/scope.test.ts -t "a rule set the
+          change alters is read as the change leaves it"
+        status: failed
+        exit_code: 1
+        duration_ms: 730
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/validate.test.ts -t "a constraint
+          with a rule's name and other text is an error"
+        status: failed
+        exit_code: 1
+        duration_ms: 724
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/validate.test.ts -t "a constraint
+          that repeats a rule with the same text is no issue"
+        status: passed
+        exit_code: 0
+        duration_ms: 759
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/validate.test.ts -t "a rule name
+          in two rule sets is an error"
+        status: failed
+        exit_code: 1
+        duration_ms: 739
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/shown.test.ts -t "the approval
+          summary names the inherited rules without their text"
+        status: failed
+        exit_code: 1
+        duration_ms: 799
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/shown.test.ts -t "inherited rules
+          add no word to the reading limit"
+        status: passed
+        exit_code: 0
+        duration_ms: 694
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/shown.test.ts -t "a change that
+          adds a rule shows its full text"
+        status: passed
+        exit_code: 0
+        duration_ms: 671
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/shown.test.ts -t "status names the
+          rule sets in scope"
+        status: failed
+        exit_code: 1
+        duration_ms: 717
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/shown.test.ts -t "show prints the
+          rules in scope in full and no other"
+        status: failed
+        exit_code: 1
+        duration_ms: 696
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/verify.test.ts -t "fidelity has a
+          row for each inherited rule with its rule set"
+        status: failed
+        exit_code: 1
+        duration_ms: 746
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/verify.test.ts -t "a failing
+          inherited check fails verify and refuses the archive"
+        status: failed
+        exit_code: 1
+        duration_ms: 780
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/verify.test.ts -t "a check shared
+          with a rule runs once"
+        status: failed
+        exit_code: 1
+        duration_ms: 875
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/verify.test.ts -t "verify without
+          a change runs every rule set once"
+        status: failed
+        exit_code: 1
+        duration_ms: 893
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/judged.test.ts -t "an unchecked
+          rule asks for an acceptance in the change that adds it"
+        status: failed
+        exit_code: 1
+        duration_ms: 805
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/judged.test.ts -t "an inherited
+          unchecked rule is listed and asks nothing"
+        status: failed
+        exit_code: 1
+        duration_ms: 747
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/docs.test.ts -t "the documentation
+          describes rule sets, scope and what the commands show"
+        status: failed
+        exit_code: 1
+        duration_ms: 838
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/unchanged.test.ts -t "a project
+          without rule sets prints and writes the same"
+        status: passed
+        exit_code: 0
+        duration_ms: 921
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/judged.test.ts -t "an added rule
+          ends no decision and the archive runs its check"
+        status: failed
+        exit_code: 1
+        duration_ms: 1153
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/protect.test.ts -t "the hook
+          refuses an edit of a rule set"
+        status: failed
+        exit_code: 1
+        duration_ms: 1343
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/protect.test.ts -t "the guard
+          finds a rule set changed other than by an archive"
+        status: failed
+        exit_code: 1
+        duration_ms: 988
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/protect.test.ts -t "ledger check
+          finds a rule set that differs from its ledger line"
+        status: failed
+        exit_code: 1
+        duration_ms: 888
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/unchanged.test.ts -t "no command,
+          option or question is added"
+        status: passed
+        exit_code: 0
+        duration_ms: 779
+        tests: 1
+      - command: npx vitest run tests/inherited-rules/unchanged.test.ts -t "the runtime
+          dependencies stay commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 817
+        tests: 1
+    items:
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A rule set is kept once, in its own place
+        name: A change creates the project rule set
+        class: new
+        hash: ff0030993b6e5788250c631b207ee65b514ccff8135aaba973aab15266be0605
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A rule set is kept once, in its own place
+        name: A change alters a context's rule set
+        class: new
+        hash: 6105a4fbd5e7306ed5f325443f588a2863c4b380f663fe89431f5012e41ce2c8
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A rule set is kept once, in its own place
+        name: A rule set holds constraints only
+        class: new
+        hash: edee1ce762e998ba4463ddac834b67a9030dbfcefa09527d35dd43388749d3c5
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A rule set is kept once, in its own place
+        name: The rule-set names are reserved
+        class: new
+        hash: 94a2da40a0dd0d560709a88b542f8a2ce629f49d59039246fa50091f9a9b4d78
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A context's rule can apply everywhere
+        name: A context's rule stays in its context
+        class: new
+        hash: a797f802f06be1188a5ff0cf87a4e9ade954b8ac11700c773e8fe871a1cf1037
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A context's rule can apply everywhere
+        name: A platform rule applies everywhere
+        class: new
+        hash: 4520cce513e6b00b5c32de4aa4449f7f3d64d0f720161f3ba36ac7932c9345f7
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A context's rule can apply everywhere
+        name: The line in the project rule set
+        class: new
+        hash: a63e60e9a343c536931817a932b7bd48ed08cfcc67779c24eb57bf1cb954fcb9
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A change inherits the rules in scope
+        name: The project rules reach every capability
+        class: new
+        hash: 892431fad53b028810df4a0c0808dbef865ba34e413565fa99114c08105c0106
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A change inherits the rules in scope
+        name: Project rules without contexts
+        class: new
+        hash: 9aa720ccb68dc155a648e1dc76b939f4fad40b4e65fd9dd8eecff5c1519c63a3
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A change inherits the rules in scope
+        name: A placed capability inherits its new context's rules
+        class: new
+        hash: f23f3689593a230663b30920bc911c5f92f425bc54b3132b921ae379c2ac1a43
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A change inherits the rules in scope
+        name: A rule the change alters is read as altered
+        class: new
+        hash: 14e5a34405f29acaaf15b0ea337300c8b5305863acb7288a10d6f5eec7742941
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A change inherits the rules in scope
+        name: A constraint that differs from a rule
+        class: new
+        hash: fd81379b4785a47946291a8fce05afa6cdb2e6cd744a0894e773d145b371066d
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A change inherits the rules in scope
+        name: A repeat of a rule
+        class: baseline
+        hash: 9194986447924ccb5b746d564eba096dc03c57e78337518465d0ed4a0e58084d
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: A change inherits the rules in scope
+        name: A context's rule under a project rule's name
+        class: new
+        hash: 2b0d9d859e3c38791ef522a84aa84971ce60679edf27e2f72cf08988ea667c4b
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: The owner sees inherited rules by name
+        name: The names, not the text
+        class: new
+        hash: 218fa023ad75538e5430d9d4904737036168ff77e0cb8e7459b078508341b8de
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: The owner sees inherited rules by name
+        name: The reading limit
+        class: baseline
+        hash: 8e4ab9a8450b76a3ed52b96c3f280f8f9f98b12e150876a0610029a076803c79
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: The owner sees inherited rules by name
+        name: Approving a rule shows its text
+        class: baseline
+        hash: e42a245f521f476b490f8053fd5e5c71ac90427fc7fbce4898fd0ac1cf16368d
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: The agent is told the rules of its change
+        name: status names the rule sets
+        class: new
+        hash: 78d17a828f8bf53991ca2a7b38d7ce4d3a60f6872a97b11758d6f7dc4ec319a7
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: The agent is told the rules of its change
+        name: show prints the rules in full
+        class: new
+        hash: fa472dbf610042108f6933dc30e3990dcf01413a118dc5e8348fa9d42ade0d3e
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: Inherited checks run with the change
+        name: The rows of the fidelity report
+        class: new
+        hash: beaf48f109397691443c10c66b70ff89113b197168f66236f199fc1e566129f7
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: Inherited checks run with the change
+        name: A failing rule
+        class: new
+        hash: 857070075e1201cb411017440d0000090aead00670adb1dcd9156a0885334924
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: Inherited checks run with the change
+        name: A check shared by a rule and a capability
+        class: new
+        hash: 178b87148e42f56d414be132c77271f276b149ddefd16ae45b368938b5f45d41
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: Inherited checks run with the change
+        name: verify without a change
+        class: new
+        hash: 4e15daa31063d671ebb37cf566ea52eef4d2a8112313869ad6efa9b3e423855c
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: An unchecked rule is asked about once
+        name: The change that adds the rule
+        class: new
+        hash: 95eccae77c925f8ac09b6f39ec29768dd20af03e15b1b20d815d592311a7b76a
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: An unchecked rule is asked about once
+        name: A change that inherits it
+        class: new
+        hash: c37a5dffe0b753fe2e0ad1570cc94c6a741b03b159bec0c3afd81852322d6b86
+        red: true
+      - capability: inherited-rules
+        kind: scenario
+        criterion: The documentation describes rules
+        name: The pages
+        class: new
+        hash: a934fa0b07049ab9c6826f7c2f5aaff41f634951c968bd6434f9137216086108
+        red: true
+      - capability: inherited-rules
+        kind: constraint
+        criterion: null
+        name: Without rule sets nothing changes
+        class: baseline
+        hash: a3a0c961a62a7585b2ad3b4fbcea6e733197c799f44f293f54592b4b0f8ff355
+        red: true
+      - capability: inherited-rules
+        kind: constraint
+        criterion: null
+        name: Decisions already made keep their state
+        class: new
+        hash: b884dd1bf9f39ad7eae9970da69cea5601730a6c4b9a29f169a9abaf2bc5882c
+        red: true
+      - capability: inherited-rules
+        kind: constraint
+        criterion: null
+        name: Nothing gets weaker
+        class: new
+        hash: bae984a9ea144e866e93975ca6aa98d11ff64a319cc47c87611489d4f56aae28
+        red: true
+      - capability: inherited-rules
+        kind: constraint
+        criterion: null
+        name: No new step for a person
+        class: baseline
+        hash: 46057d0af31ce7629102086a14998f673c28659ea96b974ef683dc8f60f1f267
+        red: true
+      - capability: inherited-rules
+        kind: constraint
+        criterion: null
+        name: No new runtime dependency
+        class: baseline
+        hash: 11089b3072db9d787d00656bae224394e64d406a72477ff25a1f0f3038c365fa
+        red: true
