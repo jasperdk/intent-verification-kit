@@ -2,11 +2,18 @@
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { runArchive } from '../../src/commands/archive.js';
-import { runValidate } from '../../src/commands/validate.js';
+import { runValidate as runValidateCommand } from '../../src/commands/validate.js';
+import { withCurrentReadme } from '../helpers/readme.js';
 import { approveIntentAs } from '../helpers/cli.js';
 import { project, snapshot } from '../helpers/project.js';
 import { passingRunner } from '../helpers/workflow.js';
 import { change, context, contextFile, flat, INTENT_NO_DOMAIN, inContext } from './fixture.js';
+
+/** validate, with a current project README (project-readme): the issues are those of the files each test is about. */
+const runValidate = (opts: Parameters<typeof runValidateCommand>[0]) => {
+  withCurrentReadme(opts.cwd);
+  return runValidateCommand(opts);
+};
 
 interface Found {
   path: string;

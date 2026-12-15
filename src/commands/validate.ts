@@ -37,6 +37,7 @@ import { agentNext, fileHint, ownerNext } from '../hints.js';
 import { hintIssue } from '../issue-hints.js';
 import { addedWords } from '../summary.js';
 import { riskStatementIssues } from '../change/risk-statements.js';
+import { README_PATH, readmeState } from '../readme/render.js';
 
 const INTENT_FILE = 'intent.md';
 const DELTA_FILE = 'delta.md';
@@ -91,6 +92,34 @@ export function hookReports(root: string): FileReport[] {
     byFile.set(hook.file, [...(byFile.get(hook.file) ?? []), { level: 'warning', code: HOOK_CODES[hook.state], message }]);
   }
   return [...byFile].map(([path, issues]) => ({ path, risk: null, issues: issues.map((issue) => hintIssue(root, path, issue)) }));
+}
+
+/**
+ * The project README (`project-readme`): a warning when it is missing, in an older format, or
+ * otherwise not what the tool writes from the canonical files. Warnings only, so that a new
+ * version of the tool that writes it differently breaks no project.
+ */
+export function readmeReports(root: string): FileReport[] {
+  const state = readmeState(root);
+  if (state.state === 'current') return [];
+  const issue: Issue =
+    state.state === 'missing'
+      ? { level: 'warning', code: 'readme-missing', message: `there is no ${README_PATH}, the project overview: run "ivk init" to write it` }
+      : state.state === 'older'
+        ? {
+            level: 'warning',
+            code: 'readme-format-old',
+            message: `${README_PATH} is in format ${state.format}, older than this version's: run "ivk init" to rewrite it`,
+          }
+        : {
+            level: 'warning',
+            code: 'readme-stale',
+            message:
+              state.format === null
+                ? `${README_PATH} was not written by ivk: move it elsewhere and run "ivk init" to write the project overview`
+                : `${README_PATH} is not what ivk writes from the canonical files: run "ivk init" to rewrite it`,
+          };
+  return [{ path: README_PATH, risk: null, issues: [{ ...issue, hint: agentNext(`run ivk init and commit ${README_PATH}`) }] }];
 }
 
 /**
@@ -675,7 +704,7 @@ export function runValidate(opts: ValidateOptions): CommandResult {
       opts.path === undefined
         ? decisionReports(root).map((r) => ({ path: r.path, risk: null, issues: r.issues.map((issue) => hintIssue(root, r.path, issue)) }))
         : [];
-    const extra = opts.path === undefined ? [...contexts, ...decisions, ...config.reports, ...hookReports(root), ...guidanceReports(root)] : [];
+    const extra = opts.path === undefined ? [...contexts, ...decisions, ...config.reports, ...hookReports(root), ...guidanceReports(root), ...readmeReports(root)] : [];
     const reports = [...validated.reports, ...extra];
     const errors = validated.errors + count(extra, 'error');
     const warnings = validated.warnings + count(extra, 'warning');

@@ -1,4 +1,5 @@
 import { rulesLine } from '../rules/display.js';
+import { statusLine as readmeLine } from '../readme/render.js';
 import { contextsLine } from '../context/display.js';
 import { decisionsLine } from '../decision/display.js';
 import { itemStatusLine } from '../items/change.js';
@@ -308,6 +309,9 @@ function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes
   if (items !== null) lines.push(items);
   const rules = rulesLine(change);
   if (rules !== null) lines.push(rules);
+  // The project README after a change to its format (project-readme): the next change's agent runs ivk init.
+  const readme = readmeLine(change.root);
+  if (readme !== null) lines.push(readme);
   lines.push(runLine(input));
   if (accept !== null) lines.push(`Accept: ${accept}`);
   if (acceptedFiles !== null) lines.push(acceptedFilesLine(acceptedFiles));

@@ -173,9 +173,11 @@ describe('init is safe to run again', () => {
     const before = snapshot(root);
     const r = runInit({ cwd: root, risk: 'high' });
     expect(r.exitCode).toBe(0);
-    const { 'AGENTS.md': agents, ...after } = snapshot(root);
+    // AGENTS.md and the project README (project-readme) are what it adds; nothing else changes.
+    const { 'AGENTS.md': agents, 'ivk/README.md': readme, ...after } = snapshot(root);
     expect(after).toEqual(before);
     expect(agents).toBe(`${instructionsBlock()}\n`);
+    expect(readme).toContain('- [cap](intents/cap/intent.md)');
     expect(r.stdout).toMatch(/--risk was not applied/);
     expect(r.stdout).not.toMatch(/config\.yaml \(/);
   });
@@ -227,6 +229,7 @@ describe('init shows what it will do', () => {
       { path: 'ivk/intents/', action: 'create' },
       { path: 'ivk/changes/', action: 'create' },
       { path: 'AGENTS.md', action: 'create' },
+      { path: 'ivk/README.md', action: 'create' },
     ]);
     expect(existsSync(join(root, 'AGENTS.md'))).toBe(true);
     expect(dry.next).toEqual([]);

@@ -12,6 +12,7 @@ import { checkCommand, checkWrite } from '../../src/hooks/rules.js';
 import { snapshot, write } from '../helpers/project.js';
 import { makeVerified, passingRunner } from '../helpers/workflow.js';
 import { C1, C2, commitAll, deltaProject, git } from './fixture.js';
+import { withCurrentReadme } from '../helpers/readme.js';
 
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });
@@ -40,6 +41,8 @@ function published(withHead = true): string {
   const root = deltaProject(C1, C2);
   makeVerified(root, 'c1');
   makeVerified(root, 'c2');
+  // A current project README (project-readme): archive rewrites it, and undo puts it back as it was.
+  withCurrentReadme(root);
   commitAll(root, 'two approved changes');
   const bare = join(realpathSync(mkdtempSync(join(tmpdir(), 'openintend-origin-'))), 'origin.git');
   git(root, 'clone', '-q', '--bare', root, bare);

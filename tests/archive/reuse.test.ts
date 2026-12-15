@@ -79,7 +79,9 @@ test('archive reuses a passing run when no file has changed: no check runs', () 
   expect(r.exitCode).toBe(0);
   expect(calls).toEqual([]);
   expect(r.stdout).toBe(
-    'c1: archived 1 capability(ies) (cap); verify run 1 passed earlier and no file has changed since, so no check was run again; one ledger line written',
+    'c1: archived 1 capability(ies) (cap); verify run 1 passed earlier and no file has changed since, so no check was run again; one ledger line written\n' +
+      // project-readme: archive writes the project overview from the canonical files it leaves.
+      'ivk/README.md rewritten from the canonical files',
   );
   expect(read(root, 'ivk/intents/cap/spec.md')).toBe(SPEC_OK);
   expect(existsSync(join(root, C))).toBe(false);

@@ -5,13 +5,20 @@ import { expect, test, vi } from 'vitest';
 import { runHooksInstall } from '../../src/commands/hooks.js';
 import { runGate } from '../../src/commands/gate.js';
 import { runStatus } from '../../src/commands/status.js';
-import { runValidate } from '../../src/commands/validate.js';
+import { runValidate as validate } from '../../src/commands/validate.js';
+import { withCurrentReadme } from '../helpers/readme.js';
 import { MATCHER as CLAUDE_MATCHER, SETTINGS } from '../../adapters/claude-code/index.mjs';
 import { WORKFLOW } from '../../src/hooks/installed.js';
 import { findProjectRoot, loopMaxRounds, loopNoProgressRounds, UsageError, verifyTimeoutMs } from '../../src/project.js';
 import { earlierFiles, flow2Files, INTENT_OK, project as helperProject, SPEC_OK, write } from '../helpers/project.js';
 import { withoutHint } from '../helpers/hints.js';
 import { agentNext, ISSUE_FIXES } from '../../src/hints.js';
+
+/** validate, with a current project README (project-readme): the issues are those of the files each test is about. */
+const runValidate = (opts: Parameters<typeof validate>[0]) => {
+  withCurrentReadme(opts.cwd);
+  return validate(opts);
+};
 
 // These tests start processes (git, the CLI, a stub): on a busy machine they take longer than the default 5 s.
 vi.setConfig({ testTimeout: 30_000 });

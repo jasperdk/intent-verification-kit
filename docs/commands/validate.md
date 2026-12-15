@@ -138,4 +138,7 @@ gives the fix of each code.
 | `red-unknown` | error | `red:` in a `change.yaml` holds a value other than `required` (reported against `change.yaml`) | set `red:` to `required`, or leave the key out |
 | `hook-missing` | warning | An Intent Verification Kit hook the project installed is missing (on the file it lives in); only the hooks of the harnesses chosen in `harnesses` count | run `ivk hooks install` |
 | `hook-out-of-date` | warning | An installed Intent Verification Kit hook is out of date | run `ivk hooks install` |
+| `readme-missing` | warning | There is no `ivk/README.md`, the [project README](../file-formats.md#the-project-readme) | run `ivk init` and commit the project README it writes |
+| `readme-stale` | warning | `ivk/README.md` is not what this version writes from the canonical files, or was not written by ivk (it has no format line) | run `ivk init` and commit the project README; move a README of your own elsewhere first |
+| `readme-format-old` | warning | `ivk/README.md` is in an older format than this version writes: a change to its format, or an upgrade of `ivk`, was merged | run `ivk init` and commit the project README |
 | `hooks-disabled` | warning | The hooks are turned off by `disableAllHooks` | take `disableAllHooks` out of the settings file, so the hooks run again |
