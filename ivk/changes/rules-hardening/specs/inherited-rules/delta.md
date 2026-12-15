@@ -24,12 +24,19 @@ When a change creates or alters a rule set, `ivk validate`, `ivk verify <change>
 - THEN neither reports it
 - CHECK: `npx vitest run tests/inherited-rules/reach.test.ts -t "a new rule that repeats an untouched canonical constraint is no issue"`
 
-### Criterion: A project rule name is checked against the context rule sets
+### Criterion: A rule name is checked against every other rule set
 Serves: A rule name is used once across rule sets in the change that adds it
-When a change creates or alters the project rule set, `ivk validate`, `ivk verify <change>` and `ivk archive <change>` SHALL report a rule whose name, in any case, a rule of a context's rule set uses, as the change leaves those rule sets.
+When a change creates or alters a rule set, `ivk validate`, `ivk verify <change>` and `ivk archive <change>` SHALL report a rule whose name, in any case, a rule of another rule set uses, as the change leaves those rule sets: the project rule set's names against every context's, and a context's against the project's and every other context's.
 
 #### Scenario: A project rule under a context rule's name
 - GIVEN a context's rule set with the rule "Amounts in cents", and a change that adds the project rule set with a rule "amounts in cents"
 - WHEN `ivk validate`, `ivk verify <change>` and `ivk archive <change>` run
 - THEN each reports the name as used twice on the change's rule-set intent and exits 1, and the archive publishes nothing
 - CHECK: `npx vitest run tests/inherited-rules/reach.test.ts -t "a new project rule under a context rule's name is refused"`
+
+#### Scenario: Two context rules under one name, one applying everywhere
+- GIVEN the rule set `rules/platform` with the rule "Amounts in cents" that holds `Applies to: every context`, and a change that adds the rule "amounts in cents" to `rules/billing`
+- WHEN `ivk validate` and `ivk verify <change>` run
+- THEN each reports the name as used twice on the change's rule-set intent and exits 1
+- CHECK: `npx vitest run tests/inherited-rules/reach.test.ts -t "a new context rule under another context rule's name is refused"`
+- BASELINE: a context's rule name is already checked against every other rule set; the check keeps it so for a rule that applies to every context
