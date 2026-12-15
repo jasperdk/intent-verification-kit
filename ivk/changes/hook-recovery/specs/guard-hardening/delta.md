@@ -7,8 +7,9 @@ Serves: A hook that cannot do its job refuses, Never an agent-settable bypass
 `ivk hook claude-code pre-tool-use` and `scripts/claude-hook.mjs` SHALL exit `2` with a
 message that says the hook failed, not that a rule was broken, when the input is not
 JSON, names no tool, or lacks the command or file the tool needs, and when checking the
-call fails, unless the call is a recovery command. When the hook's code cannot be
-loaded, the criterion "A stale build lets only the build through" decides instead.
+call fails. When the hook's code cannot be loaded, or `scripts/claude-hook.mjs` is told
+that checking failed, the criterion "A stale build lets only the build through" decides
+instead.
 
 #### Scenario: Input the hook cannot read
 - GIVEN empty input, text that is not JSON, JSON with no tool name, and a `Bash` call with no command
@@ -18,7 +19,7 @@ loaded, the criterion "A stale build lets only the build through" decides instea
 
 #### Scenario: A hook that fails while deciding
 - GIVEN an adapter whose check throws, and a project whose files make the rules throw
-- WHEN the hook runs on a call that is not a recovery command
+- WHEN the hook runs
 - THEN it exits `2` saying the hook failed while checking the call
 - CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "fails while"`
 
@@ -43,7 +44,7 @@ SHALL exit `2` for every other `pre-tool-use` call and for input it cannot read.
 
 #### Scenario: Everything else is refused
 - GIVEN the same copy
-- WHEN it is asked about `npm test`, `npm run build && ivk approve x`, `cd . && npm run build`, `npm run build > x`, `ivk approve x`, and an `Edit` of a file under `src/`
+- WHEN it is asked about `npm test`, `npm run build && openintend approve x`, `cd . && npm run build`, `npm run build > x`, `openintend approve x`, and an `Edit` of a file under `src/`
 - THEN each exits `2`
 - CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-stale-build: everything else is refused"`
 
@@ -87,7 +88,7 @@ with the route (look, go back, rebuild), and say that the hook failed, not a rul
 #### Scenario: The message of a deciding failure
 - GIVEN a copy whose adapter loads and throws while it checks a call
 - WHEN it refuses `npm test`
-- THEN its message says the hook failed while checking, holds the error, and lists the same recovery commands
+- THEN its message says the hook failed while checking, holds the error, and lists the same recovery commands, and its `stop` event exits `0` and prints the same text
 - CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: the deciding message names the route"`
 
 #### Scenario: Stopping
@@ -119,8 +120,8 @@ or more plain paths, each outside the protected paths.
 
 #### Scenario: Conflict markers in the adapter
 - GIVEN a repository in the middle of a merge whose `adapters/claude-code/index.mjs` holds conflict markers, with the hook script wired to it
-- WHEN it is asked about `git status`, `git diff`, `git merge --abort`, `npm run build` in that order, running each that passes
-- THEN each exits `0`, and after the abort the hook loads and decides again
+- WHEN it is asked about `git status`, `git diff`, `git merge --abort` and `npm run build`, and the git commands are run once they pass
+- THEN each exits `0`, and after the abort the hook loads and decides again: it lets `npm test` through and refuses `ivk approve x` by its rule
 - CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: conflict markers are undone"`
 
 #### Scenario: Plain paths outside the protected ones
@@ -139,15 +140,18 @@ recovery command SHALL exit `2`, also when it starts with one.
 - WHEN it is asked about `git status; ivk approve x`, `git status && rm -rf ivk`, `git diff | sh`, `git diff > ivk/ledger.jsonl`, `git status $(ivk approve x)`, `` git status `x` ``, `(git merge --abort)`, `git diff --output=ivk/ledger.jsonl` and `git merge --abort --no-verify`
 - THEN each exits `2`
 - CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: nothing hides behind a recovery command"`
+- BASELINE: while the hook cannot load, every call but the build is refused today; the check keeps these refused once the recovery commands pass
 
 #### Scenario: Paths that reach the protected ones
 - GIVEN the same copy
 - WHEN it is asked about `git checkout -- .`, `git checkout -- ivk/ledger.jsonl`, `git checkout -- IVK/x`, `git checkout -- src/../ivk/x`, `git checkout -- .claude/settings.json`, `git checkout -- .github/workflows/ivk-guard.yml`, `git checkout -- ':(top)ivk'`, `git checkout -- 'src/*'`, `git checkout -- -f`, `git checkout HEAD -- src/x.ts` and `git checkout --`
 - THEN each exits `2`
 - CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: protected paths are refused"`
+- BASELINE: while the hook cannot load, every call but the build is refused today; the check keeps these refused once the recovery commands pass
 
 #### Scenario: What stays a person's
 - GIVEN the same copy
 - WHEN it is asked about `git reset --hard HEAD~1`, `git rebase --abort`, `git stash`, and an `Edit` and a `Write` of `adapters/claude-code/index.mjs`
 - THEN each exits `2`
 - CHECK: `npx vitest run tests/hooks/fail-closed.test.ts -t "hook-recovery: the rest stays refused"`
+- BASELINE: while the hook cannot load, every call but the build is refused today; the check keeps these refused once the recovery commands pass

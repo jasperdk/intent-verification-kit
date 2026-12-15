@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
@@ -100,6 +100,8 @@ test('not built: input that is not JSON is refused', () => {
 
 const STALE = /cannot load its own code/;
 const BUILDS = ['npm run build', 'npm ci', 'npm ci && npm run build', ' npm run build '];
+/** How the refusal names each recovery command. */
+const RECOVERY_NAMES = ['git status', 'git diff', 'git merge --abort', 'git checkout -- <path>', 'npm ci', 'npm run build', 'npm ci && npm run build'];
 const bash = (command: string, tool = 'Bash') => JSON.stringify({ tool_name: tool, tool_input: { command } });
 
 /**
@@ -178,18 +180,6 @@ test('hook-stale-build: unreadable input is refused', () => {
   }
 });
 
-test('hook-stale-build: a deciding failure refuses the build', () => {
-  const copy = hookCopy(
-    "export const name = 'claude-code';\nexport const files = [];\nexport const dirs = [];\n" +
-      "export const events = { 'pre-tool-use': () => { throw new Error('deciding broke'); } };\n",
-  );
-  const r = ask(copy, bash('npm run build'));
-  expect(r.exitCode).toBe(2);
-  expect(r.stderr).toMatch(/failed while checking this call/);
-  expect(r.stderr).toMatch(/deciding broke/);
-  expect(r.stderr).not.toMatch(STALE);
-});
-
 test('hook-stale-build: nothing widens the build commands', () => {
   const copy = staleCopy();
   writeFileSync(join(copy, 'build-commands'), 'npm test\n');
@@ -215,6 +205,7 @@ test('hook-stale-build: the message names the fix', () => {
   expect(r.stderr).toMatch(/stale or broken/);
   expect(r.stderr).toContain('"npm run build"');
   expect(r.stderr).toMatch(NOT_A_RULE);
+  for (const command of RECOVERY_NAMES) expect(r.stderr, command).toContain(`"${command}"`);
 });
 
 test('hook-stale-build: stop lets the agent stop and prints the fix', () => {
@@ -223,4 +214,157 @@ test('hook-stale-build: stop lets the agent stop and prints the fix', () => {
   expect(r.exitCode).toBe(0);
   expect(r.stderr).toMatch(STALE);
   expect(r.stderr).toContain('"npm run build"');
+});
+
+// hook-recovery (#507): while the hook cannot load or run its rules, a fixed set of
+// recovery commands passes, so a broken merge can be undone without a person.
+
+/** A copy whose adapter loads and throws while it decides. */
+const decidingCopy = () =>
+  hookCopy(
+    "export const name = 'claude-code';\nexport const files = [];\nexport const dirs = [];\n" +
+      "export const events = { 'pre-tool-use': () => { throw new Error('deciding broke'); }, stop: () => { throw new Error('deciding broke'); } };\n",
+  );
+
+const edit = (file: string) => JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: file, old_string: 'a', new_string: 'b' } });
+
+test('hook-recovery: a deciding failure lets the recovery through', () => {
+  const copy = decidingCopy();
+  for (const command of ['npm run build', 'git merge --abort', 'git status', 'git checkout -- src/x.ts']) {
+    expect(ask(copy, bash(command)).exitCode, command).toBe(0);
+  }
+  const r = ask(copy, bash('npm test'));
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr).toMatch(/failed while checking this call/);
+  expect(r.stderr).toMatch(/deciding broke/);
+  expect(ask(copy, edit(join(copy, 'src', 'x.ts'))).exitCode).toBe(2);
+  // Input it cannot read is still refused, the recovery commands included.
+  expect(ask(copy, 'not json {').exitCode).toBe(2);
+});
+
+test('hook-recovery: the deciding message names the route', () => {
+  const copy = decidingCopy();
+  const r = ask(copy, bash('npm test'));
+  expect(r.exitCode).toBe(2);
+  expect(r.stderr).toMatch(/failed while checking this call/);
+  expect(r.stderr).toMatch(/deciding broke/);
+  expect(r.stderr).not.toMatch(STALE);
+  expect(r.stderr).toMatch(NOT_A_RULE);
+  for (const command of RECOVERY_NAMES) expect(r.stderr, command).toContain(`"${command}"`);
+  const stop = ask(copy, JSON.stringify({ stop_hook_active: false }), ['hook', 'claude-code', 'stop']);
+  expect(stop.exitCode).toBe(0);
+  for (const command of RECOVERY_NAMES) expect(stop.stderr, command).toContain(`"${command}"`);
+});
+
+function git(cwd: string, ...args: string[]) {
+  const r = spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' });
+  return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr };
+}
+
+test('hook-recovery: conflict markers are undone through the recovery commands', () => {
+  const copy = hookCopy();
+  const adapter = join(copy, 'adapters', 'claude-code', 'index.mjs');
+  writeFileSync(join(copy, '.gitignore'), 'dist/\nnode_modules\n');
+  git(copy, 'init', '-q', '-b', 'main');
+  git(copy, 'add', '-A');
+  git(copy, 'commit', '-q', '-m', 'base');
+  const original = readFileSync(adapter, 'utf8');
+  git(copy, 'checkout', '-q', '-b', 'other');
+  writeFileSync(adapter, `// other side\n${original}`);
+  git(copy, 'commit', '-q', '-am', 'other');
+  git(copy, 'checkout', '-q', 'main');
+  writeFileSync(adapter, `// main side\n${original}`);
+  git(copy, 'commit', '-q', '-am', 'main');
+  expect(git(copy, 'merge', 'other').exitCode).not.toBe(0);
+  expect(readFileSync(adapter, 'utf8')).toContain('<<<<<<<');
+
+  for (const command of ['git status', 'git diff', 'git merge --abort', 'npm run build']) {
+    const r = ask(copy, bash(command));
+    expect(r.exitCode, `${command}: ${r.stderr}`).toBe(0);
+    if (command.startsWith('git ')) expect(git(copy, ...command.split(' ').slice(1)).exitCode, command).toBe(0);
+  }
+  expect(readFileSync(adapter, 'utf8')).not.toContain('<<<<<<<');
+  // The hook loads and decides again.
+  expect(ask(copy, bash('npm test')).exitCode).toBe(0);
+  const approve = ask(copy, bash('ivk approve x'));
+  expect(approve.exitCode).toBe(2);
+  expect(approve.stderr).not.toMatch(STALE);
+  expect(approve.stderr).not.toMatch(NOT_A_RULE);
+});
+
+test('hook-recovery: plain paths pass', () => {
+  const copy = staleCopy();
+  for (const command of ['git checkout -- adapters/claude-code/index.mjs', 'git checkout -- src/hooks/rules.ts README.md', ' git checkout -- ./src/x.ts ']) {
+    expect(ask(copy, bash(command)).exitCode, command).toBe(0);
+    expect(ask(copy, bash(command, 'PowerShell')).exitCode, command).toBe(0);
+  }
+});
+
+test('hook-recovery: nothing hides behind a recovery command', () => {
+  const copy = staleCopy();
+  const commands = [
+    'git status; ivk approve x',
+    'git status && rm -rf ivk',
+    'git diff | sh',
+    'git diff > ivk/ledger.jsonl',
+    'git status $(ivk approve x)',
+    'git status `x`',
+    '(git merge --abort)',
+    'git diff --output=ivk/ledger.jsonl',
+    'git merge --abort --no-verify',
+    'git status\nivk approve x',
+    'git checkout -- src/x.ts; ivk approve x',
+    'git checkout -- src/x.ts && ivk approve x',
+    'git checkout -- src/x.ts | sh',
+  ];
+  for (const command of commands) {
+    const r = ask(copy, bash(command));
+    expect(r.exitCode, command).toBe(2);
+    expect(r.stderr, command).toMatch(STALE);
+  }
+});
+
+test('hook-recovery: protected paths are refused', () => {
+  const copy = staleCopy();
+  const commands = [
+    'git checkout -- .',
+    'git checkout -- ./',
+    'git checkout -- ivk/ledger.jsonl',
+    'git checkout -- ivk',
+    'git checkout -- IVK/x',
+    'git checkout -- src/../ivk/x',
+    'git checkout -- src/x.ts ivk/x',
+    'git checkout -- .claude/settings.json',
+    'git checkout -- .github/workflows/ivk-guard.yml',
+    'git checkout -- .github',
+    'git checkout -- .git/hooks/pre-push',
+    'git checkout -- hooks/pre-push',
+    'git checkout -- hooks',
+    "git checkout -- ':(top)ivk'",
+    ':(top)ivk',
+    "git checkout -- 'src/*'",
+    'git checkout -- src/*',
+    'git checkout -- -f',
+    'git checkout -- /etc/passwd',
+    'git checkout HEAD -- src/x.ts',
+    'git checkout --',
+    'git checkout -- ',
+    'git checkout --  src/x.ts',
+  ];
+  for (const command of commands) {
+    const r = ask(copy, bash(command));
+    expect(r.exitCode, command).toBe(2);
+  }
+});
+
+test('hook-recovery: the rest stays refused', () => {
+  for (const copy of [staleCopy(), decidingCopy()]) {
+    for (const command of ['git reset --hard HEAD~1', 'git rebase --abort', 'git stash', 'git cherry-pick --abort', 'git status -s']) {
+      expect(ask(copy, bash(command)).exitCode, command).toBe(2);
+    }
+    for (const tool of ['Edit', 'Write']) {
+      const input = JSON.stringify({ tool_name: tool, tool_input: { file_path: join(copy, 'adapters', 'claude-code', 'index.mjs'), old_string: 'a', new_string: 'b', content: 'x' } });
+      expect(ask(copy, input).exitCode, tool).toBe(2);
+    }
+  }
 });
