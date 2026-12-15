@@ -82,6 +82,13 @@ message, when any of them is refused.
 - CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "a cd before the patch is refused, not followed"`
 - CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "only the plain here-document may stand around the patch"`
 
+#### Scenario: Mixed line endings
+- GIVEN a project's `ivk/config.yaml` that holds a line ending in a carriage return under another key, `  - codex`, above the same line ending only in a newline under `harnesses:`; and file texts with lines of both endings
+- WHEN a patch replaces `  - codex` with `  - claude-code`, and other patches update a line of either ending
+- THEN the hunk is placed on the line that is exactly the same, as Codex places it, so the patch drops `codex` and is refused; every line keeps its carriage return, and a hunk that matches a carriage-return line only without it does not fit
+- CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "a carriage return keeps a line from matching exactly"`
+- CHECK: `npx vitest run tests/codex-adapter/patch.test.ts -t "carriage returns are kept and compared"`
+
 #### Scenario: The text a patch leaves
 - GIVEN file texts and patches that add, update in several hunks, use `@@` context, end with `*** End of File`, insert with no old lines, move, and delete; and hunks whose old lines differ from the file only in trailing or surrounding whitespace
 - WHEN the patch is read

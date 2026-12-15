@@ -57,6 +57,15 @@ test('a hunk marked End of File is placed exactly at the end or not at all', () 
   expect(leaves('c\nb\nc\n', P('*** Update File: f', '@@', '-c', '+C', '*** End of File'))).toBe('c\nb\nC\n');
 });
 
+test('carriage returns are kept and compared', () => {
+  // Untouched lines keep their carriage return.
+  expect(leaves('a\r\nb\nc\r\n', P('*** Update File: f', '@@', '-b', '+B'))).toBe('a\r\nB\nc\r\n');
+  // A hunk lands on the line that is exactly the same, not on a CR-ended one above it.
+  expect(leaves('x\r\ny\nx\n', P('*** Update File: f', '@@', '-x', '+X'))).toBe('x\r\ny\nX\n');
+  // A line that matches only without its carriage return does not fit.
+  expect(leaves('x\r\ny\n', P('*** Update File: f', '@@', '-x', '+X'))).toBeNull();
+});
+
 test('text around the patch is ignored', () => {
   const inner = P('*** Delete File: ivk/ledger.jsonl');
   const wrapped = `apply_patch <<'EOF'\n${inner}\nEOF\n`;

@@ -206,6 +206,16 @@ test('a hunk placed only by ignoring whitespace is refused where the text is nee
   expect(codexPatch(root, hunk('src/a.ts', '-export const a = 1;  ', '+export const a = 2;'))).toBeNull();
 });
 
+test('a carriage return keeps a line from matching exactly', () => {
+  const root = approvedProject();
+  // A CR-ended "  - codex" under foo:, above the LF-ended one under harnesses:.
+  write(root, { 'ivk/config.yaml': 'version: 1\ndefault_risk: standard\nfoo:\r\n  - codex\r\nharnesses:\n  - claude-code\n  - codex\n' });
+  const drop = ['*** Begin Patch', '*** Update File: ivk/config.yaml', '@@', '-  - codex', '+  - claude-code', '*** End Patch'].join('\n');
+  const r = codexPatch(root, drop);
+  expect(r).not.toBeNull();
+  expect(r).toMatch(/codex/);
+});
+
 test("patch paths are resolved against the session's folder", () => {
   const root = approvedProject();
   mkdirSync(join(root, 'src/deep'), { recursive: true });
