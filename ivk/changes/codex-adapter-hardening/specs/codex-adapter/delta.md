@@ -61,7 +61,10 @@ folder below it SHALL NOT change it.
 Serves: A patch is judged however it is sent, A patch is judged by what it leaves
 The hook SHALL find, in a Codex shell command, each command that runs Codex's patch tool under
 any name Codex runs it by, and SHALL judge its patch as it judges an `apply_patch` call with that
-patch. A command whose patch text it cannot take out exactly SHALL be refused as a hook failure.
+patch. A command whose patch text it cannot take out exactly SHALL be refused as a hook failure,
+and so SHALL a command where anything could change the folder the patch tool runs in or the input
+it reads (a `cd`, a subshell, `env`, a redirection, or another command before it in the same
+list), as "The wrapper around a patch" refuses it for the `apply_patch` tool.
 
 #### Scenario: Under each name and in each form
 - GIVEN shell commands that run Codex's patch tool under each of its names, with the patch in a here-document and as an argument, that write the ledger, delete `.codex/hooks.json` or write `approvals:` into a `change.yaml`, and one that edits a file no rule protects
@@ -74,6 +77,12 @@ patch. A command whose patch text it cannot take out exactly SHALL be refused as
 - WHEN the hook is asked
 - THEN each is refused with the message of a hook that failed
 - CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "a shell patch the hook cannot take out is refused as a hook failure"`
+
+#### Scenario: Something that could move the patch tool
+- GIVEN shell commands that run Codex's patch tool with a readable patch after a `cd` into `ivk/` (by `&&`, `;` and in a subshell), behind `env`, and after another command in the same list
+- WHEN the hook is asked
+- THEN each is refused with the message of a hook that failed, also where the patch's paths, read from the session's folder, name no protected file
+- CHECK: `npx vitest run tests/codex-adapter/hook.test.ts -t "a shell patch after anything that could move it is refused as a hook failure"`
 
 ## MODIFIED Criteria
 

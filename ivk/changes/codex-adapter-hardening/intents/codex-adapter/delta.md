@@ -26,7 +26,9 @@ the rules protect.
 ### Outcome: A patch is judged however it is sent
 A shell command that runs Codex's patch tool, under any name Codex runs it by, is judged as an
 `apply_patch` call with the same patch: file by file, by what it leaves. A command whose patch
-text the hook cannot take out exactly is refused, with the message of a hook that failed.
+text the hook cannot take out exactly, or where something else in the command could change the
+folder the patch tool runs in or the input it reads, is refused, with the message of a hook that
+failed.
 
 ## MODIFIED Outcomes
 
