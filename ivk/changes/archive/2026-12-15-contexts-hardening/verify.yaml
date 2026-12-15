@@ -1,0 +1,1065 @@
+runs:
+  - n: 1
+    kind: red
+    commit: 28d0228ce4cbfa7b5d446658fa5c9630f142609b
+    clean: true
+    at: 2026-12-15T08:28:19.881Z
+    by: verify
+    intent: ece6daab7af9174d0be9862603e3cd9f173501ab510e2038d67a3bf14af69cf1
+    spec: e5382c8ff9cf844cc874bb316f254f539ae7c5140c0a484fc769932276283c16
+    checks: 8
+    passed: 1
+    failed: 7
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          flat copy of a capability that an archive places in a context"
+        status: failed
+        exit_code: 1
+        duration_ms: 800
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          flat copy of a capability that lives in a context"
+        status: failed
+        exit_code: 1
+        duration_ms: 783
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          copy in a second context in an archiving pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 821
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          contexts folder in another case without one on the base"
+        status: failed
+        exit_code: 1
+        duration_ms: 671
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports an
+          intents folder in another case without either on the base"
+        status: failed
+        exit_code: 1
+        duration_ms: 703
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "undo refuses a record
+          of the default branch in a context"
+        status: failed
+        exit_code: 1
+        duration_ms: 1124
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "archive refuses a
+          context file under an invalid name"
+        status: failed
+        exit_code: 1
+        duration_ms: 755
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "archive refuses an
+          incomplete context file"
+        status: failed
+        exit_code: 1
+        duration_ms: 743
+        tests: 1
+    items:
+      - capability: contexts
+        kind: scenario
+        criterion: A copy outside the recorded place is reported
+        name: A flat copy of a capability in a context, in an archiving pull request
+        class: new
+        hash: 5af560a821718ba58d3e8184695190fd392c1c460b159e22218b8d0865b9b38b
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: A copy outside the recorded place is reported
+        name: A flat copy of a capability already in a context
+        class: new
+        hash: c2b796d547a638bf2b93cfeab869c77ade0cda4860e16ad615aec19c3ae14890
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: A copy outside the recorded place is reported
+        name: A copy in a second context, in an archiving pull request
+        class: baseline
+        hash: f5eb7461c602b3ac2d69056eb0eeb1e9b057d1fb3f4f0cc7af276f25d553e8b3
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: A layout folder in another case is reported
+        name: A contexts folder in another case
+        class: new
+        hash: 78ac0022a7d49c6bdec6b942c198c6c01a2befcf538f94baa6a04ea9d279f157
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: A layout folder in another case is reported
+        name: An intents folder in another case
+        class: new
+        hash: 14a89fdf7c3908d753942a64e307d0113c26a84bae8b707070abacdf1111dcb7
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: Undo refuses the default branch's record in a context
+        name: The default branch holds the same record
+        class: new
+        hash: 973ba8a07e02aac92a0621898e84dbd855fdd11595c7f0aad92371b6859ea425
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: Archive refuses an invalid context file
+        name: A context file under an invalid name
+        class: new
+        hash: 9092ea07a67691d366bb7e0a59aa2f59bce648a207ac13d412f824b30dacf2fd
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: Archive refuses an invalid context file
+        name: An incomplete context file
+        class: new
+        hash: 8f9257aab17f4764c52de8d3d3588a3b588d0888cb10b7f8f7373fe71efb7a73
+        red: true
+  - n: 2
+    at: 2026-12-15T08:31:06.692Z
+    by: verify
+    intent: ece6daab7af9174d0be9862603e3cd9f173501ab510e2038d67a3bf14af69cf1
+    spec: e5382c8ff9cf844cc874bb316f254f539ae7c5140c0a484fc769932276283c16
+    state: be324cf6384c5607e57404782cba8e12498b7de9be9f4b81db5e736d0eafd4a8
+    checks: 41
+    passed: 41
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/contexts/layout.test.ts -t "a capability in a
+          context is shown and its checks run"
+        status: passed
+        exit_code: 0
+        duration_ms: 1475
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "archive publishes to a
+          capability where it lives"
+        status: passed
+        exit_code: 0
+        duration_ms: 834
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "both layouts in one
+          project"
+        status: passed
+        exit_code: 0
+        duration_ms: 946
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          context file it cannot read or that is incomplete"
+        status: passed
+        exit_code: 0
+        duration_ms: 840
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          path two contexts claim"
+        status: passed
+        exit_code: 0
+        duration_ms: 1315
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "contexts with
+          separate paths pass"
+        status: passed
+        exit_code: 0
+        duration_ms: 881
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          capability name that exists twice"
+        status: passed
+        exit_code: 0
+        duration_ms: 761
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a change names a
+          capability by its name wherever it lives"
+        status: passed
+        exit_code: 0
+        duration_ms: 785
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          place to an unknown context or capability"
+        status: passed
+        exit_code: 0
+        duration_ms: 766
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a change creates a
+          context and places a new capability in it"
+        status: passed
+        exit_code: 0
+        duration_ms: 771
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a change alters a
+          context file"
+        status: passed
+        exit_code: 0
+        duration_ms: 814
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a move keeps the text
+          and the stored risk"
+        status: passed
+        exit_code: 0
+        duration_ms: 1030
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "context files and
+          place are approved files"
+        status: passed
+        exit_code: 0
+        duration_ms: 764
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "the ledger line
+          records the context files, the moves and where each capability lives"
+        status: passed
+        exit_code: 0
+        duration_ms: 897
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "the approval summary
+          shows the context files and the moves"
+        status: passed
+        exit_code: 0
+        duration_ms: 837
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "archive --undo takes
+          back a move and a context file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1087
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "show gives the language
+          of a capability's context"
+        status: passed
+        exit_code: 0
+        duration_ms: 689
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "the approval summary
+          gives the language of the context"
+        status: passed
+        exit_code: 0
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "a capability in a
+          context needs no Domain Context of its own"
+        status: passed
+        exit_code: 0
+        duration_ms: 744
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "a flat capability
+          still needs its Domain Context"
+        status: passed
+        exit_code: 0
+        duration_ms: 738
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "status and show of a
+          change name the context of each capability"
+        status: passed
+        exit_code: 0
+        duration_ms: 719
+        tests: 1
+      - command: npx vitest run tests/contexts/docs.test.ts -t "the documentation
+          describes contexts"
+        status: passed
+        exit_code: 0
+        duration_ms: 673
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the hook refuses an
+          edit under ivk/contexts"
+        status: passed
+        exit_code: 0
+        duration_ms: 735
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the hook refuses an
+          edit of an approved change's context file"
+        status: passed
+        exit_code: 0
+        duration_ms: 744
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports
+          context files changed outside an archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 760
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard passes an
+          archive that creates a context and moves a capability"
+        status: passed
+        exit_code: 0
+        duration_ms: 810
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports an
+          archive that differs from what the change gives"
+        status: passed
+        exit_code: 0
+        duration_ms: 864
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "ledger --check
+          reports context files and capabilities in contexts that differ"
+        status: passed
+        exit_code: 0
+        duration_ms: 747
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          flat copy of a capability that an archive places in a context"
+        status: passed
+        exit_code: 0
+        duration_ms: 813
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          flat copy of a capability that lives in a context"
+        status: passed
+        exit_code: 0
+        duration_ms: 768
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          copy in a second context in an archiving pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 1006
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          contexts folder in another case without one on the base"
+        status: passed
+        exit_code: 0
+        duration_ms: 754
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports an
+          intents folder in another case without either on the base"
+        status: passed
+        exit_code: 0
+        duration_ms: 867
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "undo refuses a record
+          of the default branch in a context"
+        status: passed
+        exit_code: 0
+        duration_ms: 1297
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "archive refuses a
+          context file under an invalid name"
+        status: passed
+        exit_code: 0
+        duration_ms: 818
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "archive refuses an
+          incomplete context file"
+        status: passed
+        exit_code: 0
+        duration_ms: 804
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "a project without
+          contexts writes and prints what it did before"
+        status: passed
+        exit_code: 0
+        duration_ms: 805
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a move ends no
+          decision of another open change"
+        status: passed
+        exit_code: 0
+        duration_ms: 793
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "records written
+          before contexts read as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 784
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "no command, option or
+          question is added"
+        status: passed
+        exit_code: 0
+        duration_ms: 734
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "the runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 919
+        tests: 1
+  - n: 3
+    kind: replay
+    at: 2026-12-15T08:31:45.419Z
+    by: verify
+    intent: ece6daab7af9174d0be9862603e3cd9f173501ab510e2038d67a3bf14af69cf1
+    spec: e5382c8ff9cf844cc874bb316f254f539ae7c5140c0a484fc769932276283c16
+    test_side: 550aef75fc15b511faa1476dd99ba1e0feaffe6794999bb60677cad7d932ea3c
+    checks: 8
+    passed: 1
+    failed: 7
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          flat copy of a capability that an archive places in a context"
+        status: failed
+        exit_code: 1
+        duration_ms: 1951
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          flat copy of a capability that lives in a context"
+        status: failed
+        exit_code: 1
+        duration_ms: 861
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          copy in a second context in an archiving pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 905
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          contexts folder in another case without one on the base"
+        status: failed
+        exit_code: 1
+        duration_ms: 743
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports an
+          intents folder in another case without either on the base"
+        status: failed
+        exit_code: 1
+        duration_ms: 782
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "undo refuses a record
+          of the default branch in a context"
+        status: failed
+        exit_code: 1
+        duration_ms: 1139
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "archive refuses a
+          context file under an invalid name"
+        status: failed
+        exit_code: 1
+        duration_ms: 749
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "archive refuses an
+          incomplete context file"
+        status: failed
+        exit_code: 1
+        duration_ms: 788
+        tests: 1
+    items:
+      - capability: contexts
+        kind: scenario
+        criterion: A copy outside the recorded place is reported
+        name: A flat copy of a capability in a context, in an archiving pull request
+        class: new
+        hash: 5af560a821718ba58d3e8184695190fd392c1c460b159e22218b8d0865b9b38b
+        red_run: 1
+        commit: 28d0228ce4cbfa7b5d446658fa5c9630f142609b
+        replay: passed
+      - capability: contexts
+        kind: scenario
+        criterion: A copy outside the recorded place is reported
+        name: A flat copy of a capability already in a context
+        class: new
+        hash: c2b796d547a638bf2b93cfeab869c77ade0cda4860e16ad615aec19c3ae14890
+        red_run: 1
+        commit: 28d0228ce4cbfa7b5d446658fa5c9630f142609b
+        replay: passed
+      - capability: contexts
+        kind: scenario
+        criterion: A copy outside the recorded place is reported
+        name: A copy in a second context, in an archiving pull request
+        class: baseline
+        hash: f5eb7461c602b3ac2d69056eb0eeb1e9b057d1fb3f4f0cc7af276f25d553e8b3
+        red_run: 1
+        commit: 28d0228ce4cbfa7b5d446658fa5c9630f142609b
+        replay: passed
+      - capability: contexts
+        kind: scenario
+        criterion: A layout folder in another case is reported
+        name: A contexts folder in another case
+        class: new
+        hash: 78ac0022a7d49c6bdec6b942c198c6c01a2befcf538f94baa6a04ea9d279f157
+        red_run: 1
+        commit: 28d0228ce4cbfa7b5d446658fa5c9630f142609b
+        replay: passed
+      - capability: contexts
+        kind: scenario
+        criterion: A layout folder in another case is reported
+        name: An intents folder in another case
+        class: new
+        hash: 14a89fdf7c3908d753942a64e307d0113c26a84bae8b707070abacdf1111dcb7
+        red_run: 1
+        commit: 28d0228ce4cbfa7b5d446658fa5c9630f142609b
+        replay: passed
+      - capability: contexts
+        kind: scenario
+        criterion: Undo refuses the default branch's record in a context
+        name: The default branch holds the same record
+        class: new
+        hash: 973ba8a07e02aac92a0621898e84dbd855fdd11595c7f0aad92371b6859ea425
+        red_run: 1
+        commit: 28d0228ce4cbfa7b5d446658fa5c9630f142609b
+        replay: passed
+      - capability: contexts
+        kind: scenario
+        criterion: Archive refuses an invalid context file
+        name: A context file under an invalid name
+        class: new
+        hash: 9092ea07a67691d366bb7e0a59aa2f59bce648a207ac13d412f824b30dacf2fd
+        red_run: 1
+        commit: 28d0228ce4cbfa7b5d446658fa5c9630f142609b
+        replay: passed
+      - capability: contexts
+        kind: scenario
+        criterion: Archive refuses an invalid context file
+        name: An incomplete context file
+        class: new
+        hash: 8f9257aab17f4764c52de8d3d3588a3b588d0888cb10b7f8f7373fe71efb7a73
+        red_run: 1
+        commit: 28d0228ce4cbfa7b5d446658fa5c9630f142609b
+        replay: passed
+  - n: 4
+    kind: red
+    commit: 2ab732979abea721287c8ba0a0e8779d948f64d9
+    clean: true
+    at: 2026-12-15T08:35:59.071Z
+    by: verify
+    intent: ece6daab7af9174d0be9862603e3cd9f173501ab510e2038d67a3bf14af69cf1
+    spec: 25bee3208637920703c25041fef91d94761761983a3dffbd81dd054917b2968c
+    checks: 9
+    passed: 8
+    failed: 1
+    unchecked: 0
+    ok: false
+    results:
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          flat copy of a capability that an archive places in a context"
+        status: passed
+        exit_code: 0
+        duration_ms: 773
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          flat copy of a capability that lives in a context"
+        status: passed
+        exit_code: 0
+        duration_ms: 783
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          copy in a second context in an archiving pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 848
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          contexts folder in another case without one on the base"
+        status: passed
+        exit_code: 0
+        duration_ms: 731
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports an
+          intents folder in another case without either on the base"
+        status: passed
+        exit_code: 0
+        duration_ms: 749
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/contexts/archive.test.ts -t "undo refuses a record
+          of the default branch in a context"
+        status: passed
+        exit_code: 0
+        duration_ms: 1161
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/contexts/archive.test.ts -t "undo takes back an
+          archive of a rule set"
+        status: failed
+        exit_code: 1
+        duration_ms: 1005
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "archive refuses a
+          context file under an invalid name"
+        status: passed
+        exit_code: 0
+        duration_ms: 727
+        tests: 1
+        not_red: passed
+      - command: npx vitest run tests/contexts/archive.test.ts -t "archive refuses an
+          incomplete context file"
+        status: passed
+        exit_code: 0
+        duration_ms: 735
+        tests: 1
+        not_red: passed
+    items:
+      - capability: contexts
+        kind: scenario
+        criterion: A copy outside the recorded place is reported
+        name: A flat copy of a capability in a context, in an archiving pull request
+        class: new
+        hash: 5af560a821718ba58d3e8184695190fd392c1c460b159e22218b8d0865b9b38b
+        red: false
+      - capability: contexts
+        kind: scenario
+        criterion: A copy outside the recorded place is reported
+        name: A flat copy of a capability already in a context
+        class: new
+        hash: c2b796d547a638bf2b93cfeab869c77ade0cda4860e16ad615aec19c3ae14890
+        red: false
+      - capability: contexts
+        kind: scenario
+        criterion: A copy outside the recorded place is reported
+        name: A copy in a second context, in an archiving pull request
+        class: baseline
+        hash: f5eb7461c602b3ac2d69056eb0eeb1e9b057d1fb3f4f0cc7af276f25d553e8b3
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: A layout folder in another case is reported
+        name: A contexts folder in another case
+        class: new
+        hash: 78ac0022a7d49c6bdec6b942c198c6c01a2befcf538f94baa6a04ea9d279f157
+        red: false
+      - capability: contexts
+        kind: scenario
+        criterion: A layout folder in another case is reported
+        name: An intents folder in another case
+        class: new
+        hash: 14a89fdf7c3908d753942a64e307d0113c26a84bae8b707070abacdf1111dcb7
+        red: false
+      - capability: contexts
+        kind: scenario
+        criterion: Undo refuses the default branch's record in a context
+        name: The default branch holds the same record
+        class: new
+        hash: 973ba8a07e02aac92a0621898e84dbd855fdd11595c7f0aad92371b6859ea425
+        red: false
+      - capability: contexts
+        kind: scenario
+        criterion: Undo refuses the default branch's record in a context
+        name: An archive of a rule set is taken back
+        class: new
+        hash: 2a2f9e520bad7685f564635c3ea306e2a0176e4b375949bfde19a2d079a00023
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: Archive refuses an invalid context file
+        name: A context file under an invalid name
+        class: new
+        hash: 9092ea07a67691d366bb7e0a59aa2f59bce648a207ac13d412f824b30dacf2fd
+        red: false
+      - capability: contexts
+        kind: scenario
+        criterion: Archive refuses an invalid context file
+        name: An incomplete context file
+        class: new
+        hash: 8f9257aab17f4764c52de8d3d3588a3b588d0888cb10b7f8f7373fe71efb7a73
+        red: false
+  - n: 5
+    at: 2026-12-15T08:36:24.799Z
+    by: verify
+    intent: ece6daab7af9174d0be9862603e3cd9f173501ab510e2038d67a3bf14af69cf1
+    spec: 25bee3208637920703c25041fef91d94761761983a3dffbd81dd054917b2968c
+    state: 636dd10e2105d0a3494ba540b45d61ba51fcac614480600a52480db5effcb5c5
+    checks: 42
+    passed: 42
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/contexts/layout.test.ts -t "a capability in a
+          context is shown and its checks run"
+        status: passed
+        exit_code: 0
+        duration_ms: 780
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "archive publishes to a
+          capability where it lives"
+        status: passed
+        exit_code: 0
+        duration_ms: 797
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "both layouts in one
+          project"
+        status: passed
+        exit_code: 0
+        duration_ms: 766
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          context file it cannot read or that is incomplete"
+        status: passed
+        exit_code: 0
+        duration_ms: 722
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          path two contexts claim"
+        status: passed
+        exit_code: 0
+        duration_ms: 739
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "contexts with
+          separate paths pass"
+        status: passed
+        exit_code: 0
+        duration_ms: 728
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          capability name that exists twice"
+        status: passed
+        exit_code: 0
+        duration_ms: 757
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a change names a
+          capability by its name wherever it lives"
+        status: passed
+        exit_code: 0
+        duration_ms: 774
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          place to an unknown context or capability"
+        status: passed
+        exit_code: 0
+        duration_ms: 774
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a change creates a
+          context and places a new capability in it"
+        status: passed
+        exit_code: 0
+        duration_ms: 762
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a change alters a
+          context file"
+        status: passed
+        exit_code: 0
+        duration_ms: 747
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a move keeps the text
+          and the stored risk"
+        status: passed
+        exit_code: 0
+        duration_ms: 790
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "context files and
+          place are approved files"
+        status: passed
+        exit_code: 0
+        duration_ms: 712
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "the ledger line
+          records the context files, the moves and where each capability lives"
+        status: passed
+        exit_code: 0
+        duration_ms: 758
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "the approval summary
+          shows the context files and the moves"
+        status: passed
+        exit_code: 0
+        duration_ms: 777
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "archive --undo takes
+          back a move and a context file"
+        status: passed
+        exit_code: 0
+        duration_ms: 1053
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "show gives the language
+          of a capability's context"
+        status: passed
+        exit_code: 0
+        duration_ms: 667
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "the approval summary
+          gives the language of the context"
+        status: passed
+        exit_code: 0
+        duration_ms: 672
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "a capability in a
+          context needs no Domain Context of its own"
+        status: passed
+        exit_code: 0
+        duration_ms: 811
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "a flat capability
+          still needs its Domain Context"
+        status: passed
+        exit_code: 0
+        duration_ms: 787
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "status and show of a
+          change name the context of each capability"
+        status: passed
+        exit_code: 0
+        duration_ms: 717
+        tests: 1
+      - command: npx vitest run tests/contexts/docs.test.ts -t "the documentation
+          describes contexts"
+        status: passed
+        exit_code: 0
+        duration_ms: 635
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the hook refuses an
+          edit under ivk/contexts"
+        status: passed
+        exit_code: 0
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the hook refuses an
+          edit of an approved change's context file"
+        status: passed
+        exit_code: 0
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports
+          context files changed outside an archive"
+        status: passed
+        exit_code: 0
+        duration_ms: 718
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard passes an
+          archive that creates a context and moves a capability"
+        status: passed
+        exit_code: 0
+        duration_ms: 779
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports an
+          archive that differs from what the change gives"
+        status: passed
+        exit_code: 0
+        duration_ms: 817
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "ledger --check
+          reports context files and capabilities in contexts that differ"
+        status: passed
+        exit_code: 0
+        duration_ms: 726
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          flat copy of a capability that an archive places in a context"
+        status: passed
+        exit_code: 0
+        duration_ms: 769
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          flat copy of a capability that lives in a context"
+        status: passed
+        exit_code: 0
+        duration_ms: 829
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          copy in a second context in an archiving pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 898
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          contexts folder in another case without one on the base"
+        status: passed
+        exit_code: 0
+        duration_ms: 700
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports an
+          intents folder in another case without either on the base"
+        status: passed
+        exit_code: 0
+        duration_ms: 677
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "undo refuses a record
+          of the default branch in a context"
+        status: passed
+        exit_code: 0
+        duration_ms: 1049
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "undo takes back an
+          archive of a rule set"
+        status: passed
+        exit_code: 0
+        duration_ms: 1206
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "archive refuses a
+          context file under an invalid name"
+        status: passed
+        exit_code: 0
+        duration_ms: 691
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "archive refuses an
+          incomplete context file"
+        status: passed
+        exit_code: 0
+        duration_ms: 697
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "a project without
+          contexts writes and prints what it did before"
+        status: passed
+        exit_code: 0
+        duration_ms: 742
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a move ends no
+          decision of another open change"
+        status: passed
+        exit_code: 0
+        duration_ms: 774
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "records written
+          before contexts read as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 677
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "no command, option or
+          question is added"
+        status: passed
+        exit_code: 0
+        duration_ms: 664
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "the runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 670
+        tests: 1
+  - n: 6
+    kind: replay
+    at: 2026-12-15T08:36:57.686Z
+    by: verify
+    intent: ece6daab7af9174d0be9862603e3cd9f173501ab510e2038d67a3bf14af69cf1
+    spec: 25bee3208637920703c25041fef91d94761761983a3dffbd81dd054917b2968c
+    test_side: 7c1e6e986c0b8850700c924ac64f4bb041b0853681933590bfdeb4f7e9926b90
+    checks: 9
+    passed: 1
+    failed: 8
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          flat copy of a capability that an archive places in a context"
+        status: failed
+        exit_code: 1
+        duration_ms: 1825
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          flat copy of a capability that lives in a context"
+        status: failed
+        exit_code: 1
+        duration_ms: 759
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          contexts folder in another case without one on the base"
+        status: failed
+        exit_code: 1
+        duration_ms: 680
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports an
+          intents folder in another case without either on the base"
+        status: failed
+        exit_code: 1
+        duration_ms: 670
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "undo refuses a record
+          of the default branch in a context"
+        status: failed
+        exit_code: 1
+        duration_ms: 1144
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "archive refuses a
+          context file under an invalid name"
+        status: failed
+        exit_code: 1
+        duration_ms: 734
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "archive refuses an
+          incomplete context file"
+        status: failed
+        exit_code: 1
+        duration_ms: 718
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports a
+          copy in a second context in an archiving pull request"
+        status: passed
+        exit_code: 0
+        duration_ms: 1825
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "undo takes back an
+          archive of a rule set"
+        status: failed
+        exit_code: 1
+        duration_ms: 946
+        tests: 1
+    items:
+      - capability: contexts
+        kind: scenario
+        criterion: A copy outside the recorded place is reported
+        name: A flat copy of a capability in a context, in an archiving pull request
+        class: new
+        hash: 5af560a821718ba58d3e8184695190fd392c1c460b159e22218b8d0865b9b38b
+        red_run: 1
+        commit: 28d0228ce4cbfa7b5d446658fa5c9630f142609b
+        replay: passed
+      - capability: contexts
+        kind: scenario
+        criterion: A copy outside the recorded place is reported
+        name: A flat copy of a capability already in a context
+        class: new
+        hash: c2b796d547a638bf2b93cfeab869c77ade0cda4860e16ad615aec19c3ae14890
+        red_run: 1
+        commit: 28d0228ce4cbfa7b5d446658fa5c9630f142609b
+        replay: passed
+      - capability: contexts
+        kind: scenario
+        criterion: A copy outside the recorded place is reported
+        name: A copy in a second context, in an archiving pull request
+        class: baseline
+        hash: f5eb7461c602b3ac2d69056eb0eeb1e9b057d1fb3f4f0cc7af276f25d553e8b3
+        red_run: 4
+        commit: 2ab732979abea721287c8ba0a0e8779d948f64d9
+        replay: passed
+      - capability: contexts
+        kind: scenario
+        criterion: A layout folder in another case is reported
+        name: A contexts folder in another case
+        class: new
+        hash: 78ac0022a7d49c6bdec6b942c198c6c01a2befcf538f94baa6a04ea9d279f157
+        red_run: 1
+        commit: 28d0228ce4cbfa7b5d446658fa5c9630f142609b
+        replay: passed
+      - capability: contexts
+        kind: scenario
+        criterion: A layout folder in another case is reported
+        name: An intents folder in another case
+        class: new
+        hash: 14a89fdf7c3908d753942a64e307d0113c26a84bae8b707070abacdf1111dcb7
+        red_run: 1
+        commit: 28d0228ce4cbfa7b5d446658fa5c9630f142609b
+        replay: passed
+      - capability: contexts
+        kind: scenario
+        criterion: Undo refuses the default branch's record in a context
+        name: The default branch holds the same record
+        class: new
+        hash: 973ba8a07e02aac92a0621898e84dbd855fdd11595c7f0aad92371b6859ea425
+        red_run: 1
+        commit: 28d0228ce4cbfa7b5d446658fa5c9630f142609b
+        replay: passed
+      - capability: contexts
+        kind: scenario
+        criterion: Undo refuses the default branch's record in a context
+        name: An archive of a rule set is taken back
+        class: new
+        hash: 2a2f9e520bad7685f564635c3ea306e2a0176e4b375949bfde19a2d079a00023
+        red_run: 4
+        commit: 2ab732979abea721287c8ba0a0e8779d948f64d9
+        replay: passed
+      - capability: contexts
+        kind: scenario
+        criterion: Archive refuses an invalid context file
+        name: A context file under an invalid name
+        class: new
+        hash: 9092ea07a67691d366bb7e0a59aa2f59bce648a207ac13d412f824b30dacf2fd
+        red_run: 1
+        commit: 28d0228ce4cbfa7b5d446658fa5c9630f142609b
+        replay: passed
+      - capability: contexts
+        kind: scenario
+        criterion: Archive refuses an invalid context file
+        name: An incomplete context file
+        class: new
+        hash: 8f9257aab17f4764c52de8d3d3588a3b588d0888cb10b7f8f7373fe71efb7a73
+        red_run: 1
+        commit: 28d0228ce4cbfa7b5d446658fa5c9630f142609b
+        replay: passed
+published: 5
