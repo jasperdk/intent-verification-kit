@@ -23,6 +23,7 @@ When a change creates or alters a rule set, `ivk validate`, `ivk verify <change>
 - WHEN `ivk validate` and `ivk verify <change>` run
 - THEN neither reports it
 - CHECK: `npx vitest run tests/inherited-rules/reach.test.ts -t "a new rule that repeats an untouched canonical constraint is no issue"`
+- BASELINE: before this change a new rule was compared with no canonical intent, so a repeat was valid; the check keeps it valid once it is
 
 ### Criterion: A rule name is checked against every other rule set
 Serves: A rule name is used once across rule sets in the change that adds it
