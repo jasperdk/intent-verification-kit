@@ -1,7 +1,7 @@
 import { lstatSync, readdirSync, readlinkSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { EARLIER_FOLDER, EARLIER_WORKFLOW } from '../earlier-names.js';
-import { hookConfigFiles, WORKFLOW } from '../hooks/installed.js';
+import { hookConfigFiles, treeHookFiles, WORKFLOW } from '../hooks/installed.js';
 import { agentNext } from '../hints.js';
 import { PROJECT_FOLDER } from '../project.js';
 import { namedFiles, OWNER_EVENTS, ownerEventCommands } from './events.js';
@@ -94,7 +94,7 @@ export function insideTarget(root: string, path: string): string | null {
 export function unseen({ base, head, tip, folder, tracked }: UnseenOptions): string[] {
   const roots = [base, head, ...(tip === undefined ? [] : [tip])];
   const workflows = [WORKFLOW, EARLIER_WORKFLOW];
-  const candidates = new Set<string>([...walk(head, folder), ...hookConfigFiles()]);
+  const candidates = new Set<string>([...walk(head, folder), ...hookConfigFiles(), ...treeHookFiles(head)]);
   for (const root of roots) {
     for (const zone of zonesIn(root).patterns) {
       const start = literal(zone);

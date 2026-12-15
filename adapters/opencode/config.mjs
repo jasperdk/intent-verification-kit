@@ -8,6 +8,16 @@
 export const CONFIG_FILES = ['opencode.json', 'opencode.jsonc', '.opencode/opencode.json', '.opencode/opencode.jsonc'];
 
 /**
+ * A config file opencode reads, in any folder of the project: it reads `opencode.json(c)` in
+ * every folder from the session's folder up, and in each `.opencode/` folder on the way.
+ * @param {string} path
+ */
+export const isConfigPath = (path) => /(?:^|\/)(?:\.opencode\/)?opencode\.jsonc?$/i.test(path.replace(/\\/g, '/'));
+
+/** A file opencode may load as a plugin: anything under a `plugin/` or `plugins/` folder of a `.opencode/` folder. @param {string} path */
+export const isPluginPath = (path) => /(?:^|\/)\.opencode\/plugins?\//i.test(path.replace(/\\/g, '/'));
+
+/**
  * JSON with comments and trailing commas, as opencode's config allows; undefined when the
  * text does not parse.
  * @param {string} text
@@ -51,21 +61,46 @@ function matches(pattern, id) {
 }
 
 /**
- * Whether these config texts (project path to text, null or absent when there is no file)
- * leave the plugin with this id off. A file that does not parse counts as turning it off:
- * what it does cannot be told.
- * @param {Record<string, string | null | undefined>} texts @param {string} id
+ * Whether what this config text does to the plugin cannot be told. opencode puts an
+ * environment value into the text before it parses it, wherever it stands, so it can add a
+ * `plugins` key; a file's text stands in the string it replaces, which decides in a
+ * `plugins` entry or a top-level key. An object entry only adds a plugin, but one naming the
+ * plugin or its folder can load a second copy of it; a `policies` statement about plugins
+ * can deny it. Each counts as turning the plugin off, as does text that does not parse.
+ * @param {string} text @param {string} id
  */
-export function turnedOff(texts, id) {
-  let off = false;
-  for (const file of CONFIG_FILES) {
-    const text = texts[file];
-    if (text == null) continue;
-    const config = parseJsonc(text);
-    if (typeof config !== 'object' || config === null || Array.isArray(config)) return true;
-    const plugins = /** @type {Record<string, unknown>} */ (config).plugins;
-    if (plugins === undefined) continue;
+function cannotTell(text, id) {
+  if (text.includes('{env:')) return true;
+  const config = parseJsonc(text);
+  if (typeof config !== 'object' || config === null || Array.isArray(config)) return true;
+  const record = /** @type {Record<string, unknown>} */ (config);
+  if (Object.keys(record).some((key) => key.includes('{file:'))) return true;
+  const plugins = record.plugins;
+  if (plugins !== undefined) {
     if (!Array.isArray(plugins)) return true;
+    for (const entry of plugins) {
+      if (typeof entry === 'string') {
+        if (entry.includes('{file:')) return true;
+        continue;
+      }
+      if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return true;
+      const named = JSON.stringify(entry).toLowerCase();
+      if (named.includes(id) || named.includes('.opencode') || named.includes('ivk.js')) return true;
+    }
+  }
+  if (record.policies !== undefined && /plugin|[*?]/i.test(JSON.stringify(record.policies))) return true;
+  return false;
+}
+
+/**
+ * The `plugins` entries of config texts applied in order: whether they leave the plugin off.
+ * @param {string[]} chain @param {string} id
+ */
+function chainOff(chain, id) {
+  let off = false;
+  for (const text of chain) {
+    const plugins = /** @type {Record<string, unknown>} */ (parseJsonc(text)).plugins;
+    if (!Array.isArray(plugins)) continue;
     for (const entry of plugins) {
       if (typeof entry !== 'string') continue;
       if (entry.startsWith('-')) {
@@ -74,4 +109,21 @@ export function turnedOff(texts, id) {
     }
   }
   return off;
+}
+
+/**
+ * Whether these config texts (project path to text, null or absent when there is no file)
+ * leave the plugin with this id off. The project's own files are applied in opencode's
+ * order. A config in a subfolder applies to a session started there, so one that turns the
+ * plugin off on its own counts. A file whose effect cannot be told counts as turning it off.
+ * @param {Record<string, string | null | undefined>} texts @param {string} id
+ */
+export function turnedOff(texts, id) {
+  for (const [file, text] of Object.entries(texts)) {
+    if (text == null || !isConfigPath(file)) continue;
+    if (cannotTell(text, id)) return true;
+    if (!CONFIG_FILES.includes(file) && chainOff([text], id)) return true;
+  }
+  const root = CONFIG_FILES.map((file) => texts[file]).filter((text) => text != null);
+  return chainOff(/** @type {string[]} */ (root), id);
 }

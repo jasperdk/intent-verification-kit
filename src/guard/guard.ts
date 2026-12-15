@@ -6,7 +6,7 @@ import { parse } from 'yaml';
 import { runGate } from '../commands/gate.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { resolvedNames } from '../hooks/harness.js';
-import { hookConfigFiles, readHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
+import { hookConfigFiles, ownedHookFile, readHookFiles, treeHookFiles, WORKFLOW, weakened } from '../hooks/installed.js';
 import { riskPolicy, weakerPolicy } from '../risk-policy.js';
 import { agentNext, ownerNext } from '../hints.js';
 import { PROJECT_FOLDER } from '../project.js';
@@ -611,7 +611,9 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
   // of file only (the guard workflows, or a harness's settings): a hook file the branch left as it
   // started is no finding, however the tip has changed since.
   const workflows = [WORKFLOW, EARLIER_WORKFLOW];
-  const touched = hookConfigFiles().filter((path) => fingerprint(base, path) !== fingerprint(head, path));
+  const touched = [...new Set([...hookConfigFiles(), ...treeHookFiles(base), ...treeHookFiles(head)])].filter(
+    (path) => fingerprint(base, path) !== fingerprint(head, path),
+  );
   const touchedKind = (file: string) => touched.some((path) => workflows.includes(path) === workflows.includes(file));
   const weakenedHooks = [
     ...weakened(readHookFiles(base, false), readHookFiles(head, false)),
@@ -684,7 +686,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
   // case or in Unicode form: a Mac or Windows takes the two for one, the rules do not. The
   // layout folders are named exactly, also in a project that has neither yet.
   const hookFiles = new Set(hookConfigFiles());
-  const isProtected = (path: string) => path === PROJECT_FOLDER || path.startsWith(`${PROJECT_FOLDER}/`) || hookFiles.has(path) || inZone(zones, path) !== undefined;
+  const isProtected = (path: string) => path === PROJECT_FOLDER || path.startsWith(`${PROJECT_FOLDER}/`) || hookFiles.has(path) || ownedHookFile(path) || inZone(zones, path) !== undefined;
   for (const { path, of } of doubles(pathsIn(base), pathsIn(head), isProtected, [INTENTS, CONTEXTS])) {
     found.push(
       `${path}: a double of ${of}, which it differs from only in upper and lower case or in Unicode form. A Mac or ` +

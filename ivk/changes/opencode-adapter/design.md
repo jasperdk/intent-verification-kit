@@ -214,6 +214,14 @@ agent running `ivk loop` as `AGENTS.md` tells it.
   removing or changing the plugin file, or a config edit that turns it off, is refused by the
   hook and reported by the guard, as for `.claude/settings.json`. An edit of the config that
   leaves the plugin on passes: it weakens nothing.
+- **Any folder.** opencode reads config files in every folder from the session's up, and loads
+  plugins from the `plugin/` and `plugins/` folders of each `.opencode/` folder. The adapter's
+  `owns(path)` names these anywhere in the project (`opencode.json(c)`, `.opencode/opencode.json(c)`,
+  anything under `.opencode/plugin(s)/`). The harness-neutral side reads them through it:
+  `readHookFiles` adds the files adapters own in the tree (`.git` and `node_modules` not read),
+  the hook treats an owned path as a hook file (also as a shell word), and the guard compares
+  them between base and head. A plugin file other than ours that declares the plugin's id
+  reads as turning it off: opencode keeps one of two plugins with one id.
 
 ### Turned off
 
@@ -224,6 +232,21 @@ order: `-<p>` turns the plugin off when `<p>` matches `intent-verification-kit`,
 `<prefix>*` with the id starting with `<prefix>` (a little wider than opencode, which only errs
 toward reporting the plugin off). A config file that does not parse counts as turning it off:
 what it does cannot be told, so an edit that leaves one is refused.
+
+What else cannot be told counts as off too (opencode 2.5.1's source, `config/variable.ts`,
+`config/plugin/source.ts`, `plugin/supervisor.ts`, `plugin/module.ts`): an environment
+substitution anywhere in a config (it is put into the text before parsing), a file substitution
+in a `plugins` entry or a top-level key, an object `plugins` entry that names the plugin or its
+file, and `policies` that mention plugins or a wildcard. A config in a subfolder counts on its
+own, for a session started there.
+
+### Paths
+
+`landing(base, path)` resolves a path as opencode's `resolvePath` and environment paths do:
+`local:` before a rooted path is this machine; any other prefix of two or more characters
+before a rooted path is another machine or environment, refused as unreadable; Git Bash and
+Cygwin drive forms on Windows; `~` and `~/` to the home folder; then against the session's
+folder.
 
 ## The spec skill
 

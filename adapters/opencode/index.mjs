@@ -9,12 +9,13 @@
 // keeps an agent from ending its turn, so there is no stop hook.
 
 import { existsSync, readFileSync } from 'node:fs';
-import { isAbsolute, relative, resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import { checkCommand, checkWrite, needsText } from '../../dist/hooks/rules.js';
 import { failedWhileChecking, unreadable } from '../../dist/hooks/answers.js';
 import { BLOCK_BEGIN_MARK } from '../../dist/process-rules.js';
 import { agentsSkill } from '../agents-skill.mjs';
-import { CONFIG_FILES, turnedOff } from './config.mjs';
+import { CONFIG_FILES, isConfigPath, isPluginPath, turnedOff } from './config.mjs';
 import { patchedTexts } from './patch.mjs';
 import { PLUGIN_DEFAULT, PLUGIN_FILE, PLUGIN_ID, PLUGIN_MARK, pluginText } from './plugin.mjs';
 
@@ -22,6 +23,12 @@ export const name = 'opencode';
 export { PLUGIN_FILE, PLUGIN_ID };
 export const files = [PLUGIN_FILE, ...CONFIG_FILES];
 export const dirs = ['.opencode', '.opencode/plugins'];
+/**
+ * The files opencode reads in any folder of the project that can turn the plugin off: its
+ * config files, and the files it may load as plugins.
+ * @param {string} path a project path
+ */
+export const owns = (path) => isConfigPath(path) || isPluginPath(path);
 /** Built-in tools that only read: the rules have nothing for them. */
 export const READ_ONLY = ['read', 'glob', 'grep', 'webfetch', 'websearch', 'question', 'skill', 'todowrite'];
 /** Keys under which another tool names a path it may write. */
@@ -101,6 +108,36 @@ function namedPaths(args) {
 }
 
 /**
+ * Where opencode puts a path a tool names, or null when the hook cannot tell: as opencode
+ * 2.5.1 resolves it, a `<name>:` prefix of two or more characters before a rooted path
+ * names an environment (`local:` is this machine, any other another machine), Git Bash and
+ * Cygwin forms of a drive are read as the drive on Windows, and `~` and `~/` stand for the
+ * home folder.
+ * @param {string} base @param {string} path
+ */
+export function landing(base, path) {
+  let p = path;
+  const named = /^([A-Za-z][A-Za-z0-9._-]+):(.*)$/s.exec(p);
+  if (named !== null && !named[2].startsWith('//')) {
+    const rooted = /^(?:\/|~|[A-Za-z]:[\\/]|\\)/.test(named[2]);
+    if (named[1] === 'local') {
+      if (!rooted) return null;
+      p = named[2];
+    } else if (rooted) return null;
+  }
+  if (process.platform === 'win32') {
+    p = p
+      .replace(/^\/([a-zA-Z]):(?:[\\/]|$)/, (_, drive) => `${drive.toUpperCase()}:/`)
+      .replace(/^\/([a-zA-Z])(?:\/|$)/, (_, drive) => `${drive.toUpperCase()}:/`)
+      .replace(/^\/cygdrive\/([a-zA-Z])(?:\/|$)/, (_, drive) => `${drive.toUpperCase()}:/`)
+      .replace(/^\/mnt\/([a-zA-Z])(?:\/|$)/, (_, drive) => `${drive.toUpperCase()}:/`);
+  }
+  if (p === '~') p = homedir();
+  else if (p.startsWith('~/') || (process.platform === 'win32' && p.startsWith('~\\'))) p = join(homedir(), p.slice(2));
+  return isAbsolute(p) ? p : resolve(base, p);
+}
+
+/**
  * Check one opencode tool call against the rules.
  * @param {{ tool?: unknown, input?: unknown, codemode?: unknown, directory?: unknown }} call
  * @param {string} root the project folder
@@ -114,7 +151,8 @@ export function check(call, root) {
   if (!isObject(args)) return unreadable(`the ${tool} call has no input`);
   const rules = rulesOf(root);
   const base = typeof call.directory === 'string' && call.directory !== '' ? call.directory : root;
-  const at = (/** @type {string} */ path) => (isAbsolute(path) ? path : resolve(base, path));
+  const at = (/** @type {string} */ path) => landing(base, path);
+  const elsewhere = (/** @type {string} */ path) => unreadable(`it cannot tell where ${path} lands, which opencode reads as another machine's or environment's path`);
   /** The path as the rules take it: relative to the project where it lies inside it. @param {string} abs */
   const shown = (abs) => {
     const rel = relative(root, abs);
@@ -131,6 +169,7 @@ export function check(call, root) {
   if (tool === 'write' || tool === 'edit') {
     if (typeof args.path !== 'string' || args.path === '') return unreadable(`the ${tool} call names no file`);
     const abs = at(args.path);
+    if (abs === null) return elsewhere(args.path);
     if (tool === 'write') {
       if (typeof args.content !== 'string') return unreadable('the write call has no content');
       return write(abs, args.content);
@@ -142,10 +181,19 @@ export function check(call, root) {
   }
   if (tool === 'patch') {
     if (typeof args.patchText !== 'string') return unreadable('the patch call has no patchText');
-    const result = patchedTexts(args.patchText, (path) => present(at(path)), (path) => needsText(root, at(path)));
+    const text = (/** @type {string} */ path) => {
+      const abs = at(path);
+      return abs === null ? null : present(abs);
+    };
+    const needs = (/** @type {string} */ path) => {
+      const abs = at(path);
+      return abs === null || needsText(root, abs);
+    };
+    const result = patchedTexts(args.patchText, text, needs);
     if ('error' in result) return unreadable(`the patch: ${result.error}`);
     for (const file of result.files) {
       const abs = at(file.path);
+      if (abs === null) return elsewhere(file.path);
       const refusal = write(abs, file.after);
       if (refusal) return refusal;
     }
@@ -153,7 +201,9 @@ export function check(call, root) {
   }
   // Any other tool: every path it names is judged as a possible write whose text cannot be told.
   for (const path of namedPaths(args)) {
-    const refusal = write(at(path), undefined);
+    const abs = at(path);
+    if (abs === null) return elsewhere(path);
+    const refusal = write(abs, undefined);
     if (refusal) return refusal;
   }
   return null;
@@ -206,7 +256,9 @@ function prefixOf(text) {
 
 /** Whether the project's opencode config turns the plugin off. @param {Record<string, string | null | undefined>} texts */
 export function pluginOff(texts) {
-  return turnedOff(texts, PLUGIN_ID);
+  // Another plugin file with the plugin's id: opencode keeps one of two plugins with one id.
+  const twin = Object.entries(texts).some(([file, text]) => text != null && file !== PLUGIN_FILE && isPluginPath(file) && text.includes(PLUGIN_ID));
+  return twin || turnedOff(texts, PLUGIN_ID);
 }
 
 /**

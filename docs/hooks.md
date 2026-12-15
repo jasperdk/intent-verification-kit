@@ -203,13 +203,23 @@ the call as a failing hook; without `ivk` only `npm ci` passes.
   text they leave in it. Any other tool (an MCP tool, another plugin's) is judged by each path
   its input names, as a write the hook cannot see the text of, so it is refused when that path
   is protected, even to read it. The read-only built-ins (`read`, `glob`, `grep`, …) pass.
+- A path is read where opencode puts it: `~` and `~/` are the home folder, and `local:` before
+  a rooted path is this machine. A path with another machine's or environment's prefix
+  (`<name>:/…`) is refused as one the hook cannot tell where it lands.
 - Where the rules need a file's text (the hook files and an open change's `change.yaml`) and an
   `edit` does not match exactly once, the hook cannot tell what opencode's looser matching
   would leave, and refuses it as a failing hook: give the exact text.
 - `hooks status` lists one opencode hook, `opencode pre-tool-use`: `disabled` when
   `opencode.json(c)` or `.opencode/opencode.json(c)` turns the plugin
-  `intent-verification-kit` off under `plugins`. Removing or changing the plugin file, or a
-  config edit that turns it off, is refused by the hooks and reported by the guard.
+  `intent-verification-kit` off under `plugins`. opencode reads these files in every folder
+  from the session's up, so a config in any folder of the project counts. It reads as
+  `disabled`, too, where what a config does cannot be told: an environment substitution
+  (`{env:…}`) anywhere in it, a file substitution (`{file:…}`) in a `plugins` entry or a
+  top-level key, an object `plugins` entry that names the plugin or its file, or `policies`
+  about plugins. Another plugin file that declares the plugin's id, in a `plugin/` or
+  `plugins/` folder of any `.opencode/` folder, reads as `disabled`: opencode keeps one of two
+  plugins with one id. Removing or changing the plugin file, or an edit that brings any of
+  these about, in any folder, is refused by the hooks and reported by the guard.
 - `skills install` writes the spec skill to `.agents/skills/ivk-spec/SKILL.md`. opencode also
   reads `.claude/skills/`; a skill's id is its folder's name, so it sees one `ivk-spec`.
 
@@ -263,8 +273,8 @@ from the README's install steps reaches only your own machine, not CI.
   tools; each of those calls is checked as a direct one, but the program itself is not, as a
   script an agent runs from the shell is not.
 - **opencode can be started without the plugin.** A `"-intent-verification-kit"` or `"-*"`
-  entry under `plugins` in opencode's global, system or managed config, outside the project,
-  turns the plugin off, and `hooks status` cannot see it. Which `opencode` flags start it
+  entry under `plugins` in opencode's global, system or managed config, or in a config in a
+  folder above the project, turns the plugin off, and `hooks status` cannot see it. Which `opencode` flags start it
   without project plugins is recorded in the change's trial.
 - **Another opencode plugin can change a call.** opencode runs every plugin's check in
   order, and a later plugin can change the call Intent Verification Kit's plugin judged.

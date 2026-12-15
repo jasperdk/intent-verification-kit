@@ -86,7 +86,9 @@ writes (`.opencode/plugins/ivk.js`, see [Hooks](../hooks.md#opencode)): `ivk hoo
 reads `{ "tool", "input", "codemode", "directory", "root" }` and answers exit `2` with the refusal on
 stderr, which the plugin turns into the reason the agent sees, or `0`. `shell` commands are read
 by the same rules as `Bash`; `edit`, `write` and `patch` are judged by every file they touch and
-the text they leave; another tool by each path its input names. Input it cannot read, an edit
+the text they leave; another tool by each path its input names. Paths are resolved as opencode
+resolves them (`~`, `~/` and a `local:` prefix); a path with another machine's prefix is exit
+`2` as one it cannot tell. Input it cannot read, an edit
 whose result it cannot tell in a file whose text the rules need, and a failure while it decides
 are exit `2` with the same hook-failed message as for Claude Code. A refusal names `AGENTS.md`
 when it holds the block `ivk init` writes, otherwise the block itself. opencode has no stop event.

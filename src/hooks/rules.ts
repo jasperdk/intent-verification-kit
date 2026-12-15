@@ -2,7 +2,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import * as YAML from 'yaml';
 import { resolvedNames } from './harness.js';
-import { hookConfigDirs, hookConfigFiles, type HookFiles, prePushPath, readHookFiles, WORKFLOW, weakened } from './installed.js';
+import { hookConfigDirs, hookConfigFiles, type HookFiles, ownedHookFile, prePushPath, readHookFiles, WORKFLOW, weakened } from './installed.js';
 import { EARLIER_WORKFLOW } from '../earlier-names.js';
 import { addsOwnerStepLabel, createsOwnerStepLabel, cliCall, commandWords, runnerTexts, SHELLS, simpleCommands, type Words } from './shell.js';
 import { movedUnderApproval } from '../change/binding.js';
@@ -106,7 +106,7 @@ function namesConfig(word: string): boolean {
   if (w === '') return false;
   const lower = w.toLowerCase();
   const match = (name: string) => lower === name.toLowerCase() || lower.endsWith(`/${name.toLowerCase()}`);
-  return configFiles().some(match) || hookConfigDirs().some(match);
+  return configFiles().some(match) || hookConfigDirs().some(match) || ownedHookFile(w);
 }
 
 /** The files a simple command redirects its output into. */
@@ -450,6 +450,9 @@ function hookTarget(root: string, file: string): { path: string | 'pre-push'; sh
   for (const path of [projectPath(root, abs), projectPath(realRoot, abs), projectPath(realRoot, real)]) {
     const known = path === null ? undefined : config.find((file) => file.toLowerCase() === path.toLowerCase());
     if (known !== undefined) return { path: known, shown: path! };
+  }
+  for (const path of [projectPath(root, abs), projectPath(realRoot, abs), projectPath(realRoot, real)]) {
+    if (path !== null && ownedHookFile(path)) return { path, shown: path };
   }
   const prePush = prePushPath(root);
   if (prePush !== null && (abs === prePush || real === destination(prePush))) return { path: 'pre-push', shown: 'the git pre-push hook' };
