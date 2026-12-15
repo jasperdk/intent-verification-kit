@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { contextReports, hasContextLanguage } from '../context/checks.js';
+import { decisionReports } from '../decision/validate.js';
 import { contextNames, placeDir } from '../context/layout.js';
 import { effectiveRisk, emptyReason, isEmptyChange, type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
 import { baselineIssues, canonicalSpecOf, deltaBaselineIssues, plainIssue } from '../change/classes.js';
@@ -600,7 +601,11 @@ export function runValidate(opts: ValidateOptions): CommandResult {
       opts.path === undefined
         ? contextReports(root).map((r) => ({ path: r.path, risk: null, issues: r.issues.map((issue) => hintIssue(root, r.path, issue)) }))
         : [];
-    const extra = opts.path === undefined ? [...contexts, ...config.reports, ...hookReports(root), ...guidanceReports(root)] : [];
+    const decisions =
+      opts.path === undefined
+        ? decisionReports(root).map((r) => ({ path: r.path, risk: null, issues: r.issues.map((issue) => hintIssue(root, r.path, issue)) }))
+        : [];
+    const extra = opts.path === undefined ? [...contexts, ...decisions, ...config.reports, ...hookReports(root), ...guidanceReports(root)] : [];
     const reports = [...validated.reports, ...extra];
     const errors = validated.errors + count(extra, 'error');
     const warnings = validated.warnings + count(extra, 'warning');

@@ -31,6 +31,15 @@
       "type": ["object", "null"],
       "additionalProperties": { "oneOf": [{ "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" }, { "type": "null" }] }
     },
+    "decisions": {
+      "description": "Flow 2: the decisions this change supersedes and removes (decision-records), by name. Approved with the change.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "supersede": { "type": ["array", "null"], "items": { "type": "string", "pattern": "\\S" } },
+        "remove": { "type": ["array", "null"], "items": { "type": "string", "pattern": "\\S" } }
+      }
+    },
     "risk_statements": {
       "description": "Flow 2: the stored risks this change sets, approved with it (stored-risk). to is no higher than from.",
       "type": ["array", "null"],

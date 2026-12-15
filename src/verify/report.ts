@@ -214,6 +214,22 @@ export interface Evidence {
   fewer: FewerTests[];
   /** Say under the table what a red run is: for a bound change, or one with a red run on record. */
   redNote?: boolean;
+  /** The decisions whose checks the run ran (decision-records); no section without one. */
+  decisions?: DecisionRow[];
+}
+
+/** One row of the `## Decisions` section of the fidelity report. */
+export interface DecisionRow {
+  name: string;
+  /** `project` or `context <name>`. */
+  scope: string;
+  from: 'added' | 'current';
+  /** Each check as written: a command in backticks, or `none (<reason>)`. */
+  checks: string[];
+  /** The worst result of its commands, or `not checkable: <reason>` when its only checks are `none`. */
+  status: string;
+  /** An added decision in a red run: `red`, or `passed at red: <reason>`; empty otherwise. */
+  red: string;
 }
 
 /** What the Red column is, and is not. */
@@ -250,6 +266,7 @@ export function renderFidelity(id: string, rows: VRow[], run: VerifyRun, failure
     ),
     ...removed.map(removedRow),
     ...(evidence.redNote ? ['', RED_NOTE] : []),
+    ...decisionSection(evidence.decisions ?? []),
     '',
     '## Baselines',
     '',
@@ -277,6 +294,19 @@ export function renderFidelity(id: string, rows: VRow[], run: VerifyRun, failure
     lines.push(`### ${failureLine(failure)}`, '', fenced(failure.tail), '');
   }
   return `${lines.join('\n').trimEnd()}\n`;
+}
+
+/** The `## Decisions` section: one row per decision whose checks the run ran; nothing without one. */
+function decisionSection(rows: DecisionRow[]): string[] {
+  if (rows.length === 0) return [];
+  return [
+    '',
+    '## Decisions',
+    '',
+    '| Decision | Applies to | From | Checks | Status | Red |',
+    '|---|---|---|---|---|---|',
+    ...rows.map((r) => `| ${cell(r.name)} | ${r.scope} | ${r.from} | ${cell(r.checks.join(', '))} | ${cell(r.status)} | ${cell(r.red)} |`),
+  ];
 }
 
 /** `` `cmd`: failed (exit 3) `` or `` `cmd`: timed out ``. */

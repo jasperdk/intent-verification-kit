@@ -31,6 +31,8 @@ import { canonicalLabel } from '../context/layout.js';
 const ARCHIVE = 'ivk/changes/archive';
 const INTENTS = 'ivk/intents';
 const CONTEXTS = 'ivk/contexts';
+/** The project's decision records (`decision-records`); a context's are under `ivk/contexts`. */
+const DECISIONS = 'ivk/decisions';
 const CANONICAL = ['intent.md', 'spec.md', 'capability.yaml'] as const;
 
 export interface ArchivedChanges {
@@ -52,7 +54,7 @@ export function notApproved({ base, head, archived, foreign, config, lines }: Ar
   const found: string[] = [];
   const bench = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-bench-')));
   try {
-    for (const [from, path] of [[config ?? base, CONFIG_PATH], [base, INTENTS], [base, CONTEXTS]] as const) {
+    for (const [from, path] of [[config ?? base, CONFIG_PATH], [base, INTENTS], [base, CONTEXTS], [base, DECISIONS]] as const) {
       if (existsSync(join(from, path))) cpSync(join(from, path), join(bench, path), { recursive: true });
     }
     const touched = new Set<string>();
@@ -70,7 +72,7 @@ export function notApproved({ base, head, archived, foreign, config, lines }: Ar
         // N. The facts of its ledger line, worked out before it is published on the bench.
         const line = lines?.get(id);
         const worked = line === undefined ? null : factsOnBench(change, folder.slice(0, 10), publishedOf(join(head, at)));
-        const { capabilities: published, paths } = publishOnBench(change);
+        const { capabilities: published, paths } = publishOnBench(change, folder.slice(0, 10));
         for (const capability of published) touched.add(capability);
         for (const path of paths) planned.add(path);
         if (line !== undefined && worked !== null) found.push(...lineFindings(id, line, worked, publishedContent(bench, published)));
@@ -128,7 +130,8 @@ function lineFindings(
     compare(fact, line[fact], should);
   }
   // Contexts (`contexts`): a line that names context files or moves the archive does not give is a finding too.
-  for (const fact of ['contexts', 'moves']) if (!(fact in facts) && line[fact] !== undefined) compare(fact, line[fact], undefined);
+  // Decisions (`decision-records`) as well.
+  for (const fact of ['contexts', 'moves', 'decisions']) if (!(fact in facts) && line[fact] !== undefined) compare(fact, line[fact], undefined);
   const review = facts.review as Record<string, unknown> | null;
   const said = line.review as Record<string, unknown> | null | undefined;
   if (review === null || said === null || said === undefined || typeof said !== 'object') compare('review', said === undefined || said === null ? said : 'an acceptance', review === null ? null : 'an acceptance');
@@ -183,12 +186,12 @@ function closedGates(change: Change): Array<{ what: string; owner: string }> {
 }
 
 /** Write what `archive` writes for the change into the bench (`plan.ts`), and give the capabilities it touches and the paths it wrote or removed. */
-function publishOnBench(change: Change): { capabilities: string[]; paths: string[] } {
+function publishOnBench(change: Change, date: string): { capabilities: string[]; paths: string[] } {
   // Everything is worked out before anything is written, as `archive` does.
   const intents = new Set(capabilitiesUnder(join(change.dir, 'intents')));
   const merged = mergedCapabilities(change);
   const exists = new Map(merged.map((m) => [m.capability, m.exists]));
-  const plan = publishPlan(change, merged, intents, (capability) => archivedRisk(change, capability, exists.get(capability) ?? false));
+  const plan = publishPlan(change, merged, intents, (capability) => archivedRisk(change, capability, exists.get(capability) ?? false), date);
   applyPlan(change.root, plan);
   return { capabilities: merged.map((m) => m.capability), paths: planPaths(plan) };
 }
@@ -221,7 +224,7 @@ function differences(bench: string, head: string, capabilities: string[], planne
   });
 }
 
-/** Every file and link under `ivk/intents` and `ivk/contexts` of a project, project-relative. */
+/** Every file and link under `ivk/intents`, `ivk/contexts` and `ivk/decisions` of a project, project-relative. */
 function canonicalTree(root: string): string[] {
   const found: string[] = [];
   const walk = (path: string) => {
@@ -233,6 +236,7 @@ function canonicalTree(root: string): string[] {
   };
   walk(INTENTS);
   walk(CONTEXTS);
+  walk(DECISIONS);
   return found;
 }
 

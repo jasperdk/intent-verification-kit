@@ -16,6 +16,11 @@ the summary starts with that: `Context <context>: created` (or `altered`) with t
 the context file, `<capability>: moves from <place> to <place>` for each move, and the
 language of each context a capability of the change is in.
 
+When the change supersedes or removes a [decision](../decisions.md) (`decisions:` in
+`change.yaml`), the summary then has one line for each: `Supersedes decision: <name>
+(<scope>) by <new name>` or `Removes decision: <name> (<scope>)`. A decision the change only
+adds is not shown: adding one asks nothing of the owner.
+
 Every word of the summary is from the files; the tool adds only the headings, the
 numbers and the layout. Every decision prompt shows a character that could act on the
 terminal or hide from you as a mark that names it: control characters and terminal codes,

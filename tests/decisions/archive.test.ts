@@ -1,11 +1,14 @@
 // decision-records (#467): archive publishes each decision of a change as its own record.
 import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { runArchive } from '../../src/commands/archive.js';
 import { project, snapshot } from '../helpers/project.js';
+import { approveIntentAs } from '../helpers/cli.js';
 import { makeVerified } from '../helpers/workflow.js';
+import { commitAll, git } from '../close-in-one-pr/fixture.js';
 import { context } from '../contexts/fixture.js';
 import { archive, changeWith, decision, lastLine, published, read, recordPath } from './fixture.js';
 
@@ -72,10 +75,19 @@ test('archive --undo removes the records it wrote and restores those it marked',
     ...changeWith('c1', [decision('New way', { supersedes: ['Old way'] })], { extra: 'decisions:\n  supersede: [Old way]\n' }),
   });
   const before = read(root, recordPath('Old way'));
+  approveIntentAs(root, 'c1');
+  commitAll(root, 'base');
+  const origin = realpathSync(mkdtempSync(join(tmpdir(), 'ivk-dec-origin-')));
+  git(root, 'clone', '--quiet', '--bare', root, origin);
+  git(root, 'remote', 'add', 'origin', origin);
+  git(root, 'fetch', '--quiet', 'origin');
+  git(root, 'remote', 'set-head', 'origin', 'main');
+  git(root, 'switch', '--quiet', '-c', 'work');
   makeVerified(root, 'c1');
   archive(root);
   expect(read(root, recordPath('Old way'))).not.toBe(before);
   expect(existsSync(join(root, recordPath('New way')))).toBe(true);
+  commitAll(root, 'archive');
   const r = runArchive({ cwd: root, change: 'c1', undo: true });
   expect(r.exitCode, r.stderr + r.stdout).toBe(0);
   expect(read(root, recordPath('Old way'))).toBe(before);

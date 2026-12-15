@@ -1,4 +1,5 @@
 import { contextsLine } from '../context/display.js';
+import { decisionsLine } from '../decision/display.js';
 import { afterAcceptance, type AfterAcceptance, afterAcceptanceLine, latestAcceptance } from '../change/accepted.js';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -297,6 +298,9 @@ function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes
   }
   const contexts = contextsLine(change);
   if (contexts !== null) lines.push(contexts);
+  // The decisions where the change applies (decision-records).
+  const decisions = decisionsLine(change);
+  if (decisions !== null) lines.push(decisions);
   lines.push(runLine(input));
   if (accept !== null) lines.push(`Accept: ${accept}`);
   if (acceptedFiles !== null) lines.push(acceptedFilesLine(acceptedFiles));

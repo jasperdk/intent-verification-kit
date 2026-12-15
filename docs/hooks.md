@@ -85,7 +85,8 @@ that.
 
 Contexts (`ivk/contexts/`, see [contexts](contexts.md)) are protected as the flat layout
 is: an edit of any file under `ivk/contexts/` is refused by rule 4, and an edit of a
-change's `contexts/<context>/context.md` once the change is approved by rule 2.
+change's `contexts/<context>/context.md` once the change is approved by rule 2. A
+[decision record](decisions.md) under `ivk/decisions/` is refused by rule 4 too.
 
 ## Install the CLI in a project
 

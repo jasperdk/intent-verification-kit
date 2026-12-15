@@ -1,6 +1,10 @@
 // decision-records (#467): the current decisions of the project, a context or a change can be listed.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import Ajv2020Module from 'ajv/dist/2020.js';
 import { expect, test, vi } from 'vitest';
 import { runStatus } from '../../src/commands/status.js';
+import { REPO } from '../helpers/build.js';
 import { cli } from '../helpers/cli.js';
 import { project } from '../helpers/project.js';
 import { change, context, inContext } from '../contexts/fixture.js';
@@ -23,6 +27,15 @@ const records = () => ({
 const open = () => change('c1', 'capabilities: [invoices]\n', { 'design.md': design(decision('Added here', { applies: 'context billing' })) });
 
 const lineOf = (text: string, name: string) => text.split('\n').find((l) => l.includes(name));
+
+// ajv is CommonJS: its default export arrives as `default` or as the module itself.
+const Ajv2020 = ((Ajv2020Module as unknown as { default?: unknown }).default ?? Ajv2020Module) as typeof Ajv2020Module;
+/** What is wrong with `decisions --json` output against its schema, or null. */
+function schemaErrors(value: unknown): string | null {
+  const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true });
+  const validate = ajv.compile(JSON.parse(readFileSync(join(REPO, 'schemas/json/decisions.schema.json'), 'utf8')));
+  return validate(value) ? null : ajv.errorsText(validate.errors, { separator: '\n' });
+}
 
 test('ivk decisions lists the current decisions and with --all a superseded one with its successor', () => {
   const root = project(records());
@@ -60,6 +73,10 @@ test('ivk decisions lists the decisions of a context and of a change', () => {
   expect(json.current.map((d) => d.name).sort()).toEqual(['Billing alone', 'Project wide']);
   const listed = JSON.parse(cli(root, ['decisions', '--context', 'billing', '--json']).stdout) as { current: Array<{ name: string }> };
   expect(listed.current.map((d) => d.name).sort()).toEqual(['Billing alone', 'Project wide']);
+  expect(schemaErrors(json)).toBeNull();
+  expect(schemaErrors(listed)).toBeNull();
+  expect(schemaErrors(JSON.parse(cli(root, ['decisions', '--all', '--json']).stdout))).toBeNull();
+  expect(schemaErrors(JSON.parse(cli(root, ['decisions', '--context', 'nowhere', '--json']).stdout))).toBeNull();
 });
 
 test('ivk decisions refuses an unknown context or change', () => {

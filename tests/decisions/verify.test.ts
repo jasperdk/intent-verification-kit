@@ -121,7 +121,7 @@ test('archive does not reuse a run made before a decision was added', () => {
 });
 
 test('adding a decision keeps the approval and asks no acceptance', () => {
-  const intent = `${INTENT_OK}## Ethical Considerations\nNobody is harmed.\n`;
+  const intent = `${INTENT_OK}## Out of Scope\nNothing else.\n## Ethical Considerations\nNobody is harmed.\n`;
   const root = project({ ...changeWith('c1', [], { risk: 'high' }), 'ivk/changes/c1/intents/cap/intent.md': intent });
   approveIntentAs(root, 'c1');
   writeFileSync(join(root, 'ivk/changes/c1/design.md'), design(decision('Run on one cloud', { checks: ['none (the provider is chosen in a contract)'] })));

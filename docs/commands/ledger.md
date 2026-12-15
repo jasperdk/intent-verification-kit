@@ -83,7 +83,8 @@ before. What it proves, and what it does not, is under [The ledger](../file-form
 With [contexts](../contexts.md), `--check` looks for each capability at the place its
 latest line records (`content.<capability>.context`; absent is the flat layout), reports
 the capability when a second place holds it too, and compares each context file with the
-latest `contexts` hash written for it.
+latest `contexts` hash written for it. Each [decision record](../decisions.md) a line names
+under `decisions` is compared with the latest hash written for its path.
 
 ## Verdict rates per risk class
 

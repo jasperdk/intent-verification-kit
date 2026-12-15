@@ -8,6 +8,8 @@ import { type Change, readBytesIfExists } from '../change/load.js';
 import { CONTEXT_FILE } from '../context/context-file.js';
 import { CANONICAL_FILES, contextLabel, contextNames, placeLabel, placesOf } from '../context/layout.js';
 import type { Risk } from '../intent/types.js';
+import { addedPath, decisionPlan } from '../decision/change.js';
+import { markRecord, removedLine, renderRecord, supersededLine } from '../decision/record.js';
 
 /**
  * What `archive` writes for a change, worked out before anything is written. `archive`
@@ -25,6 +27,8 @@ export interface PublishPlan {
   contexts: Record<string, string>;
   /** The context each published capability lives in afterwards (`null`: the flat layout). */
   places: Map<string, string | null>;
+  /** The SHA-256 of each decision record the archive writes or marks, by project path (`decision-records`). */
+  decisions: Record<string, string>;
 }
 
 const sha = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
@@ -64,15 +68,19 @@ function onlyMoved(change: Change, m: MergedCapability, intents: ReadonlySet<str
   );
 }
 
-/** The plan of an archive: `risk` gives the risk written to each capability's `capability.yaml`. */
+/**
+ * The plan of an archive: `risk` gives the risk written to each capability's `capability.yaml`,
+ * `date` (`YYYY-MM-DD`) the date the decision records name.
+ */
 export function publishPlan(
   change: Change,
   merged: MergedCapability[],
   intents: ReadonlySet<string>,
   risk: (capability: string) => Risk | undefined,
+  date: string,
 ): PublishPlan {
   const { root } = change;
-  const plan: PublishPlan = { writes: [], removes: [], moves: {}, contexts: {}, places: new Map() };
+  const plan: PublishPlan = { writes: [], removes: [], moves: {}, contexts: {}, places: new Map(), decisions: {} };
   for (const m of merged) {
     const from = placeNow(root, m.capability);
     const to = Object.hasOwn(placeOf(change), m.capability) ? placeOf(change)[m.capability] : (from ?? null);
@@ -107,6 +115,17 @@ export function publishPlan(
     plan.writes.push({ path: `${contextLabel(context)}/${CONTEXT_FILE}`, bytes });
     plan.contexts[context] = sha(bytes);
   }
+  // Decisions (`decision-records`): one record per decision of the change, and one line added
+  // to each record it supersedes or removes. No other file: two archives share none.
+  const decisions = decisionPlan(change);
+  const record = (path: string, text: string) => {
+    const bytes = Buffer.from(text, 'utf8');
+    plan.writes.push({ path, bytes });
+    plan.decisions[path] = sha(bytes);
+  };
+  for (const d of decisions.added) record(addedPath(d), renderRecord(d, change.id, date, null));
+  for (const { published, by } of decisions.superseded) record(published.path, markRecord(published.text, supersededLine(by.name, change.id, date)));
+  for (const published of decisions.removed) record(published.path, markRecord(published.text, removedLine(change.id, date)));
   return plan;
 }
 

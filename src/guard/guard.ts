@@ -1,3 +1,4 @@
+import { archiveWritesRecord, recordPathOf } from '../decision/protect.js';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
@@ -68,6 +69,8 @@ const CHANGES = 'ivk/changes';
 const ARCHIVE = `${CHANGES}/archive`;
 const INTENTS = 'ivk/intents';
 const CONTEXTS = 'ivk/contexts';
+/** The project's decision records (`decision-records`); a context's are under `ivk/contexts`. */
+const DECISIONS = 'ivk/decisions';
 const LEDGER = 'ivk/ledger.jsonl';
 const CONFIG = 'ivk/config.yaml';
 
@@ -333,8 +336,10 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
 
   const newFolders = [...archived.values()];
   /** Canonical files that changed and that no archive of this pull request writes: the flat layout and the contexts. */
-  const canonical = (root: string) => new Map([...files(root, INTENTS), ...files(root, CONTEXTS)]);
+  const canonical = (root: string) => new Map([...files(root, INTENTS), ...files(root, CONTEXTS), ...files(root, DECISIONS)]);
   const foreign = changed(canonical(base), canonical(head)).filter((path) => {
+    // A decision record is written or marked only by an archive of this pull request (decision-records).
+    if (recordPathOf(path) !== null) return !newFolders.some((folder) => archiveWritesRecord(join(head, folder), base, path));
     const at = canonicalPathOf(path);
     if (at === null) return true;
     // `archive` writes a context file from the change's contexts/<context>/context.md (contexts).
@@ -572,7 +577,7 @@ export function guard({ base, head, allowOwnerStep = false, tip, tracked }: Guar
 
   for (const path of foreign) {
     found.push(
-      `${path}: changed outside an archive. Canonical intents and specs are written only by "ivk archive". ` +
+      `${path}: changed outside an archive. Canonical intents and specs, and decision records, are written only by "ivk archive". ` +
         putBack(path, 'a canonical file changes through a change and its archive'),
     );
   }
