@@ -52,6 +52,7 @@ package: see [library.md](library.md#--json-output).
 | [`accept`](commands/accept.md) | Accept the verified result of a `high` change, before it is archived, when a row is unchecked | a person |
 | [`archive`](commands/archive.md) | Publish on the latest passing run, or run the checks again first; `--undo` takes back an unmerged archive | anyone |
 | [`verdict`](commands/verdict.md) | Judge an archived result in use | a person |
+| [`decisions`](commands/decisions.md) | List the current decisions of the project, a context or a change | anyone |
 | [`ledger`](commands/ledger.md) | List archived changes, verdicts and corrections per risk class; `--check` the chain and the canonical files | anyone |
 | [`hooks install`](commands/hooks.md#ivk-hooks-install), [`hooks status`](commands/hooks.md#ivk-hooks-status---json) | Install the hooks that keep agents to the process, or show their state | anyone |
 | [`skills install`](commands/skills.md#ivk-skills-install---dry-run), [`skills status`](commands/skills.md#ivk-skills-status) | Install the skill that leads an agent to the spec instructions (its effect is not measured yet), or show its state | anyone |

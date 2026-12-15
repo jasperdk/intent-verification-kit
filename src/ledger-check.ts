@@ -1,3 +1,4 @@
+import { recordPathOf } from './decision/protect.js';
 import { ruleSetLabel } from './rules/sets.js';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -70,7 +71,13 @@ export function checkLedger(root: string): LedgerCheck {
   const latest = new Map<string, { line: number; intent: unknown; spec: unknown; context: string | null }>();
   /** The latest hash of each context file (`contexts`), by context. */
   const contextFiles = new Map<string, { line: number; hash: unknown }>();
+  /** The latest hash of each decision record (`decision-records`), by project path. */
+  const records = new Map<string, { line: number; hash: unknown }>();
   for (const entry of entries) {
+    const recorded = entry.data.decisions;
+    if (entry.kind === 'event' && recorded !== null && typeof recorded === 'object' && !Array.isArray(recorded)) {
+      for (const [path, hash] of Object.entries(recorded as Record<string, unknown>)) records.set(path, { line: entry.line, hash });
+    }
     const written = entry.data.contexts;
     if (entry.kind === 'event' && written !== null && typeof written === 'object' && !Array.isArray(written)) {
       for (const [context, hash] of Object.entries(written as Record<string, unknown>)) contextFiles.set(context, { line: entry.line, hash });
@@ -153,6 +160,17 @@ export function checkLedger(root: string): LedgerCheck {
     }
     const file = `${contextLabel(context)}/${CONTEXT_FILE}`;
     const bytes = readBytesIfExists(join(root, file));
+    const message =
+      bytes === null ? `${file} is missing; line ${line} published it` : sha(bytes) !== hash ? `${file} differs from what line ${line} published` : undefined;
+    if (message) problems.push({ line, kind: 'content', file, message });
+  }
+
+  for (const [file, { line, hash }] of records) {
+    if (recordPathOf(file) === null || file.split('/').some((part) => part === '..' || part === '.' || part === '')) {
+      problems.push({ line, kind: 'content', message: `"${file}" is not a decision record under ivk/decisions or a context's decisions` });
+      continue;
+    }
+    const bytes = readBytesIfExists(join(root, ...file.split('/')));
     const message =
       bytes === null ? `${file} is missing; line ${line} published it` : sha(bytes) !== hash ? `${file} differs from what line ${line} published` : undefined;
     if (message) problems.push({ line, kind: 'content', file, message });

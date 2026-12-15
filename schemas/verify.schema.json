@@ -28,6 +28,7 @@
         "intent": { "description": "The hash of the merged intent the run checked.", "$ref": "#/$defs/text" },
         "spec": { "description": "The hash of the merged spec the run checked.", "$ref": "#/$defs/text" },
         "state": { "description": "The checked state of the project's files, when they did not change while the checks ran.", "$ref": "#/$defs/text" },
+        "decisions": { "description": "The hash of the decisions whose checks the run ran (decision-records), when one was in scope.", "$ref": "#/$defs/text" },
         "test_side": { "description": "A replay only: the hash of the test files and replay settings it ran, when they did not change meanwhile.", "$ref": "#/$defs/text" },
         "checks": { "$ref": "#/$defs/tally" },
         "passed": { "$ref": "#/$defs/tally" },
@@ -56,13 +57,14 @@
       "additionalProperties": false,
       "required": ["capability", "kind", "criterion", "name", "class", "hash", "red"],
       "properties": {
-        "capability": { "$ref": "#/$defs/text" },
-        "kind": { "enum": ["scenario", "constraint"] },
+        "capability": { "description": "(decision) for a decision.", "$ref": "#/$defs/text" },
+        "kind": { "enum": ["scenario", "constraint", "decision"] },
         "criterion": { "oneOf": [{ "$ref": "#/$defs/text" }, { "type": "null" }] },
         "name": { "$ref": "#/$defs/text" },
-        "class": { "enum": ["new", "baseline"] },
+        "class": { "description": "decision: a check of a decision the change adds, expected to pass; it never counts against the run.", "enum": ["new", "baseline", "decision"] },
         "hash": { "$ref": "#/$defs/text" },
-        "red": { "type": "boolean" }
+        "red": { "type": "boolean" },
+        "reason": { "description": "A decision whose checks passed: why that does not stop the change.", "$ref": "#/$defs/text" }
       }
     },
     "replayItem": {

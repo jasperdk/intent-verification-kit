@@ -149,3 +149,5 @@ compares each rule set's files with the hashes its latest ledger line published.
 | `inherited-constraint-differs` | a constraint with the name of a rule in scope and other text |
 | `place-rule-set` | `place:` names a rule set |
 | `reserved-capability-name` | a capability named `rules` or `rules/…` that is no rule set |
+
+The reason for a rule, and what was rejected, can be kept in a [decision](decisions.md) of the same change that names it with `Rule: <name>`; `ivk show rules` then lists the decision under the rule.

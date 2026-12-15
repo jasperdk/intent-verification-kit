@@ -76,7 +76,7 @@ function commandNames(): string[] {
 const CALLS: string[][] = [
   ['init'], ['init', '--json'], ['new', 'other'], ['validate'], ['validate', '--json'], ['show', 'demo'], ['status'], ['status', 'demo', '--json'],
   ['instructions', 'spec'], ['instructions', 'spec', '--json'], ['verify'], ['verify', 'demo'], ['approve', 'demo'], ['accept', 'demo'],
-  ['verdict', 'done', 'met'], ['loop', 'demo'], ['loop', 'demo', '--json'], ['block', 'demo', '--reason', 'x'], ['ledger'], ['ledger', '--check'],
+  ['verdict', 'done', 'met'], ['loop', 'demo'], ['loop', 'demo', '--json'], ['block', 'demo', '--reason', 'x'], ['ledger'], ['ledger', '--check'], ['decisions'],
   ['archive', 'demo'], ['gate', 'demo', 'intent'], ['gate', 'demo', 'intent', '--json'], ['hooks', 'install'], ['hooks', 'status'],
   ['skills', 'install'], ['skills', 'status'], ['override', 'demo', 'intents/cap/intent.md', '--from', '/dev/null'],
 ];
