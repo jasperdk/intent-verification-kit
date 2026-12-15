@@ -80,6 +80,11 @@ otherwise; a line that is not JSON exits `2`. With `--json` it prints `{ "ok", "
 and `file`. A failing check blocks no command: `archive` and `verdict` decide as
 before. What it proves, and what it does not, is under [The ledger](../file-formats.md#the-ledger).
 
+With [contexts](../contexts.md), `--check` looks for each capability at the place its
+latest line records (`content.<capability>.context`; absent is the flat layout), reports
+the capability when a second place holds it too, and compares each context file with the
+latest `contexts` hash written for it.
+
 ## Verdict rates per risk class
 
 After **By risk class**, `ledger` prints one more line per effective risk class (`low`,

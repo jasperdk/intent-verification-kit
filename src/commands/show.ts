@@ -1,3 +1,5 @@
+import { capabilityContextLines, contextsLine, termsOf } from '../context/display.js';
+import { contextOf } from '../context/layout.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { type MergedCapability, type MergedFile, mergedCapabilities } from '../change/capabilities.js';
@@ -225,6 +227,8 @@ export function runShow(opts: ShowOptions): CommandResult {
       const merged = mergedCapabilities(change);
       const red = redStatus(change, merged);
       const blocks = merged.map((m) => flow2Block(m, root, redLabelsOf(red, m.capability)));
+      const contexts = contextsLine(change);
+      if (contexts !== null) lines.push(contexts);
       lines.push(...(blocks.length === 0 ? [`${name}: no intents`] : blocks.flatMap(block2Lines)));
       value = { kind: 'change', name, capabilities: blocks };
     } else if (canonical !== null && isIntentDriven(root, name, canonical)) {
@@ -234,15 +238,18 @@ export function runShow(opts: ShowOptions): CommandResult {
         items: intentOutline(parseIntentFile(canonical), spec === null ? null : parseSpec(spec)),
         ...sectionsOf(canonical, riskPolicy(root)),
       };
-      lines.push(...block2Lines(block));
+      const [title, ...rest] = block2Lines(block);
+      lines.push(title, ...capabilityContextLines(root, name), ...rest);
+      const context = contextOf(root, name);
       value = {
         kind: 'capability',
         name,
+        ...(context === null ? {} : { context, language: termsOf(root, context) }),
         capabilities: [{ capability: name, items: block.items, ...(block.sections ? { sections: block.sections } : {}) }],
       };
     } else if (canonical !== null) {
       const block: Block = { capability: name, items: outline(parseIntent(canonical)) };
-      lines.push(name, ...itemLines(block.items));
+      lines.push(name, ...capabilityContextLines(root, name), ...itemLines(block.items));
       value = { kind: 'capability', name, capabilities: [{ capability: name, items: block.items }] };
     } else {
       throw new UsageError(

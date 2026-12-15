@@ -1,0 +1,91 @@
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { touchedCapabilities } from '../change/capabilities.js';
+import type { Change } from '../change/load.js';
+import { CONTEXT_FILE, parseContextFile, type Term } from './context-file.js';
+import { contextNames, contextOf, placesOf, readContext } from './layout.js';
+import { readIfExists } from '../change/load.js';
+
+/** How a change places one capability it touches: where it lives now and where it lives after the archive. */
+export interface Placed {
+  capability: string;
+  /** `undefined`: the capability has no place yet (a new one). */
+  from: string | null | undefined;
+  to: string | null;
+}
+
+/** Each capability a change touches, with its place now and after the archive. */
+export function placedCapabilities(change: Change): Placed[] {
+  return touchedCapabilities(change).map((capability) => {
+    const places = placesOf(change.root, capability);
+    const from = places.length === 0 ? undefined : places[0];
+    const to = Object.hasOwn(change.place, capability) ? change.place[capability] : (from ?? null);
+    return { capability, from, to };
+  });
+}
+
+/** The words for a place. */
+export const placeWords = (context: string | null) => (context === null ? 'the flat layout' : `the context ${context}`);
+
+/**
+ * The line `status` and `show` print for a change: `Contexts: <capability> in <context>, <capability> -> <context>`.
+ * Null when no capability the change touches is, or will be, in a context, or moves.
+ */
+export function contextsLine(change: Change): string | null {
+  const parts = placedCapabilities(change).flatMap(({ capability, from, to }) => {
+    if (from !== undefined && from !== to) return [`${capability} -> ${to ?? 'the flat layout'}`];
+    return to === null ? [] : [`${capability} in ${to}`];
+  });
+  return parts.length === 0 ? null : `Contexts: ${parts.join(', ')}`;
+}
+
+/** The terms of a context: from the change's own context file when it supplies one, else the project's. */
+export function termsOf(root: string, context: string, change?: Pick<Change, 'dir'>): Term[] {
+  const own = change === undefined ? null : readIfExists(join(change.dir, 'contexts', context, CONTEXT_FILE));
+  if (own !== null) return parseContextFile(own).terms;
+  return readContext(root, context)?.terms ?? [];
+}
+
+/** The lines `show` prints after a capability's title when it lives in a context: its name and its language. */
+export function capabilityContextLines(root: string, capability: string): string[] {
+  const context = contextOf(root, capability);
+  if (context === null) return [];
+  return [`Context: ${context}`, ...termsOf(root, context).map((t) => `  ${t.term}: ${t.meaning}`)];
+}
+
+/**
+ * The lines of the approval summary about contexts: each context file the change creates or
+ * alters, each move, and the language of the context of each capability in one. None for
+ * a change that touches no context.
+ */
+export function contextSummaryLines(change: Change): string[] {
+  const lines: string[] = [];
+  const existing = new Set(contextNames(change.root));
+  const placed = placedCapabilities(change);
+  const contexts = [...new Set(placed.flatMap((p) => (p.to === null ? [] : [p.to])))].sort();
+  const files = contextFilesOf(change);
+  for (const context of files) {
+    lines.push(`Context ${context}: ${existing.has(context) ? 'altered' : 'created'} (ivk/changes/${change.id}/contexts/${context}/${CONTEXT_FILE})`);
+  }
+  for (const { capability, from, to } of placed) {
+    if (from !== undefined && from !== to) lines.push(`${capability}: moves from ${placeWords(from)} to ${placeWords(to)}`);
+  }
+  for (const context of contexts) {
+    const terms = termsOf(change.root, context, change);
+    if (terms.length === 0) continue;
+    const of = placed.filter((p) => p.to === context).map((p) => p.capability);
+    lines.push(`Language of ${context} (${of.join(', ')}):`, ...terms.map((t) => `  ${t.term}: ${t.meaning}`));
+  }
+  return lines.length === 0 ? [] : [...lines, ''];
+}
+
+/** The contexts a change supplies a context file for, sorted. */
+function contextFilesOf(change: Change): string[] {
+  try {
+    return readdirSync(join(change.dir, 'contexts'))
+      .filter((name) => readIfExists(join(change.dir, 'contexts', name, CONTEXT_FILE)) !== null)
+      .sort();
+  } catch {
+    return [];
+  }
+}

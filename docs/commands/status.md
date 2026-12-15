@@ -54,7 +54,10 @@ first round. `who` is `owner` or `implementer`; approvals, acceptances and verdi
 always the owner's. The first line adds `effective <risk>` when a capability the
 change touches is stored at a higher risk than the change's. The run line ends with
 `; made against other files` when the merged intent or spec has changed since the run,
-and reads `Run: none` before the first run. The next step is the first of these that
+and reads `Run: none` before the first run. Before the run line, a line such as
+`Contexts: invoices in billing, old-report -> billing` names the [context](../contexts.md)
+of each capability the change touches that is, or will be, in one; it is left out when
+none is. The next step is the first of these that
 applies:
 
 | State | Next step | Whose |

@@ -596,7 +596,10 @@ export function runValidate(opts: ValidateOptions): CommandResult {
     }
 
     const validated = validateFiles(root, files, opts.risk);
-    const contexts = opts.path === undefined ? contextReports(root).map((r) => ({ ...r, risk: null })) : [];
+    const contexts =
+      opts.path === undefined
+        ? contextReports(root).map((r) => ({ path: r.path, risk: null, issues: r.issues.map((issue) => hintIssue(root, r.path, issue)) }))
+        : [];
     const extra = opts.path === undefined ? [...contexts, ...config.reports, ...hookReports(root), ...guidanceReports(root)] : [];
     const reports = [...validated.reports, ...extra];
     const errors = validated.errors + count(extra, 'error');

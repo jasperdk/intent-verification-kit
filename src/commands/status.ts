@@ -1,3 +1,4 @@
+import { contextsLine } from '../context/display.js';
 import { afterAcceptance, type AfterAcceptance, afterAcceptanceLine, latestAcceptance } from '../change/accepted.js';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -290,6 +291,8 @@ function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes
         : `  ${step}: closed (${gate.reason})`,
     );
   }
+  const contexts = contextsLine(change);
+  if (contexts !== null) lines.push(contexts);
   lines.push(runLine(input));
   if (accept !== null) lines.push(`Accept: ${accept}`);
   if (acceptedFiles !== null) lines.push(acceptedFilesLine(acceptedFiles));
