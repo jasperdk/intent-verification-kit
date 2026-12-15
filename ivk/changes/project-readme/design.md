@@ -47,11 +47,12 @@ in `…`.
 |---|---|
 | `src/readme/render.ts` (new) | `renderReadme(root)`, `readmeState(root): 'current' \| 'stale' \| 'missing'`. Pure; reads through `context/layout`, `rules/sets`, `decision/records` and `change/load` |
 | `src/commands/init.ts` | `init` creates `ivk/README.md` with the other project files (in a new project it renders the empty overview), and on a later run rewrites it when it is stale: after `AGENTS.md`, the second file `init` updates in place, and the only one it writes whole. The step is listed in the plan, `--dry-run` and `--json` like the others. The `AGENTS.md` block gains one line: read `ivk/README.md` first. `init` still never edits `.gitattributes`: when no line gives `ivk/README.md` `merge=union`, it prints that line beside the `eol=lf` note |
-| `src/archive/verified.ts`, `src/archive/undo.ts` | write the README after publishing, and after restoring, when its format is this tool's (see "A change to the renderer") |
+| `src/commands/archive.ts` | after publishing, after `--undo`, and when run again after a merge (already archived, or its line followed): `refreshAfterArchive` rewrites the README when it is missing or in this tool's format, and the output and `--json` (`readme`) say what was done. Kept in the command, so the guard's bench, which runs `archiveVerified`, writes no README |
 | `src/commands/status.ts` | the `README:` line when the README's format is older than this tool's (see "A change to the renderer") |
 | `src/commands/validate.ts` | warning `readme-stale` / `readme-missing` / `readme-format-old`, naming `ivk init` |
 | `src/hooks/rules.ts` | rule 4 path: `ivk/README.md` (case-insensitive, as the other protected paths) |
-| `src/guard/guard.ts` | new finding (below) |
+| `src/guard/guard.ts` | new finding O (below), judged last and left out when a canonical file is already a finding: what the README should be is then not known |
+| `schemas/json/archive.schema.json` | the optional key `readme` |
 | docs | `README.md`, `docs/file-formats.md`, `docs/commands/init.md`, `archive.md`, `validate.md`, `docs/hooks.md`, `docs/commands/guard.md` |
 
 ## The guard

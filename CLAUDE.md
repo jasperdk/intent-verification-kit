@@ -92,7 +92,8 @@ build (exit `0`). Every open change is intent-driven: its `change.yaml` has `flo
 3. **Check the gate before implementing.** `node bin/ivk.js gate <change> intent`
    must exit `0`. If it does not, stop.
 4. **Never edit by hand:** `ivk/ledger.jsonl`, `ivk/intents/**` and `ivk/contexts/**` (canonical
-   intents, specs and context files are written only by `ivk archive`),
+   intents, specs and context files are written only by `ivk archive`), `ivk/README.md` (the
+   project overview, written only by `ivk init` and `ivk archive`),
    `ivk/changes/archive/**` and `ivk/changes/<id>/loop.yaml` (the record
    of a change's loop, written only by `ivk loop` and `ivk block`).
 5. **Where a change has a `design.md` and a task description differs from it, the

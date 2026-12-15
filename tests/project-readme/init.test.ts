@@ -35,7 +35,7 @@ test('init rewrites a stale README and says so, and leaves a current one', async
   expect(runInit({ cwd: root }).stdout).toContain(`Updated ${README}`);
   expect(read(root, README)).toBe(await render(root));
   const again = runInit({ cwd: root });
-  expect(again.stdout).not.toContain(README);
+  expect(again.stdout).not.toMatch(/(Created|Updated) ivk\/README\.md/);
   expect(again.stdout).toMatch(/^Nothing to do/);
 });
 
