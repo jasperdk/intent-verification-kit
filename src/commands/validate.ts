@@ -4,7 +4,7 @@ import { contextReports, hasContextLanguage } from '../context/checks.js';
 import { decisionReports } from '../decision/validate.js';
 import { canonicalIds, mergedIds, withIds } from '../items/change.js';
 import { contextNames, placeDir } from '../context/layout.js';
-import { inheritedDifferIssues, notARuleSet, placeRuleSetIssues, reservedRuleIssue, ruleSetIntentIssues, ruleSetSpecIssues } from '../rules/issues.js';
+import { governedDifferIssues, inheritedDifferIssues, notARuleSet, placeRuleSetIssues, reservedRuleIssue, ruleSetIntentIssues, ruleSetSpecIssues } from '../rules/issues.js';
 import { capabilityRules, changeRuleSets, contextAfter, possibleRuleSets, projectRuleSets, rulesFor } from '../rules/scope.js';
 import { isRuleSetName, ruleSetDir, ruleSetOfPath } from '../rules/sets.js';
 import { effectiveRisk, emptyReason, isEmptyChange, type MergedCapability, mergedCapabilities } from '../change/capabilities.js';
@@ -473,7 +473,10 @@ function ruleIssues(root: string, path: string, changes: Map<string, { change: C
     return isRuleSetName(capability) && m.spec.text !== null && path === (m.spec.file ?? path) ? ruleSetSpecIssues(m.spec.text) : [];
   }
   if (m.intent.text === null || path !== (m.intent.file ?? path)) return [];
-  if (isRuleSetName(capability)) return ruleSetIntentIssues(capability, m.intent.text, changeRuleSets(change), change);
+  if (isRuleSetName(capability)) {
+    const sets = changeRuleSets(change);
+    return [...ruleSetIntentIssues(capability, m.intent.text, sets, change), ...governedDifferIssues(change, capability, m.intent.text, sets)];
+  }
   if (isOldFormat(m.intent.text)) return [];
   return inheritedDifferIssues(m.intent.text, rulesFor([contextAfter(change, capability)], changeRuleSets(change)));
 }
