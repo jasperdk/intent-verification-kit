@@ -21,7 +21,8 @@ import { type CheckResult, exitNote, type Runner, runChecks } from './run.js';
 import { placeWith, type TestRunner } from './selection.js';
 import { checkedState } from './state.js';
 import { headOf } from './tree.js';
-import { agentNext } from '../hints.js';
+import { agentNext, ownerNext } from '../hints.js';
+import { criteriaLines, itemRefusals } from '../items/change.js';
 import { checkedDecisions, decisionRefusals, decisionsHash, type CheckedDecision, changeDecisions } from '../decision/change.js';
 import { DECISION_ITEM, DECISION_NOT_RED, readRedRuns } from './record.js';
 import type { DecisionRow } from './report.js';
@@ -142,6 +143,8 @@ export function verifyRed(change: Change, now: Date, runner: Runner): RedVerific
 
   const decisionIssues = decisionRefusals(change);
   if (decisionIssues.length > 0) return { ...none, issues, refusal: decisionIssues.join('\n'), hint: decisionHint(change.id) };
+  const itemProblems = itemRefusals(change, merged);
+  if (itemProblems.length > 0) return { ...none, issues, refusal: itemProblems.join('\n'), hint: itemHint(change.id) };
 
   const hashes = changeHashes(change);
   const items = classifyItems(merged).filter(
@@ -239,6 +242,8 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   if (errors > 0) return { ok: false, issues, ...NOTHING };
   const decisionIssues = decisionRefusals(change);
   if (decisionIssues.length > 0) return refused(decisionIssues.join('\n'), decisionHint(change.id));
+  const itemProblems = itemRefusals(change, merged);
+  if (itemProblems.length > 0) return refused(itemProblems.join('\n'), itemHint(change.id));
   // Before any command runs: the run records the files its commands came from, even
   // if a check or someone else edits them while it runs.
   const hashes = changeHashes(change);
@@ -281,7 +286,7 @@ export function verifyChange(change: Change, by: 'verify' | 'archive', now: Date
   });
   const runs = readRuns(change.dir);
   const evidence = { removed: removedItems(merged), dropped: droppedChecks(runs), fewer: fewerTests(runs) };
-  const shown = { ...evidence, redNote: red.bound || red.recorded, inherited: ruleRows, decisions: decisionRows(change, decisions, results) };
+  const shown = { ...evidence, redNote: red.bound || red.recorded, inherited: ruleRows, decisions: decisionRows(change, decisions, results), criteria: criteriaLines(change, merged) };
   writeFileSync(join(change.dir, 'fidelity.md'), renderFidelity(change.id, rows, run, failures, shown));
   return { ok, issues, rows, run, failures, ...evidence, red };
 }
@@ -510,3 +515,7 @@ function answerFromResults(
     },
   };
 }
+
+/** What to do about an item a change supersedes or removes unnamed (`item-states`): the owner approves the names in change.yaml. */
+const itemHint = (id: string) =>
+  `${agentNext(`name each superseded or removed outcome and constraint under items: in ivk/changes/${id}/change.yaml, then run ivk verify ${id} again`)} ${ownerNext(`ivk approve ${id}`)}`;

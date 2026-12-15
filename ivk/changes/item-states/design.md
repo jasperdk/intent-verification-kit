@@ -119,3 +119,29 @@ pure), `src/change/` (the `items:` key), `src/archive/verified.ts` (assign ids, 
 `status.ts`, the `approve` summary, `src/fidelity/` (the criteria list), `src/guard/`,
 `src/hooks/`, and the docs (`intents-and-specs.md`, `file-formats.md`, `workflow.md`,
 `decisions.md`, command pages, README).
+
+## As built
+
+Where the build differs from the approach above, and why:
+
+- **No `## SUPERSEDED` operation.** A supersede is a `MODIFIED` item with a
+  `Supersedes: <id>` line, and a rename a `MODIFIED` item with an `Id: <id>` line: both
+  find the canonical item by its id (`src/items/delta.ts`) and leave the delta's
+  application as it was. Neither line is published.
+- **`items.yaml` only once it is needed.** Without one, a capability's ids follow the order
+  of its items (`deriveEntries`). `archive` writes the file when that order would give an
+  item another id, or the capability has one already (`ItemPlan.write`). Writing a file for
+  every capability at once would be a canonical write that no archive of the base branch
+  makes, which the guard (built from the base branch) refuses; this way the archive of
+  `item-states` itself writes none.
+- **The last text is in the entry** (`text:`), not a path to an archive folder: one file
+  says everything about an ended item, and later archives never change an ended entry.
+- **Decision ids.** `ivk/decisions/items.yaml` and `ivk/contexts/<context>/decisions/items.yaml`
+  are written by every archive that publishes or marks a record in that scope; without
+  one, ids follow the records' dates, then their paths.
+- **Where the rule lives.** `src/items/plan.ts` (`planItems`) works out, per capability,
+  what is proposed, revised (with whether the promise changed), superseded (declared or
+  forced for a criterion) and removed, and the entries afterwards. `src/items/change.ts`
+  turns that into the refusals (`item-unnamed`, `item-not-active`, `item-named-unused`),
+  the approve summary lines, the `Items:` line of `status` and the `## Criteria` section of
+  the fidelity report.

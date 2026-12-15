@@ -20,6 +20,12 @@ When the change supersedes or removes a [decision](../decisions.md) (`decisions:
 `change.yaml`), the summary then has one line for each: `Supersedes decision: <name>
 (<scope>) by <new name>` or `Removes decision: <name> (<scope>)`. A decision the change only
 adds is not shown: adding one asks nothing of the owner.
+When the change supersedes or removes an outcome or a constraint (`items:` in
+`change.yaml`, see [ids and states](../intents-and-specs.md#ids-and-states)), the summary has
+one line for each: `Supersedes outcome: <capability>#O1 "<name>" by "<new name>"` or
+`Removes constraint: <capability>#C2 "<name>"`; and for every other outcome or constraint
+whose promise changed, `Revises outcome: <capability>#O2 "<name>"` with a `was:` and a
+`now:` line. A rename, a moved test or carried words change no promise and are not shown.
 When [rules](../rules.md) are in scope for the capabilities the change touches, the
 summary ends with `Inherited rules (approved once; not part of this approval)` and one
 line per rule set, `rules: <name>, <name>`, with the names of its rules and none of

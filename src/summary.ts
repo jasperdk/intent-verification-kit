@@ -1,4 +1,5 @@
 import { decisionSummaryLines, decisionsForRule } from './decision/summary.js';
+import { itemSummaryLines } from './items/change.js';
 import { isRuleSetName } from './rules/sets.js';
 import { inheritedSummaryLines } from './rules/display.js';
 import { contextSummaryLines } from './context/display.js';
@@ -103,7 +104,7 @@ export function addedWords(change: Change): Array<{ capability: string; words: n
  * and the path to the full text. The lines are wrapped to `width`.
  */
 export function intentBrief(change: Change, width: number): string[] {
-  const lines: string[] = decisionSummaryLines(change).map((line) => (line === '' ? line : `  ${line}`));
+  const lines: string[] = [...decisionSummaryLines(change), ...itemSummaryLines(change)].map((line) => (line === '' ? line : `  ${line}`));
   const policy = riskPolicy(change.root);
   for (const m of changedIntents(change)) {
     const file = m.intent.file ?? `ivk/changes/${change.id}/intents/${m.capability}/`;
@@ -141,8 +142,9 @@ export function intentBrief(change: Change, width: number): string[] {
  */
 export function intentSummary(change: Change, width: number): string[] {
   // What the change does to contexts first (contexts): the context files, the moves, the language.
-  // Then the decisions it supersedes or removes (decision-records), which the owner approves.
-  const lines: string[] = [...contextSummaryLines(change), ...decisionSummaryLines(change)];
+  // Then the decisions it supersedes or removes (decision-records), which the owner approves,
+  // and the outcomes and constraints it supersedes, removes and revises (item-states).
+  const lines: string[] = [...contextSummaryLines(change), ...decisionSummaryLines(change), ...itemSummaryLines(change)];
   const policy = riskPolicy(change.root);
   for (const m of changedIntents(change)) {
     if (m.exists && !m.oldFormat && m.intent.text !== null && m.intent.canonical !== null) {

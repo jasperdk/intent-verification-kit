@@ -337,3 +337,86 @@ The whole element as it should now read.
 A canonical intent in the old format (with `Success Criteria`) cannot take a delta: a
 change to it supplies a complete `intent.md` and a complete `spec.md`
 (`delta-against-old-format`, `old-format-needs-complete-files`).
+
+## Ids and states
+
+Every outcome, constraint and criterion of a capability in the current format has an id
+that never changes and is never given again: `O<n>` for an outcome, `C<n>` for a
+constraint, `R<n>` for a criterion (a requirement), counted per capability and written in
+full as `<capability>#O3`. A decision record has `D<n>`, counted per scope
+([decisions.md](decisions.md)). `ivk show <capability>` prints each id and state beside
+its item, and `ivk show <capability>#O3` prints one item, also one that has ended.
+
+Each item has one of four states:
+
+| State | Meaning |
+|---|---|
+| `proposed` | in an open change, not archived yet; never stored |
+| `active` | archived and in force |
+| `superseded` | replaced by a new item with its own id, which it names as its successor |
+| `removed` | taken out with a reason, with no successor |
+
+Until a capability needs one, its ids follow the order of its items in the canonical
+files, and no file holds them. `ivk archive` writes `ivk/intents/<capability>/items.yaml`
+once that order would give an item another id (an item is removed or superseded, or one
+is added before another), and keeps it from then on. Each entry holds the id, the kind,
+the name and the state; an ended item also the change that ended it, its successor and
+its last text, so it stays readable after its text leaves the canonical file. Later
+archives never change an ended entry. An old-format capability has no ids until a change
+replaces it.
+
+### Revising and superseding
+
+A change that modifies an item keeps its id: the item is **revised**. A rename keeps the
+id too: in a `MODIFIED` item, an `Id: <id>` line finds the item by its id, under its
+new name. `Serves:` may name an outcome or a constraint by its id (`Serves: O3`), so a
+criterion still serves it after a rename. The `Id:` line is not published.
+
+When what an item promises changes, the change **supersedes** it instead: a `MODIFIED`
+item with a `Supersedes: <id>` line replaces the item with that id with a new item, which
+gets the next free id. The old item's state becomes `superseded` and it names the new one.
+The `Supersedes:` line is not published either.
+
+```markdown
+# Delta: shift-handover
+
+## MODIFIED Outcomes
+
+### Outcome: The next shift sees what is left, and why
+Supersedes: O1
+Someone coming on shift sees what still has to be done, and the reason for each open task.
+```
+
+Who decides that a promise changed:
+
+- **The tool, for what never counts.** An item's promise is its text without its heading,
+  its `Id:`, `Supersedes:` and `Serves:` lines and its `CHECK:`, `BASELINE:` and
+  `REPLAY:` lines, with whitespace collapsed. A rename, rewrapped text, a moved or
+  renamed test, and words another archive put in and the change carries word for word
+  leave it equal: such an item is a revision, and nobody is asked about it.
+- **The owner, for outcomes and constraints.** A change supersedes or removes an outcome
+  or a constraint only when its `change.yaml` names the id under `items.supersede` or
+  `items.remove`, which the owner approves with the intent:
+
+  ```yaml
+  items:
+    supersede: [shift-handover#O1]
+    remove: [shift-handover#C2]
+  ```
+
+  `ivk approve` shows one line for each (`Supersedes outcome: …  by …`,
+  `Removes constraint: …`) and, for every other outcome or constraint whose promise
+  changed, a `Revises` line with the old and the new text. `ivk validate`, `ivk verify`
+  and `ivk archive` refuse an item superseded or removed without its name there
+  (`item-unnamed`), a name that is no active outcome or constraint (`item-not-active`),
+  and a name the change does not supersede or remove (`item-named-unused`).
+- **The agent, for criteria, within what the tool forces.** A criterion whose `Serves:`
+  names other items than before, or that serves an item the change supersedes, is
+  superseded by the archive without a `Supersedes:` line. Any other changed criterion is
+  a revision unless its `MODIFIED` item says `Supersedes: R<n>`; that needs no name in
+  `change.yaml`. The fidelity report lists every criterion the change revises or
+  supersedes, under `## Criteria`.
+
+`ivk status <change>` prints `Items: proposes <n>; revises <ids>; supersedes <ids>; removes <ids>`
+for what the change does with the items it touches. Superseding or removing an item
+another open change names closes that change's intent gate, as removing it did before.

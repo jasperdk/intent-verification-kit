@@ -262,7 +262,7 @@ export function validateSpec(spec: SpecFile, intent: IntentFile, risk: Risk): Is
   const names = [...intent.outcomes, ...intent.constraints].map((item) => item.name);
 
   for (const criterion of spec.criteria) {
-    const serves = servedNames(criterion.servesText, names);
+    const serves = servedNames(criterion.servesText, names, intent.ids);
     if (serves.length === 0) {
       error(
         'criterion-without-serves',
