@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONTEXT_FILE, type ContextFile, parseContextFile } from './context-file.js';
+import { isRuleSetName, ruleSetDir, ruleSetLabel } from '../rules/sets.js';
 
 /**
  * Where canonical capabilities live: the flat layout, `ivk/intents/<capability>/`, or a
@@ -67,11 +68,14 @@ const holds = (root: string, context: string | null, capability: string) =>
 
 /** Every place that holds a canonical file of the capability: the flat layout (`null`) first, then contexts by name. */
 export function placesOf(root: string, capability: string): Array<string | null> {
+  // A rule set lives at its own folder, named by its name: it has no place.
+  if (isRuleSetName(capability)) return [];
   return [null, ...contextNames(root)].filter((context) => holds(root, context, capability));
 }
 
 /** The context a capability lives in, `null` for the flat layout, which is also where a capability with no place goes. */
 export function contextOf(root: string, capability: string): string | null {
+  if (isRuleSetName(capability)) return null;
   const names = contextNames(root);
   if (names.length === 0 || holds(root, null, capability)) return null;
   return names.find((context) => holds(root, context, capability)) ?? null;
@@ -79,12 +83,19 @@ export function contextOf(root: string, capability: string): string | null {
 
 /** The folder of a capability where it lives. */
 export function capabilityDir(root: string, capability: string): string {
+  const rules = ruleSetDir(root, capability);
+  if (rules !== undefined) return rules;
   return join(placeDir(root, contextOf(root, capability)), ...capability.split('/'));
 }
 
 /** The project path of a capability's folder where it lives, for messages. */
 export function canonicalLabel(root: string, capability: string): string {
-  return `${placeLabel(contextOf(root, capability))}/${capability}`;
+  return folderLabel(contextOf(root, capability), capability);
+}
+
+/** The project path of a capability's folder at a place; a rule set's folder wherever the place. */
+export function folderLabel(context: string | null, capability: string): string {
+  return ruleSetLabel(capability) ?? `${placeLabel(context)}/${capability}`;
 }
 
 /** The parsed context file of a context, or null when it cannot be read. */

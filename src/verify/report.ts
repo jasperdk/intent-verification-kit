@@ -214,6 +214,43 @@ export interface Evidence {
   fewer: FewerTests[];
   /** Say under the table what a red run is: for a bound change, or one with a red run on record. */
   redNote?: boolean;
+  /** The rules the change inherits, with their status (inherited-rules); the section is left out when there are none. */
+  inherited?: InheritedRow[];
+}
+
+/** One rule in scope for a change, as `fidelity.md` lists it. */
+export interface InheritedRow {
+  set: string;
+  name: string;
+  /** Its checks: commands in backticks, or `none (<reason>)`. */
+  via: string;
+  status: RowStatus;
+}
+
+/** Why an unchecked inherited rule asks nothing. */
+export const INHERITED_UNCHECKED = 'not asked: judged when the rule was approved';
+
+/** The rows of the rules in scope: each takes the worst status of its commands, `unchecked` without one. */
+export function inheritedRows(rules: Array<{ set: string; name: string; checks: Check[] }>, results: Map<string, CheckResult>): InheritedRow[] {
+  return rules.map((rule) => {
+    const commands = commandsOf(rule.checks);
+    const status = commands.length === 0 ? 'unchecked' : worst(commands.map((c) => results.get(c)?.status ?? 'unchecked'));
+    return { set: rule.set, name: rule.name, via: [...commands.map(code), ...nonesOf(rule.checks)].join(', '), status };
+  });
+}
+
+function inheritedSection(rows: InheritedRow[]): string[] {
+  if (rows.length === 0) return [];
+  return [
+    '',
+    '## Inherited rules',
+    '',
+    'The rules in scope for the change, each from its rule set. Their checks ran with the change; an unchecked rule asks nothing here.',
+    '',
+    '| Rule set | Constraint | Checks | Status |',
+    '|---|---|---|---|',
+    ...rows.map((r) => `| ${cell(r.set)} | ${cell(r.name)} | ${cell(r.via)} | ${r.status === 'unchecked' ? `unchecked: ${INHERITED_UNCHECKED}` : r.status} |`),
+  ];
 }
 
 /** What the Red column is, and is not. */
@@ -250,6 +287,7 @@ export function renderFidelity(id: string, rows: VRow[], run: VerifyRun, failure
     ),
     ...removed.map(removedRow),
     ...(evidence.redNote ? ['', RED_NOTE] : []),
+    ...inheritedSection(evidence.inherited ?? []),
     '',
     '## Baselines',
     '',

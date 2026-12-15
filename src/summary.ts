@@ -1,3 +1,4 @@
+import { inheritedSummaryLines } from './rules/display.js';
 import { contextSummaryLines } from './context/display.js';
 import { join } from 'node:path';
 import { changeSummary } from './approval-changes.js';
@@ -123,6 +124,8 @@ export function intentBrief(change: Change, width: number): string[] {
       `    Full text: ${file}`,
     );
   }
+  // The rules the change inherits, by name only (inherited-rules).
+  lines.push(...inheritedSummaryLines(change, '  '));
   return wrapLines(lines, width);
 }
 
@@ -178,6 +181,8 @@ export function intentSummary(change: Change, width: number): string[] {
     if (elsewhere) lines.push('  The intent holds a comment, in a part not shown here, that is not shown.', '');
     lines.push(`  Full text: ${m.intent.file ?? `ivk/changes/${change.id}/intents/${m.capability}/`}`, '');
   }
+  // The rules the change inherits, by name only (inherited-rules): their text was approved once.
+  lines.push(...inheritedSummaryLines(change));
   return wrapLines(lines, width);
 }
 

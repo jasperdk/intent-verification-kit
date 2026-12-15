@@ -22,7 +22,7 @@ import { MOVE, PROJECT_FOLDER } from '../project.js';
  *   - a shell command that adds the label `owner-step` with `gh` (rule 1);
  *   - a shell command that runs `ivk approve`, `accept`, `verdict` or `override`, or one
  *     of two commands only older versions have, `fidelity --review` and `review` (rule 1);
- *   - an edit of the ledger, a canonical intent, anything under `ivk/contexts/` or the archive (rule 4), of a change's
+ *   - an edit of the ledger, a canonical intent, anything under `ivk/contexts/` or `ivk/rules/` or the archive (rule 4), of a change's
  *     `loop.yaml` (rule 4), or of the approved files of a change that has an approval
  *     (rule 2): change.yaml, intents/** and contexts/**. Once another archive moved an item the approval
  *     was bound to, intents/** may be edited: the gate is closed and a person approves again;
@@ -404,6 +404,8 @@ function checkProjectPath(root: string, shown: string, rules: string): string | 
   if (lower.startsWith(`${PROJECT_FOLDER}/intents/`)) return rule4('a canonical intent', 'only "ivk archive" writes it', archiveWrites);
   // A context (`contexts`): its context file and the canonical capabilities in it.
   if (lower.startsWith(`${PROJECT_FOLDER}/contexts/`)) return rule4('a canonical file of a context', 'only "ivk archive" writes it', archiveWrites);
+  // The project rule set (inherited-rules); a context's is under ivk/contexts/ above.
+  if (lower.startsWith(`${PROJECT_FOLDER}/rules/`)) return rule4('a rule set', 'only "ivk archive" writes it', archiveWrites);
   if (lower.startsWith(`${CHANGES}/archive/`)) return rule4('in the archive', 'only "ivk archive" writes it', archiveWrites);
 
   // Only a path in the project folder names a change: `src/changes/x/loop.yaml` is no loop record.

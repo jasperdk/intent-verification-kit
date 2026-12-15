@@ -63,6 +63,11 @@ export interface VerifyRun {
    */
   state?: string;
   /**
+   * The rule sets in scope for the change (inherited-rules): each with the sha256 of its
+   * intent and spec as the run read them. Present only when a rule was in scope.
+   */
+  rules?: Record<string, string>;
+  /**
    * A replay: the hash of the test side and replay settings it ran (`testSideHash`),
    * when they were the same before and after the checks ran.
    */
@@ -163,6 +168,12 @@ function runFault(value: unknown): string | null {
   if (!isText(run.intent)) return `${name} needs intent, a hash`;
   if (!isText(run.spec)) return `${name} needs spec, a hash`;
   if (run.state !== undefined && !isText(run.state)) return `${name}: state must be a hash`;
+  if (run.rules !== undefined) {
+    const rules = run.rules;
+    if (rules === null || typeof rules !== 'object' || Array.isArray(rules) || !Object.values(rules).every(isText)) {
+      return `${name}: rules must map each rule set to a hash`;
+    }
+  }
   if (run.test_side !== undefined) {
     if (run.kind !== 'replay') return `${name}: only a replay has test_side`;
     if (!isText(run.test_side)) return `${name}: test_side must be a hash`;
