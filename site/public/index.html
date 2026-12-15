@@ -192,7 +192,7 @@ Written: ivk/ledger.jsonl</pre>
     <ul>
       <li><h3>A passing check proves only what it tests</h3><p>The agent writes both the scenario and the check, so passing checks cannot show that the intent was met. That is what your verdict is for.</p></li>
       <li><h3>Approvals are records, not proof</h3><p>Anyone who can write to the repository can edit the files. The gates govern what the tool does. They do not make the files tamper-proof.</p></li>
-      <li><h3>Hooks are not a security boundary</h3><p>They bound an agent that cooperates with its harness. Claude Code and Codex have a tool-call hook today. Other agents rely on the pre-push hook and the CI guard.</p></li>
+      <li><h3>Hooks are not a security boundary</h3><p>They bound an agent that cooperates with its harness. Claude Code, Codex and Pi have a tool-call hook today. Other agents rely on the pre-push hook and the CI guard.</p></li>
       <li><h3>A spec is a script</h3><p>Verifying runs commands from files in the repository with your permissions. Read a spec before you run it.</p></li>
     </ul>
     <p><a href="https://github.com/jasperdk/intent-verification-kit/blob/main/evals/GUARDS.md">See which failures each layer catches, and which it misses</a></p>
