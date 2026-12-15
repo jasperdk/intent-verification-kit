@@ -1,0 +1,11 @@
+id: "archive-after-merge"
+risk: "high"
+flow: 2
+loop:
+  max_rounds: 20
+red: required
+implementer: "agent:claude"
+created: "2026-12-15"
+approvals: []
+items:
+  supersede: [close-in-one-pr#O1]
