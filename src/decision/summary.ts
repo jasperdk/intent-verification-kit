@@ -26,3 +26,10 @@ export function decisionSummaryLines(change: Change): string[] {
   for (const name of remove) lines.push(`Removes decision: ${name} (${scope(name)})`);
   return [...lines, ''];
 }
+
+/** The decisions of a change whose `Rule:` names the rule: shown under it in the approval summary. */
+export function decisionsForRule(change: Change, rule: string): string[] {
+  return changeDecisions(change)
+    .decisions.filter((d) => d.rule !== null && nameKey(d.rule) === nameKey(rule))
+    .map((d) => d.name);
+}

@@ -316,6 +316,7 @@ keeps a rule name unique across every rule set. So a rule is named by its name a
   `rule <name> (<rule set>)` on the line of such a decision. The approve summary, which
   shows a rule's full text when the rule itself is approved, adds
   `Reason given by decision: <name>` under a rule a decision of the same change names.
+- Built after `inherited-rules` was merged into `main`, on its `changeRuleSets` and `rulesOf`.
 - **Scope.** For "where a change applies", a touched rule set counts by its context:
   `rules` brings only the project's decisions, `rules/<context>` that context's too.
 

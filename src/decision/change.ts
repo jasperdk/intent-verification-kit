@@ -8,6 +8,7 @@ import type { Issue } from '../intent/types.js';
 import { type Decision, decisionSlug, nameKey, parseDecisions, scopeWords } from './design.js';
 import { isCurrent } from './record.js';
 import { findDecision, type PublishedDecision, publishedDecisions, recordLabel } from './records.js';
+import { changeRule } from './rules.js';
 
 /** The decisions of a change's `design.md`, and what is wrong with how they are written. None without a design. */
 export function changeDecisions(change: Pick<Change, 'dir'>): { decisions: Decision[]; issues: Issue[] } {
@@ -101,6 +102,10 @@ export function designDecisionIssues(change: Change, all: PublishedDecision[] = 
       }
     }
     seen.set(key, d);
+    // A rule it gives the reason for (inherited-rules): of a rule set the change adds or alters, or a canonical one.
+    if (d.rule !== null && changeRule(change, d.rule) === null) {
+      out.push(issue('decision-unknown-rule', `Decision "${d.name}" names the rule "${d.rule}", which no rule set the change adds or alters and no canonical rule set has.`, d.line));
+    }
     for (const name of d.supersedes) {
       if (!findDecision(current, name)) {
         out.push(issue('decision-not-current', `Decision "${d.name}" supersedes "${name}", which is no current decision (ivk decisions --all).`, d.line));

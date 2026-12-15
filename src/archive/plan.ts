@@ -10,6 +10,7 @@ import { CANONICAL_FILES, contextLabel, contextNames, folderLabel, placeLabel, p
 import type { Risk } from '../intent/types.js';
 import { addedPath, decisionPlan } from '../decision/change.js';
 import { markRecord, removedLine, renderRecord, supersededLine } from '../decision/record.js';
+import { changeRule, ruleLine } from '../decision/rules.js';
 
 /**
  * What `archive` writes for a change, worked out before anything is written. `archive`
@@ -123,7 +124,10 @@ export function publishPlan(
     plan.writes.push({ path, bytes });
     plan.decisions[path] = sha(bytes);
   };
-  for (const d of decisions.added) record(addedPath(d), renderRecord(d, change.id, date, null));
+  for (const d of decisions.added) {
+    const rule = d.rule === null ? null : changeRule(change, d.rule);
+    record(addedPath(d), renderRecord(d, change.id, date, rule === null ? null : ruleLine(rule)));
+  }
   for (const { published, by } of decisions.superseded) record(published.path, markRecord(published.text, supersededLine(by.name, change.id, date)));
   for (const published of decisions.removed) record(published.path, markRecord(published.text, removedLine(change.id, date)));
   return plan;

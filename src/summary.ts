@@ -1,4 +1,5 @@
-import { decisionSummaryLines } from './decision/summary.js';
+import { decisionSummaryLines, decisionsForRule } from './decision/summary.js';
+import { isRuleSetName } from './rules/sets.js';
 import { inheritedSummaryLines } from './rules/display.js';
 import { contextSummaryLines } from './context/display.js';
 import { join } from 'node:path';
@@ -161,9 +162,12 @@ export function intentSummary(change: Change, width: number): string[] {
       lines.push(`  ${title}`);
       of.forEach((item, i) => {
         const number = `${i + 1}. `;
+        // A rule a decision of the change gives the reason for (decision-records).
+        const reasons = kind === 'constraint' && isRuleSetName(m.capability) ? decisionsForRule(change, item.name) : [];
         lines.push(
           `    ${number}${item.name}`,
           `    ${' '.repeat(number.length)}${item.statement}`,
+          ...reasons.map((name) => `    ${' '.repeat(number.length)}Reason given by decision: ${name}`),
           ...(item.comment ? [hidden(`    ${' '.repeat(number.length)}`)] : []),
           '',
         );
