@@ -1193,3 +1193,225 @@ runs:
         exit_code: 0
         duration_ms: 653
         tests: 1
+  - n: 4
+    at: 2026-12-15T02:36:14.153Z
+    by: verify
+    intent: 68445e3c4eea6cc90f517d57c2cc8024a4bfc43e294d26723d5d6fcc1be6a003
+    spec: 321b5792d305b6656f0792dd970a48a629546449e3adbd31f0bfd31531c1860f
+    state: cf1168971d88b052d22f43beaaf8a9aa7e0bca02d53f7753e043914dd92a5573
+    checks: 35
+    passed: 35
+    failed: 0
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a shell command
+          gets the answer Claude Code gives"
+        status: passed
+        exit_code: 0
+        duration_ms: 818
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "pre-tool-use exits 2
+          on a refusal and 0 otherwise"
+        status: passed
+        exit_code: 0
+        duration_ms: 1165
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a tool the rules do
+          not cover passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 750
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "the recorded
+          session input gets the answers it got"
+        status: passed
+        exit_code: 0
+        duration_ms: 781
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a patch gets the
+          answer Claude Code gives for the same file and text"
+        status: passed
+        exit_code: 0
+        duration_ms: 1300
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "one protected file
+          refuses the whole patch"
+        status: passed
+        exit_code: 0
+        duration_ms: 804
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a move is judged at
+          both paths"
+        status: passed
+        exit_code: 0
+        duration_ms: 981
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "the text a hunk
+          leaves in change.yaml decides"
+        status: passed
+        exit_code: 0
+        duration_ms: 786
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "each file gets the
+          text the patch leaves"
+        status: passed
+        exit_code: 0
+        duration_ms: 702
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "patch paths are
+          resolved against the session's folder"
+        status: passed
+        exit_code: 0
+        duration_ms: 729
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "text around the
+          patch is ignored"
+        status: passed
+        exit_code: 0
+        duration_ms: 753
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "a text that is not
+          a patch is refused as a hook failure"
+        status: passed
+        exit_code: 0
+        duration_ms: 803
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/patch.test.ts -t "a hunk that does
+          not fit is refused only where the text is needed"
+        status: passed
+        exit_code: 0
+        duration_ms: 770
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "unreadable input is
+          refused as a hook failure"
+        status: passed
+        exit_code: 0
+        duration_ms: 1311
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a failure while
+          deciding refuses the call"
+        status: passed
+        exit_code: 0
+        duration_ms: 798
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a hook failure
+          reads the same in both adapters"
+        status: passed
+        exit_code: 0
+        duration_ms: 712
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "stop keeps the agent
+          working while the loop says continue"
+        status: passed
+        exit_code: 0
+        duration_ms: 878
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "stop lets the agent
+          stop and prints nothing on stdout"
+        status: passed
+        exit_code: 0
+        duration_ms: 1010
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/cli.test.ts -t "stop finds the
+          project from a subfolder"
+        status: passed
+        exit_code: 0
+        duration_ms: 906
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "install merges
+          both hooks and keeps the rest"
+        status: passed
+        exit_code: 0
+        duration_ms: 991
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a second install
+          changes nothing"
+        status: passed
+        exit_code: 0
+        duration_ms: 1371
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "a hooks file
+          that is not an object is left alone"
+        status: passed
+        exit_code: 0
+        duration_ms: 1180
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "status lists the
+          Codex hooks and their state"
+        status: passed
+        exit_code: 0
+        duration_ms: 1558
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "the launcher
+          refuses without ivk and lets npm ci through"
+        status: passed
+        exit_code: 0
+        duration_ms: 1288
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "a change that
+          weakens a Codex hook is refused"
+        status: passed
+        exit_code: 0
+        duration_ms: 1028
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "an edit that keeps
+          the Codex hooks passes"
+        status: passed
+        exit_code: 0
+        duration_ms: 939
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "the guard
+          reports a weakened Codex hook"
+        status: passed
+        exit_code: 0
+        duration_ms: 886
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "install tells
+          the person about trust when a Codex hook changes"
+        status: passed
+        exit_code: 0
+        duration_ms: 1315
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "status says it
+          cannot see trust"
+        status: passed
+        exit_code: 0
+        duration_ms: 995
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/install.test.ts -t "skills install
+          writes the Codex skill and status reports it"
+        status: passed
+        exit_code: 0
+        duration_ms: 1120
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/session.test.ts -t "the session
+          record shows the four calls and the version"
+        status: passed
+        exit_code: 0
+        duration_ms: 675
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/docs.test.ts -t "the documentation
+          names Codex, its version and its limits"
+        status: passed
+        exit_code: 0
+        duration_ms: 637
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/hook.test.ts -t "the Codex adapter
+          holds no rule and only it names Codex"
+        status: passed
+        exit_code: 0
+        duration_ms: 712
+        tests: 1
+      - command: npx vitest run tests/codex-adapter/docs.test.ts -t "the Codex tests
+          start no Codex and use no network"
+        status: passed
+        exit_code: 0
+        duration_ms: 626
+        tests: 1
+      - command: 'npx vitest run tests/atomic.test.ts -t "atomic writes use only Node:
+          the runtime dependencies stay commander and yaml"'
+        status: passed
+        exit_code: 0
+        duration_ms: 622
+        tests: 1
