@@ -443,3 +443,447 @@ runs:
         class: baseline
         hash: b27c8d095effc7d4c691a69c272eac7f545a183b9ea07561fbe32f72a932f845
         red: true
+  - n: 2
+    kind: red
+    commit: 51bedc45e4066ca9048e958decab81c07e0844c5
+    clean: true
+    at: 2026-12-15T01:24:00.322Z
+    by: verify
+    intent: 586bc4ac61363dc765d41b27f220b94b2ff508f6c151d8e1629b0457ac702834
+    spec: 4843f6d3b6898fa733ee627672b2237aeb3bad463322633f09a8a0780124c0cc
+    checks: 33
+    passed: 5
+    failed: 28
+    unchecked: 0
+    ok: true
+    results:
+      - command: npx vitest run tests/contexts/layout.test.ts -t "a capability in a
+          context is shown and its checks run"
+        status: failed
+        exit_code: 1
+        duration_ms: 2161
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "archive publishes to a
+          capability where it lives"
+        status: failed
+        exit_code: 1
+        duration_ms: 790
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "both layouts in one
+          project"
+        status: failed
+        exit_code: 1
+        duration_ms: 830
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          context file it cannot read or that is incomplete"
+        status: failed
+        exit_code: 1
+        duration_ms: 800
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          path two contexts claim"
+        status: failed
+        exit_code: 1
+        duration_ms: 726
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "contexts with
+          separate paths pass"
+        status: failed
+        exit_code: 1
+        duration_ms: 722
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          capability name that exists twice"
+        status: failed
+        exit_code: 1
+        duration_ms: 725
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a change names a
+          capability by its name wherever it lives"
+        status: failed
+        exit_code: 1
+        duration_ms: 728
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "validate reports a
+          place to an unknown context or capability"
+        status: failed
+        exit_code: 1
+        duration_ms: 710
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a change creates a
+          context and places a new capability in it"
+        status: failed
+        exit_code: 1
+        duration_ms: 744
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a change alters a
+          context file"
+        status: failed
+        exit_code: 1
+        duration_ms: 701
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a move keeps the text
+          and the stored risk"
+        status: failed
+        exit_code: 1
+        duration_ms: 705
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "context files and
+          place are approved files"
+        status: failed
+        exit_code: 1
+        duration_ms: 703
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "the ledger line
+          records the context files, the moves and where each capability lives"
+        status: failed
+        exit_code: 1
+        duration_ms: 827
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "the approval summary
+          shows the context files and the moves"
+        status: failed
+        exit_code: 1
+        duration_ms: 949
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "archive --undo takes
+          back a move and a context file"
+        status: failed
+        exit_code: 1
+        duration_ms: 966
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "show gives the language
+          of a capability's context"
+        status: failed
+        exit_code: 1
+        duration_ms: 678
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "the approval summary
+          gives the language of the context"
+        status: failed
+        exit_code: 1
+        duration_ms: 674
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "a capability in a
+          context needs no Domain Context of its own"
+        status: failed
+        exit_code: 1
+        duration_ms: 729
+        tests: 1
+      - command: npx vitest run tests/contexts/validate.test.ts -t "a flat capability
+          still needs its Domain Context"
+        status: passed
+        exit_code: 0
+        duration_ms: 713
+        tests: 1
+      - command: npx vitest run tests/contexts/show.test.ts -t "status and show of a
+          change name the context of each capability"
+        status: failed
+        exit_code: 1
+        duration_ms: 695
+        tests: 1
+      - command: npx vitest run tests/contexts/docs.test.ts -t "the documentation
+          describes contexts"
+        status: failed
+        exit_code: 1
+        duration_ms: 672
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the hook refuses an
+          edit under ivk/contexts"
+        status: failed
+        exit_code: 1
+        duration_ms: 727
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the hook refuses an
+          edit of an approved change's context file"
+        status: failed
+        exit_code: 1
+        duration_ms: 822
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports
+          context files changed outside an archive"
+        status: failed
+        exit_code: 1
+        duration_ms: 757
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard passes an
+          archive that creates a context and moves a capability"
+        status: failed
+        exit_code: 1
+        duration_ms: 813
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "the guard reports an
+          archive that differs from what the change gives"
+        status: failed
+        exit_code: 1
+        duration_ms: 770
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "ledger --check
+          reports context files and capabilities in contexts that differ"
+        status: failed
+        exit_code: 1
+        duration_ms: 759
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "a project without
+          contexts writes and prints what it did before"
+        status: passed
+        exit_code: 0
+        duration_ms: 863
+        tests: 1
+      - command: npx vitest run tests/contexts/archive.test.ts -t "a move ends no
+          decision of another open change"
+        status: failed
+        exit_code: 1
+        duration_ms: 753
+        tests: 1
+      - command: npx vitest run tests/contexts/protect.test.ts -t "records written
+          before contexts read as before"
+        status: passed
+        exit_code: 0
+        duration_ms: 790
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "no command, option or
+          question is added"
+        status: passed
+        exit_code: 0
+        duration_ms: 743
+        tests: 1
+      - command: npx vitest run tests/contexts/layout.test.ts -t "the runtime
+          dependencies are commander and yaml"
+        status: passed
+        exit_code: 0
+        duration_ms: 733
+        tests: 1
+    items:
+      - capability: contexts
+        kind: scenario
+        criterion: A capability in a context is canonical
+        name: Shown and verified in a context
+        class: new
+        hash: ba67d4810f11e05295d9b53b70f393f2720fc8d8d5d46f1f4f1ea789c4340e7f
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: A capability in a context is canonical
+        name: Published in place
+        class: new
+        hash: 13a8d5fd771ee7543eb1fb4079a7e7970d7d7494540db5af740a9fe72f309c5f
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: A capability in a context is canonical
+        name: Both layouts in one project
+        class: new
+        hash: 6fa434ca116ba3fd3386a02b73b4a34666cdc048f0a828e2eeeb6f07478fec16
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: Validate checks contexts
+        name: An unreadable or incomplete context file
+        class: new
+        hash: b4fb08942eede3ba3433974b6cd963d30973ab98df9348dc47fd4b2ecbd039a7
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: Validate checks contexts
+        name: A path two contexts claim
+        class: new
+        hash: 44647eee3b1c9ca56a858b884f3dcb47ff440c131d5f16871c711fef18c204cc
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: Validate checks contexts
+        name: Two contexts with paths apart
+        class: new
+        hash: 2cd94af0e306c1f78dd13482b4ff7ca65cecc03623c833a24c6ca5848da59b48
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: Validate checks contexts
+        name: A name twice
+        class: new
+        hash: 9971fa8bfeb614bfcf2d35900871fb38a303c968d2e2ad59937c2a1cc2fd0b30
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: A change finds a capability by its name
+        name: A delta for a capability in a context
+        class: new
+        hash: ea7a7933bf793e37fb98938a3e490bb825bb47923fb832337a733d36c7b576aa
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: A change finds a capability by its name
+        name: A place nobody knows
+        class: new
+        hash: 91d6b9bd3b690ef8c890ac1dd50bca5c8c22ae47689411c9afb709d0afd9e4f9
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: Only an approved change alters contexts
+        name: A context is created and a new capability placed in it
+        class: new
+        hash: 2396f30364040a40510e580ed8a16930ad17a204104e8ca326a1dc06ea89b3bb
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: Only an approved change alters contexts
+        name: A context file is altered
+        class: new
+        hash: f7e6b0c9675335ac64a5c8cb9b66575524398867b5f7198e7022948d8d82f409
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: Only an approved change alters contexts
+        name: A move in and back
+        class: new
+        hash: 8498c67d99346e81d5043d2fcc329511186ef9dca0a3481365d860e3585db185
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: Only an approved change alters contexts
+        name: The approved files cover contexts
+        class: new
+        hash: 29ef8726348341303b1e445e068a60a7abef7e8e4a3426671d12f45fdfc4f031
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: Only an approved change alters contexts
+        name: The ledger line records them
+        class: new
+        hash: 681e715b1d9911361d7c80edef60fc647dec396187f6bf8d9e38a822ff9c3532
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: Only an approved change alters contexts
+        name: Approve shows them
+        class: new
+        hash: 42acb7528a44c0d1a31137f10204b59cf6cdaa064ea554b1064f411d67f9a066
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: Only an approved change alters contexts
+        name: Undo takes it back
+        class: new
+        hash: 9ab1a7e3708079abd5e4a2b407d8d84f4037d28a673ae5b9e5a09ad4d9a021d7
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: The language comes with the capability
+        name: Show gives the language
+        class: new
+        hash: 96afb1c64ec1b46d37b604209125e8e9a30808ae49aa22a32cf07cfe3d477372
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: The language comes with the capability
+        name: The summary gives the language
+        class: new
+        hash: 4620726ea80f70a4a51273ba640a9f2c31824ab40451c05e1ce4ef6d656b90d7
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: The language comes with the capability
+        name: No Domain Context of its own
+        class: new
+        hash: d9651e94dffc6427817b66a73788dbd4f24153f3e582b60d2c7ba26681651e50
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: The language comes with the capability
+        name: A flat capability still needs it
+        class: baseline
+        hash: 596aa25b712c57cfef77cba4353de6af10aef9b25eaa9b466f1cb85ca5fc0a0d
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: A change names its contexts
+        name: Status and show name the contexts
+        class: new
+        hash: 0b668e93bd1473098144c1ed629d95ebe6e35d0ca401e6f228dac0ac74a722b6
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: The documentation covers contexts
+        name: The pages say it
+        class: new
+        hash: ddefec6b0233fd7332fccda0aa0d677b9027a81804abe8669e36c3da5fae589b
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: The protections reach contexts
+        name: The hook refuses canonical context files
+        class: new
+        hash: 347560da2288010da674689d8ef602569e2e4586fe93a9c984965fae56fb237d
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: The protections reach contexts
+        name: The hook refuses an approved context file
+        class: new
+        hash: e87f8956e3a9d1107504e82a13e54f3bb51c706b5f03fb14c2db06036809f9f0
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: The protections reach contexts
+        name: The guard reports hand edits
+        class: new
+        hash: c91a89215ca425908d4929f8e915b7e385936aa6abf87aab8a0f3509e0cd9e46
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: The protections reach contexts
+        name: The guard passes a real archive
+        class: new
+        hash: 31bd0203bf54b5de20e35e6e6fc4f2d911b61f530b9a8aae287a8cb00b1943ad
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: The protections reach contexts
+        name: The guard checks the archive against the approval
+        class: new
+        hash: dee1b8c79c2e7bd73f70003c487a371f7c84158822f5a454f3c767ec70a97d80
+        red: true
+      - capability: contexts
+        kind: scenario
+        criterion: The protections reach contexts
+        name: The ledger check covers contexts
+        class: new
+        hash: f773a99ef1de550326204077b2cbc61b80b4323fe03c9937d8f5545993c8f8a9
+        red: true
+      - capability: contexts
+        kind: constraint
+        criterion: null
+        name: Without contexts nothing changes
+        class: baseline
+        hash: c483e097b5d1dc91a98de3cf1998239d7da948e5f509744ba079320667d6efaa
+        red: true
+      - capability: contexts
+        kind: constraint
+        criterion: null
+        name: A move alters no text and ends no decision
+        class: new
+        hash: 99fbe25682942e810d6ec434cac7277f7db969994d241d2c53f7209d258f2163
+        red: true
+      - capability: contexts
+        kind: constraint
+        criterion: null
+        name: Existing records stay valid
+        class: baseline
+        hash: f2c6dadf081e37f5dea620fc481af2f2f3a834655a104588856de2da7ae25b88
+        red: true
+      - capability: contexts
+        kind: constraint
+        criterion: null
+        name: No new step for a person
+        class: baseline
+        hash: e44968f69839947b9afe97556ea59beb367872f9c8adbcfed698567c74f6d6cb
+        red: true
+      - capability: contexts
+        kind: constraint
+        criterion: null
+        name: No new runtime dependency
+        class: baseline
+        hash: b27c8d095effc7d4c691a69c272eac7f545a183b9ea07561fbe32f72a932f845
+        red: true
