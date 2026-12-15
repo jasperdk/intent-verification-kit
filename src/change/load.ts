@@ -107,6 +107,11 @@ export interface Change {
   red: string | null;
   /** The project whose git history holds earlier texts, when it is not `root` (the guard judges an archived change in a temporary project). */
   history?: string;
+  /**
+   * The project whose archives an edit may be carried from (carried-edits), when it is not
+   * the default branch of `root`: the guard names the base branch's checkout.
+   */
+  archives?: string;
   doc: Document;
 }
 

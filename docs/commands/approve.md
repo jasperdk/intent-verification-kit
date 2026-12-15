@@ -181,7 +181,10 @@ no risk statement) is refused before anything is asked (exit `1`): there is noth
 approve. Write its intent first; `ivk validate` reports it as `change-empty`.
 
 When the `intent` gate is already open there is normally nothing to approve: it prints
-`<change>: nothing to approve` and exits `0`. The exception is a stopped
+`<change>: nothing to approve` and exits `0`. When the gate is open because the intent
+only carries other archives' edits ([Carried edits](../workflow.md#carried-edits)), the
+lines after it say so and name each edit and its archive, as `status` does; the prompt
+of a stopped loop lists them too. The exception is a stopped
 [loop](loop.md). When the budget is spent with work left, a
 block stands, or the loop stopped for no progress, `approve` asks again, and the prompt says why the loop stopped and shows
 the latest verify run as `status` prints it:

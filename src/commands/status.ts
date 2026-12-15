@@ -5,7 +5,7 @@ import { ledgerFile } from '../archive/publish.js';
 import { effectiveRisk, isEmptyChange, mergedCapabilities } from '../change/capabilities.js';
 import { type ClassedItem, classifyItems, countClasses } from '../change/classes.js';
 import { describeUncovered, uncoveredItems } from '../change/coverage.js';
-import { acceptanceAsked, FLOW2_STEPS, flowGates, type Gate2, latestRun, reviewNeeded, reviewRows } from '../change/gates.js';
+import { acceptanceAsked, carriedLines, FLOW2_STEPS, flowGates, type Gate2, latestRun, reviewNeeded, reviewRows } from '../change/gates.js';
 import { acceptanceRule, riskPolicy } from '../risk-policy.js';
 import { changeHashes } from '../change/hashes.js';
 import {
@@ -289,6 +289,7 @@ function toHuman({ change, input, effectiveRisk: risk, progress, accept, classes
         ? `  ${step}: open (${gate.note ?? `approved by ${gate.by} at ${gate.at}`})`
         : `  ${step}: closed (${gate.reason})`,
     );
+    if (step === 'intent') lines.push(...carriedLines(gate).map((line) => `    ${line}`));
   }
   lines.push(runLine(input));
   if (accept !== null) lines.push(`Accept: ${accept}`);
