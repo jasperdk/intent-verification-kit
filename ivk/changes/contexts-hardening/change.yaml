@@ -6,5 +6,5 @@ loop:
 red: required
 implementer: "agent:claude"
 created: "2026-12-15"
-corrects: ["contexts"]
-approvals: []
+corrects: [ "contexts" ]
+approvals: [ { seq: 1, step: intent, by: Jasper Arildslund, at: 2026-12-15T08:07:48.220Z, digest: e801f652231d06e1bf930e45ebf5809543ae3027db3012ad0154248509b76c73, base: 586bc4ac61363dc765d41b27f220b94b2ff508f6c151d8e1629b0457ac702834, bound: { 'contexts: Outcome "A capability has one canonical place"': null, 'contexts: Outcome "The layout folders are named exactly"': null, "contexts: Outcome \"Undo keeps the default branch's records in a context\"": null, 'contexts: Outcome "Archive refuses an invalid context file"': null } } ]
