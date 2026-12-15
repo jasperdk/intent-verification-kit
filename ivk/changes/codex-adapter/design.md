@@ -6,8 +6,12 @@ Codex becomes a second adapter, `adapters/codex/`, beside `adapters/claude-code/
 into the interface `src/hooks/harness.ts` already defines (`events`, `files`, `dirs`, `seen`,
 `install`, `skillFile`), so the rules (`src/hooks/rules.ts`), `hooks install`/`status`,
 `skills install`/`status`, the guard and `validate` pick it up with no rule of their own.
-Which projects get it is `harness-choice`'s: a project that does not choose `codex` keeps
-exactly what it has today. This change builds on that branch and is archived only after
+Which projects get it is `harness-choice`'s (its design, pull request #481): a project names
+`codex` under `harnesses:` in `ivk/config.yaml`; install, status and the skill act on the
+chosen adapters only, while the protection (`hookConfigFiles()`, `weakened()`, the rules, the
+guard) uses every shipped adapter. The Codex adapter leaves out `byDefault`, so a project that
+does not choose `codex` keeps exactly what it has today, yet its `.codex/` hook files are
+protected wherever they exist. This change builds on that branch and is archived only after
 `harness-choice` is on `main`.
 
 The facts about Codex below were read on 2026-12-15 from the Codex hooks and skills pages
@@ -39,10 +43,11 @@ checked against the Codex CLI the live session runs (its version is recorded the
 | `adapters/codex/patch.mjs` | New. Reads an `apply_patch` text: the files it adds, updates, moves and deletes, and the text each is left with |
 | `adapters/codex/toml.mjs` | New. Whether a `config.toml` text turns hooks off: a line reader of tables and keys, no parser dependency |
 | `adapters/codex/launcher.mjs` | New. The launcher `.codex/ivk-hook.mjs` that install writes |
+| `adapters/agents-skill.mjs` | New, shared by the adapters that read `.agents/skills/` (Codex now, opencode and Pi later): the skill file's path and bytes, so they agree, as `harness-choice` asks. A file, not a folder, so `adapters()` does not load it as an adapter; it names no harness |
 | `src/hooks/answers.ts` | New, harness-neutral: the hook-failed messages and the loop's answer, moved out of `adapters/claude-code/index.mjs` so both adapters give the same text |
 | `adapters/claude-code/index.mjs` | Imports those from `dist/hooks/answers.js`; its output stays the same byte for byte |
 | `src/hooks/harness.ts` | `HarnessAdapter` gains an optional `statusNotes: string[]` |
-| `src/commands/hooks.ts` | `hooks status` prints the `statusNotes` of the harnesses it lists |
+| `src/commands/hooks.ts` | `hooks status` prints the `statusNotes` of the chosen harnesses, after `harness-choice`'s line naming them |
 | `tests/codex-adapter/` (`hook`, `patch`, `cli`, `install`, `session`, `docs`), `tests/fixtures/codex/` | New tests and the recorded hook input they replay |
 | `ivk/changes/codex-adapter/codex-session.md` | The live session's record (outcome "Tried once against Codex itself") |
 | `docs/hooks.md`, `docs/commands/hooks.md`, `docs/commands/skills.md`, `docs/commands/hook.md`, `README.md` | Codex listed as covered, its version and limits |
@@ -146,8 +151,9 @@ where it is):
 
 ## The spec skill
 
-`skillFile` returns `.agents/skills/ivk-spec/SKILL.md`, frontmatter `name` and `description`
-and the mark after it, as Claude Code's skill. Where another chosen harness reads the same
+`skillFile` returns `agentsSkill(skill, mark)` from `adapters/agents-skill.mjs`:
+`.agents/skills/ivk-spec/SKILL.md`, frontmatter `name` and `description` on line 1 and the mark
+after it, as Claude Code's skill. Where another chosen harness reads the same
 file, `harness-choice` writes it once and lists it once.
 
 ## Fails closed, and where Codex does not let it
