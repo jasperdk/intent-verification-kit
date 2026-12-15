@@ -11,9 +11,11 @@
 //   *** End of File             optional, after a hunk
 //   *** End Patch
 //
-// Text before "*** Begin Patch" and after "*** End Patch" is ignored, so a patch sent
-// through a shell here-document reads the same. Nothing here knows a rule: the adapter
-// asks the rules about each file.
+// Around the patch only Codex's wrapper may stand: nothing, or a here-document
+// (`<<'EOF'`, `apply_patch <<'EOF'`, `cd <dir> && apply_patch <<'EOF'`) closed by its
+// delimiter. A `cd` moves the folder the patch's paths are relative to, as Codex reads
+// them; any other text around the patch is not read as a patch. Nothing here knows a
+// rule: the adapter asks the rules about each file.
 
 /** @typedef {{ context: string | null, old: string[], new: string[], eof: boolean }} Hunk */
 /**
@@ -31,9 +33,31 @@ const MOVE = '*** Move to: ';
 const EOF_MARK = '*** End of File';
 
 /**
- * The files a patch touches, or why it is not a patch.
+ * Codex's wrapper before the patch: an optional `cd <dir> &&`, an optional `apply_patch`,
+ * and a here-document's start. The folder is one word, or one quoted string.
+ */
+const WRAPPER = /^(?:cd\s+(?:'([^']*)'|"([^"]*)"|([^\s'"&;|<>]+))\s*&&\s*)?(?:(?:apply_patch|applypatch)\s*)?<<-?\s*(['"]?)([A-Za-z_]\w*)\4$/;
+
+/**
+ * The folder a wrapper's `cd` names, or null without one; an error when the text around the
+ * patch is not Codex's wrapper.
+ * @param {string} before @param {string} after
+ * @returns {{ dir: string | null } | { error: string }}
+ */
+function wrapper(before, after) {
+  if (before === '') return after === '' ? { dir: null } : { error: 'text follows the patch' };
+  const m = WRAPPER.exec(before);
+  if (!m) return { error: 'the text before the patch is not "apply_patch <<EOF" or "cd <dir> && apply_patch <<EOF"' };
+  if (after !== m[5]) return { error: `the here-document is not closed by "${m[5]}" right after the patch` };
+  const dir = m[1] ?? m[2] ?? m[3] ?? null;
+  if (dir === '') return { error: 'the cd before the patch names no folder' };
+  return { dir };
+}
+
+/**
+ * The files a patch touches, and the folder a `cd` before it names; or why it is not a patch.
  * @param {string} text
- * @returns {{ files: PatchFile[] } | { error: string }}
+ * @returns {{ files: PatchFile[], dir?: string } | { error: string }}
  */
 export function parsePatch(text) {
   const all = text.replace(/\r\n/g, '\n').split('\n');
@@ -41,6 +65,8 @@ export function parsePatch(text) {
   if (begin === -1) return { error: `it has no "${BEGIN}" line` };
   const end = all.findIndex((line, i) => i > begin && line.trim() === END);
   if (end === -1) return { error: `it has no "${END}" line` };
+  const around = wrapper(all.slice(0, begin).join('\n').trim(), all.slice(end + 1).join('\n').trim());
+  if ('error' in around) return around;
   const lines = all.slice(begin + 1, end);
   /** @type {PatchFile[]} */
   const files = [];
@@ -124,7 +150,7 @@ export function parsePatch(text) {
     }
     return { error: `the line "${line.slice(0, 60)}" is not a patch line` };
   }
-  return { files };
+  return around.dir === null ? { files } : { files, dir: around.dir };
 }
 
 /**

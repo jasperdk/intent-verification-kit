@@ -102,8 +102,10 @@ The grammar Codex documents for `apply_patch`:
 *** End Patch
 ```
 
-The text before `*** Begin Patch` and after `*** End Patch` is ignored, so a patch sent through
-a shell here-document (`apply_patch <<'EOF' … EOF`) reads the same. A hunk is applied as
+Around the patch only Codex's wrapper may stand: nothing, or a here-document (`<<'EOF'`,
+`apply_patch <<'EOF'`, `cd <dir> && apply_patch <<'EOF'`) closed by its delimiter right after
+`*** End Patch`. A `cd` moves the folder the paths are relative to, as Codex reads them; any
+other text around the patch makes it unreadable, so it is refused. A hunk is applied as
 Codex applies it: after its `@@` context line, if any, its old lines (context and `-`) are
 looked for from the end of the previous hunk, first exactly, then ignoring trailing
 whitespace, then ignoring surrounding whitespace; with `*** End of File` they are looked for

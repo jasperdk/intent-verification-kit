@@ -35,7 +35,8 @@ For `codex` (a project that chooses Codex; see [Hooks](../hooks.md#codex)):
   moved one), and one refused file refuses the patch. The patch is played through in order, as
   Codex applies it: each operation is judged on what the earlier ones left, so a file changed and
   then moved onto a protected path is judged by the text it arrives with. Paths are relative to the session's
-  `cwd`, as Codex reads them. Input it cannot read (not JSON, no tool name, a call without a
+  `cwd`, or to the folder a `cd <dir> &&` in Codex's here-document wrapper names, as Codex reads
+  them; any other text around the patch is refused as unreadable. Input it cannot read (not JSON, no tool name, a call without a
   string `command`, text that is not a patch, a hunk that does not fit a file whose text the
   rules need) and a failure while it decides are exit `2`, with the message of a hook that
   failed. Other tools pass. A refusal names `AGENTS.md` when it holds the block `ivk init`

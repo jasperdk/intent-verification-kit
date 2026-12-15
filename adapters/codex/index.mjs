@@ -133,7 +133,9 @@ const UNKNOWN = Symbol('unknown');
 function checkPatch(patch, cwd, root, rules) {
   const parsed = parsePatch(patch);
   if ('error' in parsed) return unreadable(`the patch cannot be read: ${parsed.error}`);
-  const at = (/** @type {string} */ path) => (isAbsolute(path) ? resolve(path) : resolve(cwd, path));
+  // A `cd` in Codex's wrapper moves the folder the patch's paths are relative to.
+  const base = parsed.dir === undefined ? cwd : resolve(cwd, parsed.dir);
+  const at = (/** @type {string} */ path) => (isAbsolute(path) ? resolve(path) : resolve(base, path));
   /** What the patch has left in each file so far: text, null when removed, UNKNOWN when it cannot be told. */
   /** @type {Map<string, string | null | typeof UNKNOWN>} */
   const written = new Map();
@@ -156,8 +158,8 @@ function checkPatch(patch, cwd, root, rules) {
       continue;
     }
     const target = file.moveTo === null ? abs : at(file.moveTo);
-    const base = now(abs);
-    const applied = base === UNKNOWN ? null : applyHunks(base ?? '', file.hunks);
+    const before = now(abs);
+    const applied = before === UNKNOWN ? null : applyHunks(before ?? '', file.hunks);
     /** @type {string | typeof UNKNOWN} */
     const after = applied === null ? UNKNOWN : applied;
     if (after === UNKNOWN && (needsText(root, abs) || needsText(root, target))) {
