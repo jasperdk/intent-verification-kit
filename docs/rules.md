@@ -83,8 +83,9 @@ inherited rule and other text is an error (`inherited-constraint-differs`); the 
 in any line breaks, is no issue, so intents written before the rule set stay valid.
 
 A change that creates or alters a rule set is checked against what the rule set will
-govern: every canonical intent the change does not touch and the rule set, as the change
-leaves it, is in scope for. A constraint there with a rule's name and other text is
+govern: every canonical intent the change keeps (all but those it holds itself, complete
+or as a delta, which are checked on their own file) and the rule set, as the change leaves
+it, is in scope for. A constraint there with a rule's name and other text is
 reported on the rule, in the change's rule set, so `validate`, `verify` and `archive`
 refuse the change before its archive could leave a canonical intent it never named
 invalid. Give the rule that constraint's text, or change that capability in the same
@@ -156,7 +157,7 @@ compares each rule set's files with the hashes its latest ledger line published.
 | `rule-name-twice` | a rule name in two rule sets, compared case-insensitively; reported on the context's rule set, or on the rule set a change creates or alters |
 | `rule-applies-project` | warning: `Applies to: every context` in the project rule set |
 | `rule-set-unknown-context` | a change's `rules/<context>` of a context neither the project nor the change has |
-| `inherited-constraint-differs` | a constraint with the name of a rule in scope and other text; on a rule set a change creates or alters, a canonical intent the change does not touch with such a constraint |
+| `inherited-constraint-differs` | a constraint with the name of a rule in scope and other text; on a rule set a change creates or alters, a canonical intent the change keeps with such a constraint |
 | `place-rule-set` | `place:` names a rule set |
 | `reserved-capability-name` | a capability named `rules` or `rules/…` that is no rule set |
 

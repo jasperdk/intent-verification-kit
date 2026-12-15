@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { canonicalCapabilities, touchedCapabilities } from '../change/capabilities.js';
+import { canonicalCapabilities, mergedCapabilities } from '../change/capabilities.js';
 import { type Change, readIfExists } from '../change/load.js';
 import { canonicalLabel, capabilityDir, contextNames } from '../context/layout.js';
 import { isOldFormat, parseIntentFile } from '../intent/intent-file.js';
@@ -108,17 +108,23 @@ export function inheritedDifferIssues(intentText: string, rules: Rule[]): Issue[
 }
 
 /**
- * The rule set `set` as a change leaves it, against each canonical capability the change
- * does not touch and the rule set is in scope for (rules-hardening): a constraint with the
- * name of one of its rules and other text, reported on the rule, so that the change is
- * refused before its archive leaves a canonical intent it did not name invalid.
+ * The rule set `set` as a change leaves it, against each canonical intent the change keeps
+ * and the rule set is in scope for (rules-hardening): a constraint with the name of one of
+ * its rules and other text, reported on the rule, so that the change is refused before its
+ * archive leaves a canonical intent invalid. An intent the change holds itself, complete or
+ * as a delta, is checked on its own file; one it names only by its spec, `capabilities:`,
+ * `place:` or a risk statement keeps its canonical text and is checked here.
  */
 export function governedDifferIssues(change: Change, set: string, text: string, sets: RuleSetText[]): Issue[] {
-  const touched = new Set(touchedCapabilities(change));
+  const held = new Set(
+    mergedCapabilities(change)
+      .filter((m) => m.intent.source === 'file' || m.intent.source === 'delta')
+      .map((m) => m.capability),
+  );
   const lines = new Map(parseIntentFile(text).constraints.map((constraint) => [key(constraint.name), constraint.line]));
   const issues: Issue[] = [];
   for (const capability of canonicalCapabilities(change.root)) {
-    if (touched.has(capability) || isRuleSetName(capability)) continue;
+    if (held.has(capability) || isRuleSetName(capability)) continue;
     const rules = rulesFor([contextAfter(change, capability)], sets).filter((rule) => rule.set === set);
     if (rules.length === 0) continue;
     const intent = readIfExists(join(capabilityDir(change.root, capability), 'intent.md'));

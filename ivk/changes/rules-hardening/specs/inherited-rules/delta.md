@@ -4,7 +4,7 @@
 
 ### Criterion: A changed rule set is checked against the canonical intents
 Serves: A changed rule set is checked against what it will govern
-When a change creates or alters a rule set, `ivk validate`, `ivk verify <change>` and `ivk archive <change>` SHALL report, on the change's rule-set intent, each canonical capability the change does not touch that has a constraint with the name of a rule of that rule set, as the change leaves it and in scope for the capability, and other text; verify SHALL run no check and archive SHALL publish nothing.
+When a change creates or alters a rule set, `ivk validate`, `ivk verify <change>` and `ivk archive <change>` SHALL report, on the change's rule-set intent, each canonical intent the change does not hold itself (complete or as a delta), also of a capability the change names only by its spec, `capabilities:`, `place:` or a risk statement, that has a constraint with the name of a rule of that rule set, as the change leaves it and in scope for the capability, and other text; verify SHALL run no check and archive SHALL publish nothing.
 
 #### Scenario: A new project rule that differs from a canonical constraint
 - GIVEN a canonical capability with the constraint "No new runtime dependency", and a change that adds the project rule set with a rule of that name and other text and does not touch the capability
